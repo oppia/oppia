@@ -84,6 +84,8 @@ export class ExplorationInitializationService {
         },
         featuresData
       );
+      // The editor URL has no version, so set it before the engine reads it.
+      this.pageContextService.setExplorationVersion(explorationData.version);
       const explorationLanguageCode = explorationData.language_code;
       const displayableLanguageCodes =
         this.entityTranslationsService.getDisplayableLanguageCodesForPreview(
