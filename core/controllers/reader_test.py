@@ -2992,7 +2992,7 @@ class ExplorationActualStartEventHandlerTests(test_utils.GenericTestBase):
         self.post_json(
             '/explorehandler/exploration_actual_start_event/%s' % exp_id,
             {
-                'state_name': 'state_name',
+                'state_name': 'State name',
                 'exploration_version': version,
                 'session_id': 'session_id',
             },
@@ -3010,7 +3010,7 @@ class ExplorationActualStartEventHandlerTests(test_utils.GenericTestBase):
         model = event_log_entry_model
 
         self.assertEqual(model.exp_id, exp_id)
-        self.assertEqual(model.state_name, 'state_name')
+        self.assertEqual(model.state_name, 'State name')
         self.assertEqual(model.session_id, 'session_id')
         self.assertEqual(model.exp_version, version)
 
@@ -3032,7 +3032,7 @@ class ExplorationActualStartEventHandlerTests(test_utils.GenericTestBase):
 
         response = self.post_json(
             '/explorehandler/exploration_actual_start_event/%s' % exp_id,
-            {'state_name': 'state_name', 'session_id': 'session_id'},
+            {'state_name': 'State name', 'session_id': 'session_id'},
             expected_status_int=400,
         )
 

@@ -23,12 +23,13 @@ import inspect
 import logging
 import re
 
-from core import feconf
+from core import feconf, utils
 from core.domain import (
     event_services,
     exp_domain,
     exp_fetchers,
     feedback_services,
+    stats_domain,
     stats_services,
     taskqueue_services,
     user_services,
@@ -79,7 +80,7 @@ class ExplorationActualStartEventHandlerTests(test_utils.GenericTestBase):
         self.assertEqual(all_models.count(), 0)
 
         event_services.ExplorationActualStartEventHandler.record(
-            'exp_id', 1, 'state_name', 'session_id'
+            'exp_id', 1, 'State name', 'session_id'
         )
 
         all_models = (
@@ -92,7 +93,7 @@ class ExplorationActualStartEventHandlerTests(test_utils.GenericTestBase):
         # Ruling out the possibility of None for mypy type checking.
         assert model is not None
         self.assertEqual(model.exp_id, 'exp_id')
-        self.assertEqual(model.state_name, 'state_name')
+        self.assertEqual(model.state_name, 'State name')
         self.assertEqual(model.session_id, 'session_id')
         self.assertEqual(model.exp_version, 1)
 
@@ -665,3 +666,64 @@ class UserStatsEventsFunctionsTests(test_utils.GenericTestBase):
             'total_plays'
         ]
         self.assertEqual(admin_total_plays, 2)
+
+
+class ExplorationActualStartEventPersistenceTests(test_utils.GenericTestBase):
+    """Tests conversion and persistence of exploration actual-start events."""
+
+    def test_save_and_convert_event(self) -> None:
+        event = stats_domain.ExplorationActualStartEventLogEntry(
+            '6', 2, 'Second state', 'short / session', 1
+        )
+        event_id = event_services.save_exploration_actual_start_event(event)
+        model = stats_models.ExplorationActualStartEventLogEntryModel.get(
+            event_id
+        )
+        self.assertEqual(
+            event_services.get_exploration_actual_start_event_from_model(
+                model
+            ).to_dict(),
+            event.to_dict(),
+        )
+        self.assertIsNotNone(model.created_on)
+        self.assertIsNotNone(model.last_updated)
+        self.assertEqual(model.event_schema_version, 1)
+
+    def test_save_rejects_invalid_event_before_storage(self) -> None:
+        event = stats_domain.ExplorationActualStartEventLogEntry(
+            'exp_id', True, 'Second state', 'session_id', 1
+        )
+        with self.assertRaisesRegex(utils.ValidationError, '.+'):
+            event_services.save_exploration_actual_start_event(event)
+        self.assertEqual(
+            stats_models.ExplorationActualStartEventLogEntryModel.get_all().count(),
+            0,
+        )
+
+    def test_handler_validates_before_storage(self) -> None:
+        with self.assertRaisesRegex(utils.ValidationError, '.+'):
+            event_services.ExplorationActualStartEventHandler.record(
+                'exp_id', 1, 'Second state', ''
+            )
+        self.assertEqual(
+            stats_models.ExplorationActualStartEventLogEntryModel.get_all().count(),
+            0,
+        )
+
+    def test_handler_sets_current_schema_version(self) -> None:
+        event_services.ExplorationActualStartEventHandler.record(
+            '6', 1, 'Second state', 'x'
+        )
+        model = (
+            stats_models.ExplorationActualStartEventLogEntryModel.get_all().get()
+        )
+        assert model is not None
+        event = event_services.get_exploration_actual_start_event_from_model(
+            model
+        )
+        self.assertEqual(
+            event.event_schema_version,
+            feconf.CURRENT_EVENT_MODELS_SCHEMA_VERSION,
+        )
+        self.assertEqual(event.exp_id, '6')
+        self.assertEqual(event.session_id, 'x')
