@@ -167,18 +167,13 @@ class ExplorationHandler(
         version = self.normalized_request.get('v')
         apply_draft = self.normalized_request['apply_draft']
 
-        user_settings = (
-            user_services.get_user_settings(self.user_id, strict=False)
-            if self.user_id
-            else None
-        )
+        user_settings = user_services.get_user_settings(self.user_id)
         has_seen_editor_tutorial = False
         has_seen_translation_tutorial = False
-        if user_settings is not None:
-            if user_settings.last_started_state_editor_tutorial:
-                has_seen_editor_tutorial = True
-            if user_settings.last_started_state_translation_tutorial:
-                has_seen_translation_tutorial = True
+        if user_settings.last_started_state_editor_tutorial:
+            has_seen_editor_tutorial = True
+        if user_settings.last_started_state_translation_tutorial:
+            has_seen_translation_tutorial = True
 
         try:
             exploration_data = exp_services.get_user_exploration_data(
@@ -823,7 +818,8 @@ class UserExplorationEmailsHandler(
             user_services.set_email_preferences_for_exploration(
                 self.user_id, exploration_id, mute_feedback_notifications=mute
             )
-        elif message_type == feconf.MESSAGE_TYPE_SUGGESTION:
+        else:
+            assert message_type == feconf.MESSAGE_TYPE_SUGGESTION
             user_services.set_email_preferences_for_exploration(
                 self.user_id, exploration_id, mute_suggestion_notifications=mute
             )
@@ -909,7 +905,8 @@ class ExplorationFileDownloader(
                 filename,
                 'text/plain',
             )
-        elif output_format == feconf.OUTPUT_FORMAT_JSON:
+        else:
+            assert output_format == feconf.OUTPUT_FORMAT_JSON
             self.render_json(
                 exp_services.export_states_to_yaml(
                     exploration_id, version=version
@@ -1515,7 +1512,8 @@ class EditorAutosaveHandler(ExplorationHandler):
                     version,
                     utils.get_current_utc_datetime(),
                 )
-            elif can_voiceover:
+            else:
+                assert can_voiceover
                 exp_services.create_or_update_draft(
                     exploration_id,
                     self.user_id,
@@ -1730,7 +1728,8 @@ class LearnerAnswerInfoHandler(
                             ],
                         }
                     )
-        elif entity_type == feconf.ENTITY_TYPE_QUESTION:
+        else:
+            assert entity_type == feconf.ENTITY_TYPE_QUESTION
             question = question_services.get_question_by_id(entity_id)
             state_reference = stats_services.get_state_reference_for_question(
                 entity_id
@@ -1779,7 +1778,6 @@ class LearnerAnswerInfoHandler(
         if not constants.ENABLE_SOLICIT_ANSWER_DETAILS_FEATURE:
             raise self.NotFoundException
 
-        state_reference = None
         if entity_type == feconf.ENTITY_TYPE_EXPLORATION:
             state_name = self.normalized_request.get('state_name')
             if not state_name:
@@ -1789,14 +1787,11 @@ class LearnerAnswerInfoHandler(
                     entity_id, state_name
                 )
             )
-        elif entity_type == feconf.ENTITY_TYPE_QUESTION:
+        else:
+            assert entity_type == feconf.ENTITY_TYPE_QUESTION
             state_reference = stats_services.get_state_reference_for_question(
                 entity_id
             )
-        # NOTE: URL_PATH_ARGS_SCHEMAS handles entity_type validation via raising
-        # exceptions, so this assertion is purely for satisfying mypy; adding an
-        # else branch here would only introduce unreachable code.
-        assert state_reference is not None
 
         learner_answer_info_id = self.normalized_request[
             'learner_answer_info_id'

@@ -499,6 +499,71 @@ class EditorTests(BaseEditorControllerTests):
 
         self.logout()
 
+    def test_put_with_unmergeable_changes_does_not_update_exploration(
+        self,
+    ) -> None:
+        self.login(self.OWNER_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+        exp_id = 'eid'
+        exploration = self.save_new_valid_exploration(exp_id, self.owner_id)
+        init_state_name = exploration.init_state_name
+        content_id = exploration.states[init_state_name].content.content_id
+        exp_services.update_exploration(
+            self.owner_id,
+            exp_id,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': exp_domain.CMD_EDIT_STATE_PROPERTY,
+                        'state_name': init_state_name,
+                        'property_name': exp_domain.STATE_PROPERTY_CONTENT,
+                        'old_value': {'content_id': content_id, 'html': ''},
+                        'new_value': {
+                            'content_id': content_id,
+                            'html': '<p>Version 2 content</p>',
+                        },
+                    }
+                )
+            ],
+            'Changed content.',
+        )
+        exploration = exp_fetchers.get_exploration_by_id(exp_id)
+        self.assertEqual(exploration.version, 2)
+        self.assertEqual(
+            exploration.states[init_state_name].content.html,
+            '<p>Version 2 content</p>',
+        )
+
+        # This change list was made on version 1 and edits the same content,
+        # so it conflicts with version 2 and cannot be merged.
+        change_list = [
+            {
+                'cmd': exp_domain.CMD_EDIT_STATE_PROPERTY,
+                'state_name': init_state_name,
+                'property_name': exp_domain.STATE_PROPERTY_CONTENT,
+                'old_value': {'content_id': content_id, 'html': ''},
+                'new_value': {
+                    'content_id': content_id,
+                    'html': '<p>Conflicting content</p>',
+                },
+            }
+        ]
+        response = self.put_json(
+            '%s/%s' % (feconf.EXPLORATION_DATA_PREFIX, exp_id),
+            {'version': 1, 'change_list': change_list},
+            csrf_token=csrf_token,
+        )
+
+        exploration = exp_fetchers.get_exploration_by_id(exp_id)
+        self.assertEqual(exploration.version, 2)
+        self.assertEqual(
+            exploration.states[init_state_name].content.html,
+            '<p>Version 2 content</p>',
+        )
+        self.assertEqual(response['version'], 2)
+
+        self.logout()
+
 
 class DownloadIntegrationTest(BaseEditorControllerTests):
     """Test handler for exploration and state download."""
@@ -3995,6 +4060,35 @@ class LearnerAnswerInfoHandlerTests(BaseEditorControllerTests):
             self.assertEqual(response, learner_answer_info_data)
         self.logout()
 
+    def test_get_learner_answer_details_of_exploration_without_answer_details(
+        self,
+    ) -> None:
+        exp_id = exp_fetchers.get_new_exploration_id()
+        exploration = self.save_new_valid_exploration(exp_id, self.owner_id)
+        state_reference = stats_services.get_state_reference_for_exploration(
+            exp_id, exploration.init_state_name
+        )
+        self.assertIsNone(
+            stats_services.get_learner_answer_details(
+                feconf.ENTITY_TYPE_EXPLORATION, state_reference
+            )
+        )
+
+        self.login(self.OWNER_EMAIL)
+        with self.swap(
+            constants, 'ENABLE_SOLICIT_ANSWER_DETAILS_FEATURE', True
+        ):
+            response = self.get_json(
+                '%s/%s/%s'
+                % (
+                    feconf.LEARNER_ANSWER_INFO_HANDLER_URL,
+                    feconf.ENTITY_TYPE_EXPLORATION,
+                    exp_id,
+                )
+            )
+        self.assertEqual(response, {'learner_answer_info_data': []})
+        self.logout()
+
     def test_get_learner_answer_details_of_question_states(self) -> None:
         self.login(self.OWNER_EMAIL)
         question_id = question_services.get_new_question_id()
@@ -4049,6 +4143,42 @@ class LearnerAnswerInfoHandlerTests(BaseEditorControllerTests):
                 )
             )
             self.assertEqual(response, learner_answer_info_data)
+        self.logout()
+
+    def test_get_learner_answer_details_of_question_without_answer_details(
+        self,
+    ) -> None:
+        question_id = question_services.get_new_question_id()
+        content_id_generator = translation_domain.ContentIdGenerator()
+        self.save_new_question(
+            question_id,
+            self.owner_id,
+            self._create_valid_question_data('ABC', content_id_generator),
+            ['skill_1'],
+            content_id_generator.next_content_id_index,
+        )
+        state_reference = stats_services.get_state_reference_for_question(
+            question_id
+        )
+        self.assertIsNone(
+            stats_services.get_learner_answer_details(
+                feconf.ENTITY_TYPE_QUESTION, state_reference
+            )
+        )
+
+        self.login(self.OWNER_EMAIL)
+        with self.swap(
+            constants, 'ENABLE_SOLICIT_ANSWER_DETAILS_FEATURE', True
+        ):
+            response = self.get_json(
+                '%s/%s/%s'
+                % (
+                    feconf.LEARNER_ANSWER_INFO_HANDLER_URL,
+                    feconf.ENTITY_TYPE_QUESTION,
+                    question_id,
+                )
+            )
+        self.assertEqual(response, {'learner_answer_info_data': {}})
         self.logout()
 
     def test_delete_learner_answer_info_of_exploration_states(self) -> None:
