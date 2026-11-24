@@ -2091,6 +2091,46 @@ def validate_exploration_for_story(
     return validation_error_messages
 
 
+def _update_exp_summary_model_last_updated(
+    models_to_put: Sequence[base_models.BaseModel],
+    committer_id: str,
+) -> None:
+    """Updates the summary with the latest human exploration-edit timestamp.
+
+    The exploration model's timestamp must already have been assigned before
+    this function is called.
+
+    Args:
+        models_to_put: Sequence of models to be saved for the exploration.
+        committer_id: ID of the user who made the exploration update.
+
+    Raises:
+        AssertionError: A human update's models do not include an exploration
+            model and a summary model, or the exploration model has no
+            last_updated timestamp.
+    """
+
+    if committer_id == feconf.MIGRATION_BOT_USER_ID:
+        return
+
+    exploration_model = None
+    exp_summary_model = None
+
+    for model in models_to_put:
+        if isinstance(model, exp_models.ExplorationModel):
+            exploration_model = model
+        elif isinstance(model, exp_models.ExpSummaryModel):
+            exp_summary_model = model
+
+    assert exploration_model is not None
+    assert exp_summary_model is not None
+    assert exploration_model.last_updated is not None
+
+    exp_summary_model.exploration_model_last_updated = (
+        exploration_model.last_updated
+    )
+
+
 def update_exploration(
     committer_id: str,
     exploration_id: str,
@@ -2132,6 +2172,7 @@ def update_exploration(
     )
 
     datastore_services.update_timestamps_multi(models_to_put)
+    _update_exp_summary_model_last_updated(models_to_put, committer_id)
     datastore_services.put_multi(models_to_put)
     # Explicitly clear the cache for explorations after putting the new
     # version.
