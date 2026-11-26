@@ -200,6 +200,7 @@ const saveProgressCloseButtonSelector = '.e2e-test-save-progress-close-button';
 // Community Library.
 const communityLibraryHeading = '.e2e-test-library-main-header';
 const communityLibraryGroupHeader = '.e2e-test-library-group-header';
+const libraryExplorationsGroupSelector = '.oppia-library-group';
 
 // Home Page Selectors.
 const homePageHeadingSelector =
@@ -4169,6 +4170,76 @@ export class LoggedOutUser extends BaseUser {
       (await this.page.locator(blogSuggestedForYouSectionSelector).count()) > 0
     ) {
       await this.expectElementToBeVisible(blogSuggestedForYouHeadingSelector);
+    }
+  }
+
+  /**
+   * Views all featured activities on the community library page.
+   */
+  private async viewAllFeaturedActivities(): Promise<{title: string}[]> {
+    await this.expectElementToBeVisible(libraryExplorationsGroupSelector);
+
+    const featuredActivities = await this.page.$$eval(
+      libraryExplorationsGroupSelector,
+      (groups, titleSelector) => {
+        const featuredGroup = groups.find(group =>
+          group
+            .querySelector('h2')
+            ?.textContent?.includes('Featured Activities')
+        );
+
+        const activities = Array.from(
+          featuredGroup?.querySelectorAll(
+            'oppia-collection-summary-tile, oppia-exploration-summary-tile'
+          ) ?? []
+        );
+
+        return activities.map(activity => ({
+          title: activity.querySelector(titleSelector)?.textContent?.trim() ?? '',
+        }));
+      },
+      explorationTitleSelector
+    );
+
+    return featuredActivities;
+  }
+
+  /**
+   * Expects to view the specified featured activities on the community library
+   * page.
+   * @param {string[]} expectedActivityTitles - The titles of the expected
+   *     featured activities.
+   */
+  async expectToViewFeaturedActivities(
+    expectedActivityTitles: string[] = []
+  ): Promise<void> {
+    // Reloading to ensure the page is updated with the newly added/removed
+    // featured activities.
+    await this.reloadPage();
+    const featuredActivities = await this.viewAllFeaturedActivities();
+
+    // If no expected activities were provided, check if the featured activities
+    // list is empty.
+    if (expectedActivityTitles.length === 0) {
+      if (featuredActivities.length === 0) {
+        showMessage('No featured activities found as expected.');
+        return;
+      }
+      throw new Error('Expected no featured activities, but found some.');
+    }
+
+    // Check if each expected activity is in the list of featured activities.
+    for (const expectedActivity of expectedActivityTitles) {
+      const activity = featuredActivities.find(
+        activity => activity.title === expectedActivity
+      );
+
+      if (!activity) {
+        throw new Error(
+          `Expected to find activity with title ${expectedActivity}, but didn't.`
+        );
+      }
+      showMessage(`Activity with title ${expectedActivity} found as expected.`);
     }
   }
 }
