@@ -356,17 +356,26 @@ class StoryProgressModelValidationJobTests(job_test_utils.JobTestBase):
         )
         self.assertEqual(list(job_instance.validate_model_id(other_model)), [])
         self.assertEqual(
-            list(job_instance.validate_user_settings_relationship(other_model)),
+            list(
+                job_instance.validate_user_settings_relationship(
+                    ('other_id', {'progress': [], 'user_settings': []})
+                )
+            ),
             [],
         )
         self.assertEqual(
-            list(job_instance.validate_story_relationship(other_model)), []
+            list(
+                job_instance.validate_story_relationship(
+                    ('other_id', {'progress': [], 'story': []})
+                )
+            ),
+            [],
         )
 
     def test_get_validation_fns_and_domain_object_fn(self) -> None:
         job_instance = self.JOB_CLASS(self.pipeline)
         validation_fns = job_instance.get_validation_fns()
-        self.assertEqual(len(validation_fns), 3)
+        self.assertEqual(len(validation_fns), 1)
         self.assertEqual(
             job_instance.get_validate_domain_object_fn(),
             job_instance.validate_domain_object,
