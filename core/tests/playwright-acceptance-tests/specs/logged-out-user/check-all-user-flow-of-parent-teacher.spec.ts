@@ -23,32 +23,20 @@
   Testing -Can parent/teacher navigate to the teach page from home page and then to the lessons page from the teach page?
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
-import testConstants from '../../utilities/common/test-constants';
-import {ConsoleReporter} from '../../utilities/common/console-reporter';
 
-const DEFAULT_SPEC_TIMEOUT_MSECS = testConstants.DEFAULT_SPEC_TIMEOUT_MSECS;
+test.describe.configure({mode: 'serial'});
 
-ConsoleReporter.setConsoleErrorsToIgnore([
-  /http:\/\/localhost:8181\/access_validation_handler\/can_access_classroom_page\?/,
-  /classroom_url_fragment=math Failed to load resource: the server responded with a status of 404 \(Not Found\)/,
-  /ng:\/\/\/\.\/core\/templates\/services\/contextual\/logger\.service\.ts\?/,
-  /The requested path \/learn\/math is not found\./,
-]);
-
-ConsoleReporter.setConsoleErrorsToIgnore([
-  /http:\/\/localhost:8181\/access_validation_handler\/can_access_classrooms_page Failed to load resource: the server responded with a status of 404 \(Not Found\)/,
-]);
-
-describe('Parent/Teacher', function () {
+test.describe('Parent/Teacher', function () {
   let loggedOutUser: LoggedOutUser;
 
-  beforeAll(async function () {
-    loggedOutUser = await UserFactory.createLoggedOutUser();
-  }, DEFAULT_SPEC_TIMEOUT_MSECS);
+  test.beforeAll(async function ({browser}) {
+    loggedOutUser = await UserFactory.createLoggedOutUser(browser);
+  });
 
-  it(
+  test(
     'should be able to navigate to "For Parent/Teacher page" via footer ' +
       'and click on "Explore Lessons" button',
     async function () {
@@ -77,13 +65,12 @@ describe('Parent/Teacher', function () {
       await loggedOutUser.clickExploreLessonsButtonAtTheBottomInTeachPage();
       // Navigating back.
       await loggedOutUser.navigateToTeachPage();
-      // Navigating to "Andriod page" by clicking on the "Get Android App" button.
+      // Navigating to "Android page" by clicking on the "Get Android App" button.
       await loggedOutUser.clickGetAndroidAppButtonInTeachPage();
-    },
-    DEFAULT_SPEC_TIMEOUT_MSECS
+    }
   );
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
