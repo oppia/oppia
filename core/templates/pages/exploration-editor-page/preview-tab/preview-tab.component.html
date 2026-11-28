@@ -1,14 +1,25 @@
 <div class="e2e-test-preview-tab-container">
   <div *ngIf="isExplorationPopulated">
-    <div *ngIf="previewWarning">
-      <div class="oppia-preview-state-warning">{{ previewWarning }}</div>
+    <div role="status" aria-atomic="true">
+      <div *ngIf="previewWarning || previewEmptyStateMessage"
+           class="oppia-preview-state-warning"
+           [class.oppia-preview-state-warning-new-player]="isNewLessonPlayerEnabled()">
+        <div *ngIf="previewWarning">{{ previewWarning }}</div>
+        <div *ngIf="previewEmptyStateMessage"
+             class="e2e-test-preview-empty-state-message">
+          {{ previewEmptyStateMessage }}
+        </div>
+      </div>
     </div>
     <oppia-loading-message [message]="'Loading'" *ngIf="!voiceoversAreLoaded"></oppia-loading-message>
     <oppia-conversation-skin *ngIf="voiceoversAreLoaded && !isNewLessonPlayerEnabled()"></oppia-conversation-skin>
     <page-footer *ngIf="!isNewLessonPlayerEnabled()">
       <oppia-exploration-footer></oppia-exploration-footer>
     </page-footer>
-    <oppia-new-conversation-skin class="preview-conversation-skin" *ngIf="voiceoversAreLoaded && isNewLessonPlayerEnabled()"></oppia-new-conversation-skin>
+    <oppia-new-conversation-skin class="preview-conversation-skin"
+                                 [class.preview-conversation-skin-with-warning]="previewWarning || previewEmptyStateMessage"
+                                 *ngIf="voiceoversAreLoaded && isNewLessonPlayerEnabled()">
+    </oppia-new-conversation-skin>
   </div>
 
   <div class="oppia-preview-bottom-right-container" [ngClass]="{'restart-btn': isNewLessonPlayerEnabled()}">

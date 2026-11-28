@@ -30,6 +30,10 @@ import {
 } from '@angular/core/testing';
 import {ParamChange} from 'domain/exploration/param-change.model';
 import {State} from 'domain/state/state.model';
+import {StateCard} from 'domain/state_card/state-card.model';
+import {ExplorationBackendDict} from 'domain/exploration/exploration.model';
+import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+import {PlayerPositionService} from 'pages/exploration-player-page/services/player-position.service';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateService} from '@ngx-translate/core';
@@ -378,7 +382,9 @@ describe('Preview Tab Component', () => {
 
     // Get data from exploration data service and resolve promise in open
     // modal.
+    component.previewEmptyStateMessage = 'Previous card guidance';
     component.resetPreview();
+    expect(component.previewEmptyStateMessage).toBe('');
     tick(300);
     flush();
 
@@ -432,4 +438,301 @@ describe('Preview Tab Component', () => {
 
     expect(entityVoiceoversService.addEntityVoiceovers).toHaveBeenCalled();
   }));
+
+  describe('incomplete card guidance', () => {
+    let playerPositionService: PlayerPositionService;
+    let getDisplayedCardSpy: jasmine.Spy;
+
+    const setPreviewCard = (
+      name: string,
+      html: string,
+      interactionId: InteractionSpecsKey | null,
+      renderedHtml: string = html
+    ): void => {
+      const state = explorationStatesService.getState(name);
+      state.content.html = html;
+      state.interaction.id = interactionId;
+      explorationStatesService.setState(name, state);
+      conversationFlowService.setDisplayedCard(
+        StateCard.createNewCard(
+          name,
+          renderedHtml,
+          '',
+          state.interaction,
+          'content_0'
+        )
+      );
+    };
+
+    beforeEach(() => {
+      const introduction = State.createDefaultState(
+        'Introduction',
+        'content_0',
+        'default_outcome_1'
+      );
+      const second = State.createDefaultState(
+        'Second',
+        'content_0',
+        'default_outcome_1'
+      );
+      explorationStatesService.init(
+        {
+          Introduction: introduction.toBackendDict(),
+          Second: second.toBackendDict(),
+        },
+        false
+      );
+      setPreviewCard('Introduction', '', null);
+      getDisplayedCardSpy = spyOn(
+        conversationFlowService,
+        'getDisplayedCard'
+      ).and.callThrough();
+      playerPositionService = TestBed.inject(PlayerPositionService);
+      mockPlatformFeatureService.status.NewLessonPlayer.isEnabled = false;
+      // Keep asynchronous page loading pending to isolate the real template.
+      spyOn(
+        TestBed.inject(ExplorationDataService),
+        'getDataAsync'
+      ).and.returnValue(new Promise<ExplorationBackendDict>(() => {}));
+    });
+
+    afterEach(() => {
+      fixture.destroy();
+      mockPlatformFeatureService.status.NewLessonPlayer.isEnabled = false;
+    });
+
+    const configurations: {
+      description: string;
+      html: string;
+      interactionId: InteractionSpecsKey | null;
+      message: string;
+    }[] = [
+      {
+        description: 'both content and interaction are missing',
+        html: '',
+        interactionId: null,
+        message:
+          'This card has no content or interaction yet. ' +
+          'Add them in the Editor tab to preview them.',
+      },
+      {
+        description: 'only interaction is missing',
+        html: '<p>Preview content</p>',
+        interactionId: null,
+        message:
+          'This card has no interaction yet. ' +
+          'Add one in the Editor tab to preview it.',
+      },
+      {
+        description: 'only content is missing',
+        html: '',
+        interactionId: 'Continue',
+        message:
+          'This card has no content yet. ' +
+          'Add content in the Editor tab to preview it.',
+      },
+      {
+        description: 'the card is complete',
+        html: '<p>Preview content</p>',
+        interactionId: 'Continue',
+        message: '',
+      },
+    ];
+    for (const configuration of configurations) {
+      it('should show guidance when ' + configuration.description, () => {
+        setPreviewCard(
+          'Introduction',
+          configuration.html,
+          configuration.interactionId
+        );
+        component.updatePreviewEmptyStateMessage();
+        expect(component.previewEmptyStateMessage).toBe(configuration.message);
+      });
+    }
+
+    for (const html of [
+      '   ',
+      '<p></p>',
+      '<p><br></p>',
+      '<p><strong> </strong></p>',
+      '<p>&nbsp;&#160;\u200B\u2060\uFEFF</p>',
+    ]) {
+      it('should recognize empty formatting in ' + html, () => {
+        setPreviewCard('Introduction', html, 'Continue');
+        component.updatePreviewEmptyStateMessage();
+        expect(component.previewEmptyStateMessage).toContain('no content yet');
+      });
+    }
+
+    for (const componentName of [
+      'image',
+      'math',
+      'video',
+      'tabs',
+      'collapsible',
+      'link',
+      'skillreview',
+      'workedexample',
+    ]) {
+      it('should preserve ' + componentName + '-only content', () => {
+        setPreviewCard(
+          'Introduction',
+          '<oppia-noninteractive-' +
+            componentName +
+            '></oppia-noninteractive-' +
+            componentName +
+            '>',
+          'Continue'
+        );
+        component.updatePreviewEmptyStateMessage();
+        expect(component.previewEmptyStateMessage).toBe('');
+      });
+    }
+
+    it('should preserve literal quotes and entity-encoded text', () => {
+      setPreviewCard('Introduction', '<p>&quot;&lt;</p>', 'Continue');
+      component.updatePreviewEmptyStateMessage();
+      expect(component.previewEmptyStateMessage).toBe('');
+    });
+
+    it('should inspect authored parameters even when they render empty', () => {
+      setPreviewCard('Introduction', '<p>{{greeting}}</p>', 'Continue', '');
+      component.updatePreviewEmptyStateMessage();
+      expect(component.previewEmptyStateMessage).toBe('');
+    });
+
+    it('should recognize terminal interactions as configured', () => {
+      setPreviewCard('Introduction', '', 'EndExploration');
+      component.updatePreviewEmptyStateMessage();
+      expect(component.previewEmptyStateMessage).toContain('no content yet');
+      setPreviewCard('Introduction', '<p>Finished</p>', 'EndExploration');
+      component.updatePreviewEmptyStateMessage();
+      expect(component.previewEmptyStateMessage).toBe('');
+    });
+
+    it('should clear stale guidance when a displayed card is unavailable', () => {
+      component.previewEmptyStateMessage = 'Previous guidance';
+      getDisplayedCardSpy.and.stub();
+      component.updatePreviewEmptyStateMessage();
+      expect(component.previewEmptyStateMessage).toBe('');
+    });
+
+    it('should clear stale guidance before states initialize', () => {
+      component.previewEmptyStateMessage = 'Previous guidance';
+      spyOn(explorationStatesService, 'isInitialized').and.returnValue(false);
+      component.updatePreviewEmptyStateMessage();
+      expect(component.previewEmptyStateMessage).toBe('');
+    });
+
+    for (const name of ['', 'Removed state']) {
+      it('should ignore cards without an authored state: ' + name, () => {
+        component.previewEmptyStateMessage = 'Previous guidance';
+        const state = explorationStatesService.getState('Introduction');
+        conversationFlowService.setDisplayedCard(
+          StateCard.createNewCard(name, '', '', state.interaction, 'content_0')
+        );
+        component.updatePreviewEmptyStateMessage();
+        expect(component.previewEmptyStateMessage).toBe('');
+      });
+    }
+
+    it('should wait for the first displayed card during initialization', () => {
+      getDisplayedCardSpy.and.stub();
+      fixture.detectChanges();
+      expect(component.previewEmptyStateMessage).toBe('');
+      getDisplayedCardSpy.and.callThrough();
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toContain(
+        'no content or interaction'
+      );
+    });
+
+    it('should follow forward and backward displayed-card navigation', () => {
+      fixture.detectChanges();
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toContain(
+        'no content or interaction'
+      );
+      setPreviewCard('Second', '<p>Second card</p>', 'Continue');
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toBe('');
+      setPreviewCard('Introduction', '', null);
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toContain(
+        'no content or interaction'
+      );
+    });
+
+    it('should unsubscribe when the preview is destroyed', () => {
+      fixture.detectChanges();
+      fixture.destroy();
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toBe('');
+    });
+
+    for (const newPlayerIsEnabled of [false, true]) {
+      it(
+        'should preserve warnings and the selected skin: ' + newPlayerIsEnabled,
+        () => {
+          mockPlatformFeatureService.status.NewLessonPlayer.isEnabled =
+            newPlayerIsEnabled;
+          fixture.detectChanges();
+          component.isExplorationPopulated = true;
+          component.voiceoversAreLoaded = true;
+          component.previewWarning = 'Preview started from "Second"';
+          playerPositionService.onActiveCardChanged.emit();
+          fixture.detectChanges();
+          const element: HTMLElement = fixture.nativeElement;
+          expect(
+            element.querySelector('.e2e-test-preview-empty-state-message')
+              ?.textContent
+          ).toContain('no content or interaction');
+          expect(
+            element.querySelector('[role="status"]')?.textContent
+          ).toContain('Preview started from "Second"');
+          expect(
+            element.querySelector('oppia-conversation-skin') !== null
+          ).toBe(!newPlayerIsEnabled);
+          expect(
+            element.querySelector('oppia-new-conversation-skin') !== null
+          ).toBe(newPlayerIsEnabled);
+          expect(
+            element.querySelector('.oppia-preview-state-warning-new-player') !==
+              null
+          ).toBe(newPlayerIsEnabled);
+          setPreviewCard('Introduction', '<p>Ready</p>', 'Continue');
+          playerPositionService.onActiveCardChanged.emit();
+          fixture.detectChanges();
+          expect(
+            element.querySelector('.e2e-test-preview-empty-state-message')
+          ).toBeNull();
+          expect(
+            element.querySelector('[role="status"]')?.textContent
+          ).toContain('Preview started from "Second"');
+          expect(
+            element.querySelector('.preview-conversation-skin-with-warning') !==
+              null
+          ).toBe(newPlayerIsEnabled);
+          component.previewWarning = '';
+          fixture.detectChanges();
+          expect(
+            element.querySelector('.oppia-preview-state-warning')
+          ).toBeNull();
+          expect(
+            element.querySelector('[role="status"]')?.textContent?.trim()
+          ).toBe('');
+          expect(
+            element.querySelector('.preview-conversation-skin-with-warning')
+          ).toBeNull();
+          setPreviewCard('Introduction', '', null);
+          playerPositionService.onActiveCardChanged.emit();
+          fixture.detectChanges();
+          expect(
+            element.querySelector('.preview-conversation-skin-with-warning') !==
+              null
+          ).toBe(newPlayerIsEnabled);
+        }
+      );
+    }
+  });
 });

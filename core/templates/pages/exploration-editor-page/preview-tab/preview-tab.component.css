@@ -48,13 +48,13 @@ html, body {
   display: block;
   font-size: 16px;
   font-weight: bold;
-  left: 6px;
-  max-width: 296px;
-  padding: 3px;
-  position: fixed;
-  text-align: left;
-  top: 130px;
+  margin: 0 auto;
+  max-width: 650px;
+  padding: 6px 12px;
+  position: relative;
+  text-align: center;
   white-space: normal;
+  width: calc(100% - 28px);
   z-index: 1060;
 }
 
@@ -82,11 +82,23 @@ html, body {
   z-index: 1010;
 }
 
+/* Keep preview notices and cards in flow so wrapped messages cannot cover cards. */
+.preview-conversation-skin-with-warning {
+  display: block;
+  position: relative;
+  top: 0;
+}
+
 .restart-btn {
   top: 116px;
 }
 
 @media (max-width: 768px) {
+  /* Reserve the new player's fixed restart-button row below the mobile header. */
+  .oppia-preview-state-warning-new-player {
+    margin-top: 60px;
+  }
+
   .restart-btn {
     top: 46px;
   }

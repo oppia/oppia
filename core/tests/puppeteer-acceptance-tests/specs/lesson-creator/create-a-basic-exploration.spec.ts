@@ -59,6 +59,13 @@ describe('Lesson Creator', function () {
       await explorationEditor.expectToBeInCreatorDashboard();
       await explorationEditor.navigateToExplorationEditorFromCreatorDashboard();
       await explorationEditor.dismissWelcomeModal();
+      await explorationEditor.navigateToPreviewTab();
+      await explorationEditor.expectTextContentToBe(
+        '.e2e-test-preview-empty-state-message',
+        'This card has no content or interaction yet. ' +
+          'Add them in the Editor tab to preview them.'
+      );
+      await explorationEditor.navigateToEditorTab();
     },
     DEFAULT_SPEC_TIMEOUT_MSECS
   );
@@ -81,6 +88,11 @@ describe('Lesson Creator', function () {
       await explorationEditor.expectPreviewCardContentToBe(
         CARD_NAMES.FIRST,
         FIRST_CARD_QUESTION
+      );
+      await explorationEditor.expectTextContentToBe(
+        '.e2e-test-preview-empty-state-message',
+        'This card has no interaction yet. ' +
+          'Add one in the Editor tab to preview it.'
       );
 
       await explorationEditor.navigateToEditorTab();
