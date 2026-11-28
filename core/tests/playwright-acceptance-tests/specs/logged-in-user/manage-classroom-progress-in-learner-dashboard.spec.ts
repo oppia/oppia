@@ -25,7 +25,6 @@ import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
 import {ExplorationEditor} from '../../utilities/user/exploration-editor';
 import {TopicManager} from '../../utilities/user/topic-manager';
-import {ReleaseCoordinator} from '../../utilities/user/release-coordinator';
 
 const ROLES = testConstants.Roles;
 
@@ -34,7 +33,6 @@ test.describe.configure({mode: 'serial'});
 test.describe('Logged-in User', function () {
   let loggedInUser: LoggedInUser & LoggedOutUser;
   let curriculumAdmin: CurriculumAdmin & ExplorationEditor & TopicManager;
-  let releaseCoordinator: ReleaseCoordinator;
 
   test.beforeAll(async function ({browser}) {
     // Setup takes about 12 minutes to complete.
@@ -45,17 +43,6 @@ test.describe('Logged-in User', function () {
       'curriculumAdmin@example.com',
       browser,
       [ROLES.CURRICULUM_ADMIN]
-    );
-
-    releaseCoordinator = await UserFactory.createNewUser(
-      'releaseCoordinator',
-      'release_coordinator@example.com',
-      browser,
-      [ROLES.RELEASE_COORDINATOR]
-    );
-
-    await releaseCoordinator.enableFeatureFlag(
-      'show_redesigned_learner_dashboard'
     );
 
     await curriculumAdmin.createNewClassroom('Math', 'math');
