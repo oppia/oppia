@@ -74,9 +74,9 @@
     </div>
   </div>
   <div *ngIf="postsToRecommend.length !== 0" class="oppia-blog-post-page-card post-to-recommend-section mx-auto mb-5">
-    <h3 class="post-to-recommend-section-heading">
+    <h2 class="post-to-recommend-section-heading">
       {{ 'I18N_BLOG_POST_PAGE_RECOMMENDATION_SECTON_HEADING' | translate }}
-    </h3>
+    </h2>
     <div class="justify-content-between" [ngClass]="{'d-flex': !isSmallScreenViewActive()}">
       <div *ngFor="let blogPostSummary of postsToRecommend"
            class="blog-post-card mb-4 e2e-test-blog-post-list">
