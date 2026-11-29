@@ -163,8 +163,10 @@ export class MathExpressionContentEditorComponent implements OnInit {
         // document will result in xmlns being removed in Firefox browsers and
         // the image rendered will appear broken. Note that Chrome's
         // implementation of outerHTML does not remove xmlns.
+        // Serialize as XML (not HTML outerHTML) so non-breaking spaces stay UTF-8
+        // instead of &nbsp;, which is undefined in image/svg+xml XML parsing.
         svgElement.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-        this.svgString = svgElement.outerHTML;
+        this.svgString = new XMLSerializer().serializeToString(svgElement);
       }
       this.numberOfElementsInQueue = Math.max(
         0,
