@@ -2324,9 +2324,12 @@ class GenerateDummyExplorationsTest(test_utils.GenericTestBase):
             expected_status_int=400,
         )
         self.assertEqual(response['status_code'], 400)
-        self.assertEqual(
-            response['error'], 'Generate count must be greater than 0'
+        error_msg = (
+            'At \'http://localhost/adminhandler\' these errors are happening:\n'
+            'Schema validation for \'num_dummy_exps_to_generate\' failed: '
+            'Validation failed: is_at_least ({\'min_value\': 1}) for object 0'
         )
+        self.assertEqual(response['error'], error_msg)
 
         response = self.post_json(
             '/adminhandler',
@@ -2339,9 +2342,12 @@ class GenerateDummyExplorationsTest(test_utils.GenericTestBase):
             expected_status_int=400,
         )
         self.assertEqual(response['status_code'], 400)
-        self.assertEqual(
-            response['error'], 'Generate count must be greater than 0'
+        error_msg = (
+            'At \'http://localhost/adminhandler\' these errors are happening:\n'
+            'Schema validation for \'num_dummy_exps_to_generate\' failed: '
+            'Validation failed: is_at_least ({\'min_value\': 1}) for object -5'
         )
+        self.assertEqual(response['error'], error_msg)
         generated_exps = exp_services.get_all_exploration_summaries()
         published_exps = exp_services.get_recently_published_exp_summaries(5)
         self.assertEqual(len(generated_exps), 0)
@@ -2362,11 +2368,12 @@ class GenerateDummyExplorationsTest(test_utils.GenericTestBase):
             expected_status_int=400,
         )
         self.assertEqual(response['status_code'], 400)
-        self.assertEqual(
-            response['error'],
-            'Cannot generate more than 50 dummy explorations in a single '
-            'request. Requested: 51.',
+        error_msg = (
+            'At \'http://localhost/adminhandler\' these errors are happening:\n'
+            'Schema validation for \'num_dummy_exps_to_generate\' failed: '
+            'Validation failed: is_at_most ({\'max_value\': 50}) for object 51'
         )
+        self.assertEqual(response['error'], error_msg)
         generated_exps = exp_services.get_all_exploration_summaries()
         published_exps = exp_services.get_recently_published_exp_summaries(5)
         self.assertEqual(len(generated_exps), 0)
