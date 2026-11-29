@@ -437,6 +437,8 @@ export class CurriculumAdmin extends TopicManager {
     await this.typeInInputField(richTextAreaField, reviewMaterial);
     await this.addWorkedExampleRteComponent('Type the number one', '1');
     await this.clickOnElementWithSelector(createSkillButton);
+    await this.waitForNetworkIdle();
+    await this.expectElementToBeVisible(createSkillButton, false);
     await this.openSkillEditor(description);
   }
 
