@@ -436,9 +436,18 @@ export class CurriculumAdmin extends TopicManager {
     await this.clickOnElementWithSelector(richTextAreaField);
     await this.typeInInputField(richTextAreaField, reviewMaterial);
     await this.addWorkedExampleRteComponent('Type the number one', '1');
+    const newPagePromise = this.page
+      .context()
+      .waitForEvent('page', {timeout: 15000})
+      .catch(() => null);
     await this.clickOnElementWithSelector(createSkillButton);
-    await this.waitForNetworkIdle();
     await this.expectElementToBeVisible(createSkillButton, false);
+    const newPage = await newPagePromise;
+    if (newPage && !newPage.isClosed()) {
+      await newPage.close();
+    }
+    await this.page.bringToFront();
+    await this.waitForNetworkIdle();
     await this.openSkillEditor(description);
   }
 
