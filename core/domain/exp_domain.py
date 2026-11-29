@@ -2239,15 +2239,16 @@ class Exploration(translation_domain.BaseTranslatableObject):
                 curr_queue = [self.init_state_name]
                 excluded_state_is_bypassable = False
                 while curr_queue:
-                    if curr_queue[0] == state_name_to_exclude:
+                    # Skip the excluded state, and also any state that has
+                    # already been processed.
+                    if (
+                        curr_queue[0] == state_name_to_exclude
+                        or curr_queue[0] in processed_state_names
+                    ):
                         curr_queue.pop(0)
                         continue
                     curr_state_name = curr_queue[0]
                     curr_queue = curr_queue[1:]
-                    # A state is added to the queue only if it is neither in the
-                    # queue nor already processed, so every state that reaches
-                    # this point has not been processed yet.
-                    assert curr_state_name not in processed_state_names
                     processed_state_names.add(curr_state_name)
                     curr_state = new_states[curr_state_name]
 
