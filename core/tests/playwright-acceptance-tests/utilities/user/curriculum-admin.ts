@@ -57,6 +57,19 @@ const enableDiagnosticTestButton =
   '.e2e-test-toggle-diagnostic-test-status-btn';
 
 // Skill editor selectors.
+const createNewSkillButton = '.e2e-test-create-skill-button';
+const createSkillButton = '.e2e-test-confirm-skill-creation-button';
+const skillDescriptionField = 'input.e2e-test-new-skill-description-field';
+const skillReviewMaterialHeader = 'div.e2e-test-open-concept-card';
+const richTextAreaField = 'div.e2e-test-rte';
+const richTextParagraphTag = 'div.e2e-test-rte p';
+const editConceptCard = '.e2e-test-edit-concept-card';
+const insertWorkedExampleButton = '.cke_button__oppiaworkedexample';
+const editWorkedExampleModalQuestionRte =
+  '.e2e-test-arg-editor-inner-0 .e2e-test-rte';
+const editWorkedExampleModalAnswerRte =
+  '.e2e-test-arg-editor-inner-1 .e2e-test-rte';
+const rteComponentSaveButton = '.e2e-test-close-rich-text-component-editor';
 const mobileOptionsSelector = '.e2e-test-mobile-options-base';
 const selectRubricDifficultySelector = '.e2e-test-select-rubric-difficulty';
 const rteSelector = '.e2e-test-rte';
@@ -395,6 +408,116 @@ export class CurriculumAdmin extends TopicManager {
     await this.expectToastMessage('Changes Saved.');
     await this.expectElementToBeVisible(closeSaveModalButtonSelector, false);
     showMessage('Skill updated successfully.');
+  }
+
+  /**
+   * Create a skill from the topics and skills dashboard.
+   * @param {string} description - The description of the skill.
+   * @param {string} reviewMaterial - The review material of the skill.
+   */
+  async createSkillFromTopicsAndSkillsDashboard(
+    description: string,
+    reviewMaterial: string
+  ): Promise<void> {
+    await this.clickOnElementWithSelector(createNewSkillButton);
+    await this.typeInInputField(skillDescriptionField, description);
+    await this.clickOnElementWithSelector(skillReviewMaterialHeader);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.typeInInputField(richTextAreaField, reviewMaterial);
+    await this.addWorkedExampleRteComponent('Type the number one', '1');
+    const newPagePromise = this.page
+      .context()
+      .waitForEvent('page', {timeout: 15000})
+      .catch(() => null);
+    await this.clickOnElementWithSelector(createSkillButton);
+    await this.expectElementToBeVisible(createSkillButton, false);
+    const newPage = await newPagePromise;
+    if (newPage && !newPage.isClosed()) {
+      await newPage.close();
+    }
+    await this.page.bringToFront();
+    await this.waitForNetworkIdle();
+    await this.openSkillEditor(description);
+  }
+
+  /**
+   * Click on the edit button of the review material section of
+   * a skill that opens up the rich text editor.
+   */
+  async clickOnReviewMaterialEditButton(): Promise<void> {
+    await this.expectElementToBeVisible(editConceptCard);
+    await this.clickOnElementWithSelector(editConceptCard);
+    await this.expectElementToBeVisible(rteSelector);
+  }
+
+  /**
+   * Copies all the content from the review material rich text
+   * editor.
+   */
+  async copyContentFromReviewMaterialRte(): Promise<void> {
+    // GrantPermissions is used to allow clipboard access.
+    await this.page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write'], {
+        origin: 'http://localhost:8181',
+      });
+    await this.copyAllTextFrom(richTextParagraphTag);
+  }
+
+  /**
+   * Copies the WorkedExample from the review material rich text
+   * editor.
+   */
+  async copyWorkedExampleFromReviewMaterialRte(): Promise<void> {
+    // GrantPermissions is used to allow clipboard access.
+    await this.page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write'], {
+        origin: 'http://localhost:8181',
+      });
+    await this.copyTextFrom(richTextAreaField);
+  }
+
+  /**
+   * Adds a WorkedExample rich text editor component to a
+   * supporting rich text editor.
+   * @param {string} question - The question of the WorkedExample.
+   * @param {string} answer - The solution of the WorkedExample.
+   */
+  async addWorkedExampleRteComponent(
+    question: string,
+    answer: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(insertWorkedExampleButton);
+    await this.clickOnElementWithSelector(insertWorkedExampleButton);
+    await this.expectElementToBeVisible(editWorkedExampleModalQuestionRte);
+    await this.clearAllTextFrom(editWorkedExampleModalQuestionRte);
+    await this.typeInInputField(editWorkedExampleModalQuestionRte, question);
+    await this.expectElementToBeVisible(editWorkedExampleModalAnswerRte);
+    await this.clearAllTextFrom(editWorkedExampleModalAnswerRte);
+    await this.waitForElementToStabilize(editWorkedExampleModalAnswerRte);
+    await this.typeInInputField(editWorkedExampleModalAnswerRte, answer);
+    await this.clickOnElementWithSelector(rteComponentSaveButton);
+    await this.expectElementToBeVisible(editWorkedExampleModalAnswerRte, false);
+  }
+
+  /**
+   * Clears all the content from a rich text editor.
+   */
+  async clearRte(): Promise<void> {
+    await this.expectElementToBeVisible(richTextAreaField);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.clearAllTextFrom(richTextAreaField);
+  }
+
+  /**
+   * Types the given text in the review material rich text editor.
+   * @param {string} text - The text to be typed in the rich text editor.
+   */
+  async typeTextInReviewMaterialEditor(text: string): Promise<void> {
+    await this.expectElementToBeVisible(richTextAreaField);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.typeInInputField(richTextAreaField, text);
   }
 }
 

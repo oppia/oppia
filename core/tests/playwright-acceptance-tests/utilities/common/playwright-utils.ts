@@ -470,6 +470,50 @@ export class BaseUser {
   }
 
   /**
+   * The function selects all text content and copies it.
+   * @param {string} selector - The element from which the text is to
+   * be copied.
+   */
+  async copyTextFrom(selector: string): Promise<void> {
+    const element = await this.getElementInParent(selector);
+    await this.waitForElementToBeClickable(element);
+    await element.click();
+    await this.page.keyboard.down('ControlOrMeta');
+    await this.page.keyboard.press('C');
+    await this.page.keyboard.up('ControlOrMeta');
+  }
+
+  /**
+   * The function selects all text content using Control+A and copies it.
+   * @param {string} selector - The element from which the text is to
+   * be copied.
+   */
+  async copyAllTextFrom(selector: string): Promise<void> {
+    const element = await this.getElementInParent(selector);
+    await this.waitForElementToBeClickable(element);
+    await element.click();
+    await this.page.keyboard.down('ControlOrMeta');
+    await this.page.keyboard.press('A');
+    await this.page.keyboard.press('C');
+    await this.page.keyboard.up('ControlOrMeta');
+  }
+
+  /**
+   * The function pastes all the text on the clipboard to
+   * the given selector.
+   * @param {string} selector - The element to which the text is to
+   * be pasted.
+   */
+  async pasteTextTo(selector: string): Promise<void> {
+    const element = await this.getElementInParent(selector);
+    await this.waitForElementToBeClickable(element);
+    await element.click();
+    await this.page.keyboard.down('ControlOrMeta');
+    await this.page.keyboard.press('V');
+    await this.page.keyboard.up('ControlOrMeta');
+  }
+
+  /**
    * Verify text content inside an element, waiting until it matches expected text.
    * @param selector - The selector of the element to get text from.
    * @param expectedText - The expected text content.
