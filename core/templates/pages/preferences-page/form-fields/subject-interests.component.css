@@ -1,3 +1,8 @@
 .subject-interests-chip-list {
   width: 100%;
 }
+
+/* Lighthouse target-size requires at least 24px. */
+.subject-interests-chip-list input {
+  min-height: 24px;
+}
