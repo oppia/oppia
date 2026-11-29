@@ -518,6 +518,7 @@ export class CurriculumAdmin extends TopicManager {
     await this.expectElementToBeVisible(richTextAreaField);
     await this.clickOnElementWithSelector(richTextAreaField);
     await this.typeInInputField(richTextAreaField, text);
+    await this.expectElementContentToContain(richTextAreaField, text);
   }
 }
 

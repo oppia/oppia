@@ -478,9 +478,7 @@ export class BaseUser {
     const element = await this.getElementInParent(selector);
     await this.waitForElementToBeClickable(element);
     await element.click();
-    await this.page.keyboard.down('ControlOrMeta');
-    await this.page.keyboard.press('C');
-    await this.page.keyboard.up('ControlOrMeta');
+    await this.page.keyboard.press('ControlOrMeta+c');
   }
 
   /**
@@ -492,10 +490,8 @@ export class BaseUser {
     const element = await this.getElementInParent(selector);
     await this.waitForElementToBeClickable(element);
     await element.click();
-    await this.page.keyboard.down('ControlOrMeta');
-    await this.page.keyboard.press('A');
-    await this.page.keyboard.press('C');
-    await this.page.keyboard.up('ControlOrMeta');
+    await this.page.keyboard.press('ControlOrMeta+a');
+    await this.page.keyboard.press('ControlOrMeta+c');
   }
 
   /**
@@ -508,9 +504,7 @@ export class BaseUser {
     const element = await this.getElementInParent(selector);
     await this.waitForElementToBeClickable(element);
     await element.click();
-    await this.page.keyboard.down('ControlOrMeta');
-    await this.page.keyboard.press('V');
-    await this.page.keyboard.up('ControlOrMeta');
+    await this.page.keyboard.press('ControlOrMeta+v');
   }
 
   /**
