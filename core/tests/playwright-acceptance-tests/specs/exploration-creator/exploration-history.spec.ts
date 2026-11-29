@@ -29,6 +29,9 @@ test.describe('Exploration Editor', function () {
   let explorationEditor: ExplorationEditor;
 
   test.beforeAll(async function ({browser}) {
+    // Test takes more time than default timeout.
+    test.setTimeout(600000);
+
     explorationEditor = await UserFactory.createNewUser(
       'explorationEditor',
       'exploration_editor@example.com',
@@ -54,7 +57,7 @@ test.describe('Exploration Editor', function () {
       await explorationEditor.updateCardContent(`Thanks for playing! ${i}`);
       await explorationEditor.saveExplorationDraft();
     }
-  }, 600000);
+  });
 
   test('should be able to view the history tab', async function () {
     await explorationEditor.navigateToHistoryTab();
