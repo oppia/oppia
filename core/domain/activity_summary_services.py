@@ -20,10 +20,9 @@ from __future__ import annotations
 
 import collections
 import copy
-import datetime
 import math
 
-from core import feconf
+from core import feconf, utils
 from core.constants import constants
 from core.domain import (
     change_domain,
@@ -249,8 +248,10 @@ def update_exploration_summary(
         # TODO(#15895): Revisit this after we have validations for the model to
         # see whether exploration_model_last_updated and
         # ExplorationModel.last_updated are in sync or not.
-        exploration_model_last_updated = datetime.datetime.fromtimestamp(
-            get_last_updated_by_human_ms(exploration.id) / 1000.0
+        exploration_model_last_updated = (
+            utils.convert_millisecs_time_to_datetime_object(
+                get_last_updated_by_human_ms(exploration.id)
+            )
         )
 
     contributor_ids = list(exp_summary.contributors_summary.keys())
