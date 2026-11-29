@@ -84,12 +84,14 @@ def get_user_subscriptions_with_exploration_ids(
     of the given explorations.
 
     Args:
-        exploration_ids: list(str). The exploration IDs. This must not be
-            empty.
+        exploration_ids: list(str). The exploration IDs.
 
     Returns:
         list(UserSubscriptions). The subscriptions of the matching users.
     """
+    # The datastore does not allow an IN query with an empty list.
+    if not exploration_ids:
+        return []
     user_subscriptions_models: Sequence[user_models.UserSubscriptionsModel] = (
         user_models.UserSubscriptionsModel.query(
             user_models.UserSubscriptionsModel.exploration_ids.IN(
@@ -131,6 +133,9 @@ def save_multiple_user_subscriptions(
     Raises:
         ValidationError. One or more of the subscriptions are invalid.
     """
+    if not user_subscriptions_list:
+        return
+
     for user_subscriptions in user_subscriptions_list:
         user_subscriptions.validate()
 

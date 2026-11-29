@@ -735,6 +735,24 @@ class UserSubscriptionsGetAndSaveTests(test_utils.GenericTestBase):
             [EXP_ID],
         )
 
+    def test_save_multiple_user_subscriptions_with_empty_list(self) -> None:
+        with self.swap_to_always_raise(
+            user_models.UserSubscriptionsModel,
+            'put_multi',
+            error=Exception('put_multi should not be called.'),
+        ):
+            subscription_services.save_multiple_user_subscriptions([])
+
+    def test_get_user_subscriptions_with_empty_exploration_ids(self) -> None:
+        subscription_services.subscribe_to_exploration(USER_ID, EXP_ID)
+
+        self.assertEqual(
+            subscription_services.get_user_subscriptions_with_exploration_ids(
+                []
+            ),
+            [],
+        )
+
     def test_get_user_subscriptions_with_exploration_ids(self) -> None:
         subscription_services.subscribe_to_exploration(USER_ID, EXP_ID)
         subscription_services.subscribe_to_exploration(USER_ID_2, EXP_ID_2)
