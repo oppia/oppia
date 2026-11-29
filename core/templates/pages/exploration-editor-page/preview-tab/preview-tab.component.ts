@@ -209,16 +209,11 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
 
     if (contentIsMissing && interactionIsMissing) {
       this.previewEmptyStateMessage =
-        'This card has no content or interaction yet. ' +
-        'Add them in the Editor tab to preview them.';
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION';
     } else if (contentIsMissing) {
-      this.previewEmptyStateMessage =
-        'This card has no content yet. ' +
-        'Add content in the Editor tab to preview it.';
+      this.previewEmptyStateMessage = 'I18N_PREVIEW_TAB_MISSING_CONTENT';
     } else if (interactionIsMissing) {
-      this.previewEmptyStateMessage =
-        'This card has no interaction yet. ' +
-        'Add one in the Editor tab to preview it.';
+      this.previewEmptyStateMessage = 'I18N_PREVIEW_TAB_MISSING_INTERACTION';
     }
   }
 

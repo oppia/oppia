@@ -58,6 +58,7 @@ import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
 import {PlatformFeatureService} from '../../../services/platform-feature.service';
 import {ChangeListService} from '../services/change-list.service';
 import {VoiceoverBackendDict} from 'domain/exploration/voiceover.model';
+import {MockTranslatePipe} from 'tests/unit-test-utils';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -150,7 +151,7 @@ describe('Preview Tab Component', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
-      declarations: [PreviewTabComponent],
+      declarations: [PreviewTabComponent, MockTranslatePipe],
       providers: [
         {
           provide: NgbModal,
@@ -511,25 +512,19 @@ describe('Preview Tab Component', () => {
         description: 'both content and interaction are missing',
         html: '',
         interactionId: null,
-        message:
-          'This card has no content or interaction yet. ' +
-          'Add them in the Editor tab to preview them.',
+        message: 'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION',
       },
       {
         description: 'only interaction is missing',
         html: '<p>Preview content</p>',
         interactionId: null,
-        message:
-          'This card has no interaction yet. ' +
-          'Add one in the Editor tab to preview it.',
+        message: 'I18N_PREVIEW_TAB_MISSING_INTERACTION',
       },
       {
         description: 'only content is missing',
         html: '',
         interactionId: 'Continue',
-        message:
-          'This card has no content yet. ' +
-          'Add content in the Editor tab to preview it.',
+        message: 'I18N_PREVIEW_TAB_MISSING_CONTENT',
       },
       {
         description: 'the card is complete',
@@ -560,7 +555,9 @@ describe('Preview Tab Component', () => {
       it('should recognize empty formatting in ' + html, () => {
         setPreviewCard('Introduction', html, 'Continue');
         component.updatePreviewEmptyStateMessage();
-        expect(component.previewEmptyStateMessage).toContain('no content yet');
+        expect(component.previewEmptyStateMessage).toBe(
+          'I18N_PREVIEW_TAB_MISSING_CONTENT'
+        );
       });
     }
 
@@ -604,7 +601,9 @@ describe('Preview Tab Component', () => {
     it('should recognize terminal interactions as configured', () => {
       setPreviewCard('Introduction', '', 'EndExploration');
       component.updatePreviewEmptyStateMessage();
-      expect(component.previewEmptyStateMessage).toContain('no content yet');
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT'
+      );
       setPreviewCard('Introduction', '<p>Finished</p>', 'EndExploration');
       component.updatePreviewEmptyStateMessage();
       expect(component.previewEmptyStateMessage).toBe('');
@@ -642,24 +641,24 @@ describe('Preview Tab Component', () => {
       expect(component.previewEmptyStateMessage).toBe('');
       getDisplayedCardSpy.and.callThrough();
       playerPositionService.onActiveCardChanged.emit();
-      expect(component.previewEmptyStateMessage).toContain(
-        'no content or interaction'
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
       );
     });
 
     it('should follow forward and backward displayed-card navigation', () => {
       fixture.detectChanges();
       playerPositionService.onActiveCardChanged.emit();
-      expect(component.previewEmptyStateMessage).toContain(
-        'no content or interaction'
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
       );
       setPreviewCard('Second', '<p>Second card</p>', 'Continue');
       playerPositionService.onActiveCardChanged.emit();
       expect(component.previewEmptyStateMessage).toBe('');
       setPreviewCard('Introduction', '', null);
       playerPositionService.onActiveCardChanged.emit();
-      expect(component.previewEmptyStateMessage).toContain(
-        'no content or interaction'
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
       );
     });
 
@@ -686,7 +685,7 @@ describe('Preview Tab Component', () => {
           expect(
             element.querySelector('.e2e-test-preview-empty-state-message')
               ?.textContent
-          ).toContain('no content or interaction');
+          ).toContain('I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION');
           expect(
             element.querySelector('[role="status"]')?.textContent
           ).toContain('Preview started from "Second"');
