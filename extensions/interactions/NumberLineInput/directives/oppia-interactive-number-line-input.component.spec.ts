@@ -85,7 +85,13 @@ describe('InteractiveNumberLineInput', () => {
 
   it('should submit the numeric value of the selected point', () => {
     fixture.detectChanges();
+    const [submitAnswer, isAnswerValid] =
+      currentInteractionService.registerCurrentInteraction.calls.mostRecent()
+        .args;
+    expect(isAnswerValid?.()).toBeFalse();
+
     component.selectPoint(3);
+    expect(isAnswerValid?.()).toBeTrue();
     expect(currentInteractionService.updateCurrentAnswer).toHaveBeenCalledWith(
       4
     );
@@ -95,7 +101,7 @@ describe('InteractiveNumberLineInput', () => {
     expect(
       currentInteractionService.updateViewWithNewAnswer
     ).toHaveBeenCalled();
-    component.submitAnswer();
+    submitAnswer?.();
     expect(currentInteractionService.onSubmit).toHaveBeenCalledWith(
       4,
       jasmine.anything()
@@ -139,6 +145,41 @@ describe('InteractiveNumberLineInput', () => {
     expect(component.selectedIndex).toBe(4);
   });
 
+  it('should ignore a pointer event when no points are available', () => {
+    fixture.detectChanges();
+    const track = fixture.nativeElement.querySelector(
+      '.oppia-number-line-track'
+    ) as HTMLElement;
+    spyOn(track, 'setPointerCapture');
+    // Simulate the point data becoming empty before the view updates.
+    component.points = [];
+
+    track.dispatchEvent(new PointerEvent('pointerdown', {clientX: 50}));
+
+    expect(component.selectedIndex).toBeNull();
+    expect(
+      currentInteractionService.updateCurrentAnswer
+    ).not.toHaveBeenCalled();
+  });
+
+  it('should ignore a pointer event when the track has no width', () => {
+    fixture.detectChanges();
+    const track = fixture.nativeElement.querySelector(
+      '.oppia-number-line-track'
+    ) as HTMLElement;
+    spyOn(track, 'getBoundingClientRect').and.returnValue(
+      new DOMRect(0, 0, 0, 50)
+    );
+    spyOn(track, 'setPointerCapture');
+
+    track.dispatchEvent(new PointerEvent('pointerdown', {clientX: 50}));
+
+    expect(component.selectedIndex).toBeNull();
+    expect(
+      currentInteractionService.updateCurrentAnswer
+    ).not.toHaveBeenCalled();
+  });
+
   it('should support arrow, Home and End keys', () => {
     fixture.detectChanges();
     const firstPoint = fixture.nativeElement.querySelector(
@@ -150,5 +191,27 @@ describe('InteractiveNumberLineInput', () => {
     expect(component.selectedIndex).toBe(3);
     firstPoint.dispatchEvent(new KeyboardEvent('keydown', {key: 'Home'}));
     expect(component.selectedIndex).toBe(0);
+    firstPoint.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight'}));
+    expect(component.selectedIndex).toBe(1);
+    firstPoint.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowUp'}));
+    expect(component.selectedIndex).toBe(2);
+    firstPoint.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown'}));
+    expect(component.selectedIndex).toBe(1);
+  });
+
+  it('should leave unrelated keyboard events untouched', () => {
+    fixture.detectChanges();
+    const firstPoint = fixture.nativeElement.querySelector(
+      '[role="radio"]'
+    ) as HTMLButtonElement;
+    const event = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      cancelable: true,
+    });
+
+    firstPoint.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBeFalse();
+    expect(component.selectedIndex).toBeNull();
   });
 });
