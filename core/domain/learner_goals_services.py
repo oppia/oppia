@@ -60,6 +60,7 @@ def save_learner_goals(learner_goals: user_domain.LearnerGoals) -> None:
         learner_goals: LearnerGoals. The learner goals domain object to
             be saved in the datastore.
     """
+    learner_goals.validate()
     learner_goals_dict = learner_goals.to_dict()
 
     learner_goals_model = user_models.LearnerGoalsModel.get(

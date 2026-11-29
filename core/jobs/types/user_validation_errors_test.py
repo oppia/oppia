@@ -137,3 +137,28 @@ class DraftChangeListLastUpdatedInvalidErrorTests(
             'updated %s is greater than the time when job was run'
             % last_updated,
         )
+
+
+class LearntTopicInLearnerGoalsErrorTests(
+    base_validation_errors_test.AuditErrorsTestBase
+):
+
+    def test_message(self) -> None:
+        model = user_models.LearnerGoalsModel(
+            id='user_id',
+            topic_ids_to_learn=['topic_1', 'topic_2'],
+            topic_ids_to_master=[],
+            created_on=self.YEAR_AGO,
+            last_updated=self.NOW,
+        )
+        error = user_validation_errors.LearntTopicInLearnerGoalsError(
+            model, ['topic_1']
+        )
+
+        self.assertEqual(
+            error.stderr,
+            'LearntTopicInLearnerGoalsError in LearnerGoalsModel'
+            '(id="user_id"): topic_ids_to_learn contains topics that are '
+            'already in the learnt_topic_ids of the CompletedActivitiesModel: '
+            '%s' % ['topic_1'],
+        )
