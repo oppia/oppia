@@ -24,6 +24,7 @@ from core import feconf, utils
 from core.constants import constants
 from core.domain import (
     activity_services,
+    activity_summary_services,
     change_domain,
     exp_rights_domain,
     rights_domain,
@@ -36,6 +37,7 @@ from core.domain import (
 from core.platform import models
 
 from typing import (
+    TYPE_CHECKING,
     Dict,
     List,
     Literal,
@@ -46,8 +48,7 @@ from typing import (
     overload,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import collection_models, datastore_services, exp_models
 
 (collection_models, exp_models) = models.Registry.import_models(
@@ -230,11 +231,8 @@ def _update_exploration_summary(
         exploration_rights: ExplorationRights. The exploration rights
             object for the given exploration.
     """
-    # TODO(msl): Get rid of inline imports by refactoring code.
-    from core.domain import exp_services
-
-    exp_services.regenerate_exploration_and_contributors_summaries(
-        exploration_rights.id
+    activity_summary_services.regenerate_exploration_and_contributors_summaries(
+        exploration_rights.id, exploration_rights
     )
 
 
@@ -250,9 +248,7 @@ def _update_collection_summary(
         activity_rights: ActivityRights. The rights object for the given
             activity.
     """
-    from core.domain import collection_services
-
-    collection_services.regenerate_collection_and_contributors_summaries(
+    activity_summary_services.regenerate_collection_and_contributors_summaries(
         activity_rights.id
     )
 
@@ -1119,7 +1115,6 @@ def _assign_role(
             old_role = rights_domain.ROLE_VOICE_ARTIST
 
     elif new_role == rights_domain.ROLE_EDITOR:
-
         if activity_rights.is_editor(assignee_id) or activity_rights.is_owner(
             assignee_id
         ):
@@ -1138,7 +1133,6 @@ def _assign_role(
             old_role = rights_domain.ROLE_VIEWER
 
     elif new_role == rights_domain.ROLE_VOICE_ARTIST:
-
         if (
             activity_rights.is_editor(assignee_id)
             or activity_rights.is_voice_artist(assignee_id)
@@ -1155,7 +1149,6 @@ def _assign_role(
             old_role = rights_domain.ROLE_VIEWER
 
     elif new_role == rights_domain.ROLE_VIEWER:
-
         if (
             activity_rights.is_owner(assignee_id)
             or activity_rights.is_editor(assignee_id)

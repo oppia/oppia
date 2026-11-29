@@ -25,10 +25,9 @@ from core.platform import models
 
 from google import auth
 from google.cloud import secretmanager
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import app_identity_services
 
 app_identity_services = models.Registry.import_app_identity_services()

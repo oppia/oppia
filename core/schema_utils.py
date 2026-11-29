@@ -33,11 +33,18 @@ import urllib
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import expression_parser, html_cleaner, user_domain
-from extensions.objects.models import objects
+from core.domain import (
+    expression_parser,
+    html_cleaner,
+    object_registry,
+    user_domain,
+)
 
 import mutagen
-from typing import Any, Callable, Dict, List, Optional, cast
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, cast
+
+if TYPE_CHECKING:  # pragma: no cover
+    from extensions.objects.models import objects
 
 SCHEMA_KEY_ITEMS = 'items'
 SCHEMA_KEY_LEN = 'len'
@@ -131,11 +138,8 @@ def normalize_against_schema(
         assert isinstance(obj, bool), 'Expected bool, received %s' % obj
         normalized_obj = obj
     elif schema[SCHEMA_KEY_TYPE] == SCHEMA_TYPE_CUSTOM:
-        # Importing this at the top of the file causes a circular dependency.
         # TODO(sll): Either get rid of custom objects or find a way to merge
         # them into the schema framework -- probably the latter.
-        from core.domain import object_registry
-
         obj_class = object_registry.Registry.get_object_class_by_type(
             schema[SCHEMA_KEY_OBJ_TYPE]
         )

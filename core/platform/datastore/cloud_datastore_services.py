@@ -26,6 +26,7 @@ from core.platform import models
 
 from google.cloud import ndb
 from typing import (
+    TYPE_CHECKING,
     Any,
     ContextManager,
     Dict,
@@ -37,8 +38,7 @@ from typing import (
     Union,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import base_models, transaction_services
 
 transaction_services = models.Registry.import_transaction_services()

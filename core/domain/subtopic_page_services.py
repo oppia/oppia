@@ -25,16 +25,24 @@ from core.domain import (
     change_domain,
     classroom_config_services,
     learner_group_services,
-    skill_services,
+    skill_fetchers,
     subtopic_page_domain,
     topic_fetchers,
 )
 from core.platform import models
 
-from typing import Dict, List, Literal, Optional, Sequence, Tuple, overload
+from typing import (
+    TYPE_CHECKING,
+    Dict,
+    List,
+    Literal,
+    Optional,
+    Sequence,
+    Tuple,
+    overload,
+)
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import subtopic_models
 
 (subtopic_models,) = models.Registry.import_models([models.Names.SUBTOPIC])
@@ -454,7 +462,7 @@ def get_multi_users_subtopic_pages_progress(
     )
 
     all_users_skill_mastery_dicts = (
-        skill_services.get_multi_users_skills_mastery(user_ids, all_skill_ids)
+        skill_fetchers.get_multi_users_skills_mastery(user_ids, all_skill_ids)
     )
 
     all_users_subtopic_prog_summaries: Dict[

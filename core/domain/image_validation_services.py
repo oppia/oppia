@@ -19,10 +19,12 @@ from __future__ import annotations
 import base64
 
 from core import feconf, utils
-from core.domain import html_validation_service
+from core.constants import constants
 
+import bs4
+import defusedxml.ElementTree
 import filetype
-from typing import Optional, Union
+from typing import List, Optional, Tuple, Union
 
 HUNDRED_KB_IN_BYTES = 100 * 1024
 ONE_MB_IN_BYTES = 1 * 1024 * 1024
@@ -71,11 +73,9 @@ def validate_image_and_filename(
     )
     # Ruling out the possibility of str for mypy type checking.
     assert isinstance(raw_image, bytes)
-    if html_validation_service.is_parsable_as_xml(raw_image):
+    if is_parsable_as_xml(raw_image):
         file_format = 'svg'
-        invalid_tags, invalid_attrs = (
-            html_validation_service.get_invalid_svg_tags_and_attrs(raw_image)
-        )
+        invalid_tags, invalid_attrs = get_invalid_svg_tags_and_attrs(raw_image)
         if invalid_tags or invalid_attrs:
             invalid_tags_message = (
                 'tags: %s' % invalid_tags if invalid_tags else ''
@@ -87,9 +87,7 @@ def validate_image_and_filename(
                 'Unsupported tags/attributes found in the SVG:\n%s\n%s'
                 % (invalid_tags_message, invalid_attrs_message)
             )
-        if not html_validation_service.does_svg_tag_contains_xmlns_attribute(
-            raw_image
-        ):
+        if not does_svg_tag_contains_xmlns_attribute(raw_image):
             raise utils.ValidationError(
                 'The svg tag does not contains the \'xmlns\' attribute.'
             )
@@ -134,3 +132,82 @@ def validate_image_and_filename(
         )
 
     return file_format
+
+
+def does_svg_tag_contains_xmlns_attribute(
+    svg_string: Union[str, bytes],
+) -> bool:
+    """Checks whether the svg tag in the given svg string contains the xmlns
+    attribute.
+
+    Args:
+        svg_string: str|bytes. The SVG string.
+
+    Returns:
+        bool. Whether the svg tag in the given svg string contains the xmlns
+        attribute.
+    """
+    # We don't need to encode the svg_string here because, beautiful soup can
+    # detect the encoding automatically and process the string.
+    # see https://beautiful-soup-4.readthedocs.io/en/latest/#encodings for info
+    # on auto encoding detection.
+    # Also if we encode the svg_string here manually, then it fails to process
+    # SVGs having non-ascii unicode characters and raises a UnicodeDecodeError.
+    soup = bs4.BeautifulSoup(svg_string, 'html.parser')
+    return all(
+        svg_tag.get('xmlns') is not None for svg_tag in soup.findAll(name='svg')
+    )
+
+
+def get_invalid_svg_tags_and_attrs(
+    svg_string: Union[str, bytes],
+) -> Tuple[List[str], List[str]]:
+    """Returns a set of all invalid tags and attributes for the provided SVG.
+
+    Args:
+        svg_string: str|bytes. The SVG string.
+
+    Returns:
+        tuple(list(str), list(str)). A 2-tuple, the first element of which
+        is a list of invalid tags, and the second element of which is a
+        list of invalid tag-specific attributes.
+        The format for the second element is <tag>:<attribute>, where the
+        <tag> represents the SVG tag for which the attribute is invalid
+        and <attribute> represents the invalid attribute.
+        eg. (['invalid-tag1', 'invalid-tag2'], ['path:invalid-attr'])
+    """
+    # We don't need to encode the svg_string here because, beautiful soup can
+    # detect the encoding automatically and process the string.
+    # see https://beautiful-soup-4.readthedocs.io/en/latest/#encodings for info
+    # on auto encoding detection.
+    # Also if we encode the svg_string here manually, then it fails to process
+    # SVGs having non-ascii unicode characters and raises a UnicodeDecodeError.
+    soup = bs4.BeautifulSoup(svg_string, 'html.parser')
+    invalid_elements = []
+    invalid_attrs = []
+    for element in soup.find_all():
+        if element.name.lower() in constants.SVG_ATTRS_ALLOWLIST:
+            for attr in element.attrs:
+                if attr.lower() not in (
+                    constants.SVG_ATTRS_ALLOWLIST[element.name.lower()]
+                ):
+                    invalid_attrs.append('%s:%s' % (element.name, attr))
+        else:
+            invalid_elements.append(element.name)
+    return (invalid_elements, invalid_attrs)
+
+
+def is_parsable_as_xml(xml_string: bytes) -> bool:
+    """Checks if input string is parsable as XML.
+
+    Args:
+        xml_string: bytes. The XML string in bytes.
+
+    Returns:
+        bool. Whether xml_string is parsable as XML or not.
+    """
+    try:
+        defusedxml.ElementTree.fromstring(xml_string)
+        return True
+    except defusedxml.ElementTree.ParseError:
+        return False

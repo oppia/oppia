@@ -45,10 +45,18 @@ from extensions import domain
 from extensions.objects.models import objects
 from extensions.visualizations import models
 
-from typing import Dict, Final, List, Optional, Tuple, Type, TypedDict
+from typing import (
+    TYPE_CHECKING,
+    Dict,
+    Final,
+    List,
+    Optional,
+    Tuple,
+    Type,
+    TypedDict,
+)
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from core.domain import state_domain
 
 # Indicates that the learner view of the interaction should be displayed in the

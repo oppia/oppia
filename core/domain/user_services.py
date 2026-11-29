@@ -42,6 +42,7 @@ from core.platform import models
 import filetype
 import requests
 from typing import (
+    TYPE_CHECKING,
     Dict,
     Final,
     List,
@@ -53,8 +54,7 @@ from typing import (
     overload,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import (
         audit_models,
         auth_models,
@@ -1664,7 +1664,7 @@ def set_username(user_id: str, new_username: str) -> None:
     user_domain.UserSettings.require_valid_username(new_username)
     if is_username_taken(new_username):
         raise utils.ValidationError(
-            'Sorry, the username \"%s\" is already taken! Please pick '
+            'Sorry, the username "%s" is already taken! Please pick '
             'a different one.' % new_username
         )
     user_settings.username = new_username

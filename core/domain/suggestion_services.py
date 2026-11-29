@@ -39,9 +39,9 @@ from core.domain import (
     question_domain,
     rte_component_registry,
     skill_fetchers,
-    skill_services,
     state_domain,
     suggestion_registry,
+    suggestion_rejection_services,
     taskqueue_services,
     translation_domain,
     translation_fetchers,
@@ -52,6 +52,7 @@ from core.platform import models
 
 import bs4
 from typing import (
+    TYPE_CHECKING,
     Callable,
     Dict,
     Final,
@@ -68,8 +69,7 @@ from typing import (
     overload,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     # Here, change domain is imported only for type checking.
     from core.domain import change_domain
     from mypy_imports import (
@@ -1236,15 +1236,8 @@ def auto_reject_translation_suggestions_for_content_ids(
         exp_id: str. The exploration ID.
         content_ids: list(str). The list of exploration content IDs.
     """
-    obsolete_suggestion_ids = [
-        suggestion.suggestion_id
-        for suggestion in get_translation_suggestions_in_review(exp_id)
-        if suggestion.change_cmd.content_id in content_ids
-    ]
-    reject_suggestions(
-        obsolete_suggestion_ids,
-        feconf.SUGGESTION_BOT_USER_ID,
-        constants.OBSOLETE_TRANSLATION_SUGGESTION_REVIEW_MSG,
+    suggestion_rejection_services.auto_reject_translation_suggestions_for_content_ids(
+        exp_id, content_ids
     )
 
 
@@ -2308,7 +2301,7 @@ def create_community_contribution_stats_from_model(
     community_contribution_stats_model: (
         suggestion_models.CommunityContributionStatsModel
     ),
-) -> suggestion_registry.CommunityContributionStats:
+) -> contribution_stats_services.CommunityContributionStats:
     """Creates a domain object that represents the community contribution
     stats from the model given. Note that each call to this function returns
     a new domain object, but the data copied into the domain object comes from
@@ -2322,7 +2315,7 @@ def create_community_contribution_stats_from_model(
         CommunityContributionStats. The corresponding
         CommunityContributionStats domain object.
     """
-    return suggestion_registry.CommunityContributionStats(
+    return contribution_stats_services.CommunityContributionStats(
         (
             community_contribution_stats_model.translation_reviewer_counts_by_lang_code
         ),
@@ -2335,7 +2328,7 @@ def create_community_contribution_stats_from_model(
 
 
 def get_community_contribution_stats() -> (
-    suggestion_registry.CommunityContributionStats
+    contribution_stats_services.CommunityContributionStats
 ):
     """Gets the CommunityContributionStatsModel and converts it into the
     corresponding domain object that represents the community contribution
@@ -3155,7 +3148,7 @@ def _update_question_review_stats_models(
 
 
 def _update_translation_submitter_total_stats_model(
-    translation_submitter_total_stats: suggestion_registry.TranslationSubmitterTotalContributionStats,
+    translation_submitter_total_stats: contribution_stats_services.TranslationSubmitterTotalContributionStats,
 ) -> None:
     """Updates TranslationSubmitterTotalContributionStats
     model for given translation submitter stats.
@@ -3229,7 +3222,7 @@ def _update_translation_submitter_total_stats_model(
 
 
 def _update_translation_reviewer_total_stats_models(
-    translation_reviewer_total_stat: suggestion_registry.TranslationReviewerTotalContributionStats,
+    translation_reviewer_total_stat: contribution_stats_services.TranslationReviewerTotalContributionStats,
 ) -> None:
     """Updates TranslationReviewerTotalContributionStats
     models for given translation review stats.
@@ -3283,7 +3276,7 @@ def _update_translation_reviewer_total_stats_models(
 
 
 def _update_question_submitter_total_stats_models(
-    question_submitter_total_stats: suggestion_registry.QuestionSubmitterTotalContributionStats,
+    question_submitter_total_stats: contribution_stats_services.QuestionSubmitterTotalContributionStats,
 ) -> None:
     """Updates QuestionSubmitterTotalContributionStatsModel for given question
     contribution stats.
@@ -3335,7 +3328,7 @@ def _update_question_submitter_total_stats_models(
 
 
 def _update_question_reviewer_total_stats_models(
-    question_reviewer_total_stats: suggestion_registry.QuestionReviewerTotalContributionStats,
+    question_reviewer_total_stats: contribution_stats_services.QuestionReviewerTotalContributionStats,
 ) -> None:
     """Updates QuestionReviewerTotalContributionStatsModel for given question
     contribution stats.
@@ -3907,7 +3900,7 @@ def update_question_contribution_stats_at_submission(
         suggestion: Suggestion. The suggestion domain object that is being
             submitted.
     """
-    for topic in skill_services.get_all_topic_assignments_for_skill(
+    for topic in skill_fetchers.get_all_topic_assignments_for_skill(
         suggestion.target_id
     ):
         question_contribution_stat_model = (
@@ -3940,7 +3933,7 @@ def update_question_contribution_stats_at_submission(
         )
         _update_question_contribution_stats_models([question_contribution_stat])
 
-    for topic in skill_services.get_all_topic_assignments_for_skill(
+    for topic in skill_fetchers.get_all_topic_assignments_for_skill(
         suggestion.target_id
     ):
         question_submitter_total_stat_model: Optional[
@@ -4019,7 +4012,7 @@ def update_question_contribution_stats_at_review(
         accepted_questions_without_reviewer_edits_count += 1
         recent_review_outcomes = [suggestion_models.REVIEW_OUTCOME_ACCEPTED]
 
-    for topic in skill_services.get_all_topic_assignments_for_skill(
+    for topic in skill_fetchers.get_all_topic_assignments_for_skill(
         suggestion.target_id
     ):
         question_contribution_stat_model = (
@@ -4056,7 +4049,7 @@ def update_question_contribution_stats_at_review(
             ) += 1
         _update_question_contribution_stats_models([question_contribution_stat])
 
-    for topic in skill_services.get_all_topic_assignments_for_skill(
+    for topic in skill_fetchers.get_all_topic_assignments_for_skill(
         suggestion.target_id
     ):
         question_submitter_total_stat_model: Optional[
@@ -4119,7 +4112,7 @@ def update_question_review_stats(
         suggestion.status == suggestion_models.STATUS_ACCEPTED
     )
 
-    for topic in skill_services.get_all_topic_assignments_for_skill(
+    for topic in skill_fetchers.get_all_topic_assignments_for_skill(
         suggestion.target_id
     ):
         question_review_stat_model = (
@@ -4166,7 +4159,7 @@ def update_question_review_stats(
         )
         _update_question_review_stats_models([question_review_stat])
 
-    for topic in skill_services.get_all_topic_assignments_for_skill(
+    for topic in skill_fetchers.get_all_topic_assignments_for_skill(
         suggestion.target_id
     ):
         question_reviewer_total_stat_model: Optional[
@@ -4320,7 +4313,7 @@ def increment_question_review_stats(
 
 def increment_translation_submitter_total_stats_at_review(
     translation_submitter_total_stat: (
-        suggestion_registry.TranslationSubmitterTotalContributionStats
+        contribution_stats_services.TranslationSubmitterTotalContributionStats
     ),
     content_word_count: int,
     suggestion_is_accepted: bool,
@@ -4406,7 +4399,7 @@ def increment_translation_submitter_total_stats_at_review(
 
 
 def increment_translation_reviewer_total_stats(
-    translation_reviewer_total_stat: suggestion_registry.TranslationReviewerTotalContributionStats,
+    translation_reviewer_total_stat: contribution_stats_services.TranslationReviewerTotalContributionStats,
     content_word_count: int,
     last_contribution_date: datetime.datetime,
     suggestion_is_accepted: bool,
@@ -4444,7 +4437,7 @@ def increment_translation_reviewer_total_stats(
 
 def increment_question_submitter_total_stats_at_review(
     question_submitter_total_stat: (
-        suggestion_registry.QuestionSubmitterTotalContributionStats
+        contribution_stats_services.QuestionSubmitterTotalContributionStats
     ),
     suggestion_is_accepted: bool,
     edited_by_reviewer: bool,
@@ -4522,7 +4515,7 @@ def increment_question_submitter_total_stats_at_review(
 
 
 def increment_question_reviewer_total_stats(
-    question_reviewer_total_stat: suggestion_registry.QuestionReviewerTotalContributionStats,
+    question_reviewer_total_stat: contribution_stats_services.QuestionReviewerTotalContributionStats,
     last_contribution_date: datetime.datetime,
     suggestion_is_accepted: bool,
     edited_by_reviewer: bool,

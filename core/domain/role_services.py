@@ -29,10 +29,9 @@ import time
 from core import feconf
 from core.platform import models
 
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import audit_models
 
 (audit_models,) = models.Registry.import_models([models.Names.AUDIT])

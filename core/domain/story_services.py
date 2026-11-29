@@ -29,8 +29,8 @@ from core import feconf, utils
 from core.constants import constants
 from core.domain import (
     caching_services,
+    exp_domain,
     exp_fetchers,
-    exp_services,
     learner_group_services,
     opportunity_services,
     rights_manager,
@@ -41,10 +41,9 @@ from core.domain import (
 )
 from core.platform import models
 
-from typing import List, Optional, Sequence, Tuple, cast
+from typing import TYPE_CHECKING, List, Optional, Sequence, Tuple, cast
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import exp_models, story_models, user_models
 
 (
@@ -743,7 +742,7 @@ def validate_explorations_for_story(
                 validation_error_messages.append(error_string)
             try:
                 validation_error_messages.extend(
-                    exp_services.validate_exploration_for_story(exp, strict)
+                    exp_domain.validate_exploration_for_story(exp, strict)
                 )
             except Exception as e:
                 logging.exception(

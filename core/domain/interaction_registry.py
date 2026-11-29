@@ -25,10 +25,9 @@ import os
 
 from core import constants, feconf
 
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from extensions.interactions import base
 
 

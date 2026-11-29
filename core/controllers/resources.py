@@ -28,6 +28,7 @@ from core.domain import (
     platform_parameter_domain,
     platform_parameter_list,
     platform_parameter_services,
+    static_asset_services,
     value_generators_domain,
 )
 from core.domain import platform_parameter_registry as registry
@@ -240,8 +241,7 @@ class PromoBarHandler(
         registry.Registry.update_platform_parameter(
             'promo_bar_enabled',
             self.user_id,
-            'Update promo_bar_enabled property from release '
-            'coordinator page.',
+            'Update promo_bar_enabled property from release coordinator page.',
             rules_for_promo_bar_enabled_value,
             promo_bar_enabled_parameter.default_value,
         )
@@ -249,8 +249,7 @@ class PromoBarHandler(
         registry.Registry.update_platform_parameter(
             'promo_bar_message',
             self.user_id,
-            'Update promo_bar_message property from release '
-            'coordinator page.',
+            'Update promo_bar_message property from release coordinator page.',
             rules_for_promo_bar_message_value,
             promo_bar_message_parameter.default_value,
         )
@@ -268,7 +267,7 @@ class FaviconHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
     @acl_decorators.open_access
     def get(self) -> None:
         """Redirects to correct favicon for particular deployment."""
-        self.redirect(fs_services.get_static_asset_url('favicon.ico'))
+        self.redirect(static_asset_services.get_static_asset_url('favicon.ico'))
 
 
 class RobotsTxtHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
@@ -281,7 +280,7 @@ class RobotsTxtHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
     @acl_decorators.open_access
     def get(self) -> None:
         """Redirects to correct robots.txt for particular deployment."""
-        self.redirect(fs_services.get_static_asset_url('robots.txt'))
+        self.redirect(static_asset_services.get_static_asset_url('robots.txt'))
 
 
 class CopyrightImagesHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
@@ -303,7 +302,7 @@ class CopyrightImagesHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
             filename: str. The filename of the image.
         """
         self.redirect(
-            fs_services.get_static_asset_url(
+            static_asset_services.get_static_asset_url(
                 'copyrighted-images/%s/%s' % (folder, filename)
             )
         )

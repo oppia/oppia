@@ -24,7 +24,7 @@ import pprint
 import traceback
 
 from core import feconf
-from core.domain import beam_job_services, caching_services
+from core.domain import beam_job_model_services, caching_services
 from core.jobs import base_jobs, job_options
 from core.jobs.batch_jobs import firebase_server_sync_jobs
 from core.jobs.io import cache_io, job_io
@@ -309,7 +309,7 @@ def _job_bookkeeping_context(
     Yields:
         BeamJobRunModel. The bookkeeping model used to record execution details.
     """
-    run_model = beam_job_services.create_beam_job_run_model(job_name)
+    run_model = beam_job_model_services.create_beam_job_run_model(job_name)
 
     try:
         yield run_model
@@ -329,7 +329,7 @@ def _put_job_stderr(job_id: str, stderr: str) -> None:
         job_id: str. The ID of the job that failed.
         stderr: str. The error output for the given job.
     """
-    result_model = beam_job_services.create_beam_job_run_result_model(
+    result_model = beam_job_model_services.create_beam_job_run_result_model(
         job_id, '', stderr
     )
     result_model.put()

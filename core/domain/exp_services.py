@@ -35,10 +35,11 @@ import pprint
 import re
 import zipfile
 
-from core import android_validation_constants, feature_flag_list, feconf, utils
+from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.domain import (
     activity_services,
+    activity_summary_services,
     caching_services,
     change_domain,
     draft_upgrade_services,
@@ -60,7 +61,7 @@ from core.domain import (
     state_domain,
     stats_domain,
     stats_services,
-    suggestion_services,
+    suggestion_rejection_services,
     taskqueue_services,
     translation_services,
     user_domain,
@@ -72,6 +73,7 @@ from extensions import domain
 
 import deepdiff
 from typing import (
+    TYPE_CHECKING,
     Any,
     Dict,
     Final,
@@ -87,8 +89,7 @@ from typing import (
     overload,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import (
         base_models,
         datastore_services,
@@ -397,168 +398,9 @@ def get_content_updates_from_cmd_edit_state_property_change(
     Returns:
         dict(str, str). A mapping from content_id to content html.
     """
-    content_id_to_content_value: Dict[str, str] = {}
-
-    if change.cmd != exp_domain.CMD_EDIT_STATE_PROPERTY:
-        return content_id_to_content_value
-
-    # Here we use type Any because BaseChange dynamically assigns values
-    # at runtime that can differ from the statically declared subtype.
-    new_value: Any = change.new_value
-    if new_value is None:
-        return content_id_to_content_value
-
-    def add_subtitled_html_from_dict(
-        subtitled_html: state_domain.SubtitledHtmlDict,
-    ) -> None:
-        """Adds a mapping from a subtitled html dict, if valid."""
-        conten_id = subtitled_html.get('content_id')
-
-        content_value = None
-        if subtitled_html.get('html'):
-            content_value = subtitled_html.get('html')
-
-        if isinstance(conten_id, str) and isinstance(content_value, str):
-            content_id_to_content_value[conten_id] = content_value
-
-    def add_subtitled_unicode_from_dict(
-        subtitled_unicode: state_domain.SubtitledUnicodeDict,
-    ) -> None:
-        """Adds a mapping from a subtitled unicode dict, if valid."""
-        conten_id = subtitled_unicode.get('content_id')
-
-        content_value = None
-        if subtitled_unicode.get('unicode_str'):
-            content_value = subtitled_unicode.get('unicode_str')
-
-        if isinstance(conten_id, str) and isinstance(content_value, str):
-            content_id_to_content_value[conten_id] = content_value
-
-    if change.property_name == exp_domain.STATE_PROPERTY_CONTENT:
-        # Here we use cast because this 'if' condition forces change to have
-        # type EditExpStatePropertyContentCmd.
-        edit_content_cmd = cast(
-            exp_domain.EditExpStatePropertyContentCmd, change
-        )
-        add_subtitled_html_from_dict(edit_content_cmd.new_value)
-    elif (
-        change.property_name
-        == exp_domain.STATE_PROPERTY_INTERACTION_DEFAULT_OUTCOME
-    ):
-        # Here we use cast because this 'elif' condition forces change to have
-        # type EditExpStatePropertyInteractionDefaultOutcomeCmd.
-        edit_interaction_default_outcome_cmd = cast(
-            exp_domain.EditExpStatePropertyInteractionDefaultOutcomeCmd,
-            change,
-        )
-
-        add_subtitled_html_from_dict(
-            edit_interaction_default_outcome_cmd.new_value['feedback']
-        )
-    elif (
-        change.property_name
-        == exp_domain.STATE_PROPERTY_INTERACTION_ANSWER_GROUPS
-    ):
-        # Here we use cast because this 'elif' condition forces change to have
-        # type EditExpStatePropertyInteractionAnswerGroupsCmd.
-        edit_interaction_answer_group_cmd = cast(
-            exp_domain.EditExpStatePropertyInteractionAnswerGroupsCmd,
-            change,
-        )
-        answer_group_dicts = edit_interaction_answer_group_cmd.new_value or []
-
-        for answer_group_dict in answer_group_dicts:
-            add_subtitled_html_from_dict(
-                answer_group_dict['outcome']['feedback']
-            )
-    elif change.property_name == exp_domain.STATE_PROPERTY_INTERACTION_HINTS:
-        # Here we use cast because this 'elif' condition forces change to have
-        # type EditExpStatePropertyInteractionHintsCmd.
-        edit_state_interaction_hints_cmd = cast(
-            exp_domain.EditExpStatePropertyInteractionHintsCmd,
-            change,
-        )
-        hint_dicts = edit_state_interaction_hints_cmd.new_value or []
-
-        for hint_dict in hint_dicts:
-            add_subtitled_html_from_dict(hint_dict['hint_content'])
-    elif change.property_name == exp_domain.STATE_PROPERTY_INTERACTION_SOLUTION:
-        # Here we use cast because this 'elif' condition forces change to have
-        # type EditExpStatePropertyInteractionSolutionCmd.
-        edit_interaction_solution_cmd = cast(
-            exp_domain.EditExpStatePropertyInteractionSolutionCmd,
-            change,
-        )
-        add_subtitled_html_from_dict(
-            edit_interaction_solution_cmd.new_value['explanation']
-        )
-    elif (
-        change.property_name == exp_domain.STATE_PROPERTY_INTERACTION_CUST_ARGS
-    ):
-        # Here we use cast because this 'elif' condition forces change to have
-        # type EditExpStatePropertyInteractionCustArgsCmd.
-        edit_interaction_cust_arg_cmd = cast(
-            exp_domain.EditExpStatePropertyInteractionCustArgsCmd,
-            change,
-        )
-        customization_arg_dicts = edit_interaction_cust_arg_cmd.new_value or {}
-        for cust_arg_dict in customization_arg_dicts.values():
-            for cust_arg_value in cust_arg_dict.values():
-                # Each of these conversions are intended to be run on every
-                # single item.
-                try:
-                    # Here we use cast because we are narrowing down the type
-                    # UnionOfCustomizationArgsDictValues dict to SubtitledHtmlDict.
-                    cust_arg_subtitled_html_dict = cast(
-                        state_domain.SubtitledHtmlDict, cust_arg_value
-                    )
-                    add_subtitled_html_from_dict(cust_arg_subtitled_html_dict)
-                except Exception:
-                    pass
-
-                try:
-                    # Here we use cast because we are narrowing down the type
-                    # UnionOfCustomizationArgsDictValues dict to SubtitledUnicodeDict.
-                    cust_arg_subtitled_unicode_dict = cast(
-                        state_domain.SubtitledUnicodeDict, cust_arg_value
-                    )
-                    add_subtitled_unicode_from_dict(
-                        cust_arg_subtitled_unicode_dict
-                    )
-                except Exception:
-                    pass
-
-                if isinstance(cust_arg_value, list):
-                    for item in cust_arg_value:
-                        # Each of these conversions are intended to be run on
-                        # every single item.
-                        try:
-                            # Here we use cast because we are narrowing down the
-                            # type UnionOfCustomizationArgsDictValues dict to
-                            # SubtitledHtmlDict.
-                            item_subtitled_html_dict = cast(
-                                state_domain.SubtitledHtmlDict, item
-                            )
-                            add_subtitled_html_from_dict(
-                                item_subtitled_html_dict
-                            )
-                        except Exception:
-                            pass
-
-                        try:
-                            # Here we use cast because we are narrowing down the
-                            # type UnionOfCustomizationArgsDictValues dict to
-                            # SubtitledUnicodeDict.
-                            item_subtitled_unicode_dict = cast(
-                                state_domain.SubtitledUnicodeDict, item
-                            )
-                            add_subtitled_unicode_from_dict(
-                                item_subtitled_unicode_dict
-                            )
-                        except Exception:
-                            pass
-
-    return content_id_to_content_value
+    return exp_domain.get_content_updates_from_cmd_edit_state_property_change(
+        change
+    )
 
 
 # Repository SAVE and DELETE methods.
@@ -1935,160 +1777,8 @@ def validate_exploration_for_story(
     Returns:
         list(str). The various validation error messages (if strict is
         False).
-
-    Raises:
-        ValidationError. Invalid language found for exploration.
-        ValidationError. Non default category found for exploration.
-        ValidationError. Expected no exploration to have parameter values in it.
-        ValidationError. Invalid interaction in exploration.
-        ValidationError. RTE content in state of exploration with ID is not
-            supported on mobile.
-        ValidationError. Expected no exploration to have classifier models.
-        ValidationError. Expected no exploration to contain training data in
-            any answer group.
-        ValidationError. Expected no exploration to have parameter values in
-            the default outcome of any state interaction.
-        ValidationError. Expected no exploration to have video tags.
-        ValidationError. Expected no exploration to have link tags.
     """
-    validation_error_messages = []
-    if (
-        exp.language_code
-        not in android_validation_constants.SUPPORTED_LANGUAGES
-    ):
-        error_string = (
-            'Invalid language %s found for exploration '
-            'with ID %s. This language is not supported for explorations '
-            'in a story on the mobile app.' % (exp.language_code, exp.id)
-        )
-        if strict:
-            raise utils.ValidationError(error_string)
-        validation_error_messages.append(error_string)
-
-    if exp.param_specs or exp.param_changes:
-        error_string = (
-            'Expected no exploration in a story to have parameter '
-            'values in it. Invalid exploration: %s' % exp.id
-        )
-        if strict:
-            raise utils.ValidationError(error_string)
-        validation_error_messages.append(error_string)
-
-    if exp.category not in constants.ALL_CATEGORIES:
-        error_string = (
-            'Expected all explorations in a story to '
-            'be of a default category. '
-            'Invalid exploration: %s' % exp.id
-        )
-        if strict:
-            raise utils.ValidationError(error_string)
-        validation_error_messages.append(error_string)
-
-    for state_name in exp.states:
-        state = exp.states[state_name]
-        if not state.interaction.is_supported_on_android_app():
-            error_string = (
-                'Invalid interaction %s in exploration '
-                'with ID: %s. This interaction is not supported for '
-                'explorations in a story on the '
-                'mobile app.' % (state.interaction.id, exp.id)
-            )
-            if strict:
-                raise utils.ValidationError(error_string)
-            validation_error_messages.append(error_string)
-
-        if not state.is_rte_content_supported_on_android():
-            error_string = (
-                'RTE content in state %s of exploration '
-                'with ID %s is not supported on mobile for explorations '
-                'in a story.' % (state_name, exp.id)
-            )
-            if strict:
-                raise utils.ValidationError(error_string)
-            validation_error_messages.append(error_string)
-
-        if state.interaction.id == 'EndExploration':
-            # Here we use cast because we are narrowing down the type
-            # from various customization args value types to List[str]
-            # type, and this is done because here we are accessing
-            # 'recommendedExplorationIds' key from EndExploration
-            # customization arg whose value is always of List[str] type.
-            recommended_exploration_ids = cast(
-                List[str],
-                state.interaction.customization_args[
-                    'recommendedExplorationIds'
-                ].value,
-            )
-            if len(recommended_exploration_ids) != 0:
-                error_string = (
-                    'Explorations in a story are not expected to contain '
-                    'exploration recommendations. Exploration with ID: '
-                    '%s contains exploration recommendations in its '
-                    'EndExploration interaction.' % (exp.id)
-                )
-                if strict:
-                    raise utils.ValidationError(error_string)
-                validation_error_messages.append(error_string)
-
-        if state.interaction.id == 'MultipleChoiceInput':
-            # Here we use cast because we are narrowing down the type from
-            # various customization args value types to List[SubtitledHtml]
-            # type, and this is done because here we are accessing 'choices'
-            # key from MultipleChoiceInput customization arg whose value is
-            # always of List[SubtitledHtml] type.
-            choices = cast(
-                List[state_domain.SubtitledHtml],
-                state.interaction.customization_args['choices'].value,
-            )
-            if len(choices) < 4:
-                error_string = (
-                    'Exploration in a story having MultipleChoiceInput '
-                    'interaction should have at least 4 choices present. '
-                    'Exploration with ID %s and state name %s have fewer than '
-                    '4 choices.' % (exp.id, state_name)
-                )
-                if strict:
-                    raise utils.ValidationError(error_string)
-                validation_error_messages.append(error_string)
-
-        if state.classifier_model_id is not None:
-            error_string = (
-                'Explorations in a story are not expected to contain '
-                'classifier models. State %s of exploration with ID %s '
-                'contains classifier models.' % (state_name, exp.id)
-            )
-            if strict:
-                raise utils.ValidationError(error_string)
-            validation_error_messages.append(error_string)
-
-        for answer_group in state.interaction.answer_groups:
-            if len(answer_group.training_data) > 0:
-                error_string = (
-                    'Explorations in a story are not expected to contain '
-                    'training data for any answer group. State %s of '
-                    'exploration with ID %s contains training data in one of '
-                    'its answer groups.' % (state_name, exp.id)
-                )
-                if strict:
-                    raise utils.ValidationError(error_string)
-                validation_error_messages.append(error_string)
-                break
-
-        if (
-            state.interaction.default_outcome is not None
-            and len(state.interaction.default_outcome.param_changes) > 0
-        ):
-            error_string = (
-                'Explorations in a story are not expected to contain '
-                'parameter values. State %s of exploration with ID %s '
-                'contains parameter values in its default outcome.'
-                % (state_name, exp.id)
-            )
-            if strict:
-                raise utils.ValidationError(error_string)
-            validation_error_messages.append(error_string)
-
-    return validation_error_messages
+    return exp_domain.validate_exploration_for_story(exp, strict)
 
 
 def update_exploration(
@@ -2268,7 +1958,7 @@ def compute_models_to_put_when_saving_new_exp_version(
     # suggestion rejection flow instead of applying the datastore changes here.
     if len(content_ids_corresponding_translations_to_remove) > 0:
         (
-            suggestion_services.auto_reject_translation_suggestions_for_content_ids(
+            suggestion_rejection_services.auto_reject_translation_suggestions_for_content_ids(
                 exploration_id, content_ids_corresponding_translations_to_remove
             )
         )
@@ -2376,20 +2066,12 @@ def regenerate_exploration_and_contributors_summaries(
     Args:
         exploration_id: str. ID of the exploration.
     """
-    exploration = exp_fetchers.get_exploration_by_id(exploration_id)
     exp_rights = rights_manager.get_exploration_rights(
         exploration_id, strict=True
     )
-    exp_summary = exp_fetchers.get_exploration_summary_by_id(
-        exploration_id, strict=True
+    activity_summary_services.regenerate_exploration_and_contributors_summaries(
+        exploration_id, exp_rights
     )
-    updated_exp_summary = update_exploration_summary(
-        exploration, exp_rights, exp_summary
-    )
-    updated_exp_summary.contributors_summary = (
-        compute_exploration_contributors_summary(updated_exp_summary.id)
-    )
-    save_exploration_summary(updated_exp_summary)
 
 
 def update_exploration_summary(
@@ -2421,48 +2103,11 @@ def update_exploration_summary(
     Raises:
         Exception. No data available for when the exploration was created_on.
     """
-    scaled_average_rating = get_scaled_average_rating(exp_summary.ratings)
-
-    if skip_exploration_model_last_updated:
-        exploration_model_last_updated = (
-            exp_summary.exploration_model_last_updated
-        )
-    else:
-        # TODO(#15895): Revisit this after we have validations for the model to
-        # see whether exploration_model_last_updated and
-        # ExplorationModel.last_updated are in sync or not.
-        exploration_model_last_updated = datetime.datetime.fromtimestamp(
-            get_last_updated_by_human_ms(exploration.id) / 1000.0
-        )
-
-    contributor_ids = list(exp_summary.contributors_summary.keys())
-
-    if exploration.created_on is None:
-        raise Exception(
-            'No data available for when the exploration was created_on.'
-        )
-
-    return exp_domain.ExplorationSummary(
-        exploration.id,
-        exploration.title,
-        exploration.category,
-        exploration.objective,
-        exploration.language_code,
-        exploration.tags,
-        exp_summary.ratings,
-        scaled_average_rating,
-        exp_rights.status,
-        exp_rights.community_owned,
-        exp_rights.owner_ids,
-        exp_rights.editor_ids,
-        exp_rights.voice_artist_ids,
-        exp_rights.viewer_ids,
-        contributor_ids,
-        exp_summary.contributors_summary,
-        exploration.version,
-        exploration.created_on,
-        exploration_model_last_updated,
-        exp_rights.first_published_msec,
+    return activity_summary_services.update_exploration_summary(
+        exploration,
+        exp_rights,
+        exp_summary,
+        skip_exploration_model_last_updated=skip_exploration_model_last_updated,
     )
 
 
@@ -2536,37 +2181,9 @@ def compute_exploration_contributors_summary(
         each user. Commits that revert to an earlier version, or forward
         commits which have since been reverted, are excluded.
     """
-    snapshots_metadata = get_exploration_snapshots_metadata(exploration_id)
-    current_version = len(snapshots_metadata)
-    contributors_summary: Dict[str, int] = collections.defaultdict(int)
-    while True:
-        snapshot_metadata = snapshots_metadata[current_version - 1]
-        committer_id = snapshot_metadata['committer_id']
-        is_revert = snapshot_metadata['commit_type'] == 'revert'
-        if not is_revert and committer_id not in constants.SYSTEM_USER_IDS:
-            contributors_summary[committer_id] += 1
-        if current_version == 1:
-            break
-
-        if is_revert:
-            version_number = snapshot_metadata['commit_cmds'][0][
-                'version_number'
-            ]
-            # Ruling out the possibility of any other type for mypy
-            # type checking.
-            assert isinstance(version_number, int)
-            current_version = version_number
-        else:
-            current_version -= 1
-
-    contributor_ids = list(contributors_summary)
-    # Remove IDs that are deleted or do not exist.
-    users_settings = user_services.get_users_settings(contributor_ids)
-    for contributor_id, user_settings in zip(contributor_ids, users_settings):
-        if user_settings is None:
-            del contributors_summary[contributor_id]
-
-    return contributors_summary
+    return activity_summary_services.compute_exploration_contributors_summary(
+        exploration_id
+    )
 
 
 def save_exploration_summary(
@@ -2578,15 +2195,7 @@ def save_exploration_summary(
     Args:
         exp_summary: ExplorationSummary. The exploration summary to save.
     """
-
-    existing_exp_summary_model = exp_models.ExpSummaryModel.get(
-        exp_summary.id, strict=False
-    )
-    exp_summary_model = populate_exp_summary_model_fields(
-        existing_exp_summary_model, exp_summary
-    )
-    exp_summary_model.update_timestamps()
-    exp_summary_model.put()
+    activity_summary_services.save_exploration_summary(exp_summary)
 
 
 def delete_exploration_summaries(exploration_ids: List[str]) -> None:
@@ -4373,7 +3982,6 @@ def to_exploration_dict_for_android(
                 language_code,
                 content_id_to_voiceover,
             ) in language_code_to_content_voiceover_mapping.items():
-
                 voiceover_dict = content_id_to_voiceover.get(content_id)
 
                 if voiceover_dict is not None:

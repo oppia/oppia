@@ -32,10 +32,19 @@ from core.domain import (
 from core.platform import models
 from core.storage.base_model import gae_models as base_models
 
-from typing import Dict, List, Literal, Optional, Tuple, Union, cast, overload
+from typing import (
+    TYPE_CHECKING,
+    Dict,
+    List,
+    Literal,
+    Optional,
+    Tuple,
+    Union,
+    cast,
+    overload,
+)
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import question_models, skill_models, transaction_services
 
 (question_models, skill_models) = models.Registry.import_models(

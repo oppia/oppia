@@ -24,10 +24,9 @@ from core import feconf
 from core.domain import exp_domain, translation_domain, translation_fetchers
 from core.platform import models
 
-from typing import Dict, List, Optional, Tuple, Union, cast
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple, Union, cast
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from core.domain import skill_domain, story_domain, topic_domain
     from mypy_imports import translate_services, translation_models
 
@@ -267,7 +266,6 @@ def compute_translation_related_changes_upon_revert(
     new_translation_models = []
     translation_counts = {}
     for entity_translation in language_code_to_entity_translation.values():
-
         translation_counts[entity_translation.language_code] = (
             reverted_exploration.get_translation_count(entity_translation)
         )

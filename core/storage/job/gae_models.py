@@ -20,10 +20,9 @@ from __future__ import annotations
 
 from core.platform import models
 
-from typing import Dict, Final, Sequence
+from typing import TYPE_CHECKING, Dict, Final, Sequence
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import base_models, datastore_services
 
 (base_models,) = models.Registry.import_models([models.Names.BASE_MODEL])

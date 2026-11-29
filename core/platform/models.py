@@ -18,16 +18,16 @@
 
 from __future__ import annotations
 
+import importlib
 import inspect
 from types import ModuleType  # pylint: disable=import-only-modules
 
 from core import feconf
 from core.constants import constants
 
-from typing import List, Tuple, Type
+from typing import TYPE_CHECKING, Dict, Final, List, Tuple, Type
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import base_models
 
 # Constant for valid model names.
@@ -82,6 +82,45 @@ class _Gae(Platform):
     GAE (Google App Engine).
     """
 
+    _MODEL_NAME_TO_MODULE_PATH: Final[Dict[Names, str]] = {
+        Names.ACTIVITY: 'core.storage.activity.gae_models',
+        Names.APP_FEEDBACK_REPORT: (
+            'core.storage.app_feedback_report.gae_models'
+        ),
+        Names.AUDIT: 'core.storage.audit.gae_models',
+        Names.AUTH: 'core.storage.auth.gae_models',
+        Names.BASE_MODEL: 'core.storage.base_model.gae_models',
+        Names.BEAM_JOB: 'core.storage.beam_job.gae_models',
+        Names.BLOG: 'core.storage.blog.gae_models',
+        Names.BLOG_STATISTICS: 'core.storage.blog_statistics.gae_models',
+        Names.CERTIFICATE_ASSESSMENT_OFFERING: (
+            'core.storage.certificate_assessment.gae_models'
+        ),
+        Names.CLASSROOM: 'core.storage.classroom.gae_models',
+        Names.CLOUD_TASK: 'core.storage.cloud_task.gae_models',
+        Names.COLLECTION: 'core.storage.collection.gae_models',
+        Names.CONFIG: 'core.storage.config.gae_models',
+        Names.EMAIL: 'core.storage.email.gae_models',
+        Names.EXPLORATION: 'core.storage.exploration.gae_models',
+        Names.FEEDBACK: 'core.storage.feedback.gae_models',
+        Names.GENERAL_FEEDBACK: 'core.storage.general_feedback.gae_models',
+        Names.IMPROVEMENTS: 'core.storage.improvements.gae_models',
+        Names.JOB: 'core.storage.job.gae_models',
+        Names.LEARNER_GROUP: 'core.storage.learner_group.gae_models',
+        Names.OPPORTUNITY: 'core.storage.opportunity.gae_models',
+        Names.QUESTION: 'core.storage.question.gae_models',
+        Names.RECOMMENDATIONS: 'core.storage.recommendations.gae_models',
+        Names.SKILL: 'core.storage.skill.gae_models',
+        Names.STATISTICS: 'core.storage.statistics.gae_models',
+        Names.STORY: 'core.storage.story.gae_models',
+        Names.SUBTOPIC: 'core.storage.subtopic.gae_models',
+        Names.SUGGESTION: 'core.storage.suggestion.gae_models',
+        Names.TOPIC: 'core.storage.topic.gae_models',
+        Names.TRANSLATION: 'core.storage.translation.gae_models',
+        Names.USER: 'core.storage.user.gae_models',
+        Names.VOICEOVER: 'core.storage.voiceover.gae_models',
+    }
+
     # We have ignored [override] here because the signature of this method
     # doesn't match with BaseModel.delete_multi().
     # https://mypy.readthedocs.io/en/stable/error_code_list.html#check-validity-of-overrides-override
@@ -99,171 +138,11 @@ class _Gae(Platform):
             Exception. Invalid model name.
         """
         returned_models: List[ModuleType] = []
-        # There are a lot of ignore[no-redef] used here, since we import
-        # gae_models from different folders multiple times. It is fine to use it
-        # here since when we import modules using this function, we need to add
-        # separate imports for mypy anyway.
         for name in model_names:
-            if name == Names.ACTIVITY:
-                from core.storage.activity import gae_models as activity_models
-
-                returned_models.append(activity_models)
-            elif name == Names.APP_FEEDBACK_REPORT:
-                from core.storage.app_feedback_report import (
-                    gae_models as app_feedback_report_models,
-                )
-
-                returned_models.append(app_feedback_report_models)
-            elif name == Names.AUDIT:
-                from core.storage.audit import gae_models as audit_models
-
-                returned_models.append(audit_models)
-            elif name == Names.AUTH:
-                from core.storage.auth import gae_models as auth_models
-
-                returned_models.append(auth_models)
-            elif name == Names.BASE_MODEL:
-                from core.storage.base_model import gae_models as base_model
-
-                returned_models.append(base_model)
-            elif name == Names.BEAM_JOB:
-                from core.storage.beam_job import gae_models as beam_job_models
-
-                returned_models.append(beam_job_models)
-            elif name == Names.BLOG:
-                from core.storage.blog import gae_models as blog_models
-
-                returned_models.append(blog_models)
-            elif name == Names.BLOG_STATISTICS:
-                from core.storage.blog_statistics import (
-                    gae_models as blog_stats_models,
-                )
-
-                returned_models.append(blog_stats_models)
-            elif name == Names.CLASSROOM:
-                from core.storage.classroom import (
-                    gae_models as classroom_models,
-                )
-
-                returned_models.append(classroom_models)
-            elif name == Names.CLOUD_TASK:
-                from core.storage.cloud_task import (
-                    gae_models as cloud_task_models,
-                )
-
-                returned_models.append(cloud_task_models)
-            elif name == Names.COLLECTION:
-                from core.storage.collection import (
-                    gae_models as collection_models,
-                )
-
-                returned_models.append(collection_models)
-            elif name == Names.CONFIG:
-                from core.storage.config import gae_models as config_models
-
-                returned_models.append(config_models)
-            elif name == Names.EMAIL:
-                from core.storage.email import gae_models as email_models
-
-                returned_models.append(email_models)
-            elif name == Names.EXPLORATION:
-                from core.storage.exploration import gae_models as exp_models
-
-                returned_models.append(exp_models)
-            elif name == Names.FEEDBACK:
-                from core.storage.feedback import gae_models as feedback_models
-
-                returned_models.append(feedback_models)
-            elif name == Names.GENERAL_FEEDBACK:
-                from core.storage.general_feedback import (
-                    gae_models as general_feedback_models,
-                )
-
-                returned_models.append(general_feedback_models)
-            elif name == Names.IMPROVEMENTS:
-                from core.storage.improvements import (
-                    gae_models as improvements_models,
-                )
-
-                returned_models.append(improvements_models)
-            elif name == Names.JOB:
-                from core.storage.job import gae_models as job_models
-
-                returned_models.append(job_models)
-            elif name == Names.LEARNER_GROUP:
-                from core.storage.learner_group import (
-                    gae_models as learner_group_models,
-                )
-
-                returned_models.append(learner_group_models)
-            elif name == Names.OPPORTUNITY:
-                from core.storage.opportunity import (
-                    gae_models as opportunity_models,
-                )
-
-                returned_models.append(opportunity_models)
-            elif name == Names.QUESTION:
-                from core.storage.question import gae_models as question_models
-
-                returned_models.append(question_models)
-            elif name == Names.RECOMMENDATIONS:
-                from core.storage.recommendations import (
-                    gae_models as recommendations_models,
-                )
-
-                returned_models.append(recommendations_models)
-            elif name == Names.SKILL:
-                from core.storage.skill import gae_models as skill_models
-
-                returned_models.append(skill_models)
-            elif name == Names.STATISTICS:
-                from core.storage.statistics import (
-                    gae_models as statistics_models,
-                )
-
-                returned_models.append(statistics_models)
-            elif name == Names.STORY:
-                from core.storage.story import gae_models as story_models
-
-                returned_models.append(story_models)
-            elif name == Names.SUBTOPIC:
-                from core.storage.subtopic import gae_models as subtopic_models
-
-                returned_models.append(subtopic_models)
-            elif name == Names.SUGGESTION:
-                from core.storage.suggestion import (
-                    gae_models as suggestion_models,
-                )
-
-                returned_models.append(suggestion_models)
-            elif name == Names.TOPIC:
-                from core.storage.topic import gae_models as topic_models
-
-                returned_models.append(topic_models)
-            elif name == Names.TRANSLATION:
-                from core.storage.translation import (
-                    gae_models as translation_models,
-                )
-
-                returned_models.append(translation_models)
-            elif name == Names.USER:
-                from core.storage.user import gae_models as user_models
-
-                returned_models.append(user_models)
-            elif name == Names.VOICEOVER:
-                from core.storage.voiceover import (
-                    gae_models as voiceover_models,
-                )
-
-                returned_models.append(voiceover_models)
-            elif name == Names.CERTIFICATE_ASSESSMENT_OFFERING:
-                from core.storage.certificate_assessment import (
-                    gae_models as certificate_assessment_offering_models,
-                )
-
-                returned_models.append(certificate_assessment_offering_models)
-            else:
+            module_path = cls._MODEL_NAME_TO_MODULE_PATH.get(name)
+            if module_path is None:
                 raise Exception('Invalid model name: %s' % name)
+            returned_models.append(importlib.import_module(module_path))
 
         return tuple(returned_models)
 
@@ -313,9 +192,9 @@ class _Gae(Platform):
         Returns:
             module. The firebase_auth_services module.
         """
-        from core.platform.auth import firebase_auth_services
-
-        return firebase_auth_services
+        return importlib.import_module(
+            'core.platform.auth.firebase_auth_services'
+        )
 
     @classmethod
     def import_transaction_services(cls) -> ModuleType:
@@ -324,9 +203,9 @@ class _Gae(Platform):
         Returns:
             module. The gae_transaction_services module.
         """
-        from core.platform.transactions import cloud_transaction_services
-
-        return cloud_transaction_services
+        return importlib.import_module(
+            'core.platform.transactions.cloud_transaction_services'
+        )
 
     @classmethod
     def import_datastore_services(cls) -> ModuleType:
@@ -335,9 +214,9 @@ class _Gae(Platform):
         Returns:
             module. The gae_datastore_services module.
         """
-        from core.platform.datastore import cloud_datastore_services
-
-        return cloud_datastore_services
+        return importlib.import_module(
+            'core.platform.datastore.cloud_datastore_services'
+        )
 
     @classmethod
     def import_app_identity_services(cls) -> ModuleType:
@@ -346,9 +225,9 @@ class _Gae(Platform):
         Returns:
             module. The gae_app_identity_services module.
         """
-        from core.platform.app_identity import gae_app_identity_services
-
-        return gae_app_identity_services
+        return importlib.import_module(
+            'core.platform.app_identity.gae_app_identity_services'
+        )
 
     @classmethod
     def import_speech_synthesis_services(cls) -> ModuleType:
@@ -359,17 +238,14 @@ class _Gae(Platform):
             environment.
         """
         if constants.EMULATOR_MODE:
-            from core.platform.speech_synthesis import (
-                dev_mode_speech_synthesis_services,
+            return importlib.import_module(
+                'core.platform.speech_synthesis.'
+                'dev_mode_speech_synthesis_services'
             )
 
-            return dev_mode_speech_synthesis_services
-
-        from core.platform.speech_synthesis import (
-            azure_speech_synthesis_services,
+        return importlib.import_module(
+            'core.platform.speech_synthesis.azure_speech_synthesis_services'
         )
-
-        return azure_speech_synthesis_services
 
     @classmethod
     def import_email_services(cls) -> ModuleType:
@@ -385,16 +261,16 @@ class _Gae(Platform):
                 correspond to a valid email_services module.
         """
         if constants.DEV_MODE:
-            from core.platform.email import dev_mode_email_services
-
-            return dev_mode_email_services
+            return importlib.import_module(
+                'core.platform.email.dev_mode_email_services'
+            )
         elif (
             feconf.EMAIL_SERVICE_PROVIDER
             == feconf.EMAIL_SERVICE_PROVIDER_MAILGUN
         ):
-            from core.platform.email import mailgun_email_services
-
-            return mailgun_email_services
+            return importlib.import_module(
+                'core.platform.email.mailgun_email_services'
+            )
         else:
             raise Exception(
                 'Invalid email service provider: %s'
@@ -415,16 +291,16 @@ class _Gae(Platform):
                 correspond to a valid email_services module.
         """
         if constants.EMULATOR_MODE:
-            from core.platform.bulk_email import dev_mode_bulk_email_services
-
-            return dev_mode_bulk_email_services
+            return importlib.import_module(
+                'core.platform.bulk_email.dev_mode_bulk_email_services'
+            )
         elif (
             feconf.BULK_EMAIL_SERVICE_PROVIDER
             == feconf.BULK_EMAIL_SERVICE_PROVIDER_MAILCHIMP
         ):
-            from core.platform.bulk_email import mailchimp_bulk_email_services
-
-            return mailchimp_bulk_email_services
+            return importlib.import_module(
+                'core.platform.bulk_email.mailchimp_bulk_email_services'
+            )
         else:
             raise Exception(
                 'Invalid bulk email service provider: %s'
@@ -438,9 +314,9 @@ class _Gae(Platform):
         Returns:
             module. The core.platform.cache services module.
         """
-        from core.platform.cache import redis_cache_services
-
-        return redis_cache_services
+        return importlib.import_module(
+            'core.platform.cache.redis_cache_services'
+        )
 
     @classmethod
     def import_taskqueue_services(cls) -> ModuleType:
@@ -451,13 +327,13 @@ class _Gae(Platform):
             module. The core.platform.taskqueue services module.
         """
         if constants.EMULATOR_MODE:
-            from core.platform.taskqueue import dev_mode_taskqueue_services
-
-            return dev_mode_taskqueue_services
+            return importlib.import_module(
+                'core.platform.taskqueue.dev_mode_taskqueue_services'
+            )
         else:
-            from core.platform.taskqueue import cloud_taskqueue_services
-
-            return cloud_taskqueue_services
+            return importlib.import_module(
+                'core.platform.taskqueue.cloud_taskqueue_services'
+            )
 
     @classmethod
     def import_translate_services(cls) -> ModuleType:
@@ -467,13 +343,13 @@ class _Gae(Platform):
             module. The cloud_translate_services module.
         """
         if constants.EMULATOR_MODE:
-            from core.platform.translate import dev_mode_translate_services
-
-            return dev_mode_translate_services
+            return importlib.import_module(
+                'core.platform.translate.dev_mode_translate_services'
+            )
         else:
-            from core.platform.translate import cloud_translate_services
-
-            return cloud_translate_services
+            return importlib.import_module(
+                'core.platform.translate.cloud_translate_services'
+            )
 
     @classmethod
     def import_machine_translate_services(cls) -> ModuleType:
@@ -483,13 +359,13 @@ class _Gae(Platform):
             module. The machine translation services module.
         """
         if constants.EMULATOR_MODE:
-            from core.platform.translate import translate_emulator
-
-            return translate_emulator
+            return importlib.import_module(
+                'core.platform.translate.translate_emulator'
+            )
         else:
-            from core.platform.translate import gcp_translate_services
-
-            return gcp_translate_services
+            return importlib.import_module(
+                'core.platform.translate.gcp_translate_services'
+            )
 
     @classmethod
     def import_storage_services(cls) -> ModuleType:
@@ -499,13 +375,13 @@ class _Gae(Platform):
             module. The cloud_translate_services module.
         """
         if constants.EMULATOR_MODE:
-            from core.platform.storage import dev_mode_storage_services
-
-            return dev_mode_storage_services
+            return importlib.import_module(
+                'core.platform.storage.dev_mode_storage_services'
+            )
         else:
-            from core.platform.storage import cloud_storage_services
-
-            return cloud_storage_services
+            return importlib.import_module(
+                'core.platform.storage.cloud_storage_services'
+            )
 
     @classmethod
     def import_secrets_services(cls) -> ModuleType:
@@ -515,13 +391,13 @@ class _Gae(Platform):
             module. The cloud_secrets_services module.
         """
         if constants.DEV_MODE:
-            from core.platform.secrets import dev_mode_secrets_services
-
-            return dev_mode_secrets_services
+            return importlib.import_module(
+                'core.platform.secrets.dev_mode_secrets_services'
+            )
         else:
-            from core.platform.secrets import cloud_secrets_services
-
-            return cloud_secrets_services
+            return importlib.import_module(
+                'core.platform.secrets.cloud_secrets_services'
+            )
 
     NAME = 'gae'
 
