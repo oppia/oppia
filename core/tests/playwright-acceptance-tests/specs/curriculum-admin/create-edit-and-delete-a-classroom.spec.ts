@@ -19,32 +19,34 @@
  * CA. Create, edit, and delete a classroom.
  */
 
+import {expect, test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants from '../../utilities/common/test-constants';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
-import {ConsoleReporter} from '../../utilities/common/console-reporter';
 import {TopicManager} from '../../utilities/user/topic-manager';
 
 const ROLES = testConstants.Roles;
 
-ConsoleReporter.setConsoleErrorsToIgnore([/[\s\S]*/]);
+test.describe.configure({mode: 'serial'});
 
-describe('Curriculum Admin', function () {
+test.describe('Curriculum Admin', function () {
   let curriculumAdmin: CurriculumAdmin & TopicManager;
   let loggedOutUser: LoggedOutUser;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    // Creating the topics, skills, and questions can exceed the default timeout.
+    test.setTimeout(750000);
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_admin@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
-    loggedOutUser = await UserFactory.createLoggedOutUser();
+    loggedOutUser = await UserFactory.createLoggedOutUser(browser);
 
-    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
-    await curriculumAdmin.createTopic('Test Topic 1', 'test-topic-one');
+    await curriculumAdmin.createTopic('Test Topic 1', 'test-topic-one', true);
     await curriculumAdmin.createSubtopicForTopic(
       'Test Subtopic 1',
       'test-subtopic-one',
@@ -79,21 +81,19 @@ describe('Curriculum Admin', function () {
       'C Language',
       'Basics of C Language'
     );
+  });
 
-    // Setup taking longer than 300000 ms.
-  }, 750000);
-
-  it('should be able to create a new classroom', async function () {
+  test('should be able to create a new classroom', async function () {
     await curriculumAdmin.createNewClassroom('Math', 'math');
     await curriculumAdmin.expectClassroomTileToBePresent('Math');
   });
 
-  it('should be able to edit classroom information', async function () {
+  test('should be able to edit classroom information', async function () {
     await curriculumAdmin.updateClassroom(
       'Math',
       'Teaser text',
-      'Course details',
       'Topic list intro',
+      'Course details',
       'math',
       testConstants.data.curriculumAdminThumbnailImage,
       testConstants.data.classroomBannerImage
@@ -102,8 +102,8 @@ describe('Curriculum Admin', function () {
       'Math',
       'math',
       'Teaser text',
-      'Course details',
-      'Topic list intro'
+      'Topic list intro',
+      'Course details'
     );
 
     // Add topics.
@@ -123,13 +123,16 @@ describe('Curriculum Admin', function () {
     );
   });
 
-  it('should be able to publish classroom', async function () {
+  test('should be able to publish classroom', async function () {
     await curriculumAdmin.publishClassroom('Math');
     await loggedOutUser.navigateToClassroomPage('math');
-    await loggedOutUser.expectToBeOnClassroomPage('Math');
+    await loggedOutUser.expectToBeInClassroomPage('math');
+    await expect(
+      loggedOutUser.page.locator('.e2e-test-classroom-name')
+    ).toHaveText('Math');
   });
 
-  it('should be able to enable diagnostic test for a classroom', async function () {
+  test('should be able to enable diagnostic test for a classroom', async function () {
     await curriculumAdmin.enableDiagnosticTestForClassroom('Math');
     await loggedOutUser.navigateToClassroomPage('math');
     await loggedOutUser.expectDiagnosticTestBoxToBePresent(
@@ -138,24 +141,22 @@ describe('Curriculum Admin', function () {
     );
   });
 
-  it('should be able to change order of classrooms', async function () {
+  test('should be able to change order of classrooms', async function () {
     await curriculumAdmin.createAndPublishClassroom(
       'Science',
       'science',
       'Test Topic 1'
     );
-    await curriculumAdmin.clickOnElementWithText('Change Order');
-    await curriculumAdmin.moveClassroomInOrder(['Science', 'Math']);
-    await curriculumAdmin.clickOnElementWithText('Save');
+    await curriculumAdmin.moveClassroomBefore('Science', 'Math');
     await curriculumAdmin.expectClassroomsInOrder(['Science', 'Math']);
   });
 
-  it('should be able to delete a classroom', async function () {
+  test('should be able to delete a classroom', async function () {
     await curriculumAdmin.deleteClassroom('Math');
-    await curriculumAdmin.expectNumberOfClassroomsToBe(1);
+    await curriculumAdmin.expectClassroomsInOrder(['Science']);
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

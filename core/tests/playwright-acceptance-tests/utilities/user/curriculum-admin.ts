@@ -16,7 +16,7 @@
  * @fileoverview Curriculum Admin users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Locator, Page} from '@playwright/test';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {TopicManager} from './topic-manager';
@@ -71,6 +71,130 @@ const mobileSkillNavToggle =
   'div.e2e-test-mobile-toggle-skill-nav-dropdown-icon';
 
 export class CurriculumAdmin extends TopicManager {
+  private classroomTile(classroomName: string): Locator {
+    return this.page.locator('.e2e-test-classroom-tile').filter({
+      has: this.page.getByText(classroomName, {exact: true}),
+    });
+  }
+
+  /** Verifies that a classroom appears in the administration list. */
+  async expectClassroomTileToBePresent(classroomName: string): Promise<void> {
+    await this.navigateToClassroomAdminPage();
+    await expect(this.classroomTile(classroomName)).toBeVisible();
+  }
+
+  /** Opens the saved classroom details and verifies their displayed values. */
+  async expectClassroomDetailsToBe(
+    classroomName: string,
+    urlFragment: string,
+    teaser: string,
+    topicListIntro: string,
+    courseDetails: string
+  ): Promise<void> {
+    await this.navigateToClassroomAdminPage();
+    const tile = this.classroomTile(classroomName);
+    await tile.click();
+    const details = tile.locator('..').locator('.e2e-test-classroom-details');
+    await expect(details.locator('.e2e-test-classroom-name-view')).toHaveText(
+      classroomName
+    );
+    await expect(details.locator('.e2e-test-classroom-url-view')).toHaveText(
+      urlFragment
+    );
+    await expect(details.locator('.e2e-test-classroom-teaser-view')).toHaveText(
+      teaser
+    );
+    await expect(
+      details.locator('.e2e-test-classroom-topic-list-intro-view')
+    ).toHaveText(topicListIntro);
+    await expect(
+      details.locator('.e2e-test-classroom-course-details-view')
+    ).toHaveText(courseDetails);
+    await expect(
+      details.locator('.e2e-test-classroom-feedback-recipient-view')
+    ).toHaveText('user@email.com');
+  }
+
+  /** Verifies the prerequisites displayed for the specified classroom topic. */
+  async expectTopicToContainPrerequisiteTopic(
+    topicName: string,
+    prerequisiteTopic: string | null
+  ): Promise<void> {
+    const topic = this.page.locator('.e2e-test-classroom-topic-box').filter({
+      has: this.page
+        .locator('.e2e-test-classroom-topic-name')
+        .getByText(topicName, {exact: true}),
+    });
+    const prerequisites = topic.locator(
+      '.e2e-test-topic-prerquisites-container'
+    );
+    if (prerequisiteTopic === null) {
+      await expect(prerequisites).toHaveText('No Prerequisites');
+    } else {
+      await expect(prerequisites.locator('mat-chip')).toHaveText([
+        prerequisiteTopic,
+      ]);
+    }
+  }
+
+  /** Changes the order of two classrooms and saves the updated list. */
+  async moveClassroomBefore(
+    classroomName: string,
+    nextClassroomName: string
+  ): Promise<void> {
+    await this.navigateToClassroomAdminPage();
+    await this.page.getByRole('button', {name: 'Change Order'}).click();
+    const orderModal = this.page.locator('.update-classroom-order-modal');
+    const tiles = orderModal.locator('.e2e-test-movable-classroom-tile');
+    const classroom = orderModal.getByText(classroomName, {exact: true});
+    const nextClassroom = orderModal.getByText(nextClassroomName, {
+      exact: true,
+    });
+    await expect(classroom).toBeVisible();
+    await expect(nextClassroom).toBeVisible();
+    const source = await classroom.boundingBox();
+    const target = await nextClassroom.boundingBox();
+    if (!source || !target) {
+      throw new Error('Could not locate both classroom tiles to change order.');
+    }
+
+    await this.page.mouse.move(
+      source.x + source.width / 2,
+      source.y + source.height / 2
+    );
+    await this.page.mouse.down();
+    try {
+      await this.page.mouse.move(
+        target.x + target.width / 2,
+        target.y + target.height / 2,
+        {steps: 10}
+      );
+    } finally {
+      await this.page.mouse.up();
+    }
+
+    await expect(tiles).toHaveText([classroomName, nextClassroomName]);
+    await orderModal.getByRole('button', {name: 'Save', exact: true}).click();
+    await expect(orderModal).toBeHidden();
+  }
+
+  /** Verifies the saved order of classrooms in the administration list. */
+  async expectClassroomsInOrder(classroomNames: string[]): Promise<void> {
+    await this.navigateToClassroomAdminPage();
+    await expect(this.page.locator('.e2e-test-classroom-tile-name')).toHaveText(
+      classroomNames
+    );
+  }
+
+  /** Deletes the named classroom through the confirmation dialog. */
+  async deleteClassroom(classroomName: string): Promise<void> {
+    await this.navigateToClassroomAdminPage();
+    const classroom = this.classroomTile(classroomName);
+    await classroom.locator('.e2e-test-delete-classroom-button').click();
+    await this.page.locator('.e2e-test-confirm-delete-classroom').click();
+    await expect(classroom).toHaveCount(0);
+  }
+
   /**
    * Creates, updates, and publishes a new classroom with a topic.
    * @param {string} classroomName - The name of the classroom.
@@ -276,41 +400,19 @@ export class CurriculumAdmin extends TopicManager {
     await this.navigateToClassroomAdminPage();
     await this.editClassroom(classroomName);
 
-    await this.typeInInputField(editClassroomTeaserTextInputField, teaserText);
-    await this.typeInInputField(
-      editClassroomTopicListIntroInputField,
-      topicListIntro
-    );
-    await this.typeInInputField(
-      editClassroomCourseDetailsInputField,
-      courseDetails
-    );
-
     if (url) {
-      await this.clearAllTextFrom(editClassroomUrlFragmentInputField);
-      await this.typeInInputField(editClassroomUrlFragmentInputField, url);
+      await this.page.locator(editClassroomUrlFragmentInputField).fill(url);
     }
-
-    await this.clearAllTextFrom(editClassroomFeedbackRecipientInputField);
-    await this.page.type(
-      editClassroomFeedbackRecipientInputField,
-      feedbackRecipientEmail
-    );
-
-    await this.clearAllTextFrom(editClassroomTeaserTextInputField);
-    await this.typeInInputField(editClassroomTeaserTextInputField, teaserText);
-
-    await this.clearAllTextFrom(editClassroomTopicListIntroInputField);
-    await this.typeInInputField(
-      editClassroomTopicListIntroInputField,
-      topicListIntro
-    );
-
-    await this.clearAllTextFrom(editClassroomCourseDetailsInputField);
-    await this.typeInInputField(
-      editClassroomCourseDetailsInputField,
-      courseDetails
-    );
+    await this.page
+      .locator(editClassroomFeedbackRecipientInputField)
+      .fill(feedbackRecipientEmail);
+    await this.page.locator(editClassroomTeaserTextInputField).fill(teaserText);
+    await this.page
+      .locator(editClassroomTopicListIntroInputField)
+      .fill(topicListIntro);
+    await this.page
+      .locator(editClassroomCourseDetailsInputField)
+      .fill(courseDetails);
 
     await this.clickOnElementWithSelector(classroomThumbnailContainer);
     await this.uploadFile(thumbnailImage);
