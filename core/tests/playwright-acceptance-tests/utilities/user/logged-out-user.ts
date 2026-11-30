@@ -1846,14 +1846,23 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Function to verify that the user is on the login page.
+   * @param {string} expectedReturnUrl - Optional expected return_url.
    */
-  async expectToBeOnLoginPage(): Promise<void> {
+  async expectToBeOnLoginPage(expectedReturnUrl?: string): Promise<void> {
     await this.page.waitForFunction(
-      (url: string) => {
-        const currentURL = window.location.href;
-        return currentURL.includes(url);
+      ({url, returnUrl}: {url: string; returnUrl?: string}) => {
+        const currentUrl = window.location.href;
+        if (!currentUrl.includes(url)) {
+          return false;
+        }
+        if (returnUrl !== undefined) {
+          return (
+            new URL(currentUrl).searchParams.get('return_url') === returnUrl
+          );
+        }
+        return true;
       },
-      testConstants.URLs.Login,
+      {url: testConstants.URLs.Login, returnUrl: expectedReturnUrl},
       {timeout: 60000}
     );
   }

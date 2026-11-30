@@ -98,17 +98,17 @@ test.describe('Logged-out User', function () {
     await loggedOutUser.simulateKeyboardShortcut('Control+Digit4');
     await loggedOutUser.expectToBeOnPageAsLoggedOutUser('about');
 
-    // Navigate to the Preferences page (Can't because logged-out, so will be navigated to login page with preferences return_url) using the ‘Ctrl+5’ shortcut.
+    // Navigating to Preferences while logged out redirects to /login.
     await loggedOutUser.simulateKeyboardShortcut('Control+Digit5');
-    await loggedOutUser.expectToBeOnPageAsLoggedOutUser('preferences');
+    await loggedOutUser.expectToBeOnLoginPage('/preferences');
 
-    // Navigate to the learner-dashboard page (Can't because logged-out, so will be navigated to login page with learner-dashboard return_url) using the ‘Ctrl+2’ shortcut.
+    // Navigating to Learner Dashboard while logged out redirects to /login.
     await loggedOutUser.simulateKeyboardShortcut('Control+Digit2');
-    await loggedOutUser.expectToBeOnPageAsLoggedOutUser('learner-dashboard');
+    await loggedOutUser.expectToBeOnLoginPage('/learner-dashboard');
 
-    // Navigate to the creator-dashboard page (Can't because logged-out, so will be navigated to login page with creator-dashboard return_url) using the ‘Ctrl+3’ shortcut.
+    // Navigating to Creator Dashboard while logged out redirects to /login.
     await loggedOutUser.simulateKeyboardShortcut('Control+Digit3');
-    await loggedOutUser.expectToBeOnPageAsLoggedOutUser('creator-dashboard');
+    await loggedOutUser.expectToBeOnLoginPage('/creator-dashboard');
 
     // Navigate to the Community Library page using the ‘Ctrl+1’ shortcut.
     await loggedOutUser.simulateKeyboardShortcut('Control+Digit1');
