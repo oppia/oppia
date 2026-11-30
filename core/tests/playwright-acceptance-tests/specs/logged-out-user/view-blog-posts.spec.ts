@@ -72,13 +72,18 @@ test.describe('Logged-out User', function () {
 
   test('should be able to view blog posts with tags', async function () {
     await loggedOutUser.expectBlogPostsToHaveAtLeastOneTag();
+    await loggedOutUser.expectBlogPostWithTitleAndTagToBeVisible(
+      'Recipe Post',
+      'News'
+    );
   });
 
   test('should be able to navigate through blog pages using pagination', async function () {
     await loggedOutUser.expectBlogPaginationControlsVisible();
 
+    const page1FirstPostTitle = await loggedOutUser.getFirstBlogPostTitle();
     await loggedOutUser.clickNextBlogPage();
-    await loggedOutUser.clickPreviousBlogPage();
+    await loggedOutUser.clickPreviousBlogPage(page1FirstPostTitle);
   });
 
   test.afterAll(async function () {
