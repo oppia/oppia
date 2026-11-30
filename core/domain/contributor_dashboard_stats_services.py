@@ -146,8 +146,8 @@ def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
     # 1. Fetch published topic IDs.
     published_rights: Sequence[topic_models.TopicRightsModel] = (
         topic_models.TopicRightsModel.query(
-            topic_models.TopicRightsModel.topic_is_published
-            == True  # pylint: disable=singleton-comparison
+            topic_models.TopicRightsModel.topic_is_published  # pylint: disable=singleton-comparison
+            == True
         ).fetch()
     )
     published_topic_ids = {rights.id for rights in published_rights}
@@ -243,8 +243,7 @@ def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
         for opp in opps:
             if hasattr(opp, 'last_updated') and opp.last_updated:
                 opp_last_updated = _to_naive_utc(opp.last_updated)
-                if opp_last_updated > topic_last_updated:
-                    topic_last_updated = opp_last_updated
+                topic_last_updated = max(topic_last_updated, opp_last_updated)
 
         time_since_progress = now - topic_last_updated
         is_stalled = time_since_progress.days > STALLED_DAYS_THRESHOLD
