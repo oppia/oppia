@@ -151,7 +151,7 @@ class BaseSuggestionUnitTests(test_utils.GenericTestBase):
         ):
             self.assertEqual(self.base_suggestion.get_author_name(), 'username')
 
-    def test_set_suggestion_status_updates_status_and_is_handled(
+    def test_accepting_suggestion_in_review_marks_it_as_handled(
         self,
     ) -> None:
         self.base_suggestion.set_suggestion_status_to_in_review()
@@ -165,6 +165,12 @@ class BaseSuggestionUnitTests(test_utils.GenericTestBase):
             self.base_suggestion.status, suggestion_models.STATUS_ACCEPTED
         )
         self.assertTrue(self.base_suggestion.is_handled)
+
+    def test_rejecting_suggestion_in_review_marks_it_as_handled(
+        self,
+    ) -> None:
+        self.base_suggestion.set_suggestion_status_to_in_review()
+        self.assertFalse(self.base_suggestion.is_handled)
 
         self.base_suggestion.set_suggestion_status_to_rejected()
         self.assertEqual(
