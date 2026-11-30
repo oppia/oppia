@@ -25,7 +25,7 @@ from core import feconf, utils
 from core.constants import constants
 from core.domain import user_domain_errors
 
-from typing import Dict, List, Optional, Set, TypedDict
+from typing import Dict, List, Optional, Set, Tuple, TypedDict
 
 
 # TODO(#15105): Refactor UserSettings to limit the number of Optional
@@ -1198,6 +1198,8 @@ class LearnerGoals:
 
         Raises:
             InvalidLearnerGoalsUserIdError. The id is not a valid user ID.
+            InvalidLearnerGoalsTopicIdsListError. A list of topic IDs is not
+                a list.
             InvalidLearnerGoalsTopicIdError. A topic ID is not a non-empty
                 string.
             DuplicateLearnerGoalsTopicIdError. A list contains the same topic
@@ -1208,14 +1210,24 @@ class LearnerGoals:
         if not isinstance(self.id, str) or not utils.is_user_id_valid(self.id):
             raise user_domain_errors.InvalidLearnerGoalsUserIdError(self.id)
 
+        # Here we use object because the lists may receive values of any type
+        # during validation (e.g., None, int, or str), and their type must be
+        # checked before iterating. Otherwise a malformed value would raise a
+        # TypeError, or be iterated character by character, instead of failing
+        # validation.
+        topic_id_lists: List[Tuple[str, object]] = [
+            ('topic_ids_to_learn', self.topic_ids_to_learn),
+            ('topic_ids_to_master', self.topic_ids_to_master),
+        ]
         # Topic IDs are only required to be non-empty strings. The stricter
         # format rule in Topic.require_valid_topic_id() is not used, since the
         # Topic domain object owns that rule. Whether a topic exists is
         # checked by LearnerGoalsModelValidationJob.
-        for list_name, topic_ids in (
-            ('topic_ids_to_learn', self.topic_ids_to_learn),
-            ('topic_ids_to_master', self.topic_ids_to_master),
-        ):
+        for list_name, topic_ids in topic_id_lists:
+            if not isinstance(topic_ids, list):
+                raise user_domain_errors.InvalidLearnerGoalsTopicIdsListError(
+                    list_name, topic_ids
+                )
             seen_topic_ids: Set[str] = set()
             for topic_id in topic_ids:
                 if not isinstance(topic_id, str) or not topic_id:

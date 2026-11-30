@@ -1284,6 +1284,38 @@ class LearnerGoalsTests(test_utils.GenericTestBase):
         ):
             learner_goals.validate()
 
+    def test_validate_fails_when_topic_ids_to_learn_is_not_a_list(
+        self,
+    ) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type the
+        # codebase we plan to get rid of the tests that intentionally test
+        # wrong inputs that we can normally catch by typing.
+        learner_goals = user_domain.LearnerGoals(
+            self.VALID_USER_ID, None, []  # type: ignore[arg-type]
+        )
+        with self.assertRaisesRegex(
+            user_domain_errors.InvalidLearnerGoalsTopicIdsListError,
+            'Expected topic_ids_to_learn to be a list, received None',
+        ):
+            learner_goals.validate()
+
+    def test_validate_fails_when_topic_ids_to_master_is_a_string(
+        self,
+    ) -> None:
+        # A string is iterable, so without the list check its characters
+        # would be validated as topic IDs.
+        # TODO(#13059): Here we use MyPy ignore because after we fully type the
+        # codebase we plan to get rid of the tests that intentionally test
+        # wrong inputs that we can normally catch by typing.
+        learner_goals = user_domain.LearnerGoals(
+            self.VALID_USER_ID, [], 'topic_id0'  # type: ignore[arg-type]
+        )
+        with self.assertRaisesRegex(
+            user_domain_errors.InvalidLearnerGoalsTopicIdsListError,
+            'Expected topic_ids_to_master to be a list, received topic_id0',
+        ):
+            learner_goals.validate()
+
     def test_validate_fails_for_empty_topic_id_to_learn(self) -> None:
         with self.assertRaisesRegex(
             user_domain_errors.InvalidLearnerGoalsTopicIdError,

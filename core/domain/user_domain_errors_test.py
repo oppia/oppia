@@ -35,6 +35,7 @@ class LearnerGoalsDomainErrorsTests(test_utils.GenericTestBase):
         )
         for error_class in (
             user_domain_errors.InvalidLearnerGoalsUserIdError,
+            user_domain_errors.InvalidLearnerGoalsTopicIdsListError,
             user_domain_errors.InvalidLearnerGoalsTopicIdError,
             user_domain_errors.DuplicateLearnerGoalsTopicIdError,
             user_domain_errors.TooManyTopicsToLearnError,
@@ -49,6 +50,16 @@ class LearnerGoalsDomainErrorsTests(test_utils.GenericTestBase):
         self.assertEqual(
             str(user_domain_errors.InvalidLearnerGoalsUserIdError(None)),
             'Expected user_id to be a valid user ID, received None',
+        )
+
+    def test_invalid_topic_ids_list_error_message(self) -> None:
+        self.assertEqual(
+            str(
+                user_domain_errors.InvalidLearnerGoalsTopicIdsListError(
+                    'topic_ids_to_learn', None
+                )
+            ),
+            'Expected topic_ids_to_learn to be a list, received None',
         )
 
     def test_invalid_topic_id_error_message(self) -> None:

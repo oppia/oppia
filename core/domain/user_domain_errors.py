@@ -40,6 +40,22 @@ class InvalidLearnerGoalsUserIdError(LearnerGoalsDomainError):
         super().__init__(message)
 
 
+class InvalidLearnerGoalsTopicIdsListError(LearnerGoalsDomainError):
+    """Error class for a list of topic ids in learner goals that is not a
+    list.
+    """
+
+    # Here we use object because topic_ids may receive values of any type
+    # during validation (e.g., None, int, or other unexpected types). The
+    # validation error message should display whatever value was provided.
+    def __init__(self, list_name: str, topic_ids: object) -> None:
+        message = 'Expected %s to be a list, received %s' % (
+            list_name,
+            topic_ids,
+        )
+        super().__init__(message)
+
+
 class InvalidLearnerGoalsTopicIdError(LearnerGoalsDomainError):
     """Error class for an invalid topic id in a list of learner goals."""
 
