@@ -375,6 +375,7 @@ class EntityTranslationHandler(
         entity_version: int,
         language_code: str,
     ) -> None:
+        """Handles GET requests."""
         entity_translation = translation_fetchers.get_entity_translation(
             feconf.TranslatableEntityType(entity_type),
             entity_id,
@@ -383,71 +384,6 @@ class EntityTranslationHandler(
         )
 
         self.render_json(entity_translation.to_dict())
-
-
-class PretestHandlerNormalizedRequestDict(TypedDict):
-    """Dict representation of PretestHandler's
-    normalized_request dictionary.
-    """
-
-    story_url_fragment: str
-
-
-class PretestHandler(
-    base.BaseHandler[Dict[str, str], PretestHandlerNormalizedRequestDict]
-):
-    """Provides subsequent pretest questions after initial batch."""
-
-    URL_PATH_ARGS_SCHEMAS = {
-        'exploration_id': {
-            'schema': {
-                'type': 'basestring',
-                'validators': [
-                    {
-                        'id': 'is_regex_matched',
-                        'regex_pattern': constants.ENTITY_ID_REGEX,
-                    }
-                ],
-            }
-        }
-    }
-    HANDLER_ARGS_SCHEMAS = {
-        'GET': {
-            'story_url_fragment': constants.SCHEMA_FOR_STORY_URL_FRAGMENTS,
-        }
-    }
-
-    GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
-
-    @acl_decorators.can_play_exploration
-    def get(self, exploration_id: str) -> None:
-        """Handles GET request."""
-        assert self.normalized_request is not None
-        story_url_fragment = self.normalized_request['story_url_fragment']
-        story = story_fetchers.get_story_by_url_fragment(story_url_fragment)
-        if story is None:
-            raise self.InvalidInputException
-        if not story.has_exploration(exploration_id):
-            raise self.InvalidInputException
-        prerequisite_skill_ids = story.get_prerequisite_skill_ids_for_exp_id(
-            exploration_id
-        )
-        if prerequisite_skill_ids is None:
-            raise Exception(
-                'No prerequisite skill_ids found for the exploration with '
-                'exploration_id: %s' % exploration_id
-            )
-        pretest_questions = question_services.get_questions_by_skill_ids(
-            feconf.NUM_PRETEST_QUESTIONS, prerequisite_skill_ids, True
-        )
-        question_dicts = [question.to_dict() for question in pretest_questions]
-
-        self.values.update(
-            {
-                'pretest_question_dicts': question_dicts,
-            }
-        )
-        self.render_json(self.values)
 
 
 class StorePlaythroughHandlerNormalizedPayloadDict(TypedDict):
@@ -576,6 +512,7 @@ class StatsEventsHandler(
 
     @acl_decorators.can_play_exploration
     def post(self, exploration_id: str) -> None:
+        """Handles POST requests."""
         assert self.normalized_payload is not None
         aggregated_stats = self.normalized_payload['aggregated_stats']
         exp_version = self.normalized_payload['exp_version']
@@ -2478,9 +2415,20 @@ class StateVersionHistoryHandler(
         if version_history is None:
             raise self.NotFoundException
 
-        state_version_history = version_history.state_version_history[
+        state_version_history = version_history.state_version_history.get(
             state_name
-        ]
+        )
+
+        if state_version_history is None:
+            self.render_json(
+                {
+                    'last_edited_version_number': None,
+                    'state_name_in_previous_version': None,
+                    'state_dict_in_previous_version': None,
+                    'last_edited_committer_username': None,
+                }
+            )
+            return
         last_edited_version_number = (
             state_version_history.previously_edited_in_version
         )
