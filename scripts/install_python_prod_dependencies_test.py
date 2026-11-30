@@ -894,65 +894,14 @@ class InstallBackendPythonLibsTests(test_utils.GenericTestBase):
                 'package==version', 'path'
             )
 
-    def test_pip_install_with_import_error_and_darwin_os(self) -> None:
-        os_name_swap = self.swap(common, 'OS_NAME', 'Darwin')
-
+    def test_pip_install_with_import_error(self) -> None:
         import pip
 
         try:
             # Here we use MyPy ignore because to test the case where pip
             # is not present, we need to set a value in sys.modules to None.
             sys.modules['pip'] = None  # type: ignore[assignment]
-            with os_name_swap, self.print_swap, self.swap_check_call:
-                with self.assertRaisesRegex(
-                    ImportError,
-                    'Error importing pip: import of pip halted; '
-                    'None in sys.modules',
-                ):
-                    install_python_prod_dependencies.pip_install(
-                        'package==version', 'path'
-                    )
-        finally:
-            sys.modules['pip'] = pip
-        self.assertTrue(
-            'https://github.com/oppia/oppia/wiki/Installing-Oppia'
-            in self.print_arr
-        )
-
-    def test_pip_install_with_import_error_and_linux_os(self) -> None:
-        os_name_swap = self.swap(common, 'OS_NAME', 'Linux')
-
-        import pip
-
-        try:
-            # Here we use MyPy ignore because to test the case where pip
-            # is not present, we need to set a value in sys.modules to None.
-            sys.modules['pip'] = None  # type: ignore[assignment]
-            with os_name_swap, self.print_swap, self.swap_check_call:
-                with self.assertRaisesRegex(
-                    ImportError,
-                    'Error importing pip: import of pip halted; '
-                    'None in sys.modules',
-                ):
-                    install_python_prod_dependencies.pip_install(
-                        'package==version', 'path'
-                    )
-        finally:
-            sys.modules['pip'] = pip
-        self.assertTrue(
-            'https://github.com/oppia/oppia/wiki/Installing-Oppia'
-            in self.print_arr
-        )
-
-    def test_pip_install_with_import_error_and_windows_os(self) -> None:
-        os_name_swap = self.swap(common, 'OS_NAME', 'Windows')
-        import pip
-
-        try:
-            # Here we use MyPy ignore because to test the case where pip
-            # is not present, we need to set a value in sys.modules to None.
-            sys.modules['pip'] = None  # type: ignore[assignment]
-            with os_name_swap, self.print_swap, self.swap_check_call:
+            with self.print_swap, self.swap_check_call:
                 with self.assertRaisesRegex(
                     ImportError,
                     'Error importing pip: import of pip halted; '
