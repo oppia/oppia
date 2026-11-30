@@ -87,16 +87,17 @@ export class CertificateDownloadModalComponent {
   }
 
   validateDate(): void {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const toDate = new Date(this.toDate);
-    toDate.setHours(0, 0, 0, 0);
-    if (!this.fromDate || !this.toDate || new Date(this.fromDate) > toDate) {
+    // The date inputs give 'YYYY-MM-DD' strings. These are compared as
+    // strings (which sorts them chronologically) instead of being parsed into
+    // Date objects, because new Date('YYYY-MM-DD') is parsed as UTC midnight,
+    // which shifts the date by a day for users outside UTC. See #28327.
+    const today = this.getDateInInputFormat(new Date());
+    if (!this.fromDate || !this.toDate || this.fromDate > this.toDate) {
       this.errorsFound = true;
       this.errorMessage = 'Invalid date range.';
       return;
     }
-    if (toDate > today) {
+    if (this.toDate > today) {
       this.errorsFound = true;
       this.errorMessage =
         "Please select a 'To' date that is not in the future.";

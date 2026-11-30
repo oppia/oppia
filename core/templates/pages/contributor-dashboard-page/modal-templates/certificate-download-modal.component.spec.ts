@@ -245,13 +245,20 @@ describe('Contributor Certificate Download Modal Component', () => {
     });
   });
 
+  // Formats a date the same way an <input type="date"> does (YYYY-MM-DD,
+  // in local time).
+  const toInputFormat = (date: Date): string => {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  };
+
   it('should set errorsFound and errorMessage for To date in the future', () => {
-    const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
 
     component.fromDate = '2023-10-01';
-    component.toDate = tomorrow.toDateString();
+    component.toDate = toInputFormat(tomorrow);
     component.validateDate();
     expect(component.errorsFound).toBe(true);
     expect(component.errorMessage).toBe(
@@ -261,10 +268,10 @@ describe('Contributor Certificate Download Modal Component', () => {
 
   it('should show error for invalid to date', () => {
     const today = new Date();
-    let tomorrow = new Date();
+    const tomorrow = new Date();
     tomorrow.setDate(today.getDate() + 1);
-    component.fromDate = today.toDateString();
-    component.toDate = tomorrow.toDateString();
+    component.fromDate = toInputFormat(today);
+    component.toDate = toInputFormat(tomorrow);
 
     component.validateDate();
 
@@ -295,10 +302,10 @@ describe('Contributor Certificate Download Modal Component', () => {
 
   it('should show error for invalid date ranges', () => {
     const today = new Date();
-    let tomorrow = new Date();
+    const tomorrow = new Date();
     tomorrow.setDate(today.getDate() + 1);
-    component.fromDate = tomorrow.toDateString();
-    component.toDate = today.toDateString();
+    component.fromDate = toInputFormat(tomorrow);
+    component.toDate = toInputFormat(today);
 
     component.validateDate();
 
@@ -307,14 +314,32 @@ describe('Contributor Certificate Download Modal Component', () => {
   });
 
   it('should not show errors for valid dates', () => {
-    const today = new Date();
-    const fromDate = new Date();
-    const toDate = new Date();
-    fromDate.setDate(today.getDate() - 1);
-    toDate.setDate(today.getDate() - 1);
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
 
-    component.fromDate = fromDate.toDateString();
-    component.toDate = toDate.toDateString();
+    component.fromDate = toInputFormat(yesterday);
+    component.toDate = toInputFormat(yesterday);
+
+    component.validateDate();
+
+    expect(component.errorsFound).toBe(false);
+    expect(component.errorMessage).toEqual('');
+  });
+
+  it('should allow the same From and To date', () => {
+    component.fromDate = '2026-11-20';
+    component.toDate = '2026-11-20';
+
+    component.validateDate();
+
+    expect(component.errorsFound).toBe(false);
+    expect(component.errorMessage).toEqual('');
+  });
+
+  it('should allow today as the To date', () => {
+    const today = toInputFormat(new Date());
+    component.fromDate = today;
+    component.toDate = today;
 
     component.validateDate();
 
