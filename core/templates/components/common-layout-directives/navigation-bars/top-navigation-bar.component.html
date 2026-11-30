@@ -450,6 +450,13 @@
             <span [innerHTML]="'I18N_TOPNAV_CONTRIBUTOR_DASHBOARD' | translate"></span>
           </a>
         </li>
+        <li class="nav-item">
+          <a (click)="closeSubmenuIfNotMobile($event)"
+             href="/contributor-dashboard-stats"
+             class="dropdown-item nav-link e2e-test-contributor-dashboard-stats-menu-link">
+            <span [innerHTML]="'I18N_TOPNAV_CONTRIBUTOR_DASHBOARD_STATS' | translate"></span>
+          </a>
+        </li>
         <li class="nav-item" *ngIf="isCertificateAssessmentEnabled()">
           <a (click)="closeSubmenuIfNotMobile($event)"
              href="/certificate-creator-dashboard"
