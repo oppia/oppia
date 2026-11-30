@@ -95,31 +95,11 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
         is_stalled: false,
       },
     ],
-    language_stats: [
-      {
-        language_code: 'hi',
-        language_name: 'Hindi',
-        completed_topics_count: 0,
-        in_progress_topics_count: 1,
-        not_started_topics_count: 0,
-        total_topics_count: 1,
-        total_translated_cards: 14,
-        total_submitted_cards: 27,
-        total_cards: 30,
-        overall_progress_percentage: 46.7,
-        overall_submission_percentage: 90.0,
-      },
-    ],
     summary_stats: {
       total_topics_count: 1,
       total_chapters_count: 2,
-      total_skills_count: 2,
       total_questions_count: 14,
-      total_languages_count: 1,
       fully_translated_topics_count: 0,
-      near_completion_topics_count: 0,
-      needs_review_count: 0,
-      needs_contributor_count: 1,
     },
     supported_languages: [
       {
@@ -127,7 +107,6 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
         language_name: 'Hindi',
       },
     ],
-    topic_names: ['Fractions'],
   };
 
   beforeEach(() => {

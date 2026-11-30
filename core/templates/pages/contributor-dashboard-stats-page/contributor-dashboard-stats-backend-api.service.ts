@@ -84,30 +84,11 @@ export interface TopicStat {
   is_stalled: boolean;
 }
 
-export interface LanguageOverallStat {
-  language_code: string;
-  language_name: string;
-  completed_topics_count: number;
-  in_progress_topics_count: number;
-  not_started_topics_count: number;
-  total_topics_count: number;
-  total_translated_cards: number;
-  total_submitted_cards: number;
-  total_cards: number;
-  overall_progress_percentage: number;
-  overall_submission_percentage: number;
-}
-
 export interface SummaryStats {
   total_topics_count: number;
   total_chapters_count: number;
-  total_skills_count: number;
   total_questions_count: number;
-  total_languages_count: number;
   fully_translated_topics_count: number;
-  near_completion_topics_count: number;
-  needs_review_count: number;
-  needs_contributor_count: number;
 }
 
 export interface SupportedLanguage {
@@ -117,10 +98,8 @@ export interface SupportedLanguage {
 
 export interface ContributorDashboardStatsData {
   topic_stats: TopicStat[];
-  language_stats: LanguageOverallStat[];
   summary_stats: SummaryStats;
   supported_languages: SupportedLanguage[];
-  topic_names: string[];
 }
 
 @Injectable({

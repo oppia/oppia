@@ -17,6 +17,9 @@
 from __future__ import annotations
 
 from core import feconf
+from core.domain import topic_domain
+from core.storage.opportunity import gae_models as opportunity_models
+from core.storage.topic import gae_models as topic_models
 from core.tests import test_utils
 
 
@@ -38,6 +41,69 @@ class ContributorDashboardStatsDataHandlerTest(test_utils.GenericTestBase):
             feconf.CONTRIBUTOR_DASHBOARD_STATS_DATA_URL
         )
         self.assertIn('topic_stats', json_response)
-        self.assertIn('language_stats', json_response)
         self.assertIn('summary_stats', json_response)
         self.assertIn('supported_languages', json_response)
+
+    def test_get_data_with_seeded_datastore_returns_accurate_stats(
+        self,
+    ) -> None:
+        topic_id = 'topic_algebra'
+        rights = topic_models.TopicRightsModel(
+            id=topic_id, topic_is_published=True
+        )
+        rights.commit(
+            'committer_id',
+            'Created topic rights',
+            [{'cmd': topic_domain.CMD_CREATE_NEW}],
+        )
+        topic = topic_models.TopicModel(
+            id=topic_id,
+            name='Algebra',
+            canonical_name='algebra',
+            subtopic_schema_version=1,
+            next_subtopic_id=1,
+            language_code='en',
+            uncategorized_skill_ids=['skill_1'],
+        )
+        topic.commit(
+            'committer_id',
+            'Created topic',
+            [{'cmd': topic_domain.CMD_CREATE_NEW}],
+        )
+        exp_opp = opportunity_models.ExplorationOpportunitySummaryModel(
+            id='exp_1',
+            topic_id=topic_id,
+            topic_name='Algebra',
+            story_id='story_1',
+            story_title='Equations',
+            chapter_title='Chapter 1',
+            content_count=10,
+            incomplete_translation_language_codes=['hi'],
+            translation_counts={'hi': 5},
+            language_codes_with_assigned_voice_artists=[],
+            language_codes_needing_voice_artists=[],
+        )
+        exp_opp.put()
+
+        skill_opp = opportunity_models.SkillOpportunityModel(
+            id='skill_1',
+            skill_description='Linear equations',
+            question_count=6,
+        )
+        skill_opp.put()
+
+        json_response = self.get_json(
+            feconf.CONTRIBUTOR_DASHBOARD_STATS_DATA_URL
+        )
+        self.assertEqual(len(json_response['topic_stats']), 1)
+        topic_stat = json_response['topic_stats'][0]
+        self.assertEqual(topic_stat['topic_id'], topic_id)
+        self.assertEqual(topic_stat['topic_name'], 'Algebra')
+        self.assertEqual(topic_stat['total_chapters_count'], 1)
+        self.assertEqual(topic_stat['total_cards_count'], 10)
+        self.assertEqual(
+            json_response['summary_stats']['total_topics_count'], 1
+        )
+        self.assertEqual(
+            json_response['summary_stats']['total_chapters_count'], 1
+        )

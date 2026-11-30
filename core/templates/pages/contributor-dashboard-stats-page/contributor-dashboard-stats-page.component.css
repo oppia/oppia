@@ -208,6 +208,14 @@
   text-align: center;
 }
 
+.oppia-error-state {
+  border-radius: 8px;
+  font-size: 15px;
+  margin-top: 24px;
+  padding: 16px 20px;
+  text-align: center;
+}
+
 /* Topics Card List */
 .topics-card-list {
   display: flex;
@@ -370,11 +378,16 @@
 
 /* Drilldown Expander Toggle */
 .topic-drilldown-toggle {
+  background: none;
+  border: none;
   color: #00645c;
   cursor: pointer;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   margin-top: 14px;
+  padding: 0;
+  text-align: left;
   text-decoration: underline;
   user-select: none;
 }
@@ -420,11 +433,14 @@
 .completed-accordion-header {
   align-items: center;
   background-color: #f8f9fa;
+  border: none;
   cursor: pointer;
   display: flex;
+  font-family: inherit;
   justify-content: space-between;
   padding: 16px 20px;
   user-select: none;
+  width: 100%;
 }
 
 .completed-title {

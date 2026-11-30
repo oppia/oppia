@@ -215,10 +215,8 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         )
 
         self.assertIn('topic_stats', stats)
-        self.assertIn('language_stats', stats)
         self.assertIn('summary_stats', stats)
         self.assertIn('supported_languages', stats)
-        self.assertIn('topic_names', stats)
 
         self.assertEqual(len(stats['topic_stats']), 1)
         topic_stat = stats['topic_stats'][0]

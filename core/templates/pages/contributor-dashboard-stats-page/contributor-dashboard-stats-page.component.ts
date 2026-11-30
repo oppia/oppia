@@ -20,7 +20,6 @@ import {Component, OnInit} from '@angular/core';
 import {
   ContributorDashboardStatsBackendApiService,
   ContributorDashboardStatsData,
-  LanguageOverallStat,
   SummaryStats,
   SupportedLanguage,
   TopicStat,
@@ -42,11 +41,11 @@ type FilterStatus =
 })
 export class ContributorDashboardStatsPageComponent implements OnInit {
   isLoading: boolean = true;
+  hasError: boolean = false;
   activeTab: ActiveTab = 'translations';
   activeFilter: FilterStatus = 'all';
 
   topicStats: TopicStat[] = [];
-  languageStats: LanguageOverallStat[] = [];
   summaryStats: SummaryStats | null = null;
   supportedLanguages: SupportedLanguage[] = [];
 
@@ -66,11 +65,11 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
 
   async loadStatsData(): Promise<void> {
     this.isLoading = true;
+    this.hasError = false;
     try {
       const data: ContributorDashboardStatsData =
         await this.statsApiService.fetchStatsDataAsync();
       this.topicStats = data.topic_stats || [];
-      this.languageStats = data.language_stats || [];
       this.summaryStats = data.summary_stats || null;
       this.supportedLanguages = data.supported_languages || [];
 
@@ -84,9 +83,7 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
         this.selectedLanguageCode = this.supportedLanguages[0].language_code;
       }
     } catch (error) {
-      // In local demo environments without pre-seeded data, initialize clean defaults.
-      this.topicStats = [];
-      this.supportedLanguages = [];
+      this.hasError = true;
     } finally {
       this.isLoading = false;
     }

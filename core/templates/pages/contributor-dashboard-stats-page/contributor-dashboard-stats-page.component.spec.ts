@@ -22,7 +22,6 @@ import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {
   ContributorDashboardStatsBackendApiService,
   ContributorDashboardStatsData,
-  LanguageOverallStat,
   SupportedLanguage,
   TopicStat,
 } from './contributor-dashboard-stats-backend-api.service';
@@ -192,41 +191,15 @@ describe('ContributorDashboardStatsPageComponent', () => {
         },
       },
     ],
-    language_stats: [
-      {
-        language_code: 'hi',
-        language_name: 'Hindi',
-        completed_topics_count: 1,
-        in_progress_topics_count: 2,
-        not_started_topics_count: 1,
-        total_topics_count: 4,
-        total_translated_cards: 57,
-        total_submitted_cards: 61,
-        total_cards: 100,
-        overall_progress_percentage: 57.0,
-        overall_submission_percentage: 61.0,
-      },
-    ],
     summary_stats: {
       total_topics_count: 4,
       total_chapters_count: 5,
-      total_skills_count: 5,
       total_questions_count: 33,
-      total_languages_count: 1,
       fully_translated_topics_count: 1,
-      near_completion_topics_count: 1,
-      needs_review_count: 1,
-      needs_contributor_count: 2,
     },
     supported_languages: [
       {language_code: 'hi', language_name: 'Hindi'},
       {language_code: 'es', language_name: 'Spanish'},
-    ],
-    topic_names: [
-      'Fractions',
-      'Basic Addition',
-      'Stalled Geometry',
-      'Negative Numbers',
     ],
   };
 
@@ -264,8 +237,7 @@ describe('ContributorDashboardStatsPageComponent', () => {
     );
     await component.loadStatsData();
     expect(component.isLoading).toBeFalse();
-    expect(component.topicStats).toEqual([]);
-    expect(component.supportedLanguages).toEqual([]);
+    expect(component.hasError).toBeTrue();
   });
 
   it('should fallback to first language when Hindi is not available', async () => {
@@ -296,17 +268,15 @@ describe('ContributorDashboardStatsPageComponent', () => {
   it('should handle null or undefined fields in API response', async () => {
     const minimalData = {
       topic_stats: null as unknown as TopicStat[],
-      language_stats: null as unknown as LanguageOverallStat[],
       summary_stats: null,
       supported_languages: null as unknown as SupportedLanguage[],
-      topic_names: [],
     } as unknown as ContributorDashboardStatsData;
     (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
       Promise.resolve(minimalData)
     );
     await component.loadStatsData();
     expect(component.topicStats).toEqual([]);
-    expect(component.languageStats).toEqual([]);
+    expect(component.hasError).toBeFalse();
     expect(component.summaryStats).toBeNull();
     expect(component.supportedLanguages).toEqual([]);
   });
