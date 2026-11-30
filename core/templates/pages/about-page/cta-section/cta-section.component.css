@@ -429,7 +429,7 @@
     padding: 0;
   }
 
-  .about-page .oppia-cta-accordion > .accordion-item .accordion-header {
+  .about-page .oppia-cta-accordion > .card > .card-header {
     background-color: #fff;
     border-bottom: 4px solid #eee;
     display: flex;

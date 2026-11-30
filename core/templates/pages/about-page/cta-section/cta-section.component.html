@@ -296,7 +296,7 @@
         </button>
       </div>
       <div class="card-body"
-           *ngIf="openAccordionPanelIndex === 0"
+           [hidden]="openAccordionPanelIndex !== 0"
            id="oppia-cta-accordion-panel-0"
            role="region"
            aria-labelledby="oppia-cta-accordion-toggle-0">
@@ -327,7 +327,7 @@
         </button>
       </div>
       <div class="card-body"
-           *ngIf="openAccordionPanelIndex === 1"
+           [hidden]="openAccordionPanelIndex !== 1"
            id="oppia-cta-accordion-panel-1"
            role="region"
            aria-labelledby="oppia-cta-accordion-toggle-1">
@@ -358,7 +358,7 @@
         </button>
       </div>
       <div class="card-body"
-           *ngIf="openAccordionPanelIndex === 2"
+           [hidden]="openAccordionPanelIndex !== 2"
            id="oppia-cta-accordion-panel-2"
            role="region"
            aria-labelledby="oppia-cta-accordion-toggle-2">
