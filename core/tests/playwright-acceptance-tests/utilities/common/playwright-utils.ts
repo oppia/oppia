@@ -477,7 +477,7 @@ export class BaseUser {
   async copyTextFrom(selector: string): Promise<void> {
     const element = await this.getElementInParent(selector);
     await this.waitForElementToBeClickable(element);
-    await element.click({clickCount: 3});
+    await element.click();
     await this.page.keyboard.press('ControlOrMeta+c');
   }
 
