@@ -31,7 +31,7 @@ from core.jobs.batch_jobs import (
 from core.jobs.types import job_run_result
 from core.platform import models
 
-from typing import Dict
+from typing import Dict, List, Optional
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -130,6 +130,7 @@ class FixStaleStateNamesJobTestBase(job_test_utils.JobTestBase):
         content_id: str,
         target_id: str = EXP_ID,
         target_type: str = feconf.ENTITY_TYPE_EXPLORATION,
+        keys_to_remove: Optional[List[str]] = None,
     ) -> None:
         """Puts an in-review translation suggestion into the datastore.
 
@@ -139,6 +140,8 @@ class FixStaleStateNamesJobTestBase(job_test_utils.JobTestBase):
             content_id: str. The content ID in the change_cmd.
             target_id: str. The ID of the target entity.
             target_type: str. The type of the target entity.
+            keys_to_remove: list(str)|None. The keys to remove from the
+                change_cmd, to simulate a malformed change_cmd.
         """
         change_cmd: Dict[str, str] = {
             'cmd': 'add_written_translation',
@@ -149,6 +152,8 @@ class FixStaleStateNamesJobTestBase(job_test_utils.JobTestBase):
             'translation_html': '<p>Translation</p>',
             'data_format': 'html',
         }
+        for key in keys_to_remove or []:
+            del change_cmd[key]
         suggestion_model = self.create_model(
             suggestion_models.GeneralSuggestionModel,
             id=suggestion_id,
@@ -217,6 +222,19 @@ class AuditStaleStateNamesInTranslationSuggestionsJobTests(
             target_type=feconf.ENTITY_TYPE_SKILL,
         )
 
+        # Suggestions whose change_cmd has no state name or no content ID.
+        self._put_translation_suggestion(
+            'suggestion5',
+            'Old state name',
+            'content_0',
+            keys_to_remove=['state_name'],
+        )
+        self._put_translation_suggestion(
+            'suggestion6',
+            'Old state name',
+            'content_0',
+            keys_to_remove=['content_id'],
+        )
         self.assert_job_output_is_empty()
 
     def test_stale_suggestions_are_reported_but_not_updated(self) -> None:

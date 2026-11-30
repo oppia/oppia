@@ -93,12 +93,15 @@ class FixStaleStateNamesInTranslationSuggestionsJob(base_jobs.JobBase):
         """
         stale_suggestions = []
         for suggestion in suggestions:
-            state_name = suggestion.change_cmd['state_name']
-            content_id = suggestion.change_cmd['content_id']
-            # Ruling out the possibility of any other type for mypy type
-            # checking.
-            assert isinstance(state_name, str)
-            assert isinstance(content_id, str)
+            state_name = suggestion.change_cmd.get('state_name')
+            content_id = suggestion.change_cmd.get('content_id')
+            # Suggestions whose change_cmd does not have a valid state name
+            # and content ID cannot be checked, so they are skipped instead of
+            # failing the job.
+            if not isinstance(state_name, str) or not isinstance(
+                content_id, str
+            ):
+                continue
             if state_name == constants.DEFAULT_SUGGESTION_STATE_NAME:
                 continue
             current_state_name = exploration.get_state_name_for_content_id(

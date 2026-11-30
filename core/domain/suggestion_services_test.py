@@ -6377,6 +6377,29 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
         suggestion = suggestion_services.get_suggestion_by_id(self.THREAD_ID)
         self.assertEqual(suggestion.change_cmd.state_name, 'State 1')
 
+    def test_update_state_names_of_translation_suggestions_in_review_skips_non_translation_suggestions(  # pylint: disable=line-too-long
+        self,
+    ) -> None:
+        class FakeSuggestion:
+            """A suggestion whose change_cmd has no state name or content ID."""
+
+            change_cmd = object()
+
+        with self.swap_to_always_return(
+            suggestion_services,
+            'get_translation_suggestions_in_review',
+            [FakeSuggestion()],
+        ):
+            with self.swap_with_checks(
+                suggestion_services,
+                '_update_suggestions',
+                lambda *unused_args, **unused_kwargs: None,
+                called=False,
+            ):
+                suggestion_services.update_state_names_of_translation_suggestions_in_review(
+                    exp_fetchers.get_exploration_by_id(self.EXP_ID)
+                )
+
     def test_update_state_names_of_translation_suggestions_in_review_skips_valid_and_unresolvable_suggestions(  # pylint: disable=line-too-long
         self,
     ) -> None:

@@ -1267,10 +1267,14 @@ def update_state_names_of_translation_suggestions_in_review(
     """
     suggestions_to_update: List[suggestion_registry.BaseSuggestion] = []
     for suggestion in get_translation_suggestions_in_review(exploration.id):
-        # Ruling out the possibility of any other type for mypy type checking.
-        assert isinstance(
+        # Only translation suggestions are guaranteed to have a state name and
+        # a content ID in their change_cmd, so any other suggestion is skipped
+        # instead of raising an error. This method is called while saving an
+        # exploration, so it should never block the save.
+        if not isinstance(
             suggestion, suggestion_registry.SuggestionTranslateContent
-        )
+        ):
+            continue
         state_name = suggestion.change_cmd.state_name
         if state_name == constants.DEFAULT_SUGGESTION_STATE_NAME:
             continue
