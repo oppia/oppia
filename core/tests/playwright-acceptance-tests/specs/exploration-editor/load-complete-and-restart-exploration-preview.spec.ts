@@ -22,6 +22,7 @@ import {
   ExplorationEditor,
   INTERACTION_TYPES,
 } from '../../utilities/user/exploration-editor';
+import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 
 const INTRODUCTION_CARD_CONTENT: string =
   'This exploration will test your understanding of negative numbers.';
@@ -35,7 +36,7 @@ enum CARD_NAME {
 test.describe.configure({mode: 'serial'});
 
 test.describe('Exploration Editor', function () {
-  let explorationEditor: ExplorationEditor;
+  let explorationEditor: ExplorationEditor & LoggedOutUser;
 
   test.beforeAll(async function ({browser}) {
     explorationEditor = await UserFactory.createNewUser(
