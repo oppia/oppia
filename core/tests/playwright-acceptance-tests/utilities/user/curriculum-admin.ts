@@ -455,6 +455,7 @@ export class CurriculumAdmin extends TopicManager {
    * editor.
    */
   async copyContentFromReviewMaterialRte(): Promise<void> {
+    await this.page.bringToFront();
     // GrantPermissions is used to allow clipboard access.
     await this.page
       .context()
@@ -469,6 +470,7 @@ export class CurriculumAdmin extends TopicManager {
    * editor.
    */
   async copyWorkedExampleFromReviewMaterialRte(): Promise<void> {
+    await this.page.bringToFront();
     // GrantPermissions is used to allow clipboard access.
     await this.page
       .context()
@@ -488,6 +490,7 @@ export class CurriculumAdmin extends TopicManager {
     question: string,
     answer: string
   ): Promise<void> {
+    await this.page.bringToFront();
     await this.expectElementToBeVisible(insertWorkedExampleButton);
     await this.clickOnElementWithSelector(insertWorkedExampleButton);
     await this.expectElementToBeVisible(editWorkedExampleModalQuestionRte);
@@ -505,6 +508,7 @@ export class CurriculumAdmin extends TopicManager {
    * Clears all the content from a rich text editor.
    */
   async clearRte(): Promise<void> {
+    await this.page.bringToFront();
     await this.expectElementToBeVisible(richTextAreaField);
     await this.clickOnElementWithSelector(richTextAreaField);
     await this.clearAllTextFrom(richTextAreaField);
@@ -515,6 +519,7 @@ export class CurriculumAdmin extends TopicManager {
    * @param {string} text - The text to be typed in the rich text editor.
    */
   async typeTextInReviewMaterialEditor(text: string): Promise<void> {
+    await this.page.bringToFront();
     await this.expectElementToBeVisible(richTextAreaField);
     await this.clickOnElementWithSelector(richTextAreaField);
     await this.typeInInputField(richTextAreaField, text);

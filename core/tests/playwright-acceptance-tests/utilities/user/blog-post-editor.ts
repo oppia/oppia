@@ -571,6 +571,7 @@ export class BlogPostEditor extends BaseUser {
    * editor.
    */
   async pasteContentInBlogPostContentRte(): Promise<void> {
+    await this.page.bringToFront();
     // GrantPermissions is used to allow clipboard access.
     await this.page
       .context()
