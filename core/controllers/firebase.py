@@ -81,10 +81,10 @@ class FirebaseProxyPage(base.BaseHandler[Dict[str, str], Dict[str, str]]):
     # Here we use type Any because we accept any number/type of args
     # to accomodate all firebase requests.
     @acl_decorators.open_access
-    def get(
+    def get(  # pylint: disable=unused-argument
         self,
         *args: Any,
-        **kwargs: Any,  # pylint: disable=unused-argument
+        **kwargs: Any,
     ) -> None:
         """Proxies GET requests to the firebase app."""
         self._firebase_proxy()
