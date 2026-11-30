@@ -55,7 +55,6 @@ html, body {
   text-align: center;
   white-space: normal;
   width: calc(100% - 28px);
-  z-index: 1060;
 }
 
 .oppia-param-column {
