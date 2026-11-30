@@ -236,6 +236,7 @@ class ThreadListHandler(
 
     @acl_decorators.can_play_exploration
     def get(self, exploration_id: str) -> None:
+        """Handles GET requests."""
 
         feedback_thread_dicts = [
             thread.to_dict()
@@ -256,6 +257,7 @@ class ThreadListHandler(
 
     @acl_decorators.can_create_feedback_thread
     def post(self, exploration_id: str) -> None:
+        """Handles POST requests."""
         assert self.normalized_payload is not None
         subject = self.normalized_payload['subject']
         text = self.normalized_payload['text']
@@ -293,6 +295,7 @@ class ThreadListHandlerForTopicsHandler(
 
     @acl_decorators.can_edit_topic
     def get(self, topic_id: str) -> None:
+        """Handles GET requests."""
 
         suggestion_thread_dicts = [
             thread.to_dict()
@@ -358,6 +361,7 @@ class ThreadHandler(
 
     @acl_decorators.can_view_feedback_thread
     def get(self, thread_id: str) -> None:
+        """Handles GET requests."""
         suggestion_id = thread_id
         suggestion = suggestion_services.get_suggestion_by_id(
             suggestion_id, strict=False
@@ -383,6 +387,7 @@ class ThreadHandler(
 
     @acl_decorators.can_comment_on_feedback_thread
     def post(self, thread_id: str) -> None:
+        """Handles POST requests."""
         assert self.user_id is not None
         assert self.normalized_payload is not None
         suggestion = suggestion_services.get_suggestion_by_id(
@@ -443,6 +448,7 @@ class RecentFeedbackMessagesHandler(
 
     @acl_decorators.can_access_moderator_page
     def get(self) -> None:
+        """Handles GET requests."""
         assert self.normalized_request is not None
         urlsafe_start_cursor = self.normalized_request.get('cursor')
 
@@ -487,6 +493,7 @@ class FeedbackStatsHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
 
     @acl_decorators.can_play_exploration
     def get(self, exploration_id: str) -> None:
+        """Handles GET requests."""
         feedback_thread_analytics = feedback_services.get_thread_analytics(
             exploration_id
         )
@@ -528,6 +535,7 @@ class FeedbackThreadViewEventHandler(
 
     @acl_decorators.can_comment_on_feedback_thread
     def post(self, thread_id: str) -> None:
+        """Handles POST requests."""
         exploration_id = feedback_services.get_exp_id_from_thread_id(thread_id)
         feedback_services.clear_feedback_message_references_transactional(
             self.user_id, exploration_id, thread_id
