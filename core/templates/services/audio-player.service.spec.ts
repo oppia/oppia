@@ -275,6 +275,75 @@ describe('AudioPlayerService', () => {
       expect(audioPlayerService.getAudioDuration()).toBe(30);
     }));
 
+    it('should return buffered time of the track when called', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+
+      expect(audioPlayerService.getBufferedTimeInSecs()).toBe(30);
+    }));
+
+    it('should return buffered time from HTML5 audio element when available', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+
+      const mockAudioNode = {
+        currentTime: 5,
+        buffered: {
+          length: 1,
+          start: () => 0,
+          end: () => 18.5,
+        },
+      };
+      (
+        audioPlayerService as unknown as {
+          _currentTrack: {_sounds: {_node: unknown}[]};
+        }
+      )._currentTrack = {
+        _sounds: [{_node: mockAudioNode}],
+      };
+
+      expect(audioPlayerService.getBufferedTimeInSecs()).toBe(18.5);
+    }));
+
+    it('should return 0 when HTML5 audio element has no buffered ranges yet', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+
+      const mockAudioNode = {
+        currentTime: 0,
+        buffered: {
+          length: 0,
+        },
+      };
+      (
+        audioPlayerService as unknown as {
+          _currentTrack: {_sounds: {_node: unknown}[]};
+        }
+      )._currentTrack = {
+        _sounds: [{_node: mockAudioNode}],
+      };
+
+      expect(audioPlayerService.getBufferedTimeInSecs()).toBe(0);
+    }));
+
+    it('should return last seek pos while HTML5 audio element is seeking', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      audioPlayerService.setCurrentTime(12);
+
+      const mockAudioNode = {seeking: true};
+      (
+        audioPlayerService as unknown as {
+          _currentTrack: {_sounds: {_node: unknown}[]; seek: () => number};
+        }
+      )._currentTrack = {
+        _sounds: [{_node: mockAudioNode}],
+        seek: () => 25,
+      };
+
+      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(12);
+    }));
+
     it('should return false when audio is not being played', fakeAsync(() => {
       audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
@@ -431,6 +500,10 @@ describe('AudioPlayerService', () => {
 
     it('should return 0 duration when no audio is loaded', fakeAsync(() => {
       expect(audioPlayerService.getAudioDuration()).toBe(0);
+    }));
+
+    it('should return 0 buffered time when no audio is loaded', fakeAsync(() => {
+      expect(audioPlayerService.getBufferedTimeInSecs()).toBe(0);
     }));
 
     it('should return whether audio is playing', fakeAsync(() => {

@@ -41,10 +41,34 @@ describe('Audio Slider Component', () => {
     component = fixture.componentInstance;
   }));
 
-  it('should emit value when slider value changes', fakeAsync(() => {
+  it('should emit value and end sliding when slider value changes', fakeAsync(() => {
     const valueChangeSpy = spyOn(component.valueChange, 'emit');
+    const slidingSpy = spyOn(component.slidingStateChange, 'emit');
     const eventPayload = {value: 5};
+    component.onSlideStart();
+    expect(slidingSpy).toHaveBeenCalledWith(true);
+
+    component.onSlideInput({value: 3});
+    expect(component.value).toBe(3);
+
     component.setDuration(eventPayload);
+    expect(slidingSpy).toHaveBeenCalledWith(false);
     expect(valueChangeSpy).toHaveBeenCalledWith(eventPayload);
   }));
+
+  it('should calculate buffered percentage correctly', () => {
+    component.max = 0;
+    component.buffered = 10;
+    expect(component.bufferedPercentage).toBe(0);
+
+    component.max = 100;
+    component.buffered = 45;
+    expect(component.bufferedPercentage).toBe(45);
+
+    component.buffered = 150;
+    expect(component.bufferedPercentage).toBe(100);
+
+    component.buffered = -10;
+    expect(component.bufferedPercentage).toBe(0);
+  });
 });

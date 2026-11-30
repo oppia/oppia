@@ -55,6 +55,8 @@ export class NewAudioBarComponent {
   voiceoverToBePlayed!: Voiceover | undefined;
   currentVoiceoverTime: number = 0;
   totalVoiceoverDurationSecs: number = 0;
+  bufferedVoiceoverTime: number = 0;
+  isUserSliding: boolean = false;
 
   constructor(
     private assetsBackendApiService: AssetsBackendApiService,
@@ -121,12 +123,13 @@ export class NewAudioBarComponent {
   }
 
   ngAfterContentChecked(): void {
-    if (
-      this.audioPlayerService.isTrackLoaded() &&
-      this.audioPlayerService.isPlaying()
-    ) {
-      this.currentVoiceoverTime =
-        this.audioPlayerService.getCurrentTimeInSecs();
+    if (this.audioPlayerService.isTrackLoaded()) {
+      if (this.audioPlayerService.isPlaying() && !this.isUserSliding) {
+        this.currentVoiceoverTime =
+          this.audioPlayerService.getCurrentTimeInSecs();
+      }
+      this.bufferedVoiceoverTime =
+        this.audioPlayerService.getBufferedTimeInSecs();
       const audioDuration = Math.floor(
         this.audioPlayerService.getAudioDuration()
       );
@@ -134,13 +137,18 @@ export class NewAudioBarComponent {
         audioDuration > 0
           ? audioDuration
           : this.voiceoverToBePlayed?.durationSecs ?? 0;
-    }
-    if (!this.audioPlayerService.isTrackLoaded()) {
+    } else {
       this.currentVoiceoverTime = 0;
+      this.bufferedVoiceoverTime = 0;
     }
   }
 
+  onSlidingStateChange(isSliding: boolean): void {
+    this.isUserSliding = isSliding;
+  }
+
   setProgress(val: {value: number}): void {
+    this.isUserSliding = false;
     this.currentVoiceoverTime = val.value;
     this.audioPlayerService.setCurrentTime(val.value);
   }

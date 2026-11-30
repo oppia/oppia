@@ -164,7 +164,7 @@ class AssetDevHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
                 )
                 if start < len(raw):
                     end = min(end, len(raw) - 1)
-                    self.response.status_int = 206
+                    self.response.status = 206
                     self.response.headers['Content-Range'] = (
                         'bytes %d-%d/%d' % (start, end, len(raw))
                     )
