@@ -187,6 +187,7 @@ topic-viewer-page-root .topic-viewer-page-content .coming-soon-text {
 
   topic-viewer-page-root .topic-viewer-page-content .oppia-page-card {
     margin-top: 7em;
+    padding: 70px 24px 64px 24px;
     width: 100%;
   }
 
