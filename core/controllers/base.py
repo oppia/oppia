@@ -275,6 +275,7 @@ class BaseHandler(
         # construction runs before dispatch(), so an exception from __init__
         # never reaches BaseHandler.handle_exception and webapp2 returns 500.
         self.payload_is_malformed = False
+        self.payload_is_not_dict = False
         try:
             payload_json_string = self.request.get('payload')
         except ValueError as e:
@@ -288,6 +289,17 @@ class BaseHandler(
             except json.JSONDecodeError:
                 self.payload = None
                 self.payload_is_malformed = True
+            else:
+                handler_class_name = self.__class__.__name__
+                no_schema_handlers = (
+                    handler_schema_constants.HANDLER_CLASS_NAMES_WITH_NO_SCHEMA
+                )
+                if (
+                    not isinstance(self.payload, dict)
+                    and handler_class_name not in no_schema_handlers
+                ):
+                    self.payload = None
+                    self.payload_is_not_dict = True
         else:
             self.payload = None
         self.iframed = False
@@ -481,6 +493,10 @@ class BaseHandler(
             if self.payload_is_malformed:
                 raise self.InvalidInputException(
                     'Invalid payload: the payload must be valid JSON.'
+                )
+            if self.payload_is_not_dict:
+                raise self.InvalidInputException(
+                    'Invalid payload: the payload must be a valid JSON object.'
                 )
             self.validate_and_normalize_args()
 

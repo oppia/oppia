@@ -2554,6 +2554,23 @@ class MalformedPayloadTests(test_utils.GenericTestBase):
         )
         self.assertEqual(response['status_code'], 400)
 
+    def test_non_dict_payload_returns_400(self) -> None:
+        for payload in ('1', '[]', 'true', 'null', '"a string"'):
+            with self.subTest(payload=payload):
+                with self.swap(self, 'testapp', self.testapp):
+                    response = self.post_json(
+                        '/mock',
+                        {'payload': payload, 'csrf_token': 'token'},
+                        use_payload=False,
+                        expected_status_int=400,
+                    )
+
+                self.assertEqual(
+                    response['error'],
+                    'Invalid payload: the payload must be a valid JSON object.',
+                )
+                self.assertEqual(response['status_code'], 400)
+
 
 class MockUploadHandlerNormalizedPayloadDict(TypedDict):
     """Type for the MockUploadHandler's normalized_payload
