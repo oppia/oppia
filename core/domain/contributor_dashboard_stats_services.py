@@ -26,7 +26,7 @@ from core.storage.opportunity import gae_models as opportunity_models
 from core.storage.suggestion import gae_models as suggestion_models
 from core.storage.topic import gae_models as topic_models
 
-from typing import Dict, List, TypedDict
+from typing import Dict, List, Sequence, TypedDict
 
 
 class ChapterStatDict(TypedDict):
@@ -127,6 +127,13 @@ MIN_QUESTIONS_PER_SKILL = 10
 STALLED_DAYS_THRESHOLD = 30
 
 
+def _to_naive_utc(dt: datetime.datetime) -> datetime.datetime:
+    """Converts a datetime to timezone-naive UTC."""
+    if dt.tzinfo is not None:
+        return dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    return dt
+
+
 def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
     """Aggregates and calculates translation and practice question metrics for
     the public contributor dashboard stats page.
@@ -137,9 +144,12 @@ def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
     now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
     # 1. Fetch published topic IDs.
-    published_rights = topic_models.TopicRightsModel.query(
-        topic_models.TopicRightsModel.topic_is_published == True
-    ).fetch()
+    published_rights: Sequence[topic_models.TopicRightsModel] = (
+        topic_models.TopicRightsModel.query(
+            topic_models.TopicRightsModel.topic_is_published
+            == True  # pylint: disable=singleton-comparison
+        ).fetch()
+    )
     published_topic_ids = {rights.id for rights in published_rights}
     published_topics = topic_models.TopicModel.get_multi(
         list(published_topic_ids)
@@ -174,12 +184,14 @@ def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
     in_review_trans_by_exp_lang: Dict[str, Dict[str, int]] = {}
     in_review_questions_by_skill: Dict[str, int] = {}
 
-    in_review_trans_sugs = suggestion_models.GeneralSuggestionModel.query(
-        suggestion_models.GeneralSuggestionModel.status
-        == suggestion_models.STATUS_IN_REVIEW,
-        suggestion_models.GeneralSuggestionModel.suggestion_type
-        == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
-    ).fetch()
+    in_review_trans_sugs: Sequence[suggestion_models.GeneralSuggestionModel] = (
+        suggestion_models.GeneralSuggestionModel.query(
+            suggestion_models.GeneralSuggestionModel.status
+            == suggestion_models.STATUS_IN_REVIEW,
+            suggestion_models.GeneralSuggestionModel.suggestion_type
+            == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+        ).fetch()
+    )
     for sug in in_review_trans_sugs:
         exp_id = sug.target_id
         lang_code = (
@@ -191,12 +203,14 @@ def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
             )
             in_review_trans_by_exp_lang[exp_id][lang_code] += 1
 
-    in_review_q_sugs = suggestion_models.GeneralSuggestionModel.query(
-        suggestion_models.GeneralSuggestionModel.status
-        == suggestion_models.STATUS_IN_REVIEW,
-        suggestion_models.GeneralSuggestionModel.suggestion_type
-        == feconf.SUGGESTION_TYPE_ADD_QUESTION,
-    ).fetch()
+    in_review_q_sugs: Sequence[suggestion_models.GeneralSuggestionModel] = (
+        suggestion_models.GeneralSuggestionModel.query(
+            suggestion_models.GeneralSuggestionModel.status
+            == suggestion_models.STATUS_IN_REVIEW,
+            suggestion_models.GeneralSuggestionModel.suggestion_type
+            == feconf.SUGGESTION_TYPE_ADD_QUESTION,
+        ).fetch()
+    )
     for sug in in_review_q_sugs:
         skill_id = sug.target_id
         if skill_id:
@@ -221,18 +235,16 @@ def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
         topic_cards_count = sum(opp.content_count for opp in opps)
         total_cards_overall += topic_cards_count
 
-        topic_last_updated = (
+        topic_last_updated = _to_naive_utc(
             topic.last_updated
             if hasattr(topic, 'last_updated') and topic.last_updated
             else now
         )
         for opp in opps:
-            if (
-                hasattr(opp, 'last_updated')
-                and opp.last_updated
-                and opp.last_updated > topic_last_updated
-            ):
-                topic_last_updated = opp.last_updated
+            if hasattr(opp, 'last_updated') and opp.last_updated:
+                opp_last_updated = _to_naive_utc(opp.last_updated)
+                if opp_last_updated > topic_last_updated:
+                    topic_last_updated = opp_last_updated
 
         time_since_progress = now - topic_last_updated
         is_stalled = time_since_progress.days > STALLED_DAYS_THRESHOLD

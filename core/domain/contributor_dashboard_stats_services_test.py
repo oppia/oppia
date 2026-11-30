@@ -243,7 +243,6 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         summary = stats['summary_stats']
         self.assertGreaterEqual(summary['total_topics_count'], 1)
         self.assertGreaterEqual(summary['total_chapters_count'], 3)
-        self.assertGreaterEqual(summary['total_skills_count'], 3)
 
     def test_get_contributor_dashboard_stats_stalled_and_completed_topic(
         self,

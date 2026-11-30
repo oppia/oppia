@@ -25,6 +25,7 @@ import {
   SupportedLanguage,
   TopicStat,
 } from './contributor-dashboard-stats-backend-api.service';
+import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {ContributorDashboardStatsPageComponent} from './contributor-dashboard-stats-page.component';
 
 describe('ContributorDashboardStatsPageComponent', () => {
@@ -206,7 +207,7 @@ describe('ContributorDashboardStatsPageComponent', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
-      declarations: [ContributorDashboardStatsPageComponent],
+      declarations: [ContributorDashboardStatsPageComponent, MockTranslatePipe],
       providers: [ContributorDashboardStatsBackendApiService],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
