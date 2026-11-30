@@ -19,7 +19,11 @@
 from __future__ import annotations
 
 from core import feconf
-from core.domain import suggestion_rejection_services, suggestion_services
+from core.domain import (
+    exp_fetchers,
+    suggestion_rejection_services,
+    suggestion_services,
+)
 from core.platform import models
 from core.tests import test_utils
 
@@ -38,24 +42,35 @@ class SuggestionRejectionServicesUnitTests(test_utils.GenericTestBase):
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
-        self.save_new_valid_exploration('exp_1', self.owner_id)
+        self.save_new_valid_exploration(
+            'exp_1',
+            self.owner_id,
+            end_state_name='End',
+            content_html='<p>Hello</p>',
+        )
 
     def test_auto_reject_translation_suggestions_for_content_ids(self) -> None:
+        exploration = exp_fetchers.get_exploration_by_id('exp_1')
+        intro_content = exploration.states['Introduction'].content
+        end_content = exploration.states['End'].content
+        assert intro_content.content_id is not None
+        assert end_content.content_id is not None
+
         change_cmd_1 = {
             'cmd': 'add_written_translation',
             'state_name': 'Introduction',
-            'content_id': 'content_0',
+            'content_id': intro_content.content_id,
             'language_code': 'hi',
-            'content_html': '<p>Hello</p>',
+            'content_html': intro_content.html,
             'translation_html': '<p>Namaste</p>',
             'data_format': 'html',
         }
         change_cmd_2 = {
             'cmd': 'add_written_translation',
-            'state_name': 'Introduction',
-            'content_id': 'content_1',
+            'state_name': 'End',
+            'content_id': end_content.content_id,
             'language_code': 'hi',
-            'content_html': '<p>World</p>',
+            'content_html': end_content.html,
             'translation_html': '<p>Duniya</p>',
             'data_format': 'html',
         }
@@ -89,9 +104,9 @@ class SuggestionRejectionServicesUnitTests(test_utils.GenericTestBase):
             suggestion_models.STATUS_IN_REVIEW,
         )
 
-        # Reject only content_0 first (count decrements from 2 to 1).
+        # Reject only intro content first (count decrements from 2 to 1).
         suggestion_rejection_services.auto_reject_translation_suggestions_for_content_ids(
-            'exp_1', {'content_0'}
+            'exp_1', {intro_content.content_id}
         )
         self.assertEqual(
             suggestion_services.get_suggestion_by_id(
@@ -106,10 +121,10 @@ class SuggestionRejectionServicesUnitTests(test_utils.GenericTestBase):
             suggestion_models.STATUS_IN_REVIEW,
         )
 
-        # Reject content_1 (count decrements from 1 to 0 and language key
+        # Reject end content (count decrements from 1 to 0 and language key
         # is removed).
         suggestion_rejection_services.auto_reject_translation_suggestions_for_content_ids(
-            'exp_1', {'content_1'}
+            'exp_1', {end_content.content_id}
         )
         self.assertEqual(
             suggestion_services.get_suggestion_by_id(
@@ -123,6 +138,7 @@ class SuggestionRejectionServicesUnitTests(test_utils.GenericTestBase):
     ) -> None:
         stats_model = suggestion_models.CommunityContributionStatsModel.get()
         stats_model.question_suggestion_count = 1
+        stats_model.update_timestamps()
         stats_model.put()
 
         translation_model = suggestion_models.GeneralSuggestionModel(

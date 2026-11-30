@@ -170,7 +170,6 @@ class ActivitySummaryServicesUnitTests(test_utils.GenericTestBase):
         col_model = collection_models.CollectionModel.get('col_2', strict=True)
         col_model.schema_version = 2
         setattr(col_model, 'nodes', [])
-        col_model.put()
         migrated = activity_summary_services.get_collection_from_model(
             col_model
         )
