@@ -47,6 +47,7 @@ describe('MathExpressionContentEditorComponent', () => {
   let insertScriptService: InsertScriptService;
   let mockOnExternalRteSaveEventEmitter = new EventEmitter();
   let svgElement: Element;
+  let getElementsByTagNameSpy: jasmine.Spy;
 
   const mockMathJaxHub = {
     Queue: (func: () => void) => {
@@ -190,7 +191,10 @@ describe('MathExpressionContentEditorComponent', () => {
       'image/svg+xml'
     ).documentElement;
     spyOn(svgElement, 'setAttribute').and.callThrough();
-    spyOn(HTMLDivElement.prototype, 'getElementsByTagName')
+    getElementsByTagNameSpy = spyOn(
+      HTMLDivElement.prototype,
+      'getElementsByTagName'
+    )
       // This throws "Argument of type 'HTMLElement[]' is not assignable
       // to parameter of type 'HTMLCollectionOf<Element>'.
       // Type 'HTMLElement[]' is missing the following properties from type
@@ -257,6 +261,45 @@ describe('MathExpressionContentEditorComponent', () => {
       expect(component.valueChanged.emit).toHaveBeenCalledWith(component.value);
       expect(component.svgString).toBe(
         new XMLSerializer().serializeToString(svgElement)
+      );
+    }
+  );
+
+  it(
+    'should serialize HTML-owned SVG with Arabic text and non-breaking ' +
+      'spaces as XML without &nbsp; entities',
+    () => {
+      const htmlDoc = new DOMParser().parseFromString(
+        '<div><svg xmlns="http://www.w3.org/2000/svg">' +
+          '<g><text direction="ltr">\u00a0م\u00a0</text></g></svg></div>',
+        'text/html'
+      );
+      const htmlSvgElement = htmlDoc.querySelector('svg');
+      if (!htmlSvgElement) {
+        throw new Error('Expected SVG element in HTML test fixture.');
+      }
+      getElementsByTagNameSpy.and.returnValue([htmlSvgElement]);
+
+      // eslint-disable-next-line dot-notation
+      spyOn(component['insertScriptService'], 'loadScript').and.callFake(
+        (script: KNOWN_SCRIPTS, onLoadCb?: () => void) => {
+          if (onLoadCb) {
+            onLoadCb();
+          }
+          return true;
+        }
+      );
+
+      component.ngOnInit();
+
+      expect(component.svgString).not.toContain('&nbsp;');
+      const reparsedDoc = new DOMParser().parseFromString(
+        component.svgString,
+        'image/svg+xml'
+      );
+      expect(reparsedDoc.querySelector('parsererror')).toBeNull();
+      expect(reparsedDoc.querySelector('text')?.textContent).toBe(
+        '\u00a0م\u00a0'
       );
     }
   );
