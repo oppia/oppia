@@ -171,7 +171,7 @@ class FeatureFlag:
         ).hexdigest()
         mod_result = int(hashed_user_id, 16) % 1000
         threshold = (self._feature_flag_config.rollout_percentage / 100) * 1000
-        return bool(mod_result < threshold)
+        return mod_result < threshold
 
     def to_dict(self) -> FeatureFlagDict:
         """Returns a dict representation of the FeatureFlag domain object.

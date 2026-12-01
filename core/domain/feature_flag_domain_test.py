@@ -357,7 +357,7 @@ class FeatureFlagIsEnabledTests(test_utils.GenericTestBase):
             ),
         )
 
-    def test_dev_feature_is_disabled_on_test_server(self) -> None:
+    def test_dev_feature_flag_is_disabled_on_test_server(self) -> None:
         feature_flag = self._create_feature_flag(
             feature_flag_domain.ServerMode.DEV, force_enable_for_all_users=True
         )
@@ -365,7 +365,9 @@ class FeatureFlagIsEnabledTests(test_utils.GenericTestBase):
             with self.swap(feconf, 'ENV_IS_OPPIA_ORG_PRODUCTION_SERVER', False):
                 self.assertFalse(feature_flag.is_enabled('user_id', set()))
 
-    def test_dev_and_test_features_are_disabled_on_prod_server(self) -> None:
+    def test_dev_and_test_feature_flags_are_disabled_on_prod_server(
+        self,
+    ) -> None:
         dev_feature_flag = self._create_feature_flag(
             feature_flag_domain.ServerMode.DEV, force_enable_for_all_users=True
         )
@@ -377,7 +379,9 @@ class FeatureFlagIsEnabledTests(test_utils.GenericTestBase):
                 self.assertFalse(dev_feature_flag.is_enabled('user_id', set()))
                 self.assertFalse(test_feature_flag.is_enabled('user_id', set()))
 
-    def test_prod_feature_is_enabled_on_prod_server_when_forced(self) -> None:
+    def test_prod_feature_flag_is_enabled_on_prod_server_when_forced(
+        self,
+    ) -> None:
         feature_flag = self._create_feature_flag(
             feature_flag_domain.ServerMode.PROD, force_enable_for_all_users=True
         )
@@ -385,7 +389,7 @@ class FeatureFlagIsEnabledTests(test_utils.GenericTestBase):
             with self.swap(feconf, 'ENV_IS_OPPIA_ORG_PRODUCTION_SERVER', True):
                 self.assertTrue(feature_flag.is_enabled('user_id', set()))
 
-    def test_force_enabled_feature_is_enabled_for_logged_out_user(
+    def test_force_enabled_feature_flag_is_enabled_for_logged_out_user(
         self,
     ) -> None:
         feature_flag = self._create_feature_flag(
@@ -394,7 +398,7 @@ class FeatureFlagIsEnabledTests(test_utils.GenericTestBase):
         with self.swap(constants, 'DEV_MODE', True):
             self.assertTrue(feature_flag.is_enabled(None, set()))
 
-    def test_feature_is_disabled_for_logged_out_user_if_not_forced(
+    def test_feature_flag_is_disabled_for_logged_out_user_if_not_forced(
         self,
     ) -> None:
         feature_flag = self._create_feature_flag(
@@ -405,7 +409,7 @@ class FeatureFlagIsEnabledTests(test_utils.GenericTestBase):
         with self.swap(constants, 'DEV_MODE', True):
             self.assertFalse(feature_flag.is_enabled(None, {'group_1'}))
 
-    def test_feature_is_enabled_only_for_users_in_its_user_groups(
+    def test_feature_flag_is_enabled_only_for_users_in_its_user_groups(
         self,
     ) -> None:
         feature_flag = self._create_feature_flag(
@@ -419,7 +423,7 @@ class FeatureFlagIsEnabledTests(test_utils.GenericTestBase):
             self.assertFalse(feature_flag.is_enabled('user_id', {'group_3'}))
             self.assertFalse(feature_flag.is_enabled('user_id', set()))
 
-    def test_rollout_percentage_of_0_and_100(self) -> None:
+    def test_feature_flag_rollout_percentage_of_0_and_100(self) -> None:
         feature_flag_at_0 = self._create_feature_flag(
             feature_flag_domain.ServerMode.DEV, rollout_percentage=0
         )
@@ -431,7 +435,7 @@ class FeatureFlagIsEnabledTests(test_utils.GenericTestBase):
                 self.assertFalse(feature_flag_at_0.is_enabled(user_id, set()))
                 self.assertTrue(feature_flag_at_100.is_enabled(user_id, set()))
 
-    def test_rollout_result_is_stable_and_depends_on_feature_name(
+    def test_feature_flag_rollout_is_stable_and_depends_on_feature_flag_name(
         self,
     ) -> None:
         user_ids = ['user_%s' % i for i in range(200)]

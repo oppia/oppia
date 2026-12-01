@@ -29,7 +29,7 @@ from core.domain import feature_flag_services as feature_services
 from core.platform import models
 from core.tests import test_utils
 
-from typing import Any, Tuple
+from typing import Tuple
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -868,15 +868,7 @@ class FeatureFlagServiceTest(test_utils.GenericTestBase):
             name='USER_GROUP_1',
             user_ids=[self.owner_id],
         ).put()
-        query_call_count = 0
-        original_query = user_models.UserGroupModel.query
-
-        # Here we use type Any because this mock forwards all of its
-        # arguments to the original query method.
-        def mock_query(*args: Any, **kwargs: Any) -> Any:
-            nonlocal query_call_count
-            query_call_count += 1
-            return original_query(*args, **kwargs)
+        query_counter = test_utils.CallCounter(user_models.UserGroupModel.query)
 
         swap_all_feature_flags, swap_all_feature_names_set = (
             self._swap_feature_flags_list()
@@ -892,7 +884,9 @@ class FeatureFlagServiceTest(test_utils.GenericTestBase):
                     feature_services.update_feature_flag(
                         feature_name, False, 0, [self.USER_GROUP_1]
                     )
-                with self.swap(user_models.UserGroupModel, 'query', mock_query):
+                with self.swap(
+                    user_models.UserGroupModel, 'query', query_counter
+                ):
                     feature_flag_values = (
                         feature_services.evaluate_all_feature_flag_configs(
                             self.owner_id
@@ -903,7 +897,7 @@ class FeatureFlagServiceTest(test_utils.GenericTestBase):
             feature_flag_values,
             {feature_name: True for feature_name in self.feature_names},
         )
-        self.assertEqual(query_call_count, 1)
+        self.assertEqual(query_counter.times_called, 1)
 
     def test_user_groups_are_not_fetched_if_no_feature_flag_uses_them(
         self,
