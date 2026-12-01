@@ -569,11 +569,9 @@ describe('Skill Preview Tab Component', () => {
   it('should restore the previous page when a page fetch fails', fakeAsync(() => {
     spyOn(component, 'selectQuestionToPreview');
     let rejectPageFetch: (reason: string) => void = () => {};
-    const failedPagePromise = new Promise<Question[]>(
-      (resolve, reject) => {
-        rejectPageFetch = reject;
-      }
-    );
+    const failedPagePromise = new Promise<Question[]>((resolve, reject) => {
+      rejectPageFetch = reject;
+    });
     spyOn(
       mockQuestionBackendApiService,
       'fetchQuestionsAsync'
@@ -598,11 +596,9 @@ describe('Skill Preview Tab Component', () => {
     let rejectSecondPage: (reason: string) => void = () => {};
     // The first page 1 fetch never resolves, so page 1 never gets applied.
     const pendingFirstPage = new Promise<Question[]>(() => {});
-    const failedSecondPage = new Promise<Question[]>(
-      (resolve, reject) => {
-        rejectSecondPage = reject;
-      }
-    );
+    const failedSecondPage = new Promise<Question[]>((resolve, reject) => {
+      rejectSecondPage = reject;
+    });
     spyOn(component, 'selectQuestionToPreview');
     spyOn(
       mockQuestionBackendApiService,
@@ -637,11 +633,9 @@ describe('Skill Preview Tab Component', () => {
   it('should ignore a failed response from an older fetch', fakeAsync(() => {
     spyOn(component, 'selectQuestionToPreview');
     let rejectOldFetch: (reason: string) => void = () => {};
-    const oldFetchPromise = new Promise<Question[]>(
-      (resolve, reject) => {
-        rejectOldFetch = reject;
-      }
-    );
+    const oldFetchPromise = new Promise<Question[]>((resolve, reject) => {
+      rejectOldFetch = reject;
+    });
     spyOn(
       mockQuestionBackendApiService,
       'fetchQuestionsAsync'
@@ -932,11 +926,9 @@ describe('Skill Preview Tab Component', () => {
   it('should clear the loading state when the first page fetch fails', fakeAsync(() => {
     spyOn(component, 'selectQuestionToPreview');
     let rejectPageFetch: (reason: string) => void = () => {};
-    const failedPagePromise = new Promise<Question[]>(
-      (resolve, reject) => {
-        rejectPageFetch = reject;
-      }
-    );
+    const failedPagePromise = new Promise<Question[]>((resolve, reject) => {
+      rejectPageFetch = reject;
+    });
     spyOn(mockQuestionBackendApiService, 'fetchQuestionsAsync').and.returnValue(
       failedPagePromise
     );
