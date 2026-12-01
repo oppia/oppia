@@ -2101,11 +2101,12 @@ def _update_exp_summary_model_last_updated(
     this function is called.
 
     Args:
-        models_to_put: Sequence of models to be saved for the exploration.
-        committer_id: ID of the user who made the exploration update.
+        models_to_put: Sequence[base_models.BaseModel]. Sequence of models to
+            be saved for the exploration.
+        committer_id: str. ID of the user who made the exploration update.
 
     Raises:
-        AssertionError: A human update's models do not include an exploration
+        AssertionError. A human update's models do not include an exploration
             model and a summary model, or the exploration model has no
             last_updated timestamp.
     """
