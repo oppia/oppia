@@ -826,9 +826,6 @@ describe('SvgEditor', () => {
   it('should throw error when svg tag is missing in generated SVG', () => {
     spyOn(component.canvas, 'toSVG').and.returnValue('<html></html>');
     expect(() => {
-      // This throws "Property 'getSvgString' is private". We need to
-      // suppress this error because we are testing the private method.
-      // @ts-ignore
       component.getSvgString();
     }).toThrowError('No svg tag found in generated SVG string.');
   });
@@ -870,9 +867,6 @@ describe('SvgEditor', () => {
     spyOn(document, 'getElementById')
       .withArgs('stroke-color')
       .and.returnValue(null);
-    // This throws "Property 'createColorPicker' is private". We need to
-    // suppress this error because we are testing the private method.
-    // @ts-ignore
     component.createColorPicker('stroke');
   });
 
@@ -1083,9 +1077,6 @@ describe('SvgEditor', () => {
   });
 
   it('should handle null alpha squares in createColorPicker onChange', () => {
-    // This throws "Property 'createColorPicker' is private". We need to
-    // suppress this error because we are testing the private method.
-    // @ts-ignore
     component.createColorPicker('stroke');
     const originalGetElementById = document.getElementById.bind(document);
     spyOn(document, 'getElementById').and.callFake((id: string) => {
@@ -1391,9 +1382,6 @@ describe('SvgEditor with image save destination as local storage', () => {
     } as unknown as fabric.Object;
 
     component.diagramWidth = 450;
-    // This throws "Property 'loadTextObject' is private". We need to
-    // suppress this error because we need to test the private method directly.
-    // @ts-ignore
     component.loadTextObject(mockElement, mockObj);
 
     // LoadTextObject adds the text to the canvas.
