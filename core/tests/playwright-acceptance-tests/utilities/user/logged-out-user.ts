@@ -4195,7 +4195,8 @@ export class LoggedOutUser extends BaseUser {
         );
 
         return activities.map(activity => ({
-          title: activity.querySelector(titleSelector)?.textContent?.trim() ?? '',
+          title:
+            activity.querySelector(titleSelector)?.textContent?.trim() ?? '',
         }));
       },
       explorationTitleSelector

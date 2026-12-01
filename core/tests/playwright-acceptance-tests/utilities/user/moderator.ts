@@ -90,13 +90,8 @@ export class Moderator extends BaseUser {
     await this.clickOnElementWithText('Add element');
 
     await this.page.waitForFunction(
-      ({
-        selector,
-        expectedCount,
-      }: {
-        selector: string;
-        expectedCount: number;
-      }) => document.querySelectorAll(selector).length >= expectedCount,
+      ({selector, expectedCount}: {selector: string; expectedCount: number}) =>
+        document.querySelectorAll(selector).length >= expectedCount,
       {selector: explorationIDField, expectedCount: previousFieldCount + 1}
     );
 
@@ -158,13 +153,8 @@ export class Moderator extends BaseUser {
 
     await this.clickOnElement(deleteButton);
     await this.page.waitForFunction(
-      ({
-        selector,
-        expectedCount,
-      }: {
-        selector: string;
-        expectedCount: number;
-      }) => document.querySelectorAll(selector).length === expectedCount,
+      ({selector, expectedCount}: {selector: string; expectedCount: number}) =>
+        document.querySelectorAll(selector).length === expectedCount,
       {
         selector: featuredActivityRowSelector,
         expectedCount: previousRowCount - 1,
