@@ -375,6 +375,7 @@ class EntityTranslationHandler(
         entity_version: int,
         language_code: str,
     ) -> None:
+        """Handles GET requests."""
         entity_translation = translation_fetchers.get_entity_translation(
             feconf.TranslatableEntityType(entity_type),
             entity_id,
@@ -511,6 +512,7 @@ class StatsEventsHandler(
 
     @acl_decorators.can_play_exploration
     def post(self, exploration_id: str) -> None:
+        """Handles POST requests."""
         assert self.normalized_payload is not None
         aggregated_stats = self.normalized_payload['aggregated_stats']
         exp_version = self.normalized_payload['exp_version']
@@ -2413,9 +2415,20 @@ class StateVersionHistoryHandler(
         if version_history is None:
             raise self.NotFoundException
 
-        state_version_history = version_history.state_version_history[
+        state_version_history = version_history.state_version_history.get(
             state_name
-        ]
+        )
+
+        if state_version_history is None:
+            self.render_json(
+                {
+                    'last_edited_version_number': None,
+                    'state_name_in_previous_version': None,
+                    'state_dict_in_previous_version': None,
+                    'last_edited_committer_username': None,
+                }
+            )
+            return
         last_edited_version_number = (
             state_version_history.previously_edited_in_version
         )
