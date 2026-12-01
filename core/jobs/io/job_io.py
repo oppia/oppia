@@ -18,7 +18,7 @@
 
 from __future__ import annotations
 
-from core.domain import beam_job_services
+from core.domain import beam_job_model_services
 from core.jobs.io import ndb_io
 from core.jobs.types import job_run_result
 from core.platform import models
@@ -97,6 +97,6 @@ class PutResults(beam.PTransform):  # type: ignore[misc]
             BeamJobRunResultModel. The NDB model.
         """
         with datastore_services.get_ndb_context(namespace=namespace):
-            return beam_job_services.create_beam_job_run_result_model(
+            return beam_job_model_services.create_beam_job_run_result_model(
                 self.job_id, result.stdout, result.stderr
             )

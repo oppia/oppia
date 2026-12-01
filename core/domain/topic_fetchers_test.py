@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from core import feconf
 from core.domain import (
+    story_fetchers,
     topic_domain,
     topic_fetchers,
     topic_services,
@@ -184,13 +185,13 @@ class TopicFetchersUnitTests(test_utils.GenericTestBase):
 
         # Ruling out the possibility of None for mypy type checking.
         assert topic is not None
-        canonical_dict_list: List[topic_fetchers.CannonicalStoryDict] = (
-            topic_fetchers.get_canonical_story_dicts(self.user_id_admin, topic)
+        canonical_dict_list: List[story_fetchers.CannonicalStoryDict] = (
+            story_fetchers.get_canonical_story_dicts(self.user_id_admin, topic)
         )
 
         self.assertEqual(len(canonical_dict_list), 2)
 
-        story_dict_1: topic_fetchers.CannonicalStoryDict = {
+        story_dict_1: story_fetchers.CannonicalStoryDict = {
             'id': 'story_1',
             'title': 'Title',
             'description': 'Description',
@@ -206,7 +207,7 @@ class TopicFetchersUnitTests(test_utils.GenericTestBase):
             'all_node_dicts': [],
         }
 
-        story_dict_2: topic_fetchers.CannonicalStoryDict = {
+        story_dict_2: story_fetchers.CannonicalStoryDict = {
             'id': 'story_2',
             'title': 'Title',
             'description': 'Description',

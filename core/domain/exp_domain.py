@@ -30,7 +30,13 @@ import json
 import re
 import string
 
-from core import feature_flag_list, feconf, schema_utils, utils
+from core import (
+    android_validation_constants,
+    feature_flag_list,
+    feconf,
+    schema_utils,
+    utils,
+)
 from core.constants import constants
 from core.domain import (  # pylint: disable=invalid-import-from
     change_domain,
@@ -47,6 +53,7 @@ from extensions.objects.models import objects
 
 import bs4
 from typing import (
+    TYPE_CHECKING,
     Any,
     Callable,
     Dict,
@@ -67,8 +74,7 @@ from typing import (
 # TODO(#14537): Refactor this file and remove imports marked
 # with 'invalid-import-from'.
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import exp_models
 
 (exp_models,) = models.Registry.import_models([models.Names.EXPLORATION])
@@ -3190,7 +3196,9 @@ class Exploration(translation_domain.BaseTranslatableObject):
                             customisation_args[ca_name].schema,
                             customisation_args[ca_name].value,
                             [schema_utils.SCHEMA_OBJ_TYPE_SUBTITLED_UNICODE],
-                            lambda subtitled_unicode: subtitled_unicode.content_id,
+                            lambda subtitled_unicode: (
+                                subtitled_unicode.content_id
+                            ),
                         )
                     )
                 translations_mapping = (
@@ -5134,8 +5142,8 @@ class Exploration(translation_domain.BaseTranslatableObject):
                     'false',
                     '\'true\'',
                     '\'false\'',
-                    '\"true\"',
-                    '\"false\"',
+                    '"true"',
+                    '"false"',
                     True,
                     False,
                 ):
@@ -7321,3 +7329,340 @@ class ExplorationVersionHistory:
             ),
             'committer_ids': self.committer_ids,
         }
+
+
+def get_content_updates_from_cmd_edit_state_property_change(
+    change: ExplorationChange,
+) -> Dict[str, str]:
+    """Extracts content ids and content values from CMD_EDIT_STATE_PROPERTY.
+
+    Args:
+        change: ExplorationChange. The exploration change object.
+
+    Returns:
+        dict(str, str). A mapping from content_id to content html.
+    """
+    content_id_to_content_value: Dict[str, str] = {}
+
+    if change.cmd != CMD_EDIT_STATE_PROPERTY:
+        return content_id_to_content_value
+
+    # Here we use type Any because BaseChange dynamically assigns values
+    # at runtime that can differ from the statically declared subtype.
+    new_value: Any = change.new_value
+    if new_value is None:
+        return content_id_to_content_value
+
+    def add_subtitled_html_from_dict(
+        subtitled_html: state_domain.SubtitledHtmlDict,
+    ) -> None:
+        """Adds a mapping from a subtitled html dict, if valid."""
+        conten_id = subtitled_html.get('content_id')
+
+        content_value = None
+        if subtitled_html.get('html'):
+            content_value = subtitled_html.get('html')
+
+        if isinstance(conten_id, str) and isinstance(content_value, str):
+            content_id_to_content_value[conten_id] = content_value
+
+    def add_subtitled_unicode_from_dict(
+        subtitled_unicode: state_domain.SubtitledUnicodeDict,
+    ) -> None:
+        """Adds a mapping from a subtitled unicode dict, if valid."""
+        conten_id = subtitled_unicode.get('content_id')
+
+        content_value = None
+        if subtitled_unicode.get('unicode_str'):
+            content_value = subtitled_unicode.get('unicode_str')
+
+        if isinstance(conten_id, str) and isinstance(content_value, str):
+            content_id_to_content_value[conten_id] = content_value
+
+    if change.property_name == STATE_PROPERTY_CONTENT:
+        # Here we use cast because this 'if' condition forces change to have
+        # type EditExpStatePropertyContentCmd.
+        edit_content_cmd = cast(EditExpStatePropertyContentCmd, change)
+        add_subtitled_html_from_dict(edit_content_cmd.new_value)
+    elif change.property_name == STATE_PROPERTY_INTERACTION_DEFAULT_OUTCOME:
+        # Here we use cast because this 'elif' condition forces change to have
+        # type EditExpStatePropertyInteractionDefaultOutcomeCmd.
+        edit_interaction_default_outcome_cmd = cast(
+            EditExpStatePropertyInteractionDefaultOutcomeCmd,
+            change,
+        )
+
+        add_subtitled_html_from_dict(
+            edit_interaction_default_outcome_cmd.new_value['feedback']
+        )
+    elif change.property_name == STATE_PROPERTY_INTERACTION_ANSWER_GROUPS:
+        # Here we use cast because this 'elif' condition forces change to have
+        # type EditExpStatePropertyInteractionAnswerGroupsCmd.
+        edit_interaction_answer_group_cmd = cast(
+            EditExpStatePropertyInteractionAnswerGroupsCmd,
+            change,
+        )
+        answer_group_dicts = edit_interaction_answer_group_cmd.new_value or []
+
+        for answer_group_dict in answer_group_dicts:
+            add_subtitled_html_from_dict(
+                answer_group_dict['outcome']['feedback']
+            )
+    elif change.property_name == STATE_PROPERTY_INTERACTION_HINTS:
+        # Here we use cast because this 'elif' condition forces change to have
+        # type EditExpStatePropertyInteractionHintsCmd.
+        edit_state_interaction_hints_cmd = cast(
+            EditExpStatePropertyInteractionHintsCmd,
+            change,
+        )
+        hint_dicts = edit_state_interaction_hints_cmd.new_value or []
+
+        for hint_dict in hint_dicts:
+            add_subtitled_html_from_dict(hint_dict['hint_content'])
+    elif change.property_name == STATE_PROPERTY_INTERACTION_SOLUTION:
+        # Here we use cast because this 'elif' condition forces change to have
+        # type EditExpStatePropertyInteractionSolutionCmd.
+        edit_interaction_solution_cmd = cast(
+            EditExpStatePropertyInteractionSolutionCmd,
+            change,
+        )
+        add_subtitled_html_from_dict(
+            edit_interaction_solution_cmd.new_value['explanation']
+        )
+    elif change.property_name == STATE_PROPERTY_INTERACTION_CUST_ARGS:
+        # Here we use cast because this 'elif' condition forces change to have
+        # type EditExpStatePropertyInteractionCustArgsCmd.
+        edit_interaction_cust_arg_cmd = cast(
+            EditExpStatePropertyInteractionCustArgsCmd,
+            change,
+        )
+        customization_arg_dicts = edit_interaction_cust_arg_cmd.new_value or {}
+        for cust_arg_dict in customization_arg_dicts.values():
+            for cust_arg_value in cust_arg_dict.values():
+                # Each of these conversions are intended to be run on every
+                # single item.
+                try:
+                    # Here we use cast because we are narrowing down the type
+                    # UnionOfCustomizationArgsDictValues dict to
+                    # SubtitledHtmlDict.
+                    cust_arg_subtitled_html_dict = cast(
+                        state_domain.SubtitledHtmlDict, cust_arg_value
+                    )
+                    add_subtitled_html_from_dict(cust_arg_subtitled_html_dict)
+                except Exception:
+                    pass
+
+                try:
+                    # Here we use cast because we are narrowing down the type
+                    # UnionOfCustomizationArgsDictValues dict to
+                    # SubtitledUnicodeDict.
+                    cust_arg_subtitled_unicode_dict = cast(
+                        state_domain.SubtitledUnicodeDict, cust_arg_value
+                    )
+                    add_subtitled_unicode_from_dict(
+                        cust_arg_subtitled_unicode_dict
+                    )
+                except Exception:
+                    pass
+
+                if isinstance(cust_arg_value, list):
+                    for item in cust_arg_value:
+                        # Each of these conversions are intended to be run on
+                        # every single item.
+                        try:
+                            # Here we use cast because we are narrowing down the
+                            # type UnionOfCustomizationArgsDictValues dict to
+                            # SubtitledHtmlDict.
+                            item_subtitled_html_dict = cast(
+                                state_domain.SubtitledHtmlDict, item
+                            )
+                            add_subtitled_html_from_dict(
+                                item_subtitled_html_dict
+                            )
+                        except Exception:
+                            pass
+
+                        try:
+                            # Here we use cast because we are narrowing down the
+                            # type UnionOfCustomizationArgsDictValues dict to
+                            # SubtitledUnicodeDict.
+                            item_subtitled_unicode_dict = cast(
+                                state_domain.SubtitledUnicodeDict, item
+                            )
+                            add_subtitled_unicode_from_dict(
+                                item_subtitled_unicode_dict
+                            )
+                        except Exception:
+                            pass
+
+    return content_id_to_content_value
+
+
+def validate_exploration_for_story(exp: Exploration, strict: bool) -> List[str]:
+    """Validates an exploration with story validations.
+
+    Args:
+        exp: Exploration. Exploration object to be validated.
+        strict: bool. Whether to raise an Exception when a validation error
+            is encountered. If not, a list of the error messages are
+            returned. strict should be True when this is called before
+            saving the story and False when this function is called from the
+            frontend.
+
+    Returns:
+        list(str). The various validation error messages (if strict is
+        False).
+
+    Raises:
+        ValidationError. Invalid language found for exploration.
+        ValidationError. Non default category found for exploration.
+        ValidationError. Expected no exploration to have parameter values in it.
+        ValidationError. Invalid interaction in exploration.
+        ValidationError. RTE content in state of exploration with ID is not
+            supported on mobile.
+        ValidationError. Expected no exploration to have classifier models.
+        ValidationError. Expected no exploration to contain training data in
+            any answer group.
+        ValidationError. Expected no exploration to have parameter values in
+            the default outcome of any state interaction.
+        ValidationError. Expected no exploration to have video tags.
+        ValidationError. Expected no exploration to have link tags.
+    """
+    validation_error_messages = []
+    if (
+        exp.language_code
+        not in android_validation_constants.SUPPORTED_LANGUAGES
+    ):
+        error_string = (
+            'Invalid language %s found for exploration '
+            'with ID %s. This language is not supported for explorations '
+            'in a story on the mobile app.' % (exp.language_code, exp.id)
+        )
+        if strict:
+            raise utils.ValidationError(error_string)
+        validation_error_messages.append(error_string)
+
+    if exp.param_specs or exp.param_changes:
+        error_string = (
+            'Expected no exploration in a story to have parameter '
+            'values in it. Invalid exploration: %s' % exp.id
+        )
+        if strict:
+            raise utils.ValidationError(error_string)
+        validation_error_messages.append(error_string)
+
+    if exp.category not in constants.ALL_CATEGORIES:
+        error_string = (
+            'Expected all explorations in a story to '
+            'be of a default category. '
+            'Invalid exploration: %s' % exp.id
+        )
+        if strict:
+            raise utils.ValidationError(error_string)
+        validation_error_messages.append(error_string)
+
+    for state_name in exp.states:
+        state = exp.states[state_name]
+        if not state.interaction.is_supported_on_android_app():
+            error_string = (
+                'Invalid interaction %s in exploration '
+                'with ID: %s. This interaction is not supported for '
+                'explorations in a story on the '
+                'mobile app.' % (state.interaction.id, exp.id)
+            )
+            if strict:
+                raise utils.ValidationError(error_string)
+            validation_error_messages.append(error_string)
+
+        if not state.is_rte_content_supported_on_android():
+            error_string = (
+                'RTE content in state %s of exploration '
+                'with ID %s is not supported on mobile for explorations '
+                'in a story.' % (state_name, exp.id)
+            )
+            if strict:
+                raise utils.ValidationError(error_string)
+            validation_error_messages.append(error_string)
+
+        if state.interaction.id == 'EndExploration':
+            # Here we use cast because we are narrowing down the type
+            # from various customization args value types to List[str]
+            # type, and this is done because here we are accessing
+            # 'recommendedExplorationIds' key from EndExploration
+            # customization arg whose value is always of List[str] type.
+            recommended_exploration_ids = cast(
+                List[str],
+                state.interaction.customization_args[
+                    'recommendedExplorationIds'
+                ].value,
+            )
+            if len(recommended_exploration_ids) != 0:
+                error_string = (
+                    'Explorations in a story are not expected to contain '
+                    'exploration recommendations. Exploration with ID: '
+                    '%s contains exploration recommendations in its '
+                    'EndExploration interaction.' % (exp.id)
+                )
+                if strict:
+                    raise utils.ValidationError(error_string)
+                validation_error_messages.append(error_string)
+
+        if state.interaction.id == 'MultipleChoiceInput':
+            # Here we use cast because we are narrowing down the type from
+            # various customization args value types to List[SubtitledHtml]
+            # type, and this is done because here we are accessing 'choices'
+            # key from MultipleChoiceInput customization arg whose value is
+            # always of List[SubtitledHtml] type.
+            choices = cast(
+                List[state_domain.SubtitledHtml],
+                state.interaction.customization_args['choices'].value,
+            )
+            if len(choices) < 4:
+                error_string = (
+                    'Exploration in a story having MultipleChoiceInput '
+                    'interaction should have at least 4 choices present. '
+                    'Exploration with ID %s and state name %s have fewer than '
+                    '4 choices.' % (exp.id, state_name)
+                )
+                if strict:
+                    raise utils.ValidationError(error_string)
+                validation_error_messages.append(error_string)
+
+        if state.classifier_model_id is not None:
+            error_string = (
+                'Explorations in a story are not expected to contain '
+                'classifier models. State %s of exploration with ID %s '
+                'contains classifier models.' % (state_name, exp.id)
+            )
+            if strict:
+                raise utils.ValidationError(error_string)
+            validation_error_messages.append(error_string)
+
+        for answer_group in state.interaction.answer_groups:
+            if len(answer_group.training_data) > 0:
+                error_string = (
+                    'Explorations in a story are not expected to contain '
+                    'training data for any answer group. State %s of '
+                    'exploration with ID %s contains training data in one of '
+                    'its answer groups.' % (state_name, exp.id)
+                )
+                if strict:
+                    raise utils.ValidationError(error_string)
+                validation_error_messages.append(error_string)
+                break
+
+        if (
+            state.interaction.default_outcome is not None
+            and len(state.interaction.default_outcome.param_changes) > 0
+        ):
+            error_string = (
+                'Explorations in a story are not expected to contain '
+                'parameter values. State %s of exploration with ID %s '
+                'contains parameter values in its default outcome.'
+                % (state_name, exp.id)
+            )
+            if strict:
+                raise utils.ValidationError(error_string)
+            validation_error_messages.append(error_string)
+
+    return validation_error_messages

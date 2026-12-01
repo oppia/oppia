@@ -26,10 +26,9 @@ from core import feconf
 from core.domain import cloud_task_domain
 from core.platform import models
 
-from typing import Dict, List, Optional, cast
+from typing import TYPE_CHECKING, Dict, List, Optional, cast
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import cloud_task_models
 
 (cloud_task_models,) = models.Registry.import_models([models.Names.CLOUD_TASK])
@@ -255,7 +254,6 @@ def resolve_multiple_cloud_task_runs_for_exploration(
             ) in earlier_language_accent_to_content_status_map_clone[
                 language_accent
             ].items():
-
                 if (
                     content_id
                     not in later_language_accent_to_content_status_map[
@@ -483,7 +481,6 @@ def create_voiceover_regeneration_task_batch_models(
     for (
         voiceover_regeneration_task_batch
     ) in voiceover_regeneration_task_batch_instances:
-
         model_id = '%s:%s' % (
             voiceover_regeneration_task_batch.parent_cloud_task_run_id,
             voiceover_regeneration_task_batch.child_cloud_task_run_id,

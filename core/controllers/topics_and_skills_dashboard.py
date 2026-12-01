@@ -709,7 +709,7 @@ class MergeSkillHandler(
         skill_fetchers.get_skill_by_id(new_skill_id, strict=True)
         old_skill = skill_fetchers.get_skill_by_id(old_skill_id, strict=True)
 
-        skill_services.replace_skill_id_in_all_topics(
+        topic_services.replace_skill_id_in_all_topics(
             self.user_id, old_skill_id, new_skill_id
         )
         skill_services.replace_prerequisite_skill_id_from_all_skills(

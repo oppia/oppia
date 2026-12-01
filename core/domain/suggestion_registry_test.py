@@ -23,6 +23,7 @@ from core import feconf, utils
 from core.constants import constants
 from core.domain import (
     change_domain,
+    contribution_stats_services,
     exp_domain,
     exp_fetchers,
     exp_services,
@@ -62,7 +63,6 @@ ChangeType = Dict[
 
 
 class MockInvalidSuggestion(suggestion_registry.BaseSuggestion):
-
     def __init__(self) -> None:  # pylint: disable=super-init-not-called
         pass
 
@@ -2610,8 +2610,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
 
         with self.assertRaisesRegex(
             utils.ValidationError,
-            'Expected change_cmd to be an '
-            'instance of QuestionSuggestionChange',
+            'Expected change_cmd to be an instance of QuestionSuggestionChange',
         ):
             suggestion.validate()
 
@@ -3895,7 +3894,7 @@ class CommunityContributionStatsUnitTests(test_utils.GenericTestBase):
         self,
     ) -> None:
         community_contribution_stats = (
-            suggestion_registry.CommunityContributionStats(
+            contribution_stats_services.CommunityContributionStats(
                 self.translation_reviewer_counts_by_lang_code,
                 self.translation_suggestion_counts_by_lang_code,
                 self.question_reviewer_count,
@@ -4384,7 +4383,8 @@ class CommunityContributionStatsUnitTests(test_utils.GenericTestBase):
         )
         (
             community_contribution_stats.set_translation_reviewer_count_for_language_code(
-                self.sample_language_code, self.non_integer_count  # type: ignore[arg-type]
+                self.sample_language_code,
+                self.non_integer_count,  # type: ignore[arg-type]
             )
         )
 
@@ -4407,7 +4407,8 @@ class CommunityContributionStatsUnitTests(test_utils.GenericTestBase):
         )
         (
             community_contribution_stats.set_translation_suggestion_count_for_language_code(
-                self.sample_language_code, self.non_integer_count  # type: ignore[arg-type]
+                self.sample_language_code,
+                self.non_integer_count,  # type: ignore[arg-type]
             )
         )
 
@@ -4946,7 +4947,7 @@ class TranslationSubmitterTotalContributionStatsUnitTests(
             ),
         }
 
-        actual_stats = suggestion_registry.TranslationSubmitterTotalContributionStats(  # pylint: disable=line-too-long
+        actual_stats = contribution_stats_services.TranslationSubmitterTotalContributionStats(  # pylint: disable=line-too-long
             self.SUGGESTION_LANGUAGE_CODE,
             user_settings.user_id,
             [topic_id_1, topic_id_2],
@@ -5049,7 +5050,7 @@ class TranslationReviewerTotalContributionStatsUnitTests(
             ),
         }
 
-        actual_stats = suggestion_registry.TranslationReviewerTotalContributionStats(  # pylint: disable=line-too-long
+        actual_stats = contribution_stats_services.TranslationReviewerTotalContributionStats(  # pylint: disable=line-too-long
             self.SUGGESTION_LANGUAGE_CODE,
             user_settings.user_id,
             [topic_id_1, topic_id_2],
@@ -5149,7 +5150,7 @@ class QuestionSubmitterTotalContributionStatsUnitTests(
             ),
         }
 
-        actual_stats = suggestion_registry.QuestionSubmitterTotalContributionStats(  # pylint: disable=line-too-long
+        actual_stats = contribution_stats_services.QuestionSubmitterTotalContributionStats(  # pylint: disable=line-too-long
             user_settings.user_id,
             [topic_id_1, topic_id_2],
             self.RECENT_REVIEW_OUTCOMES,
@@ -5242,7 +5243,7 @@ class QuestionReviewerTotalContributionStatsUnitTests(
             ),
         }
 
-        actual_stats = suggestion_registry.QuestionReviewerTotalContributionStats(  # pylint: disable=line-too-long
+        actual_stats = contribution_stats_services.QuestionReviewerTotalContributionStats(  # pylint: disable=line-too-long
             user_settings.user_id,
             [topic_id_1, topic_id_2],
             self.REVIEWED_QUESTIONS_COUNT,

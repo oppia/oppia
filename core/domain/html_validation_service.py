@@ -22,13 +22,15 @@ import json
 import logging
 
 from core import feconf, utils
-from core.constants import constants
-from core.domain import fs_services, rte_component_registry
+from core.domain import (
+    fs_services,
+    image_validation_services,
+    rte_component_registry,
+)
 from extensions.objects.models import objects
 from extensions.rich_text_components import components
 
 import bs4
-import defusedxml.ElementTree
 from typing import Callable, Dict, Iterator, List, Tuple, Union
 
 
@@ -734,15 +736,8 @@ def does_svg_tag_contains_xmlns_attribute(
         bool. Whether the svg tag in the given svg string contains the xmlns
         attribute.
     """
-    # We don't need to encode the svg_string here because, beautiful soup can
-    # detect the encoding automatically and process the string.
-    # see https://beautiful-soup-4.readthedocs.io/en/latest/#encodings for info
-    # on auto encoding detection.
-    # Also if we encode the svg_string here manually, then it fails to process
-    # SVGs having non-ascii unicode characters and raises a UnicodeDecodeError.
-    soup = bs4.BeautifulSoup(svg_string, 'html.parser')
-    return all(
-        svg_tag.get('xmlns') is not None for svg_tag in soup.findAll(name='svg')
+    return image_validation_services.does_svg_tag_contains_xmlns_attribute(
+        svg_string
     )
 
 
@@ -763,26 +758,7 @@ def get_invalid_svg_tags_and_attrs(
         and <attribute> represents the invalid attribute.
         eg. (['invalid-tag1', 'invalid-tag2'], ['path:invalid-attr'])
     """
-
-    # We don't need to encode the svg_string here because, beautiful soup can
-    # detect the encoding automatically and process the string.
-    # see https://beautiful-soup-4.readthedocs.io/en/latest/#encodings for info
-    # on auto encoding detection.
-    # Also if we encode the svg_string here manually, then it fails to process
-    # SVGs having non-ascii unicode characters and raises a UnicodeDecodeError.
-    soup = bs4.BeautifulSoup(svg_string, 'html.parser')
-    invalid_elements = []
-    invalid_attrs = []
-    for element in soup.find_all():
-        if element.name.lower() in constants.SVG_ATTRS_ALLOWLIST:
-            for attr in element.attrs:
-                if attr.lower() not in (
-                    constants.SVG_ATTRS_ALLOWLIST[element.name.lower()]
-                ):
-                    invalid_attrs.append('%s:%s' % (element.name, attr))
-        else:
-            invalid_elements.append(element.name)
-    return (invalid_elements, invalid_attrs)
+    return image_validation_services.get_invalid_svg_tags_and_attrs(svg_string)
 
 
 def check_for_svgdiagram_component_in_html(html_string: str) -> bool:
@@ -982,11 +958,7 @@ def is_parsable_as_xml(xml_string: bytes) -> bool:
     Returns:
         bool. Whether xml_string is parsable as XML or not.
     """
-    try:
-        defusedxml.ElementTree.fromstring(xml_string)
-        return True
-    except defusedxml.ElementTree.ParseError:
-        return False
+    return image_validation_services.is_parsable_as_xml(xml_string)
 
 
 def convert_svg_diagram_to_image_for_soup(

@@ -36,6 +36,7 @@ from core.domain import (
     role_services,
     skill_domain,
     skill_fetchers,
+    skill_services,
     state_domain,
     story_domain,
     story_fetchers,
@@ -52,10 +53,19 @@ from core.domain import (
 )
 from core.platform import models
 
-from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union, cast
+from typing import (
+    TYPE_CHECKING,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+    cast,
+)
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import topic_models
 
 (topic_models,) = models.Registry.import_models([models.Names.TOPIC])
@@ -2930,15 +2940,131 @@ def get_topic_ids_for_exploration_id(
     Returns:
         list(str). A list of topic ids.
     """
-    topic_ids = []
-    topic_summaries = topic_fetchers.get_all_topic_summaries()
+    return topic_fetchers.get_topic_ids_for_exploration_id(exploration_id)
 
-    for topic_summary in topic_summaries:
-        for (
-            exploration_ids
-        ) in topic_summary.published_story_exploration_mapping.values():
-            if exploration_id in exploration_ids:
-                topic_ids.append(topic_summary.id)
-                break
 
-    return topic_ids
+def replace_skill_id_in_all_topics(
+    user_id: str, old_skill_id: str, new_skill_id: str
+) -> None:
+    """Replaces the old skill id with the new one in all the associated topics.
+
+    Args:
+        user_id: str. The unique user ID of the user.
+        old_skill_id: str. The old skill id.
+        new_skill_id: str. The new skill id.
+
+    Raises:
+        Exception. The new skill already present.
+    """
+    all_topics = topic_fetchers.get_all_topics()
+    for topic in all_topics:
+        change_list = []
+        if old_skill_id in topic.get_all_skill_ids():
+            if new_skill_id in topic.get_all_skill_ids():
+                raise Exception(
+                    'Found topic \'%s\' contains the two skills to be merged. '
+                    'Please unassign one of these skills from topic '
+                    'and retry this operation.' % topic.name
+                )
+            if old_skill_id in topic.uncategorized_skill_ids:
+                change_list.extend(
+                    [
+                        topic_domain.TopicChange(
+                            {
+                                'cmd': 'remove_uncategorized_skill_id',
+                                'uncategorized_skill_id': old_skill_id,
+                            }
+                        ),
+                        topic_domain.TopicChange(
+                            {
+                                'cmd': 'add_uncategorized_skill_id',
+                                'new_uncategorized_skill_id': new_skill_id,
+                            }
+                        ),
+                    ]
+                )
+            for subtopic in topic.subtopics:
+                if old_skill_id in subtopic.skill_ids:
+                    change_list.extend(
+                        [
+                            topic_domain.TopicChange(
+                                {
+                                    'cmd': topic_domain.CMD_REMOVE_SKILL_ID_FROM_SUBTOPIC,
+                                    'subtopic_id': subtopic.id,
+                                    'skill_id': old_skill_id,
+                                }
+                            ),
+                            topic_domain.TopicChange(
+                                {
+                                    'cmd': 'remove_uncategorized_skill_id',
+                                    'uncategorized_skill_id': old_skill_id,
+                                }
+                            ),
+                            topic_domain.TopicChange(
+                                {
+                                    'cmd': 'add_uncategorized_skill_id',
+                                    'new_uncategorized_skill_id': new_skill_id,
+                                }
+                            ),
+                            topic_domain.TopicChange(
+                                {
+                                    'cmd': topic_domain.CMD_MOVE_SKILL_ID_TO_SUBTOPIC,
+                                    'old_subtopic_id': None,
+                                    'new_subtopic_id': subtopic.id,
+                                    'skill_id': new_skill_id,
+                                }
+                            ),
+                        ]
+                    )
+                    break
+            update_topic_and_subtopic_pages(
+                user_id,
+                topic.id,
+                change_list,
+                'Replace skill id %s with skill id %s in the topic'
+                % (old_skill_id, new_skill_id),
+            )
+
+
+def remove_skill_from_all_topics(user_id: str, skill_id: str) -> None:
+    """Deletes the skill with the given id from all the associated topics.
+
+    Args:
+        user_id: str. The unique user ID of the user.
+        skill_id: str. ID of the skill.
+    """
+    all_topics = topic_fetchers.get_all_topics()
+    for topic in all_topics:
+        change_list = []
+        if skill_id in topic.get_all_skill_ids():
+            for subtopic in topic.subtopics:
+                if skill_id in subtopic.skill_ids:
+                    change_list.append(
+                        topic_domain.TopicChange(
+                            {
+                                'cmd': 'remove_skill_id_from_subtopic',
+                                'subtopic_id': subtopic.id,
+                                'skill_id': skill_id,
+                            }
+                        )
+                    )
+                    break
+
+            change_list.append(
+                topic_domain.TopicChange(
+                    {
+                        'cmd': 'remove_uncategorized_skill_id',
+                        'uncategorized_skill_id': skill_id,
+                    }
+                )
+            )
+            skill_name = skill_services.get_skill_summary_by_id(
+                skill_id
+            ).description
+            update_topic_and_subtopic_pages(
+                user_id,
+                topic.id,
+                change_list,
+                'Removed skill with id %s and name %s from the topic'
+                % (skill_id, skill_name),
+            )

@@ -25,10 +25,9 @@ from core import feconf
 from core.platform import models
 from extensions.actions import base
 
-from typing import Dict, List
+from typing import TYPE_CHECKING, Dict, List
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import stats_models
 
 (stats_models,) = models.Registry.import_models([models.Names.STATISTICS])

@@ -24,10 +24,9 @@ import sys
 from core import feconf, utils
 from core.platform import models
 
-from typing import Dict, Final, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Dict, Final, List, Optional, Sequence, Tuple
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     # TODO(#13594): After the domain layer is refactored to be independent of
     # the storage layer, the disable=invalid-import will
     # be removed.

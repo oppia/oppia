@@ -17,7 +17,6 @@
 from __future__ import annotations
 
 import collections
-import itertools
 import logging
 
 from core import feature_flag_list, feconf
@@ -34,9 +33,7 @@ from core.domain import (
     state_domain,
     suggestion_services,
     taskqueue_services,
-    topic_domain,
     topic_fetchers,
-    topic_services,
     translation_fetchers,
     translation_services,
     user_services,
@@ -44,6 +41,7 @@ from core.domain import (
 from core.platform import models
 
 from typing import (
+    TYPE_CHECKING,
     Callable,
     Dict,
     List,
@@ -55,8 +53,7 @@ from typing import (
     overload,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import (
         opportunity_models,
         question_models,
@@ -527,23 +524,7 @@ def get_all_topic_assignments_for_skill(
     Returns:
         list(TopicAssignment). A list of TopicAssignment domain objects.
     """
-    topic_assignments = []
-    topics = topic_fetchers.get_all_topics()
-    for topic in topics:
-        if skill_id in topic.get_all_skill_ids():
-            subtopic_id = None
-            for subtopic in topic.subtopics:
-                if skill_id in subtopic.skill_ids:
-                    subtopic_id = subtopic.id
-                    break
-
-            topic_assignments.append(
-                skill_domain.TopicAssignment(
-                    topic.id, topic.name, topic.version, subtopic_id
-                )
-            )
-
-    return topic_assignments
+    return skill_fetchers.get_all_topic_assignments_for_skill(skill_id)
 
 
 def get_topic_names_with_given_skill_in_diagnostic_test(
@@ -565,131 +546,6 @@ def get_topic_names_with_given_skill_in_diagnostic_test(
         if skill_id in topic.skill_ids_for_diagnostic_test:
             topic_names.append(topic.name)
     return topic_names
-
-
-def replace_skill_id_in_all_topics(
-    user_id: str, old_skill_id: str, new_skill_id: str
-) -> None:
-    """Replaces the old skill id with the new one in all the associated topics.
-
-    Args:
-        user_id: str. The unique user ID of the user.
-        old_skill_id: str. The old skill id.
-        new_skill_id: str. The new skill id.
-
-    Raises:
-        Exception. The new skill already present.
-    """
-    all_topics = topic_fetchers.get_all_topics()
-    for topic in all_topics:
-        change_list = []
-        if old_skill_id in topic.get_all_skill_ids():
-            if new_skill_id in topic.get_all_skill_ids():
-                raise Exception(
-                    'Found topic \'%s\' contains the two skills to be merged. '
-                    'Please unassign one of these skills from topic '
-                    'and retry this operation.' % topic.name
-                )
-            if old_skill_id in topic.uncategorized_skill_ids:
-                change_list.extend(
-                    [
-                        topic_domain.TopicChange(
-                            {
-                                'cmd': 'remove_uncategorized_skill_id',
-                                'uncategorized_skill_id': old_skill_id,
-                            }
-                        ),
-                        topic_domain.TopicChange(
-                            {
-                                'cmd': 'add_uncategorized_skill_id',
-                                'new_uncategorized_skill_id': new_skill_id,
-                            }
-                        ),
-                    ]
-                )
-            for subtopic in topic.subtopics:
-                if old_skill_id in subtopic.skill_ids:
-                    change_list.extend(
-                        [
-                            topic_domain.TopicChange(
-                                {
-                                    'cmd': topic_domain.CMD_REMOVE_SKILL_ID_FROM_SUBTOPIC,
-                                    'subtopic_id': subtopic.id,
-                                    'skill_id': old_skill_id,
-                                }
-                            ),
-                            topic_domain.TopicChange(
-                                {
-                                    'cmd': 'remove_uncategorized_skill_id',
-                                    'uncategorized_skill_id': old_skill_id,
-                                }
-                            ),
-                            topic_domain.TopicChange(
-                                {
-                                    'cmd': 'add_uncategorized_skill_id',
-                                    'new_uncategorized_skill_id': new_skill_id,
-                                }
-                            ),
-                            topic_domain.TopicChange(
-                                {
-                                    'cmd': topic_domain.CMD_MOVE_SKILL_ID_TO_SUBTOPIC,
-                                    'old_subtopic_id': None,
-                                    'new_subtopic_id': subtopic.id,
-                                    'skill_id': new_skill_id,
-                                }
-                            ),
-                        ]
-                    )
-                    break
-            topic_services.update_topic_and_subtopic_pages(
-                user_id,
-                topic.id,
-                change_list,
-                'Replace skill id %s with skill id %s in the topic'
-                % (old_skill_id, new_skill_id),
-            )
-
-
-def remove_skill_from_all_topics(user_id: str, skill_id: str) -> None:
-    """Deletes the skill with the given id from all the associated topics.
-
-    Args:
-        user_id: str. The unique user ID of the user.
-        skill_id: str. ID of the skill.
-    """
-    all_topics = topic_fetchers.get_all_topics()
-    for topic in all_topics:
-        change_list = []
-        if skill_id in topic.get_all_skill_ids():
-            for subtopic in topic.subtopics:
-                if skill_id in subtopic.skill_ids:
-                    change_list.append(
-                        topic_domain.TopicChange(
-                            {
-                                'cmd': 'remove_skill_id_from_subtopic',
-                                'subtopic_id': subtopic.id,
-                                'skill_id': skill_id,
-                            }
-                        )
-                    )
-                    break
-
-            change_list.append(
-                topic_domain.TopicChange(
-                    {
-                        'cmd': 'remove_uncategorized_skill_id',
-                        'uncategorized_skill_id': skill_id,
-                    }
-                )
-            )
-            skill_name = get_skill_summary_by_id(skill_id).description
-            topic_services.update_topic_and_subtopic_pages(
-                user_id,
-                topic.id,
-                change_list,
-                'Removed skill with id %s and name %s from the topic'
-                % (skill_id, skill_name),
-            )
 
 
 def remove_prerequisite_skill_id_from_all_skills(
@@ -1594,34 +1450,7 @@ def get_multi_users_skills_mastery(
         as the corresponding mastery degree of the user or None if
         UserSkillMasteryModel does not exist for the skill.
     """
-    # We need to convert the resultant object of itertools product to a list
-    # to be able to use it multiple times as it otherwise gets exhausted after
-    # being iterated over once.
-    all_combinations = list(itertools.product(user_ids, skill_ids))
-    model_ids = []
-    for user_id, skill_id in all_combinations:
-        model_ids.append(
-            user_models.UserSkillMasteryModel.construct_model_id(
-                user_id, skill_id
-            )
-        )
-
-    skill_mastery_models = user_models.UserSkillMasteryModel.get_multi(
-        model_ids
-    )
-    degrees_of_masteries: Dict[str, Dict[str, Optional[float]]] = {
-        user_id: {} for user_id in user_ids
-    }
-    for i, (user_id, skill_id) in enumerate(all_combinations):
-        skill_mastery_model = skill_mastery_models[i]
-        if skill_mastery_model is None:
-            degrees_of_masteries[user_id][skill_id] = None
-        else:
-            degrees_of_masteries[user_id][
-                skill_id
-            ] = skill_mastery_model.degree_of_mastery
-
-    return degrees_of_masteries
+    return skill_fetchers.get_multi_users_skills_mastery(user_ids, skill_ids)
 
 
 def skill_has_associated_questions(skill_id: str) -> bool:

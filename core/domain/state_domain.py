@@ -45,6 +45,7 @@ from extensions import domain
 from extensions.objects.models import objects
 
 from typing import (
+    TYPE_CHECKING,
     Any,
     Callable,
     Dict,
@@ -62,8 +63,7 @@ from typing import (
     overload,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from extensions.interactions import base
 
 _GenericCustomizationArgType = TypeVar('_GenericCustomizationArgType')
@@ -629,9 +629,7 @@ class Solution(translation_domain.BaseTranslatableObject):
             if solution_dict['correct_answer']:
                 for html_type in html_field_types_to_rule_specs.keys():
                     if html_type == interaction_spec['answer_type']:
-
                         if html_type == feconf.ANSWER_TYPE_LIST_OF_SETS_OF_HTML:
-
                             # Here correct_answer can only be of type
                             # List[List[str]] because here html_type is
                             # 'ListOfSetsOfHtmlStrings'.
@@ -4216,7 +4214,6 @@ class State(translation_domain.BaseTranslatableObject):
             interaction_answer_groups.append(answer_group)
 
             for rule_spec in rule_specs_list:
-
                 # Normalize and store the rule params.
                 rule_inputs = rule_spec.inputs
                 if not isinstance(rule_inputs, dict):

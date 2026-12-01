@@ -22,13 +22,12 @@ import glob
 import os
 import subprocess
 
-from typing import Final, Iterator, List, Tuple
+from typing import TYPE_CHECKING, Final, Iterator, List, Tuple
 
 from .. import concurrent_task_utils
 from . import linter_utils
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from scripts.linters import run_lint_checks
 
 CODEOWNER_FILEPATH: Final = '.github/CODEOWNERS'

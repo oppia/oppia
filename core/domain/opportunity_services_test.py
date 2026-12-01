@@ -1332,8 +1332,11 @@ class OpportunityServicesUnitTest(test_utils.GenericTestBase):
 
         self.assertEqual(len(observed_log_messages), 0)
 
-        with self.swap(logging, 'info', _mock_logging_function), self.swap(
-            constants, 'SUPPORTED_AUDIO_LANGUAGES', mock_supported_languages
+        with (
+            self.swap(logging, 'info', _mock_logging_function),
+            self.swap(
+                constants, 'SUPPORTED_AUDIO_LANGUAGES', mock_supported_languages
+            ),
         ):
             opportunities = opportunity_services.get_exploration_opportunity_summaries_by_ids(
                 ['0']
@@ -2178,8 +2181,8 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
 
     def test_in_review_count_ignores_missing_suggestions(self) -> None:
         suggestions_swap = self.swap(
-            suggestion_services,
-            'get_translation_suggestions_in_review_by_entity_ids',
+            suggestion_models.GeneralSuggestionModel,
+            'get_in_review_translation_suggestions_by_entity_ids',
             lambda *_: [None],
         )
         count_function = (

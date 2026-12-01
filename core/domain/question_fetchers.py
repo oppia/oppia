@@ -25,10 +25,9 @@ from core.constants import constants
 from core.domain import question_domain, state_domain
 from core.platform import models
 
-from typing import List, Optional, Tuple
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import question_models, skill_models
 
 (question_models, skill_models) = models.Registry.import_models(

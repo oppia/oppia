@@ -804,7 +804,7 @@ class SkillServicesUnitTests(test_utils.GenericTestBase):
             next_subtopic_id=2,
         )
 
-        skill_services.remove_skill_from_all_topics(self.USER_ID, self.SKILL_ID)
+        topic_services.remove_skill_from_all_topics(self.USER_ID, self.SKILL_ID)
         topic_assignments_dict = (
             skill_services.get_all_topic_assignments_for_skill(self.SKILL_ID)
         )
@@ -915,7 +915,7 @@ class SkillServicesUnitTests(test_utils.GenericTestBase):
             skill_services.get_all_topic_assignments_for_skill('new_skill_id')
         )
         self.assertEqual(len(topic_assignments_dict), 0)
-        skill_services.replace_skill_id_in_all_topics(
+        topic_services.replace_skill_id_in_all_topics(
             self.USER_ID, self.SKILL_ID, 'new_skill_id'
         )
         topic_assignments_dict = (
@@ -944,7 +944,7 @@ class SkillServicesUnitTests(test_utils.GenericTestBase):
             'and retry this operation.'
         )
         with self.assertRaisesRegex(Exception, error_message):
-            skill_services.replace_skill_id_in_all_topics(
+            topic_services.replace_skill_id_in_all_topics(
                 self.USER_ID, self.SKILL_ID, 'new_skill_id'
             )
 
@@ -2112,7 +2112,6 @@ class SkillMasteryServicesUnitTests(test_utils.GenericTestBase):
 
 
 class SkillMigrationTests(test_utils.GenericTestBase):
-
     def test_migrate_skill_contents_to_latest_schema(self) -> None:
         commit_cmd = skill_domain.SkillChange(
             {'cmd': skill_domain.CMD_CREATE_NEW}

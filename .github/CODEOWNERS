@@ -214,6 +214,7 @@
 /core/controllers/resources*.py @oppia/lace-backend-reviewers
 /core/domain/exp*.py @oppia/lace-backend-reviewers
 /core/domain/fs*.py @oppia/lace-backend-reviewers
+/core/domain/static_asset_services*.py @oppia/lace-backend-reviewers
 /core/domain/param_domain*.py @oppia/lace-backend-reviewers
 /core/domain/rating_services*.py @oppia/lace-backend-reviewers
 /core/domain/state_domain*.py @oppia/lace-backend-reviewers
