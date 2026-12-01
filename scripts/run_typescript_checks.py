@@ -35,24 +35,7 @@ from typing import List, Optional, Sequence
 # Please keep the list in alphabetical order.
 # NOTE TO DEVELOPERS: do not add any new files to this list.
 # pylint: disable=line-too-long, single-line-pragma
-TS_STRICT_EXCLUDE_PATHS = [
-    'core/templates/components/ck-editor-helpers/ck-editor-4-widgets.initializer.ts',
-    'core/tests/build_sources/extensions/plugin.ts',
-    'core/templates/components/forms/custom-forms-directives/apply-validation.directive.ts',
-    'core/templates/domain/question/question-update.service.ts',
-    'core/templates/domain/statistics/learner-answer-info.model.ts',
-    'core/templates/domain/topic/topic-update.service.ts',
-    'core/templates/filters/truncate-input-based-on-interaction-answer-type.pipe.ts',
-    'extensions/interactions/MultipleChoiceInput/directives/oppia-interactive-multiple-choice-input.component.ts',
-    'extensions/interactions/MultipleChoiceInput/multiple-choice-input-interactions.module.ts',
-    'extensions/interactions/MusicNotesInput/directives/oppia-interactive-music-notes-input.component.ts',
-    'extensions/interactions/MusicNotesInput/directives/oppia-response-music-notes-input.component.ts',
-    'extensions/interactions/MusicNotesInput/directives/oppia-short-response-music-notes-input.component.ts',
-    'extensions/objects/object-components.module.ts',
-    'extensions/objects/templates/image-editor.component.ts',
-    'extensions/objects/templates/svg-editor.component.ts',
-    'extensions/visualizations/oppia-visualization-click-hexbins.directive.ts',
-]
+TS_STRICT_EXCLUDE_PATHS = []
 # pylint: enable=line-too-long, single-line-pragma
 
 _PARSER = argparse.ArgumentParser(
