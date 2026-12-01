@@ -36,13 +36,11 @@ import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {ImageUploadHelperService} from 'services/image-upload-helper.service';
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
 import Picker from 'vanilla-picker';
-import {SvgFileFetcherBackendApiService} from './svg-file-fetcher-backend-api.service';
+import {
+  SvgFileFetcherBackendApiService,
+  Dimensions,
+} from './svg-file-fetcher-backend-api.service';
 import {SvgEditorConstants} from './svg-editor.constants';
-
-export interface Dimensions {
-  height: number;
-  width: number;
-}
 
 export class PolyPoint {
   constructor(
