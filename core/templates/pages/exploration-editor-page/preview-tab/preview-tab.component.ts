@@ -20,6 +20,10 @@
 import {Component, OnInit, OnDestroy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import isEqual from 'lodash/isEqual';
+import cloneDeep from 'lodash/cloneDeep';
+import {StateCard} from 'domain/state_card/state-card.model';
+import {InteractionBackendDict} from 'domain/exploration/interaction.model';
+import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {EditableExplorationBackendApiService} from 'domain/exploration/editable-exploration-backend-api.service';
 import {ParamChange} from 'domain/exploration/param-change.model';
@@ -49,6 +53,7 @@ import {ExplorationChangeEditVoiceovers} from 'domain/exploration/exploration-dr
 import {ChangeListService} from '../services/change-list.service';
 import {EntityVoiceovers} from 'domain/voiceover/entity-voiceovers.model';
 import {Voiceover} from 'domain/exploration/voiceover.model';
+import {EntityTranslationsService} from 'services/entity-translations.services';
 
 @Component({
   selector: 'oppia-preview-tab',
@@ -60,6 +65,12 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
 
   previewWarning!: string;
   previewEmptyStateMessage: string = '';
+  private previewCardConfiguration: {
+    card: StateCard;
+    contentHtml: string;
+    interaction: InteractionBackendDict;
+  } | null = null;
+  previewEmptyStateMessageDismissed: boolean = false;
   isExplorationPopulated!: boolean;
   allParams: ExplorationParams = {};
   voiceoversAreLoaded: boolean = false;
@@ -75,6 +86,7 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
     private explorationStatesService: ExplorationStatesService,
     private platformFeatureService: PlatformFeatureService,
     private graphDataService: GraphDataService,
+    private i18nLanguageCodeService: I18nLanguageCodeService,
     private learnerParamsService: LearnerParamsService,
     private ngbModal: NgbModal,
     private numberAttemptsService: NumberAttemptsService,
@@ -84,7 +96,8 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
     private stateEditorService: StateEditorService,
     private entityVoiceoversService: EntityVoiceoversService,
     private conversationFlowService: ConversationFlowService,
-    private changeListService: ChangeListService
+    private changeListService: ChangeListService,
+    private entityTranslationsService: EntityTranslationsService
   ) {}
 
   getManualParamChanges(
@@ -154,22 +167,29 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
   resetPreview(): void {
     this.previewWarning = '';
     this.previewEmptyStateMessage = '';
+    this.previewCardConfiguration = null;
+    this.previewEmptyStateMessageDismissed = false;
     this.isExplorationPopulated = false;
     const initStateNameForPreview =
       this.explorationInitStateNameService.savedMemento;
     setTimeout(() => {
       const explorationId = this.pageContextService.getExplorationId();
-
       this.editableExplorationBackendApiService
         .fetchApplyDraftExplorationAsync(explorationId)
         .then(returnDict => {
+          const explorationLanguageCode = returnDict.language_code;
+          const displayableLanguageCodes =
+            this.entityTranslationsService.getDisplayableLanguageCodesForPreview(
+              returnDict.displayable_language_codes || [],
+              explorationLanguageCode
+            );
           this.explorationEngineService.init(
             returnDict,
             0,
             null,
-            false,
-            [],
-            [],
+            returnDict.auto_tts_enabled,
+            returnDict.preferred_language_codes || [],
+            displayableLanguageCodes,
             () => {
               this.loadPreviewState(initStateNameForPreview, []);
             }
@@ -177,6 +197,15 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
           this.numberAttemptsService.reset();
         });
     }, 200);
+  }
+
+  getLanguageDirection(): string {
+    return this.i18nLanguageCodeService.getCurrentLanguageDirection();
+  }
+
+  dismissPreviewEmptyStateMessage(): void {
+    this.previewEmptyStateMessage = '';
+    this.previewEmptyStateMessageDismissed = true;
   }
 
   updatePreviewEmptyStateMessage(): void {
@@ -188,15 +217,36 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
       !this.explorationStatesService.isInitialized() ||
       !this.explorationStatesService.hasState(card.getStateName())
     ) {
+      this.previewCardConfiguration = null;
+      this.previewEmptyStateMessageDismissed = false;
       return;
     }
 
     const state = this.explorationStatesService.getState(card.getStateName());
+    const interaction = state.interaction.toBackendDict();
+    // Repeated events for the same unchanged card must preserve dismissal.
+    if (
+      this.previewCardConfiguration?.card !== card ||
+      this.previewCardConfiguration.contentHtml !== state.content.html ||
+      !isEqual(this.previewCardConfiguration.interaction, interaction)
+    ) {
+      this.previewCardConfiguration = {
+        card,
+        contentHtml: state.content.html,
+        interaction: cloneDeep(interaction),
+      };
+      this.previewEmptyStateMessageDismissed = false;
+    }
+    if (this.previewEmptyStateMessageDismissed) {
+      return;
+    }
     const body = new DOMParser().parseFromString(
       state.content.html,
       'text/html'
     ).body;
-    // RTE components can contain visible content without text nodes.
+    // The editor serializes configured RTE content in attributes, so it may
+    // have no text nodes. This is not RTE validation: malformed imported tags
+    // can also count as content.
     const customContentIsPresent = Array.from(body.querySelectorAll('*')).some(
       element =>
         element.tagName.toLowerCase().startsWith('oppia-noninteractive-')

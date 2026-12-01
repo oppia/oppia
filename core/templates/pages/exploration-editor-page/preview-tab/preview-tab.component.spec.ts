@@ -59,6 +59,10 @@ import {PlatformFeatureService} from '../../../services/platform-feature.service
 import {ChangeListService} from '../services/change-list.service';
 import {VoiceoverBackendDict} from 'domain/exploration/voiceover.model';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {EntityTranslationsService} from 'services/entity-translations.services';
+import {EntityTranslation} from 'domain/translation/entity-translation.model';
+import {HtmlEscaperService} from 'services/html-escaper.service';
+import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -103,6 +107,7 @@ describe('Preview Tab Component', () => {
   let mockPlayerStateChangeEventEmitter = new EventEmitter();
   let numberAttemptsService: NumberAttemptsService;
   let entityVoiceoversService: EntityVoiceoversService;
+  let entityTranslationsService: EntityTranslationsService;
   let changeListService: ChangeListService;
 
   let getUnsetParametersInfo: jasmine.Spy;
@@ -214,6 +219,7 @@ describe('Preview Tab Component', () => {
     ngbModal = TestBed.inject(NgbModal);
     pageContextService = TestBed.inject(PageContextService);
     entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
+    entityTranslationsService = TestBed.inject(EntityTranslationsService);
     changeListService = TestBed.inject(ChangeListService);
 
     spyOn(pageContextService, 'getExplorationId').and.returnValue(
@@ -367,10 +373,52 @@ describe('Preview Tab Component', () => {
     expect(ngbModal.open).not.toHaveBeenCalled();
   });
 
-  it('should reset preview settings', fakeAsync(() => {
+  it('should reset preview settings and retain displayable language codes', fakeAsync(() => {
     spyOn(component, 'loadPreviewState');
     explorationInitStateNameService.savedMemento = 'state';
     spyOn(numberAttemptsService, 'reset').and.stub();
+
+    entityTranslationsService.languageCodeToLatestEntityTranslations = {
+      hi: EntityTranslation.createFromBackendDict({
+        entity_id: 'exp1',
+        entity_type: 'exploration',
+        entity_version: 1,
+        language_code: 'hi',
+        translations: {
+          content_id_1: {
+            content_value: 'नमस्ते',
+            content_format: 'html',
+            needs_update: false,
+          },
+        },
+      }),
+      fr: EntityTranslation.createFromBackendDict({
+        entity_id: 'exp1',
+        entity_type: 'exploration',
+        entity_version: 1,
+        language_code: 'fr',
+        translations: {},
+      }),
+      en: EntityTranslation.createFromBackendDict({
+        entity_id: 'exp1',
+        entity_type: 'exploration',
+        entity_version: 1,
+        language_code: 'en',
+        translations: {},
+      }),
+    };
+
+    let explorationWithLanguages = {
+      ...exploration,
+      version: 2,
+      displayable_language_codes: ['es'],
+      preferred_language_codes: ['es'],
+    };
+
+    (
+      editableExplorationBackendApiService.fetchApplyDraftExplorationAsync as jasmine.Spy
+    ).and.returnValue(Promise.resolve(explorationWithLanguages));
+
     spyOn(explorationEngineService, 'init').and.callFake(
       (value, value1, value2, value3, value4, value5, callback) => {
         // This throws "Type 'null' is not assignable to type 'State'."
@@ -381,15 +429,23 @@ describe('Preview Tab Component', () => {
       }
     );
 
-    // Get data from exploration data service and resolve promise in open
-    // modal.
     component.previewEmptyStateMessage = 'Previous card guidance';
     component.resetPreview();
     expect(component.previewEmptyStateMessage).toBe('');
     tick(300);
     flush();
 
-    expect(component.loadPreviewState).toHaveBeenCalled();
+    expect(explorationEngineService.init).toHaveBeenCalledWith(
+      explorationWithLanguages,
+      0,
+      null,
+      false,
+      ['es'],
+      ['es', 'hi'],
+      jasmine.any(Function)
+    );
+    expect(component.loadPreviewState).toHaveBeenCalledWith('state', []);
+    expect(numberAttemptsService.reset).toHaveBeenCalled();
   }));
 
   it('should check new lesson player feature flag is enabled', () => {
@@ -561,29 +617,99 @@ describe('Preview Tab Component', () => {
       });
     }
 
-    for (const componentName of [
-      'image',
-      'math',
-      'video',
-      'tabs',
-      'collapsible',
-      'link',
-      'skillreview',
-      'workedexample',
-    ]) {
-      it('should preserve ' + componentName + '-only content', () => {
+    const richTextComponents: {
+      name: string;
+      customizationArgs: {[name: string]: Object};
+    }[] = [
+      {
+        name: 'image',
+        customizationArgs: {
+          filepath: 'image_20261128_120000.png',
+          caption: '',
+          alt: 'A sample diagram',
+        },
+      },
+      {
+        name: 'math',
+        customizationArgs: {
+          math_content: {
+            raw_latex: 'x^2',
+            svg_filename:
+              'mathImg_20261128_abc_height_2_width_3_vertical_0.svg',
+          },
+        },
+      },
+      {
+        name: 'video',
+        customizationArgs: {
+          video_id: 'Ntcw0H0hwPU',
+          start: 0,
+          end: 0,
+          autoplay: false,
+        },
+      },
+      {
+        name: 'tabs',
+        customizationArgs: {
+          tab_contents: [{title: 'Example', content: '<p>Tab content</p>'}],
+        },
+      },
+      {
+        name: 'collapsible',
+        customizationArgs: {heading: 'Example', content: '<p>Details</p>'},
+      },
+      {
+        name: 'link',
+        customizationArgs: {url: 'https://www.oppia.org', text: 'Oppia'},
+      },
+      {
+        name: 'skillreview',
+        customizationArgs: {skill_id: 'abcdefghijkl', text: 'Review skill'},
+      },
+      {
+        name: 'workedexample',
+        customizationArgs: {
+          question: '<p>What is 1 + 1?</p>',
+          answer: '<p>2</p>',
+        },
+      },
+    ];
+    for (const richTextComponent of richTextComponents) {
+      it('should preserve ' + richTextComponent.name + '-only content', () => {
+        const htmlEscaperService = TestBed.inject(HtmlEscaperService);
+        const attributes = Object.entries(richTextComponent.customizationArgs)
+          .map(
+            ([name, value]) =>
+              name +
+              '-with-value="' +
+              htmlEscaperService.objToEscapedJson(value) +
+              '"'
+          )
+          .join(' ');
+        const tag = 'oppia-noninteractive-' + richTextComponent.name;
         setPreviewCard(
           'Introduction',
-          '<oppia-noninteractive-' +
-            componentName +
-            '></oppia-noninteractive-' +
-            componentName +
-            '>',
+          '<' + tag + ' ' + attributes + '></' + tag + '>',
           'Continue'
         );
         component.updatePreviewEmptyStateMessage();
         expect(component.previewEmptyStateMessage).toBe('');
       });
+    }
+
+    for (const html of [
+      '<oppia-noninteractive-image></oppia-noninteractive-image>',
+      '<oppia-noninteractive-video></oppia-noninteractive-video>',
+      '<oppia-noninteractive-tabs></oppia-noninteractive-tabs>',
+    ]) {
+      it(
+        'should leave malformed component validation to the editor: ' + html,
+        () => {
+          setPreviewCard('Introduction', html, 'Continue');
+          component.updatePreviewEmptyStateMessage();
+          expect(component.previewEmptyStateMessage).toBe('');
+        }
+      );
     }
 
     it('should preserve literal quotes and entity-encoded text', () => {
@@ -661,6 +787,278 @@ describe('Preview Tab Component', () => {
         'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
       );
     });
+
+    it('should preserve dismissal for repeated unchanged-card events', () => {
+      fixture.detectChanges();
+      playerPositionService.onActiveCardChanged.emit();
+      component.dismissPreviewEmptyStateMessage();
+      const stateBefore = explorationStatesService
+        .getState('Introduction')
+        .toBackendDict();
+      playerPositionService.onActiveCardChanged.emit();
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toBe('');
+      expect(
+        explorationStatesService.getState('Introduction').toBackendDict()
+      ).toEqual(stateBefore);
+    });
+
+    it('should restore guidance on forward and backward navigation', () => {
+      fixture.detectChanges();
+      playerPositionService.onActiveCardChanged.emit();
+      component.dismissPreviewEmptyStateMessage();
+      const firstCard = conversationFlowService.getDisplayedCard();
+      setPreviewCard('Second', '<p>Second card</p>', null);
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_INTERACTION'
+      );
+      component.dismissPreviewEmptyStateMessage();
+      conversationFlowService.setDisplayedCard(firstCard);
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
+      );
+    });
+
+    it('should restore guidance for another card visiting the same state', () => {
+      fixture.detectChanges();
+      playerPositionService.onActiveCardChanged.emit();
+      component.dismissPreviewEmptyStateMessage();
+      setPreviewCard('Introduction', '', null);
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
+      );
+    });
+
+    it('should recompute guidance after content and interaction edits', () => {
+      fixture.detectChanges();
+      setPreviewCard('Introduction', '<p>Ready</p>', 'Continue');
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toBe('');
+      const state = explorationStatesService.getState('Introduction');
+      const card = conversationFlowService.getDisplayedCard();
+      const saveConfiguration = (): void => {
+        explorationStatesService.setState('Introduction', state);
+        card.getInteraction().id = state.interaction.id;
+        playerPositionService.onActiveCardChanged.emit();
+      };
+      state.content.html = '';
+      saveConfiguration();
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT'
+      );
+      component.dismissPreviewEmptyStateMessage();
+      state.content.html = '<p>Restored</p>';
+      saveConfiguration();
+      expect(component.previewEmptyStateMessage).toBe('');
+      state.interaction.id = null;
+      saveConfiguration();
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_INTERACTION'
+      );
+      component.dismissPreviewEmptyStateMessage();
+      state.content.html = '';
+      saveConfiguration();
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
+      );
+      state.interaction.id = 'Continue';
+      saveConfiguration();
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT'
+      );
+      component.dismissPreviewEmptyStateMessage();
+      state.interaction.confirmedUnclassifiedAnswers.push('An authored answer');
+      saveConfiguration();
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT'
+      );
+    });
+
+    it('should clear dismissal during loading and when reopening preview', () => {
+      fixture.detectChanges();
+      playerPositionService.onActiveCardChanged.emit();
+      component.dismissPreviewEmptyStateMessage();
+      getDisplayedCardSpy.and.stub();
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toBe('');
+      getDisplayedCardSpy.and.callThrough();
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
+      );
+      component.dismissPreviewEmptyStateMessage();
+      fixture.destroy();
+      fixture = TestBed.createComponent(PreviewTabComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      playerPositionService.onActiveCardChanged.emit();
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
+      );
+    });
+
+    it('should recompute initial-card guidance after asynchronous reset', fakeAsync(() => {
+      fixture.detectChanges();
+      playerPositionService.onActiveCardChanged.emit();
+      component.dismissPreviewEmptyStateMessage();
+      let finishFetch: (value: typeof exploration) => void = () => {};
+      editableExplorationBackendApiService.fetchApplyDraftExplorationAsync.and.returnValue(
+        new Promise(resolve => {
+          finishFetch = resolve;
+        })
+      );
+      explorationInitStateNameService.savedMemento = 'Introduction';
+      spyOn(explorationEngineService, 'init').and.callFake(
+        (data, version, state, mode, ids, skills, callback) => callback()
+      );
+      // Simulate the engine loading its card and publishing the same event
+      // as navigation. Keep the component's load and recomputation real.
+      explorationEngineService.initSettingsFromEditor.and.callFake(name => {
+        expect(name).toBe('Introduction');
+        setPreviewCard(name, '<p>Initial card content</p>', null);
+        playerPositionService.onActiveCardChanged.emit();
+      });
+      const loadPreviewStateSpy = spyOn(
+        component,
+        'loadPreviewState'
+      ).and.callThrough();
+      const activeCardChangedSpy = spyOn(
+        playerPositionService.onActiveCardChanged,
+        'emit'
+      ).and.callThrough();
+      spyOn(numberAttemptsService, 'reset');
+      component.previewWarning = 'Preview started from "Second"';
+      component.resetPreview();
+      expect(component.previewEmptyStateMessage).toBe('');
+      expect(component.previewWarning).toBe('');
+      expect(component.isExplorationPopulated).toBe(false);
+      tick(200);
+      expect(loadPreviewStateSpy).not.toHaveBeenCalled();
+      expect(component.previewEmptyStateMessage).toBe('');
+      finishFetch(exploration);
+      flushMicrotasks();
+      expect(explorationEngineService.init).toHaveBeenCalled();
+      expect(loadPreviewStateSpy).toHaveBeenCalledWith('Introduction', []);
+      expect(
+        explorationEngineService.initSettingsFromEditor
+      ).toHaveBeenCalledWith('Introduction', []);
+      expect(conversationFlowService.getDisplayedCard().getStateName()).toBe(
+        'Introduction'
+      );
+      expect(activeCardChangedSpy).toHaveBeenCalledTimes(1);
+      expect(component.previewEmptyStateMessage).toBe(
+        'I18N_PREVIEW_TAB_MISSING_INTERACTION'
+      );
+      expect(component.isExplorationPopulated).toBe(true);
+      expect(numberAttemptsService.reset).toHaveBeenCalled();
+      flush();
+    }));
+
+    for (const newPlayerIsEnabled of [false, true]) {
+      for (const direction of ['ltr', 'rtl']) {
+        it(
+          'should dismiss only guidance with ' +
+            direction +
+            ' and new skin ' +
+            newPlayerIsEnabled,
+          () => {
+            mockPlatformFeatureService.status.NewLessonPlayer.isEnabled =
+              newPlayerIsEnabled;
+            spyOn(
+              TestBed.inject(I18nLanguageCodeService),
+              'getCurrentLanguageDirection'
+            ).and.returnValue(direction);
+            fixture.detectChanges();
+            component.isExplorationPopulated = true;
+            component.voiceoversAreLoaded = true;
+            component.previewWarning = 'Preview started from "Second"';
+            playerPositionService.onActiveCardChanged.emit();
+            fixture.detectChanges();
+            const element: HTMLElement = fixture.nativeElement;
+            const notice = element.querySelector(
+              '.oppia-preview-state-warning'
+            );
+            expect(notice.getAttribute('dir')).toBe(direction);
+            expect(notice.querySelector('span').getAttribute('dir')).toBe(
+              'auto'
+            );
+            const button: HTMLButtonElement = element.querySelector(
+              '.e2e-test-dismiss-preview-guidance'
+            );
+            expect(button.type).toBe('button');
+            expect(button.getAttribute('aria-label')).toBe(
+              'I18N_PREVIEW_TAB_DISMISS_GUIDANCE'
+            );
+            button.click();
+            fixture.detectChanges();
+            expect(
+              element.querySelector('.e2e-test-preview-empty-state-message')
+            ).toBeNull();
+            expect(
+              element.querySelector('[role="status"]').textContent
+            ).toContain('Preview started from "Second"');
+            playerPositionService.onActiveCardChanged.emit();
+            fixture.detectChanges();
+            expect(
+              element.querySelector('.e2e-test-dismiss-preview-guidance')
+            ).toBeNull();
+            component.previewWarning = '';
+            fixture.detectChanges();
+            expect(
+              element.querySelector('.oppia-preview-state-warning')
+            ).toBeNull();
+          }
+        );
+      }
+    }
+
+    for (const newPlayerIsEnabled of [false, true]) {
+      it(
+        'should keep restart clear after dismissing guidance with new skin ' +
+          newPlayerIsEnabled,
+        () => {
+          mockPlatformFeatureService.status.NewLessonPlayer.isEnabled =
+            newPlayerIsEnabled;
+          fixture.detectChanges();
+          component.isExplorationPopulated = true;
+          component.voiceoversAreLoaded = true;
+          playerPositionService.onActiveCardChanged.emit();
+          fixture.detectChanges();
+          const element: HTMLElement = fixture.nativeElement;
+          const button: HTMLButtonElement = element.querySelector(
+            '.e2e-test-dismiss-preview-guidance'
+          );
+          button.click();
+          fixture.detectChanges();
+          expect(
+            element.querySelector('.oppia-preview-state-warning')
+          ).toBeNull();
+          expect(
+            element.querySelector('.preview-conversation-skin-with-warning') !==
+              null
+          ).toBe(newPlayerIsEnabled);
+          expect(
+            element.querySelector(
+              '.preview-conversation-skin-with-dismissed-guidance'
+            ) !== null
+          ).toBe(newPlayerIsEnabled);
+          setPreviewCard('Introduction', '<p>Ready</p>', 'Continue');
+          playerPositionService.onActiveCardChanged.emit();
+          fixture.detectChanges();
+          expect(
+            element.querySelector('.preview-conversation-skin-with-warning')
+          ).toBeNull();
+          expect(
+            element.querySelector(
+              '.preview-conversation-skin-with-dismissed-guidance'
+            )
+          ).toBeNull();
+        }
+      );
+    }
 
     it('should unsubscribe when the preview is destroyed', () => {
       fixture.detectChanges();

@@ -41,6 +41,11 @@ html, body {
   text-align: right;
 }
 
+/* Keep preview spacing from collapsing into the editor's header margin. */
+.oppia-preview-tab-container {
+  display: flow-root;
+}
+
 .oppia-preview-state-warning {
   background-color: #fff;
   border: 1px solid #ccc;
@@ -49,12 +54,29 @@ html, body {
   font-size: 16px;
   font-weight: bold;
   margin: 0 auto;
-  max-width: 650px;
+  max-width: min(720px, calc(100% - 28px));
   padding: 6px 12px;
   position: relative;
   text-align: center;
   white-space: normal;
-  width: calc(100% - 28px);
+  width: fit-content;
+}
+
+.oppia-preview-guidance {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.oppia-preview-guidance span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.oppia-preview-guidance-dismiss {
+  flex-shrink: 0;
+  height: 16px;
+  width: 16px;
 }
 
 .oppia-param-column {
@@ -92,12 +114,17 @@ html, body {
   top: 116px;
 }
 
-@media (max-width: 768px) {
-  /* Reserve the new player's fixed restart-button row below the mobile header. */
-  .oppia-preview-state-warning-new-player {
-    margin-top: 60px;
-  }
+/* Reserve the new player's fixed restart-button row at every screen width. */
+.oppia-preview-state-warning-new-player {
+  margin-top: 60px;
+}
 
+/* Keep the restart row clear when dismissed guidance no longer reserves it. */
+.preview-conversation-skin-with-dismissed-guidance {
+  margin-top: 60px;
+}
+
+@media (max-width: 768px) {
   .restart-btn {
     top: 46px;
   }

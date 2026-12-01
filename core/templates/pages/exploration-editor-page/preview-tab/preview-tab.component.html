@@ -1,13 +1,19 @@
-<div class="e2e-test-preview-tab-container">
+<div class="oppia-preview-tab-container e2e-test-preview-tab-container">
   <div *ngIf="isExplorationPopulated">
     <div role="status" aria-atomic="true">
       <div *ngIf="previewWarning || previewEmptyStateMessage"
            class="oppia-preview-state-warning"
+           [attr.dir]="getLanguageDirection()"
            [class.oppia-preview-state-warning-new-player]="isNewLessonPlayerEnabled()">
         <div *ngIf="previewWarning">{{ previewWarning }}</div>
         <div *ngIf="previewEmptyStateMessage"
-             class="e2e-test-preview-empty-state-message">
-          {{ previewEmptyStateMessage | translate }}
+             class="oppia-preview-guidance e2e-test-preview-empty-state-message">
+          <span [attr.dir]="'auto'">{{ previewEmptyStateMessage | translate }}</span>
+          <button type="button"
+                  class="btn-close oppia-preview-guidance-dismiss e2e-test-dismiss-preview-guidance"
+                  [attr.aria-label]="'I18N_PREVIEW_TAB_DISMISS_GUIDANCE' | translate"
+                  (click)="dismissPreviewEmptyStateMessage()">
+          </button>
         </div>
       </div>
     </div>
@@ -17,7 +23,8 @@
       <oppia-exploration-footer></oppia-exploration-footer>
     </page-footer>
     <oppia-new-conversation-skin class="preview-conversation-skin"
-                                 [class.preview-conversation-skin-with-warning]="previewWarning || previewEmptyStateMessage"
+                                 [class.preview-conversation-skin-with-warning]="previewWarning || previewEmptyStateMessage || previewEmptyStateMessageDismissed"
+                                 [class.preview-conversation-skin-with-dismissed-guidance]="!previewWarning && previewEmptyStateMessageDismissed"
                                  *ngIf="voiceoversAreLoaded && isNewLessonPlayerEnabled()">
     </oppia-new-conversation-skin>
   </div>
