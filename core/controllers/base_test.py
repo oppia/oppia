@@ -2519,12 +2519,7 @@ class MalformedPayloadTests(test_utils.GenericTestBase):
         URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
         HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'POST': {}}
 
-        # Here we use MyPy ignore because the signature of 'post' method does
-        # not match with the signature of super class's (BaseHandler) 'post'
-        # method, and this happens because all handler methods in the main
-        # codebase have decorators which modify the function signature
-        # accordingly, but these methods in base_test.py do not.
-        def post(self) -> None:  # type: ignore[override]
+        def post(self) -> None:
             """Handles POST requests."""
             self.render_json({})
 
