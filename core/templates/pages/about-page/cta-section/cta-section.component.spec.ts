@@ -20,7 +20,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {MatTabsModule} from '@angular/material/tabs';
-import {NgbAccordionModule, NgbModule} from '@ng-bootstrap/ng-bootstrap';
+import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -46,7 +46,6 @@ describe('CtaSectionComponent', () => {
         HttpClientTestingModule,
         NoopAnimationsModule,
         MatTabsModule,
-        NgbAccordionModule,
         NgbModule,
       ],
       declarations: [
@@ -158,10 +157,37 @@ describe('CtaSectionComponent', () => {
   });
 
   it('should toggle the open panel in the mobile CTA accordion', () => {
-    component.toggleAccordionPanel(0);
-    expect(component.openAccordionPanelIndex).toBe(0);
+    const accordionToggle = (index: number): HTMLElement =>
+      fixture.nativeElement.querySelector(
+        `#oppia-cta-accordion-toggle-${index}`
+      );
+    const accordionPanel = (index: number): HTMLElement =>
+      fixture.nativeElement.querySelector(
+        `#oppia-cta-accordion-panel-${index}`
+      );
 
-    component.toggleAccordionPanel(0);
+    // Initially the volunteer panel (index 1) is open.
+    expect(component.openAccordionPanelIndex).toBe(1);
+    expect(accordionToggle(1).getAttribute('aria-expanded')).toBe('true');
+    expect(accordionPanel(1).hasAttribute('hidden')).toBeFalse();
+    expect(accordionToggle(0).getAttribute('aria-expanded')).toBe('false');
+    expect(accordionPanel(0).hasAttribute('hidden')).toBeTrue();
+    expect(accordionToggle(0).getAttribute('aria-controls')).toBe(
+      'oppia-cta-accordion-panel-0'
+    );
+
+    accordionToggle(0).click();
+    fixture.detectChanges();
+    expect(component.openAccordionPanelIndex).toBe(0);
+    expect(accordionToggle(0).getAttribute('aria-expanded')).toBe('true');
+    expect(accordionPanel(0).hasAttribute('hidden')).toBeFalse();
+    expect(accordionToggle(1).getAttribute('aria-expanded')).toBe('false');
+    expect(accordionPanel(1).hasAttribute('hidden')).toBeTrue();
+
+    accordionToggle(0).click();
+    fixture.detectChanges();
     expect(component.openAccordionPanelIndex).toBeNull();
+    expect(accordionToggle(0).getAttribute('aria-expanded')).toBe('false');
+    expect(accordionPanel(0).hasAttribute('hidden')).toBeTrue();
   });
 });
