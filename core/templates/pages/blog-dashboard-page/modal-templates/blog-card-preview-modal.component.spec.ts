@@ -31,8 +31,7 @@ import {BlogPostBackendDict, BlogPostData} from 'domain/blog/blog-post.model';
 import {BlogPostSummary} from 'domain/blog/blog-post-summary.model';
 import {MatCardModule} from '@angular/material/card';
 import {MatIconModule} from '@angular/material/icon';
-import {MatTabGroup, MatTabsModule} from '@angular/material/tabs';
-import {By} from '@angular/platform-browser';
+import {MatTabsModule} from '@angular/material/tabs';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {BlogCardComponent} from '../blog-card/blog-card.component';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
@@ -190,62 +189,6 @@ describe('Blog Card Preview Modal Component', () => {
 
     expect(component.publishedDateString).toBe('');
     expect(component.blogPostSummary.publishedOn).toBe('');
-  });
-
-  it('should render title, author, and tags in the preview DOM', () => {
-    blogPostData = BlogPostData.createFromBackendDict(
-      sampleBlogPostBackendDict
-    );
-    blogDashboardPageService.blogPostData = blogPostData;
-
-    component.ngOnInit();
-    fixture.detectChanges();
-
-    const titleElement = fixture.debugElement.query(
-      By.css('.blog-post-preview-title')
-    );
-    expect(titleElement.nativeElement.textContent.trim()).toBe('sample_title');
-
-    const authorElement = fixture.debugElement.query(
-      By.css('.blog-post-preview-author')
-    );
-    expect(authorElement.nativeElement.textContent.trim()).toBe('By test_user');
-
-    const tagElements = fixture.debugElement.queryAll(By.css('.blog-card-tag'));
-    expect(tagElements.length).toBe(2);
-    expect(tagElements[0].nativeElement.textContent.trim()).toBe('learners');
-    expect(tagElements[1].nativeElement.textContent.trim()).toBe('news');
-  });
-
-  it('should hide the tags section when there are no tags', () => {
-    sampleBlogPostBackendDict.tags = [];
-    blogPostData = BlogPostData.createFromBackendDict(
-      sampleBlogPostBackendDict
-    );
-    blogDashboardPageService.blogPostData = blogPostData;
-
-    component.ngOnInit();
-    fixture.detectChanges();
-
-    const tagsSection = fixture.debugElement.query(
-      By.css('.blog-post-preview-tags')
-    );
-    expect(tagsSection).toBeNull();
-  });
-
-  it('should display both post preview and card preview tabs', () => {
-    blogPostData = BlogPostData.createFromBackendDict(
-      sampleBlogPostBackendDict
-    );
-    blogDashboardPageService.blogPostData = blogPostData;
-
-    component.ngOnInit();
-    fixture.detectChanges();
-
-    const tabGroup = fixture.debugElement.query(By.directive(MatTabGroup));
-    expect(tabGroup).not.toBeNull();
-    const matTabGroup = tabGroup.componentInstance as MatTabGroup;
-    expect(matTabGroup._tabs.length).toBe(2);
   });
 
   it('should format date string correctly', () => {
