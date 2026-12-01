@@ -45,7 +45,8 @@ export class CuratedExplorationValidationService {
       .loadPublicExplorationSummariesAsync([explorationId])
       .then(summaries => {
         return summaries.length === 1;
-      });
+      })
+      .catch(() => false);
   }
 
   // Exploration cannot be in a custom category.
@@ -63,7 +64,8 @@ export class CuratedExplorationValidationService {
           }
         }
         return isCategoryPresent;
-      });
+      })
+      .catch(() => false);
   }
 
   /* *****************************************

@@ -314,6 +314,58 @@ describe('Exploration Summary Backend Api Service', () => {
     );
   }));
 
+  it('should use reject handler when summaries are missing', fakeAsync(() => {
+    const explorationIds = ['0'];
+
+    const requestUrl =
+      '/explorationsummarieshandler/data?' +
+      'stringified_exp_ids=' +
+      encodeURI(JSON.stringify(explorationIds)) +
+      '&' +
+      'include_private_explorations=false';
+
+    explorationSummaryBackendApiService
+      .loadPublicExplorationSummariesAsync(explorationIds)
+      .then(successHandler, failHandler);
+
+    const req = httpTestingController.expectOne(requestUrl);
+    expect(req.request.method).toEqual('GET');
+    req.flush({});
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith(
+      'Invalid summaries fetched for explorationIds: ' + explorationIds
+    );
+  }));
+
+  it('should use reject handler when exploration summary is malformed', fakeAsync(() => {
+    const explorationIds = ['0'];
+
+    const requestUrl =
+      '/explorationsummarieshandler/data?' +
+      'stringified_exp_ids=' +
+      encodeURI(JSON.stringify(explorationIds)) +
+      '&' +
+      'include_private_explorations=false';
+
+    explorationSummaryBackendApiService
+      .loadPublicExplorationSummariesAsync(explorationIds)
+      .then(successHandler, failHandler);
+
+    const req = httpTestingController.expectOne(requestUrl);
+    expect(req.request.method).toEqual('GET');
+    req.flush({summaries: [undefined]});
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith(
+      'Invalid summaries fetched for explorationIds: ' + explorationIds
+    );
+  }));
+
   it(
     'should use reject handler when loading public exploration summaries' +
       ' from backend fails',

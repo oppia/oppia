@@ -99,6 +99,7 @@ export class CollectionNodeCreatorComponent {
               title: summary.title,
               visited_checkpoints_count: summary.visitedCheckpointsCount,
               total_checkpoints_count: summary.totalCheckpointsCount,
+              translated_metadata_fields: summary.translatedMetadataFields,
             };
           }
 

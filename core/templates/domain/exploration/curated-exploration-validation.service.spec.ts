@@ -177,6 +177,52 @@ describe('Curated exploration validation service', () => {
     expect(failHandler).not.toHaveBeenCalled();
   }));
 
+  it('should return false when exploration summary is invalid', fakeAsync(() => {
+    const explorationIds = ['0'];
+    const requestUrl =
+      '/explorationsummarieshandler/data?' +
+      'stringified_exp_ids=' +
+      encodeURI(JSON.stringify(explorationIds)) +
+      '&' +
+      'include_private_explorations=false';
+
+    curatedExplorationValidationService
+      .isExpPublishedAsync('0')
+      .then(successHandler, failHandler);
+
+    const req = httpTestingController.expectOne(requestUrl);
+    expect(req.request.method).toEqual('GET');
+    req.flush({summaries: [null]});
+
+    flushMicrotasks();
+
+    expect(successHandler).toHaveBeenCalledWith(false);
+    expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should return false for default category when summary is invalid', fakeAsync(() => {
+    const explorationIds = ['0'];
+    const requestUrl =
+      '/explorationsummarieshandler/data?' +
+      'stringified_exp_ids=' +
+      encodeURI(JSON.stringify(explorationIds)) +
+      '&' +
+      'include_private_explorations=false';
+
+    curatedExplorationValidationService
+      .isDefaultCategoryAsync('0')
+      .then(successHandler, failHandler);
+
+    const req = httpTestingController.expectOne(requestUrl);
+    expect(req.request.method).toEqual('GET');
+    req.flush({summaries: [null]});
+
+    flushMicrotasks();
+
+    expect(successHandler).toHaveBeenCalledWith(false);
+    expect(failHandler).not.toHaveBeenCalled();
+  }));
+
   it(
     'should determine if the exploration category is ' +
       'default for the exploration',

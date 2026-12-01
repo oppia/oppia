@@ -29,7 +29,10 @@ import {ExplorationCreationBackendApiService} from 'components/entity-creation-s
 import {CollectionPlaythrough} from 'domain/collection/collection-playthrough.model';
 import {Collection} from 'domain/collection/collection.model';
 import {ExplorationSummaryBackendApiService} from 'domain/summary/exploration-summary-backend-api.service';
-import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
+import {
+  LearnerExplorationSummary,
+  TranslatableExplorationMetadataField,
+} from 'domain/summary/learner-exploration-summary.model';
 import {NormalizeWhitespacePipe} from 'filters/string-utility-filters/normalize-whitespace.pipe';
 import {AlertsService} from 'services/alerts.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
@@ -139,6 +142,10 @@ describe('Collection node creator component', () => {
           title: '',
           visited_checkpoints_count: 2,
           total_checkpoints_count: 5,
+          translated_metadata_fields: [
+            TranslatableExplorationMetadataField.TITLE,
+            TranslatableExplorationMetadataField.OBJECTIVE,
+          ],
         }),
       ])
     );
@@ -159,6 +166,10 @@ describe('Collection node creator component', () => {
         id: expId,
         visited_checkpoints_count: 2,
         total_checkpoints_count: 5,
+        translated_metadata_fields: [
+          TranslatableExplorationMetadataField.TITLE,
+          TranslatableExplorationMetadataField.OBJECTIVE,
+        ],
       })
     );
   }));
