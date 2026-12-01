@@ -129,9 +129,11 @@ STALLED_DAYS_THRESHOLD = 30
 
 def _to_naive_utc(dt: datetime.datetime) -> datetime.datetime:
     """Converts a datetime to timezone-naive UTC."""
-    if dt.tzinfo is not None:
-        return dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
-    return dt
+    return (
+        dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        if dt.tzinfo is not None
+        else dt
+    )
 
 
 def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
@@ -265,17 +267,9 @@ def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
                 content_count = opp.content_count
                 trans_counts = opp.translation_counts or {}
                 accepted_count = trans_counts.get(lang_code, 0)
-                if (
-                    hasattr(opp, 'translation_in_review_counts')
-                    and opp.translation_in_review_counts
-                ):
-                    in_review_count = opp.translation_in_review_counts.get(
-                        lang_code, 0
-                    )
-                else:
-                    in_review_count = in_review_trans_by_exp_lang.get(
-                        opp.id, {}
-                    ).get(lang_code, 0)
+                in_review_count = in_review_trans_by_exp_lang.get(
+                    opp.id, {}
+                ).get(lang_code, 0)
                 sub_count = min(content_count, accepted_count + in_review_count)
 
                 translated_cards += accepted_count

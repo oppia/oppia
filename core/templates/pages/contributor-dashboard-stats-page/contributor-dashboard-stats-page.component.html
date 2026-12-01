@@ -2,29 +2,29 @@
 
 <div class="oppia-dashboard-container position-relative">
   <!-- Overlapping Floating KPI Stats Card -->
-  <div class="oppia-stats-aggregated-container" *ngIf="summaryStats">
+  <div class="oppia-stats-aggregated-container">
     <div class="oppia-stats-kpi-card">
       <div class="stats-item">
         <span class="stat-description">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TOTAL_TOPICS' | translate }}</span>
-        <h2 class="stat-value">{{ summaryStats.total_topics_count }}</h2>
+        <h2 class="stat-value">{{ summaryStats ? summaryStats.total_topics_count : '-' }}</h2>
       </div>
       <div class="stat-divider"></div>
 
       <div class="stats-item">
         <span class="stat-description">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TOTAL_LESSONS' | translate }}</span>
-        <h2 class="stat-value">{{ summaryStats.total_chapters_count }}</h2>
+        <h2 class="stat-value">{{ summaryStats ? summaryStats.total_chapters_count : '-' }}</h2>
       </div>
       <div class="stat-divider"></div>
 
       <div class="stats-item">
         <span class="stat-description">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FULLY_TRANSLATED_TOPICS' | translate }}</span>
-        <h2 class="stat-value">{{ summaryStats.fully_translated_topics_count }}</h2>
+        <h2 class="stat-value">{{ summaryStats ? summaryStats.fully_translated_topics_count : '-' }}</h2>
       </div>
       <div class="stat-divider"></div>
 
       <div class="stats-item">
         <span class="stat-description">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_PRACTICE_QUESTIONS' | translate }}</span>
-        <h2 class="stat-value">{{ summaryStats.total_questions_count }}</h2>
+        <h2 class="stat-value">{{ summaryStats ? summaryStats.total_questions_count : '-' }}</h2>
       </div>
     </div>
   </div>
