@@ -333,7 +333,11 @@ class FixStaleStateNamesInTranslationSuggestionsJobTests(
             updated_suggestion.change_cmd['state_name'],
             feconf.DEFAULT_INIT_STATE_NAME,
         )
-        self.assertEqual(updated_suggestion.last_updated, LAST_UPDATED)
+        # The datastore may return a timezone-aware datetime, so the
+        # timezone is removed before comparing it with LAST_UPDATED.
+        self.assertEqual(
+            updated_suggestion.last_updated.replace(tzinfo=None), LAST_UPDATED
+        )
         self.assertEqual(
             updated_suggestion.status, suggestion_models.STATUS_IN_REVIEW
         )
