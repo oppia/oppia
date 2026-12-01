@@ -25,10 +25,7 @@ import {
 } from '@angular/core/testing';
 import {SimpleChange} from '@angular/core';
 import {EventEmitter} from '@angular/core';
-import {
-  MatBottomSheet,
-  MatBottomSheetRef,
-} from '@angular/material/bottom-sheet';
+import {MatBottomSheet} from '@angular/material/bottom-sheet';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateService} from '@ngx-translate/core';
 
@@ -3684,7 +3681,7 @@ describe('TopicStorySectionComponent', () => {
         },
       }),
     };
-    bottomSheet.open.and.returnValue(mockBottomSheetRef as MatBottomSheetRef);
+    (bottomSheet.open as jasmine.Spy).and.returnValue(mockBottomSheetRef);
 
     const storyNodeSpy1 = createStoryNodeSpy(
       'Node 1',
@@ -3747,7 +3744,7 @@ describe('TopicStorySectionComponent', () => {
         },
       }),
     };
-    bottomSheet.open.and.returnValue(mockBottomSheetRef as MatBottomSheetRef);
+    (bottomSheet.open as jasmine.Spy).and.returnValue(mockBottomSheetRef);
 
     const storyNodeSpy1 = createStoryNodeSpy(
       'Node 1',
@@ -3806,7 +3803,7 @@ describe('TopicStorySectionComponent', () => {
         },
       }),
     };
-    bottomSheet.open.and.returnValue(mockBottomSheetRef as MatBottomSheetRef);
+    (bottomSheet.open as jasmine.Spy).and.returnValue(mockBottomSheetRef);
 
     const storyNodeSpy = createStoryNodeSpy(
       'Node 1',
@@ -3863,7 +3860,7 @@ describe('TopicStorySectionComponent', () => {
         },
       }),
     };
-    bottomSheet.open.and.returnValue(mockBottomSheetRef as MatBottomSheetRef);
+    (bottomSheet.open as jasmine.Spy).and.returnValue(mockBottomSheetRef);
 
     const storyNodeSpy = createStoryNodeSpy(
       'Node 1',
