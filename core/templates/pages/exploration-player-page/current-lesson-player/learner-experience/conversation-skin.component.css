@@ -142,7 +142,6 @@ button.oppia-button-raised.e2e-test-next-lesson-button.mat-focus-indicator.mat-r
   cursor: default;
 }
 
-[dir="rtl"] .oppia-exploration-checkpoints-message .toast-container .checkpoints-toast-info,
 .oppia-exploration-checkpoints-message[dir="rtl"] .toast-container .checkpoints-toast-info,
 .oppia-exploration-checkpoints-message .toast-container .checkpoints-toast-info.checkpoints-toast-info-rtl {
   background-position: right 15px center;
@@ -151,7 +150,6 @@ button.oppia-button-raised.e2e-test-next-lesson-button.mat-focus-indicator.mat-r
 }
 
 @media all and (max-width: 480px) {
-  [dir="rtl"] .oppia-exploration-checkpoints-message .toast-container .checkpoints-toast-info,
   .oppia-exploration-checkpoints-message[dir="rtl"] .toast-container .checkpoints-toast-info,
   .oppia-exploration-checkpoints-message .toast-container .checkpoints-toast-info.checkpoints-toast-info-rtl {
     padding: 8px 50px 8px 8px;

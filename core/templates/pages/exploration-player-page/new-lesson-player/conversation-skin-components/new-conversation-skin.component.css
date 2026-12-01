@@ -106,7 +106,6 @@ otherwise they will interfere with the iframed conversation skin directive. */
   margin-top: 100px;
 }
 
-[dir="rtl"] .oppia-exploration-checkpoints-message .toast-container .checkpoints-toast-info,
 .oppia-exploration-checkpoints-message[dir="rtl"] .toast-container .checkpoints-toast-info {
   background-position: right 15px center;
   padding: 15px 50px 15px 15px;
@@ -114,7 +113,6 @@ otherwise they will interfere with the iframed conversation skin directive. */
 }
 
 @media all and (max-width: 480px) {
-  [dir="rtl"] .oppia-exploration-checkpoints-message .toast-container .checkpoints-toast-info,
   .oppia-exploration-checkpoints-message[dir="rtl"] .toast-container .checkpoints-toast-info {
     padding: 8px 50px 8px 8px;
   }
