@@ -4350,6 +4350,10 @@ export class ExplorationEditor extends BaseUser {
         );
       }
 
+      await this.waitForDropdownOptionToAppear(
+        destinationSelectorDropdown,
+        destinationValue
+      );
       await this.page.select(destinationSelectorDropdown, destinationValue);
       await this.page.click(saveDestinationButtonSelector);
       await this.expectElementToBeVisible(saveDestinationButtonSelector, false);
