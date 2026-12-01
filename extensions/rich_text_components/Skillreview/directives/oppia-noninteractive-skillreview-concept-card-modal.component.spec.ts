@@ -68,17 +68,27 @@ describe('Oppia Noninteractive Skillreview Concept Card Modal Component', () => 
     expect(component.isInTestMode).toBe(false);
   });
 
-  it('should return true if the selected language is RTL', () => {
+  it('should render the modal in RTL if the selected language is RTL', () => {
     spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
       true
     );
+
+    fixture.detectChanges();
+
     expect(component.isLanguageRTL()).toBe(true);
+    const wrapper: HTMLElement = fixture.nativeElement.querySelector('[dir]');
+    expect(wrapper.getAttribute('dir')).toBe('rtl');
   });
 
-  it('should return false if the selected language is not RTL', () => {
+  it('should render the modal in LTR if the selected language is not RTL', () => {
     spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
       false
     );
+
+    fixture.detectChanges();
+
     expect(component.isLanguageRTL()).toBe(false);
+    const wrapper: HTMLElement = fixture.nativeElement.querySelector('[dir]');
+    expect(wrapper.getAttribute('dir')).toBe('ltr');
   });
 });
