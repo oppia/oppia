@@ -61,7 +61,7 @@
               Question<br>Reviewers
             </a>
           </li>
-          <li [ngClass]="{'dashboard-tabs-active': activeTab === TAB_NAME_TRANSLATION_COORDINATOR}" *ngIf="isTranslationCoordinator">
+          <li [ngClass]="{'dashboard-tabs-active': activeTab === TAB_NAME_TRANSLATION_COORDINATOR}" *ngIf="isTranslationCoordinator || isTranslationAdmin">
             <a class="dashboard-tabs-text e2e-test-translation-coordinators-tab" (click)="setActiveTab(TAB_NAME_TRANSLATION_COORDINATOR)">
               Translation<br>Coordinators
             </a>
@@ -131,7 +131,11 @@
             </div>
           </div>
         </div>
-        <contributor-admin-stats-table [inputs]="{ activeTab: activeTab, filter: filter }" (rightsUpdated)="refreshQuestionReviewersCount()"></contributor-admin-stats-table>
+      <div *ngIf="shouldShowFeaturedLanguagesEditor()" class="featured-translation-languages-container mb-3 e2e-test-featured-translation-languages">
+        <oppia-featured-translation-languages-editor>
+        </oppia-featured-translation-languages-editor>
+      </div>
+      <contributor-admin-stats-table *ngIf="shouldShowStatsTable()" [inputs]="{ activeTab: activeTab, filter: filter }" (rightsUpdated)="refreshQuestionReviewersCount()"></contributor-admin-stats-table>
       </ng-container>
     </div>
     <div class="dashboard-content-mobile" *ngIf="checkMobileView()">
@@ -187,16 +191,20 @@
               </mat-form-field>
             </div>
           </div>
-          <div class="topic-selector-container">
-            <oppia-topic-filter
-              *ngIf="(activeTab === TAB_NAME_TRANSLATION_SUBMITTER) || (activeTab === TAB_NAME_QUESTION_SUBMITTER)"
-              [(defaultTopicNames)]="allTopicNames"
-              [(selectedTopicNames)]="selectedTopicNames"
-              (selectionsChange)="applyTopicFilter()">
-            </oppia-topic-filter>
-          </div>
         </div>
-        <contributor-admin-stats-table [inputs]="{ activeTab: activeTab, filter: filter }" (rightsUpdated)="refreshQuestionReviewersCount()"></contributor-admin-stats-table>
+        <div class="topic-selector-container">
+          <oppia-topic-filter
+            *ngIf="(activeTab === TAB_NAME_TRANSLATION_SUBMITTER) || (activeTab === TAB_NAME_QUESTION_SUBMITTER)"
+            [(defaultTopicNames)]="allTopicNames"
+            [(selectedTopicNames)]="selectedTopicNames"
+            (selectionsChange)="applyTopicFilter()">
+          </oppia-topic-filter>
+        </div>
+      <div *ngIf="shouldShowFeaturedLanguagesEditor()" class="featured-translation-languages-container mb-3 e2e-test-featured-translation-languages">
+        <oppia-featured-translation-languages-editor>
+        </oppia-featured-translation-languages-editor>
+      </div>
+      <contributor-admin-stats-table *ngIf="shouldShowStatsTable()" [inputs]="{ activeTab: activeTab, filter: filter }" (rightsUpdated)="refreshQuestionReviewersCount()"></contributor-admin-stats-table>
       </ng-container>
     </div>
   </div>
