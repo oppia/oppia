@@ -142,7 +142,8 @@ def _get_study_guides_for_activities(
     Args:
         activities_data: list(ActivityDataRequestDict). The requested
             subtopic activities, whose IDs are of the form
-            '<topic_id>-<subtopic_id>'.
+            '<topic_id>-<subtopic_id>'. The topic ID may itself contain
+            hyphens, so only the last hyphen separates the two parts.
 
     Returns:
         list(StudyGuide|None). The study guides corresponding to the given
@@ -151,7 +152,7 @@ def _get_study_guides_for_activities(
     """
     study_guide_ids_and_versions: List[Tuple[str, Optional[int]]] = []
     for activity_data in activities_data:
-        topic_id, subtopic_id = activity_data['id'].split('-')
+        topic_id, subtopic_id = activity_data['id'].rsplit('-', 1)
         study_guide_ids_and_versions.append(
             (
                 study_guide_domain.StudyGuide.get_study_guide_id(
