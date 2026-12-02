@@ -682,15 +682,8 @@ def get_learner_group_from_model(
         LearnerGroup. The learner group domain object corresponding to the
         given model.
     """
-    return learner_group_domain.LearnerGroup(
-        learner_group_model.id,
-        learner_group_model.title,
-        learner_group_model.description,
-        learner_group_model.facilitator_user_ids,
-        learner_group_model.learner_user_ids,
-        learner_group_model.invited_learner_user_ids,
-        learner_group_model.subtopic_page_ids,
-        learner_group_model.story_ids,
+    return learner_group_fetchers.get_learner_group_from_model(
+        learner_group_model
     )
 
 
