@@ -4244,16 +4244,10 @@ export class LoggedInUser extends BaseUser {
         // chapter to appear instead of checking the current DOM only once.
         await this.page.waitForFunction(
           (comingSoonSel: string, chapterSel: string, name: string) => {
-            const containers = document.querySelectorAll(comingSoonSel);
-            for (const container of containers) {
-              const elements = container.querySelectorAll(chapterSel);
-              for (const el of elements) {
-                if (el.textContent?.trim().includes(name)) {
-                  return true;
-                }
-              }
-            }
-            return false;
+            const chapterEls = Array.from(
+              document.querySelectorAll(`${comingSoonSel} ${chapterSel}`)
+            );
+            return chapterEls.some(el => el.textContent?.trim().includes(name));
           },
           {timeout: 15000},
           comingSoonChaptersListSelector,
