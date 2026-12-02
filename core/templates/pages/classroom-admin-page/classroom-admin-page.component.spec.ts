@@ -568,7 +568,7 @@ describe('Classroom Admin Page component ', () => {
       classroomBackendApiService,
       'updateClassroomDataAsync'
     ).and.returnValue(Promise.reject());
-    spyOn(component, 'getAllTopicsToClassroomRelation');
+    spyOn(component, 'restoreSavedTopicsToClassroomRelation');
 
     component.tempClassroomData.setClassroomName('Discrete maths');
 
@@ -576,7 +576,7 @@ describe('Classroom Admin Page component ', () => {
     tick();
 
     expect(component.tempClassroomData).toEqual(component.classroomData);
-    expect(component.getAllTopicsToClassroomRelation).toHaveBeenCalled();
+    expect(component.restoreSavedTopicsToClassroomRelation).toHaveBeenCalled();
     expect(component.classroomDataSaveInProgress).toBe(false);
   }));
 
@@ -595,23 +595,33 @@ describe('Classroom Admin Page component ', () => {
         courseDetails: "Oppia's curated maths lesson.",
         teaserText: 'Learn math',
         topicListIntro: 'Start from the basics with our first topic.',
-        topicIdToPrerequisiteTopicIds: {},
+        topicIdToPrerequisiteTopicIds: {topicid1: []},
         isPublished: true,
         diagnosticTestIsEnabled: false,
         thumbnailData: dummyThumbnailData,
         bannerData: dummyBannerData,
       });
+      component.topicsToClassroomRelation = cloneDeep(
+        dummyTopicToClassroomRelations
+      );
+      component.topicsToClassroomRelation[0].classroom_name = null;
       spyOn(ngbModal, 'open').and.returnValue({
         componentInstance: {},
         result: Promise.resolve(),
       } as NgbModalRef);
-      spyOn(component, 'getAllTopicsToClassroomRelation');
 
       component.closeClassroomConfigEditor();
       tick();
 
       expect(ngbModal.open).toHaveBeenCalled();
-      expect(component.getAllTopicsToClassroomRelation).toHaveBeenCalled();
+      expect(component.topicsToClassroomRelation).toEqual(
+        dummyTopicToClassroomRelations
+      );
+      expect(
+        component.filteredTopicsToClassroomRelation.map(
+          value => value.topic_name
+        )
+      ).toEqual(['topic2', 'topic3']);
       expect(component.classroomEditorMode).toBe(false);
       expect(component.classroomViewerMode).toBe(true);
       expect(component.classroomDataIsChanged).toBe(false);
