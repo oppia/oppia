@@ -178,17 +178,24 @@ class ValidateExplorationOpportunityCountsJob(base_jobs.JobBase):
         )
 
 
+# Tags that cannot be added from the lesson RTE, so they are not in the CKEditor
+# ALLOWED_TAG_LIST, but that the RTE output display renders without issues. They
+# are not RTE components either, so they do not belong in the inline or block
+# component lists. Since the audit looks for content that disappears when
+# displayed, they are allowed here so that they are not reported as false
+# positives.
+RENDERABLE_NON_RTE_HTML_TAGS = ['h1', 'span']
+
 # Tags that the learner facing RTE output display can render: the standard
 # HTML tags in the CKEditor RTE content spec, the tags of all registered RTE
 # components (the spec does not list all of them e.g.
-# oppia-noninteractive-skillreview) and h1 and span which the output display
-# also renders. The output display silently drops any other tag along with all
-# of its content.
+# oppia-noninteractive-skillreview) and the renderable non-RTE tags above. The
+# output display silently drops any other tag along with all of its content.
 ALLOWED_HTML_TAGS = frozenset(
     feconf.RTE_CONTENT_SPEC['RTE_TYPE_CKEDITOR']['ALLOWED_TAG_LIST']
     + html_validation_service.INLINE_COMPONENT_TAG_NAMES
     + html_validation_service.BLOCK_COMPONENT_TAG_NAMES
-    + ['h1', 'span']
+    + RENDERABLE_NON_RTE_HTML_TAGS
 )
 
 # The (entity type, entity ID, entity version) that an EntityTranslationsModel
