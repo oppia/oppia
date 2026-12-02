@@ -4187,26 +4187,23 @@ export class LoggedOutUser extends BaseUser {
    * on navbar and check if it opens the Contact page.
    */
   async clickContactUsButtonInGetInvolvedMenuOnNavbar(): Promise<void> {
-    if (this.isViewportAtMobileWidth()) {
+    const isMobile = this.isViewportAtMobileWidth();
+    const getInvolvedMenuButton = isMobile
+      ? mobileSidebarExpandGetInvolvedMenuButton
+      : navbarGetInvolvedTab;
+    const contactUsButton = isMobile
+      ? mobileSidebarGetInvolvedMenuContactUsButton
+      : navbarGetInvolvedTabContactUsButton;
+
+    if (isMobile) {
       await this.openMobileSidebar();
-      await this.clickOnElementWithSelector(
-        mobileSidebarExpandGetInvolvedMenuButton
-      );
-      await this.expectElementToBeVisible(
-        mobileSidebarGetInvolvedMenuContactUsButton
-      );
-      await this.clickButtonToNavigateToNewPage(
-        mobileSidebarGetInvolvedMenuContactUsButton,
-        contactUrl
-      );
     } else {
-      await this.expectElementToBeVisible(navbarGetInvolvedTab);
-      await this.clickOnElementWithSelector(navbarGetInvolvedTab);
-      await this.clickButtonToNavigateToNewPage(
-        navbarGetInvolvedTabContactUsButton,
-        contactUrl
-      );
+      await this.expectElementToBeVisible(getInvolvedMenuButton);
     }
+
+    await this.clickOnElementWithSelector(getInvolvedMenuButton);
+    await this.expectElementToBeVisible(contactUsButton);
+    await this.clickButtonToNavigateToNewPage(contactUsButton, contactUrl);
   }
 
   /**
@@ -4214,17 +4211,7 @@ export class LoggedOutUser extends BaseUser {
    * @param {string} subheading - The expected subheading text.
    */
   async verifyContactUsSubHeading(subheading: string): Promise<void> {
-    await this.expectElementToBeVisible(contactUsSubheadingSelector);
-    const actualSubheading = await this.page
-      .locator(contactUsSubheadingSelector)
-      .textContent();
-    const trimmedSubheading = actualSubheading ? actualSubheading.trim() : '';
-
-    if (trimmedSubheading !== subheading) {
-      throw new Error(
-        `Expected subheading to be "${subheading}", but found "${trimmedSubheading}"`
-      );
-    }
+    await this.expectTextContentToBe(contactUsSubheadingSelector, subheading);
   }
 
   /**
