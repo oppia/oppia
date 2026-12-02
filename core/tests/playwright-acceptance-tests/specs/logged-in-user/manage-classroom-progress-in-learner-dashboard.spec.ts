@@ -96,19 +96,6 @@ test.describe('Logged-in User', function () {
     );
   });
 
-  /**
-   * TODO(#22070): Add tests for home tab. Interactions involving recommended
-   * lessons, in-progress lessons, topics available, and saved lessons sections.
-   */
-
-  /**
-   * TODO(#22070): Add tests for goals tab, all interactions.
-   */
-
-  /**
-   * TODO(#22070): Add tests for progress tab. Interactions involving in-progress
-   * and completed classroom lessons & skills sections.
-   */
   test('should navigate to the new learner dashboard', async function () {
     await loggedInUser.navigateToLearnerDashboardAsLoggedInUser();
   });
