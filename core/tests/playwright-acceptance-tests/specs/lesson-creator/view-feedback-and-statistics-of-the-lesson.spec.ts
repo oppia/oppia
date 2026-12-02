@@ -132,18 +132,19 @@ test.describe('Lesson Creator', function () {
   test('should view and reply to exploration feedback', async function () {
     const subject = 'Feedback Subject';
     await lessonCreator.navigateToFeedbackTab();
-    await lessonCreator.startAFeedbackThread(
+    const lastUpdatedMsecs = await lessonCreator.startAFeedbackThread(
       subject,
       'Initial feedback message'
+    );
+    await lessonCreator.expectNewFeedbackThreadTimestamp(
+      subject,
+      lastUpdatedMsecs
     );
     await lessonCreator.expectFeedbackStatusInList(subject, 'Open');
     await lessonCreator.viewFeedbackThread(subject);
     await lessonCreator.replyToFeedback('Thanks, issue noted.', 'fixed');
     await lessonCreator.goBackToTheFeedbackTab();
-    await lessonCreator.expectFeedbackThreadAuthorAndTimestamp(
-      subject,
-      'LessonCreator'
-    );
+    await lessonCreator.expectFeedbackThreadAuthor(subject, 'LessonCreator');
     await lessonCreator.expectFeedbackStatusInList(subject, 'Fixed');
   });
 

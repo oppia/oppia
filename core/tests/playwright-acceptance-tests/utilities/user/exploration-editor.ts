@@ -340,17 +340,43 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Starts a new feedback thread from the feedback tab.
+   * Starts a feedback thread and returns its server timestamp in milliseconds.
    */
-  async startAFeedbackThread(subject: string, feedback: string): Promise<void> {
+  async startAFeedbackThread(
+    subject: string,
+    feedback: string
+  ): Promise<number> {
     await this.clickOnElementWithSelector(startNewThreadButton);
     const modal = this.page.locator(createFeedbackThreadModal);
     await expect(modal).toBeVisible();
     await modal.locator('input').fill(subject);
     await modal.locator('textarea').fill(feedback);
-    await modal.locator(createNewFeedbackButton).click();
+    const [threadListResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname.startsWith('/threadlisthandler/') &&
+          response.request().method() === 'GET' &&
+          response.ok()
+      ),
+      modal.locator(createNewFeedbackButton).click(),
+    ]);
     await expect(modal).toBeHidden();
     await expect(this.feedbackRow(subject)).toBeVisible();
+
+    // Oppia prefixes JSON responses with an XSSI guard on the first line.
+    const responseText = await threadListResponse.text();
+    const {
+      feedback_thread_dicts: threads,
+    }: {
+      feedback_thread_dicts: {subject: string; last_updated_msecs: number}[];
+    } = JSON.parse(responseText.slice(responseText.indexOf('\n') + 1));
+    const thread = threads.find(candidate => candidate.subject === subject);
+    if (!thread) {
+      throw new Error(
+        `Feedback thread ${subject} was missing from the response.`
+      );
+    }
+    return thread.last_updated_msecs;
   }
 
   /**
@@ -369,7 +395,6 @@ export class ExplorationEditor extends BaseUser {
    * Opens the feedback thread matching the given subject.
    */
   async viewFeedbackThread(subject: string): Promise<void> {
-    await this.reloadPage();
     await this.feedbackRow(subject).click();
     await expect(this.page.locator(feedbackActiveCardSelector)).toContainText(
       subject
@@ -409,19 +434,50 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies the original author and last updated timestamp in the thread list.
+   * Verifies the original author in the thread list.
    */
-  async expectFeedbackThreadAuthorAndTimestamp(
+  async expectFeedbackThreadAuthor(
     subject: string,
     originalAuthor: string
   ): Promise<void> {
     const row = this.feedbackRow(subject);
-    const lastUpdated = row.getByLabel(/^Last updated/);
     await expect(row.locator(feedbackAuthorInRowSelector)).toHaveText(
       originalAuthor
     );
+  }
+
+  /**
+   * Verifies that a newly created thread shows its server timestamp.
+   */
+  async expectNewFeedbackThreadTimestamp(
+    subject: string,
+    lastUpdatedMsecs: number
+  ): Promise<void> {
+    const lastUpdated = this.feedbackRow(subject).getByLabel(/^Last updated/);
+    const expectedTimestamp = await this.page.evaluate(timestamp => {
+      const date = new Date(timestamp);
+      const now = new Date();
+      if (date.getFullYear() !== now.getFullYear()) {
+        return date.toLocaleDateString('en-US', {
+          month: '2-digit',
+          day: '2-digit',
+          year: '2-digit',
+        });
+      }
+      if (date.toDateString() !== now.toDateString()) {
+        return date.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+        });
+      }
+      return date.toLocaleTimeString([], {
+        hour: 'numeric',
+        minute: 'numeric',
+        hour12: true,
+      });
+    }, lastUpdatedMsecs);
     await expect(lastUpdated).toBeVisible();
-    await expect(lastUpdated).toHaveText(/\S/);
+    await expect(lastUpdated).toHaveText(expectedTimestamp);
   }
 
   /**
