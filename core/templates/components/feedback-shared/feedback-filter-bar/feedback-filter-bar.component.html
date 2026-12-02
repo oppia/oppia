@@ -5,7 +5,7 @@
       <span class="oppia-feedback-filter-bar-stats-label">Status:</span>
       <select class="oppia-feedback-filter-bar-select e2e-test-feedback-filter-status-select"
               [(ngModel)]="selectedStatus"
-              aria-label="Status">
+              [attr.aria-label]="'I18N_FEEDBACK_FILTER_BAR_STATUS_LABEL' | translate">
         <option *ngFor="let s of statusOptions" [value]="s">
           {{ statusLabels[s] }}
         </option>
@@ -16,7 +16,7 @@
       <span class="oppia-feedback-filter-bar-stats-label">Technical Team:</span>
       <select class="oppia-feedback-filter-bar-select e2e-test-feedback-filter-technical-team-select"
               [(ngModel)]="selectedTechnicalTeam"
-              aria-label="Technical Team">
+              [attr.aria-label]="'I18N_FEEDBACK_FILTER_BAR_TEAM_LABEL' | translate">
         <option *ngFor="let t of teamOptions" [value]="t">
           {{ teamLabels[t] }}
         </option>
@@ -27,7 +27,7 @@
       <span class="oppia-feedback-filter-bar-stats-label">Feedback Type:</span>
       <select class="oppia-feedback-filter-bar-select e2e-test-feedback-filter-creator-feedback-type-select"
               [(ngModel)]="selectedCreatorFeedbackType"
-              aria-label="Feedback Type">
+              [attr.aria-label]="'I18N_FEEDBACK_FILTER_BAR_TYPE_LABEL' | translate">
         <option *ngFor="let t of creatorFeedbackTypeOptions" [value]="t">
           {{ creatorFeedbackTypeLabels[t] }}
         </option>
