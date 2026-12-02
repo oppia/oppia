@@ -29,7 +29,7 @@ import {
 import {SkillRights} from 'domain/skill/skill-rights.model';
 import {SkillRightsBackendApiService} from 'domain/skill/skill-rights-backend-api.service';
 import {SkillSummary} from 'domain/skill/skill-summary.model';
-import {Skill} from 'domain/skill/skill.model.ts';
+import {Skill} from 'domain/skill/skill.model';
 import {AlertsService} from 'services/alerts.service';
 import {QuestionsListService} from 'services/questions-list.service';
 import {LoaderService} from 'services/loader.service';
