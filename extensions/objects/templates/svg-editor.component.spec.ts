@@ -298,7 +298,14 @@ describe('SvgEditor', () => {
       spyOnProperty(document, 'readyState').and.returnValue('loading');
       spyOn(document, 'addEventListener').and.callFake(
         (eventName: string, handler: EventListenerOrEventListenerObject) => {
-          setTimeout(() => (handler as EventListener)(new Event(eventName)));
+          setTimeout(() => {
+            const event = new Event(eventName);
+            if (typeof handler === 'function') {
+              handler(event);
+            } else {
+              handler.handleEvent(event);
+            }
+          });
         }
       );
       component.ngOnInit();
@@ -999,6 +1006,9 @@ describe('SvgEditor', () => {
     component.canvas.setActiveObject(component.canvas.getObjects()[0]);
     var text = component.canvas.getActiveObject();
     if (text) {
+      // The cast is needed because Jasmine's callFake expects the exact
+      // generic signature of fabric's get(), which a plain
+      // (prop: string) => ... fake does not satisfy.
       spyOn(text, 'get').and.callFake(((prop: string) => {
         if (prop === 'type') {
           return 'textbox';
@@ -1030,6 +1040,9 @@ describe('SvgEditor', () => {
     component.canvas.setActiveObject(component.canvas.getObjects()[0]);
     var rect = component.canvas.getActiveObject();
     if (rect) {
+      // The cast is needed because Jasmine's callFake expects the exact
+      // generic signature of fabric's get(), which a plain
+      // (prop: string) => ... fake does not satisfy.
       spyOn(rect, 'get').and.callFake(((prop: string) => {
         if (prop === 'strokeWidth') {
           return undefined;
@@ -1054,6 +1067,9 @@ describe('SvgEditor', () => {
     component.canvas.setActiveObject(component.canvas.getObjects()[0]);
     var text = component.canvas.getActiveObject();
     if (text) {
+      // The cast is needed because Jasmine's callFake expects the exact
+      // generic signature of fabric's get(), which a plain
+      // (prop: string) => ... fake does not satisfy.
       spyOn(text, 'get').and.callFake(((prop: string) => {
         if (prop === 'fontSize') {
           return undefined;
@@ -1427,7 +1443,10 @@ describe('SvgEditor with image save destination as local storage', () => {
 
     const lastObj =
       component.canvas.getObjects()[component.canvas.getObjects().length - 1];
-    expect((lastObj as fabric.Text).get('text')).toBe('Goal\nHow\nto cook');
+    expect(lastObj instanceof fabric.Text).toBe(true);
+    if (lastObj instanceof fabric.Text) {
+      expect(lastObj.get('text')).toBe('Goal\nHow\nto cook');
+    }
   });
 
   it('should preserve newlines between tspan elements with fill styles', () => {
@@ -1470,9 +1489,11 @@ describe('SvgEditor with image save destination as local storage', () => {
     const lastObj =
       component.canvas.getObjects()[component.canvas.getObjects().length - 1];
     // Colored tspans should still get newlines between them.
-    expect((lastObj as fabric.Text).get('text')).toBe('Goal\nTotal\nText');
+    expect(lastObj instanceof fabric.Text).toBe(true);
+    if (lastObj instanceof fabric.Text) {
+      expect(lastObj.get('text')).toBe('Goal\nTotal\nText');
+    }
   });
-
   it('should load plain text nodes within a text element correctly', () => {
     const textElement = document.createElementNS(
       'http://www.w3.org/2000/svg',
@@ -1493,7 +1514,10 @@ describe('SvgEditor with image save destination as local storage', () => {
 
     const lastObj =
       component.canvas.getObjects()[component.canvas.getObjects().length - 1];
-    expect((lastObj as fabric.Text).get('text')).toBe('Plain text example');
+    expect(lastObj instanceof fabric.Text).toBe(true);
+    if (lastObj instanceof fabric.Text) {
+      expect(lastObj.get('text')).toBe('Plain text example');
+    }
   });
 
   it('should handle null imageUrl from getTrustedResourceUrlForSvgFileName', () => {
