@@ -149,7 +149,7 @@ describe('Blog Card Preview Modal Component', () => {
     component.ngOnInit();
 
     expect(component.blogPostSummary).toEqual(expectedBlogPostSummary);
-    expect(component.publishedDateString).toBe('');
+    expect(component.publishedDate).toBeNull();
   });
 
   it('should initialize correctly when blog post is published', () => {
@@ -174,7 +174,7 @@ describe('Blog Card Preview Modal Component', () => {
     component.ngOnInit();
 
     expect(component.blogPostSummary).toEqual(expectedBlogPostSummary);
-    expect(component.publishedDateString).toBe('November 21, 2014');
+    expect(component.publishedDate).toEqual(new Date(2014, 10, 21));
   });
 
   it('should handle empty lastUpdated and publishedOn gracefully', () => {
@@ -187,13 +187,7 @@ describe('Blog Card Preview Modal Component', () => {
 
     component.ngOnInit();
 
-    expect(component.publishedDateString).toBe('');
+    expect(component.publishedDate).toBeNull();
     expect(component.blogPostSummary.publishedOn).toBe('');
-  });
-
-  it('should format date string correctly', () => {
-    expect(component.getDateStringInWords('11/21/2014, 09:45:00')).toBe(
-      'November 21, 2014'
-    );
   });
 });

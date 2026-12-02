@@ -23,7 +23,6 @@ import {BlogDashboardPageService} from '../services/blog-dashboard-page.service'
 import {BlogPostData} from 'domain/blog/blog-post.model';
 import {BlogPostSummary} from 'domain/blog/blog-post-summary.model';
 import {TruncatePipe} from 'filters/string-utility-filters/truncate.pipe';
-import dayjs from 'dayjs';
 @Component({
   selector: 'oppia-blog-card-preview-modal',
   templateUrl: './blog-card-preview-modal.component.html',
@@ -40,7 +39,7 @@ export class BlogCardPreviewModalComponent
   blogPostSummary!: BlogPostSummary;
   summaryContent!: string;
   blogHomePageLink: string = '';
-  publishedDateString: string = '';
+  publishedDate: Date | null = null;
   constructor(
     ngbActiveModal: NgbActiveModal,
     private blogDashboardPageService: BlogDashboardPageService,
@@ -58,12 +57,16 @@ export class BlogCardPreviewModalComponent
     let dateString = '';
     if (this.blogPostData.publishedOn) {
       dateString = this.blogPostData.publishedOn;
-      this.publishedDateString = this.getDateStringInWords(dateString);
+      const [month, day, year] = dateString
+        .split(',')[0]
+        .split(/[-/]/)
+        .map(Number);
+      this.publishedDate = new Date(year, month - 1, day);
     } else if (this.blogPostData.lastUpdated) {
       dateString = this.blogPostData.lastUpdated;
-      this.publishedDateString = '';
+      this.publishedDate = null;
     } else {
-      this.publishedDateString = '';
+      this.publishedDate = null;
     }
 
     this.blogPostSummary = new BlogPostSummary(
@@ -83,9 +86,5 @@ export class BlogCardPreviewModalComponent
       '( link </span><span ' +
       'class="fas fa-external-link-alt oppia-open-new-tab-icon">' +
       '</span> )</a>';
-  }
-
-  getDateStringInWords(naiveDate: string): string {
-    return dayjs(naiveDate.split(',')[0], 'MM-DD-YYYY').format('MMMM D, YYYY');
   }
 }

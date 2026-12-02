@@ -12,7 +12,7 @@
         <h2 class="blog-post-preview-title">{{ blogPostData.title }}</h2>
         <div class="blog-post-preview-meta mb-3">
           <span class="blog-post-preview-author me-2">By {{ blogPostData.displayedAuthorName }}</span>
-          <span *ngIf="publishedDateString" class="blog-post-preview-date text-muted">{{ publishedDateString }}</span>
+          <span *ngIf="publishedDate" class="blog-post-preview-date text-muted">{{ publishedDate | date:'longDate' }}</span>
         </div>
         <div class="blog-post-preview-content mb-4">
           <oppia-rte-output-display [rteString]="blogPostData.content" class="d-block">
