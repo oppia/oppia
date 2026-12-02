@@ -1708,7 +1708,9 @@ class ExplorationCreateAndDeleteUnitTests(ExplorationServicesUnitTests):
         )
 
         # Set a known old value so this test does not depend on clock precision.
-        old_last_updated = datetime.datetime(2000, 1, 1)
+        old_last_updated = datetime.datetime(
+            2000, 1, 1, tzinfo=datetime.timezone.utc
+        )
         exp_summary_model = exp_models.ExpSummaryModel.get_by_id(exp_id)
         self.assertIsNotNone(exp_summary_model)
         exp_summary_model.exploration_model_last_updated = old_last_updated
@@ -1751,7 +1753,9 @@ class ExplorationCreateAndDeleteUnitTests(ExplorationServicesUnitTests):
             exp_id, self.owner_id, title='Initial Title'
         )
 
-        old_last_updated = datetime.datetime(2000, 1, 1)
+        old_last_updated = datetime.datetime(
+            2000, 1, 1, tzinfo=datetime.timezone.utc
+        )
         exp_summary_model = exp_models.ExpSummaryModel.get_by_id(exp_id)
         self.assertIsNotNone(exp_summary_model)
         exp_summary_model.exploration_model_last_updated = old_last_updated
