@@ -27,6 +27,7 @@ import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 import {TopicManager} from '../../utilities/user/topic-manager';
 
 const ROLES = testConstants.Roles;
+const classroomNameSelector = '.e2e-test-classroom-name';
 
 test.describe.configure({mode: 'serial'});
 
@@ -127,9 +128,9 @@ test.describe('Curriculum Admin', function () {
     await curriculumAdmin.publishClassroom('Math');
     await loggedOutUser.navigateToClassroomPage('math');
     await loggedOutUser.expectToBeInClassroomPage('math');
-    await expect(
-      loggedOutUser.page.locator('.e2e-test-classroom-name')
-    ).toHaveText('Math');
+    await expect(loggedOutUser.page.locator(classroomNameSelector)).toHaveText(
+      'Math'
+    );
   });
 
   test('should be able to enable diagnostic test for a classroom', async function () {
