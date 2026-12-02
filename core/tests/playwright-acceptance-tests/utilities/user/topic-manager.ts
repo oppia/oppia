@@ -1439,7 +1439,6 @@ export class TopicManager extends BaseUser {
       await expect(subtopics).toHaveCount(0, {timeout: 10000});
     }
   }
-
 }
 export let TopicManagerFactory = (page: Page): TopicManager => {
   return new TopicManager(page);

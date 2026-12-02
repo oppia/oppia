@@ -19,7 +19,6 @@
  * TM.TE Add, remove, and edit the subtopics of a topic.
  */
 
-
 import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
