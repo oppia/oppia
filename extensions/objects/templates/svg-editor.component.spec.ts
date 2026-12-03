@@ -1006,26 +1006,9 @@ describe('SvgEditor', () => {
     component.canvas.setActiveObject(component.canvas.getObjects()[0]);
     var text = component.canvas.getActiveObject();
     if (text) {
-      // The cast is needed because Jasmine's callFake expects the exact
-      // generic signature of fabric's get(), which a plain
-      // (prop: string) => ... fake does not satisfy.
-      spyOn(text, 'get').and.callFake(((prop: string) => {
-        if (prop === 'type') {
-          return 'textbox';
-        }
-        if (prop === 'scaleX' || prop === 'scaleY') {
-          return undefined;
-        }
-        if (prop === 'width') {
-          return 100;
-        }
-        if (prop === 'height') {
-          return 50;
-        }
-        return (
-          fabric.Object.prototype as unknown as Record<string, Function>
-        ).get.call(text, prop);
-      }) as typeof text.get);
+      text.set({scaleX: undefined, scaleY: undefined});
+      expect(text.get('scaleX')).toBeUndefined();
+      expect(text.get('scaleY')).toBeUndefined();
     }
     component.canvas.fire('object:scaling');
   });
@@ -1040,24 +1023,8 @@ describe('SvgEditor', () => {
     component.canvas.setActiveObject(component.canvas.getObjects()[0]);
     var rect = component.canvas.getActiveObject();
     if (rect) {
-      // The cast is needed because Jasmine's callFake expects the exact
-      // generic signature of fabric's get(), which a plain
-      // (prop: string) => ... fake does not satisfy.
-      spyOn(rect, 'get').and.callFake(((prop: string) => {
-        if (prop === 'strokeWidth') {
-          return undefined;
-        }
-        if (prop === 'type') {
-          return 'rect';
-        }
-        if (prop === 'fill') {
-          return 'rgba(0,0,0,0)';
-        }
-        if (prop === 'stroke') {
-          return 'rgba(0,0,0,1)';
-        }
-        return 1;
-      }) as typeof rect.get);
+      rect.set({strokeWidth: undefined});
+      expect(rect.get('strokeWidth')).toBeUndefined();
     }
     component.canvas.fire('selection:created');
   });
@@ -1066,28 +1033,13 @@ describe('SvgEditor', () => {
     component.createText();
     component.canvas.setActiveObject(component.canvas.getObjects()[0]);
     var text = component.canvas.getActiveObject();
-    if (text) {
-      // The cast is needed because Jasmine's callFake expects the exact
-      // generic signature of fabric's get(), which a plain
-      // (prop: string) => ... fake does not satisfy.
-      spyOn(text, 'get').and.callFake(((prop: string) => {
-        if (prop === 'fontSize') {
-          return undefined;
-        }
-        if (prop === 'type') {
-          return 'textbox';
-        }
-        if (prop === 'fill') {
-          return '#000';
-        }
-        if (prop === 'stroke') {
-          return '#000';
-        }
-        if (prop === 'fontFamily') {
-          return 'Arial';
-        }
-        return 1;
-      }) as typeof text.get);
+    expect(text instanceof fabric.Textbox).toBe(true);
+    if (text instanceof fabric.Textbox) {
+      Object.defineProperty(text, 'fontSize', {
+        get: () => undefined,
+        configurable: true,
+      });
+      expect(text.get('fontSize')).toBeUndefined();
     }
     component.canvas.fire('selection:created');
   });

@@ -41,11 +41,9 @@ describe('SetOfUnicodeStringEditorComponent', () => {
     spyOn(component.valueChanged, 'emit');
     component.ngOnInit();
 
-    // The type of component.value is the recursive SchemaDefaultValue, which
-    // makes Jest's toEqual typings fail with "Type instantiation is
-    // excessively deep". This editor only holds a list of strings, so the
-    // value is narrowed to string[] here.
-    expect(component.value as string[]).toEqual([]);
+    const isEmptyList =
+      Array.isArray(component.value) && component.value.length === 0;
+    expect(isEmptyList).toBe(true);
     expect(component.valueChanged.emit).toHaveBeenCalled();
   });
 
