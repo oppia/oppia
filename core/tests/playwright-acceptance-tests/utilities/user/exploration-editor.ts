@@ -183,6 +183,15 @@ const explorationDashboardCardSelector = '.e2e-test-exploration-dashboard-card';
 const averageRatingsCardSelector = '.average-ratings';
 const usersCountInRatingSelector = '.e2e-test-oppia-total-users';
 
+// Question editor selectors.
+const multipleChoiceInteractionButton =
+  'div.e2e-test-interaction-tile-MultipleChoiceInput';
+const currentSolutionSummarySelector =
+  '.e2e-test-oppia-solution-tab .e2e-test-response-summary';
+const ruleEditorInResponseModalSelector = 'oppia-rule-editor';
+const dragAndDropItemSelector = '.e2e-test-drag-and-drop-sort-item';
+const solutionModalSelector = 'oppia-add-or-update-solution-modal';
+
 // Common Selectors.
 const commonModalTitleSelector = '.e2e-test-modal-header';
 
@@ -229,6 +238,32 @@ export const INTERACTION_TABS_OF_INTERACTION_TYPE: Record<string, string> = {
 } as const;
 
 const addTitleBar = 'input#explorationTitle';
+
+// Settings tab selectors.
+const settingsGoalInput = '.e2e-test-exploration-objective-input';
+const settingsGoalWarningSelector = '.e2e-test-exploration-objective-warning';
+const settingsCategorySelect =
+  'mat-select.e2e-test-exploration-category-dropdown';
+const settingsFirstCardSelect = '.e2e-test-initial-state-select';
+const settingsTagsInput = 'input.e2e-test-chip-list-tags';
+const previewSummaryButton = 'button.e2e-test-open-preview-summary-modal';
+const dismissPreviewSummaryButton =
+  'button.e2e-test-close-preview-summary-modal';
+const textToSpeechToggle = 'label.e2e-test-on-off-switch';
+const textToSpeechCheckbox = '#text-speech-switch';
+const editRolesButton = '.e2e-test-edit-roles';
+const newMemberUsernameInput = '#newMemberUsername';
+const newMemberRoleSelect = 'mat-select.e2e-test-role-select';
+const collaboratorRoleOption = 'Collaborator (can make changes)';
+const playtesterRoleOption = 'Playtester (can give feedback)';
+const saveRoleButton = 'button.e2e-test-save-role';
+const collaboratorRoleNames = '.e2e-test-editor-role-names';
+const playtesterRoleNames = '.e2e-test-viewer-role-names';
+const deleteExplorationButton = '.e2e-test-delete-exploration-button';
+const confirmDeleteExplorationButton =
+  '.e2e-test-really-delete-exploration-button';
+const creatorDashboardContainerSelector =
+  '.e2e-test-creator-dashboard-container';
 
 export class ExplorationEditor extends BaseUser {
   /**
@@ -913,6 +948,276 @@ export class ExplorationEditor extends BaseUser {
   async expandSettingsTabSection(section: SettingsTabSection): Promise<void> {
     const explorationEditorUtils = new ExplorationEditorUtils(this);
     await explorationEditorUtils.expandSettingsTabSection(section);
+  }
+
+  /**
+   * Function to open the "Controls" section in the settings tab, which
+   * contains the delete exploration button.
+   */
+  async openExplorationControlDropdown(): Promise<void> {
+    await this.expandSettingsTabSection('Controls');
+    await this.expectElementToBeVisible(deleteExplorationButton);
+  }
+
+  /**
+   * Function to update the goal of the exploration in the settings tab.
+   * @param {string} goal - The new goal.
+   */
+  async updateGoalTo(goal: string): Promise<void> {
+    await this.expectElementToBeVisible(settingsGoalInput);
+    await this.clearAllTextFrom(settingsGoalInput);
+    await this.typeInInputField(settingsGoalInput, goal);
+    await this.page.keyboard.press('Tab');
+    await this.expectGoalToBe(goal);
+    showMessage(`Goal has been updated to ${goal}.`);
+  }
+
+  /**
+   * Function to check the title of the exploration in the settings tab.
+   * @param {string} expectedTitle - The expected title.
+   */
+  async expectTitleToBe(expectedTitle: string): Promise<void> {
+    await this.expectElementValueToBe(addTitleBar, expectedTitle);
+  }
+
+  /**
+   * Function to check the goal of the exploration in the settings tab.
+   * @param {string} expectedGoal - The expected goal.
+   */
+  async expectGoalToBe(expectedGoal: string): Promise<void> {
+    await this.expectElementValueToBe(settingsGoalInput, expectedGoal);
+  }
+
+  /**
+   * Function to check whether the "goal is too short" warning is visible.
+   * @param {boolean} visible - Whether the warning should be visible.
+   */
+  async expectGoalWarningToBeVisible(visible: boolean = true): Promise<void> {
+    await this.expectElementToBeVisible(settingsGoalWarningSelector, visible);
+  }
+
+  /**
+   * Function to select the category of the exploration in the settings tab.
+   * @param {string} category - The category to select.
+   */
+  async selectCategory(category: string): Promise<void> {
+    await this.expectElementToBeVisible(settingsCategorySelect);
+    await this.clickOnElementWithSelector(settingsCategorySelect);
+    await this.selectMatOption(category, true);
+    await this.expectSelectedCategoryToBe(category);
+  }
+
+  /**
+   * Function to check the selected category in the settings tab.
+   * @param {string} expectedCategory - The expected category.
+   */
+  async expectSelectedCategoryToBe(expectedCategory: string): Promise<void> {
+    await this.expectTextContentToBe(
+      `${settingsCategorySelect} .mat-select-value`,
+      expectedCategory
+    );
+  }
+
+  /**
+   * Function to select the first card of the exploration in the settings tab.
+   * @param {string} cardName - The name of the card.
+   */
+  async selectFirstCard(cardName: string): Promise<void> {
+    await this.expectElementToBeVisible(settingsFirstCardSelect);
+    await this.clickOnElementWithSelector(settingsFirstCardSelect);
+    await this.selectMatOption(cardName, true);
+    await this.expectSelectedFirstCardToBe(cardName);
+  }
+
+  /**
+   * Function to check the selected first card in the settings tab.
+   * @param {string} expectedCardName - The expected card name.
+   */
+  async expectSelectedFirstCardToBe(expectedCardName: string): Promise<void> {
+    await this.expectTextContentToBe(settingsFirstCardSelect, expectedCardName);
+  }
+
+  /**
+   * Function to add tags to the exploration in the settings tab.
+   * @param {string[]} tagNames - The tags to add.
+   */
+  async addTags(tagNames: string[]): Promise<void> {
+    await this.expectElementToBeVisible(settingsTagsInput);
+    for (const tagName of tagNames) {
+      await this.clickOnElementWithSelector(settingsTagsInput);
+      await this.typeInInputField(settingsTagsInput, tagName.toLowerCase());
+      await this.page.keyboard.press('Tab');
+    }
+    await this.expectTagsToMatch(tagNames);
+  }
+
+  /**
+   * Function to check that the exploration has the given tags. Tags are
+   * converted to lowercase by the tags input, so they're compared in
+   * lowercase.
+   * @param {string[]} expectedTags - The expected tags.
+   */
+  async expectTagsToMatch(expectedTags: string[]): Promise<void> {
+    const sortedExpectedTags = expectedTags
+      .map(tag => tag.toLowerCase())
+      .sort();
+    const tagChipsSelector = `mat-chip-list:has(${settingsTagsInput}) mat-chip`;
+    const getTags = (chips: Element[]): string[] =>
+      chips.map(chip =>
+        (
+          chip.querySelector('.mat-chip-remove')?.previousSibling
+            ?.textContent ?? ''
+        ).trim()
+      );
+
+    try {
+      await this.page.waitForFunction(
+        ({selector, expected}: {selector: string; expected: string[]}) => {
+          const observedTags = Array.from(
+            document.querySelectorAll(selector)
+          ).map(chip =>
+            (
+              chip.querySelector('.mat-chip-remove')?.previousSibling
+                ?.textContent ?? ''
+            ).trim()
+          );
+          return (
+            JSON.stringify(observedTags.sort()) === JSON.stringify(expected)
+          );
+        },
+        {selector: tagChipsSelector, expected: sortedExpectedTags}
+      );
+    } catch (error) {
+      const observedTags = await this.page.$$eval(tagChipsSelector, getTags);
+      throw new Error(
+        `Tags do not match. Expected: [${sortedExpectedTags.join(', ')}], ` +
+          `observed: [${observedTags.sort().join(', ')}].`
+      );
+    }
+    showMessage('Tags match the expected tags.');
+  }
+
+  /**
+   * Function to open the preview of the exploration summary card.
+   */
+  async previewSummary(): Promise<void> {
+    await this.expectElementToBeVisible(previewSummaryButton);
+    await this.clickOnElementWithSelector(previewSummaryButton);
+    await this.expectElementToBeVisible(dismissPreviewSummaryButton);
+  }
+
+  /**
+   * Function to close the preview of the exploration summary card.
+   */
+  async closePreviewSummary(): Promise<void> {
+    await this.clickOnElementWithSelector(dismissPreviewSummaryButton);
+    await this.expectElementToBeVisible(dismissPreviewSummaryButton, false);
+  }
+
+  /**
+   * Function to enable automatic text-to-speech in the advanced features
+   * section of the settings tab.
+   */
+  async enableAutomaticTextToSpeech(): Promise<void> {
+    await this.expandSettingsTabSection('Advanced Features');
+    await this.expectElementToBeVisible(textToSpeechToggle);
+    await this.clickOnElementWithSelector(textToSpeechToggle);
+    await this.page.waitForFunction(
+      (selector: string) =>
+        (document.querySelector(selector) as HTMLInputElement | null)
+          ?.checked === true,
+      textToSpeechCheckbox
+    );
+    showMessage('Automatic Text-to-Speech is enabled.');
+  }
+
+  /**
+   * Adds a user to the exploration with the given role from the roles
+   * section of the settings tab.
+   * @param {string} username - The username of the user.
+   * @param {string} roleOption - The text of the role option to select.
+   * @param {string} roleNamesSelector - The selector of the names listed
+   *     under the role.
+   */
+  private async assignUserToRole(
+    username: string,
+    roleOption: string,
+    roleNamesSelector: string
+  ): Promise<void> {
+    await this.expandSettingsTabSection('Roles');
+    await this.expectElementToBeVisible(editRolesButton);
+    await this.clickOnElementWithSelector(editRolesButton);
+    await this.expectElementToBeVisible(newMemberUsernameInput);
+    await this.clickOnElementWithSelector(newMemberUsernameInput);
+    await this.typeInInputField(newMemberUsernameInput, username);
+    await this.expectElementValueToBe(newMemberUsernameInput, username);
+    await this.clickOnElementWithSelector(newMemberRoleSelect);
+    await this.selectMatOption(roleOption, true);
+    await this.waitForElementToStabilize(saveRoleButton);
+    await this.clickOnElementWithSelector(saveRoleButton);
+    await this.expectElementToBeVisible(saveRoleButton, false);
+
+    // The form closes before the save request finishes, so also wait for the
+    // user to show up under the role.
+    await this.page.waitForFunction(
+      ({selector, name}: {selector: string; name: string}) =>
+        Array.from(document.querySelectorAll(selector)).some(
+          element => element.textContent?.trim() === name
+        ),
+      {selector: roleNamesSelector, name: username}
+    );
+  }
+
+  /**
+   * Function to add a user as a collaborator of the exploration.
+   * @param {string} username - The username of the user.
+   */
+  async assignUserToCollaboratorRole(username: string): Promise<void> {
+    await this.assignUserToRole(
+      username,
+      collaboratorRoleOption,
+      collaboratorRoleNames
+    );
+    showMessage(`${username} has been added as a collaborator.`);
+  }
+
+  /**
+   * Function to add a user as a playtester of the exploration.
+   * @param {string} username - The username of the user.
+   */
+  async assignUserToPlaytesterRole(username: string): Promise<void> {
+    await this.assignUserToRole(
+      username,
+      playtesterRoleOption,
+      playtesterRoleNames
+    );
+    showMessage(`${username} has been added as a playtester.`);
+  }
+
+  /**
+   * Function to click the delete exploration button in the settings tab.
+   */
+  async clickOnDeleteExplorationButton(): Promise<void> {
+    await this.openExplorationControlDropdown();
+    await this.clickOnElementWithSelector(deleteExplorationButton);
+    await this.expectElementToBeVisible(confirmDeleteExplorationButton);
+  }
+
+  /**
+   * Function to confirm deleting the exploration in the delete modal.
+   */
+  async confirmDeleteExplorationButton(): Promise<void> {
+    await this.expectElementToBeVisible(confirmDeleteExplorationButton);
+    await this.clickOnElementWithSelector(confirmDeleteExplorationButton);
+    await this.expectElementToBeVisible(confirmDeleteExplorationButton, false);
+  }
+
+  /**
+   * Function to check that the user is on the creator dashboard.
+   */
+  async expectToBeInCreatorDashboard(): Promise<void> {
+    await this.expectElementToBeVisible(creatorDashboardContainerSelector);
+    await this.expectPageURLToContain(creatorDashboardPage);
   }
 
   /**
@@ -1807,6 +2112,373 @@ export class ExplorationEditor extends BaseUser {
     }
 
     showMessage(`Title has been updated to ${newTitle}`);
+  }
+
+  /**
+   * Customizes the drag and drop sort interaction.
+   * @param {string[]} options - The options to be added.
+   */
+  async customizeDragAndDropSortInteraction(options: string[]): Promise<void> {
+    for (let i = 0; i < options.length - 1; i++) {
+      await this.expectElementToBeVisible(addResponseOptionButton);
+      await this.clickOnElementWithSelector(addResponseOptionButton);
+    }
+
+    const responseInputs = await this.page.$$(stateContentInputField);
+    for (let i = 0; i < options.length; i++) {
+      await responseInputs[i].click({clickCount: 3});
+      await responseInputs[i].type(`${options[i]}`);
+    }
+
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+    showMessage(
+      'Drag and Drop Sort interaction has been customized successfully.'
+    );
+  }
+
+  /**
+   * Customizes the item selection interaction.
+   * @param {string[]} options - The options to be added.
+   * @param {number} minimumNumberOfSelections - The minimum number of selections.
+   * @param {number} maximumNumberOfSelections - The maximum number of selections.
+   */
+  async customizeItemSelectionInteraction(
+    options: string[],
+    minimumNumberOfSelections?: number,
+    maximumNumberOfSelections?: number
+  ): Promise<void> {
+    await this.expectElementToBeVisible(customizeInteractionBodySelector);
+
+    const inputSelector = `${customizeInteractionBodySelector} input`;
+    await this.expectElementToBeVisible(inputSelector);
+    const inputElements = await this.page.$$(inputSelector);
+
+    // Update minimum and maximum number of selections.
+    const selectionLimits = [
+      minimumNumberOfSelections,
+      maximumNumberOfSelections,
+    ];
+    for (let i = 0; i < selectionLimits.length; i++) {
+      const limit = selectionLimits[i];
+      if (!limit) {
+        continue;
+      }
+      const inputElement = inputElements[i];
+      await inputElement.click();
+      await this.page.keyboard.press('Backspace');
+      await inputElement.type(String(limit));
+      await this.expectElementValueToBe(inputElement, String(limit));
+    }
+
+    // Add options.
+    for (let i = 0; i < options.length - 1; i++) {
+      await this.expectElementToBeVisible(addResponseOptionButton);
+      await this.clickOnElementWithSelector(addResponseOptionButton);
+    }
+
+    const responseInputs = await this.page.$$(stateContentInputField);
+    for (let i = 0; i < options.length; i++) {
+      await responseInputs[i].type(`${options[i]}`);
+    }
+
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+    showMessage('Item Selection interaction has been customized successfully.');
+  }
+
+  /**
+   * Returns the rule editor in the response modal.
+   */
+  async getRuleEditorModal(): Promise<ElementHandle<Element>> {
+    const responseBox = await this.expectElementToBeVisible(
+      responseModalBodySelector
+    );
+    const ruleEditor = await responseBox?.$(ruleEditorInResponseModalSelector);
+    if (!ruleEditor) {
+      throw new Error('Rule editor not found in the response modal.');
+    }
+    return ruleEditor;
+  }
+
+  /**
+   * Updates the rule in the response modal.
+   * @param {string} rule - The rule to update the response modal to.
+   */
+  async updateRuleInResponseModalTo(rule: string): Promise<void> {
+    const responseBox = await this.expectElementToBeVisible(
+      responseModalBodySelector
+    );
+    const selectInput = await responseBox?.$('mat-select');
+    if (!selectInput) {
+      throw new Error('Rule dropdown not found in the response modal.');
+    }
+    await this.clickOnElement(selectInput);
+
+    await this.expectElementToBeVisible('mat-option');
+    const ruleOptions = await this.page.$$('mat-option');
+    for (const ruleOption of ruleOptions) {
+      const optionText = await ruleOption.evaluate(el => el.textContent);
+      if (optionText?.includes(rule)) {
+        await ruleOption.click();
+        break;
+      }
+    }
+
+    await this.page.waitForFunction(
+      ({element, value}: {element: Element; value: string}) =>
+        element.textContent?.trim().includes(value),
+      {element: selectInput, value: rule}
+    );
+  }
+
+  /**
+   * Updates rule and options in response modal for Drag and Drop Sort interaction.
+   * @param {string} rule - Rule to update.
+   * @param {number[]} optionsSelections - Positions to select for each item.
+   */
+  async updateDragAndDropSortLearnersAnswerInResponseModal(
+    rule: string,
+    optionsSelections: string[] | number[]
+  ): Promise<void> {
+    await this.updateRuleInResponseModalTo(rule);
+
+    const ruleBox = await this.expectElementToBeVisible(
+      ruleEditorInResponseModalSelector
+    );
+    if (!ruleBox) {
+      throw new Error('Response modal is not visible.');
+    }
+
+    if (typeof optionsSelections[0] !== 'number') {
+      throw new Error('Rule currently not supported');
+    }
+
+    const selectBoxes = await ruleBox.$$('select');
+    if (selectBoxes.length !== optionsSelections.length) {
+      throw new Error(
+        `Expected ${optionsSelections.length} select boxes, but found ${selectBoxes.length}.`
+      );
+    }
+
+    for (let i = 0; i < selectBoxes.length; i++) {
+      await selectBoxes[i].selectOption(optionsSelections[i].toString());
+    }
+  }
+
+  /**
+   * Updates the answer in the response modal for a multiple choice rule.
+   * @param {string} rule - The rule to update.
+   * @param {string} answer - The answer to update.
+   */
+  async updateMultipleChoiceLearnersAnswerInResponseModal(
+    rule: 'is equal to',
+    answer: string
+  ): Promise<void> {
+    await this.updateRuleInResponseModalTo(rule);
+
+    const ruleEditor = await this.getRuleEditorModal();
+    const multipleChoiceDropdown = await this.getElementInParent(
+      multipleChoiceResponseDropdown,
+      ruleEditor
+    );
+
+    await this.clickOnElement(multipleChoiceDropdown);
+    await this.selectMatOption(answer);
+
+    // Check if the value has been updated.
+    await this.expectTextContentToBe(multipleChoiceResponseDropdown, answer);
+  }
+
+  /**
+   * Updates the item selection learner's answer in the response modal.
+   * @param {string} rule - The rule to update.
+   * @param {string[]} optionsSelections - The options to select.
+   */
+  async updateItemSelectionLearnersAnswerInResponseModal(
+    rule:
+      | 'is equal to'
+      | 'is proper subset of'
+      | 'contains at least one of'
+      | 'omits atleast on of',
+    optionsSelections: string[]
+  ): Promise<void> {
+    const responseBox = await this.expectElementToBeVisible(
+      responseModalBodySelector
+    );
+    if (!responseBox) {
+      throw new Error('Response modal is not visible.');
+    }
+
+    await this.updateRuleInResponseModalTo(rule);
+
+    // Select given options.
+    const options = await responseBox.$$('mat-checkbox');
+    for (const option of options) {
+      const optionText =
+        (await option.evaluate(el => el.textContent?.trim())) ?? '';
+      if (!optionsSelections.includes(optionText)) {
+        continue;
+      }
+      const inputElementContainer = await option.$(
+        '.mat-checkbox-inner-container'
+      );
+      const inputElement = await option.$('input');
+      if (!inputElementContainer || !inputElement) {
+        throw new Error(`Option ${optionText} not found.`);
+      }
+      await inputElementContainer.click();
+      await this.page.waitForFunction(
+        (element: HTMLInputElement) => element.checked,
+        inputElement
+      );
+    }
+  }
+
+  /**
+   * Function to add a multiple choice interaction to the exploration.
+   * Any number of options can be added to the multiple choice interaction
+   * using the options array.
+   * @param {string[]} options - Array of multiple choice options.
+   */
+  async addMultipleChoiceInteraction(options: string[]): Promise<void> {
+    await this.expectElementToBeVisible(addInteractionButton);
+    await this.clickOnElementWithSelector(addInteractionButton);
+
+    await this.expectModalTitleToBe('Choose Interaction');
+    await this.expectElementToBeVisible(multipleChoiceInteractionButton);
+    await this.clickOnElementWithSelector(multipleChoiceInteractionButton);
+
+    await this.expectCustomizeInteractionTitleToBe(
+      'Customize Interaction (Multiple Choice)'
+    );
+
+    for (let i = 0; i < options.length - 1; i++) {
+      await this.expectElementToBeVisible(addResponseOptionButton);
+      await this.clickOnElementWithSelector(addResponseOptionButton);
+    }
+
+    const responseInputs = await this.page.$$(stateContentInputField);
+    for (let i = 0; i < options.length; i++) {
+      await responseInputs[i].type(`${options[i]}`);
+    }
+
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+    showMessage('Multiple Choice interaction has been added successfully.');
+  }
+
+  /**
+   * Drags an item from the start coordinates and drops it at the end
+   * coordinates.
+   * @param {number} startX - The starting x coordinate of the item.
+   * @param {number} startY - The starting y coordinate of the item.
+   * @param {number} endX - The ending x coordinate of the item.
+   * @param {number} endY - The ending y coordinate of the item.
+   */
+  async dragAndDropItem(
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number
+  ): Promise<void> {
+    await this.page.mouse.move(startX, startY);
+    await this.page.waitForTimeout(1000);
+    await this.page.mouse.down();
+    await this.page.waitForTimeout(1000);
+    await this.page.mouse.move(endX, endY, {steps: 10});
+    await this.page.waitForTimeout(1000);
+    await this.page.mouse.up();
+    await this.page.waitForTimeout(1000);
+  }
+
+  /**
+   * Function to add a drag and drop sort solution.
+   * @param {string[]} sortedOptions - The options in the sorted order.
+   * @param {string} explanation - The explanation of the solution.
+   */
+  async addDragAndDropSortSolution(
+    sortedOptions: string[],
+    explanation: string
+  ): Promise<void> {
+    await this.clickOnElementWithSelector(addSolutionButton);
+
+    await this.expectElementToBeVisible(dragAndDropItemSelector);
+    const solutionModal = await this.expectElementToBeVisible(
+      solutionModalSelector
+    );
+    if (!solutionModal) {
+      throw new Error('Solution modal not found.');
+    }
+
+    for (let i = 0; i < sortedOptions.length - 1; i++) {
+      const option = sortedOptions[i];
+
+      const optionElements = await solutionModal.$$(dragAndDropItemSelector);
+      const destinationElement = optionElements[i];
+
+      let sourceElement: ElementHandle<Element> | null = null;
+      for (let j = i; j < optionElements.length; j++) {
+        const optionText = await optionElements[j].evaluate(el =>
+          el.textContent?.trim()
+        );
+        if (optionText === option) {
+          sourceElement = optionElements[j];
+          break;
+        }
+      }
+
+      if (!sourceElement) {
+        throw new Error(`Option "${option}" not found.`);
+      }
+
+      if (sourceElement === destinationElement) {
+        continue;
+      }
+
+      // Ensure that elements have stopped animating before we start dragging.
+      await this.waitForElementToStabilize(sourceElement);
+      await this.waitForElementToStabilize(destinationElement);
+
+      const sourceBox = await sourceElement.boundingBox();
+      const destBox = await destinationElement.boundingBox();
+
+      if (!sourceBox || !destBox) {
+        throw new Error(
+          'Could not get bounding box for drag-and-drop operation.'
+        );
+      }
+
+      await this.dragAndDropItem(
+        sourceBox.x + sourceBox.width / 2,
+        sourceBox.y + sourceBox.height / 2,
+        destBox.x + destBox.width / 2,
+        destBox.y + destBox.height / 2
+      );
+    }
+
+    await this.clickOnElementWithSelector(submitAnswerButton);
+    await this.addSolutionExplanationAndSave(explanation);
+  }
+
+  /**
+   * Verifies that the expected solution is in the current solutions.
+   * @param {string} expectedSolution - The expected solution.
+   */
+  async expectSolutionsToContain(expectedSolution: string): Promise<void> {
+    await this.expectElementToBeVisible(currentSolutionSummarySelector);
+
+    const solutions = await this.page.$$eval(
+      currentSolutionSummarySelector,
+      elements => elements.map(el => el.textContent?.trim())
+    );
+
+    if (!solutions.includes(expectedSolution)) {
+      throw new Error(
+        `Expected solutions to contain "${expectedSolution}", but found: ${JSON.stringify(solutions)}.`
+      );
+    }
+    showMessage(`Solutions contain "${expectedSolution}".`);
   }
 }
 
