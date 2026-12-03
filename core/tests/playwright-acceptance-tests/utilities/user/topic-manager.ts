@@ -161,8 +161,9 @@ const desktopTopicEditBox = '.e2e-test-topic-edit-box';
 const mobileTopicEditBox = '.e2e-test-mobile-topic-edit-box';
 const desktopDeleteTopicButton = '.e2e-test-delete-topic-button';
 const mobileDeleteTopicButton = '.e2e-test-mobile-delete-topic-button';
-const createNewSkillButtonCircle = '.e2e-test-create-skill-button-circle';
-const createNewSkillMobileButton =
+const desktopCreateNewSkillButtonCircle =
+  '.e2e-test-create-skill-button-circle';
+const mobileCreateNewSkillButton =
   '.e2e-test-mobile-create-skill-button-secondary';
 const desktopSkillEditBox = '.e2e-test-skill-edit-box p.skill-edit-box-icon';
 const mobileSkillEditBox =
@@ -854,7 +855,7 @@ export class TopicManager extends BaseUser {
     urlFragment: string,
     isFirstTopic: boolean = false
   ): Promise<string> {
-    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.navigateToTopicAndSkillsDashboardPage();
     let TopicSelectorElement = null;
     if (!isFirstTopic) {
       TopicSelectorElement = await this.expectElementToBeAttachedInDOM(
@@ -1047,7 +1048,7 @@ export class TopicManager extends BaseUser {
   /**
    * Navigate to the topic and skills dashboard page.
    */
-  async navigateToTopicsAndSkillsDashboardPageAsTopicManager(): Promise<void> {
+  async navigateToTopicAndSkillsDashboardPage(): Promise<void> {
     const navigationUtils = new NavigationUtils(this);
     await navigationUtils.navigateToTopicsAndSkillsDashboardPage();
   }
@@ -1061,7 +1062,7 @@ export class TopicManager extends BaseUser {
       ? mobileSkillSelector
       : desktopSkillSelector;
     await this.page.bringToFront();
-    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.navigateToTopicAndSkillsDashboardPage();
     await this.clickOnElementWithSelector(skillsTab);
     await this.expectElementToBeVisible(skillSelector);
     await this.clickOnElementWithSelectorAndText(skillSelector, skillName);
@@ -1078,7 +1079,7 @@ export class TopicManager extends BaseUser {
     const topicNameSelector = this.isViewportAtMobileWidth()
       ? mobileTopicSelector
       : desktopTopicSelector;
-    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.navigateToTopicAndSkillsDashboardPage();
     await this.clickOnElementWithSelector(topicsTab);
     await this.expectElementToBeVisible(topicNameSelector);
 
@@ -1227,13 +1228,6 @@ export class TopicManager extends BaseUser {
   }
 
   /**
-   * Navigates to the topics and skills dashboard page.
-   */
-  async navigateToTopicAndSkillsDashboardPage(): Promise<void> {
-    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
-  }
-
-  /**
    * Navigates to the skills tab in the topics and skills dashboard.
    */
   async navigateToSkillsTab(): Promise<void> {
@@ -1313,8 +1307,8 @@ export class TopicManager extends BaseUser {
   async expectCreateSkillButtonNotPresent(): Promise<void> {
     const isMobileViewport = this.isViewportAtMobileWidth();
     const createSkillButtonSelector = isMobileViewport
-      ? createNewSkillMobileButton
-      : createNewSkillButtonCircle;
+      ? mobileCreateNewSkillButton
+      : desktopCreateNewSkillButtonCircle;
     await expect(this.page.locator(createSkillButtonSelector)).toHaveCount(0);
     showMessage('Create skill button is not present as expected.');
   }

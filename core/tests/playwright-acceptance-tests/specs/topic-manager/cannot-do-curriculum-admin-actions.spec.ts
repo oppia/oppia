@@ -66,7 +66,7 @@ test.describe('Topic Manager', function () {
   });
 
   test('should not be able to edit topics and stories not owned', async function () {
-    await topicManager.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await topicManager.navigateToTopicAndSkillsDashboardPage();
 
     await topicManager.openTopicEditor('Subtraction');
     // Topic "Subtraction" is not owned by the topic manager as it is not assigned to them during setup.
@@ -78,7 +78,7 @@ test.describe('Topic Manager', function () {
   });
 
   test('should not be able to create and delete topics and skills', async function () {
-    await topicManager.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await topicManager.navigateToTopicAndSkillsDashboardPage();
 
     await topicManager.expectCreateTopicButtonNotPresent();
     await topicManager.verifyAbsenceOfDeleteTopicButtonInTopic('Addition');
