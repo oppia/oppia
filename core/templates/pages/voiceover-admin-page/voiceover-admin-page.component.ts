@@ -27,6 +27,7 @@ import {
   VoiceoverBackendApiService,
   LanguageAccentToDescription,
   LanguageCodesMapping,
+  LanguageAccentCodesToJobStatus,
   LanguageAccentMasterList,
   LanguageAccentCodesToSupportsAutogeneration,
 } from 'domain/voiceover/voiceover-backend-api.service';
@@ -47,6 +48,11 @@ interface LanguageAccentCodeToLanguageCode {
 export interface LanguageAccentDescriptionToCode {
   [languageAccentDescription: string]: string;
 }
+
+const PENDING_JOB_STATES = ['PENDING'];
+const RUNNING_JOB_STATES = ['RUNNING', 'CANCELLING', 'DRAINING'];
+const COMPLETED_JOB_STATES = ['DONE'];
+const FAILED_JOB_STATES = ['FAILED'];
 
 @Component({
   selector: 'oppia-voiceover-admin-page',
@@ -113,6 +119,7 @@ export class VoiceoverAdminPageComponent implements OnInit {
   explorationTitleForVoiceoverRegeneration: string | null = null;
   explorationDataForVoiceoverRegenerationIsLoading: boolean = false;
   autogeneratableLanguageAccentCodes: string[] = [];
+  languageAccentCodesToJobStatus: LanguageAccentCodesToJobStatus = {};
   isExplorationDataResponseContainerShown: boolean = false;
   selectedLanguageAccentForExplorationVoiceoverRegeneration: string | null =
     null;
@@ -137,8 +144,44 @@ export class VoiceoverAdminPageComponent implements OnInit {
         this.cloudSupportedLanguageAccentCodes =
           response.autoGeneratableLanguageAccentCodes;
         this.pageIsInitialized = true;
+        this.refreshJobStatuses();
         this.cdr.detectChanges();
       });
+  }
+
+  refreshJobStatuses(): void {
+    this.voiceoverBackendApiService.fetchAutogenerationJobStatusesAsync().then(
+      statuses => {
+        this.languageAccentCodesToJobStatus = statuses;
+        this.cdr.detectChanges();
+      },
+      () => {
+        // If the status request fails, the page still works; it just
+        // shows no badges.
+        this.languageAccentCodesToJobStatus = {};
+        this.cdr.detectChanges();
+      }
+    );
+  }
+
+  getJobStatusLabel(languageAccentCode: string): string | null {
+    const status = this.languageAccentCodesToJobStatus[languageAccentCode];
+    if (!status) {
+      return null;
+    }
+    if (PENDING_JOB_STATES.includes(status.jobState)) {
+      return 'Pending';
+    }
+    if (RUNNING_JOB_STATES.includes(status.jobState)) {
+      return 'Running';
+    }
+    if (COMPLETED_JOB_STATES.includes(status.jobState)) {
+      return 'Completed';
+    }
+    if (FAILED_JOB_STATES.includes(status.jobState)) {
+      return 'Failed';
+    }
+    return 'Stopped';
   }
 
   initializeLanguageAccentCodesFields(
@@ -323,6 +366,7 @@ export class VoiceoverAdminPageComponent implements OnInit {
       .updateVoiceoverLanguageCodesMappingAsync(this.languageCodesMapping)
       .then(() => {
         this.removeLanguageAccentDropdown();
+        this.refreshJobStatuses();
       });
   }
 

@@ -18,6 +18,8 @@
 
 export const VoiceoverDomainConstants = {
   VOICEOVER_ADMIN_DATA_HANDLER_URL: '/voiceover_admin_data_handler',
+  VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL:
+    '/voiceover_autogeneration_job_status_handler',
   VOICEOVER_LANGUAGE_CODES_MAPPING_URL: '/voiceover_language_codes_mapping',
   GET_ENTITY_VOICEOVERS_BULK:
     '/entity_voiceovers_bulk_handler/<entity_type>/<entity_id>/' +

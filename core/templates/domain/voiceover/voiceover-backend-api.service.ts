@@ -52,6 +52,28 @@ interface CloudTaskRunBackendResponseDict {
   automatic_voiceover_regeneration_records: CloudTaskRunBackendDict[];
 }
 
+interface LanguageAccentJobStatusBackendDict {
+  job_id: string;
+  job_state: string;
+  job_updated_on_msecs: number;
+}
+
+interface AutogenerationJobStatusBackendResponse {
+  language_accent_codes_to_job_status: {
+    [languageAccentCode: string]: LanguageAccentJobStatusBackendDict;
+  };
+}
+
+export interface LanguageAccentJobStatus {
+  jobId: string;
+  jobState: string;
+  jobUpdatedOnMsecs: number;
+}
+
+export interface LanguageAccentCodesToJobStatus {
+  [languageAccentCode: string]: LanguageAccentJobStatus;
+}
+
 export interface LanguageAccentToDescription {
   [languageAccentCode: string]: string;
 }
@@ -156,6 +178,35 @@ export class VoiceoverBackendApiService {
               autoGeneratableLanguageAccentCodes:
                 response.autogeneratable_language_accent_codes,
             });
+          },
+          errorResponse => {
+            reject(errorResponse?.error);
+          }
+        );
+    });
+  }
+
+  async fetchAutogenerationJobStatusesAsync(): Promise<LanguageAccentCodesToJobStatus> {
+    return new Promise((resolve, reject) => {
+      this.http
+        .get<AutogenerationJobStatusBackendResponse>(
+          VoiceoverDomainConstants.VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL
+        )
+        .toPromise()
+        .then(
+          response => {
+            const statuses: LanguageAccentCodesToJobStatus = {};
+            const backendStatuses =
+              response?.language_accent_codes_to_job_status || {};
+            for (const languageAccentCode in backendStatuses) {
+              const status = backendStatuses[languageAccentCode];
+              statuses[languageAccentCode] = {
+                jobId: status.job_id,
+                jobState: status.job_state,
+                jobUpdatedOnMsecs: status.job_updated_on_msecs,
+              };
+            }
+            resolve(statuses);
           },
           errorResponse => {
             reject(errorResponse?.error);
