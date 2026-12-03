@@ -294,6 +294,13 @@ describe('Logged-In Learner', function () {
         'Place Values',
         '3'
       );
+      // Reopen the story to confirm the published chapter statuses persist
+      // after a fresh backend reload.
+      await curriculumAdmin.openStoryEditor(
+        "Jamie's Adventures in the Arcade",
+        'Place Values'
+      );
+      await curriculumAdmin.waitForPageToFullyLoad();
       await curriculumAdmin.expectAllListedChaptersStatus(
         placeValueChapters,
         'Published'

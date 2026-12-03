@@ -18,7 +18,7 @@
 import {BaseUser} from '../common/puppeteer-utils';
 import {showMessage} from '../common/show-message';
 import testConstants from '../common/test-constants';
-import {ElementHandle, Page} from 'puppeteer';
+import {ElementHandle, HTTPResponse, Page} from 'puppeteer';
 import puppeteer from 'puppeteer';
 
 const topicAndSkillsDashboardUrl = testConstants.URLs.TopicAndSkillsDashboard;
@@ -390,6 +390,8 @@ const saveOutlineButton = '.e2e-test-node-outline-save-button';
 const finalizeOutlineCheckbox = '.e2e-test-finalize-outline';
 const publishUptoChaptersDropdownSelector =
   'select.e2e-test-publish-up-to-chapter-dropdown';
+// Option value for "None" in the "Publish up to Chapter" dropdown.
+const publishUptoNoneValue = '-1';
 const mobileReadyToPublishButton = '.ready-to-publish-mobile-option';
 const markAsReadyToPublishButton = '.e2e-test-mark-as-ready-to-publish-button';
 const mobileSaveStoryChangesDropdown =
@@ -5705,7 +5707,7 @@ export class TopicManager extends BaseUser {
       throw newError;
     }
 
-    if (dropdownValue !== '-1') {
+    if (dropdownValue !== publishUptoNoneValue) {
       try {
         await this.page.waitForFunction(
           (selector: string) => {
@@ -5873,23 +5875,36 @@ export class TopicManager extends BaseUser {
   ): Promise<void> {
     await this.openStoryEditor(storyName, topicName);
     await this.publishStoryDraftChapterUpto(dropdownValue);
-    await Promise.all([
-      this.page.waitForResponse(response => {
-        if (
-          !response.url().includes('/story_editor_handler/data/') ||
-          response.request().method() !== 'PUT' ||
-          response.status() !== 200
-        ) {
-          return false;
-        }
-        const postData = response.request().postData();
-        return (
-          postData !== undefined &&
-          postData.includes('"commit_message":"Published chapters"')
-        );
-      }),
-      this.publishStoryDraftSerialChapter(),
-    ]);
+
+    const isPublishedChaptersSaveResponse = (
+      response: HTTPResponse
+    ): boolean => {
+      if (
+        !response.url().includes('/story_editor_handler/data/') ||
+        response.request().method() !== 'PUT' ||
+        response.status() !== 200
+      ) {
+        return false;
+      }
+      const postData = response.request().postData();
+      if (!postData) {
+        return false;
+      }
+      try {
+        const parsedPayload = JSON.parse(postData) as {
+          commit_message?: string;
+        };
+        return parsedPayload.commit_message === 'Published chapters';
+      } catch {
+        return false;
+      }
+    };
+
+    const publishResponsePromise = this.page.waitForResponse(
+      isPublishedChaptersSaveResponse
+    );
+    await this.publishStoryDraftSerialChapter();
+    await publishResponsePromise;
     await this.waitForPageToFullyLoad();
     await this.closeStoryEditorMobileNavbarOptions();
 
@@ -5921,18 +5936,18 @@ export class TopicManager extends BaseUser {
             expected: string
           ) => {
             const rows = document.querySelectorAll(nodeSel);
-            if (targetIdx >= rows.length) {
-              return false;
-            }
-            for (let i = 0; i <= targetIdx; i++) {
+            for (let i = 0; i <= targetIdx && i < rows.length; i++) {
               const status = rows[i]
                 .querySelector(statusSel)
                 ?.textContent?.trim();
               if (status !== expected) {
-                return false;
+                break;
+              }
+              if (i === targetIdx) {
+                return true;
               }
             }
-            return true;
+            return false;
           },
           {timeout: 15000},
           storyNodeSelector,
