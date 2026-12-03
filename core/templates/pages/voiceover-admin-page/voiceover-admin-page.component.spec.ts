@@ -124,7 +124,7 @@ describe('Voiceover Admin Page component ', () => {
     expect(input).toBeTruthy();
     expect(label).toBeTruthy();
     expect(label.control).toBe(input);
-    expect(label.textContent.trim()).toBe('Exploration ID:');
+    expect(label.textContent?.trim()).toBe('Exploration ID:');
 
     flush();
     discardPeriodicTasks();
