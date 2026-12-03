@@ -53,7 +53,9 @@ export class GuppyInitializationService {
     initialValue = ''
   ): void {
     this.onScreenKeyboardShown = false;
-    let guppyDivs = document.querySelectorAll('.' + guppyDivClassName);
+    let guppyDivs = document.querySelectorAll<HTMLElement>(
+      '.' + guppyDivClassName
+    );
     let divId, guppyInstance;
     let mathInteractionsService = new MathInteractionsService();
     // Guppy editors can be rendered on any page that embeds a math
@@ -68,6 +70,7 @@ export class GuppyInitializationService {
       guppyDivs[i].setAttribute('id', divId);
       // Create a new guppy instance for that div.
       guppyInstance = new Guppy(divId, {});
+      this.makeEditorKeyboardAccessible(guppyDivs[i], guppyInstance);
 
       guppyInstance.configure(
         'empty_content',
@@ -97,6 +100,44 @@ export class GuppyInitializationService {
       }
       this.guppyInstances.push(new GuppyObject(divId, guppyInstance));
     }
+  }
+
+  /**
+   * Lets keyboard users tab into, type in, and tab out of a Guppy editor.
+   * @param guppyDiv - The element that Guppy turned into an editor.
+   * @param guppyInstance - The Guppy instance attached to guppyDiv.
+   */
+  private makeEditorKeyboardAccessible(
+    guppyDiv: HTMLElement,
+    guppyInstance: Guppy
+  ): void {
+    // Guppy sets an increasing tabIndex per editor, and any positive value
+    // takes the editor out of the normal Tab order.
+    guppyDiv.tabIndex = 0;
+
+    // Avoid adding duplicate listeners if init() runs again on this div.
+    if (guppyDiv.dataset.keyboardAccessible === 'true') {
+      return;
+    }
+    guppyDiv.dataset.keyboardAccessible = 'true';
+
+    // Guppy only activates on mouse/touch, so also activate on focus.
+    guppyDiv.addEventListener('focus', () => {
+      if (!guppyDiv.classList.contains('guppy_active')) {
+        guppyInstance.activate();
+      }
+    });
+
+    guppyDiv.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') {
+        return;
+      }
+      // Keep Guppy's document-level handler from swallowing Tab, so focus
+      // can leave the editor.
+      event.stopPropagation();
+      Guppy.active_guppy = null;
+      guppyInstance.deactivate();
+    });
   }
 
   findActiveGuppyObject(): GuppyObject | undefined {
