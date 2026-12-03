@@ -159,6 +159,7 @@
         "extensions.interactions.InteractiveMap.InteractiveMap_test",
         "extensions.interactions.EndExploration.EndExploration_test",
         "extensions.interactions.NumericInput.NumericInput_test",
+        "extensions.interactions.NumberLineInput.NumberLineInput_test",
         "extensions.interactions.NumericExpressionInput.NumericExpressionInput_test",
         "extensions.interactions.MusicNotesInput.MusicNotesInput_test",
         "extensions.interactions.GraphInput.GraphInput_test",
