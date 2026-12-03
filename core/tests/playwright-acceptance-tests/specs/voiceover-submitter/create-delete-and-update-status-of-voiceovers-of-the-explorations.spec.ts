@@ -34,7 +34,7 @@ import {VoiceoverSubmitter} from '../../utilities/user/voiceover-submitter';
 
 const ROLES = testConstants.Roles;
 
-test.describe.configure({mode: 'serial', timeout: 600000});
+test.describe.configure({mode: 'serial'});
 
 test.describe('Voiceover Submitter', function () {
   let voiceoverSubmitter: VoiceoverSubmitter &
@@ -46,6 +46,7 @@ test.describe('Voiceover Submitter', function () {
   let explorationId: string;
 
   test.beforeAll(async function ({browser}) {
+    test.setTimeout(600000);
     // Create users with the required roles.
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
@@ -193,6 +194,7 @@ test.describe('Voiceover Submitter', function () {
     // Select the language accent.
     await voiceoverSubmitter.selectVoiceoverLanguageAccent('English (India)');
     await voiceoverSubmitter.clickOnAddManualVoiceoverButton();
+    await voiceoverSubmitter.expectModalTitleToBe('Add Voiceover');
     await voiceoverSubmitter.expectUploadVoiceoverFileButtonAccessibleNameToBe(
       'Upload voiceover file'
     );
@@ -265,6 +267,7 @@ test.describe('Voiceover Submitter', function () {
   test('should not be able to upload a non-audio file', async function () {
     await voiceoverSubmitter.navigateToTranslationsTab();
     await voiceoverSubmitter.clickOnAddManualVoiceoverButton();
+    await voiceoverSubmitter.expectModalTitleToBe('Add Voiceover');
     await voiceoverSubmitter.uploadFile(testConstants.data.profilePicture);
     await voiceoverSubmitter.expectUploadErrorMessageToBe(
       'This file is not recognized as an audio file.'

@@ -626,18 +626,6 @@ export class BaseUser {
   }
 
   /**
-   * Verifies the title of a visible modal.
-   * @param expectedTitle - The expected modal title.
-   */
-  async expectModalTitleToBe(expectedTitle: string): Promise<void> {
-    await this.expectElementToBeVisible(commonModalTitleSelector);
-    await this.expectTextContentToContain(
-      commonModalTitleSelector,
-      expectedTitle
-    );
-  }
-
-  /**
    * Checks if the upload error message contains the expected text.
    * @param expectedErrorMessage - The expected upload error message.
    */

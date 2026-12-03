@@ -129,7 +129,6 @@ export class VoiceoverSubmitter extends BaseUser {
   async clickOnAddManualVoiceoverButton(): Promise<void> {
     await this.expectElementToBeVisible(addManualVoiceoverBtnSelector);
     await this.clickOnElementWithSelector(addManualVoiceoverBtnSelector);
-    await this.expectModalTitleToBe('Add Voiceover');
   }
 
   /**
