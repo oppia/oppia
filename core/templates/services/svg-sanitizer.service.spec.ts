@@ -697,6 +697,8 @@ describe('SvgSanitizerService', () => {
       const invalidTagsAndAttrs =
         svgSanitizerService.getInvalidSvgTagsAndAttrsFromDataUri(dataURI);
 
+      expect(cleanedSvg).toContain('م');
+      expect(cleanedSvg).not.toContain('&nbsp;');
       expect(invalidTagsAndAttrs.tags).toEqual([]);
       expect(invalidTagsAndAttrs.attrs).toEqual([]);
     }
