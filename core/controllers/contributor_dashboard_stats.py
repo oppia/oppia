@@ -46,12 +46,23 @@ class ContributorDashboardStatsDataHandler(
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
-    HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
+    HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, object]] = {
+        'GET': {
+            'language_code': {
+                'schema': {
+                    'type': 'basestring',
+                    'validators': [{'id': 'is_supported_audio_language_code'}],
+                },
+                'default_value': None,
+            },
+        }
+    }
 
     @acl_decorators.open_access
     def get(self) -> None:
         """Handles GET requests."""
-        stats = (
-            contributor_dashboard_stats_services.get_contributor_dashboard_stats()
+        language_code = self.normalized_request.get('language_code')
+        stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
+            language_code=language_code
         )
         self.render_json(stats)

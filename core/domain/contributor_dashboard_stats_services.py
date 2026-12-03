@@ -26,7 +26,7 @@ from core.storage.opportunity import gae_models as opportunity_models
 from core.storage.suggestion import gae_models as suggestion_models
 from core.storage.topic import gae_models as topic_models
 
-from typing import Dict, List, Sequence, TypedDict
+from typing import Dict, List, Optional, Sequence, TypedDict
 
 
 class ChapterStatDict(TypedDict):
@@ -136,9 +136,15 @@ def _to_naive_utc(dt: datetime.datetime) -> datetime.datetime:
     )
 
 
-def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
+def get_contributor_dashboard_stats(
+    language_code: Optional[str] = None,
+) -> ContributorDashboardStatsDict:
     """Aggregates and calculates translation and practice question metrics for
     the public contributor dashboard stats page.
+
+    Args:
+        language_code: str or None. If provided, filters translation stats to
+            this language code; otherwise defaults to Hindi ('hi').
 
     Returns:
         ContributorDashboardStatsDict. All topic, language, and question stats.
@@ -252,10 +258,17 @@ def get_contributor_dashboard_stats() -> ContributorDashboardStatsDict:
         last_progress_date_str = topic_last_updated.strftime('%Y-%m-%d')
 
         # Compute translation stats by language for this topic.
+        target_lang_code = (
+            language_code
+            if (language_code and language_code in lang_name_by_code)
+            else 'hi'
+        )
         translation_stats_by_lang: Dict[
             str, TranslationTopicLanguageStatDict
         ] = {}
-        for lang_code, lang_name in lang_name_by_code.items():
+        for lang_code, lang_name in [
+            (target_lang_code, lang_name_by_code[target_lang_code])
+        ]:
             completed_chapters = 0
             in_progress_chapters = 0
             unstarted_chapters = 0

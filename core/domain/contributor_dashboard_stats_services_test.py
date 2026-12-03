@@ -314,3 +314,11 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
                 'is_topic_completed'
             ]
         )
+
+        es_stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
+            language_code='es'
+        )
+        es_topic = es_stats['topic_stats'][0]
+        self.assertEqual(
+            list(es_topic['translation_stats_by_language'].keys()), ['es']
+        )

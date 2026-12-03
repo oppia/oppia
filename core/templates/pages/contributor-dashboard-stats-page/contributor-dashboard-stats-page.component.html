@@ -87,7 +87,7 @@
     <div class="oppia-stats-section-header">
       <div class="section-title-wrap">
         <h2 class="section-title" *ngIf="activeTab === 'translations'">
-          Translations for {{ getSelectedLanguageName() }}
+          {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TRANSLATIONS_FOR' | translate }} {{ getSelectedLanguageName() }}
         </h2>
         <h2 class="section-title" *ngIf="activeTab === 'questions'">
           {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_QUESTIONS_COVERAGE' | translate }}
@@ -145,7 +145,7 @@
             <div class="progress-track track-subtle">
               <div class="progress-fill fill-green" [style.width.%]="tStats.progress_percentage"></div>
             </div>
-            <span class="progress-pct pct-green">{{ tStats.progress_percentage }}% (reviewed)</span>
+            <span class="progress-pct pct-green">{{ tStats.progress_percentage }}% ({{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_REVIEWED_LABEL' | translate }})</span>
           </div>
 
           <!-- Topic metadata -->
@@ -179,7 +179,7 @@
             <div class="progress-track track-subtle">
               <div class="progress-fill fill-green" [style.width.%]="qStats.progress_percentage"></div>
             </div>
-            <span class="progress-pct pct-green">{{ qStats.progress_percentage }}% (reviewed)</span>
+            <span class="progress-pct pct-green">{{ qStats.progress_percentage }}% ({{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_REVIEWED_LABEL' | translate }})</span>
           </div>
 
           <div class="topic-meta-line">
@@ -266,7 +266,7 @@
                             'bg-primary': skill.status === 'In-Progress' && skill.submitted_questions_count <= skill.reviewed_questions_count,
                             'bg-secondary': skill.status === 'Not Started'
                           }">
-                      {{ skill.status === 'Completed' ? 'Satisfied' : (skill.submitted_questions_count > skill.reviewed_questions_count && skill.submitted_questions_count >= skill.target_questions_count ? 'Needs Review' : (skill.target_questions_count - skill.submitted_questions_count) + ' needed') }}
+                      {{ skill.status === 'Completed' ? ('I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SATISFIED' | translate) : (skill.submitted_questions_count > skill.reviewed_questions_count && skill.submitted_questions_count >= skill.target_questions_count ? ('I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW' | translate) : (skill.target_questions_count - skill.submitted_questions_count) + ' ' + ('I18N_CONTRIBUTOR_DASHBOARD_STATS_QUESTIONS_NEEDED' | translate)) }}
                     </span>
                   </td>
                 </tr>

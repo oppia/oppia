@@ -63,24 +63,27 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     this.loadStatsData();
   }
 
-  async loadStatsData(): Promise<void> {
+  async loadStatsData(languageCode?: string): Promise<void> {
     this.isLoading = true;
     this.hasError = false;
     try {
       const data: ContributorDashboardStatsData =
-        await this.statsApiService.fetchStatsDataAsync();
+        await this.statsApiService.fetchStatsDataAsync(languageCode);
       this.topicStats = data.topic_stats || [];
       this.summaryStats = data.summary_stats || null;
       this.supportedLanguages = data.supported_languages || [];
 
-      // Default to Hindi or the first language with progress, or the first supported language.
-      const preferredLanguage = this.supportedLanguages.find(
-        l => l.language_code === 'hi'
-      );
-      if (preferredLanguage) {
-        this.selectedLanguageCode = preferredLanguage.language_code;
-      } else if (this.supportedLanguages.length > 0) {
-        this.selectedLanguageCode = this.supportedLanguages[0].language_code;
+      if (languageCode) {
+        this.selectedLanguageCode = languageCode;
+      } else {
+        const preferredLanguage = this.supportedLanguages.find(
+          l => l.language_code === 'hi'
+        );
+        if (preferredLanguage) {
+          this.selectedLanguageCode = preferredLanguage.language_code;
+        } else if (this.supportedLanguages.length > 0) {
+          this.selectedLanguageCode = this.supportedLanguages[0].language_code;
+        }
       }
     } catch (error) {
       this.hasError = true;
@@ -100,6 +103,7 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   onLanguageChange(newLang: string): void {
     this.selectedLanguageCode = newLang;
     this.collapseAllDropdownsAndDetails();
+    this.loadStatsData(newLang);
   }
 
   setFilter(filter: FilterStatus): void {

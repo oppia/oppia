@@ -108,10 +108,14 @@ export interface ContributorDashboardStatsData {
 export class ContributorDashboardStatsBackendApiService {
   constructor(private http: HttpClient) {}
 
-  async fetchStatsDataAsync(): Promise<ContributorDashboardStatsData> {
+  async fetchStatsDataAsync(
+    languageCode?: string
+  ): Promise<ContributorDashboardStatsData> {
+    const options = languageCode ? {params: {language_code: languageCode}} : {};
     return this.http
       .get<ContributorDashboardStatsData>(
-        '/contributordashboardstatshandler/data'
+        '/contributordashboardstatshandler/data',
+        options
       )
       .toPromise();
   }
