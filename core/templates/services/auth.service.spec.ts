@@ -17,13 +17,14 @@
  */
 
 import {TestBed} from '@angular/core/testing';
-import {AngularFireAuth} from '@angular/fire/auth';
+import {AngularFireAuth} from '@angular/fire/compat/auth';
 import {md5} from 'hash-wasm';
 
 import {AuthService} from 'services/auth.service';
 import {AuthBackendApiService} from 'services/auth-backend-api.service';
 import {SignInEventService} from 'services/sign-in-event.service';
-import firebase from 'firebase';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/auth';
 
 describe('Auth service', function () {
   let authService: AuthService;
