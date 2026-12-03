@@ -465,6 +465,11 @@
     background-color: #f5f5f5;
   }
 
+  .about-page .oppia-cta-accordion > .card .oppia-cta-accordion-toggle-btn:focus-visible {
+    outline: 2px solid #00645c;
+    outline-offset: 2px;
+  }
+
   .about-page .oppia-cta-accordion-chevron {
     font-size: 24px;
   }
