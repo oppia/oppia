@@ -64,15 +64,15 @@ class ExpDetailsDict(TypedDict):
 class GroupedExpAndRightsDict(TypedDict):
     """Dictionary representing joined exploration details and rights."""
 
-    exp_details: List[ExpDetailsDict]
-    rights: List[exp_models.ExplorationRightsModel]
+    exp_details: Iterable[ExpDetailsDict]
+    rights: Iterable[exp_models.ExplorationRightsModel]
 
 
 class GroupedUserDataDict(TypedDict):
     """Dictionary representing joined user data and exploration details."""
 
-    exp_details_list: List[List[ExpDetailsDict]]
-    user_settings: List[user_models.UserSettingsModel]
+    exp_details_list: Iterable[Iterable[ExpDetailsDict]]
+    user_settings: Iterable[user_models.UserSettingsModel]
 
 
 class AuditDeprecatedInteractionsJob(base_jobs.JobBase):
@@ -114,7 +114,7 @@ class AuditDeprecatedInteractionsJob(base_jobs.JobBase):
             }
             | 'Join exp details with rights' >> beam.CoGroupByKey()
             | 'Filter affected explorations with details'
-            >> beam.Filter(lambda item: len(item[1]['exp_details']) > 0)
+            >> beam.Filter(lambda item: len(list(item[1]['exp_details'])) > 0)
             | 'Map to user and exp details'
             >> beam.FlatMapTuple(self._map_exp_to_users)
         )
@@ -147,7 +147,9 @@ class AuditDeprecatedInteractionsJob(base_jobs.JobBase):
             }
             | 'Join user with settings' >> beam.CoGroupByKey()
             | 'Filter users with affected explorations'
-            >> beam.Filter(lambda item: len(item[1]['exp_details_list']) > 0)
+            >> beam.Filter(
+                lambda item: len(list(item[1]['exp_details_list'])) > 0
+            )
             | 'Format user audit results'
             >> beam.MapTuple(self._format_user_audit_result)
         )
@@ -165,11 +167,13 @@ class AuditDeprecatedInteractionsJob(base_jobs.JobBase):
         interaction.
         """
         for state in model.states.values():
-            if isinstance(state, dict):
-                interaction = state.get('interaction')
-                if isinstance(interaction, dict):
-                    if interaction.get('id') in DEPRECATED_INTERACTION_IDS:
-                        return True
+            if not isinstance(state, dict):
+                continue
+            interaction = state.get('interaction')
+            if not isinstance(interaction, dict):
+                continue
+            if interaction.get('id') in DEPRECATED_INTERACTION_IDS:
+                return True
         return False
 
     @staticmethod
@@ -181,15 +185,17 @@ class AuditDeprecatedInteractionsJob(base_jobs.JobBase):
         """
         deprecated_interactions: Set[str] = set()
         for state in model.states.values():
-            if isinstance(state, dict):
-                interaction = state.get('interaction')
-                if isinstance(interaction, dict):
-                    interaction_id = interaction.get('id')
-                    if (
-                        isinstance(interaction_id, str)
-                        and interaction_id in DEPRECATED_INTERACTION_IDS
-                    ):
-                        deprecated_interactions.add(interaction_id)
+            if not isinstance(state, dict):
+                continue
+            interaction = state.get('interaction')
+            if not isinstance(interaction, dict):
+                continue
+            interaction_id = interaction.get('id')
+            if (
+                isinstance(interaction_id, str)
+                and interaction_id in DEPRECATED_INTERACTION_IDS
+            ):
+                deprecated_interactions.add(interaction_id)
 
         exp_details: ExpDetailsDict = {
             'exp_id': model.id,
@@ -206,8 +212,9 @@ class AuditDeprecatedInteractionsJob(base_jobs.JobBase):
         """Maps an affected exploration to its owner and editor user IDs.
         If no owner or editor exists, yields (None, exp_details).
         """
-        exp_details: ExpDetailsDict = grouped_exp_and_rights['exp_details'][0]
-        rights_models = grouped_exp_and_rights['rights']
+        exp_details_list = list(grouped_exp_and_rights['exp_details'])
+        exp_details: ExpDetailsDict = exp_details_list[0]
+        rights_models = list(grouped_exp_and_rights['rights'])
 
         user_ids: Set[str] = set()
         if len(rights_models) > 0:
@@ -229,15 +236,14 @@ class AuditDeprecatedInteractionsJob(base_jobs.JobBase):
         """Formats the audit output for a user and their affected
         explorations.
         """
-        raw_exp_details: Iterable[ExpDetailsDict] = grouped_user_data[
-            'exp_details_list'
-        ][0]
+        raw_exp_details_groups = list(grouped_user_data['exp_details_list'])
+        raw_exp_details = raw_exp_details_groups[0]
         unique_exps_by_id = {exp['exp_id']: exp for exp in raw_exp_details}
         sorted_exps = sorted(
             unique_exps_by_id.values(), key=lambda e: e['exp_id']
         )
 
-        user_settings_models = grouped_user_data['user_settings']
+        user_settings_models = list(grouped_user_data['user_settings'])
         match user_settings_models:
             case [user_settings]:
                 username = user_settings.username or 'None'
