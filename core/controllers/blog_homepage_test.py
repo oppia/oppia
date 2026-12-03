@@ -184,6 +184,14 @@ class BlogHomepageDataHandlerTest(test_utils.GenericTestBase):
                     post_dict['displayed_author_name'], 'Blog Author'
                 )
 
+    def test_get_blog_homepage_data_with_high_offset_returns_empty_list(
+        self,
+    ) -> None:
+        json_response = self.get_json(
+            '%s?offset=10' % feconf.BLOG_HOMEPAGE_DATA_URL
+        )
+        self.assertEqual(json_response['blog_post_summary_dicts'], [])
+
 
 class BlogPostDataHandlerTest(test_utils.GenericTestBase):
     """Checks that the data of the blog post and other data on
@@ -374,6 +382,106 @@ class BlogPostDataHandlerTest(test_utils.GenericTestBase):
         )
         self.assertEqual(
             json_response['summary_dicts'][1]['id'], blog_post_two_id
+        )
+
+    def test_recommendations_when_enough_posts_match_by_tags(self) -> None:
+        blog_post_one = blog_services.get_blog_post_by_id(self.blog_post_one.id)
+
+        blog_post_two_id = blog_services.create_new_blog_post(
+            self.blog_admin_id
+        ).id
+        change_dict_two: blog_services.BlogPostChangeDict = {
+            'title': 'Sample Title Two',
+            'thumbnail_filename': 'thumbnail.svg',
+            'content': '<p>Hello Blog Two</p>',
+            'tags': ['Newsletter'],
+        }
+        blog_services.update_blog_post(blog_post_two_id, change_dict_two)
+        blog_services.publish_blog_post(blog_post_two_id)
+
+        blog_post_three_id = blog_services.create_new_blog_post(
+            self.blog_admin_id
+        ).id
+        change_dict_three: blog_services.BlogPostChangeDict = {
+            'title': 'Sample Title Three',
+            'thumbnail_filename': 'thumbnail.svg',
+            'content': '<p>Hello Blog Three</p>',
+            'tags': ['Newsletter'],
+        }
+        blog_services.update_blog_post(blog_post_three_id, change_dict_three)
+        blog_services.publish_blog_post(blog_post_three_id)
+
+        blog_post_four_id = blog_services.create_new_blog_post(
+            self.blog_admin_id
+        ).id
+        change_dict_four: blog_services.BlogPostChangeDict = {
+            'title': 'Sample Title Four',
+            'thumbnail_filename': 'thumbnail.svg',
+            'content': '<p>Hello Blog Four</p>',
+            'tags': ['Newsletter'],
+        }
+        blog_services.update_blog_post(blog_post_four_id, change_dict_four)
+        blog_services.publish_blog_post(blog_post_four_id)
+
+        other_summaries = [
+            blog_services.get_blog_post_summary_by_id(blog_post_four_id),
+            blog_services.get_blog_post_summary_by_id(blog_post_three_id),
+            blog_services.get_blog_post_summary_by_id(blog_post_two_id),
+        ]
+
+        with self.swap(
+            blog_services,
+            'get_published_blog_post_summaries_by_tags',
+            lambda _tags, _limit: list(other_summaries),
+        ):
+            json_response = self.get_json(
+                '%s/%s'
+                % (feconf.BLOG_HOMEPAGE_DATA_URL, blog_post_one.url_fragment)
+            )
+        self.assertEqual(len(json_response['summary_dicts']), 2)
+        self.assertNotIn(
+            blog_post_one.id,
+            [summary['id'] for summary in json_response['summary_dicts']],
+        )
+
+    def test_recommendations_when_enough_posts_match_by_author(self) -> None:
+        blog_post_one = blog_services.get_blog_post_by_id(self.blog_post_one.id)
+
+        # Create 2 newer published blog posts by the same author with different
+        # tags so tag lookup returns 1 post, author lookup reaches 3 posts
+        # (skipping global fallback), and blog_post_one is not in top 2.
+        blog_post_two_id = blog_services.create_new_blog_post(
+            self.blog_admin_id
+        ).id
+        change_dict_two: blog_services.BlogPostChangeDict = {
+            'title': 'Sample Title Two',
+            'thumbnail_filename': 'thumbnail.svg',
+            'content': '<p>Hello Blog Two</p>',
+            'tags': ['Maths'],
+        }
+        blog_services.update_blog_post(blog_post_two_id, change_dict_two)
+        blog_services.publish_blog_post(blog_post_two_id)
+
+        blog_post_three_id = blog_services.create_new_blog_post(
+            self.blog_admin_id
+        ).id
+        change_dict_three: blog_services.BlogPostChangeDict = {
+            'title': 'Sample Title Three',
+            'thumbnail_filename': 'thumbnail.svg',
+            'content': '<p>Hello Blog Three</p>',
+            'tags': ['English'],
+        }
+        blog_services.update_blog_post(blog_post_three_id, change_dict_three)
+        blog_services.publish_blog_post(blog_post_three_id)
+
+        json_response = self.get_json(
+            '%s/%s'
+            % (feconf.BLOG_HOMEPAGE_DATA_URL, blog_post_one.url_fragment)
+        )
+        self.assertEqual(len(json_response['summary_dicts']), 2)
+        self.assertItemsEqual(
+            [summary['id'] for summary in json_response['summary_dicts']],
+            [blog_post_two_id, blog_post_three_id],
         )
 
     def test_raise_exception_if_blog_post_does_not_exists(self) -> None:
