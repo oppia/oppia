@@ -41,6 +41,9 @@ export class GuppyObject {
 })
 export class GuppyInitializationService {
   private guppyInstances: GuppyObject[] = [];
+  // The latest Guppy instance created for each div, so that re-initializing
+  // a div doesn't add another focus listener to it.
+  private guppyInstanceForDiv = new WeakMap<HTMLElement, Guppy>();
   private onScreenKeyboardShown = false;
   static interactionType: string;
   private static allowedVariables: string[] = [];
@@ -110,11 +113,22 @@ export class GuppyInitializationService {
     guppyDiv: HTMLElement,
     guppyInstance: Guppy
   ): void {
+    const divIsInitialized = this.guppyInstanceForDiv.has(guppyDiv);
+    this.guppyInstanceForDiv.set(guppyDiv, guppyInstance);
+    if (divIsInitialized) {
+      return;
+    }
     guppyDiv.tabIndex = 0;
     guppyDiv.addEventListener('focus', () => {
-      if (Guppy.active_guppy !== guppyInstance) {
-        guppyInstance.activate();
+      const focusedGuppy = this.guppyInstanceForDiv.get(guppyDiv);
+      if (!focusedGuppy || Guppy.active_guppy === focusedGuppy) {
+        return;
       }
+      // Guppy's activate() doesn't deactivate the previous editor.
+      if (Guppy.active_guppy) {
+        Guppy.active_guppy.deactivate();
+      }
+      focusedGuppy.activate();
     });
     GuppyInitializationService.letTabKeyLeaveGuppy();
   }
@@ -128,7 +142,14 @@ export class GuppyInitializationService {
     document.addEventListener(
       'keydown',
       (event: KeyboardEvent) => {
-        if (event.key !== 'Tab' || !Guppy.active_guppy) {
+        // Ignore shortcuts like Ctrl+Tab that switch browser tabs.
+        if (
+          event.key !== 'Tab' ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.metaKey ||
+          !Guppy.active_guppy
+        ) {
           return;
         }
         Guppy.active_guppy.deactivate();
