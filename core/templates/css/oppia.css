@@ -653,6 +653,10 @@ p:last-child {
   text-decoration: underline;
 }
 
+.oppia-signup-page-container .oppia-signup-license-text a {
+  text-decoration: underline;
+}
+
 .oppia-navbar-tabs > li:hover > a {
   background-color: #fff;
   color: #00645c;

@@ -1,7 +1,10 @@
+.oppia-navbar-profile-voiceover-admin .open > button,
 .oppia-navbar-profile-voiceover-admin .open > a,
 .nav > li > a:focus,
 .oppia-navbar-profile-voiceover-admin > li > a:hover,
 .oppia-navbar-profile-voiceover-admin > li > a:focus,
+.oppia-navbar-tabs-voiceover-admin > li > button:hover,
+.oppia-navbar-tabs-voiceover-admin > li > button:focus,
 .oppia-navbar-tabs-voiceover-admin > li > a:hover,
 .oppia-navbar-profile-voiceover-admin .open > a:hover,
 .oppia-navbar-profile-voiceover-admin .open > a:focus,
@@ -43,4 +46,14 @@
   .oppia-voiceover-admin-page-dropdown-menu {
     display: none;
   }
+}
+
+.oppia-navbar-tabs-voiceover-admin button.oppia-navbar-dropdown-toggle {
+  background-color: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.oppia-navbar-tabs-voiceover-admin button.oppia-navbar-dropdown-toggle:hover,
+.oppia-navbar-tabs-voiceover-admin button.oppia-navbar-dropdown-toggle:focus {
+  background-color: #fff;
 }
