@@ -10,13 +10,24 @@
          *ngIf="!languageAccentCodeIsPresent">
         No language/accent pairs added!
       </p>
-      <p class="oppia-supported-language-pair-heading"
+      <p class="oppia-supported-language-pair-heading oppia-language-accent-columns-heading"
          *ngIf="languageAccentCodeIsPresent">
         <span class="language-accent-header">
           Supported language/accent pairs
         </span>
-        <span>
+        <span class="oppia-autogeneration-header">
           Supports autogeneration?
+        </span>
+        <span class="oppia-job-status-header">
+          Generation status
+          <button mat-icon-button
+                  type="button"
+                  class="e2e-test-refresh-job-status-button"
+                  aria-label="Refresh generation status"
+                  matTooltip="Refresh status"
+                  (click)="refreshJobStatuses()">
+            <mat-icon>refresh</mat-icon>
+          </button>
         </span>
       </p>
     </div>
@@ -49,7 +60,17 @@
                   </mat-select>
                 </mat-form-field>
               </span>
+              <span class="oppia-job-status-cell">
+                <span *ngIf="getJobStatusLabel(languageAccentCodeToDescription.key) as statusLabel"
+                      class="oppia-autogeneration-job-status"
+                      [ngClass]="['oppia-autogeneration-job-status-' + statusLabel.toLowerCase(),
+                                  'e2e-test-' + languageAccentCodeToDescription.key + '-autogeneration-job-status']"
+                      [attr.aria-label]="'Voiceover generation status: ' + statusLabel">
+                  {{ statusLabel }}
+                </span>
+              </span>
               <button (click)="removeLanguageAccentCodeSupport(languageAccentCodeToDescription.key)"
+                      class="oppia-remove-language-accent-button"
                       mat-icon-button
                       mat-button>
                 <mat-icon>close</mat-icon>

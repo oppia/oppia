@@ -151,7 +151,7 @@
   align-items: center;
   border-radius: 5px;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   padding: 0 10px;
   width: -webkit-fill-available;
 }
@@ -255,4 +255,69 @@
     margin: 20% 5%;
     padding: 10px;
   }
+}
+
+.oppia-language-accent-columns-heading {
+  align-items: center;
+  display: flex;
+}
+
+.oppia-language-accent-columns-heading .language-accent-header {
+  margin-right: 0;
+  width: 30%;
+}
+
+.oppia-autogeneration-header {
+  width: 20%;
+}
+
+.oppia-job-status-header {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+  width: 20%;
+}
+
+.oppia-job-status-cell {
+  align-items: center;
+  display: flex;
+  width: 20%;
+}
+
+.oppia-remove-language-accent-button {
+  margin-left: auto;
+}
+
+.oppia-autogeneration-job-status {
+  border-radius: 12px;
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+
+.oppia-autogeneration-job-status-pending {
+  background-color: #e8e8e8;
+  color: #424242;
+}
+
+.oppia-autogeneration-job-status-running {
+  background-color: #e3f2fd;
+  color: #0d47a1;
+}
+
+.oppia-autogeneration-job-status-completed {
+  background-color: #e8f5e9;
+  color: #1b5e20;
+}
+
+.oppia-autogeneration-job-status-failed {
+  background-color: #ffebee;
+  color: #b71c1c;
+}
+
+.oppia-autogeneration-job-status-stopped {
+  background-color: #fff3e0;
+  color: #8a4b00;
 }
