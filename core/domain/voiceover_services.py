@@ -559,6 +559,67 @@ def save_language_accent_support(
     voiceover_autogeneration_policy_model.put()
 
 
+def save_beam_job_run_id_for_language_accent(
+    language_accent_code: str, beam_job_run_id: str
+) -> None:
+    """Records the ID of the Beam job run that was started to autogenerate
+    voiceovers for the given language-accent code, so that its status can be
+    shown on the voiceover admin page later. If a job ID was already recorded
+    for this code (e.g. the accent was disabled and enabled again), it is
+    replaced, since only the most recent job is relevant.
+
+    Args:
+        language_accent_code: str. The language-accent code for which the
+            voiceover autogeneration job was started.
+        beam_job_run_id: str. The ID of the started Beam job run.
+    """
+    voiceover_autogeneration_policy_model = (
+        voiceover_models.VoiceoverAutogenerationPolicyModel.get(
+            voiceover_models.VOICEOVER_AUTOGENERATION_POLICY_ID, strict=False
+        )
+    )
+
+    # The policy model is always saved (via save_language_accent_support)
+    # before an autogeneration job can be started for an accent.
+    assert voiceover_autogeneration_policy_model is not None
+
+    # A copy is assigned back rather than mutating the stored dict in place,
+    # because the property's default value ({}) could otherwise be shared
+    # between model instances.
+    language_accent_codes_to_beam_job_run_ids = dict(
+        voiceover_autogeneration_policy_model.language_accent_codes_to_beam_job_run_ids
+    )
+    language_accent_codes_to_beam_job_run_ids[language_accent_code] = (
+        beam_job_run_id
+    )
+    voiceover_autogeneration_policy_model.language_accent_codes_to_beam_job_run_ids = (
+        language_accent_codes_to_beam_job_run_ids
+    )
+    voiceover_autogeneration_policy_model.update_timestamps()
+    voiceover_autogeneration_policy_model.put()
+
+
+def get_language_accent_codes_to_beam_job_run_ids() -> Dict[str, str]:
+    """Returns the ID of the most recent voiceover autogeneration Beam job run
+    for each language-accent code that has one.
+
+    Returns:
+        Dict[str, str]. A dict with language-accent codes as keys and Beam job
+        run IDs as values. It is empty if no job has been recorded yet.
+    """
+    voiceover_autogeneration_policy_model = (
+        voiceover_models.VoiceoverAutogenerationPolicyModel.get(
+            voiceover_models.VOICEOVER_AUTOGENERATION_POLICY_ID, strict=False
+        )
+    )
+    if voiceover_autogeneration_policy_model is None:
+        return {}
+
+    return dict(
+        voiceover_autogeneration_policy_model.language_accent_codes_to_beam_job_run_ids
+    )
+
+
 def is_accent_code_valid_for_autogeneration(language_accent_code: str) -> bool:
     """The method validates whether the provided language accent code is valid
     for Oppia's voiceover autogeneration.
