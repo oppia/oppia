@@ -317,7 +317,7 @@ class CleanupStaleActivitiesExplorationRefsJob(base_jobs.JobBase):
             model.exploration_ids, valid_set, public_set
         )
         return job_run_result.JobRunResult.as_stdout(
-            f'{model_name} id={model.id}: ' f'stale_exp_ids={stale_ids}'
+            f'{model_name} id={model.id}: stale_exp_ids={stale_ids}'
         )
 
     @staticmethod
