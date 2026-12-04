@@ -5890,8 +5890,35 @@ export class TopicManager extends BaseUser {
       if (!postData) {
         return false;
       }
+      // RequestInterceptor wraps PUT JSON bodies in multipart/form-data under
+      // the "payload" field, so extract that field before parsing JSON.
+      let payloadJson: string | null = null;
+      const trimmedPostData = postData.trimStart();
+      if (trimmedPostData.startsWith('{')) {
+        payloadJson = trimmedPostData;
+      } else {
+        const boundary = postData.split(/\r?\n/, 1)[0];
+        if (boundary.startsWith('--')) {
+          for (const part of postData.split(boundary)) {
+            if (
+              /Content-Disposition:\s*form-data;\s*name="payload"/i.test(part)
+            ) {
+              const headerEndMatch = /\r?\n\r?\n/.exec(part);
+              if (headerEndMatch) {
+                payloadJson = part
+                  .slice(headerEndMatch.index + headerEndMatch[0].length)
+                  .replace(/\r?\n$/, '');
+              }
+              break;
+            }
+          }
+        }
+      }
+      if (!payloadJson) {
+        return false;
+      }
       try {
-        const parsedPayload = JSON.parse(postData) as {
+        const parsedPayload = JSON.parse(payloadJson) as {
           commit_message?: string;
         };
         return parsedPayload.commit_message === 'Published chapters';
