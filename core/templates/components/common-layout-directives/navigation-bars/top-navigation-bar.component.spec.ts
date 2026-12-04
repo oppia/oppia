@@ -30,7 +30,7 @@ import {
 import {By} from '@angular/platform-browser';
 import {TranslateDefaultParser} from '@ngx-translate/core';
 import {TranslateCustomParser} from 'i18n/translate-custom-parser';
-import * as englishTranslations from '../../../../../assets/i18n/en.json';
+import englishTranslations from '../../../../../assets/i18n/en.json';
 import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {DeviceInfoService} from 'services/contextual/device-info.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
