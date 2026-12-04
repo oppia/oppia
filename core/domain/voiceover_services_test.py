@@ -853,6 +853,85 @@ class VoiceoverAutogenerationPolicyTests(test_utils.GenericTestBase):
 
         self.assertIsNone(new_accent_code)
 
+    def test_get_beam_job_run_ids_returns_empty_dict_when_no_policy_model(
+        self,
+    ) -> None:
+        self.assertDictEqual(
+            voiceover_services.get_language_accent_codes_to_beam_job_run_ids(),
+            {},
+        )
+
+    def test_get_beam_job_run_ids_returns_empty_dict_when_none_saved(
+        self,
+    ) -> None:
+        # This covers accents that were enabled before job IDs were recorded.
+        voiceover_services.save_language_accent_support(
+            language_codes_mapping={'en': {'en-US': True}}
+        )
+
+        self.assertDictEqual(
+            voiceover_services.get_language_accent_codes_to_beam_job_run_ids(),
+            {},
+        )
+
+    def test_save_and_get_beam_job_run_ids_for_language_accents(
+        self,
+    ) -> None:
+        voiceover_services.save_language_accent_support(
+            language_codes_mapping={'en': {'en-US': True, 'en-IN': True}}
+        )
+
+        voiceover_services.save_beam_job_run_id_for_language_accent(
+            'en-US', 'job_id_1'
+        )
+        voiceover_services.save_beam_job_run_id_for_language_accent(
+            'en-IN', 'job_id_2'
+        )
+
+        self.assertDictEqual(
+            voiceover_services.get_language_accent_codes_to_beam_job_run_ids(),
+            {'en-US': 'job_id_1', 'en-IN': 'job_id_2'},
+        )
+
+    def test_save_beam_job_run_id_replaces_previous_id_for_same_accent(
+        self,
+    ) -> None:
+        voiceover_services.save_language_accent_support(
+            language_codes_mapping={'en': {'en-US': True}}
+        )
+        voiceover_services.save_beam_job_run_id_for_language_accent(
+            'en-US', 'old_job_id'
+        )
+
+        # Simulates the accent being disabled and enabled again, which starts
+        # a new job.
+        voiceover_services.save_beam_job_run_id_for_language_accent(
+            'en-US', 'new_job_id'
+        )
+
+        self.assertDictEqual(
+            voiceover_services.get_language_accent_codes_to_beam_job_run_ids(),
+            {'en-US': 'new_job_id'},
+        )
+
+    def test_save_beam_job_run_id_keeps_language_codes_mapping(self) -> None:
+        language_codes_mapping: Dict[str, Dict[str, bool]] = {
+            'en': {'en-US': True},
+            'hi': {'hi-IN': False},
+        }
+        voiceover_services.save_language_accent_support(
+            language_codes_mapping=language_codes_mapping
+        )
+
+        voiceover_services.save_beam_job_run_id_for_language_accent(
+            'en-US', 'job_id_1'
+        )
+
+        self.assertDictEqual(
+            voiceover_services.get_all_language_accent_codes_for_voiceovers(),
+            language_codes_mapping,
+        )
+
 
 class VoiceoversLanguageAccentConstantsTests(test_utils.GenericTestBase):
     """Unit tests to validate the language-accent information saved as
