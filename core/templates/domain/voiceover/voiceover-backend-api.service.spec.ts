@@ -680,4 +680,79 @@ describe('Voiceover backend API service', function () {
     expect(successHandler).not.toHaveBeenCalled();
     expect(failHandler).toHaveBeenCalled();
   }));
+
+  it('should be able to fetch autogeneration job statuses', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+
+    voiceoverBackendApiService
+      .fetchAutogenerationJobStatusesAsync()
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne(
+      VoiceoverDomainConstants.VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL
+    );
+    expect(req.request.method).toEqual('GET');
+
+    req.flush({
+      language_accent_codes_to_job_status: {
+        'en-IN': {
+          job_id: 'job_1',
+          job_state: 'RUNNING',
+          job_updated_on_msecs: 1000,
+        },
+      },
+    });
+
+    flushMicrotasks();
+
+    expect(successHandler).toHaveBeenCalledWith({
+      'en-IN': {
+        jobId: 'job_1',
+        jobState: 'RUNNING',
+        jobUpdatedOnMsecs: 1000,
+      },
+    });
+    expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should return no job statuses when the response is empty', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+
+    voiceoverBackendApiService
+      .fetchAutogenerationJobStatusesAsync()
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne(
+      VoiceoverDomainConstants.VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL
+    );
+
+    req.flush(null);
+
+    flushMicrotasks();
+
+    expect(successHandler).toHaveBeenCalledWith({});
+    expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should handle error callback while fetching autogeneration job statuses', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+
+    voiceoverBackendApiService
+      .fetchAutogenerationJobStatusesAsync()
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne(
+      VoiceoverDomainConstants.VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL
+    );
+
+    req.flush('Invalid request', {
+      status: 400,
+      statusText: 'Invalid request',
+    });
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalled();
+  }));
 });

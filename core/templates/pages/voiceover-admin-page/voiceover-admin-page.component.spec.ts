@@ -527,4 +527,101 @@ describe('Voiceover Admin Page component ', () => {
 
     expect(component.getFunctionIdText('unknown_function_id')).toBe('');
   });
+
+  it('should refresh job statuses when the page initializes', fakeAsync(() => {
+    spyOn(
+      voiceoverBackendApiService,
+      'fetchVoiceoverAdminDataAsync'
+    ).and.returnValue(
+      Promise.resolve({
+        languageAccentMasterList: {},
+        languageCodesMapping: {},
+        autoGeneratableLanguageAccentCodes: [],
+      })
+    );
+    spyOn(
+      voiceoverBackendApiService,
+      'fetchAutogenerationJobStatusesAsync'
+    ).and.returnValue(
+      Promise.resolve({
+        'en-IN': {jobId: 'job_1', jobState: 'DONE', jobUpdatedOnMsecs: 1000},
+      })
+    );
+
+    component.ngOnInit();
+    tick();
+    flush();
+    discardPeriodicTasks();
+
+    expect(
+      voiceoverBackendApiService.fetchAutogenerationJobStatusesAsync
+    ).toHaveBeenCalled();
+    expect(component.languageAccentCodesToJobStatus).toEqual({
+      'en-IN': {jobId: 'job_1', jobState: 'DONE', jobUpdatedOnMsecs: 1000},
+    });
+  }));
+
+  it('should store job statuses when refreshing succeeds', fakeAsync(() => {
+    spyOn(
+      voiceoverBackendApiService,
+      'fetchAutogenerationJobStatusesAsync'
+    ).and.returnValue(
+      Promise.resolve({
+        'en-IN': {jobId: 'job_1', jobState: 'RUNNING', jobUpdatedOnMsecs: 1000},
+      })
+    );
+
+    component.refreshJobStatuses();
+    tick();
+
+    expect(component.languageAccentCodesToJobStatus).toEqual({
+      'en-IN': {jobId: 'job_1', jobState: 'RUNNING', jobUpdatedOnMsecs: 1000},
+    });
+  }));
+
+  it('should clear job statuses when refreshing fails', fakeAsync(() => {
+    component.languageAccentCodesToJobStatus = {
+      'en-IN': {jobId: 'old_job', jobState: 'DONE', jobUpdatedOnMsecs: 1000},
+    };
+    spyOn(
+      voiceoverBackendApiService,
+      'fetchAutogenerationJobStatusesAsync'
+    ).and.returnValue(Promise.reject('Error'));
+
+    component.refreshJobStatuses();
+    tick();
+
+    expect(component.languageAccentCodesToJobStatus).toEqual({});
+  }));
+
+  it('should refresh job statuses after saving language accent support', fakeAsync(() => {
+    component.languageCodesMapping = {};
+    spyOn(
+      voiceoverBackendApiService,
+      'updateVoiceoverLanguageCodesMappingAsync'
+    ).and.returnValue(Promise.resolve());
+    spyOn(component, 'refreshJobStatuses');
+
+    component.saveUpdatedLanguageAccentSupport();
+    tick();
+
+    expect(component.refreshJobStatuses).toHaveBeenCalled();
+  }));
+
+  it('should return the correct job status label for each job state', () => {
+    component.languageAccentCodesToJobStatus = {
+      'en-US': {jobId: 'job_1', jobState: 'PENDING', jobUpdatedOnMsecs: 0},
+      'en-GB': {jobId: 'job_2', jobState: 'RUNNING', jobUpdatedOnMsecs: 0},
+      'en-IN': {jobId: 'job_3', jobState: 'DONE', jobUpdatedOnMsecs: 0},
+      'hi-IN': {jobId: 'job_4', jobState: 'FAILED', jobUpdatedOnMsecs: 0},
+      'en-AU': {jobId: 'job_5', jobState: 'CANCELLED', jobUpdatedOnMsecs: 0},
+    };
+
+    expect(component.getJobStatusLabel('en-US')).toEqual('Pending');
+    expect(component.getJobStatusLabel('en-GB')).toEqual('Running');
+    expect(component.getJobStatusLabel('en-IN')).toEqual('Completed');
+    expect(component.getJobStatusLabel('hi-IN')).toEqual('Failed');
+    expect(component.getJobStatusLabel('en-AU')).toEqual('Stopped');
+    expect(component.getJobStatusLabel('fr-FR')).toBeNull();
+  });
 });
