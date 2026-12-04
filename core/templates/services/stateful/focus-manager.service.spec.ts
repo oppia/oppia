@@ -62,6 +62,36 @@ describe('Focus Manager Service', () => {
     expect(focusOnSpy).toHaveBeenCalledWith(focusLabel);
   }));
 
+  it('should ignore an undefined focus label', fakeAsync(() => {
+    const undefinedLabel = undefined as unknown as string;
+
+    focusManagerService.setFocus(undefinedLabel);
+    flush();
+
+    expect(focusOnSpy).not.toHaveBeenCalled();
+  }));
+
+  it('should ignore repeated undefined focus labels', fakeAsync(() => {
+    const undefinedLabel = undefined as unknown as string;
+
+    focusManagerService.setFocus(undefinedLabel);
+    focusManagerService.setFocus(undefinedLabel);
+    flush();
+
+    expect(focusOnSpy).not.toHaveBeenCalled();
+  }));
+
+  it('should broadcast only a valid focus label after an undefined request', fakeAsync(() => {
+    const undefinedLabel = undefined as unknown as string;
+
+    focusManagerService.setFocus(undefinedLabel);
+    focusManagerService.setFocus(focusLabel);
+    flush();
+
+    expect(focusOnSpy).toHaveBeenCalledTimes(1);
+    expect(focusOnSpy).toHaveBeenCalledWith(focusLabel);
+  }));
+
   it('should not be able to reset focus label', fakeAsync(() => {
     focusManagerService.setFocus(focusLabel);
     expect(focusManagerService.setFocus(focusLabelTwo)).toEqual(undefined);

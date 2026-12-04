@@ -45,6 +45,11 @@ export class FocusManagerService {
   }
 
   setFocus(name: string): void {
+    // Unlabeled elements should not receive unintended focus.
+    if (name === undefined) {
+      return;
+    }
+
     if (this.nextLabelToFocusOn === undefined) {
       this.nextLabelToFocusOn = name;
       setTimeout(() => {

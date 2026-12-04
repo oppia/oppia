@@ -87,3 +87,104 @@ describe('Focus on component', () => {
     expect(focusSpy).toHaveBeenCalled();
   }));
 });
+
+@Component({
+  selector: 'oppia-mock-focus-integration',
+  template: `
+    <input
+      type="text"
+      class="placeholder-input"
+      [oppiaFocusOn]="undefinedLabel"
+    />
+    <input
+      type="checkbox"
+      class="catch-misspellings"
+      [oppiaFocusOn]="undefinedLabel"
+    />
+    <input type="text" class="labeled-input" [oppiaFocusOn]="validLabel" />
+  `,
+})
+class MockFocusIntegrationComponent {
+  undefinedLabel!: string;
+  validLabel = 'validFocusTarget';
+}
+
+describe('Focus on directive integration', () => {
+  let fixture: ComponentFixture<MockFocusIntegrationComponent>;
+  let focusManagerService: FocusManagerService;
+  let placeholderInput: HTMLInputElement;
+  let checkboxInput: HTMLInputElement;
+  let labeledInput: HTMLInputElement;
+
+  beforeEach(waitForAsync(() => {
+    TestBed.configureTestingModule({
+      declarations: [MockFocusIntegrationComponent, FocusOnDirective],
+    }).compileComponents();
+
+    focusManagerService = TestBed.inject(FocusManagerService);
+
+    fixture = TestBed.createComponent(MockFocusIntegrationComponent);
+    fixture.detectChanges();
+
+    placeholderInput =
+      fixture.nativeElement.querySelector('.placeholder-input');
+    checkboxInput = fixture.nativeElement.querySelector('.catch-misspellings');
+    labeledInput = fixture.nativeElement.querySelector('.labeled-input');
+  }));
+
+  afterEach(() => {
+    fixture.destroy();
+  });
+
+  it('should retain focus on a partially completed input after an undefined focus request', fakeAsync(() => {
+    placeholderInput.focus();
+    placeholderInput.value = 'He';
+
+    expect(document.activeElement).toBe(placeholderInput);
+
+    focusManagerService.setFocus(fixture.componentInstance.undefinedLabel);
+    tick();
+
+    expect(document.activeElement).toBe(placeholderInput);
+    expect(document.activeElement).not.toBe(checkboxInput);
+    expect(placeholderInput.value).toBe('He');
+  }));
+
+  it('should retain input focus after a delayed undefined focus request', fakeAsync(() => {
+    placeholderInput.focus();
+    placeholderInput.value = 'He';
+
+    expect(document.activeElement).toBe(placeholderInput);
+
+    setTimeout(() => {
+      focusManagerService.setFocusWithoutScroll(
+        fixture.componentInstance.undefinedLabel
+      );
+    }, 50);
+
+    tick(100);
+
+    expect(document.activeElement).toBe(placeholderInput);
+    expect(document.activeElement).not.toBe(checkboxInput);
+  }));
+
+  it('should move focus to an explicitly labeled input', fakeAsync(() => {
+    placeholderInput.focus();
+
+    focusManagerService.setFocus(fixture.componentInstance.validLabel);
+    tick();
+
+    expect(document.activeElement).toBe(labeledInput);
+  }));
+
+  it('should clear focus when explicitly requested', fakeAsync(() => {
+    placeholderInput.focus();
+
+    expect(document.activeElement).toBe(placeholderInput);
+
+    focusManagerService.clearFocus();
+    tick();
+
+    expect(document.activeElement).not.toBe(placeholderInput);
+  }));
+});
