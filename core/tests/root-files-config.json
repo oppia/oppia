@@ -30,6 +30,7 @@
     "core/tests/README.md",
     "core/tests/ci-test-suite-configs/README.md",
     "core/tests/karma.conf.ts",
+    "webpack.config.js",
     "core/tests/protractor-browserstack.conf.js",
     "core/tests/puppeteer-acceptance-tests/custom-jest-environment.js",
     "core/tests/puppeteer-acceptance-tests/jest.config.js",

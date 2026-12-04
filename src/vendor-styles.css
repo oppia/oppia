@@ -2,10 +2,10 @@
    original font stacks and property order are intentionally preserved. */
 /* stylelint-disable font-family-no-missing-generic-family-keyword, order/properties-alphabetical-order */
 @import 'bootstrap/dist/css/bootstrap.css';
-@import '@fortawesome/fontawesome-free/css/fontawesome.min.css';
-@import '@fortawesome/fontawesome-free/css/brands.min.css';
-@import '@fortawesome/fontawesome-free/css/regular.min.css';
-@import '@fortawesome/fontawesome-free/css/solid.min.css';
+@import '@fortawesome/fontawesome-free/css/fontawesome.css';
+@import '@fortawesome/fontawesome-free/css/brands.css';
+@import '@fortawesome/fontawesome-free/css/regular.css';
+@import '@fortawesome/fontawesome-free/css/solid.css';
 
 /* Vendored from https://fonts.googleapis.com/icon?family=Material+Icons so the
    stylesheet does not add a render-blocking cross-origin request. It must stay
