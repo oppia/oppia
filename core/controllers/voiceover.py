@@ -132,13 +132,85 @@ class VoiceoverLanguageCodesMappingHandler(
                 None,
             )
         ):
-            beam_job_services.run_beam_job(
+            beam_job_run = beam_job_services.run_beam_job(
                 job_class=(
                     synthesize_voiceover_by_language_accent_jobs.VoiceoverSynthesisByAccentJob
                 ),
                 parameterized_args={'language_accent_code': new_accent_code},
             )
+            # The job ID is recorded so that the voiceover admin page can
+            # later show the status of this autogeneration job.
+            voiceover_services.save_beam_job_run_id_for_language_accent(
+                new_accent_code, beam_job_run.job_id
+            )
 
+        self.render_json(self.values)
+
+
+class LanguageAccentJobStatusDict(TypedDict):
+    """Dict representation of the status of the latest voiceover
+    autogeneration job for a language-accent code.
+    """
+
+    job_id: str
+    job_state: str
+    job_updated_on_msecs: float
+
+
+class VoiceoverAutogenerationJobStatusHandler(
+    base.BaseHandler[Dict[str, str], Dict[str, str]]
+):
+    """Returns the status of the latest voiceover autogeneration job for each
+    language-accent code.
+
+    This is kept separate from VoiceoverAdminDataHandler because that handler
+    is open to everyone and is also loaded by learner-facing pages, whereas job
+    statuses are only meant for voiceover admins and need extra datastore
+    lookups.
+    """
+
+    GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
+    URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
+    HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
+
+    @acl_decorators.can_access_voiceover_admin_page
+    def get(self) -> None:
+        """Retrieves the latest autogeneration job status for each
+        language-accent code.
+        """
+        language_accent_codes_to_job_status: Dict[
+            str, LanguageAccentJobStatusDict
+        ] = {}
+
+        for (
+            language_accent_code,
+            beam_job_run_id,
+        ) in (
+            voiceover_services.get_language_accent_codes_to_beam_job_run_ids().items()
+        ):
+            beam_job_run = beam_job_services.get_beam_job_run_by_id(
+                beam_job_run_id
+            )
+            # The job run may no longer exist (e.g. if old job runs were
+            # cleaned up). In that case there is no status to show, so the
+            # code is skipped instead of failing the whole request.
+            if beam_job_run is None:
+                continue
+            language_accent_codes_to_job_status[language_accent_code] = {
+                'job_id': beam_job_run.job_id,
+                'job_state': beam_job_run.job_state,
+                'job_updated_on_msecs': utils.get_time_in_millisecs(
+                    beam_job_run.job_updated_on
+                ),
+            }
+
+        self.values.update(
+            {
+                'language_accent_codes_to_job_status': (
+                    language_accent_codes_to_job_status
+                )
+            }
+        )
         self.render_json(self.values)
 
 

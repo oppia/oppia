@@ -1125,6 +1125,9 @@ VOICEOVER_ADMIN_DATA_HANDLER_URL = '/voiceover_admin_data_handler'
 VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL = (
     '/voiceover_language_codes_mapping'
 )
+VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL = (
+    '/voiceover_autogeneration_job_status_handler'
+)
 REGENERATE_AUTOMATIC_VOICEOVER_HANDLER_URL = (
     '/regenerate_automatic_voiceover/<exploration_id>'
 )

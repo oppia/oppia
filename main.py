@@ -659,6 +659,10 @@ URLS = [
         voiceover.VoiceoverLanguageCodesMappingHandler,
     ),
     get_redirect_route(
+        r'%s' % feconf.VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL,
+        voiceover.VoiceoverAutogenerationJobStatusHandler,
+    ),
+    get_redirect_route(
         r'/entity_voiceovers_bulk_handler/<entity_type>/<entity_id>/'
         r'<entity_version>/<language_code>',
         voiceover.EntityVoiceoversBulkHandler,
