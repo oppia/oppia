@@ -50,7 +50,7 @@ from core.domain import (
 from core.platform import models
 from core.tests import test_utils
 
-from typing import Dict, List, Optional, Union, cast
+from typing import Any, Dict, List, Optional, Union, cast
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -1294,6 +1294,118 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         )
         self.assertEqual(topic_summary.canonical_story_count, 0)
         self.assertEqual(topic_summary.additional_story_count, 0)
+
+    def test_publish_story_regenerates_contributor_stats(self) -> None:
+        with self.swap_with_call_counter(
+            suggestion_services, 'regenerate_contributor_stats'
+        ) as (regenerate_contributor_stats):
+            topic_services.publish_story(
+                self.TOPIC_ID, self.story_id_1, self.user_id_admin
+            )
+
+        self.assertEqual(regenerate_contributor_stats.times_called, 1)
+
+    def test_unpublish_story_regenerates_contributor_stats(self) -> None:
+        topic_services.publish_story(
+            self.TOPIC_ID, self.story_id_1, self.user_id_admin
+        )
+
+        with self.swap_with_call_counter(
+            suggestion_services, 'regenerate_contributor_stats'
+        ) as (regenerate_contributor_stats):
+            topic_services.unpublish_story(
+                self.TOPIC_ID, self.story_id_1, self.user_id_admin
+            )
+
+        self.assertEqual(regenerate_contributor_stats.times_called, 1)
+
+    def test_update_topic_regenerates_stats_for_assignment_change(self) -> None:
+        changelist = [
+            topic_domain.TopicChange(
+                {
+                    'cmd': topic_domain.CMD_REMOVE_UNCATEGORIZED_SKILL_ID,
+                    'uncategorized_skill_id': self.skill_id_1,
+                }
+            )
+        ]
+
+        with self.swap_with_call_counter(
+            suggestion_services, 'regenerate_contributor_stats'
+        ) as (regenerate_contributor_stats):
+            topic_services.update_topic_and_subtopic_pages(
+                self.user_id_admin,
+                self.TOPIC_ID,
+                changelist,
+                'Removed skill from topic.',
+            )
+
+        self.assertEqual(regenerate_contributor_stats.times_called, 1)
+
+    def test_update_topic_regenerates_stats_for_canonical_story_reference_change(
+        self,
+    ) -> None:
+        # Canonical story reference changes require contributor stats
+        # regeneration even though they are not applied as a topic property
+        # update by the topic change handler.
+        # Here we use type Any because BaseChange accepts nested dictionaries
+        # for update_topic_property values, including story reference dictionaries.
+        old_story_references: List[Dict[str, Any]] = []
+        changelist = [
+            topic_domain.TopicChange(
+                {
+                    'cmd': topic_domain.CMD_UPDATE_TOPIC_PROPERTY,
+                    'property_name': (
+                        topic_domain.TOPIC_PROPERTY_CANONICAL_STORY_REFERENCES
+                    ),
+                    'old_value': old_story_references,
+                    'new_value': [
+                        {
+                            'story_id': self.story_id_1,
+                            'story_is_published': False,
+                            'story_unpublish_type': None,
+                        }
+                    ],
+                }
+            )
+        ]
+
+        with self.swap_with_call_counter(
+            suggestion_services, 'regenerate_contributor_stats'
+        ) as (regenerate_contributor_stats):
+            topic_services.update_topic_and_subtopic_pages(
+                self.user_id_admin,
+                self.TOPIC_ID,
+                changelist,
+                'Updated canonical story references.',
+            )
+
+        self.assertEqual(regenerate_contributor_stats.times_called, 1)
+
+    def test_update_topic_does_not_regenerate_stats_for_metadata_changes(
+        self,
+    ) -> None:
+        changelist = [
+            topic_domain.TopicChange(
+                {
+                    'cmd': topic_domain.CMD_UPDATE_TOPIC_PROPERTY,
+                    'property_name': topic_domain.TOPIC_PROPERTY_DESCRIPTION,
+                    'old_value': 'Description',
+                    'new_value': 'Updated description.',
+                }
+            )
+        ]
+
+        with self.swap_with_call_counter(
+            suggestion_services, 'regenerate_contributor_stats'
+        ) as (regenerate_contributor_stats):
+            topic_services.update_topic_and_subtopic_pages(
+                self.user_id_admin,
+                self.TOPIC_ID,
+                changelist,
+                'Updated topic description.',
+            )
+
+        self.assertEqual(regenerate_contributor_stats.times_called, 0)
 
     def test_unpublish_story_temporarily_sets_unpublish_type(self) -> None:
         topic_services.publish_story(
