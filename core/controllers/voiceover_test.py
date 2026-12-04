@@ -19,8 +19,9 @@ from __future__ import annotations
 import datetime
 import uuid
 
-from core import constants, feature_flag_list, feconf
+from core import constants, feature_flag_list, feconf, utils
 from core.domain import (
+    beam_job_services,
     cloud_task_domain,
     exp_domain,
     exp_fetchers,
@@ -41,9 +42,16 @@ from core.domain import (
     voiceover_domain,
     voiceover_services,
 )
+from core.platform import models
 from core.tests import test_utils
 
 from typing import Dict
+
+MYPY = False
+if MYPY:  # pragma: no cover
+    from mypy_imports import beam_job_models
+
+(beam_job_models,) = models.Registry.import_models([models.Names.BEAM_JOB])
 
 
 class VoiceoverAdminPageHandlerTests(test_utils.GenericTestBase):
@@ -137,6 +145,206 @@ class VoiceoverLanguageCodesMappingHandlerTests(test_utils.GenericTestBase):
             'Expected dict, received en-US',
         )
 
+        self.logout()
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BACKGROUND_VOICEOVER_SYNTHESIS]
+    )
+    def test_put_saves_job_id_of_started_autogeneration_job(self) -> None:
+        self.signup(self.VOICEOVER_ADMIN_EMAIL, self.VOICEOVER_ADMIN_USERNAME)
+        self.set_voiceover_admin([self.VOICEOVER_ADMIN_USERNAME])
+        self.login(self.VOICEOVER_ADMIN_EMAIL, is_super_admin=True)
+        csrf_token = self.get_new_csrf_token()
+
+        beam_job_run_model = beam_job_services.create_beam_job_run_model(
+            'VoiceoverSynthesisByAccentJob'
+        )
+        beam_job_run = beam_job_services.get_beam_job_run_from_model(
+            beam_job_run_model
+        )
+        payload = {'language_codes_mapping': {'en': {'en-US': True}}}
+
+        # The job itself is mocked out, since only the recording of its ID
+        # is being tested here.
+        with self.swap_to_always_return(
+            beam_job_services, 'run_beam_job', value=beam_job_run
+        ):
+            self.put_json(
+                feconf.VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL,
+                payload,
+                csrf_token=csrf_token,
+            )
+
+        self.assertDictEqual(
+            voiceover_services.get_language_accent_codes_to_beam_job_run_ids(),
+            {'en-US': beam_job_run.job_id},
+        )
+
+        self.logout()
+
+    def test_put_does_not_save_job_id_when_feature_flag_is_disabled(
+        self,
+    ) -> None:
+        self.signup(self.VOICEOVER_ADMIN_EMAIL, self.VOICEOVER_ADMIN_USERNAME)
+        self.set_voiceover_admin([self.VOICEOVER_ADMIN_USERNAME])
+        self.login(self.VOICEOVER_ADMIN_EMAIL, is_super_admin=True)
+        csrf_token = self.get_new_csrf_token()
+
+        payload = {'language_codes_mapping': {'en': {'en-US': True}}}
+
+        # No job should be started while background synthesis is disabled.
+        with self.swap_with_checks(
+            beam_job_services,
+            'run_beam_job',
+            lambda **_: None,
+            called=False,
+        ):
+            self.put_json(
+                feconf.VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL,
+                payload,
+                csrf_token=csrf_token,
+            )
+
+        self.assertDictEqual(
+            voiceover_services.get_language_accent_codes_to_beam_job_run_ids(),
+            {},
+        )
+
+        self.logout()
+
+
+class VoiceoverAutogenerationJobStatusHandlerTests(test_utils.GenericTestBase):
+    """Tests for the handler that returns the status of voiceover
+    autogeneration jobs.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(self.VOICEOVER_ADMIN_EMAIL, self.VOICEOVER_ADMIN_USERNAME)
+        self.set_voiceover_admin([self.VOICEOVER_ADMIN_USERNAME])
+        self.signup(self.VOICE_ARTIST_EMAIL, self.VOICE_ARTIST_USERNAME)
+        voiceover_services.save_language_accent_support(
+            language_codes_mapping={
+                'en': {'en-US': True, 'en-IN': True},
+                'hi': {'hi-IN': False},
+            }
+        )
+
+    def _create_and_record_job(
+        self, language_accent_code: str, job_state: str
+    ) -> beam_job_models.BeamJobRunModel:
+        """Creates a stored Beam job run with the given state and records it
+        as the latest autogeneration job for the given language-accent code.
+
+        Args:
+            language_accent_code: str. The language-accent code to record the
+                job for.
+            job_state: str. The state to give the job run.
+
+        Returns:
+            BeamJobRunModel. The stored job run model.
+        """
+        model = beam_job_services.create_beam_job_run_model(
+            'VoiceoverSynthesisByAccentJob'
+        )
+        model.latest_job_state = job_state
+        model.put()
+        voiceover_services.save_beam_job_run_id_for_language_accent(
+            language_accent_code, model.id
+        )
+        return model
+
+    def test_returns_empty_dict_when_no_jobs_were_recorded(self) -> None:
+        self.login(self.VOICEOVER_ADMIN_EMAIL)
+
+        json_response = self.get_json(
+            feconf.VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL
+        )
+
+        self.assertDictEqual(
+            json_response['language_accent_codes_to_job_status'], {}
+        )
+        self.logout()
+
+    def test_returns_status_of_recorded_jobs(self) -> None:
+        done_model = self._create_and_record_job(
+            'en-US', beam_job_models.BeamJobState.DONE.value
+        )
+        failed_model = self._create_and_record_job(
+            'en-IN',
+            beam_job_models.BeamJobState.FAILED.value,
+        )
+        self.login(self.VOICEOVER_ADMIN_EMAIL)
+
+        json_response = self.get_json(
+            feconf.VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL
+        )
+
+        self.assertDictEqual(
+            json_response['language_accent_codes_to_job_status'],
+            {
+                'en-US': {
+                    'job_id': done_model.id,
+                    'job_state': 'DONE',
+                    'job_updated_on_msecs': utils.get_time_in_millisecs(
+                        done_model.last_updated
+                    ),
+                },
+                'en-IN': {
+                    'job_id': failed_model.id,
+                    'job_state': 'FAILED',
+                    'job_updated_on_msecs': utils.get_time_in_millisecs(
+                        failed_model.last_updated
+                    ),
+                },
+            },
+        )
+        self.logout()
+
+    def test_skips_codes_whose_job_run_no_longer_exists(self) -> None:
+        done_model = self._create_and_record_job(
+            'en-US', beam_job_models.BeamJobState.DONE.value
+        )
+        voiceover_services.save_beam_job_run_id_for_language_accent(
+            'en-IN', 'deleted_job_id'
+        )
+        self.login(self.VOICEOVER_ADMIN_EMAIL)
+
+        json_response = self.get_json(
+            feconf.VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL
+        )
+
+        # The other code's status should still be returned.
+        self.assertEqual(
+            list(json_response['language_accent_codes_to_job_status'].keys()),
+            ['en-US'],
+        )
+        self.assertEqual(
+            json_response['language_accent_codes_to_job_status']['en-US'][
+                'job_id'
+            ],
+            done_model.id,
+        )
+        self.logout()
+
+    def test_logged_out_user_cannot_access_job_statuses(self) -> None:
+        self.get_json(
+            feconf.VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL,
+            expected_status_int=401,
+        )
+
+    def test_non_voiceover_admin_cannot_access_job_statuses(self) -> None:
+        self.login(self.VOICE_ARTIST_EMAIL)
+
+        response = self.get_json(
+            feconf.VOICEOVER_AUTOGENERATION_JOB_STATUS_HANDLER_URL,
+            expected_status_int=401,
+        )
+
+        self.assertEqual(
+            response['error'],
+            'You do not have credentials to access voiceover admin page.',
+        )
         self.logout()
 
 
