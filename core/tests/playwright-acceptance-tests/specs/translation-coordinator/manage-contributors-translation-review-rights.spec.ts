@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,39 +19,48 @@
  * TC.1. Manage contributors' translation review rights.
  */
 
-import testConstants from '../../utilities/common/test-constants';
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
+import testConstants from '../../utilities/common/test-constants';
+import {LoggedInUser} from '../../utilities/user/logged-in-user';
+import {Contributor} from '../../utilities/user/contributor';
+import {ContributorAdmin} from '../../utilities/user/contributor-admin';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
 import {ExplorationEditor} from '../../utilities/user/exploration-editor';
-import {ContributorAdmin} from '../../utilities/user/contributor-admin';
-import {LoggedInUser} from '../../utilities/user/logged-in-user';
 import {ReleaseCoordinator} from '../../utilities/user/release-coordinator';
+import {TopicManager} from '../../utilities/user/topic-manager';
 import {TranslationCoordinator} from '../../utilities/user/translation-coordinator';
-import {TranslationSubmitter} from '../../utilities/user/translation-submitter';
-import {Contributor} from '../../utilities/user/contributor';
 import {TranslationReviewer} from '../../utilities/user/translation-reviewer';
+import {TranslationSubmitter} from '../../utilities/user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 
-const LANGUAGE_SELECTOR_SELECTED = '.e2e-test-language-selector-selected';
 // This selector represents the empty stats table card. Waiting for it ensures
 // the background layout is fully rendered before taking the modal screenshot.
 const NO_DATA_MESSAGE_SELECTOR = '.e2e-test-no-data-message';
+const LANGUAGE_SELECTOR_SELECTED = '.e2e-test-language-selector-selected';
 
-describe('Translation Coordinator', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Translation Coordinator', function () {
   let translationCoordinator: TranslationCoordinator & ContributorAdmin;
   let translationSubmitter: ExplorationEditor &
     CurriculumAdmin &
+    TopicManager &
     Contributor &
     TranslationSubmitter &
     LoggedInUser;
   let translationReviewer2: TranslationReviewer & LoggedInUser & Contributor;
   let releaseCoordinator: ReleaseCoordinator;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    // Setup takes about 20 minutes to complete.
+    test.setTimeout(1200000);
+
     translationCoordinator = await UserFactory.createNewUser(
       'translationCoordinator',
       'translationCoordinator@example.com',
+      browser,
       [ROLES.TRANSLATION_COORDINATOR],
       ['en', 'hi']
     );
@@ -59,17 +68,28 @@ describe('Translation Coordinator', function () {
     releaseCoordinator = await UserFactory.createNewUser(
       'releaseCoordinator',
       'releaseCoordinator@example.com',
+      browser,
       [ROLES.RELEASE_COORDINATOR]
+    );
+
+    // Ensure the legacy contributor admin dashboard is used while setting up
+    // user roles below, since the "Add Contribution Rights" form is only
+    // rendered when the new dashboard feature flag is disabled.
+    await releaseCoordinator.enableFeatureFlag(
+      'cd_admin_dashboard_new_ui',
+      false
     );
 
     await UserFactory.createNewUser(
       'translationReviewer1',
-      'translationReviewer1@example.com'
+      'translationReviewer1@example.com',
+      browser
     );
 
     translationReviewer2 = await UserFactory.createNewUser(
       'translationReviewer2',
       'translationReviewer2@example.com',
+      browser,
       [ROLES.TRANSLATION_REVIEWER],
       'hi'
     );
@@ -77,6 +97,7 @@ describe('Translation Coordinator', function () {
     translationSubmitter = await UserFactory.createNewUser(
       'translationSubmitter',
       'translationSubmitter@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
@@ -92,7 +113,8 @@ describe('Translation Coordinator', function () {
     await translationSubmitter.createAndPublishTopic(
       'Fractions',
       'Basics of Fractions',
-      'fractions'
+      'fractions',
+      true
     );
 
     await translationSubmitter.createAndPublishStoryWithChapter(
@@ -110,7 +132,7 @@ describe('Translation Coordinator', function () {
     );
 
     // Navigate to contributor dashboard and submit one translation.
-    await translationSubmitter.navigateToLearnerDashboard();
+    await translationSubmitter.navigateToLearnerDashboardAsLoggedInUser();
     await translationSubmitter.navigateToContributorDashboardUsingProfileDropdown();
     await translationSubmitter.switchToTabInContributionDashboard(
       'Translate Text'
@@ -154,9 +176,9 @@ describe('Translation Coordinator', function () {
     await translationReviewer2.submitTranslationReview('accept');
     await translationReviewer2.submitTranslationReview('accept', 'Looks good.');
     await translationReviewer2.expectReviewModalToBePresent(false);
-  }, 900000);
+  });
 
-  it('should be able to add language translation rights for a user', async function () {
+  test('should be able to add language translation rights for a user', async function () {
     // Navigate to the contributor dashboard admin page.
     await translationCoordinator.navigateToContributorDashboardAdminPage();
     await translationCoordinator.switchToTabInContributorAdminPage(
@@ -182,8 +204,7 @@ describe('Translation Coordinator', function () {
 
     await translationCoordinator.scrollToTopOfPage();
     await translationCoordinator.expectScreenshotToMatch(
-      'addTranslationRightsModal',
-      __dirname
+      'addTranslationRightsModal'
     );
 
     await translationCoordinator.addLanguageInLanguageSelectorModal(
@@ -192,6 +213,7 @@ describe('Translation Coordinator', function () {
     );
     await translationCoordinator.closeLanguageSelectorModal();
     await translationCoordinator.page.reload();
+    await translationCoordinator.waitForPageToFullyLoad();
     await translationCoordinator.switchToTabInContributorAdminPage(
       'Translation Reviewers'
     );
@@ -200,7 +222,7 @@ describe('Translation Coordinator', function () {
     await translationCoordinator.expectNumberOfContributorsToBe(2);
   });
 
-  it('should filter translation submitters by last submitted date', async function () {
+  test('should filter translation submitters by last submitted date', async function () {
     await translationCoordinator.switchToTabInContributorAdminPage(
       'Translation Submitters'
     );
@@ -209,7 +231,7 @@ describe('Translation Coordinator', function () {
     await translationCoordinator.expectNumberOfStatsRowsToBe(1);
   });
 
-  it('should be able to remove language translation rights for a user', async function () {
+  test('should be able to remove language translation rights for a user', async function () {
     await translationCoordinator.switchToTabInContributorAdminPage(
       'Translation Reviewers'
     );
@@ -221,8 +243,7 @@ describe('Translation Coordinator', function () {
 
     await translationCoordinator.scrollToTopOfPage();
     await translationCoordinator.expectScreenshotToMatch(
-      'translationRightsModalWithHindiSelected',
-      __dirname
+      'translationRightsModalWithHindiSelected'
     );
 
     await translationCoordinator.removeLanguageFromLanguageSelectorModal(
@@ -230,6 +251,7 @@ describe('Translation Coordinator', function () {
     );
     await translationCoordinator.closeLanguageSelectorModal();
     await translationCoordinator.page.reload();
+    await translationCoordinator.waitForPageToFullyLoad();
     await translationCoordinator.switchToTabInContributorAdminPage(
       'Translation Reviewers'
     );
@@ -237,7 +259,7 @@ describe('Translation Coordinator', function () {
     await translationCoordinator.expectNumberOfContributorsToBe(1);
   });
 
-  it('should show the Translation Coordinators tab with stats', async function () {
+  test('should show the Translation Coordinators tab with stats', async function () {
     await translationCoordinator.navigateToContributorDashboardAdminPage();
     await translationCoordinator.switchToTabInContributorAdminPage(
       'Translation Coordinators'
@@ -245,7 +267,7 @@ describe('Translation Coordinator', function () {
     await translationCoordinator.expectStatsTableToBeVisible();
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
