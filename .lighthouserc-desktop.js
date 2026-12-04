@@ -245,29 +245,18 @@ module.exports = {
             fcp: 4395,
             speedIndex: 5670,
             lcp: 9315,
-            // The YouTube embed on the donate page contributes most of the
-            // total blocking time through its third-party scripts, so this
-            // uses the same budget as the other pages with heavy embeds.
+            // Most of this page's total blocking time comes from Oppia's
+            // own JavaScript bundles, not third-party embeds (see #27508).
             tbt: 800,
             cls: 0.51,
           },
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
-            // The YouTube embed on donate page loads images in jpg format,
-            // thus we need to allow one image.
-            'modern-image-formats': [
-              'error',
-              {maxLength: 1, strategy: 'pessimistic'},
-            ],
-            // The YouTube embed on donate page uses passive listeners.
-            'uses-passive-event-listeners': ['error', {minScore: 0}],
             deprecations: ['error', {minScore: 0}],
             redirects: ['error', {minScore: 1}],
             'uses-responsive-images': ['error', {minScore: 0.5}],
             // Marketing pages use unoptimized JPEG hero images.
             'uses-optimized-images': ['error', {minScore: 0.6}],
-            // The YouTube embed can log browser issues to the Issues panel.
-            'inspector-issues': ['error', {minScore: 0}],
           },
           accessibilityMinScore: 0.91,
         },

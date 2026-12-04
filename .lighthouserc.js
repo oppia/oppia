@@ -216,22 +216,10 @@ module.exports = {
           },
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
-            // The YouTube embed on donate page loads images in jpg format,
-            // thus we need to allow one image.
-            'modern-image-formats': [
-              'error',
-              {maxLength: 1, strategy: 'pessimistic'},
-            ],
-            // The YouTube embed on donate page uses passive listeners.
-            'uses-passive-event-listeners': ['error', {minScore: 0}],
             deprecations: ['error', {minScore: 0}],
-            // The YouTube embed can trigger a redirect, so allow it.
-            redirects: ['error', {minScore: 0}],
             'uses-responsive-images': ['error', {minScore: 0.5}],
             'categories:performance': ['error', {minScore: 0}],
             'uses-optimized-images': ['error', {minScore: 0.6}],
-            // The YouTube embed can log browser issues to the Issues panel.
-            'inspector-issues': ['error', {minScore: 0}],
           },
           accessibilityMinScore: 0.91,
         },
