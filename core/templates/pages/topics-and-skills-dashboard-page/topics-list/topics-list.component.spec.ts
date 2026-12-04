@@ -204,9 +204,12 @@ describe('Topics List Component', () => {
           componentInstance.ngOnInit();
           fixture.detectChanges();
 
-          const table = fixture.nativeElement.querySelector(
-            'table.dashboard-table'
-          ) as HTMLTableElement;
+          const nativeElement: HTMLElement = fixture.nativeElement;
+          const table = nativeElement.querySelector('table.dashboard-table');
+
+          if (!table) {
+            throw new Error('Expected dashboard table to exist.');
+          }
 
           const headers = Array.from(table.querySelectorAll('th'));
 

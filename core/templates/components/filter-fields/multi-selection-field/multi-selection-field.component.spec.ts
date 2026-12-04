@@ -77,9 +77,7 @@ describe('Multi Selection Field Component', () => {
   it('should update accessibility attributes when selections change', () => {
     fixture.detectChanges();
 
-    const chipList = fixture.nativeElement.querySelector(
-      'mat-chip-list'
-    ) as HTMLElement;
+    const chipList = fixture.nativeElement.querySelector('mat-chip-list');
 
     expect(chipList.getAttribute('role')).toBe('group');
     expect(chipList.hasAttribute('aria-multiselectable')).toBeFalse();
@@ -89,7 +87,7 @@ describe('Multi Selection Field Component', () => {
     fixture.detectChanges();
 
     expect(chipList.getAttribute('role')).toBe('listbox');
-    expect(chipList.hasAttribute('aria-multiselectable')).toBeTrue();
+    expect(chipList.getAttribute('aria-multiselectable')).toBe('true');
     expect(chipList.hasAttribute('aria-orientation')).toBeTrue();
 
     componentInstance.remove('math');
@@ -104,9 +102,7 @@ describe('Multi Selection Field Component', () => {
     componentInstance.allowLowercaseOnly = true;
     fixture.detectChanges();
 
-    const chipList = fixture.nativeElement.querySelector(
-      'mat-chip-list'
-    ) as HTMLElement;
+    const chipList = fixture.nativeElement.querySelector('mat-chip-list');
 
     componentInstance.formCtrl.setValue('MATH');
     fixture.detectChanges();
