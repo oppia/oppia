@@ -32,12 +32,11 @@ const DESKTOP_SCREEN_EMULATION = {
   disabled: false,
 };
 
-// Throttling for the simulated Slow 4G network profile, matching
-// mobileSlow4G values from Lighthouse's lantern simulation. CPU stays
+// Throttling for Lighthouse's simulated desktop broadband profile. CPU stays
 // unthrottled because this suite represents desktop-class hardware.
 const DESKTOP_THROTTLING = {
-  rttMs: 150,
-  throughputKbps: 1638.4,
+  rttMs: 40,
+  throughputKbps: 10240,
   cpuSlowdownMultiplier: 1,
 };
 
