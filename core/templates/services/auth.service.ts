@@ -127,9 +127,9 @@ export class AuthService {
     } as const;
   }
 
-  static get firebaseEmulatorConfig(): readonly [string, number] | undefined {
+  static get firebaseEmulatorConfig(): readonly [string] | undefined {
     return AuthService.firebaseEmulatorIsEnabled
-      ? ['localhost', 9099]
+      ? ['http://localhost:9099']
       : undefined;
   }
 
