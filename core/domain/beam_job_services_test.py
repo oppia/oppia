@@ -254,6 +254,64 @@ class BeamJobRunServicesTests(test_utils.GenericTestBase):
 
         self.assert_domains_equal_models(result, beam_job_run_models)
 
+    def test_get_beam_job_run_by_id_returns_none_for_missing_job(self) -> None:
+        self.assertIsNone(
+            beam_job_services.get_beam_job_run_by_id('nonexistent_id')
+        )
+
+    def test_get_beam_job_run_by_id_does_not_refresh_terminal_job(
+        self,
+    ) -> None:
+        model = self.create_beam_job_run_model(
+            job_state=beam_job_models.BeamJobState.DONE.value
+        )
+        model.update_timestamps()
+        model.put()
+
+        # A finished job's state can no longer change, so the job runner
+        # should not be asked for it again.
+        with self.swap_with_checks(
+            jobs_manager,
+            'refresh_state_of_beam_job_run_model',
+            lambda _: None,
+            called=False,
+        ):
+            run = beam_job_services.get_beam_job_run_by_id(model.id)
+
+        assert run is not None
+        self.assert_domains_equal_models([run], [model])
+
+    def test_get_beam_job_run_by_id_refreshes_and_saves_running_job(
+        self,
+    ) -> None:
+        model = self.create_beam_job_run_model(
+            job_state=beam_job_models.BeamJobState.RUNNING.value
+        )
+        model.update_timestamps()
+        model.put()
+
+        def mock_refresh(
+            beam_job_run_model: beam_job_models.BeamJobRunModel,
+        ) -> None:
+            """Simulates the job runner reporting that the job finished."""
+            beam_job_run_model.latest_job_state = (
+                beam_job_models.BeamJobState.DONE.value
+            )
+
+        with self.swap_with_checks(
+            jobs_manager, 'refresh_state_of_beam_job_run_model', mock_refresh
+        ):
+            run = beam_job_services.get_beam_job_run_by_id(model.id)
+
+        assert run is not None
+        self.assertEqual(run.job_state, beam_job_models.BeamJobState.DONE.value)
+        # The refreshed state should also be saved, so that later reads see it.
+        saved_model = beam_job_models.BeamJobRunModel.get(model.id)
+        self.assertEqual(
+            saved_model.latest_job_state,
+            beam_job_models.BeamJobState.DONE.value,
+        )
+
     def test_create_beam_job_run_model(self) -> None:
         model = beam_job_services.create_beam_job_run_model(
             'FooJob', dataflow_job_id='123'
