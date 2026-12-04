@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+import copy
+
 from core import feconf
 from core.domain import (
     question_domain,
@@ -519,6 +521,60 @@ class MigrateQuestionSuggestionsJobTests(
 
     AUTHOR_EMAIL: Final = 'author@example.com'
 
+    # A question state dict at state schema v56. Content IDs content_0 to
+    # ca_placeholder_4 are used, so the question's next_content_id_index
+    # is 5.
+    VERSION_56_QUESTION_STATE_DICT: Final = {
+        'content': {'content_id': 'content_0', 'html': ''},
+        'param_changes': [],
+        'interaction': {
+            'id': 'TextInput',
+            'customization_args': {
+                'placeholder': {
+                    'value': {
+                        'content_id': 'ca_placeholder_4',
+                        'unicode_str': 'Enter text here',
+                    }
+                },
+                'rows': {'value': 1},
+                'catchMisspellings': {'value': False},
+            },
+            'answer_groups': [],
+            'default_outcome': {
+                'dest': None,
+                'dest_if_really_stuck': None,
+                'feedback': {'content_id': 'default_outcome_1', 'html': ''},
+                'labelled_as_correct': True,
+                'param_changes': [],
+                'refresher_exploration_id': None,
+                'missing_prerequisite_skill_id': None,
+            },
+            'confirmed_unclassified_answers': [],
+            'hints': [
+                {
+                    'hint_content': {
+                        'content_id': 'hint_3',
+                        'html': '<p>This is a hint.</p>',
+                    }
+                }
+            ],
+            'solution': {
+                'answer_is_exclusive': False,
+                'correct_answer': 'Solution',
+                'explanation': {
+                    'content_id': 'solution_2',
+                    'html': '<p>This is a solution.</p>',
+                },
+            },
+        },
+        'recorded_voiceovers': {'voiceovers_mapping': {}},
+        'classifier_model_id': None,
+        'linked_skill_id': None,
+        'solicit_answer_details': False,
+        'card_is_checkpoint': False,
+        'inapplicable_skill_misconception_ids': [],
+    }
+
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.AUTHOR_EMAIL, 'author')
@@ -613,6 +669,62 @@ class MigrateQuestionSuggestionsJobTests(
                 'question_state_data_schema_version'
             ],
             feconf.CURRENT_STATE_SCHEMA_VERSION,
+        )
+
+    def test_question_suggestion_already_past_v55_is_migrated(self) -> None:
+        # Questions at state schema v55 or later already store
+        # next_content_id_index at the question level, so the migration
+        # must keep it instead of overwriting it with None.
+        skill_id = skill_services.get_new_skill_id()
+        self.save_new_skill(skill_id, self.author_id, description='description')
+        suggestion_id = (
+            self.save_new_question_suggestion_with_state_data_schema_v27(
+                self.author_id, skill_id
+            )
+        )
+
+        # Replace the stored question with a fixed v56 question, so that
+        # this test keeps working when the state schema version is bumped.
+        suggestion_model = suggestion_models.GeneralSuggestionModel.get_by_id(
+            suggestion_id
+        )
+        suggestion_model.change_cmd['question_dict'] = {
+            'question_state_data': copy.deepcopy(
+                self.VERSION_56_QUESTION_STATE_DICT
+            ),
+            'question_state_data_schema_version': 56,
+            'language_code': 'en',
+            'linked_skill_ids': [skill_id],
+            'inapplicable_skill_misconception_ids': [],
+            'next_content_id_index': 5,
+        }
+        suggestion_model.update_timestamps()
+        suggestion_model.put()
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='QUESTION MODELS COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='SUGGESTION MIGRATED SUCCESS: 1'
+                ),
+            ]
+        )
+
+        migrated_question_dict = (
+            suggestion_models.GeneralSuggestionModel.get_by_id(
+                suggestion_id
+            ).change_cmd['question_dict']
+        )
+        self.assertEqual(
+            migrated_question_dict['question_state_data_schema_version'],
+            feconf.CURRENT_STATE_SCHEMA_VERSION,
+        )
+        self.assertEqual(migrated_question_dict['next_content_id_index'], 5)
+        self.assertNotIn(
+            'recorded_voiceovers',
+            migrated_question_dict['question_state_data'],
         )
 
     def test_migration_errors_are_reported_in_job_result(self) -> None:
