@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for exploration editor page component.
  */
 
-// @ts-nocheck
-
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   TestBed,
@@ -136,7 +134,7 @@ describe('Exploration editor page component', () => {
   let ueps: UserExplorationPermissionsService;
   let ics: InternetConnectivityService;
   let pageContextService: PageContextService;
-  let mockEnterEditorForTheFirstTime: EventEmitter<void>;
+  let mockEnterEditorForTheFirstTime: EventEmitter<string>;
   let registerAcceptTutorialModalEventSpy: jasmine.Spy;
   let registerDeclineTutorialModalEventSpy: jasmine.Spy;
   let focusManagerService: FocusManagerService;
@@ -144,12 +142,12 @@ describe('Exploration editor page component', () => {
   let entityTranslationsService: EntityTranslationsService;
   let entityBulkTranslationsBackendApiService: EntityBulkTranslationsBackendApiService;
   let ngbModal: NgbModal;
-  let refreshGraphEmitter = new EventEmitter<void>();
+  let refreshGraphEmitter = new EventEmitter<string>();
   let mockRefreshTranslationTabEventEmitter = new EventEmitter<void>();
   let autosaveIsInProgress = new EventEmitter<boolean>();
   let mockConnectionServiceEmitter = new EventEmitter<boolean>();
-  let mockOpenEditorTutorialEmitter = new EventEmitter<void>();
-  let mockOpenTranslationTutorialEmitter = new EventEmitter<void>();
+  let mockOpenEditorTutorialEmitter = new EventEmitter<string>();
+  let mockOpenTranslationTutorialEmitter = new EventEmitter<string>();
   let mockInitExplorationPageEmitter = new EventEmitter<void>();
   let isLocationSetToNonStateEditorTabSpy: jasmine.Spy;
   let mockPlatformFeatureService = new MockPlatformFeatureService();
@@ -1224,7 +1222,7 @@ describe('Exploration editor page component', () => {
         sas,
         'registerDeclineTutorialModalEvent'
       );
-      mockEnterEditorForTheFirstTime = new EventEmitter();
+      mockEnterEditorForTheFirstTime = new EventEmitter<string>();
       spyOn(efbas, 'fetchExplorationFeaturesAsync').and.returnValue(
         Promise.resolve(null)
       );
