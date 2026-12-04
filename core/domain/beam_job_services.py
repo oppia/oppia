@@ -155,6 +155,37 @@ def get_beam_job_runs(refresh: bool = True) -> List[beam_job_domain.BeamJobRun]:
     return beam_job_runs
 
 
+def get_beam_job_run_by_id(
+    job_id: str,
+) -> Optional[beam_job_domain.BeamJobRun]:
+    """Returns the latest metadata of a single Apache Beam job run.
+
+    The stored state is only a snapshot, so if the job has not yet reached a
+    terminal state, its state is refreshed from the job runner (the same way
+    get_beam_job_runs does) before it is returned.
+
+    Args:
+        job_id: str. The Oppia-provided ID of the job.
+
+    Returns:
+        BeamJobRun|None. Metadata about the run's execution, or None if no job
+        run with the given ID exists.
+    """
+    beam_job_run_model = beam_job_models.BeamJobRunModel.get(
+        job_id, strict=False
+    )
+
+    if beam_job_run_model is None:
+        return None
+
+    if not is_state_terminal(beam_job_run_model.latest_job_state):
+        jobs_manager.refresh_state_of_beam_job_run_model(beam_job_run_model)
+        beam_job_run_model.update_timestamps(update_last_updated_time=False)
+        beam_job_run_model.put()
+
+    return get_beam_job_run_from_model(beam_job_run_model)
+
+
 def get_beam_job_run_result(
     job_id: str,
 ) -> beam_job_domain.AggregateBeamJobRunResult:
