@@ -1463,6 +1463,23 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
             self.state, 'Continue', self.content_id_generator
         )
 
+    def test_state_validation_error_includes_card_name(self) -> None:
+        self.new_exploration.add_states(['Second card'])
+        self.new_exploration.states['Second card'].content.html = (
+            '<oppia-noninteractive-image></oppia-noninteractive-image>'
+        )
+
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            '^Card \'Second card\': Image tag does not have '
+            '\'alt-with-value\' attribute.$',
+        ) as context:
+            self.new_exploration.validate()
+
+        self.assertIsInstance(
+            context.exception.__cause__, utils.ValidationError
+        )
+
     def test_image_rte_tag(self) -> None:
         """Validate image tag."""
         self.state.content.html = (
@@ -2955,7 +2972,7 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         self.state.interaction.customization_args['rows'].value = 5
         with self.assertRaisesRegex(
             utils.ValidationError,
-            'Rule - \'1\' of answer group - \'0\' '
+            'Card \'Introduction\': Rule - \'1\' of answer group - \'0\' '
             'having rule type \'Contains\' will never be matched because it '
             'is made redundant by the above \'contains\' rule.',
         ):
