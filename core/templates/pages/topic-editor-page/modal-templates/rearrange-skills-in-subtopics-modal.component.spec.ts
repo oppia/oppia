@@ -80,10 +80,15 @@ class DragAndDropEventClass<T> {
     return {
       previousIndex: previousIndex,
       currentIndex: currentIndex,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      item: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      container: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      previousContainer: null!,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
-      dropPoint: {x: 0, y: 0},
-    } as CdkDragDrop<T[], T[]>;
+    };
   }
 
   private createContainer(model: ContainerModel<T>): CdkDropList<T[]> {
@@ -253,7 +258,6 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: {data: previousData[1]} as CdkDrag<ShortSkillSummary>,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
-      dropPoint: {x: 0, y: 0},
     };
 
     let moveSkillSpy = spyOn(topicUpdateService, 'moveSkillToSubtopic');
@@ -290,7 +294,6 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: {data: previousData[1]} as CdkDrag<ShortSkillSummary>,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
-      dropPoint: {x: 0, y: 0},
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -327,7 +330,6 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: {data: previousData[1]} as CdkDrag<ShortSkillSummary>,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
-      dropPoint: {x: 0, y: 0},
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -432,7 +434,6 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: {data: previousData[1]} as CdkDrag<ShortSkillSummary>,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
-      dropPoint: {x: 0, y: 0},
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -453,14 +454,16 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       id: 'sameContainer',
       data: containerData,
     };
-    const event = {
+    const event: CdkDragDrop<ShortSkillSummary[]> = {
       previousIndex: 0,
       currentIndex: 2,
-      previousContainer: container,
-      container: container,
-      item: {data: containerData[0]},
-      dropPoint: {x: 0, y: 0},
-    } as CdkDragDrop<ShortSkillSummary[]>;
+      previousContainer: container as CdkDropList<ShortSkillSummary[]>,
+      container: container as CdkDropList<ShortSkillSummary[]>,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      item: null!,
+      isPointerOverContainer: true,
+      distance: {x: 0, y: 0},
+    };
 
     let moveSkillSpy = spyOn(topicUpdateService, 'moveSkillToSubtopic');
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -555,7 +558,6 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: {data: previousData[0]} as CdkDrag<ShortSkillSummary>,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
-      dropPoint: {x: 0, y: 0},
     };
 
     spyOn(topicUpdateService, 'moveSkillToSubtopic');

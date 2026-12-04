@@ -21,6 +21,7 @@ import {NgModule} from '@angular/core';
 import {ConversationDisplayComponent} from '../../pages/exploration-player-page/new-lesson-player/conversation-skin-components/conversation-display-components/conversation-display.component';
 import {CommonModule} from '@angular/common';
 import {TranslateModule} from '@ngx-translate/core';
+import {ContentLanguageSelectorModule} from 'components/shared_parts/content-language-selector.module';
 import {DynamicContentModule} from 'components/interaction-display/dynamic-content.module';
 import {HintSolutionAndConceptCardDisplayModule} from 'components/shared_parts/hint-solution-and-concept-card-display.module';
 import {NewEndChapterCheckMarkModule} from 'components/shared_parts/new-end-chapter-check-mark.module';
@@ -33,6 +34,7 @@ import {RichTextComponentsModule} from 'rich_text_components/rich-text-component
   imports: [
     CommonModule,
     TranslateModule,
+    ContentLanguageSelectorModule,
     DynamicContentModule,
     HintSolutionAndConceptCardDisplayModule,
     NewEndChapterCheckMarkModule,

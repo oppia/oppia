@@ -248,8 +248,15 @@ describe('Topic editor tab directive', () => {
     component.drop({
       previousIndex: 1,
       currentIndex: 2,
-      dropPoint: {x: 0, y: 0},
-    } as CdkDragDrop<Subtopic[]>);
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      item: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      container: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      previousContainer: null!,
+      isPointerOverContainer: false,
+      distance: {x: 0, y: 0},
+    });
 
     expect(topicUpdateService.rearrangeSubtopic).toHaveBeenCalled();
     expect(component.initEditor).toHaveBeenCalled();
@@ -397,7 +404,7 @@ describe('Topic editor tab directive', () => {
       };
     }
     spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
-    const modalSpy = spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+    const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => {
       return {
         componentInstance: MockNgbModalRef,
         result: Promise.resolve(),
@@ -657,7 +664,7 @@ describe('Topic editor tab directive', () => {
       };
     }
     spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
-    const modalSpy = spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+    const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => {
       return {
         componentInstance: MockNgbModalRef,
         result: Promise.resolve(),
@@ -745,7 +752,7 @@ describe('Topic editor tab directive', () => {
         };
       }
 
-      const modalSpy = spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+      const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => {
         return {
           componentInstance: MockNgbModalRef,
           result: Promise.resolve(),

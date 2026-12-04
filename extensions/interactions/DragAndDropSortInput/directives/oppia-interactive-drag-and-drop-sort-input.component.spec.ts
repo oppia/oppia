@@ -107,10 +107,15 @@ describe('Drag and drop sort input interactive component', () => {
       return {
         previousIndex: previousIndex,
         currentIndex: currentIndex,
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        item: null!,
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        container: null!,
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        previousContainer: null!,
         isPointerOverContainer: true,
         distance: {x: 0, y: 0},
-        dropPoint: {x: 0, y: 0},
-      } as CdkDragDrop<T[], T[]>;
+      };
     }
 
     private createContainer(model: ContainerModel<T>): CdkDropList<T[]> {

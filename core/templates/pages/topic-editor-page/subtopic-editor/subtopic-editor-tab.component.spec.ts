@@ -375,11 +375,18 @@ describe('Subtopic editor tab', () => {
     ];
     subtopic = Subtopic.createFromTitle(1, 'subtopic1');
     subtopic._skillSummaries = skillSummaries;
-    const event = {
+    const event: CdkDragDrop<string[]> = {
       previousIndex: 1,
       currentIndex: 2,
-      dropPoint: {x: 0, y: 0},
-    } as CdkDragDrop<string[]>;
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      item: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      container: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      previousContainer: null!,
+      isPointerOverContainer: false,
+      distance: {x: 0, y: 0},
+    };
     component.drop(event);
     expect(removeSkillSpy).toHaveBeenCalled();
   });
