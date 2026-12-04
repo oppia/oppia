@@ -18,14 +18,11 @@
 
 const baseConfig = require('./.lighthouserc-base.js');
 
-// Lighthouse's "Slow 4G" preset, matching mobileSlow4G in
+// Lighthouse's simulated "Slow 4G" preset, matching mobileSlow4G in
 // node_modules/lighthouse/core/config/constants.js.
 const MOBILE_THROTTLING = {
   rttMs: 150,
   throughputKbps: 1638.4,
-  requestLatencyMs: 562.5,
-  downloadThroughputKbps: 1474.56,
-  uploadThroughputKbps: 675,
   cpuSlowdownMultiplier: 4,
 };
 
@@ -37,6 +34,7 @@ module.exports = {
       puppeteerLaunchOptions: baseConfig['puppeteerLaunchOptions'],
       url: baseConfig['urls'],
       settings: {
+        throttlingMethod: 'simulate',
         throttling: MOBILE_THROTTLING,
         onlyCategories: [
           'performance',

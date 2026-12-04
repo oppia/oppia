@@ -32,19 +32,13 @@ const DESKTOP_SCREEN_EMULATION = {
   disabled: false,
 };
 
-// Throttling for the Slow 4G network profile, matching mobileSlow4G values
-// from Lighthouse's lantern simulation. The request latency and throughput
-// values are set to 0 (meaning unset) so that Lantern derives them from
-// rttMs and throughputKbps; otherwise the mobile defaults would persist
-// through the settings merge. CPU stays unthrottled because this suite
-// represents desktop-class hardware.
+// Throttling for the simulated Slow 4G network profile, matching
+// mobileSlow4G values from Lighthouse's lantern simulation. CPU stays
+// unthrottled because this suite represents desktop-class hardware.
 const DESKTOP_THROTTLING = {
   rttMs: 150,
   throughputKbps: 1638.4,
   cpuSlowdownMultiplier: 1,
-  requestLatencyMs: 0,
-  downloadThroughputKbps: 0,
-  uploadThroughputKbps: 0,
 };
 
 module.exports = {
@@ -57,6 +51,7 @@ module.exports = {
       settings: {
         formFactor: 'desktop',
         screenEmulation: DESKTOP_SCREEN_EMULATION,
+        throttlingMethod: 'simulate',
         throttling: DESKTOP_THROTTLING,
         // Set to true so that Lighthouse uses the user agent associated with
         // the desktop form factor.
