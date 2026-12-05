@@ -258,8 +258,9 @@ export class SkillPreviewTabComponent implements OnInit, OnDestroy {
 
   applyFilters(): void {
     this.displayedQuestions = this.questions.filter(question => {
-      var contentData = question.getStateData().content.html;
-      var interactionType = question.getStateData().interaction.id;
+      const stateData = question.getStateData();
+      var contentData = stateData.content.html;
+      var interactionType = stateData.interaction.id;
       var htmlContentIsMatching = Boolean(
         contentData
           .toLowerCase()

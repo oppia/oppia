@@ -137,7 +137,7 @@ describe('Question backend Api service', () => {
     questionBackendApiService = TestBed.inject(QuestionBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);
     expectedQuestions = sampleDataResults.question_dicts.map(questionDict =>
-      Question.createFromBackendDict(questionDict as QuestionBackendDict)
+      Question.createFromBackendDict(questionDict)
     );
     expectedQuestionSummaries = sampleResponse.question_summary_dicts.map(
       summaryDict =>

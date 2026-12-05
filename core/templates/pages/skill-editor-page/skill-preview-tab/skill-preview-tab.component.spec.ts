@@ -202,6 +202,9 @@ describe('Skill Preview Tab Component', () => {
     }).compileComponents();
   }));
 
+  // The returned question is intentionally partial: the tests only exercise
+  // content.html and interaction.id, while createDefaultQuestion provides
+  // the remaining required state shape.
   const createTestQuestion = (
     contentHtml: string,
     interactionId:
@@ -216,12 +219,19 @@ describe('Skill Preview Tab Component', () => {
     return q;
   };
 
-  let question1 = createTestQuestion('question1', 'TextInput');
-  let question2 = createTestQuestion('question2', 'ItemSelectionInput');
-  let question3 = createTestQuestion('question3', 'NumericInput');
-  let question4 = createTestQuestion('question4', 'MultipleChoiceInput');
+  let question1: Question;
+  let question2: Question;
+  let question3: Question;
+  let question4: Question;
 
   beforeEach(() => {
+    // Create fresh question instances for each test so that mutations in one
+    // test cannot affect the others.
+    question1 = createTestQuestion('question1', 'TextInput');
+    question2 = createTestQuestion('question2', 'ItemSelectionInput');
+    question3 = createTestQuestion('question3', 'NumericInput');
+    question4 = createTestQuestion('question4', 'MultipleChoiceInput');
+
     fixture = TestBed.createComponent(SkillPreviewTabComponent);
     component = fixture.componentInstance;
     urlService = TestBed.inject(UrlService);
