@@ -582,10 +582,10 @@ describe('New Conversation skin component', () => {
     let mockFirstCard: jasmine.SpyObj<StateCard>;
     let mockState: State;
 
-    function progressWithMissingStateName(): string[] {
-      // includes(undefined) treats the empty slot as a missing previous state.
+    const progressWithMissingStateName = (): string[] => {
+      // Array.includes treats the empty slot as undefined when checking progress.
       return new Array<string>(1);
-    }
+    };
 
     beforeEach(() => {
       mockStateCard = jasmine.createSpyObj('StateCard', ['getStateName']);
@@ -2397,7 +2397,7 @@ describe('New Conversation skin component', () => {
     expect(componentInstance.isCurrentSupplementalCardNonempty()).toBe(false);
   });
 
-  function createCardWithoutStateName(): StateCard {
+  const createCardWithoutStateName = (): StateCard => {
     const card = StateCard.createNewCard(
       '',
       '',
@@ -2406,10 +2406,10 @@ describe('New Conversation skin component', () => {
       ''
     );
     // The player handles a missing state name even though StateCard declares a string.
-    const nullableName: {getStateName(): string | null} = card;
+    const nullableName: {getStateName: () => string | null} = card;
     spyOn(nullableName, 'getStateName').and.returnValue(null);
     return card;
-  }
+  };
 
   it('should tell if supplemental nav is shown', () => {
     conversationFlowService.setDisplayedCard(createCardWithoutStateName());

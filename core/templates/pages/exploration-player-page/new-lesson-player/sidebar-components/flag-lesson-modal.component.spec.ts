@@ -97,7 +97,7 @@ describe('Flag lesson modal', () => {
     }).compileComponents();
   }));
 
-  function createComponent(): void {
+  const createComponent = (): void => {
     component = TestBed.createComponent(
       NewFlagExplorationModalComponent
     ).componentInstance;
@@ -106,7 +106,7 @@ describe('Flag lesson modal', () => {
       LearnerLocalNavBackendApiService
     );
     alertsService = TestBed.inject(AlertsService);
-  }
+  };
 
   it('should create', () => {
     createComponent();
