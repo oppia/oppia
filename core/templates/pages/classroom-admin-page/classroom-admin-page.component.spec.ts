@@ -559,22 +559,42 @@ describe('Classroom Admin Page component ', () => {
   }));
 
   it('should be able handle rejection handler while saving classroom data', fakeAsync(() => {
+    const savedClassroomDict = {
+      ...dummyClassroomDict,
+      topicIdToPrerequisiteTopicIds: {topicid1: []},
+    };
     component.tempClassroomData =
-      ExistingClassroomData.createClassroomFromDict(dummyClassroomDict);
+      ExistingClassroomData.createClassroomFromDict(savedClassroomDict);
     component.classroomData =
-      ExistingClassroomData.createClassroomFromDict(dummyClassroomDict);
+      ExistingClassroomData.createClassroomFromDict(savedClassroomDict);
+    component.topicsToClassroomRelation = cloneDeep(
+      dummyTopicToClassroomRelations
+    );
+    component.topicsToClassroomRelation[0].classroom_name = null;
+    component.topicNames = ['topic3'];
 
     spyOn(
       classroomBackendApiService,
       'updateClassroomDataAsync'
     ).and.returnValue(Promise.reject());
+    spyOn(
+      editableTopicBackendApiService,
+      'getTopicIdToTopicNameAsync'
+    ).and.returnValue(Promise.resolve({topicid1: 'topic1'}));
 
     component.tempClassroomData.setClassroomName('Discrete maths');
 
     component.saveClassroomData('classroomId');
     tick();
 
-    expect(component.tempClassroomData).toEqual(component.classroomData);
+    expect(component.tempClassroomData.getClassroomName()).toEqual('math');
+    expect(component.topicsToClassroomRelation).toEqual(
+      dummyTopicToClassroomRelations
+    );
+    expect(
+      component.filteredTopicsToClassroomRelation.map(value => value.topic_name)
+    ).toEqual(['topic2', 'topic3']);
+    expect(component.classroomDataSaveInProgress).toBe(false);
   }));
 
   it(
@@ -592,12 +612,21 @@ describe('Classroom Admin Page component ', () => {
         courseDetails: "Oppia's curated maths lesson.",
         teaserText: 'Learn math',
         topicListIntro: 'Start from the basics with our first topic.',
-        topicIdToPrerequisiteTopicIds: {},
+        topicIdToPrerequisiteTopicIds: {topicid1: []},
         isPublished: true,
         diagnosticTestIsEnabled: false,
         thumbnailData: dummyThumbnailData,
         bannerData: dummyBannerData,
       });
+      component.topicsToClassroomRelation = cloneDeep(
+        dummyTopicToClassroomRelations
+      );
+      component.topicsToClassroomRelation[0].classroom_name = null;
+      component.topicNames = ['topic3'];
+      spyOn(
+        editableTopicBackendApiService,
+        'getTopicIdToTopicNameAsync'
+      ).and.returnValue(Promise.resolve({topicid1: 'topic1'}));
       spyOn(ngbModal, 'open').and.returnValue({
         componentInstance: {},
         result: Promise.resolve(),
@@ -607,6 +636,14 @@ describe('Classroom Admin Page component ', () => {
       tick();
 
       expect(ngbModal.open).toHaveBeenCalled();
+      expect(component.topicsToClassroomRelation).toEqual(
+        dummyTopicToClassroomRelations
+      );
+      expect(
+        component.filteredTopicsToClassroomRelation.map(
+          value => value.topic_name
+        )
+      ).toEqual(['topic2', 'topic3']);
       expect(component.classroomEditorMode).toBe(false);
       expect(component.classroomViewerMode).toBe(true);
       expect(component.classroomDataIsChanged).toBe(false);
@@ -1246,6 +1283,55 @@ describe('Classroom Admin Page component ', () => {
       expect(component.topicDependencyIsLoaded).toBe(false);
     })
   );
+
+  it('should show a deleted topic once in the available topics', fakeAsync(() => {
+    spyOn(ngbModal, 'open').and.returnValue({
+      componentInstance: {},
+      result: Promise.resolve(),
+    } as NgbModalRef);
+
+    component.topicIdsToTopicName = {topicid1: 'topic1'};
+    component.topicNameToPrerequisiteTopicNames = {topic1: []};
+    component.topicNames = ['topic1'];
+    component.topicsToClassroomRelation = cloneDeep(
+      dummyTopicToClassroomRelations
+    );
+    component.tempClassroomData = ExistingClassroomData.createClassroomFromDict(
+      {
+        ...dummyClassroomDict,
+        topicIdToPrerequisiteTopicIds: {topicid1: []},
+      }
+    );
+    component.classroomData = cloneDeep(component.tempClassroomData);
+
+    component.deleteTopic('topic1');
+    tick();
+
+    expect(component.topicsToClassroomRelation.length).toEqual(3);
+    expect(
+      component.filteredTopicsToClassroomRelation.map(value => value.topic_name)
+    ).toEqual(['topic1', 'topic2', 'topic3']);
+  }));
+
+  it('should not change the available topics if topic deletion is cancelled', fakeAsync(() => {
+    spyOn(ngbModal, 'open').and.returnValue({
+      componentInstance: {},
+      result: Promise.reject(),
+    } as NgbModalRef);
+
+    component.topicIdsToTopicName = {topicid1: 'topic1'};
+    component.topicNameToPrerequisiteTopicNames = {topic1: []};
+    component.topicsToClassroomRelation = cloneDeep(
+      dummyTopicToClassroomRelations
+    );
+
+    component.deleteTopic('topic1');
+    tick();
+
+    expect(component.topicsToClassroomRelation).toEqual(
+      dummyTopicToClassroomRelations
+    );
+  }));
 
   it('should be able to handle rejection handler on topic deletion modal', fakeAsync(() => {
     spyOn(ngbModal, 'open').and.returnValue({
