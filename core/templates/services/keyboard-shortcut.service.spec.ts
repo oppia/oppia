@@ -184,4 +184,37 @@ describe('Keyboard Shortcuts', () => {
 
     expect(() => Mousetrap.trigger('s')).not.toThrowError();
   });
+
+  describe('when typing in a Guppy math editor', () => {
+    // Mousetrap's default check reads the event's composed path, which is only
+    // set while the event is being dispatched, so call it from a listener.
+    const shouldStopShortcut = (element: HTMLElement): boolean => {
+      let result = false;
+      const listener = (e: KeyboardEvent) => {
+        result = Mousetrap.prototype.stopCallback(e, element, 's');
+      };
+      element.addEventListener('keypress', listener);
+      element.dispatchEvent(new KeyboardEvent('keypress', {key: 's'}));
+      element.removeEventListener('keypress', listener);
+      return result;
+    };
+
+    it('should not fire shortcuts while the editor is active', () => {
+      const mathEditor = document.createElement('div');
+      mathEditor.classList.add('guppy_active');
+
+      expect(shouldStopShortcut(mathEditor)).toBeTrue();
+    });
+
+    it('should fire shortcuts once the editor is inactive', () => {
+      const mathEditor = document.createElement('div');
+      mathEditor.classList.add('guppy_inactive');
+
+      expect(shouldStopShortcut(mathEditor)).toBeFalse();
+    });
+
+    it('should still not fire shortcuts in normal text fields', () => {
+      expect(shouldStopShortcut(document.createElement('input'))).toBeTrue();
+    });
+  });
 });
