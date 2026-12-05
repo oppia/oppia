@@ -141,26 +141,20 @@ def _get_study_guides_for_activities(
 
     Args:
         activities_data: list(ActivityDataRequestDict). The requested
-            subtopic activities, whose IDs are of the form
-            '<topic_id>-<subtopic_id>'. The topic ID may itself contain
-            hyphens, so only the last hyphen separates the two parts.
+            subtopic activities. Each activity ID is the study guide ID
+            itself (see StudyGuide.get_study_guide_id()), so it is used
+            directly instead of being split into a topic ID and a subtopic
+            ID, which would break if the topic ID contained a hyphen.
 
     Returns:
         list(StudyGuide|None). The study guides corresponding to the given
         activities, in the same order. An entry is None if the study guide
         (or the requested version of it) does not exist.
     """
-    study_guide_ids_and_versions: List[Tuple[str, Optional[int]]] = []
-    for activity_data in activities_data:
-        topic_id, subtopic_id = activity_data['id'].rsplit('-', 1)
-        study_guide_ids_and_versions.append(
-            (
-                study_guide_domain.StudyGuide.get_study_guide_id(
-                    topic_id, int(subtopic_id)
-                ),
-                activity_data.get('version'),
-            )
-        )
+    study_guide_ids_and_versions: List[Tuple[str, Optional[int]]] = [
+        (activity_data['id'], activity_data.get('version'))
+        for activity_data in activities_data
+    ]
     return study_guide_services.get_multiple_study_guides_by_ids_and_version(
         study_guide_ids_and_versions
     )

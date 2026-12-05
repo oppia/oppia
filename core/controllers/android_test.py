@@ -1041,6 +1041,37 @@ class AndroidActivityHandlerTests(test_utils.GenericTestBase):
                 ],
             )
 
+    def test_get_study_guide_when_topic_id_ends_with_hyphen(self) -> None:
+        study_guide = self.save_new_study_guide(1, 'user_id', 'topic-id-')
+        with self.secrets_swap:
+            self.assertEqual(
+                self.get_json(
+                    '/android_data?activity_type=subtopic_with_study_guide&'
+                    'activities_data=[{"id": "topic-id--1", "version": 1}]',
+                    headers={'X-ApiKey': 'secret'},
+                    expected_status_int=200,
+                ),
+                [
+                    {
+                        'id': 'topic-id--1',
+                        'version': 1,
+                        'payload': study_guide.to_dict(),
+                    }
+                ],
+            )
+
+    def test_study_guide_id_without_hyphen_returns_null_payload(self) -> None:
+        with self.secrets_swap:
+            self.assertEqual(
+                self.get_json(
+                    '/android_data?activity_type=subtopic_with_study_guide&'
+                    'activities_data=[{"id": "malformed_id", "version": 1}]',
+                    headers={'X-ApiKey': 'secret'},
+                    expected_status_int=200,
+                ),
+                [{'id': 'malformed_id', 'version': 1, 'payload': None}],
+            )
+
     def test_get_nonexistent_translation_returns_empty_payload(self) -> None:
         """Test requesting nonexistent translation returns empty payload."""
         with self.secrets_swap:
