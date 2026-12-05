@@ -137,3 +137,18 @@ class OppiaRootPageTests(test_utils.GenericTestBase):
             ],
             False,
         )
+
+    def test_unsupported_http_methods_with_url_kwargs_return_404(
+        self,
+    ) -> None:
+        """Tests that POST, PUT, and DELETE requests to root page routes with
+        named URL arguments return 404 instead of raising TypeError.
+        """
+        get_response = self.get_html_response(
+            '/learn/math/undefined', expected_status_int=200
+        )
+        get_response.mustcontain('<oppia-root></oppia-root>')
+
+        self.testapp.post('/learn/math/undefined', status=404)
+        self.testapp.put('/learn/math/undefined', status=404)
+        self.testapp.delete('/learn/math/undefined', status=404)
