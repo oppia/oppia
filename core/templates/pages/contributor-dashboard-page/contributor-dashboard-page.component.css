@@ -203,7 +203,6 @@ button.oppia-autofocus:focus {
   text-align: center;
   text-decoration: none;
   -webkit-transition: color 200ms ease-out;
-  -ms-transition: color 200ms ease-out;
   transition: color 200ms ease-out;
   width: 100%;
 }
@@ -212,7 +211,6 @@ button.oppia-autofocus:focus {
   margin-top: 5px;
   transform: scale(0);
   -webkit-transition: transform 200ms ease-out;
-  -ms-transition: transform 200ms ease-out;
   transition: transform 200ms ease-out;
   width: 100%;
 }

@@ -15,7 +15,6 @@
   -webkit-user-select: none;
   -khtml-user-select: none;
   -moz-user-select: none;
-  -ms-user-select: none;
   user-select: none;
   width: 100%;
 }
@@ -69,7 +68,6 @@
   -webkit-user-select: none;
   -khtml-user-select: none;
   -moz-user-select: none;
-  -ms-user-select: none;
   user-select: none;
   width: 40px;
 }
@@ -80,7 +78,6 @@
   background-image: -o-linear-gradient(bottom, #f2f2f2 0%, #d0d0d0 100%);
   background-image: -moz-linear-gradient(bottom, #f2f2f2 0%, #d0d0d0 100%);
   background-image: -webkit-linear-gradient(bottom, #f2f2f2 0%, #d0d0d0 100%);
-  background-image: -ms-linear-gradient(bottom, #f2f2f2 0%, #d0d0d0 100%);
   background-image: linear-gradient(to bottom, #f2f2f2 0%, #d0d0d0 100%);
   cursor: default;
   font-size: 12px;
@@ -92,7 +89,6 @@
   -webkit-user-select: none;
   -khtml-user-select: none;
   -moz-user-select: none;
-  -ms-user-select: none;
   user-select: none;
 }
 
@@ -101,7 +97,6 @@
   background-image: -o-linear-gradient(bottom, #d0d0d0 0%, #d0d0d0 100%);
   background-image: -moz-linear-gradient(bottom, #d0d0d0 0%, #d0d0d0 100%);
   background-image: -webkit-linear-gradient(bottom, #d0d0d0 0%, #d0d0d0 100%);
-  background-image: -ms-linear-gradient(bottom, #d0d0d0 0%, #d0d0d0 100%);
   background-image: linear-gradient(to bottom, #d0d0d0 0%, #d0d0d0 100%);
   cursor: pointer;
 }
@@ -111,7 +106,6 @@
   background-image: -o-linear-gradient(bottom, #b0b0b0 0%, #b0b0b0 100%);
   background-image: -moz-linear-gradient(bottom, #b0b0b0 0%, #b0b0b0 100%);
   background-image: -webkit-linear-gradient(bottom, #b0b0b0 0%, #b0b0b0 100%);
-  background-image: -ms-linear-gradient(bottom, #b0b0b0 0%, #b0b0b0 100%);
   background-image: linear-gradient(to bottom, #b0b0b0 0%, #b0b0b0 100%);
 }
 
