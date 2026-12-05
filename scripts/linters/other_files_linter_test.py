@@ -1519,6 +1519,45 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
 
         self.assertFalse(result.failed)
 
+    def test_check_route_feature_flags_match_guards_ts_import_edge_cases(
+        self,
+    ) -> None:
+        """A guard imported with an explicit .ts path and a trailing comma in
+        the import list is still resolved to its source file.
+        """
+        guard_path = os.path.join(
+            CORE_TEMPLATES_DIR,
+            'pages',
+            'practice-session-page',
+            'practice-session-page-auth.guard.ts',
+        )
+        module_path = os.path.join(
+            CORE_TEMPLATES_DIR,
+            'pages',
+            'practice-session-page',
+            'practice-session-page.module.ts',
+        )
+        routing_content = self._get_practice_route_routing_content().replace(
+            'import {PracticeSessionAccessGuard} from '
+            '\'pages/practice-session-page/'
+            'practice-session-page-auth.guard\';',
+            'import {PracticeSessionAccessGuard,} from '
+            '\'pages/practice-session-page/'
+            'practice-session-page-auth.guard.ts\';',
+        )
+        self.assertIn('PracticeSessionAccessGuard,}', routing_content)
+        files = {
+            other_files_linter.APP_ROUTING_MODULE_FILEPATH: routing_content,
+            guard_path: (
+                'platformFeatureService.status.StoryEditorArcs.isEnabled'
+            ),
+            module_path: 'const routes = [];',
+        }
+
+        result = self._run_route_feature_flag_check(files)
+
+        self.assertFalse(result.failed)
+
     def test_check_route_feature_flags_match_guards_top_level_mismatch(
         self,
     ) -> None:
