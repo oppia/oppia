@@ -23,6 +23,9 @@ import {
   ViewChild,
   ElementRef,
   HostListener,
+  Input,
+  OnChanges,
+  SimpleChanges,
   ViewEncapsulation,
 } from '@angular/core';
 import {ContributorAdminStatsTable} from './contributor-dashboard-tables/contributor-admin-stats-table.component';
@@ -90,7 +93,11 @@ export const PICK_FORMATS = {
   ],
   encapsulation: ViewEncapsulation.None,
 })
-export class ContributorAdminDashboardPageComponent implements OnInit {
+export class ContributorAdminDashboardPageComponent
+  implements OnInit, OnChanges
+{
+  @Input() showTranslationConfigurationTab: boolean = false;
+
   @ViewChild(ContributorAdminStatsTable, {static: false})
   statsTable?: ContributorAdminStatsTable;
 
@@ -105,6 +112,7 @@ export class ContributorAdminDashboardPageComponent implements OnInit {
   TAB_NAME_QUESTION_REVIEWER: string = 'Question Reviewer';
   TAB_NAME_TRANSLATION_COORDINATOR: string = 'Translation Coordinator';
   TAB_NAME_QUESTION_COORDINATOR: string = 'Question Coordinator';
+  TAB_NAME_TRANSLATION_CONFIGURATION: string = 'Translation Configuration';
   ONE_DAY_IN_MILLIS: number = 24 * 60 * 60 * 1000;
   translationReviewersCountByLanguage!: translationReviewersCount;
   translationReviewersCount: number = 0;
@@ -113,6 +121,7 @@ export class ContributorAdminDashboardPageComponent implements OnInit {
   selectedContributionType!: string;
   isQuestionCoordinator!: boolean;
   isTranslationCoordinator!: boolean;
+  isTranslationAdmin: boolean = false;
   loadingMessage!: string;
   allTopicNames: string[] = [];
   today!: Date;
@@ -139,6 +148,12 @@ export class ContributorAdminDashboardPageComponent implements OnInit {
     private modalService: NgbModal,
     private alertsService: AlertsService
   ) {}
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.showTranslationConfigurationTab) {
+      this.syncTranslationConfigurationTab();
+    }
+  }
 
   ngOnInit(): void {
     this.loadingMessage = 'Loading';
@@ -172,12 +187,12 @@ export class ContributorAdminDashboardPageComponent implements OnInit {
             this.lastDateToFilterUsersActivity = this.getDateNDaysAgo(90);
             this.isQuestionCoordinator = userInfo.isQuestionCoordinator();
             this.isTranslationCoordinator = userInfo.isTranslationCoordinator();
+            this.isTranslationAdmin = userInfo.isTranslationAdmin();
 
             if (this.isTranslationCoordinator) {
               this.CONTRIBUTION_TYPES.push(
                 this.TAB_NAME_TRANSLATION_SUBMITTER,
-                this.TAB_NAME_TRANSLATION_REVIEWER,
-                this.TAB_NAME_TRANSLATION_COORDINATOR
+                this.TAB_NAME_TRANSLATION_REVIEWER
               );
 
               this.contributorDashboardAdminStatsBackendApiService
@@ -196,6 +211,15 @@ export class ContributorAdminDashboardPageComponent implements OnInit {
                     ];
                 });
             }
+            // Translation admins need this tab to reach the featured
+            // languages editor, even if they are not translation coordinators.
+            // This is kept outside the block above so that admin-only users do
+            // not trigger the assigned-languages fetch.
+            if (this.isTranslationCoordinator || this.isTranslationAdmin) {
+              this.CONTRIBUTION_TYPES.push(
+                this.TAB_NAME_TRANSLATION_COORDINATOR
+              );
+            }
             if (this.isQuestionCoordinator) {
               this.CONTRIBUTION_TYPES.push(
                 this.TAB_NAME_QUESTION_SUBMITTER,
@@ -203,6 +227,8 @@ export class ContributorAdminDashboardPageComponent implements OnInit {
                 this.TAB_NAME_QUESTION_COORDINATOR
               );
             }
+
+            this.syncTranslationConfigurationTab();
 
             this.createFilter();
 
@@ -247,6 +273,23 @@ export class ContributorAdminDashboardPageComponent implements OnInit {
     return (
       this.activeTab === this.TAB_NAME_TRANSLATION_COORDINATOR ||
       this.activeTab === this.TAB_NAME_QUESTION_COORDINATOR
+    );
+  }
+
+  shouldShowFeaturedLanguagesEditor(): boolean {
+    return (
+      this.isTranslationAdmin &&
+      this.activeTab === this.TAB_NAME_TRANSLATION_COORDINATOR
+    );
+  }
+
+  // Translation admins who are not coordinators can open the translation
+  // coordinator tab (for the featured languages editor), but must not see or
+  // fetch the coordinator stats.
+  shouldShowStatsTable(): boolean {
+    return (
+      this.activeTab !== this.TAB_NAME_TRANSLATION_COORDINATOR ||
+      this.isTranslationCoordinator
     );
   }
 
@@ -362,6 +405,31 @@ export class ContributorAdminDashboardPageComponent implements OnInit {
   updateSelectedContributionType(selectedContributionType: string): void {
     this.selectedContributionType = selectedContributionType;
     this.setActiveTab(selectedContributionType);
+  }
+
+  private syncTranslationConfigurationTab(): void {
+    const tabIndex = this.CONTRIBUTION_TYPES.indexOf(
+      this.TAB_NAME_TRANSLATION_CONFIGURATION
+    );
+    if (this.showTranslationConfigurationTab && tabIndex === -1) {
+      this.CONTRIBUTION_TYPES.push(this.TAB_NAME_TRANSLATION_CONFIGURATION);
+      if (!this.selectedContributionType) {
+        this.selectedContributionType = this.TAB_NAME_TRANSLATION_CONFIGURATION;
+        this.activeTab = this.TAB_NAME_TRANSLATION_CONFIGURATION;
+      }
+      return;
+    }
+
+    if (!this.showTranslationConfigurationTab && tabIndex !== -1) {
+      this.CONTRIBUTION_TYPES.splice(tabIndex, 1);
+      if (
+        this.selectedContributionType ===
+        this.TAB_NAME_TRANSLATION_CONFIGURATION
+      ) {
+        this.selectedContributionType = this.CONTRIBUTION_TYPES[0] || '';
+        this.activeTab = this.selectedContributionType;
+      }
+    }
   }
 
   refreshQuestionReviewersCount(): void {
