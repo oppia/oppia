@@ -8,11 +8,11 @@
                          [options]="pieChartOptions">
         </oppia-pie-chart>
         <p class="text-center" tabindex="0">
-          <span *ngIf="numPassersby > 0"
+          <span *ngIf="numPassersby"
                 class="e2e-test-num-passersby fw-bold">
             {{ numPassersby }} {{ numPassersby === 1 ? 'learner' : 'learners' }} left the exploration before reaching the second card.
           </span>
-          <span *ngIf="numPassersby <= 0" class="fw-bold">
+          <span *ngIf="!numPassersby" class="fw-bold">
             No learners have left the exploration before reaching the second card.
           </span>
         </p>

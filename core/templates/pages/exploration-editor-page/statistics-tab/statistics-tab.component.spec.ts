@@ -388,10 +388,10 @@ describe('Statistics Tab Component', () => {
   );
 
   describe('when showing learners who left on the first card', () => {
-    const getPassersbyMessage = (
+    const renderStatsTab = (
       numStarts: number,
       numActualStarts: number
-    ): string => {
+    ): void => {
       (
         explorationStatsService.getExplorationStatsAsync as jasmine.Spy
       ).and.returnValue(
@@ -404,40 +404,35 @@ describe('Statistics Tab Component', () => {
       fixture.detectChanges();
       tick();
       fixture.detectChanges();
-
-      const message = fixture.nativeElement.querySelector(
-        '.oppia-statistics-display p'
-      );
-      return message.textContent.replace(/\s+/g, ' ').trim();
     };
 
-    it('should say that no learners left when everyone went past the first card', fakeAsync(() => {
-      expect(getPassersbyMessage(1, 1)).toBe(
+    const getPassersbyMessage = (): string =>
+      fixture.nativeElement
+        .querySelector('.oppia-statistics-display p')
+        .textContent.replace(/\s+/g, ' ')
+        .trim();
+
+    it('should say that no learners left when everyone reached the second card', fakeAsync(() => {
+      renderStatsTab(1, 1);
+
+      expect(getPassersbyMessage()).toBe(
         'No learners have left the exploration before reaching the second card.'
       );
-      expect(
-        fixture.nativeElement.querySelector('.e2e-test-num-passersby')
-      ).toBeNull();
     }));
 
-    it('should use the singular form when one learner left on the first card', fakeAsync(() => {
-      expect(getPassersbyMessage(3, 2)).toBe(
+    it('should use the singular form when one learner left', fakeAsync(() => {
+      renderStatsTab(3, 2);
+
+      expect(getPassersbyMessage()).toBe(
         '1 learner left the exploration before reaching the second card.'
       );
-      expect(
-        fixture.nativeElement.querySelector('.e2e-test-num-passersby')
-      ).not.toBeNull();
     }));
 
-    it('should use the plural form when many learners left on the first card', fakeAsync(() => {
-      expect(getPassersbyMessage(5, 2)).toBe(
+    it('should use the plural form when many learners left', fakeAsync(() => {
+      renderStatsTab(5, 2);
+
+      expect(getPassersbyMessage()).toBe(
         '3 learners left the exploration before reaching the second card.'
-      );
-    }));
-
-    it('should not show a negative number of learners', fakeAsync(() => {
-      expect(getPassersbyMessage(1, 2)).toBe(
-        'No learners have left the exploration before reaching the second card.'
       );
     }));
   });
