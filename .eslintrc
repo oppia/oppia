@@ -124,6 +124,7 @@
     "oppia/no-test-blockers": "error",
     "oppia/no-bypass-security-phrase": "error",
     "oppia/no-view-encapsulation-none": "error",
+    "oppia/no-direct-dom-manipulation": "error",
     "array-bracket-spacing": [
       "error",
       "never"
