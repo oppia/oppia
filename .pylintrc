@@ -102,11 +102,13 @@ allowed-type-ignore-error-codes=
     func-returns-value,
     index,
     list-item,
+    method-assign,
     misc,
     override,
     return,
     type-arg,
     typeddict-item,
+    typeddict-unknown-key,
     union-attr
 
 ignore-imports=yes
