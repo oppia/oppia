@@ -75,7 +75,6 @@ test.describe('Curriculum Admin', function () {
     await curriculumAdmin.expectScreenshotToMatch('subtopicWithSingleSection');
     await curriculumAdmin.saveTopicDraft('Addition and Subtraction');
     await curriculumAdmin.checkAddSectionModalShowsLengthError();
-    await curriculumAdmin.scrollToBottomOfPage();
     await curriculumAdmin.expectScreenshotToMatch('sectionContentLengthError');
     await curriculumAdmin.clearContentFieldAndCloseAddSectionModal();
     await curriculumAdmin.addSubtopicStudyGuideSection(

@@ -900,6 +900,11 @@ export class TopicManager extends BaseUser {
     await this.page.keyboard.press('Control+V');
 
     await this.expectElementToBeVisible(addStudyGuideSectionContentLengthError);
+    // The modal scrolls on its own, so bring the error into view for
+    // screenshots.
+    await this.page
+      .locator(addStudyGuideSectionContentLengthError)
+      .scrollIntoViewIfNeeded();
     showMessage('The add section modal shows the content length error.');
   }
 
