@@ -582,6 +582,11 @@ describe('New Conversation skin component', () => {
     let mockFirstCard: jasmine.SpyObj<StateCard>;
     let mockState: State;
 
+    function progressWithMissingStateName(): string[] {
+      // includes(undefined) treats the empty slot as a missing previous state.
+      return new Array<string>(1);
+    }
+
     beforeEach(() => {
       mockStateCard = jasmine.createSpyObj('StateCard', ['getStateName']);
       mockPreviousCard = jasmine.createSpyObj('StateCard', ['getStateName']);
@@ -733,11 +738,10 @@ describe('New Conversation skin component', () => {
       spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
         true
       );
-      // A sparse progress entry preserves the missing previous state name.
       spyOn(
         playerTranscriptService,
         'getPrevSessionStatesProgress'
-      ).and.returnValue(new Array<string>(1));
+      ).and.returnValue(progressWithMissingStateName());
       spyOn(playerTranscriptService, 'getCard').and.returnValue(mockFirstCard);
       spyOn(conversationFlowService, 'getDisplayedCard').and.returnValue(
         mockStateCard
@@ -759,11 +763,10 @@ describe('New Conversation skin component', () => {
       spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
         true
       );
-      // A sparse progress entry preserves the missing previous state name.
       spyOn(
         playerTranscriptService,
         'getPrevSessionStatesProgress'
-      ).and.returnValue(new Array<string>(1));
+      ).and.returnValue(progressWithMissingStateName());
       spyOn(playerTranscriptService, 'getCard').and.callFake(
         (index: number) => {
           if (index === 0) {
@@ -2394,17 +2397,22 @@ describe('New Conversation skin component', () => {
     expect(componentInstance.isCurrentSupplementalCardNonempty()).toBe(false);
   });
 
-  it('should tell if supplemental nav is shown', () => {
-    const cardWithoutStateName = StateCard.createNewCard(
+  function createCardWithoutStateName(): StateCard {
+    const card = StateCard.createNewCard(
       '',
       '',
       '',
       new Interaction([], [], {}, null, [], 'NumberWithUnits', null),
       ''
     );
-    // Preserve the null state name exercised by this defensive-path test.
-    Object.assign(cardWithoutStateName, {_stateName: null});
-    conversationFlowService.setDisplayedCard(cardWithoutStateName);
+    // The player handles a missing state name even though StateCard declares a string.
+    const nullableName: {getStateName(): string | null} = card;
+    spyOn(nullableName, 'getStateName').and.returnValue(null);
+    return card;
+  }
+
+  it('should tell if supplemental nav is shown', () => {
+    conversationFlowService.setDisplayedCard(createCardWithoutStateName());
     spyOn(explorationModeService, 'isInQuestionMode').and.returnValues(
       false,
       true

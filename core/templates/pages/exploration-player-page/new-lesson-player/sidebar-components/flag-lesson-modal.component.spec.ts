@@ -17,13 +17,7 @@
  */
 
 import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {
-  ComponentFixture,
-  TestBed,
-  fakeAsync,
-  tick,
-  waitForAsync,
-} from '@angular/core/testing';
+import {TestBed, fakeAsync, tick, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
@@ -35,16 +29,13 @@ import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
 import {PageContextService} from '../../../../services/page-context.service';
 import {LearnerLocalNavBackendApiService} from '../../services/learner-local-nav-backend-api.service';
 import {AlertsService} from '../../../../services/alerts.service';
-import {CUSTOM_ELEMENTS_SCHEMA, Injector} from '@angular/core';
+import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 
 describe('Flag lesson modal', () => {
   let component: NewFlagExplorationModalComponent;
-  let fixture: ComponentFixture<NewFlagExplorationModalComponent>;
   let stateName: string = 'test_state';
   let explorationId: string = 'test_exploration_id';
   let focusManagerService: FocusManagerService;
-  let ngbActiveModal: NgbActiveModal;
-  let bottomSheetRef: MatBottomSheetRef;
   let learnerLocalNavBackendApiService: LearnerLocalNavBackendApiService;
   let alertsService: AlertsService;
 
@@ -73,29 +64,6 @@ describe('Flag lesson modal', () => {
   class MockMatBottomSheetRef {
     dismiss(): void {}
   }
-
-  const createModalWithout = (
-    service: typeof NgbActiveModal | typeof MatBottomSheetRef
-  ): NewFlagExplorationModalComponent =>
-    Injector.create({
-      providers: [
-        {provide: service, useValue: null},
-        {
-          provide: NewFlagExplorationModalComponent,
-          useClass: NewFlagExplorationModalComponent,
-          deps: [
-            NgbActiveModal,
-            MatBottomSheetRef,
-            FocusManagerService,
-            PageContextService,
-            LearnerLocalNavBackendApiService,
-            AlertsService,
-            PlayerPositionService,
-          ],
-        },
-      ],
-      parent: TestBed.inject(Injector),
-    }).get(NewFlagExplorationModalComponent);
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -129,23 +97,24 @@ describe('Flag lesson modal', () => {
     }).compileComponents();
   }));
 
-  beforeEach(() => {
-    fixture = TestBed.createComponent(NewFlagExplorationModalComponent);
-    component = fixture.componentInstance;
+  function createComponent(): void {
+    component = TestBed.createComponent(
+      NewFlagExplorationModalComponent
+    ).componentInstance;
     focusManagerService = TestBed.inject(FocusManagerService);
-    ngbActiveModal = TestBed.inject(NgbActiveModal);
-    bottomSheetRef = TestBed.inject(MatBottomSheetRef);
     learnerLocalNavBackendApiService = TestBed.inject(
       LearnerLocalNavBackendApiService
     );
     alertsService = TestBed.inject(AlertsService);
-  });
+  }
 
   it('should create', () => {
+    createComponent();
     expect(component).toBeDefined();
   });
 
   it('should show flag message textarea', () => {
+    createComponent();
     spyOn(focusManagerService, 'setFocus');
     component.showFlagMessageTextarea(true);
     expect(component.flagMessageTextareaIsShown).toBeTrue();
@@ -155,6 +124,7 @@ describe('Flag lesson modal', () => {
   });
 
   it('should not show flag message textarea when value is false', () => {
+    createComponent();
     spyOn(focusManagerService, 'setFocus');
     component.showFlagMessageTextarea(false);
     expect(component.flagMessageTextareaIsShown).toBeFalse();
@@ -162,6 +132,7 @@ describe('Flag lesson modal', () => {
   });
 
   it('should submit report successfully when textarea is shown', fakeAsync(() => {
+    createComponent();
     let flag = true;
     let flagMessage = 'test message';
     spyOn(learnerLocalNavBackendApiService, 'postReportAsync').and.callFake(
@@ -186,6 +157,7 @@ describe('Flag lesson modal', () => {
   }));
 
   it('should handle error when submitting report', fakeAsync(() => {
+    createComponent();
     let flag = true;
     let flagMessage = 'test message';
     let errorMessage = 'Something went wrong';
@@ -214,6 +186,7 @@ describe('Flag lesson modal', () => {
   }));
 
   it('should not submit report when textarea is not shown', () => {
+    createComponent();
     spyOn(learnerLocalNavBackendApiService, 'postReportAsync');
 
     component.flagMessageTextareaIsShown = false;
@@ -226,8 +199,10 @@ describe('Flag lesson modal', () => {
   });
 
   it('should close modal with MatBottomSheetRef', () => {
+    TestBed.overrideProvider(NgbActiveModal, {useValue: null});
+    createComponent();
+    const bottomSheetRef = TestBed.inject(MatBottomSheetRef);
     spyOn(bottomSheetRef, 'dismiss');
-    component = createModalWithout(NgbActiveModal);
 
     component.closeModal();
 
@@ -235,8 +210,10 @@ describe('Flag lesson modal', () => {
   });
 
   it('should close modal with NgbActiveModal', () => {
+    TestBed.overrideProvider(MatBottomSheetRef, {useValue: null});
+    createComponent();
+    const ngbActiveModal = TestBed.inject(NgbActiveModal);
     spyOn(ngbActiveModal, 'dismiss');
-    component = createModalWithout(MatBottomSheetRef);
 
     component.closeModal();
 
