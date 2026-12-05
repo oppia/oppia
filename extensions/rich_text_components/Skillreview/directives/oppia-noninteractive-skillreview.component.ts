@@ -118,11 +118,29 @@ export class NoninteractiveSkillreview implements OnInit, OnChanges {
 
     const modalRef = this.ngbModal.open(
       OppiaNoninteractiveSkillreviewConceptCardModalComponent,
-      {backdrop: true}
+      {
+        backdrop: true,
+        // The question editor is itself a modal, so the concept card modal
+        // must be stacked above it. Without these classes the concept card
+        // renders behind the editor on the first click.
+        backdropClass: 'forced-modal-backdrop-stack-over',
+        windowClass: 'forced-modal-stack-over',
+      }
     );
     modalRef.componentInstance.skillId = this.skillId;
     modalRef.result.then(
-      () => {},
+      () => {
+        this.pageContextService.removeCustomEntityContext();
+        // Restore the entity context to that of the state before the concept
+        // card editor was initialized. This prevents change of context issues
+        // in calling components once the editor is closed.
+        if (this.entityId && this.entityType) {
+          this.pageContextService.setCustomEntityContext(
+            this.entityType,
+            this.entityId
+          );
+        }
+      },
       res => {
         this.pageContextService.removeCustomEntityContext();
         // Restore the entity context to that of the state before the concept card

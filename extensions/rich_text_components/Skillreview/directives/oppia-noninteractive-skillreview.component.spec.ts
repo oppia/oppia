@@ -27,6 +27,7 @@ import {
 import {CkEditorCopyContentService} from 'components/ck-editor-helpers/ck-editor-copy-content.service';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {NoninteractiveSkillreview} from './oppia-noninteractive-skillreview.component';
+import {OppiaNoninteractiveSkillreviewConceptCardModalComponent} from './oppia-noninteractive-skillreview-concept-card-modal.component';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {PageContextService} from 'services/page-context.service';
 import {SimpleChanges} from '@angular/core';
@@ -125,9 +126,58 @@ describe('NoninteractiveSkillreview', () => {
 
     component.openConceptCard(e);
 
-    expect(modalSpy).toHaveBeenCalled();
+    expect(modalSpy).toHaveBeenCalledWith(
+      OppiaNoninteractiveSkillreviewConceptCardModalComponent,
+      {
+        backdrop: true,
+        backdropClass: 'forced-modal-backdrop-stack-over',
+        windowClass: 'forced-modal-stack-over',
+      }
+    );
     expect(pageContextService.removeCustomEntityContext).not.toHaveBeenCalled();
   });
+
+  it(
+    'should restore entity context after concept card modal is' +
+      ' successfully closed',
+    fakeAsync(() => {
+      spyOn(pageContextService, 'setCustomEntityContext');
+      spyOn(pageContextService, 'getEntityId').and.callFake(function () {
+        return 'InitialEntityId';
+      });
+      spyOn(pageContextService, 'getEntityType').and.callFake(function () {
+        return 'InitialEntityType';
+      });
+      spyOn(pageContextService, 'removeCustomEntityContext');
+      let e = {
+        currentTarget: {
+          offsetParent: {
+            dataset: {
+              ckeWidgetId: false,
+            },
+          },
+        },
+      } as unknown as MouseEvent;
+
+      ckEditorCopyContentService.copyModeActive = false;
+      const modalSpy = spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+        return {
+          componentInstance: MockNgbModalRef,
+          result: Promise.resolve(),
+        } as NgbModalRef;
+      });
+
+      component.openConceptCard(e);
+      tick();
+
+      expect(modalSpy).toHaveBeenCalled();
+      expect(pageContextService.removeCustomEntityContext).toHaveBeenCalled();
+      expect(pageContextService.setCustomEntityContext).toHaveBeenCalledWith(
+        'InitialEntityType',
+        'InitialEntityId'
+      );
+    })
+  );
 
   it('should close concept card when user clicks the link', fakeAsync(() => {
     spyOn(pageContextService, 'setCustomEntityContext');
