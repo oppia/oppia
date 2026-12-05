@@ -77,7 +77,6 @@ const sortDropdownSelector = '.e2e-test-select-sort-dropdown';
 const displayMobileFiltersButton = '.e2e-test-mobile-toggle-filter';
 const closeMobileFiltersButton = '.e2e-test-mobile-filter-close';
 const skillStatusDropdownSelector = '.e2e-test-select-skill-status-dropdown';
-const filterOptionSelector = '.mat-option-text';
 const multiSelectionInputChipSelector = '.e2e-test-multi-selection-chip';
 const mobileSaveTopicDropdown =
   'div.navbar-mobile-options .e2e-test-mobile-save-topic-dropdown';
