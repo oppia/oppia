@@ -18,19 +18,11 @@
 
 import {AlertsService} from 'services/alerts.service';
 import {Injectable} from '@angular/core';
-import {UserEmailPreferencesBackendApiService} from './user-email-preferences-backend-api.service';
-
-export interface EmailPreferencesData {
-  email_preferences_dict: {
-    mute_feedback_notifications: boolean;
-    mute_suggestion_notifications: boolean;
-  };
-}
-
-export interface RequestParams {
-  message_type: string;
-  mute: boolean;
-}
+import {
+  EmailPreferencesData,
+  RequestParams,
+  UserEmailPreferencesBackendApiService,
+} from './user-email-preferences-backend-api.service';
 
 @Injectable({
   providedIn: 'root',
