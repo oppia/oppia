@@ -40,9 +40,7 @@ class AuditStaleActivitiesExplorationRefsJobTest(job_test_utils.JobTestBase):
 
     JOB_CLASS: Type[
         user_activities_stale_exploration_cleanup_jobs.AuditStaleActivitiesExplorationRefsJob
-    ] = (
-        user_activities_stale_exploration_cleanup_jobs.AuditStaleActivitiesExplorationRefsJob
-    )
+    ] = user_activities_stale_exploration_cleanup_jobs.AuditStaleActivitiesExplorationRefsJob
 
     EXP_1: Final = 'exp_1'
     EXP_2: Final = 'exp_2'
@@ -280,9 +278,7 @@ class CleanupStaleActivitiesExplorationRefsJobTest(job_test_utils.JobTestBase):
 
     JOB_CLASS: Type[
         user_activities_stale_exploration_cleanup_jobs.CleanupStaleActivitiesExplorationRefsJob
-    ] = (
-        user_activities_stale_exploration_cleanup_jobs.CleanupStaleActivitiesExplorationRefsJob
-    )
+    ] = user_activities_stale_exploration_cleanup_jobs.CleanupStaleActivitiesExplorationRefsJob
 
     EXP_1: Final = 'exp_1'
     EXP_2: Final = 'exp_2'
