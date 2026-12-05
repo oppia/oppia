@@ -643,6 +643,7 @@ export class ClassroomAdminPageComponent implements OnInit {
           this.topicNames = Object.values(this.topicIdsToTopicName);
           this.topicDependencyIsLoaded = true;
         }
+        this.filteredTopicsToClassroomRelation = this.getAvailableTopics();
       });
   }
 
