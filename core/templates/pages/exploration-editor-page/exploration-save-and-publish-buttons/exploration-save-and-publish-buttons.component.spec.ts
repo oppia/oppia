@@ -476,6 +476,16 @@ describe('Exploration save and publish buttons component', () => {
     expect(ngbModal.open).toHaveBeenCalledTimes(2);
   }));
 
+  it('should not reset isModalDisplayed when save is in process', () => {
+    spyOn(changeListService, 'getChangeList').and.returnValue([]);
+    component.isModalDisplayed = true;
+    component.saveIsInProcess = true;
+
+    component.getChangeListLength();
+
+    expect(component.isModalDisplayed).toBe(true);
+  });
+
   it('should open a exploration save prompt modal only once', fakeAsync(() => {
     spyOn(changeListService, 'getChangeList').and.returnValue(new Array(51));
     spyOn(ngbModal, 'open').and.returnValue({
