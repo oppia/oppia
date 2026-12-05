@@ -174,6 +174,9 @@ describe('Practice Question Reviewer', function () {
       'Question Reviews'
     );
     await questionReviewer.expectContributionTableToContainRow([
+      null, 'Arithmetic Operations', '3', '2', '1', 'Review',
+      '1', 'Correction'
+      ])([
       null,
       'Arithmetic Operations', // Topic.
       '3', // Questions reviewed.
