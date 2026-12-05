@@ -429,7 +429,7 @@
     padding: 0;
   }
 
-  .about-page .oppia-cta-accordion > .accordion-item .accordion-header {
+  .about-page .oppia-cta-accordion > .card > .card-header {
     background-color: #fff;
     border-bottom: 4px solid #eee;
     display: flex;
@@ -463,6 +463,11 @@
 
   .about-page .oppia-cta-accordion > .card .oppia-cta-accordion-toggle-btn.collapsed:focus {
     background-color: #f5f5f5;
+  }
+
+  .about-page .oppia-cta-accordion > .card .oppia-cta-accordion-toggle-btn:focus-visible {
+    outline: 2px solid #00645c;
+    outline-offset: 2px;
   }
 
   .about-page .oppia-cta-accordion-chevron {
