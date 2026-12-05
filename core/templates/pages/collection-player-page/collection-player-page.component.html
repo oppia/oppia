@@ -130,7 +130,7 @@
            id="mobile-path-anchor-{{index}}">
         <a href="#"
            [attr.title-data]="index + 1 + '. ' + node?.getExplorationTitle()"
-           [attr.aria-label]="index + 1 + '. ' + node?.getExplorationTitle()"
+           [attr.aria-label]="(!collectionPlaythrough?.hasStartedCollection() && index === 0 ? ('I18N_START_HERE' | translate) + ' ' : '') + (index + 1) + '. ' + node?.getExplorationTitle()"
            class="oppia-collection-node-small-screen">
           <svg class="e2e-mobile-test-collection-exploration"
                width="100"
