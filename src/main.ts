@@ -16,18 +16,41 @@
  * @fileoverview Entry point for angular AoT build.
  */
 
-import 'pages/common-imports';
-import {enableProdMode} from '@angular/core';
-import {platformBrowser} from '@angular/platform-browser';
+// The prerendered document remains readable while Angular is unloaded.
+const isPrerendered = document.querySelector('oppia-root[ngh]') !== null;
 
-enableProdMode();
+const bootstrap = async (): Promise<void> => {
+  const [{enableProdMode}, {platformBrowser}] = await Promise.all([
+    import('@angular/core'),
+    import('@angular/platform-browser'),
+    import('pages/common-imports'),
+  ]);
+  enableProdMode();
 
-// Angular's production build is AoT-compiled, so the JIT compiler in
-// platform-browser-dynamic is unnecessary here. The root module is still
-// loaded lazily in its own chunk so the initial bundle stays small.
-const platform = platformBrowser();
+  const rootModule = isPrerendered
+    ? (await import('pages/oppia-root/static-pages-browser.module'))
+        .StaticPagesBrowserModule
+    : (await import('pages/oppia-root/app.module')).AppModule;
+  await platformBrowser().bootstrapModule(rootModule);
+};
 
-// eslint-disable-next-line capitalized-comments
-import(/* webpackChunkName: "full-app" */ 'pages/oppia-root/app.module')
-  .then(({AppModule}) => platform.bootstrapModule(AppModule))
-  .catch(err => console.error(err));
+const start = (): void => {
+  bootstrap().catch(err => console.error(err));
+};
+
+if (isPrerendered) {
+  const listeners = new AbortController();
+  const startOnInteraction = (): void => {
+    listeners.abort();
+    start();
+  };
+  // Angular's event replay queues input while the static page hydrates.
+  for (const event of ['pointerdown', 'focusin', 'keydown', 'click']) {
+    document.addEventListener(event, startOnInteraction, {
+      capture: true,
+      signal: listeners.signal,
+    });
+  }
+} else {
+  start();
+}

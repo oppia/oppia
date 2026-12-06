@@ -27,11 +27,13 @@ const MAINTENANCE_PAGE =
 export const MAINTENANCE_PAGE_TITLE = MAINTENANCE_PAGE.TITLE;
 export const MAINTENANCE_PAGE_META = MAINTENANCE_PAGE.META;
 
+import {MaintenancePageShellComponent} from './maintenance-page-shell.component';
+
 @Component({
   selector: 'oppia-maintenance-page-root',
   templateUrl: './maintenance-page-root.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [MaintenancePageShellComponent],
 })
 export class MaintenancePageRootComponent implements OnInit {
   constructor(private pageHeadService: PageHeadService) {}

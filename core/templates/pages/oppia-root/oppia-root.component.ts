@@ -16,7 +16,8 @@
  * @fileoverview Oppia root component.
  */
 
-import {Component, ChangeDetectionStrategy} from '@angular/core';
+import {Component, ChangeDetectionStrategy, NgModule} from '@angular/core';
+import {RouterOutlet} from '@angular/router';
 
 @Component({
   selector: 'oppia-root',
@@ -25,3 +26,10 @@ import {Component, ChangeDetectionStrategy} from '@angular/core';
   standalone: false,
 })
 export class OppiaRootComponent {}
+
+@NgModule({
+  imports: [RouterOutlet],
+  declarations: [OppiaRootComponent],
+  exports: [OppiaRootComponent],
+})
+export class OppiaRootModule {}

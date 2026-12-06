@@ -27,7 +27,7 @@ describe('Maintenance page', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [MaintenancePageComponent],
+      imports: [MaintenancePageComponent],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 

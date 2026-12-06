@@ -26,8 +26,6 @@ import {join} from 'path';
 import {firstValueFrom, Observable, of} from 'rxjs';
 
 import {
-  ChangeDetectionStrategy,
-  Component,
   DOCUMENT,
   inject,
   NgModule,
@@ -35,48 +33,25 @@ import {
   REQUEST,
 } from '@angular/core';
 import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideClientHydration} from '@angular/platform-browser';
 import {ServerModule} from '@angular/platform-server';
-import {Route, RouterModule} from '@angular/router';
-import {
-  TranslateLoader,
-  TranslateModule,
-  TranslateService,
-} from '@ngx-translate/core';
+import {RouterModule} from '@angular/router';
+import {TranslateLoader, TranslateService} from '@ngx-translate/core';
+import {CookieModule} from 'ngx-cookie';
 
 import {AppConstants} from 'app.constants';
+import {I18nModule} from 'i18n/i18n.module';
 import {MaintenancePageModule} from 'pages/maintenance-page/maintenance-page.module';
-import {MaintenancePageRootComponent} from 'pages/maintenance-page/maintenance-page-root.component';
 import {TermsPageModule} from 'pages/terms-page/terms-page.module';
-import {TermsPageRootComponent} from 'pages/terms-page/terms-page-root.component';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {
   platformFeatureInitFactory,
   PlatformFeatureService,
 } from 'services/platform-feature.service';
 
-/**
- * Angular only renders a component into the host that matches its selector, so
- * the server root uses the same `oppia-root` selector as the browser root. The
- * resulting markup therefore lines up exactly with the browser's target.
- */
-@Component({
-  selector: 'oppia-root',
-  template: '<router-outlet></router-outlet>',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
-})
-export class StaticPagesRootComponent {}
+import {OppiaRootComponent, OppiaRootModule} from './oppia-root.component';
 
-const routes: Route[] = [
-  {
-    path: AppConstants.PAGES_REGISTERED_WITH_FRONTEND.TERMS.ROUTE,
-    component: TermsPageRootComponent,
-  },
-  {
-    path: AppConstants.PAGES_REGISTERED_WITH_FRONTEND.MAINTENANCE.ROUTE,
-    component: MaintenancePageRootComponent,
-  },
-];
+import {staticPageRoutes} from './static-page-routes';
 
 /**
  * Reads translations from disk. The browser build loads them over HTTP, which
@@ -156,14 +131,16 @@ const getRequestedLanguage = (request: Request | null): string => {
 @NgModule({
   imports: [
     ServerModule,
-    RouterModule.forRoot(routes),
-    TranslateModule,
+    CookieModule.forRoot(),
+    OppiaRootModule,
+    RouterModule.forRoot(staticPageRoutes),
+    I18nModule,
     TermsPageModule,
     MaintenancePageModule,
   ],
-  declarations: [StaticPagesRootComponent],
-  bootstrap: [StaticPagesRootComponent],
+  bootstrap: [OppiaRootComponent],
   providers: [
+    provideClientHydration(),
     // The root module's own providers override the HTTP loader that
     // `I18nModule` provides for the browser.
     {provide: TranslateLoader, useClass: ServerTranslateLoader},

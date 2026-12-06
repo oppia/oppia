@@ -1,7 +1,5 @@
-<oppia-angular-root>
-  <oppia-base-content>
-    <content>
-      <oppia-maintenance-page></oppia-maintenance-page>
-    </content>
-  </oppia-base-content>
-</oppia-angular-root>
+<!-- The server renders the full document. Browsers can read it while the
+     interactive shell waits for input. -->
+@defer (on immediate; hydrate on interaction) {
+  <oppia-maintenance-page-shell></oppia-maintenance-page-shell>
+}

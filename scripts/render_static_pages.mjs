@@ -15,7 +15,7 @@
 /**
  * @fileoverview Prerenders the static pages once per supported language.
  *
- * The Angular build produces a single `oppia-root.mainpage.html` shell. This
+ * The Angular build produces an unoptimized `index.server.html` shell. This
  * script boots the server module from the build output for every
  * `(route, language)` pair, so the generated HTML includes the real Angular
  * component styles and translated navigation/footer chrome.
@@ -29,16 +29,7 @@
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-
-const BUILD_BROWSER_DIR = join(process.cwd(), 'build', 'browser');
-const INDEX_FILEPATH = join(BUILD_BROWSER_DIR, 'oppia-root.mainpage.html');
-const SERVER_ENTRYPOINT = join(
-  process.cwd(),
-  'build',
-  'server',
-  'main.server.mjs'
-);
-const OUTPUT_DIR = join(BUILD_BROWSER_DIR, 'prerendered');
+import Beasties from 'beasties';
 
 // Each entry describes the route as it is served and the file name prefix used
 // for the generated documents.
@@ -63,14 +54,53 @@ const getSupportedLanguages = () => {
     .filter(languageCode => languageCode.length > 0);
 };
 
-const main = async () => {
+export const renderStaticPages = async (buildDirectory, languages) => {
+  const browserDir = join(buildDirectory, 'browser');
+  const serverDir = join(buildDirectory, 'server');
+  const outputDir = join(browserDir, 'prerendered');
   const [{renderPage}, indexHtml] = await Promise.all([
-    import(pathToFileURL(SERVER_ENTRYPOINT).href),
-    readFile(INDEX_FILEPATH, 'utf-8'),
+    import(pathToFileURL(join(serverDir, 'main.server.mjs')).href),
+    readFile(join(serverDir, 'index.server.html'), 'utf-8'),
   ]);
-  const languages = getSupportedLanguages();
+  // System fonts let the static content paint while the web fonts download.
+  // Optional font faces avoid a late swap on slower connections.
+  const staticIndexHtml = indexHtml
+    .replace(
+      '<html',
+      '<html data-oppia-cookies-acknowledged="___OPPIA_COOKIES_ACKNOWLEDGED___"'
+    )
+    // Keep the banner in the DOM so Angular can reconcile it on hydration.
+    .replace(
+      '</head>',
+      '<style>html[data-oppia-cookies-acknowledged="true"] .oppia-cookie-banner-container{display:none}</style></head>'
+    )
+    .replace(
+      /<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)">/g,
+      (_link, href) => {
+        const optionalFontHref = href.replace(
+          'display=swap',
+          'display=optional'
+        );
+        return (
+          `<link rel="stylesheet" href="${optionalFontHref}" media="print" onload="this.media='all'">` +
+          `<noscript><link rel="stylesheet" href="${optionalFontHref}"></noscript>`
+        );
+      }
+    );
+  // The browser index only contains critical CSS for an empty app shell.
+  // Extract it from the rendered markup so the first paint uses page layout.
+  const criticalCss = new Beasties({
+    path: browserDir,
+    publicPath: '/build/browser/',
+    preload: 'media',
+    pruneSource: false,
+    reduceInlineStyles: false,
+    mergeStylesheets: false,
+    noscriptFallback: true,
+    logLevel: 'error',
+  });
 
-  await mkdir(OUTPUT_DIR, {recursive: true});
+  await mkdir(outputDir, {recursive: true});
 
   for (const page of STATIC_PAGES) {
     for (const languageCode of languages) {
@@ -78,13 +108,15 @@ const main = async () => {
         languageCode
       )}`;
       // eslint-disable-next-line no-await-in-loop
-      const renderedHtml = await renderPage(indexHtml, url);
+      const renderedHtml = await renderPage(staticIndexHtml, url);
       const outputFilepath = join(
-        OUTPUT_DIR,
+        outputDir,
         `${page.filenamePrefix}.${languageCode}.html`
       );
       // eslint-disable-next-line no-await-in-loop
-      await writeFile(outputFilepath, renderedHtml, 'utf-8');
+      const styledHtml = await criticalCss.process(renderedHtml);
+      // eslint-disable-next-line no-await-in-loop
+      await writeFile(outputFilepath, styledHtml, 'utf-8');
       console.log(
         `Prerendered ${page.route} (${languageCode}) -> ${outputFilepath}`
       );
@@ -92,7 +124,12 @@ const main = async () => {
   }
 };
 
-main().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (import.meta.main) {
+  renderStaticPages(
+    join(process.cwd(), 'build'),
+    getSupportedLanguages()
+  ).catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

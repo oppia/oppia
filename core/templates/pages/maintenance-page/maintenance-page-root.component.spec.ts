@@ -17,7 +17,11 @@
  */
 
 import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {
+  ComponentFixture,
+  DeferBlockBehavior,
+  TestBed,
+} from '@angular/core/testing';
 import {PageHeadService} from 'services/page-head.service';
 
 import {
@@ -33,7 +37,8 @@ describe('MaintenancePageRootComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [MaintenancePageRootComponent],
+      imports: [MaintenancePageRootComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [PageHeadService],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

@@ -17,13 +17,14 @@
  */
 
 import {Component, ChangeDetectionStrategy} from '@angular/core';
+import {MatCardModule} from '@angular/material/card';
 
 @Component({
   selector: 'terms-page',
   templateUrl: './terms-page.component.html',
   styleUrls: ['./terms-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [MatCardModule],
 })
 export class TermsPageComponent {
   scrollTo(el: HTMLElement): void {

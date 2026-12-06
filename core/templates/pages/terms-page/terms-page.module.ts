@@ -17,24 +17,12 @@
  */
 
 import {NgModule} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {MatCardModule} from '@angular/material/card';
-import {TranslateModule} from '@ngx-translate/core';
 
-import {BaseModule} from 'base-components/base.module';
-import {TermsPageComponent} from 'pages/terms-page/terms-page.component';
 import {TermsPageRootComponent} from './terms-page-root.component';
 import {TermsPageRoutingModule} from './terms-page-routing.module';
 
 @NgModule({
-  imports: [
-    BaseModule,
-    CommonModule,
-    MatCardModule,
-    TermsPageRoutingModule,
-    TranslateModule,
-  ],
-  declarations: [TermsPageComponent, TermsPageRootComponent],
-  exports: [TermsPageComponent, TermsPageRootComponent],
+  imports: [TermsPageRoutingModule, TermsPageRootComponent],
+  exports: [TermsPageRootComponent],
 })
 export class TermsPageModule {}

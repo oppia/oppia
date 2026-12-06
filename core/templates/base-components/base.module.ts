@@ -24,7 +24,7 @@ import {CookieModule} from 'ngx-cookie';
 
 import {DirectivesModule} from 'directives/directives.module';
 import {SharedPipesModule} from 'filters/shared-pipes.module';
-import {I18nModule} from 'i18n/i18n.module';
+import {TranslateModule} from '@ngx-translate/core';
 
 // Components.
 import {CreateActivityButtonComponent} from 'components/button-directives/create-activity-button.component';
@@ -71,7 +71,7 @@ import {RouterModule} from '@angular/router';
     CommonModule,
     CookieModule.forChild(),
     DirectivesModule,
-    I18nModule,
+    TranslateModule,
     FormsModule,
     ReactiveFormsModule,
     NgbDropdownModule,
@@ -108,7 +108,7 @@ import {RouterModule} from '@angular/router';
     // Modules.
     CookieModule,
     DirectivesModule,
-    I18nModule,
+    TranslateModule,
     SharedPipesModule,
     MatIconModule,
     // Components and Directives.

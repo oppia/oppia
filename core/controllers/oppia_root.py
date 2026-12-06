@@ -122,13 +122,23 @@ class OppiaRootPage(base.BaseHandler[Dict[str, str], Dict[str, str]]):
             return
 
         url_parts = urllib.parse.urlsplit(url)
-        language_code = urllib.parse.parse_qs(url_parts.query).get(
-            'lang', [None]
-        )[0]
+        languages = urllib.parse.parse_qs(url_parts.query).get('lang')
+        language_code = languages[0] if languages else None
         prerendered_template = get_prerendered_page_template(
             url_parts.path, language_code
         )
         if prerendered_template is not None:
+            cookie_timestamp = self.request.cookies.get(
+                'OPPIA_COOKIES_ACKNOWLEDGED', ''
+            )
+            try:
+                cookies_acknowledged = (
+                    int(cookie_timestamp)
+                    > constants.COOKIE_POLICY_LAST_UPDATED_MSECS
+                )
+            except ValueError:
+                cookies_acknowledged = False
+            render_values['OPPIA_COOKIES_ACKNOWLEDGED'] = cookies_acknowledged
             self.render_template(
                 prerendered_template,
                 values=render_values,

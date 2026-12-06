@@ -1043,35 +1043,35 @@ class BuildTests(test_utils.GenericTestBase):
                 os.chdir(old_working_dir)
 
     def test_build_js_files_in_prod_mode(self) -> None:
-        self.exit_stack.enter_context(
-            self.swap_with_checks(
-                common, 'run_cmd', lambda *_: None, called=False
+        with contextlib.ExitStack() as exit_stack:
+            exit_stack.enter_context(
+                self.swap_with_checks(
+                    common, 'run_cmd', lambda *_: None, called=False
+                )
             )
-        )
-        self.exit_stack.enter_context(
-            self.swap_with_checks(
-                build,
-                'main',
-                lambda *_, **__: None,
-                expected_kwargs=[{'args': ['--prod_env']}],
+            exit_stack.enter_context(
+                self.swap_with_checks(
+                    build,
+                    'main',
+                    lambda *_, **__: None,
+                    expected_kwargs=[{'args': ['--prod_env']}],
+                )
             )
-        )
-
-        build.build_js_files(False)
+            build.build_js_files(False)
 
     def test_build_js_files_in_prod_mode_with_source_maps(self) -> None:
-        self.exit_stack.enter_context(
-            self.swap_with_checks(
-                common, 'run_cmd', lambda *_: None, called=False
+        with contextlib.ExitStack() as exit_stack:
+            exit_stack.enter_context(
+                self.swap_with_checks(
+                    common, 'run_cmd', lambda *_: None, called=False
+                )
             )
-        )
-        self.exit_stack.enter_context(
-            self.swap_with_checks(
-                build,
-                'main',
-                lambda *_, **__: None,
-                expected_kwargs=[{'args': ['--prod_env', '--source_maps']}],
+            exit_stack.enter_context(
+                self.swap_with_checks(
+                    build,
+                    'main',
+                    lambda *_, **__: None,
+                    expected_kwargs=[{'args': ['--prod_env', '--source_maps']}],
+                )
             )
-        )
-
-        build.build_js_files(False, source_maps=True)
+            build.build_js_files(False, source_maps=True)

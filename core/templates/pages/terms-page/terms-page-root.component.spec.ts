@@ -17,7 +17,11 @@
  */
 
 import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {
+  ComponentFixture,
+  DeferBlockBehavior,
+  TestBed,
+} from '@angular/core/testing';
 import {EventEmitter} from '@angular/core';
 import {LangChangeEvent, TranslateService} from '@ngx-translate/core';
 import {PageHeadService} from 'services/page-head.service';
@@ -45,7 +49,8 @@ describe('Terms Page Root', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [TermsPageRootComponent],
+      imports: [TermsPageRootComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         PageHeadService,
         {
@@ -64,6 +69,15 @@ describe('Terms Page Root', () => {
 
   it('should successfully instantiate the component', () => {
     expect(component).toBeDefined();
+  });
+
+  it('should defer the interactive shell', async () => {
+    fixture.detectChanges();
+
+    expect((await fixture.getDeferBlocks()).length).toBe(1);
+    expect(
+      fixture.nativeElement.querySelector('oppia-terms-page-shell')
+    ).toBeNull();
   });
 
   it('should set the translated title and meta tags', () => {

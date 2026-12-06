@@ -17,12 +17,13 @@
  */
 
 import {Component, ChangeDetectionStrategy} from '@angular/core';
+import {MatCardModule} from '@angular/material/card';
 
 @Component({
   selector: 'oppia-maintenance-page',
   templateUrl: './maintenance-page.component.html',
   styleUrls: ['./maintenance-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [MatCardModule],
 })
 export class MaintenancePageComponent {}

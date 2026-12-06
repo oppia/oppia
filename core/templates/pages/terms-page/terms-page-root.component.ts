@@ -35,11 +35,13 @@ const TERMS_PAGE = AppConstants.PAGES_REGISTERED_WITH_FRONTEND.TERMS;
 export const TERMS_PAGE_TITLE = TERMS_PAGE.TITLE;
 export const TERMS_PAGE_META = TERMS_PAGE.META;
 
+import {TermsPageShellComponent} from './terms-page-shell.component';
+
 @Component({
   selector: 'oppia-terms-page-root',
   templateUrl: './terms-page-root.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [TermsPageShellComponent],
 })
 export class TermsPageRootComponent implements OnInit, OnDestroy {
   private langChangeSubscription: Subscription = new Subscription();

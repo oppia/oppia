@@ -17,24 +17,12 @@
  */
 
 import {NgModule} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {MatCardModule} from '@angular/material/card';
-import {TranslateModule} from '@ngx-translate/core';
 
-import {BaseModule} from 'base-components/base.module';
-import {MaintenancePageComponent} from 'pages/maintenance-page/maintenance-page.component';
 import {MaintenancePageRootComponent} from './maintenance-page-root.component';
 import {MaintenancePageRoutingModule} from './maintenance-page-routing.module';
 
 @NgModule({
-  imports: [
-    BaseModule,
-    CommonModule,
-    MatCardModule,
-    MaintenancePageRoutingModule,
-    TranslateModule,
-  ],
-  declarations: [MaintenancePageComponent, MaintenancePageRootComponent],
-  exports: [MaintenancePageComponent, MaintenancePageRootComponent],
+  imports: [MaintenancePageRoutingModule, MaintenancePageRootComponent],
+  exports: [MaintenancePageRootComponent],
 })
 export class MaintenancePageModule {}
