@@ -22,6 +22,25 @@ import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {KeyboardShortcutHelpModalComponent} from 'components/keyboard-shortcut-help/keyboard-shortcut-help-modal.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 
+// The Mousetrap typings do not declare the prototype, which Mousetrap's docs
+// say to use for customizing stopCallback.
+declare module 'mousetrap' {
+  interface MousetrapStatic {
+    prototype: MousetrapInstance;
+  }
+}
+
+// Guppy math editors are plain divs, so Mousetrap does not treat them as text
+// fields. Without this, typing e.g. 's' in one triggers the 's' shortcut,
+// which moves focus out of the editor.
+const defaultStopCallback = Mousetrap.prototype.stopCallback;
+Mousetrap.prototype.stopCallback = function (e, element, combo) {
+  if (element.closest('.guppy_active') !== null) {
+    return true;
+  }
+  return defaultStopCallback.call(this, e, element, combo);
+};
+
 @Injectable({
   providedIn: 'root',
 })
