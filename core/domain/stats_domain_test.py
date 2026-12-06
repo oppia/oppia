@@ -1104,7 +1104,10 @@ class LeaveForRefresherExplorationEventLogEntryTests(
         ):
             self.event.validate()
 
-    def test_validate_time_spent_in_state_secs_with_string(self) -> None:
+    # TODO(#13528): Here we use MyPy ignore because we remove this test after
+            # the backend is fully type-annotated. Here ignore[assignment] is used to
+            # test the validate() method input type.
+        def test_validate_time_spent_in_state_secs_with_string(self) -> None:
         self.event.time_spent_in_state_secs = 'invalid_time'  # type: ignore[assignment]
         with self.assertRaisesRegex(
             utils.ValidationError,
