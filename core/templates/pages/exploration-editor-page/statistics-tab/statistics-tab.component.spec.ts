@@ -387,6 +387,55 @@ describe('Statistics Tab Component', () => {
     })
   );
 
+  const renderStatsTab = (numStarts: number, numActualStarts: number): void => {
+    (
+      explorationStatsService.getExplorationStatsAsync as jasmine.Spy
+    ).and.returnValue(
+      Promise.resolve({
+        numStarts: numStarts,
+        numActualStarts: numActualStarts,
+        numCompletions: numActualStarts,
+      } as ExplorationStats)
+    );
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+  };
+
+  const getPassersbyMessage = (): string =>
+    fixture.nativeElement
+      .querySelector('.oppia-statistics-display p')
+      .textContent.replace(/\s+/g, ' ')
+      .trim();
+
+  it(
+    'should say that no learners left when everyone reached the second' +
+      ' card',
+    fakeAsync(() => {
+      renderStatsTab(1, 1);
+
+      expect(getPassersbyMessage()).toBe(
+        'No learners have left the exploration before reaching the second card.'
+      );
+    })
+  );
+
+  it('should use the singular form when one learner left', fakeAsync(() => {
+    renderStatsTab(3, 2);
+
+    expect(getPassersbyMessage()).toBe(
+      '1 learner left the exploration before reaching the second card.'
+    );
+  }));
+
+  it('should use the plural form when many learners left', fakeAsync(() => {
+    renderStatsTab(5, 2);
+
+    expect(getPassersbyMessage()).toBe(
+      '3 learners left the exploration before reaching the second card.'
+    );
+  }));
+
   it(
     'should open state stats modal and close it when clicking in stats' +
       ' graph',
