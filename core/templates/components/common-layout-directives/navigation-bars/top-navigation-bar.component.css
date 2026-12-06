@@ -274,6 +274,14 @@
   right: auto;
   text-align: right;
 }
+.oppia-top-navigation-bar .oppia-navbar-nav .about-dropdown-menu {
+  left: 0;
+  right: auto;
+}
+[dir="rtl"] .oppia-top-navigation-bar .oppia-navbar-nav .about-dropdown-menu {
+  left: auto;
+  right: 0;
+}
  
 .oppia-top-navigation-bar .language-icon {
   font-size: 18px;
@@ -517,14 +525,14 @@
 .oppia-top-navigation-bar .oppia-impact-report-btn {
   align-items: center;
   display: flex;
+  gap: 8px;
   justify-content: space-between;
 }
 .oppia-navbar-impactreport-tab-content {
   list-style-type: none;
 }
 .oppia-navbar-impactreport-submenu-tab-content {
-  margin-left: -15px;
-  width: 150px;
+  width: auto;
 }
 .btn.dropdown-toggle.oppia-navbar-button.e2e-mobile-test-login.sinin {
   border: 2px solid transparent;
@@ -749,4 +757,8 @@
   .oppia-top-navigation-bar .oppia-navbar-tab-content {
     max-width: 120px;
   }
+}
+
+.oppia-top-navigation-bar .about-dropdown-menu .oppia-navbar-tab-content {
+  max-width: none;
 }
