@@ -3106,6 +3106,23 @@ class ExplorationAnnotationsTests(test_utils.GenericTestBase):
         ):
             exploration_annotations.validate()
 
+    def test_validate_with_boolean_num_starts(self) -> None:
+        exploration_annotations = self._get_exploration_annotations()
+        exploration_annotations.num_starts = True
+        exploration_annotations.num_completions = 0
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Expected num_starts to be an int'
+        ):
+            exploration_annotations.validate()
+
+    def test_validate_with_boolean_num_completions(self) -> None:
+        exploration_annotations = self._get_exploration_annotations()
+        exploration_annotations.num_completions = False
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Expected num_completions to be an int'
+        ):
+            exploration_annotations.validate()
+
     def test_validate_with_completions_greater_than_starts(self) -> None:
         exploration_annotations = self._get_exploration_annotations()
         exploration_annotations.num_completions = 10
@@ -3143,6 +3160,28 @@ class ExplorationAnnotationsTests(test_utils.GenericTestBase):
         ):
             exploration_annotations.validate()
 
+    def test_validate_with_empty_state_name(self) -> None:
+        exploration_annotations = self._get_exploration_annotations()
+        exploration_annotations.state_hit_counts[''] = (
+            exploration_annotations.state_hit_counts.pop('Home')
+        )
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected state name to be a non-empty string',
+        ):
+            exploration_annotations.validate()
+
+    # TODO(#13528): Here ignore[index] is used to test invalid input.
+    def test_validate_with_non_string_state_name(self) -> None:
+        exploration_annotations = self._get_exploration_annotations()
+        state_hit_counts = exploration_annotations.state_hit_counts
+        state_hit_counts[1] = state_hit_counts.pop('Home')  # type: ignore[index]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected state name to be a non-empty string',
+        ):
+            exploration_annotations.validate()
+
     def test_validate_with_missing_hit_count_property(self) -> None:
         exploration_annotations = self._get_exploration_annotations()
         exploration_annotations.state_hit_counts = {
@@ -3171,6 +3210,24 @@ class ExplorationAnnotationsTests(test_utils.GenericTestBase):
             ('Expected first_entry_count for state Home to be an int'),
         ):
             exploration_annotations.validate()
+
+    def test_validate_with_boolean_hit_counts(self) -> None:
+        for hit_count_property in (
+            'first_entry_count',
+            'total_entry_count',
+            'no_answer_count',
+        ):
+            with self.subTest(hit_count_property=hit_count_property):
+                exploration_annotations = self._get_exploration_annotations()
+                exploration_annotations.state_hit_counts['Home'][
+                    hit_count_property
+                ] = False
+                with self.assertRaisesRegex(
+                    utils.ValidationError,
+                    'Expected %s for state Home to be an int'
+                    % hit_count_property,
+                ):
+                    exploration_annotations.validate()
 
     def test_validate_with_negative_hit_count(self) -> None:
         exploration_annotations = self._get_exploration_annotations()

@@ -494,9 +494,8 @@ class ExplorationAnnotations:
 
         exploration_annotations_dict = self.to_dict()
         for stat_property in exploration_annotations_properties:
-            if not isinstance(
-                exploration_annotations_dict[stat_property], int
-            ):
+            count = exploration_annotations_dict[stat_property]
+            if isinstance(count, bool) or not isinstance(count, int):
                 raise utils.ValidationError(
                     'Expected %s to be an int, received %s'
                     % (
@@ -528,6 +527,11 @@ class ExplorationAnnotations:
             'no_answer_count',
         ]
         for state_name, hit_counts in self.state_hit_counts.items():
+            if not isinstance(state_name, str) or not state_name:
+                raise utils.ValidationError(
+                    'Expected state name to be a non-empty string, received %r'
+                    % (state_name,)
+                )
             if not isinstance(hit_counts, dict):
                 raise utils.ValidationError(
                     'Expected hit counts for state %s to be a dict, received '
@@ -539,7 +543,10 @@ class ExplorationAnnotations:
                         'Expected hit counts for state %s to contain %s'
                         % (state_name, hit_count_property)
                     )
-                if not isinstance(hit_counts[hit_count_property], int):
+                hit_count = hit_counts[hit_count_property]
+                if isinstance(hit_count, bool) or not isinstance(
+                    hit_count, int
+                ):
                     raise utils.ValidationError(
                         'Expected %s for state %s to be an int, received %s'
                         % (

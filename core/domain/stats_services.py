@@ -941,7 +941,7 @@ def get_exploration_annotations_from_model(
         exploration_annotations_model.version,
         exploration_annotations_model.num_starts,
         exploration_annotations_model.num_completions,
-        exploration_annotations_model.state_hit_counts,
+        copy.deepcopy(exploration_annotations_model.state_hit_counts),
     )
 
 

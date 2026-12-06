@@ -3648,9 +3648,7 @@ class ExplorationAnnotationsServicesTests(test_utils.GenericTestBase):
             },
         )
         model = stats_models.ExplorationAnnotationsModel.get(
-            stats_models.ExplorationAnnotationsModel.get_entity_id(
-                'exp_id1', 1
-            )
+            stats_models.ExplorationAnnotationsModel.get_entity_id('exp_id1', 1)
         )
         exploration_annotations = (
             stats_services.get_exploration_annotations_from_model(model)
@@ -3670,3 +3668,9 @@ class ExplorationAnnotationsServicesTests(test_utils.GenericTestBase):
             },
         )
         exploration_annotations.validate()
+
+        hit_counts = exploration_annotations.state_hit_counts['Home']
+        hit_counts['total_entry_count'] = 11
+        self.assertEqual(
+            model.state_hit_counts['Home']['total_entry_count'], 10
+        )
