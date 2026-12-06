@@ -170,7 +170,6 @@
   display: flex;
   gap: 32px;
   margin: 24px 0 32px;
-  -ms-overflow-style: none;
   overflow-x: scroll;
   scrollbar-width: none;
 }

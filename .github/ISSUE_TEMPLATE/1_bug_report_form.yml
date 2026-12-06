@@ -92,7 +92,6 @@ body:
         - Safari
         - Edge
         - Opera
-        - Internet Explorer
         - Other
     validations:
       required: false
