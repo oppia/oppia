@@ -18,6 +18,7 @@
     "experimentalDecorators": true,
     "resolveJsonModule": true,
     "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
     "paths": {
       "app.constants": ["core/templates/app.constants"],
       "app-type.constants": ["core/templates/app-type.constants"],
