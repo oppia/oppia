@@ -26,6 +26,9 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
+import {TranslateDefaultParser} from '@ngx-translate/core';
+import {TranslateCustomParser} from 'i18n/translate-custom-parser';
+import englishTranslations from '../../../../../assets/i18n/en.json';
 import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {DeviceInfoService} from 'services/contextual/device-info.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
@@ -173,6 +176,26 @@ describe('TopNavigationBarComponent', () => {
   }));
 
   beforeEach(() => {
+    const translateCustomParser = new TranslateCustomParser(
+      new TranslateDefaultParser()
+    );
+    spyOn(MockTranslatePipe.prototype, 'transform').and.callFake(
+      (key: string, params?: {language?: string}) => {
+        if (key === 'I18N_TOPNAV_LANGUAGE_SELECTOR_ARIA_LABEL') {
+          return translateCustomParser.interpolate(
+            englishTranslations.I18N_TOPNAV_LANGUAGE_SELECTOR_ARIA_LABEL,
+            params
+          );
+        }
+
+        if (key === 'I18N_TOPNAV_LANGUAGE_SELECTOR_FALLBACK_ARIA_LABEL') {
+          return englishTranslations.I18N_TOPNAV_LANGUAGE_SELECTOR_FALLBACK_ARIA_LABEL;
+        }
+
+        return key;
+      }
+    );
+
     fixture = TestBed.createComponent(TopNavigationBarComponent);
     component = fixture.componentInstance;
     wds = TestBed.inject(WindowDimensionsService);
@@ -504,6 +527,57 @@ describe('TopNavigationBarComponent', () => {
       By.css('.oppia-language-dropdown-button')
     );
     expect(languageChangeElement).toBeTruthy();
+  });
+
+  it('should include the visible language in the desktop accessible name', () => {
+    component.pageIsIframed = true;
+    fixture.detectChanges();
+
+    component.windowIsNarrow = false;
+    component.currentLanguageText = 'English';
+    fixture.detectChanges();
+
+    const languageButton = fixture.debugElement.query(
+      By.css('.oppia-language-dropdown-button')
+    ).nativeElement;
+
+    expect(languageButton.getAttribute('aria-label')).toBe(
+      'English: Change site language'
+    );
+  });
+
+  it('should include the visible language code in the mobile accessible name', () => {
+    component.pageIsIframed = true;
+    fixture.detectChanges();
+
+    component.windowIsNarrow = true;
+    component.currentLanguageCode = 'en';
+    fixture.detectChanges();
+
+    const languageButton = fixture.debugElement.query(
+      By.css('.oppia-language-dropdown-button')
+    ).nativeElement;
+
+    expect(languageButton.getAttribute('aria-label')).toBe(
+      'en: Change site language'
+    );
+  });
+
+  it('should provide an accessible name when the language text is unavailable', () => {
+    component.pageIsIframed = true;
+    fixture.detectChanges();
+
+    component.windowIsNarrow = false;
+    component.currentLanguageText = '';
+    fixture.detectChanges();
+
+    const languageButton = fixture.debugElement.query(
+      By.css('.oppia-language-dropdown-button')
+    ).nativeElement;
+
+    expect(languageButton.getAttribute('aria-label')).toBe(
+      'Change site language'
+    );
   });
 
   it('should emit language change event when URL contains lesson', () => {
