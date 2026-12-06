@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import datetime
 import re
 import types
 
@@ -26,7 +27,7 @@ from core.constants import constants
 from core.platform import models
 from core.tests import test_utils
 
-from typing import Dict, List, Set, Union, cast
+from typing import Dict, List, Optional, Set, Union, cast
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -1168,6 +1169,7 @@ class BaseFeedbackModelTests(test_utils.GenericTestBase):
         self,
         model_id: str,
         status: str = feconf.STATUS_CHOICES_OPEN,
+        created_on: Optional[datetime.datetime] = None,
     ) -> None:
         """Creates a TestBaseFeedbackModel with the given creation time."""
         model = TestBaseFeedbackModel(
@@ -1178,6 +1180,7 @@ class BaseFeedbackModelTests(test_utils.GenericTestBase):
             exploration_id='exp_id',
             lesson_metadata_schema_version=1,
             lesson_metadata={},
+            created_on=created_on,
         )
         model.update_timestamps()
         model.put()
@@ -1512,6 +1515,65 @@ class BaseFeedbackModelTests(test_utils.GenericTestBase):
         self.assertEqual(
             [feedback_model.id for feedback_model in feedback_models],
             ['feedback_1', 'feedback_2'],
+        )
+
+    def test_fetch_page_with_date_filter_orders_by_created_on(self) -> None:
+        now = utils.get_current_utc_datetime()
+        self._create_feedback_model(
+            'feedback_1', created_on=now - datetime.timedelta(days=2)
+        )
+        self._create_feedback_model('feedback_2', created_on=now)
+        # Re-saving feedback_1 makes it the most recently updated entry.
+        resaved_model = TestBaseFeedbackModel.get_by_id('feedback_1')
+        assert resaved_model is not None
+        resaved_model.update_timestamps()
+        resaved_model.put()
+
+        feedback_models, _, _ = TestBaseFeedbackModel.fetch_page(
+            page_size=10,
+            order_by_last_updated=True,
+            date_from=now - datetime.timedelta(days=3),
+            date_to=now + datetime.timedelta(days=1),
+        )
+
+        # Datastore requires ordering by the range-filtered property
+        # (created_on), so the date filter takes precedence over
+        # order_by_last_updated.
+        self.assertEqual(
+            [feedback_model.id for feedback_model in feedback_models],
+            ['feedback_2', 'feedback_1'],
+        )
+
+    def test_fetch_page_with_multiple_statuses_and_date_filter_uses_created_on(
+        self,
+    ) -> None:
+        now = utils.get_current_utc_datetime()
+        self._create_feedback_model(
+            'feedback_1',
+            status=feconf.STATUS_CHOICES_FIXED,
+            created_on=now - datetime.timedelta(days=2),
+        )
+        self._create_feedback_model('feedback_2', created_on=now)
+        # Re-saving feedback_1 makes it the most recently updated entry.
+        resaved_model = TestBaseFeedbackModel.get_by_id('feedback_1')
+        assert resaved_model is not None
+        resaved_model.update_timestamps()
+        resaved_model.put()
+
+        feedback_models, _, _ = TestBaseFeedbackModel.fetch_page(
+            page_size=10,
+            status_filter=[
+                feconf.STATUS_CHOICES_OPEN,
+                feconf.STATUS_CHOICES_FIXED,
+            ],
+            order_by_last_updated=True,
+            date_from=now - datetime.timedelta(days=3),
+            date_to=now + datetime.timedelta(days=1),
+        )
+
+        self.assertEqual(
+            [feedback_model.id for feedback_model in feedback_models],
+            ['feedback_2', 'feedback_1'],
         )
 
 
