@@ -1,325 +1,125 @@
 <oppia-contributor-dashboard-admin-navbar></oppia-contributor-dashboard-admin-navbar>
 
-@if (statusMessage) {
-  <div align="center" class="oppia-status-message-container e2e-test-status-message">
-    {{ statusMessage }}
-  </div>
-}
+<div align="center" *ngIf="statusMessage" class="oppia-status-message-container e2e-test-status-message">
+  {{ statusMessage }}
+</div>
 <br>
 
-<<<<<<< HEAD
-  @if (isAutoTranslationEnabled && UserIsTranslationAdmin) {
-    <div class="oppia-contributor-dashboard-admin-page-tabs-container">
-      <oppia-translation-configuration-tab></oppia-translation-configuration-tab>
-    </div>
-  }
-
-  @if (isNewUiEnabled) {
-    <div>
-      <contributor-admin-dashboard-page></contributor-admin-dashboard-page>
-    </div>
 <div *ngIf="isNewUiEnabled">
   <contributor-admin-dashboard-page
     [showTranslationConfigurationTab]="isAutoTranslationEnabled && UserIsTranslationAdmin">
   </contributor-admin-dashboard-page>
 </div>
-  <contributor-admin-dashboard-page
-    [showTranslationConfigurationTab]="isAutoTranslationEnabled && UserIsTranslationAdmin">
-  </contributor-admin-dashboard-page>
-</div>
->>>>>>> develop
 
-  @if (!isNewUiEnabled) {
-    <div class="oppia-contributor-dashboard-admin-page-tabs-container">
-      <mat-card class="oppia-page-card oppia-long-text e2e-test-view-contribution-rights-form">
-        <form class="form-horizontal" (ngSubmit)="submitViewContributorUsersForm(formData.viewContributionReviewers)">
-          <legend class="text-center">View Contributor Dashboard Users</legend>
-          <div class="d-xl-inline-flex mb-3">
-            <label class="col-md-4 col-lg-4 col-sm-4 col-form-label" for="view-contributor-filter-method-select">
-              Select Method
-            </label>
-            <div class="col-md-8 ms-auto">
-              <select id="view-contributor-filter-method-select"
-                [(ngModel)]="formData.viewContributionReviewers.filterCriterion"
-                class="form-select e2e-test-view-contribution-rights-method" (change)="clearResults()"
-                [ngModelOptions]="{standalone: true}">
-                <option [value]="USER_FILTER_CRITERION_USERNAME">By Username</option>
-                <option [value]="USER_FILTER_CRITERION_ROLE">By Role</option>
-              </select>
-            </div>
-          </div>
-          @if (formData.viewContributionReviewers.filterCriterion===USER_FILTER_CRITERION_ROLE) {
-            <div class="d-xl-inline-flex mb-3"
-              >
-              <label for="view-contributor-category-select" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Select Role</label>
-              <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-                <select id="view-contributor-category-select"
-                  class="form-select e2e-test-form-contribution-rights-category-select"
-                  [(ngModel)]="formData.viewContributionReviewers.category" (change)="clearResults()"
+<div class="oppia-contributor-dashboard-admin-page-tabs-container" *ngIf="!isNewUiEnabled">
+  <mat-card class="oppia-page-card oppia-long-text e2e-test-view-contribution-rights-form">
+    <form class="form-horizontal" (ngSubmit)="submitViewContributorUsersForm(formData.viewContributionReviewers)">
+      <legend class="text-center">View Contributor Dashboard Users</legend>
+      <div class="d-xl-inline-flex mb-3">
+        <label class="col-md-4 col-lg-4 col-sm-4 col-form-label" for="view-contributor-filter-method-select">
+          Select Method
+        </label>
+        <div class="col-md-8 ms-auto">
+          <select id="view-contributor-filter-method-select"
+                  [(ngModel)]="formData.viewContributionReviewers.filterCriterion"
+                  class="form-select e2e-test-view-contribution-rights-method" (change)="clearResults()"
                   [ngModelOptions]="{standalone: true}">
-                  @for (roleName of CD_USER_RIGHTS_CATEGORIES | keyvalue; track roleName) {
-                    <option [value]="roleName.value">{{ roleName.key }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-          }
-          @if (isLanguageSpecificReviewCategory(formData.viewContributionReviewers.category) && formData.viewContributionReviewers.filterCriterion===USER_FILTER_CRITERION_ROLE) {
-            <div class="d-xl-inline-flex mb-3"
-              >
-              <label for="view-contributor-language-select" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Select language</label>
-              <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-                <select id="view-contributor-language-select" [(ngModel)]="formData.viewContributionReviewers.languageCode"
-                  [ngModelOptions]="{standalone: true}" class="form-select e2e-test-form-language-select">
-                  @for (language of languageCodesAndDescriptions; track language) {
-                    <option [value]="language.id">{{ language.description }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-          }
-          @if (formData.viewContributionReviewers.filterCriterion===USER_FILTER_CRITERION_USERNAME) {
-            <div class="d-xl-inline-flex mb-3"
-              >
-              <label class="col-md-4 col-lg-4 col-sm-4 col-form-label">Enter Username</label>
-              <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-                <input id="view-contributor-username-input" type="text" name="username" placeholder="Enter username"
-                  [(ngModel)]="formData.viewContributionReviewers.username"
-                  class="form-control e2e-test-form-contributor-username">
-              </div>
-            </div>
-          }
-          <button id="view-contributor-submit-button" type="submit"
-            class="btn btn-success e2e-test-contribution-rights-form-submit-button"
-            [disabled]="!formData.viewContributionReviewers.isValid()" value="view role">
-            View Role
-          </button>
-        </form>
-        <div [hidden]="!contributionReviewersDataFetched">
-          @if (formData.viewContributionReviewers.filterCriterion===USER_FILTER_CRITERION_USERNAME) {
-            <div>
-              <table class="table text-center view-results-table e2e-test-user-review-rights-table">
-                <thead>
-                  <tr>
-                    @if (CD_USER_RIGHTS_CATEGORIES.REVIEW_TRANSLATION) {
-                      <td><strong>Review Translations in languages</strong>
-                    </td>
-                  }
-                  @if (CD_USER_RIGHTS_CATEGORIES.REVIEW_QUESTION) {
-                    <td><strong>Review Questions</strong></td>
-                  }
-                  @if (CD_USER_RIGHTS_CATEGORIES.SUBMIT_QUESTION) {
-                    <td><strong>Submit Questions</strong></td>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  @if (CD_USER_RIGHTS_CATEGORIES.REVIEW_TRANSLATION) {
-                    <td>
-                      @if (!contributionReviewersResult.REVIEW_TRANSLATION || contributionReviewersResult.REVIEW_TRANSLATION.length === 0) {
-                        <span><i>None</i></span>
-                      }
-                      @for (language of contributionReviewersResult.REVIEW_TRANSLATION; track language; let last = $last) {
-                        <span class="e2e-test-translation-reviewer-language">{{ language }}</span>
-                        @if (!last) {
-                          <span>, </span>
-                        }
-                      }
-                    </td>
-                  }
-                  @if (CD_USER_RIGHTS_CATEGORIES.REVIEW_QUESTION) {
-                    <td>
-                      <span class="e2e-test-question-reviewer">
-                        {{contributionReviewersResult.REVIEW_QUESTION ? 'Allowed' : 'Not-allowed'}}
-                      </span>
-                    </td>
-                  }
-                  @if (CD_USER_RIGHTS_CATEGORIES.SUBMIT_QUESTION) {
-                    <td>
-                      <span class="e2e-test-question-contributor">
-                        {{contributionReviewersResult.SUBMIT_QUESTION ? 'Allowed' : 'Not-allowed'}}
-                      </span>
-                    </td>
-                  }
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        }
-        @if (formData.viewContributionReviewers.filterCriterion === USER_FILTER_CRITERION_ROLE) {
-          <div
-            class="e2e-test-reviewer-roles-result"><strong>Usernames:</strong> {{ '[' }}{{contributionReviewersResult.usernames}}{{ ']' }}
-          </div>
-        }
-      </div>
-    </mat-card>
-    <mat-card class="oppia-page-card oppia-long-text e2e-test-add-contribution-rights-form">
-      <form class="form-horizontal" (ngSubmit)="submitAddContributionRightsForm(formData.addContributionReviewer)">
-        <legend class="text-center">Add Contribution Rights</legend>
-        <div class="d-xl-inline-flex mb-3">
-          <label for="add-contribution-rights-user-input" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Enter Username</label>
-          <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-            <input type="text" id="add-contribution-rights-user-input" placeholder="Enter username"
-              [(ngModel)]="formData.addContributionReviewer.username" [ngModelOptions]="{standalone: true}"
-              class="form-control e2e-test-form-contributor-username">
-          </div>
-        </div>
-        <div class="d-xl-inline-flex mb-3">
-          <label for="add-contribution-rights-category-select" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Select Rights</label>
-          <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-            <select id="add-contribution-rights-category-select"
-              class="form-select e2e-test-form-contribution-rights-category-select"
-              [(ngModel)]="formData.addContributionReviewer.category" [ngModelOptions]="{standalone: true}">
-              @for (category of CD_USER_RIGHTS_CATEGORIES | keyvalue; track category) {
-                <option [value]="category.value">
-                  {{ category.key }}
-                </option>
-              }
-            </select>
-          </div>
-        </div>
-        @if (isLanguageSpecificReviewCategory(formData.addContributionReviewer.category)) {
-          <div class="d-xl-inline-flex mb-3"
-            >
-            <label for="add-contribution-rights-language-select" class="col-md-4 col-lg-4 col-sm-4 col-form-label">
-              Select language
-            </label>
-            <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-              <select id="add-contribution-rights-language-select"
-                [(ngModel)]="formData.addContributionReviewer.languageCode" [ngModelOptions]="{standalone: true}"
-                class="form-select e2e-test-form-language-select">
-                @for (language of languageCodesAndDescriptions; track language) {
-                  <option [value]="language.id">{{ language.description }}</option>
-                }
-              </select>
-            </div>
-          </div>
-        }
-        <button type="submit" id="add-contribution-rights-submit-button"
-          class="btn btn-success e2e-test-contribution-rights-form-submit-button"
-          [disabled]="!formData.addContributionReviewer.isValid()" value="update role">Add Rights
-        </button>
-      </form>
-    </mat-card>
-    <mat-card class="oppia-page-card oppia-long-text e2e-test-remove-reviewer-form">
-      <form class="form-horizontal" (ngSubmit)="submitRemoveContributionRightsForm(formData.removeContributionReviewer)">
-        <legend class="text-center">Remove Contribution Rights</legend>
-        <div class="d-xl-inline-flex mb-3">
-          <label for="remove-contribution-rights-user-input" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Enter Username</label>
-          <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-            <input type="text" id="remove-contribution-rights-user-input"
-              class="form-control e2e-test-form-contributor-username" placeholder="Enter username"
-              [(ngModel)]="formData.removeContributionReviewer.username" [ngModelOptions]="{standalone: true}">
-          </div>
-        </div>
-        <div class="d-xl-inline-flex mb-3">
-          <label for="remove-contribution-rights-category-select" class="col-md-4 col-lg-4 col-sm-4 col-form-label">
-            Remove from
-          </label>
-          <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-            <select id="remove-contribution-rights-category-select"
-              [(ngModel)]="formData.removeContributionReviewer.category" [ngModelOptions]="{standalone: true}"
-              class="form-select">
-              @for (category of CD_USER_RIGHTS_CATEGORIES | keyvalue; track category) {
-                <option [value]="category.value">
-                  {{ category.key }}
-                </option>
-              }
-            </select>
-          </div>
-        </div>
-<<<<<<< HEAD
-        @if (isLanguageSpecificReviewCategory(formData.removeContributionReviewer.category)) {
-          <div class="d-xl-inline-flex mb-3"
-            >
-            <label for="remove-contribution-rights-language-select" class="col-md-4 col-lg-4 col-sm-4 col-form-label">
-              Select language
-            </label>
-            <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-              <select id="remove-contribution-rights-language-select"
-                [(ngModel)]="formData.removeContributionReviewer.languageCode"
-                [ngModelOptions]="{standalone: true}" class="form-select e2e-test-form-language-select">
-                @for (language of languageCodesAndDescriptions; track language) {
-                  <option [value]="language.id">
-                    {{ language.description }}
-                  </option>
-                }
-              </select>
-            </div>
-          </div>
-        }
-        <button id="remove-contribution-rights-submit-button" type="submit"
-          class="btn btn-success e2e-test-contribution-rights-form-submit-button"
-          [disabled]="!formData.removeContributionReviewer.isValid()" value="update role">Remove Rights
-        </button>
-      </form>
-    </mat-card>
-    @if (UserIsTranslationAdmin) {
-      <mat-card class="oppia-page-card oppia-long-text">
-        <form class="form-horizontal"
-          (ngSubmit)="submitViewTranslationContributionStatsForm(formData.viewTranslationContributionStats)">
-          <legend class="text-center">View Translation Contribution Stats</legend>
-          <div class="d-xl-inline-flex mb-3">
-            <label for="label-target-form-translation-contributor-username" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Enter Username</label>
-            <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-              <input type="text" id="label-target-form-translation-contributor-username"
-                class="form-control e2e-test-username-value" placeholder="Enter username"
-                [(ngModel)]="formData.viewTranslationContributionStats.username" [ngModelOptions]="{standalone: true}">
-            </div>
-          </div>
-          <button type="submit" class="btn btn-success e2e-test-role-success"
-            [disabled]="!formData.viewTranslationContributionStats.isValid()" value="view stats">
-            View Stats
-          </button>
-        </form>
-        @if (translationContributionStatsFetched) {
-          <div>
-            <table class="table text-center view-results-table">
-              <thead>
-                <tr>
-                  <td><strong>Months</strong></td>
-                  <td><strong>Language</strong></td>
-                  <td><strong>Topic Name</strong></td>
-                  <td><strong>Submitted Translation Cards</strong></td>
-                  <td><strong>Submitted Translation Word Count</strong></td>
-                  <td><strong>Accepted Translation Cards</strong></td>
-                  <td><strong>Accepted Translation Cards Without Reviewer Edits</strong></td>
-                  <td><strong>Accepted Translation Word Count</strong></td>
-                </tr>
-              </thead>
-              <tbody>
-                @for (stats of translationContributionStatsResults; track stats) {
-                  <tr>
-                    <td class="e2e-test-roles-result-rows">{{ stats.contribution_months }}</td>
-                    <td>{{ stats.language }}</td>
-                    <td>{{ stats.topic_name }}</td>
-                    <td>{{ stats.submitted_translations_count }}</td>
-                    <td>{{ stats.submitted_translation_word_count }}</td>
-                    <td>{{ stats.accepted_translations_count }}</td>
-                    <td>{{ stats.accepted_translations_without_reviewer_edits_count }}</td>
-                    <td>{{ stats.accepted_translation_word_count }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </mat-card>
-    }
-  </div>
-<div class="d-xl-inline-flex mb-3">
-        <label for="add-contribution-rights-category-select" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Select Rights</label>
-        <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
-          <select id="add-contribution-rights-category-select"
-                  class="form-select e2e-test-form-contribution-rights-category-select"
-                  [(ngModel)]="formData.addContributionReviewer.category" [ngModelOptions]="{standalone: true}">
-            <option *ngFor="let category of CD_USER_RIGHTS_CATEGORIES | keyvalue" [value]="category.value">
-              {{ category.key }}
-            </option>
+            <option [value]="USER_FILTER_CRITERION_USERNAME">By Username</option>
+            <option [value]="USER_FILTER_CRITERION_ROLE">By Role</option>
           </select>
         </div>
       </div>
+      <div class="d-xl-inline-flex mb-3"
+        *ngIf="formData.viewContributionReviewers.filterCriterion===USER_FILTER_CRITERION_ROLE">
+        <label for="view-contributor-category-select" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Select Role</label>
+        <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
+          <select id="view-contributor-category-select"
+                  class="form-select e2e-test-form-contribution-rights-category-select"
+                  [(ngModel)]="formData.viewContributionReviewers.category" (change)="clearResults()"
+                  [ngModelOptions]="{standalone: true}">
+            <option *ngFor="let roleName of CD_USER_RIGHTS_CATEGORIES | keyvalue" [value]="roleName.value">{{ roleName.key }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="d-xl-inline-flex mb-3"
+        *ngIf="isLanguageSpecificReviewCategory(formData.viewContributionReviewers.category) && formData.viewContributionReviewers.filterCriterion===USER_FILTER_CRITERION_ROLE">
+        <label for="view-contributor-language-select" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Select language</label>
+        <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
+          <select id="view-contributor-language-select" [(ngModel)]="formData.viewContributionReviewers.languageCode"
+            [ngModelOptions]="{standalone: true}" class="form-select e2e-test-form-language-select">
+            <option *ngFor="let language of languageCodesAndDescriptions" [value]="language.id">{{ language.description }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="d-xl-inline-flex mb-3"
+        *ngIf="formData.viewContributionReviewers.filterCriterion===USER_FILTER_CRITERION_USERNAME">
+        <label class="col-md-4 col-lg-4 col-sm-4 col-form-label">Enter Username</label>
+        <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
+          <input id="view-contributor-username-input" type="text" name="username" placeholder="Enter username"
+                 [(ngModel)]="formData.viewContributionReviewers.username"
+                 class="form-control e2e-test-form-contributor-username">
+        </div>
+      </div>
+
+      <button id="view-contributor-submit-button" type="submit"
+              class="btn btn-success e2e-test-contribution-rights-form-submit-button"
+              [disabled]="!formData.viewContributionReviewers.isValid()" value="view role">
+        View Role
+      </button>
+    </form>
+
+    <div [hidden]="!contributionReviewersDataFetched">
+      <div *ngIf="formData.viewContributionReviewers.filterCriterion===USER_FILTER_CRITERION_USERNAME">
+        <table class="table text-center view-results-table e2e-test-user-review-rights-table">
+          <thead>
+            <tr>
+              <td *ngIf="CD_USER_RIGHTS_CATEGORIES.REVIEW_TRANSLATION"><strong>Review Translations in languages</strong>
+              </td>
+              <td *ngIf="CD_USER_RIGHTS_CATEGORIES.REVIEW_QUESTION"><strong>Review Questions</strong></td>
+              <td *ngIf="CD_USER_RIGHTS_CATEGORIES.SUBMIT_QUESTION"><strong>Submit Questions</strong></td>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td *ngIf="CD_USER_RIGHTS_CATEGORIES.REVIEW_TRANSLATION">
+                <span *ngIf="!contributionReviewersResult.REVIEW_TRANSLATION || contributionReviewersResult.REVIEW_TRANSLATION.length === 0"><i>None</i></span>
+                <ng-container *ngFor="let language of contributionReviewersResult.REVIEW_TRANSLATION; let last = last">
+                  <span class="e2e-test-translation-reviewer-language">{{ language }}</span>
+                  <span *ngIf="!last">, </span>
+                </ng-container>
+              </td>
+              <td *ngIf="CD_USER_RIGHTS_CATEGORIES.REVIEW_QUESTION">
+                <span class="e2e-test-question-reviewer">
+                  {{contributionReviewersResult.REVIEW_QUESTION ? 'Allowed' : 'Not-allowed'}}
+                </span>
+              </td>
+              <td *ngIf="CD_USER_RIGHTS_CATEGORIES.SUBMIT_QUESTION">
+                <span class="e2e-test-question-contributor">
+                  {{contributionReviewersResult.SUBMIT_QUESTION ? 'Allowed' : 'Not-allowed'}}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div *ngIf="formData.viewContributionReviewers.filterCriterion === USER_FILTER_CRITERION_ROLE"
+           class="e2e-test-reviewer-roles-result"><strong>Usernames:</strong> {{ '[' }}{{contributionReviewersResult.usernames}}{{ ']' }}
+      </div>
+    </div>
+  </mat-card>
+
+  <mat-card class="oppia-page-card oppia-long-text e2e-test-add-contribution-rights-form">
+    <form class="form-horizontal" (ngSubmit)="submitAddContributionRightsForm(formData.addContributionReviewer)">
+      <legend class="text-center">Add Contribution Rights</legend>
+      <div class="d-xl-inline-flex mb-3">
+        <label for="add-contribution-rights-user-input" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Enter Username</label>
+        <div class="col-md-8 col-lg-8 col-sm-8 ms-auto">
+          <input type="text" id="add-contribution-rights-user-input" placeholder="Enter username"
+                 [(ngModel)]="formData.addContributionReviewer.username" [ngModelOptions]="{standalone: true}"
+                 class="form-control e2e-test-form-contributor-username">
+        </div>
       </div>
 
       <div class="d-xl-inline-flex mb-3">
@@ -468,4 +268,3 @@
     [useLegacyAdminSpacing]="true">
   </oppia-translation-configuration-tab>
 </div>
->>>>>>> develop

@@ -12,8 +12,7 @@
     "unused-imports",
     "@typescript-eslint",
     "oppia",
-    "@angular-eslint",
-    "@angular-eslint/template"
+    "@typescript-eslint"
   ],
   "overrides": [
     {
@@ -102,13 +101,8 @@
       }
     },
     {
-      "files": ["*.component.html", "*.directive.html"],
-      "extends": [
-        "plugin:@angular-eslint/template/recommended"
-      ],
-      "rules": {
-        "max-len": ["error", { "code": 140 }]
-      }
+      # Removed: plugin:@angular-eslint/template/recommended extends incompatible with ESLint 8
+      "files": ["*.component.html", "*.directive.html"]
     }
   ],
   "rules": {

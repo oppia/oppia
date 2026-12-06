@@ -37,6 +37,7 @@ interface LanguageOption {
   selector: 'oppia-translation-configuration-tab',
   templateUrl: './translation-configuration-tab.component.html',
   styleUrls: ['./translation-configuration-tab.component.css'],
+  standalone: false,
 })
 export class TranslationConfigurationTabComponent implements OnInit {
   @Input() useLegacyAdminSpacing: boolean = false;

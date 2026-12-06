@@ -53,6 +53,9 @@
       "filters/*": [
         "core/templates/filters/*"
       ],
+      "gif-frames": [
+        "./node_modules/gif-frames/dist/gif-frames.js"
+      ],
       "google-analytics.initializer": [
         "core/templates/google-analytics.initializer"
       ],
@@ -106,9 +109,6 @@
       ],
       "zlib": [
         "./node_modules/browserify-zlib"
-      ],
-      "gif-frames": [
-        "./node_modules/gif-frames/dist/gif-frames.js"
       ]
     },
     "resolveJsonModule": true,
