@@ -1105,7 +1105,7 @@ class LeaveForRefresherExplorationEventLogEntryTests(
             self.event.validate()
 
     def test_validate_time_spent_in_state_secs_with_string(self) -> None:
-        self.event.time_spent_in_state_secs = 'invalid_time'
+        self.event.time_spent_in_state_secs = 'invalid_time'  # type: ignore[assignment]
         with self.assertRaisesRegex(
             utils.ValidationError,
             'Expected time_spent_in_state_secs to be a number',
