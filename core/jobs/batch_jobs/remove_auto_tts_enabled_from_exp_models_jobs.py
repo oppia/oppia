@@ -14,7 +14,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Remove auto_tts_enabled field from ExplorationModel and ExplorationSnapshotContentModel."""
+"""Remove auto_tts_enabled field from ExplorationModel and
+ExplorationSnapshotContentModel.
+"""
 
 from __future__ import annotations
 
@@ -34,10 +36,56 @@ if MYPY:  # pragma: no cover
 
 
 class RemoveAutoTtsEnabledFieldJob(base_jobs.JobBase):
-    """Remove auto_tts_enabled from ExplorationModel and ExplorationSnapshotContentModel."""
+    """Remove auto_tts_enabled from ExplorationModel and
+    ExplorationSnapshotContentModel.
 
+    When DATASTORE_UPDATES_ALLOWED is False, this job behaves as an audit job
+    and reports how many models would be updated without modifying the
+    datastore.
+    """
+
+    DATASTORE_UPDATES_ALLOWED = True
+
+    @staticmethod
+    def _has_auto_tts_enabled_in_exp_model(
+        exp_model: exp_models.ExplorationModel,
+    ) -> bool:
+        """Checks whether the exploration model has auto_tts_enabled.
+
+        Args:
+            exp_model: ExplorationModel. The exploration model.
+
+        Returns:
+            bool. Whether auto_tts_enabled is present in the model's stored
+            values.
+        """
+        return (
+            'auto_tts_enabled'
+            in exp_model._values  # pylint: disable=protected-access
+        )
+
+    @staticmethod
+    def _has_auto_tts_enabled_in_snapshot_model(
+        snapshot_model: exp_models.ExplorationSnapshotContentModel,
+    ) -> bool:
+        """Checks whether the snapshot content model has auto_tts_enabled.
+
+        Args:
+            snapshot_model: ExplorationSnapshotContentModel. The snapshot
+                content model.
+
+        Returns:
+            bool. Whether auto_tts_enabled is present in the snapshot content
+            dictionary.
+        """
+        return (
+            isinstance(snapshot_model.content, dict)
+            and 'auto_tts_enabled' in snapshot_model.content
+        )
+
+    @staticmethod
     def _remove_auto_tts_enabled_from_exploration_model(
-        self, exp_model: exp_models.ExplorationModel
+        exp_model: exp_models.ExplorationModel,
     ) -> exp_models.ExplorationModel:
         """Remove auto_tts_enabled field from the model.
 
@@ -45,8 +93,11 @@ class RemoveAutoTtsEnabledFieldJob(base_jobs.JobBase):
             exp_model: ExplorationModel. The exploration model.
 
         Returns:
-            exp_model: ExplorationModel. The updated exploration model.
+            ExplorationModel. The updated exploration model.
         """
+        exp_model._properties = dict(  # pylint: disable=protected-access
+            exp_model._properties  # pylint: disable=protected-access
+        )
         if (
             'auto_tts_enabled'
             in exp_model._properties  # pylint: disable=protected-access
@@ -54,77 +105,142 @@ class RemoveAutoTtsEnabledFieldJob(base_jobs.JobBase):
             del exp_model._properties[  # pylint: disable=protected-access
                 'auto_tts_enabled'
             ]
+        if (
+            'auto_tts_enabled'
+            in exp_model._values  # pylint: disable=protected-access
+        ):
+            del exp_model._values[  # pylint: disable=protected-access
+                'auto_tts_enabled'
+            ]
         return exp_model
 
+    @staticmethod
     def _remove_auto_tts_enabled_from_snapshot_model(
-        self, snapshot_model: exp_models.ExplorationSnapshotContentModel
+        snapshot_model: exp_models.ExplorationSnapshotContentModel,
     ) -> exp_models.ExplorationSnapshotContentModel:
         """Remove auto_tts_enabled field from the snapshot content model.
 
         Args:
-            snapshot_model: ExplorationSnapshotContentModel. The snapshot content model.
+            snapshot_model: ExplorationSnapshotContentModel. The snapshot
+                content model.
 
         Returns:
-            snapshot_model: ExplorationSnapshotContentModel. The updated snapshot content model.
+            ExplorationSnapshotContentModel. The updated snapshot content
+            model.
         """
-        if 'auto_tts_enabled' in snapshot_model.content:
+        if (
+            isinstance(snapshot_model.content, dict)
+            and 'auto_tts_enabled' in snapshot_model.content
+        ):
             del snapshot_model.content['auto_tts_enabled']
         return snapshot_model
 
     def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
-        exp_models_with_updated_fields = (
+        """Returns a PCollection of job run results from removing or auditing
+        the auto_tts_enabled field.
+
+        Returns:
+            PCollection. The cleanup or audit job run results.
+        """
+        exp_models_to_update = (
             self.pipeline
-            | 'Get all non-deleted ExplorationModels'
+            | 'Get all ExplorationModels'
             >> ndb_io.GetModels(
                 exp_models.ExplorationModel.get_all(include_deleted=True)
             )
-            | 'Remove the auto_tts_enabled field from exp models'
-            >> beam.Map(self._remove_auto_tts_enabled_from_exploration_model)
+            | 'Filter ExplorationModels with auto_tts_enabled'
+            >> beam.Filter(self._has_auto_tts_enabled_in_exp_model)
         )
 
-        snapshot_models_with_updated_fields = (
+        snapshot_models_to_update = (
             self.pipeline
-            | 'Get all non-deleted ExplorationSnapshotContentModels'
+            | 'Get all ExplorationSnapshotContentModels'
             >> ndb_io.GetModels(
                 exp_models.ExplorationSnapshotContentModel.get_all(
                     include_deleted=True
                 )
             )
-            | 'Remove the auto_tts_enabled field from snapshot models'
-            >> beam.Map(self._remove_auto_tts_enabled_from_snapshot_model)
+            | 'Filter ExplorationSnapshotContentModels with auto_tts_enabled'
+            >> beam.Filter(self._has_auto_tts_enabled_in_snapshot_model)
         )
 
-        count_exp_models_updated = (
-            exp_models_with_updated_fields
-            | 'Total count for exploration models'
+        if self.DATASTORE_UPDATES_ALLOWED:
+            exp_models_with_updated_fields = (
+                exp_models_to_update
+                | 'Remove the auto_tts_enabled field from exp models'
+                >> beam.Map(
+                    self._remove_auto_tts_enabled_from_exploration_model
+                )
+            )
+
+            snapshot_models_with_updated_fields = (
+                snapshot_models_to_update
+                | 'Remove the auto_tts_enabled field from snapshot models'
+                >> beam.Map(self._remove_auto_tts_enabled_from_snapshot_model)
+            )
+
+            count_exp_models_updated = (
+                exp_models_with_updated_fields
+                | 'Total count for updated exploration models'
+                >> (
+                    job_result_transforms.CountObjectsToJobRunResult(
+                        'UPDATED EXPLORATION MODELS'
+                    )
+                )
+            )
+
+            count_snapshot_models_updated = (
+                snapshot_models_with_updated_fields
+                | 'Total count for updated snapshot models'
+                >> (
+                    job_result_transforms.CountObjectsToJobRunResult(
+                        'UPDATED SNAPSHOT MODELS'
+                    )
+                )
+            )
+
+            unused_put_exp_results = (
+                exp_models_with_updated_fields
+                | 'Put exp models into the datastore' >> ndb_io.PutModels()
+            )
+
+            unused_put_snapshot_results = (
+                snapshot_models_with_updated_fields
+                | 'Put snapshot models into the datastore' >> ndb_io.PutModels()
+            )
+
+            return (
+                count_exp_models_updated,
+                count_snapshot_models_updated,
+            ) | 'Merge update results' >> beam.Flatten()
+
+        count_exp_models_to_update = (
+            exp_models_to_update
+            | 'Total count for exploration models to update'
             >> (
                 job_result_transforms.CountObjectsToJobRunResult(
-                    'EXPLORATION MODELS ITERATED OR UPDATED'
+                    'WOULD UPDATE EXPLORATION MODELS'
                 )
             )
         )
 
-        count_snapshot_models_updated = (
-            snapshot_models_with_updated_fields
-            | 'Total count for snapshot models'
+        count_snapshot_models_to_update = (
+            snapshot_models_to_update
+            | 'Total count for snapshot models to update'
             >> (
                 job_result_transforms.CountObjectsToJobRunResult(
-                    'SNAPSHOT MODELS ITERATED OR UPDATED'
+                    'WOULD UPDATE SNAPSHOT MODELS'
                 )
             )
-        )
-
-        unused_put_exp_results = (
-            exp_models_with_updated_fields
-            | 'Put exp models into the datastore' >> ndb_io.PutModels()
-        )
-
-        unused_put_snapshot_results = (
-            snapshot_models_with_updated_fields
-            | 'Put snapshot models into the datastore' >> ndb_io.PutModels()
         )
 
         return (
-            count_exp_models_updated,
-            count_snapshot_models_updated,
-        ) | 'Merge results' >> beam.Flatten()
+            count_exp_models_to_update,
+            count_snapshot_models_to_update,
+        ) | 'Merge audit results' >> beam.Flatten()
+
+
+class AuditRemoveAutoTtsEnabledFieldJob(RemoveAutoTtsEnabledFieldJob):
+    """Job that audits RemoveAutoTtsEnabledFieldJob."""
+
+    DATASTORE_UPDATES_ALLOWED = False
