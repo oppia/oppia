@@ -73,7 +73,7 @@ class StateDomainUnitTests(test_utils.GenericTestBase):
         exploration.add_states(['State1'])
         state = exploration.states['State1']
         state_content_dict: state_domain.SubtitledHtmlDict = {
-            'content_id': 'content_0',
+            'content_id': 'content_1',
             'html': '<p>state content html</p>',
         }
         choices_subtitled_dicts: List[state_domain.SubtitledHtmlDict] = [
