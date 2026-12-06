@@ -19,7 +19,7 @@ from __future__ import annotations
 import datetime
 import json
 
-from core import feature_flag_list, feconf
+from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.controllers import acl_decorators, base
 from core.domain import (
@@ -776,12 +776,11 @@ class TranslatableContentsHandlerV2(
 
         translatable_contents = []
         for content in contents_which_need_translation.values():
-            # Skip list-format content if the user does not have reviewer
-            # rights for the selected language. Translating list contents
-            # (such as answer choices) requires reviewer privileges.
+            # Skip reviewer-only content if the user does not have reviewer
+            # rights for the selected language.
             if (
                 language_code not in reviewable_language_codes
-                and content.is_data_format_list()
+                and content.is_reviewer_only()
             ):
                 continue
 
@@ -934,7 +933,7 @@ class TranslatableTextHandler(
             )
         if language_code not in reviewable_language_codes:
             state_names_to_content_id_mapping = (
-                self._get_state_names_to_not_set_content_id_mapping(
+                self._remove_reviewer_only_content_from_mapping(
                     state_names_to_content_id_mapping
                 )
             )
@@ -953,14 +952,14 @@ class TranslatableTextHandler(
 
         self.render_json(self.values)
 
-    def _get_state_names_to_not_set_content_id_mapping(
+    def _remove_reviewer_only_content_from_mapping(
         self,
         state_names_to_content_id_mapping: Dict[
             str, Dict[str, translation_domain.TranslatableContent]
         ],
     ) -> Dict[str, Dict[str, translation_domain.TranslatableContent]]:
         """Returns a copy of the supplied state_names_to_content_id_mapping
-        minus any contents of which the data is set of strings.
+        minus any contents that are translatable only by reviewers.
 
         Args:
             state_names_to_content_id_mapping:
@@ -983,7 +982,7 @@ class TranslatableTextHandler(
                 content_id,
                 translatable_item,
             ) in content_id_to_translatable_item.items():
-                if not translatable_item.is_data_format_list():
+                if not translatable_item.is_reviewer_only():
                     content_id_to_not_set_translatable_item[content_id] = (
                         translatable_item
                     )
@@ -1357,6 +1356,7 @@ class TranslatableTopicNamesHandler(
 
     @acl_decorators.open_access
     def get(self) -> None:
+        """Handles GET requests."""
         topic_summaries = topic_fetchers.get_all_topic_summaries()
         topic_names = [summary.name for summary in topic_summaries]
         self.values = {'topic_names': topic_names}
@@ -1715,7 +1715,7 @@ class ContributorCertificateHandler(
 
         from_datetime = datetime.datetime.strptime(from_date, '%Y-%m-%d')
         to_datetime = datetime.datetime.strptime(to_date, '%Y-%m-%d')
-        if to_datetime.date() > datetime.datetime.now().date():
+        if to_datetime.date() > utils.get_current_utc_date():
             raise self.InvalidInputException(
                 'To date should not be a future date.'
             )
