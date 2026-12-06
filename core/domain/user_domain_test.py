@@ -23,12 +23,17 @@ import logging
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import auth_services, user_domain, user_services
+from core.domain import (
+    auth_services,
+    user_domain,
+    user_domain_errors,
+    user_services,
+)
 from core.platform import models
 from core.tests import test_utils
 
 import pytest
-from typing import List, Optional, TypedDict
+from typing import Final, List, Optional, TypedDict
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -1219,6 +1224,8 @@ class CompletedActivitiesTests(test_utils.GenericTestBase):
 class LearnerGoalsTests(test_utils.GenericTestBase):
     """Testing domain object for learner goals model."""
 
+    VALID_USER_ID: Final = 'uid_%s' % ('a' * 32)
+
     def test_initialization(self) -> None:
         """Testing init method."""
         learner_goals = user_domain.LearnerGoals('user_id0', ['topic_id0'], [])
@@ -1246,6 +1253,136 @@ class LearnerGoalsTests(test_utils.GenericTestBase):
         learner_goals.remove_topic_id_from_learn('topic_id0')
 
         self.assertListEqual(learner_goals.topic_ids_to_learn, [])
+
+    def test_validate_passes_for_valid_learner_goals(self) -> None:
+        topic_ids_to_learn = [
+            'topic_id%s' % index
+            for index in range(feconf.MAX_CURRENT_GOALS_COUNT)
+        ]
+        user_domain.LearnerGoals(
+            self.VALID_USER_ID, topic_ids_to_learn, ['topic_id_to_master']
+        ).validate()
+        user_domain.LearnerGoals(self.VALID_USER_ID, [], []).validate()
+
+    def test_validate_fails_for_invalid_user_id(self) -> None:
+        with self.assertRaisesRegex(
+            user_domain_errors.InvalidLearnerGoalsUserIdError,
+            'Expected user_id to be a valid user ID, received user_id0',
+        ):
+            user_domain.LearnerGoals('user_id0', [], []).validate()
+
+    def test_validate_fails_for_non_string_user_id(self) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type the
+        # codebase we plan to get rid of the tests that intentionally test
+        # wrong inputs that we can normally catch by typing.
+        learner_goals = user_domain.LearnerGoals(
+            123, [], []  # type: ignore[arg-type]
+        )
+        with self.assertRaisesRegex(
+            user_domain_errors.InvalidLearnerGoalsUserIdError,
+            'Expected user_id to be a valid user ID, received 123',
+        ):
+            learner_goals.validate()
+
+    def test_validate_fails_when_topic_ids_to_learn_is_not_a_list(
+        self,
+    ) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type the
+        # codebase we plan to get rid of the tests that intentionally test
+        # wrong inputs that we can normally catch by typing.
+        learner_goals = user_domain.LearnerGoals(
+            self.VALID_USER_ID, None, []  # type: ignore[arg-type]
+        )
+        with self.assertRaisesRegex(
+            user_domain_errors.InvalidLearnerGoalsTopicIdsListError,
+            'Expected topic_ids_to_learn to be a list, received None',
+        ):
+            learner_goals.validate()
+
+    def test_validate_fails_when_topic_ids_to_master_is_a_string(
+        self,
+    ) -> None:
+        # A string is iterable, so without the list check its characters
+        # would be validated as topic IDs.
+        # TODO(#13059): Here we use MyPy ignore because after we fully type the
+        # codebase we plan to get rid of the tests that intentionally test
+        # wrong inputs that we can normally catch by typing.
+        learner_goals = user_domain.LearnerGoals(
+            self.VALID_USER_ID, [], 'topic_id0'  # type: ignore[arg-type]
+        )
+        with self.assertRaisesRegex(
+            user_domain_errors.InvalidLearnerGoalsTopicIdsListError,
+            'Expected topic_ids_to_master to be a list, received topic_id0',
+        ):
+            learner_goals.validate()
+
+    def test_validate_fails_for_empty_topic_id_to_learn(self) -> None:
+        with self.assertRaisesRegex(
+            user_domain_errors.InvalidLearnerGoalsTopicIdError,
+            'Expected every topic ID in topic_ids_to_learn to be a non-empty '
+            'string, received ',
+        ):
+            user_domain.LearnerGoals(
+                self.VALID_USER_ID, ['topic_id0', ''], []
+            ).validate()
+
+    def test_validate_fails_for_non_string_topic_id_to_master(self) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type the
+        # codebase we plan to get rid of the tests that intentionally test
+        # wrong inputs that we can normally catch by typing.
+        learner_goals = user_domain.LearnerGoals(
+            self.VALID_USER_ID, [], [None]  # type: ignore[list-item]
+        )
+        with self.assertRaisesRegex(
+            user_domain_errors.InvalidLearnerGoalsTopicIdError,
+            'Expected every topic ID in topic_ids_to_master to be a non-empty '
+            'string, received None',
+        ):
+            learner_goals.validate()
+
+    def test_validate_fails_for_duplicate_topic_id_to_learn(self) -> None:
+        with self.assertRaisesRegex(
+            user_domain_errors.DuplicateLearnerGoalsTopicIdError,
+            'Expected topic_ids_to_learn to contain no duplicates, but topic '
+            'ID topic_id0 appears more than once',
+        ):
+            user_domain.LearnerGoals(
+                self.VALID_USER_ID, ['topic_id0', 'topic_id0'], []
+            ).validate()
+
+    def test_validate_fails_for_duplicate_topic_id_to_master(self) -> None:
+        with self.assertRaisesRegex(
+            user_domain_errors.DuplicateLearnerGoalsTopicIdError,
+            'Expected topic_ids_to_master to contain no duplicates, but topic '
+            'ID topic_id1 appears more than once',
+        ):
+            user_domain.LearnerGoals(
+                self.VALID_USER_ID, [], ['topic_id1', 'topic_id1']
+            ).validate()
+
+    def test_validate_allows_same_topic_in_both_lists(self) -> None:
+        # Each list is checked for duplicates separately.
+        user_domain.LearnerGoals(
+            self.VALID_USER_ID, ['topic_id0'], ['topic_id0']
+        ).validate()
+
+    def test_validate_fails_for_too_many_topics_to_learn(self) -> None:
+        topic_ids_to_learn = [
+            'topic_id%s' % index
+            for index in range(feconf.MAX_CURRENT_GOALS_COUNT + 1)
+        ]
+        with self.assertRaisesRegex(
+            user_domain_errors.TooManyTopicsToLearnError,
+            'Expected topic_ids_to_learn to contain at most %d topics, '
+            'received %d'
+            % (
+                feconf.MAX_CURRENT_GOALS_COUNT,
+                feconf.MAX_CURRENT_GOALS_COUNT + 1,
+            ),
+        ):
+            user_domain.LearnerGoals(
+                self.VALID_USER_ID, topic_ids_to_learn, []
+            ).validate()
 
 
 class UserContributionProficiencyTests(test_utils.GenericTestBase):
