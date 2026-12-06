@@ -678,4 +678,29 @@ describe('SvgSanitizerService', () => {
       expect(expectedSafeSvgDataArray).toContain(safeSvgData);
     });
   });
+
+  it(
+    'should clean math SVG with nbsp entities and adjacent data attributes ' +
+      'for Arabic text without XML parser errors',
+    () => {
+      const mathSvgWithNbspAndDataAttrs =
+        '<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="9.905ex" ' +
+        'height="3.002ex" viewBox="0 -939.3 4264.5 1292.7" role="img" ' +
+        'aria-hidden="true" data-mjx-texclass="ORD" data-mml-node="math">' +
+        '<g><text direction="ltr" stroke="none">&nbsp;م&nbsp;</text></g></svg>';
+      const cleanedSvg = svgSanitizerService.cleanMathExpressionSvgString(
+        mathSvgWithNbspAndDataAttrs
+      );
+      const dataURI =
+        'data:image/svg+xml;base64,' +
+        btoa(unescape(encodeURIComponent(cleanedSvg)));
+      const invalidTagsAndAttrs =
+        svgSanitizerService.getInvalidSvgTagsAndAttrsFromDataUri(dataURI);
+
+      expect(cleanedSvg).toContain('م');
+      expect(cleanedSvg).not.toContain('&nbsp;');
+      expect(invalidTagsAndAttrs.tags).toEqual([]);
+      expect(invalidTagsAndAttrs.attrs).toEqual([]);
+    }
+  );
 });

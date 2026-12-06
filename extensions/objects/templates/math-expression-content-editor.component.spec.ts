@@ -46,10 +46,8 @@ describe('MathExpressionContentEditorComponent', () => {
   let alertsService: AlertsService;
   let insertScriptService: InsertScriptService;
   let mockOnExternalRteSaveEventEmitter = new EventEmitter();
-  let svgElement: {
-    setAttribute: (txt: string, temp: string) => void;
-    outerHTML: string;
-  };
+  let svgElement: Element;
+  let getElementsByTagNameSpy: jasmine.Spy;
 
   const mockMathJaxHub = {
     Queue: (func: () => void) => {
@@ -155,45 +153,48 @@ describe('MathExpressionContentEditorComponent', () => {
       mathExpressionSvgIsBeingProcessed: false,
     };
     window.MathJax = mockMathJs as typeof MathJax;
-    svgElement = {
-      setAttribute: (txt: string, temp: string) => {
-        return;
-      },
-      outerHTML:
-        '<svg xmlns:xlink="http://www.w3.org/1999/xlink" ' +
-        'width="1.784ex" height="3.205ex" viewBox="0 -817.3 768 1379.7" ' +
-        'role="img" focusable="false" xmlns="http://www.w3.org/2000/svg" ' +
-        'style="vertical-align: -1.306ex;"><g stroke="currentColor" ' +
-        'fill="currentColor" stroke-width="0" transform="matrix' +
-        '(1 0 0 -1 0 0)"><g transform="translate(120,0)"><rect ' +
-        'stroke="none" width="528" height="60" x="0" y="220"></rect>' +
-        '<g transform="translate(59,420)"><path stroke-width="10" ' +
-        'transform="scale(0.707)" d="M52 289Q59 331 106 386T222 442Q257' +
-        ' 442 286 424T329 379Q371 442 430 442Q467 442 494 420T522 361Q522' +
-        ' 332 508 314T481 292T458 288Q439 288 427 299T415 328Q415 374 465 ' +
-        '391Q454 404 425 404Q412 404 406 402Q368 386 350 336Q290 115 290' +
-        ' 78Q290 50 306 38T341 26Q378 26 414 59T463 140Q466 150 469 151T485' +
-        ' 153H489Q504 153 504 145Q504 144 502 134Q486 77 440 33T333 -11Q263 ' +
-        '-11 227 52Q186 -10 133 -10H127Q78 -10 57 16T35 71Q35 103 54 123T99 ' +
-        '143Q142 143 142 101Q142 81 130 66T107 46T94 41L91 40Q91 39 97 36T113 ' +
-        '29T132 26Q168 26 194 71Q203 87 217 139T245 247T261 313Q266 340 266 ' +
-        '352Q266 380 251 392T217 404Q177 404 142 372T93 290Q91 281 88 280T72 ' +
-        '278H58Q52 284 52 289Z"></path></g><g transform="translate(86,-345)">' +
-        '<path stroke-width="10" transform="scale(0.707)" d="M21 287Q21 301 ' +
-        '36 335T84 406T158 442Q199 442 224 419T250 355Q248 336 247 334Q247 ' +
-        '331 231 288T198 191T182 105Q182 62 196 45T238 27Q261 27 281 38T312' +
-        ' 61T339 94Q339 95 344 114T358 173T377 247Q415 397 419 404Q432 431 ' +
-        '462 431Q475 431 483 424T494 412T496 403Q496 390 447 193T391 -23Q363 ' +
-        '-106 294 -155T156 -205Q111 -205 77 -183T43 -117Q43 -95 50 -80T69 ' +
-        '-58T89 -48T106 -45Q150 -45 150 -87Q150 -107 138 -122T115 -142T102 ' +
-        '-147L99 -148Q101 -153 118 -160T152 -167H160Q177 -167 186 -165Q219 ' +
-        '-156 247 -127T290 -65T313 -9T321 21L315 17Q309 13 296 6T270 -6Q250 ' +
-        '-11 231 -11Q185 -11 150 11T104 82Q103 89 103 113Q103 170 138 262T173 ' +
-        '379Q173 380 173 381Q173 390 173 393T169 400T158 404H154Q131 404 112 ' +
-        '385T82 344T65 302T57 280Q55 278 41 278H27Q21 284 21 287Z"></path></g>' +
-        '</g></g></svg>',
-    };
-    spyOn(HTMLDivElement.prototype, 'getElementsByTagName')
+    const svgString =
+      '<svg xmlns:xlink="http://www.w3.org/1999/xlink" ' +
+      'width="1.784ex" height="3.205ex" viewBox="0 -817.3 768 1379.7" ' +
+      'role="img" focusable="false" xmlns="http://www.w3.org/2000/svg" ' +
+      'style="vertical-align: -1.306ex;"><g stroke="currentColor" ' +
+      'fill="currentColor" stroke-width="0" transform="matrix' +
+      '(1 0 0 -1 0 0)"><g transform="translate(120,0)"><rect ' +
+      'stroke="none" width="528" height="60" x="0" y="220"></rect>' +
+      '<g transform="translate(59,420)"><path stroke-width="10" ' +
+      'transform="scale(0.707)" d="M52 289Q59 331 106 386T222 442Q257' +
+      ' 442 286 424T329 379Q371 442 430 442Q467 442 494 420T522 361Q522' +
+      ' 332 508 314T481 292T458 288Q439 288 427 299T415 328Q415 374 465 ' +
+      '391Q454 404 425 404Q412 404 406 402Q368 386 350 336Q290 115 290' +
+      ' 78Q290 50 306 38T341 26Q378 26 414 59T463 140Q466 150 469 151T485' +
+      ' 153H489Q504 153 504 145Q504 144 502 134Q486 77 440 33T333 -11Q263 ' +
+      '-11 227 52Q186 -10 133 -10H127Q78 -10 57 16T35 71Q35 103 54 123T99 ' +
+      '143Q142 143 142 101Q142 81 130 66T107 46T94 41L91 40Q91 39 97 36T113 ' +
+      '29T132 26Q168 26 194 71Q203 87 217 139T245 247T261 313Q266 340 266 ' +
+      '352Q266 380 251 392T217 404Q177 404 142 372T93 290Q91 281 88 280T72 ' +
+      '278H58Q52 284 52 289Z"></path></g><g transform="translate(86,-345)">' +
+      '<path stroke-width="10" transform="scale(0.707)" d="M21 287Q21 301 ' +
+      '36 335T84 406T158 442Q199 442 224 419T250 355Q248 336 247 334Q247 ' +
+      '331 231 288T198 191T182 105Q182 62 196 45T238 27Q261 27 281 38T312' +
+      ' 61T339 94Q339 95 344 114T358 173T377 247Q415 397 419 404Q432 431 ' +
+      '462 431Q475 431 483 424T494 412T496 403Q496 390 447 193T391 -23Q363 ' +
+      '-106 294 -155T156 -205Q111 -205 77 -183T43 -117Q43 -95 50 -80T69 ' +
+      '-58T89 -48T106 -45Q150 -45 150 -87Q150 -107 138 -122T115 -142T102 ' +
+      '-147L99 -148Q101 -153 118 -160T152 -167H160Q177 -167 186 -165Q219 ' +
+      '-156 247 -127T290 -65T313 -9T321 21L315 17Q309 13 296 6T270 -6Q250 ' +
+      '-11 231 -11Q185 -11 150 11T104 82Q103 89 103 113Q103 170 138 262T173 ' +
+      '379Q173 380 173 381Q173 390 173 393T169 400T158 404H154Q131 404 112 ' +
+      '385T82 344T65 302T57 280Q55 278 41 278H27Q21 284 21 287Z"></path></g>' +
+      '</g></g></svg>';
+    svgElement = new DOMParser().parseFromString(
+      svgString,
+      'image/svg+xml'
+    ).documentElement;
+    spyOn(svgElement, 'setAttribute').and.callThrough();
+    getElementsByTagNameSpy = spyOn(
+      HTMLDivElement.prototype,
+      'getElementsByTagName'
+    )
       // This throws "Argument of type 'HTMLElement[]' is not assignable
       // to parameter of type 'HTMLCollectionOf<Element>'.
       // Type 'HTMLElement[]' is missing the following properties from type
@@ -258,7 +259,52 @@ describe('MathExpressionContentEditorComponent', () => {
       expect(component.numberOfElementsInQueue).toBe(0);
       expect(component.value.mathExpressionSvgIsBeingProcessed).toBe(false);
       expect(component.valueChanged.emit).toHaveBeenCalledWith(component.value);
-      expect(component.svgString).toBe(svgElement.outerHTML);
+      expect(svgElement.setAttribute).toHaveBeenCalledWith(
+        'xmlns',
+        'http://www.w3.org/2000/svg'
+      );
+      expect(component.svgString).toBe(
+        new XMLSerializer().serializeToString(svgElement)
+      );
+    }
+  );
+
+  it(
+    'should serialize HTML-owned SVG with Arabic text and non-breaking ' +
+      'spaces as XML without &nbsp; entities',
+    () => {
+      const htmlDoc = new DOMParser().parseFromString(
+        '<div><svg xmlns="http://www.w3.org/2000/svg">' +
+          '<g><text direction="ltr">\u00a0م\u00a0</text></g></svg></div>',
+        'text/html'
+      );
+      const htmlSvgElement = htmlDoc.querySelector('svg');
+      if (!htmlSvgElement) {
+        throw new Error('Expected SVG element in HTML test fixture.');
+      }
+      getElementsByTagNameSpy.and.returnValue([htmlSvgElement]);
+
+      // eslint-disable-next-line dot-notation
+      spyOn(component['insertScriptService'], 'loadScript').and.callFake(
+        (script: KNOWN_SCRIPTS, onLoadCb?: () => void) => {
+          if (onLoadCb) {
+            onLoadCb();
+          }
+          return true;
+        }
+      );
+
+      component.ngOnInit();
+
+      expect(component.svgString).not.toContain('&nbsp;');
+      const reparsedDoc = new DOMParser().parseFromString(
+        component.svgString,
+        'image/svg+xml'
+      );
+      expect(reparsedDoc.querySelector('parsererror')).toBeNull();
+      expect(reparsedDoc.querySelector('text')?.textContent).toBe(
+        '\u00a0م\u00a0'
+      );
     }
   );
 
