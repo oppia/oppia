@@ -4639,6 +4639,9 @@ class UpdateStateTests(ExplorationServicesUnitTests):
         assert init_interaction.default_outcome is not None
         self.assertEqual(init_interaction.default_outcome.dest, 'State 2')
 
+        content_id_generator = translation_domain.ContentIdGenerator(
+            exploration.next_content_id_index
+        )
         change_list = (
             _get_change_list(
                 'State 2',
@@ -4652,11 +4655,17 @@ class UpdateStateTests(ExplorationServicesUnitTests):
                     'choices': {
                         'value': [
                             {
-                                'content_id': 'ca_choices_1',
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.CUSTOMIZATION_ARG,
+                                    extra_prefix='choices',
+                                ),
                                 'html': '<p>Option A</p>',
                             },
                             {
-                                'content_id': 'ca_choices_2',
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.CUSTOMIZATION_ARG,
+                                    extra_prefix='choices',
+                                ),
                                 'html': '<p>Option B</p>',
                             },
                         ]
@@ -4679,7 +4688,9 @@ class UpdateStateTests(ExplorationServicesUnitTests):
                             'dest': 'State 2',
                             'dest_if_really_stuck': None,
                             'feedback': {
-                                'content_id': 'feedback_3',
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.FEEDBACK
+                                ),
                                 'html': '<p>Try again</p>',
                             },
                             'labelled_as_correct': False,
@@ -4699,7 +4710,9 @@ class UpdateStateTests(ExplorationServicesUnitTests):
                     'dest': 'State 2',
                     'dest_if_really_stuck': None,
                     'feedback': {
-                        'content_id': 'default_outcome',
+                        'content_id': content_id_generator.generate(
+                            translation_domain.ContentType.DEFAULT_OUTCOME
+                        ),
                         'html': '<p><strong>Incorrect</strong></p>',
                     },
                     'labelled_as_correct': False,
@@ -4708,6 +4721,17 @@ class UpdateStateTests(ExplorationServicesUnitTests):
                     'missing_prerequisite_skill_id': None,
                 },
             )
+            + [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': exp_domain.CMD_EDIT_EXPLORATION_PROPERTY,
+                        'property_name': 'next_content_id_index',
+                        'new_value': (
+                            content_id_generator.next_content_id_index
+                        ),
+                    }
+                )
+            ]
         )
         changes_are_mergeable = exp_services.are_changes_mergeable(
             self.EXP_0_ID, 2, change_list

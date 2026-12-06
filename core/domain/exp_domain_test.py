@@ -1000,13 +1000,19 @@ class ExplorationCheckpointsUnitTests(test_utils.GenericTestBase):
         #        │      End      │
         #        └───────────────┘.
 
-        # Answer group dicts to connect second_state to end_state.
-        second_state_answer_groups = [
-            state_domain.AnswerGroup(
+        def _create_answer_group(
+            dest: str, normalized_str: str
+        ) -> state_domain.AnswerGroup:
+            return state_domain.AnswerGroup(
                 state_domain.Outcome(
-                    'End',
+                    dest,
                     None,
-                    state_domain.SubtitledHtml('feedback_0', '<p>Feedback</p>'),
+                    state_domain.SubtitledHtml(
+                        self.content_id_generator.generate(
+                            translation_domain.ContentType.FEEDBACK
+                        ),
+                        '<p>Feedback</p>',
+                    ),
                     False,
                     [],
                     None,
@@ -1017,8 +1023,13 @@ class ExplorationCheckpointsUnitTests(test_utils.GenericTestBase):
                         'Contains',
                         {
                             'x': {
-                                'contentId': 'rule_input_0',
-                                'normalizedStrSet': ['Test0'],
+                                'contentId': (
+                                    self.content_id_generator.generate(
+                                        translation_domain.ContentType.RULE,
+                                        extra_prefix='input',
+                                    )
+                                ),
+                                'normalizedStrSet': [normalized_str],
                             }
                         },
                     )
@@ -1026,7 +1037,9 @@ class ExplorationCheckpointsUnitTests(test_utils.GenericTestBase):
                 [],
                 None,
             )
-        ]
+
+        # Answer group dicts to connect second_state to end_state.
+        second_state_answer_groups = [_create_answer_group('End', 'Test0')]
 
         second_state.update_interaction_answer_groups(
             second_state_answer_groups
@@ -1038,6 +1051,9 @@ class ExplorationCheckpointsUnitTests(test_utils.GenericTestBase):
         # As second_state is now connected to end_state and third_state has no
         # outcome, second_state has become non-bypassable.
         second_state.update_card_is_checkpoint(True)
+        self.exploration.update_next_content_id_index(
+            self.content_id_generator.next_content_id_index
+        )
         self.exploration.validate()
 
         # Reset the exploration.
@@ -1126,143 +1142,26 @@ class ExplorationCheckpointsUnitTests(test_utils.GenericTestBase):
         # Answer group dicts to connect init_state to a_state, b_state and
         # c_state.
         init_state_answer_groups = [
-            state_domain.AnswerGroup(
-                state_domain.Outcome(
-                    'A',
-                    None,
-                    state_domain.SubtitledHtml('feedback_0', '<p>Feedback</p>'),
-                    False,
-                    [],
-                    None,
-                    None,
-                ),
-                [
-                    state_domain.RuleSpec(
-                        'Contains',
-                        {
-                            'x': {
-                                'contentId': 'rule_input_0',
-                                'normalizedStrSet': ['Test0'],
-                            }
-                        },
-                    )
-                ],
-                [],
-                None,
-            ),
-            state_domain.AnswerGroup(
-                state_domain.Outcome(
-                    'B',
-                    None,
-                    state_domain.SubtitledHtml('feedback_1', '<p>Feedback</p>'),
-                    False,
-                    [],
-                    None,
-                    None,
-                ),
-                [
-                    state_domain.RuleSpec(
-                        'Contains',
-                        {
-                            'x': {
-                                'contentId': 'rule_input_1',
-                                'normalizedStrSet': ['Test1'],
-                            }
-                        },
-                    )
-                ],
-                [],
-                None,
-            ),
-            state_domain.AnswerGroup(
-                state_domain.Outcome(
-                    'C',
-                    None,
-                    state_domain.SubtitledHtml('feedback_2', '<p>Feedback</p>'),
-                    False,
-                    [],
-                    None,
-                    None,
-                ),
-                [
-                    state_domain.RuleSpec(
-                        'Contains',
-                        {
-                            'x': {
-                                'contentId': 'rule_input_2',
-                                'normalizedStrSet': ['Test2'],
-                            }
-                        },
-                    )
-                ],
-                [],
-                None,
-            ),
-        ]
-
-        # Answer group dict to connect a_state and b_state to d_state.
-        a_and_b_state_answer_groups = [
-            state_domain.AnswerGroup(
-                state_domain.Outcome(
-                    'D',
-                    None,
-                    state_domain.SubtitledHtml('feedback_0', '<p>Feedback</p>'),
-                    False,
-                    [],
-                    None,
-                    None,
-                ),
-                [
-                    state_domain.RuleSpec(
-                        'Contains',
-                        {
-                            'x': {
-                                'contentId': 'rule_input_0',
-                                'normalizedStrSet': ['Test0'],
-                            }
-                        },
-                    )
-                ],
-                [],
-                None,
-            )
-        ]
-
-        # Answer group dict to connect c_state and d_state to end_state.
-        c_and_d_state_answer_groups = [
-            state_domain.AnswerGroup(
-                state_domain.Outcome(
-                    'End',
-                    None,
-                    state_domain.SubtitledHtml('feedback_0', '<p>Feedback</p>'),
-                    False,
-                    [],
-                    None,
-                    None,
-                ),
-                [
-                    state_domain.RuleSpec(
-                        'Contains',
-                        {
-                            'x': {
-                                'contentId': 'rule_input_0',
-                                'normalizedStrSet': ['Test0'],
-                            }
-                        },
-                    )
-                ],
-                [],
-                None,
-            )
+            _create_answer_group('A', 'Test0'),
+            _create_answer_group('B', 'Test1'),
+            _create_answer_group('C', 'Test2'),
         ]
 
         self.init_state.update_interaction_answer_groups(
             init_state_answer_groups
         )
-        a_state.update_interaction_answer_groups(a_and_b_state_answer_groups)
-        b_state.update_interaction_answer_groups(a_and_b_state_answer_groups)
-        c_state.update_interaction_answer_groups(c_and_d_state_answer_groups)
-        d_state.update_interaction_answer_groups(c_and_d_state_answer_groups)
+        a_state.update_interaction_answer_groups(
+            [_create_answer_group('D', 'Test0')]
+        )
+        b_state.update_interaction_answer_groups(
+            [_create_answer_group('D', 'Test0')]
+        )
+        c_state.update_interaction_answer_groups(
+            [_create_answer_group('End', 'Test0')]
+        )
+        d_state.update_interaction_answer_groups(
+            [_create_answer_group('End', 'Test0')]
+        )
 
         # As a user can complete the exploration by going through c_state,
         # d_state becomes bypassable. Hence, making d_state a checkpoint raises
@@ -1298,35 +1197,13 @@ class ExplorationCheckpointsUnitTests(test_utils.GenericTestBase):
 
         # Answer group dict to connect c_state to d_state. Hence, making d_state
         # non-bypassable.
-        c_state_answer_groups = [
-            state_domain.AnswerGroup(
-                state_domain.Outcome(
-                    'D',
-                    None,
-                    state_domain.SubtitledHtml('feedback_0', '<p>Feedback</p>'),
-                    False,
-                    [],
-                    None,
-                    None,
-                ),
-                [
-                    state_domain.RuleSpec(
-                        'Contains',
-                        {
-                            'x': {
-                                'contentId': 'rule_input_0',
-                                'normalizedStrSet': ['Test0'],
-                            }
-                        },
-                    )
-                ],
-                [],
-                None,
-            )
-        ]
+        c_state_answer_groups = [_create_answer_group('D', 'Test0')]
         c_state.update_interaction_answer_groups(c_state_answer_groups)
 
         d_state.update_card_is_checkpoint(True)
+        self.exploration.update_next_content_id_index(
+            self.content_id_generator.next_content_id_index
+        )
         self.exploration.validate()
 
         # Modifying the graph to add another EndExploration state.
@@ -1375,56 +1252,13 @@ class ExplorationCheckpointsUnitTests(test_utils.GenericTestBase):
         # Answer group dicts to connect c_state to d_state and new_end_state,
         # making d_state bypassable.
         c_state_answer_groups = [
-            state_domain.AnswerGroup(
-                state_domain.Outcome(
-                    'D',
-                    None,
-                    state_domain.SubtitledHtml('feedback_0', '<p>Feedback</p>'),
-                    False,
-                    [],
-                    None,
-                    None,
-                ),
-                [
-                    state_domain.RuleSpec(
-                        'Contains',
-                        {
-                            'x': {
-                                'contentId': 'rule_input_0',
-                                'normalizedStrSet': ['Test0'],
-                            }
-                        },
-                    )
-                ],
-                [],
-                None,
-            ),
-            state_domain.AnswerGroup(
-                state_domain.Outcome(
-                    'End 2',
-                    None,
-                    state_domain.SubtitledHtml('feedback_1', '<p>Feedback</p>'),
-                    False,
-                    [],
-                    None,
-                    None,
-                ),
-                [
-                    state_domain.RuleSpec(
-                        'Contains',
-                        {
-                            'x': {
-                                'contentId': 'rule_input_1',
-                                'normalizedStrSet': ['Test1'],
-                            }
-                        },
-                    )
-                ],
-                [],
-                None,
-            ),
+            _create_answer_group('D', 'Test0'),
+            _create_answer_group('End 2', 'Test1'),
         ]
         c_state.update_interaction_answer_groups(c_state_answer_groups)
+        self.exploration.update_next_content_id_index(
+            self.content_id_generator.next_content_id_index
+        )
 
         with self.assertRaisesRegex(
             Exception, 'Cannot make D a checkpoint as it is bypassable'
@@ -3999,6 +3833,30 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         exploration.next_content_id_index = '5'  # type: ignore[assignment]
         with self.assertRaisesRegex(
             Exception, 'Expected next_content_id_index to be an int, received 5'
+        ):
+            exploration.validate()
+
+    def test_validate_exploration_duplicate_content_ids_raises_error(
+        self,
+    ) -> None:
+        exploration = self.save_new_valid_exploration(
+            'exp_id',
+            'user@example.com',
+            title='Title',
+            category='Category',
+            objective='Objective',
+            end_state_name='End',
+        )
+        exploration.validate()
+
+        duplicate_content_id = exploration.states[
+            'Introduction'
+        ].content.content_id
+        exploration.states['End'].content.content_id = duplicate_content_id
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Duplicate content_id %s found in state End.'
+            % duplicate_content_id,
         ):
             exploration.validate()
 
@@ -18003,6 +17861,9 @@ class ExplorationChangesMergeabilityUnitTests(
 
         # Adding content, feedbacks, solutions so that
         # translations can be added later on.
+        second_state_content_id = self.content_id_generator.generate(
+            translation_domain.ContentType.CONTENT
+        )
         change_list = [
             exp_domain.ExplorationChange(
                 {
@@ -18113,14 +17974,17 @@ class ExplorationChangesMergeabilityUnitTests(
                     'state_name': 'End',
                     'cmd': 'edit_state_property',
                     'new_value': {
-                        'content_id': 'content',
+                        'content_id': second_state_content_id,
                         'html': '<p>Second State Content.</p>',
                     },
                 }
             ),
         ]
         exp_services.update_exploration(
-            self.owner_id, self.EXP_0_ID, change_list, 'Added various contents.'
+            self.owner_id,
+            self.EXP_0_ID,
+            self.append_next_content_id_index_change(change_list),
+            'Added various contents.',
         )
 
         change_list_2 = [
@@ -18237,7 +18101,7 @@ class ExplorationChangesMergeabilityUnitTests(
         change_list_5 = [
             exp_domain.ExplorationChange(
                 {
-                    'content_id': 'content',
+                    'content_id': second_state_content_id,
                     'cmd': 'mark_translations_needs_update',
                 }
             )
