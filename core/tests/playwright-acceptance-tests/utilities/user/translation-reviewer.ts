@@ -169,13 +169,18 @@ export class TranslationReviewer extends BaseUser {
             return true;
           }
 
-          if (!(await content.isVisible())) {
-            return false;
-          }
+          const currentContent = await content
+            .and(this.page.locator(':visible'))
+            .allTextContents();
+
+          const enabledButton = button.and(
+            this.page.getByRole('button', {disabled: false})
+          );
 
           return (
-            (await content.textContent()) !== previousContent &&
-            (await button.isEnabled())
+            currentContent.length === 1 &&
+            currentContent[0] !== previousContent &&
+            (await enabledButton.count()) === 1
           );
         },
         {timeout: 30000}
