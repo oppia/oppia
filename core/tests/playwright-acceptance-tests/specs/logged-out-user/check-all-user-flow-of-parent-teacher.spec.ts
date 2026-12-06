@@ -27,6 +27,21 @@ import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 
+// TODO(#26974): Once ConsoleReporter is ported to Playwright, re-add the
+// suppression for the expected console errors from the classroom pages that
+// this flow visits.
+
+// ConsoleReporter.setConsoleErrorsToIgnore([
+//   /http:\/\/localhost:8181\/access_validation_handler\/can_access_classroom_page\?/,
+//   /classroom_url_fragment=math Failed to load resource: the server responded with a status of 404 \(Not Found\)/,
+//   /ng:\/\/\/\.\/core\/templates\/services\/contextual\/logger\.service\.ts\?/,
+//   /The requested path \/learn\/math is not found\./,
+// ]);
+
+// ConsoleReporter.setConsoleErrorsToIgnore([
+//   /http:\/\/localhost:8181\/access_validation_handler\/can_access_classrooms_page Failed to load resource: the server responded with a status of 404 \(Not Found\)/,
+// ]);
+
 test.describe.configure({mode: 'serial'});
 
 test.describe('Parent/Teacher', function () {
