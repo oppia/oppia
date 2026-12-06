@@ -413,16 +413,6 @@ def associate_auth_id_with_user_id(
     assoc_by_auth_id_model.update_timestamps()
     assoc_by_auth_id_model.put()
 
-    # The {user_id: auth_id} mapping needs to be created, but the model used to
-    # store the relationship might already exist because other services use it
-    # as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id). In
-    # such situations, the return value of get_auth_id_from_user_id would be
-    # None, so that isn't strong enough to determine whether we need to create a
-    # new model rather than update an existing one.
-    #
-    # NOTE: We use get_multi(include_deleted=True) because get() returns None
-    # for models with deleted=True, but we need to make changes to those models
-    # when managing deletion.
     assoc_by_user_id_model = auth_models.UserAuthDetailsModel(
         id=user_id, firebase_auth_id=auth_id
     )
@@ -474,12 +464,6 @@ def associate_multi_auth_ids_with_user_ids(
     )
     auth_models.UserIdByFirebaseAuthIdModel.put_multi(assoc_by_auth_id_models)
 
-    # The {user_id: auth_id} mapping needs to be created, but the model used to
-    # store the relationship might already exist because other services use it
-    # as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id). In
-    # such situations, the return value of get_multi_auth_ids_from_user_ids
-    # would be None, so that isn't strong enough to determine whether we need to
-    # create a new model rather than update an existing one.
     assoc_by_user_id_models = [
         auth_models.UserAuthDetailsModel(id=user_id, firebase_auth_id=auth_id)
         for auth_id, user_id in zip(auth_ids, user_ids)
