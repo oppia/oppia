@@ -29,9 +29,9 @@ from core.constants import constants
 
 # TODO(#14537): Refactor this file and remove imports marked
 # with 'invalid-import-from'.
-from core.domain import action_registry  # pylint: disable=invalid-import-from
 from core.domain import (  # pylint: disable=invalid-import-from
-    customization_args_util,
+    action_registry,
+customization_args_util,
     exp_domain,
     interaction_registry,
     playthrough_issue_registry,
