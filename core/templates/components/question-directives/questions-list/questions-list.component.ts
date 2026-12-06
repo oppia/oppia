@@ -58,7 +58,6 @@ import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {QuestionsListService} from 'services/questions-list.service';
 import {QuestionValidationService} from 'services/question-validation.service';
-import {GroupedSkillSummaries} from 'pages/skill-editor-page/services/skill-editor-state.service';
 import {SkillEditorRoutingService} from 'pages/skill-editor-page/services/skill-editor-routing.service';
 import {TopicEditorStateService} from 'pages/topic-editor-page/services/topic-editor-state.service';
 import {UtilsService} from 'services/utils.service';
@@ -67,6 +66,11 @@ import {WindowDimensionsService} from 'services/contextual/window-dimensions.ser
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {RemoveQuestionSkillLinkModalComponent} from '../modal-templates/remove-question-skill-link-modal.component';
 import INTERACTION_SPECS from 'interactions/interaction_specs.json';
+
+export interface GroupedSkillSummaries {
+  current: Pick<SkillSummary, 'id' | 'description'>[];
+  others: Pick<SkillSummary, 'id' | 'description'>[];
+}
 
 @Component({
   selector: 'oppia-questions-list',

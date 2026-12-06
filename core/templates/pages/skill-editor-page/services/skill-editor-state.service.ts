@@ -38,8 +38,8 @@ export interface AssignedSkillTopicData {
   [topicName: string]: string;
 }
 export interface GroupedSkillSummaries {
-  current: Pick<SkillSummary, 'id' | 'description'>[];
-  others: Pick<SkillSummary, 'id' | 'description'>[];
+  current: SkillSummary[];
+  others: SkillSummary[];
 }
 @Injectable({
   providedIn: 'root',

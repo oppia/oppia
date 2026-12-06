@@ -76,6 +76,8 @@ const createFetchSkillResponse = (skill: Skill): FetchSkillResponse => ({
   assignedSkillTopicData: {},
   groupedSkillSummaries: {},
 });
+const createSkillSummary = (id: string, description: string): SkillSummary =>
+  new SkillSummary(id, description, 'en', 1, 0, 0, 0);
 
 describe('Skill editor main tab Component', () => {
   let component: SkillPrerequisiteSkillsEditorComponent;
@@ -366,7 +368,7 @@ describe('Skill editor main tab Component', () => {
   it('should fetch skill when initialized', fakeAsync(() => {
     spyOn(skillEditorStateService, 'getGroupedSkillSummaries').and.returnValue({
       current: [],
-      others: [skillSummaryDict],
+      others: [SkillSummary.createFromBackendDict(skillSummaryDict)],
     });
 
     component.ngOnInit();
@@ -460,8 +462,8 @@ describe('Skill editor main tab Component', () => {
       component.skill = sampleSkill;
       component.groupedSkillSummaries = {
         current: [
-          {id: 'skill1', description: 'test description 1'},
-          {id: 'skill2', description: 'test description 2'},
+          createSkillSummary('skill1', 'test description 1'),
+          createSkillSummary('skill2', 'test description 2'),
         ],
         others: [],
       };
@@ -545,7 +547,7 @@ describe('Skill editor main tab Component', () => {
       component.skill = sampleSkill;
 
       component.groupedSkillSummaries = {
-        current: [{id: selfId, description: 'description'}],
+        current: [createSkillSummary(selfId, 'description')],
         others: [],
       };
       component.categorizedSkills = {};
@@ -591,7 +593,7 @@ describe('Skill editor main tab Component', () => {
         component.skill = sampleSkill;
 
         component.groupedSkillSummaries = {
-          current: [{id: existingPrereqId, description: 'description'}],
+          current: [createSkillSummary(existingPrereqId, 'description')],
           others: [],
         };
         component.categorizedSkills = {};
@@ -638,7 +640,7 @@ describe('Skill editor main tab Component', () => {
 
         component.skill = sampleSkill;
         component.groupedSkillSummaries = {
-          current: [{id: 'skillId', description: 'New Skill'}],
+          current: [createSkillSummary('skillId', 'New Skill')],
           others: [],
         };
         component.categorizedSkills = {};
