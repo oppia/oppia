@@ -19,58 +19,10 @@
 
 import {Injectable} from '@angular/core';
 import {AppConstants} from 'app.constants';
-import {ContributionAndReviewStatsBackendApiService} from './contribution-and-review-stats-backend-api.service';
-
-export interface TranslationContributionBackendDict {
-  language_code: string;
-  topic_name: string;
-  submitted_translations_count: number;
-  submitted_translation_word_count: number;
-  accepted_translations_count: number;
-  accepted_translations_without_reviewer_edits_count: number;
-  accepted_translation_word_count: number;
-  rejected_translations_count: number;
-  rejected_translation_word_count: number;
-  first_contribution_date: string;
-  last_contribution_date: string;
-}
-
-export interface TranslationReviewBackendDict {
-  language_code: string;
-  topic_name: string;
-  reviewed_translations_count: number;
-  reviewed_translation_word_count: number;
-  accepted_translations_count: number;
-  accepted_translations_with_reviewer_edits_count: number;
-  accepted_translation_word_count: number;
-  first_contribution_date: string;
-  last_contribution_date: string;
-}
-
-export interface QuestionContributionBackendDict {
-  topic_name: string;
-  submitted_questions_count: number;
-  accepted_questions_count: number;
-  accepted_questions_without_reviewer_edits_count: number;
-  first_contribution_date: string;
-  last_contribution_date: string;
-}
-
-export interface QuestionReviewBackendDict {
-  topic_name: string;
-  reviewed_questions_count: number;
-  accepted_questions_count: number;
-  accepted_questions_with_reviewer_edits_count: number;
-  first_contribution_date: string;
-  last_contribution_date: string;
-}
-
-export interface ContributorStatsSummaryBackendDict {
-  translation_contribution_stats: [TranslationContributionBackendDict];
-  translation_review_stats: [TranslationReviewBackendDict];
-  question_contribution_stats: [QuestionContributionBackendDict];
-  question_review_stats: [QuestionReviewBackendDict];
-}
+import {
+  ContributionAndReviewStatsBackendApiService,
+  ContributorStatsSummaryBackendDict,
+} from './contribution-and-review-stats-backend-api.service';
 
 @Injectable({
   providedIn: 'root',
