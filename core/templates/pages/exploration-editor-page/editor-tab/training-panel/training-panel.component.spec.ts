@@ -174,11 +174,35 @@ describe('Training Panel Component', () => {
   });
 
   it('should start to add new response and then cancel it', () => {
+    spyOn(generateContentIdService, 'revertUnusedContentIdIndex');
     component.beginAddingNewResponse();
     expect(component.addingNewResponse).toBe(true);
 
     component.cancelAddingNewResponse();
     expect(component.addingNewResponse).toBe(false);
     expect(component.classification.newOutcome).toBe(null);
+    expect(
+      generateContentIdService.revertUnusedContentIdIndex
+    ).toHaveBeenCalled();
   });
+
+  it(
+    'should not revert unused content id index on cancel after confirming ' +
+      'a new response',
+    () => {
+      spyOn(generateContentIdService, 'revertUnusedContentIdIndex');
+      spyOn(responsesService, 'getAnswerGroupCount').and.returnValue(0);
+
+      component.confirmNewFeedback();
+      expect(component.hasConfirmedNewResponse).toBe(true);
+
+      component.beginAddingNewResponse();
+      component.cancelAddingNewResponse();
+
+      expect(component.addingNewResponse).toBe(false);
+      expect(
+        generateContentIdService.revertUnusedContentIdIndex
+      ).not.toHaveBeenCalled();
+    }
+  );
 });

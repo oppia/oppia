@@ -1965,6 +1965,11 @@ class MachineTranslationStateTextsHandlerTests(test_utils.GenericTestBase):
         self.assertIn(error_msg, output['error'])
 
     def test_handler_with_invalid_content_ids_returns_none(self) -> None:
+        end_state_content_id = (
+            exp_fetchers.get_exploration_by_id(self.exp_id)
+            .states['End State']
+            .content.content_id
+        )
         exp_services.update_exploration(
             self.owner_id,
             self.exp_id,
@@ -1975,7 +1980,7 @@ class MachineTranslationStateTextsHandlerTests(test_utils.GenericTestBase):
                         'property_name': exp_domain.STATE_PROPERTY_CONTENT,
                         'state_name': 'End State',
                         'new_value': {
-                            'content_id': 'content_0',
+                            'content_id': end_state_content_id,
                             'html': 'Please continue.',
                         },
                     }
@@ -1989,7 +1994,9 @@ class MachineTranslationStateTextsHandlerTests(test_utils.GenericTestBase):
             params={
                 'exp_id': self.exp_id,
                 'state_name': 'End State',
-                'content_ids': '["invalid_content_id", "content_0"]',
+                'content_ids': (
+                    '["invalid_content_id", "%s"]' % end_state_content_id
+                ),
                 'target_language_code': 'es',
             },
             expected_status_int=200,
@@ -1997,7 +2004,7 @@ class MachineTranslationStateTextsHandlerTests(test_utils.GenericTestBase):
 
         expected_output = {
             'translated_texts': {
-                'content_0': 'Por favor continua.',
+                end_state_content_id: 'Por favor continua.',
                 'invalid_content_id': None,
             }
         }
