@@ -224,7 +224,7 @@
 }
 
 .oppia-android-text-color {
-  color: rgb(0, 156, 138);
+  color: #00756b;
 }
 
 .oppia-android-main-text {
@@ -251,7 +251,7 @@
 }
 
 .oppia-android-support-text {
-  color: #009c8a;
+  color: #00756b;
   font-family: 'Roboto', Arial, sans-serif;
   font-size: 11px;
 }
@@ -303,9 +303,13 @@
   border: none;
 }
 
-.oppia-android-carousel-button:active,
-.oppia-android-carousel-button:focus {
+.oppia-android-carousel-button:active {
   outline: none;
+}
+
+.oppia-android-carousel-button:focus-visible {
+  outline: 2px solid #00645c;
+  outline-offset: 2px;
 }
 
 .oppia-android-carousel-item-container {
