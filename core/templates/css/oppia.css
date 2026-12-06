@@ -4185,3 +4185,24 @@ mat-tooltip-component .mat-tooltip.oppia-mat-tooltip-list {
 .oppia-signup-page-container .oppia-signup-license-text a:focus {
   outline: 2px solid rgb(23, 23, 255);
 }
+
+/* Guppy appends .guppy_help directly to document.body, outside Angular
+   component encapsulation. */
+.guppy_help {
+  max-height: 36vh;
+  max-width: fit-content;
+  overflow-y: auto;
+  /* Sit above .preview-conversation-skin (1010). */
+  z-index: 1029;
+}
+
+/* Keep the popover fixed right below the ? field inside the Add Response modal
+   even when the background page is scrolled. */
+body.modal-open .guppy_help {
+  bottom: auto !important;
+  max-height: 55vh;
+  position: fixed !important;
+  top: 34% !important;
+  /* Must exceed Bootstrap 5 .modal (1055) and .oppia-preview-state-warning (1060). */
+  z-index: 1061;
+}
