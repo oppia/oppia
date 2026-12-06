@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for Maintenance Page Root component.
  */
 
-import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {PageHeadService} from 'services/page-head.service';
 
@@ -35,7 +35,7 @@ describe('MaintenancePageRootComponent', () => {
     TestBed.configureTestingModule({
       declarations: [MaintenancePageRootComponent],
       providers: [PageHeadService],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MaintenancePageRootComponent);
@@ -43,13 +43,13 @@ describe('MaintenancePageRootComponent', () => {
     pageHeadService = TestBed.inject(PageHeadService);
   });
 
+  it('should successfully instantiate the component', () => {
+    expect(component).toBeDefined();
+  });
+
   it('should have the title and meta tags set', () => {
     expect(MAINTENANCE_PAGE_TITLE).toEqual('Oppia Maintenance Page');
     expect(MAINTENANCE_PAGE_META.length).toEqual(2);
-  });
-
-  afterEach(() => {
-    document.documentElement.classList.remove('oppia-angular-ready');
   });
 
   it('should set the static title and meta tags', () => {
@@ -61,13 +61,5 @@ describe('MaintenancePageRootComponent', () => {
       MAINTENANCE_PAGE_TITLE,
       MAINTENANCE_PAGE_META
     );
-  });
-
-  it('should reveal the live page after the view is initialized', () => {
-    component.ngAfterViewInit();
-
-    expect(
-      document.documentElement.classList.contains('oppia-angular-ready')
-    ).toBeTrue();
   });
 });

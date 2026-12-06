@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for "enumerated frequency table" visualization.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -32,6 +32,11 @@ import {AnswerStats} from 'domain/exploration/answer-stats.model';
 import {RichTextComponentsModule} from 'rich_text_components/rich-text-components.module';
 import {OppiaVisualizationEnumeratedFrequencyTableComponent} from './oppia-visualization-enumerated-frequency-table.directive';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   get status(): object {
@@ -49,15 +54,17 @@ describe('oppiaVisualizationEnumeratedFrequencyTable', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RichTextComponentsModule],
       declarations: [OppiaVisualizationEnumeratedFrequencyTableComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [RichTextComponentsModule],
       providers: [
         {
           provide: PlatformFeatureService,
           useClass: MockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -2,88 +2,108 @@
   <oppia-feedback-popup (closePopover)="closePopover()"></oppia-feedback-popup>
 </ng-template>
 <div class="conversation-skin-final-summary">
-  <div *ngIf="userIsLoggedIn && !explorationIsInPreviewMode" class="conversation-skin-final-ratings">
-    <div class="conversation-skin-final-ratings-header"
-         tabindex="0"
-         translate="I18N_PLAYER_RATE_EXPLORATION">
-    </div>
-    <div placement="bottom"
-         [ngbPopover]="popContent"
-         trigger="manual"
-         (click)="togglePopover"
-         #feedbackPopOver="ngbPopover"
-         [autoClose]="false">
-      <oppia-rating-display [ratingValue]="userRating"
-                            [isEditable]="true"
-                            (edit)="submitUserRating($event)"
-                            class="conversation-skin-final-ratings-display">
-      </oppia-rating-display>
-    </div>
-  </div>
-
-  <div *ngIf="!collectionSummary && !inStoryMode && recommendedExplorationSummaries && recommendedExplorationSummaries.length > 0"
-       class="conversation-skin-final-recommendations">
-    <div *ngIf="recommendedExplorationSummaries.length > 0">
-      <div class="conversation-skin-final-recommendations-header-container">
-        <span *ngIf="!collectionSummary && !getIsRefresherExploration()" class="conversation-skin-final-recommendations-header"
-              translate="I18N_END_EXPLORATION_RECOMMENDATION_MESSAGE">
-        </span>
+  @if (userIsLoggedIn && !explorationIsInPreviewMode) {
+    <div class="conversation-skin-final-ratings">
+      <div class="conversation-skin-final-ratings-header"
+        tabindex="0"
+        translate="I18N_PLAYER_RATE_EXPLORATION">
       </div>
-      <div class="ratings-and-recommendations-exp-summary-tiles-container conversation-skin-recommended-activities-container">
-        <oppia-exploration-summary-tile *ngFor="let exp of (recommendedExplorationSummaries|limitTo:3)"
-                                        [collectionId]="collectionId"
-                                        [explorationId]="exp.id"
-                                        [explorationTitle]="exp.title"
-                                        [parentExplorationIds]="getParentExplorationIds()"
-                                        [lastUpdatedMsec]="exp.lastUpdatedMsec"
-                                        [objective]="exp.objective"
-                                        [category]="exp.category"
-                                        [ratings]="exp.ratings"
-                                        [thumbnailIconUrl]="exp.thumbnailIconUrl"
-                                        [thumbnailBgColor]="exp.thumbnailBgColor"
-                                        [numViews]="exp.numViews"
-                                        [isCommunityOwned]="exp.communityOwned"
-                                        [mobileCutoffPx]="5000"
-                                        class="ratings-component-oppia-exploration-summary-tile">
-        </oppia-exploration-summary-tile>
+      <div placement="bottom"
+        [ngbPopover]="popContent"
+        trigger="manual"
+        (click)="togglePopover"
+        #feedbackPopOver="ngbPopover"
+        [autoClose]="false">
+        <oppia-rating-display [ratingValue]="userRating"
+          [isEditable]="true"
+          (edit)="submitUserRating($event)"
+          class="conversation-skin-final-ratings-display">
+        </oppia-rating-display>
       </div>
     </div>
-  </div>
+  }
 
-  <div *ngIf="inStoryMode && !userIsLoggedIn && !isSignUpSectionHidden()" class="conversation-skin-login-container e2e-test-end-chapter-sign-up-section">
-    <div class="conversation-skin-congratulations-text" translate="I18N_CHAPTER_COMPLETION"></div>
-    <span class="conversation-skin-login-text text-secondary" translate="I18N_SAVE_PROGRESS"></span>
-    <div class="mt-2">
-      <button mat-raised-button class="oppia-sign-up-button e2e-test-login-button text-light" (click)="signIn('.oppia-sign-up-button')">
-        SIGN UP
-      </button>
+  @if (!collectionSummary && !inStoryMode && recommendedExplorationSummaries && recommendedExplorationSummaries.length > 0) {
+    <div
+      class="conversation-skin-final-recommendations">
+      @if (recommendedExplorationSummaries.length > 0) {
+        <div>
+          <div class="conversation-skin-final-recommendations-header-container">
+            @if (!collectionSummary && !getIsRefresherExploration()) {
+              <span class="conversation-skin-final-recommendations-header"
+                translate="I18N_END_EXPLORATION_RECOMMENDATION_MESSAGE">
+              </span>
+            }
+          </div>
+          <div class="ratings-and-recommendations-exp-summary-tiles-container conversation-skin-recommended-activities-container">
+            @for (exp of (recommendedExplorationSummaries|limitTo:3); track exp) {
+              <oppia-exploration-summary-tile
+                [collectionId]="collectionId"
+                [explorationId]="exp.id"
+                [explorationTitle]="exp.title"
+                [parentExplorationIds]="getParentExplorationIds()"
+                [lastUpdatedMsec]="exp.lastUpdatedMsec"
+                [objective]="exp.objective"
+                [category]="exp.category"
+                [ratings]="exp.ratings"
+                [thumbnailIconUrl]="exp.thumbnailIconUrl"
+                [thumbnailBgColor]="exp.thumbnailBgColor"
+                [numViews]="exp.numViews"
+                [isCommunityOwned]="exp.communityOwned"
+                [mobileCutoffPx]="5000"
+                class="ratings-component-oppia-exploration-summary-tile">
+              </oppia-exploration-summary-tile>
+            }
+          </div>
+        </div>
+      }
     </div>
-    <div class="conversation-skin-login-secondary-options">
-      <button class="conversation-skin-login-button">
-        Already have an account?
-        <span class="conversation-skin-login-button-text" translate="" (click)="signIn('.conversation-skin-login-button-text')">Sign In</span>
-      </button>
-      <button class="conversation-skin-hide-sign-up-section-button e2e-test-dismiss-sign-up-section-button">
-        <span class="conversation-skin-hide-sign-up-section-text" translate="I18N_SIGNUP_SECTION_DONT_ASK_ME_AGAIN" (click)="hideSignUpSection()"></span>
-      </button>
-    </div>
-  </div>
-  <div *ngIf="inStoryMode  && storyId">
-    <oppia-post-chapter-recommendations [nextStoryNodeLink]="nextLessonLink"
-                                        [nextStoryNodeThumbnailUrl]="nextStoryNodeIconUrl ? nextStoryNodeIconUrl : ''"
-                                        [nextStoryNodeThumbnailBgColor]="nextStoryNode ? nextStoryNode.thumbnailBgColor : ''"
-                                        [nextStoryNodeTitle]="nextStoryNode ? nextStoryNode.title : ''"
-                                        [practiceQuestionsAreEnabled]="practiceQuestionsAreEnabled">
-    </oppia-post-chapter-recommendations>
-  </div>
+  }
 
-  <div *ngIf="inStoryMode" class="conversation-skin-back-to-collection-container">
-    <a [href]="storyViewerUrl" class="conversation-skin-back-to-collection e2e-test-end-chapter-return-to-story" translate="I18N_PLAYER_RETURN_TO_STORY"></a>
-  </div>
-  <div *ngIf="!collectionSummary && !getIsRefresherExploration() && !inStoryMode" class="conversation-skin-back-to-collection-container e2e-test-exploration-return-to-library">
-    <a href="/community-library" class="conversation-skin-back-to-collection" translate="I18N_PLAYER_RETURN_TO_LIBRARY"></a>
-  </div>
-  <div *ngIf="collectionSummary && !getIsRefresherExploration()" class="conversation-skin-back-to-collection-container">
-    <a [href]="'/collection/' + collectionId" class="conversation-skin-back-to-collection" translate="I18N_PLAYER_BACK_TO_COLLECTION"></a>
-  </div>
+  @if (inStoryMode && !userIsLoggedIn && !isSignUpSectionHidden()) {
+    <div class="conversation-skin-login-container e2e-test-end-chapter-sign-up-section">
+      <div class="conversation-skin-congratulations-text" translate="I18N_CHAPTER_COMPLETION"></div>
+      <span class="conversation-skin-login-text text-secondary" translate="I18N_SAVE_PROGRESS"></span>
+      <div class="mt-2">
+        <button mat-raised-button class="oppia-sign-up-button e2e-test-login-button text-light" (click)="signIn('.oppia-sign-up-button')">
+          SIGN UP
+        </button>
+      </div>
+      <div class="conversation-skin-login-secondary-options">
+        <button class="conversation-skin-login-button">
+          Already have an account?
+          <span class="conversation-skin-login-button-text" translate="" (click)="signIn('.conversation-skin-login-button-text')">Sign In</span>
+        </button>
+        <button class="conversation-skin-hide-sign-up-section-button e2e-test-dismiss-sign-up-section-button">
+          <span class="conversation-skin-hide-sign-up-section-text" translate="I18N_SIGNUP_SECTION_DONT_ASK_ME_AGAIN" (click)="hideSignUpSection()"></span>
+        </button>
+      </div>
+    </div>
+  }
+  @if (inStoryMode  && storyId) {
+    <div>
+      <oppia-post-chapter-recommendations [nextStoryNodeLink]="nextLessonLink"
+        [nextStoryNodeThumbnailUrl]="nextStoryNodeIconUrl ? nextStoryNodeIconUrl : ''"
+        [nextStoryNodeThumbnailBgColor]="nextStoryNode ? nextStoryNode.thumbnailBgColor : ''"
+        [nextStoryNodeTitle]="nextStoryNode ? nextStoryNode.title : ''"
+        [practiceQuestionsAreEnabled]="practiceQuestionsAreEnabled">
+      </oppia-post-chapter-recommendations>
+    </div>
+  }
+
+  @if (inStoryMode) {
+    <div class="conversation-skin-back-to-collection-container">
+      <a [href]="storyViewerUrl" class="conversation-skin-back-to-collection e2e-test-end-chapter-return-to-story" translate="I18N_PLAYER_RETURN_TO_STORY"></a>
+    </div>
+  }
+  @if (!collectionSummary && !getIsRefresherExploration() && !inStoryMode) {
+    <div class="conversation-skin-back-to-collection-container e2e-test-exploration-return-to-library">
+      <a href="/community-library" class="conversation-skin-back-to-collection" translate="I18N_PLAYER_RETURN_TO_LIBRARY"></a>
+    </div>
+  }
+  @if (collectionSummary && !getIsRefresherExploration()) {
+    <div class="conversation-skin-back-to-collection-container">
+      <a [href]="'/collection/' + collectionId" class="conversation-skin-back-to-collection" translate="I18N_PLAYER_BACK_TO_COLLECTION"></a>
+    </div>
+  }
 </div>

@@ -16,7 +16,12 @@
  * @fileoverview Component for a schema-based editor for booleans.
  */
 
-import {Component, forwardRef, Input} from '@angular/core';
+import {
+  Component,
+  forwardRef,
+  Input,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   NG_VALUE_ACCESSOR,
   NG_VALIDATORS,
@@ -42,6 +47,8 @@ import {
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SchemaBasedBoolEditorComponent
   implements ControlValueAccessor, Validator

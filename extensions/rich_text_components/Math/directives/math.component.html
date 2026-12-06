@@ -1,6 +1,8 @@
 <span>
-  <img *ngIf="imageUrl"
-       [src]="imageUrl"
-       [ngStyle]="imageContainerStyle"
-       class="e2e-test-math-svg">
+  @if (imageUrl) {
+    <img
+      [src]="imageUrl"
+      [ngStyle]="imageContainerStyle"
+      class="e2e-test-math-svg">
+  }
 </span>

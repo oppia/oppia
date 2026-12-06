@@ -24,7 +24,7 @@ import {
   tick,
 } from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {LearnerGroupBackendApiService} from 'domain/learner_group/learner-group-backend-api.service';
 import {LearnerGroupPagesConstants} from '../learner-group-pages.constants';
 import {LearnerGroupData} from 'domain/learner_group/learner-group.model';
@@ -38,6 +38,11 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {LearnerGroupSyllabusBackendApiService} from 'domain/learner_group/learner-group-syllabus-backend-api.service';
 import {UserService} from 'services/user.service';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -131,8 +136,9 @@ describe('ViewLearnerGroupPageComponent', () => {
   beforeEach(() => {
     windowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ViewLearnerGroupPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: WindowRef,
@@ -142,8 +148,9 @@ describe('ViewLearnerGroupPageComponent', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

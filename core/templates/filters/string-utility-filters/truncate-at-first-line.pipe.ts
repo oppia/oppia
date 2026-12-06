@@ -18,7 +18,10 @@
 
 import {Pipe, PipeTransform} from '@angular/core';
 
-@Pipe({name: 'truncateAtFirstLine'})
+@Pipe({
+  name: 'truncateAtFirstLine',
+  standalone: false,
+})
 export class TruncateAtFirstLinePipe implements PipeTransform {
   transform(input: string): string {
     if (!input) {

@@ -24,6 +24,7 @@ import {
   Input,
   Output,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -55,6 +56,8 @@ import {
       useExisting: forwardRef(() => SchemaBasedCustomEditorComponent),
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SchemaBasedCustomEditorComponent
   implements ControlValueAccessor, Validator, AfterViewInit

@@ -16,7 +16,12 @@
  * @fileoverview Data and component for the blog post page.
  */
 
-import {Component, OnInit, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {BlogPostSummary} from 'domain/blog/blog-post-summary.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
@@ -36,6 +41,8 @@ import {UserService} from 'services/user.service';
   templateUrl: './blog-author-profile-page.component.html',
   styleUrls: ['./blog-author-profile-page.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogAuthorProfilePageComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

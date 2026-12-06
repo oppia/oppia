@@ -3,14 +3,14 @@
   <div class="oppia-question-player-card certificate-assessment-progress-card">
     <div class="certificate-assessment-question-player-progress">
       <div class="certificate-assessment-progress-fill"
-           [ngStyle]="{'width': progressPercentage + '%'}">
+        [ngStyle]="{'width': progressPercentage + '%'}">
       </div>
     </div>
     <div class="certificate-assessment-progress-meta">
       <span class="certificate-assessment-current-progress">
         {{
-          'I18N_CERTIFICATE_ASSESSMENT_CONVERSATION_SKIN_CURRENT_PROGRESS'
-            | translate: {progressPercentage: progressPercentage}
+        'I18N_CERTIFICATE_ASSESSMENT_CONVERSATION_SKIN_CURRENT_PROGRESS'
+        | translate: {progressPercentage: progressPercentage}
         }}
       </span>
     </div>
@@ -30,45 +30,55 @@
       </div>
     </div>
 
-    <div *ngIf="interactionHtml"
-         class="certificate-assessment-interaction conversation-skin-interaction-container">
-      <oppia-interaction-display
-        classStr="e2e-test-conversation-input"
-        [htmlData]="interactionHtml"
-        [parentScope]="this">
-      </oppia-interaction-display>
-    </div>
+    @if (interactionHtml) {
+      <div
+        class="certificate-assessment-interaction conversation-skin-interaction-container">
+        <oppia-interaction-display
+          classStr="e2e-test-conversation-input"
+          [htmlData]="interactionHtml"
+          [parentScope]="this">
+        </oppia-interaction-display>
+      </div>
+    }
   </div>
 
   <div class="certificate-assessment-actions">
-    <button *ngIf="currentQuestionIndex > 0"
-            type="button"
-            class="certificate-assessment-navigation-link"
-            (click)="onPreviousQuestion()">
-      <span class="certificate-assessment-navigation-arrow">&#8592;</span>
-      {{
+    @if (currentQuestionIndex > 0) {
+      <button
+        type="button"
+        class="certificate-assessment-navigation-link"
+        (click)="onPreviousQuestion()">
+        <span class="certificate-assessment-navigation-arrow">&#8592;</span>
+        {{
         'I18N_CERTIFICATE_ASSESSMENT_CONVERSATION_SKIN_BACK_BUTTON'
-          | translate
-      }}
-    </button>
-    <span *ngIf="currentQuestionIndex === 0"></span>
+        | translate
+        }}
+      </button>
+    }
+    @if (currentQuestionIndex === 0) {
+      <span></span>
+    }
 
-    <button *ngIf="!isLastQuestion" type="button"
-            class="certificate-assessment-navigation-link"
-            (click)="onNextQuestion()">
-      {{
+    @if (!isLastQuestion) {
+      <button type="button"
+        class="certificate-assessment-navigation-link"
+        (click)="onNextQuestion()">
+        {{
         'I18N_CERTIFICATE_ASSESSMENT_CONVERSATION_SKIN_NEXT_BUTTON'
-          | translate
-      }}
-      <span class="certificate-assessment-navigation-arrow">&#8594;</span>
-    </button>
-    <button *ngIf="isLastQuestion" type="submit"
-            class="btn certificate-assessment-primary-button"
-            (click)="onSubmitAssessment()">
-      {{
+        | translate
+        }}
+        <span class="certificate-assessment-navigation-arrow">&#8594;</span>
+      </button>
+    }
+    @if (isLastQuestion) {
+      <button type="submit"
+        class="btn certificate-assessment-primary-button"
+        (click)="onSubmitAssessment()">
+        {{
         'I18N_CERTIFICATE_ASSESSMENT_CONVERSATION_SKIN_SUBMIT_ASSESSMENT_BUTTON'
-          | translate
-      }}
-    </button>
+        | translate
+        }}
+      </button>
+    }
   </div>
 </div>

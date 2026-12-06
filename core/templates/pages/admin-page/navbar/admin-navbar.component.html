@@ -3,14 +3,14 @@
     <div class="navbar-container oppia-navbar-container">
       <div class="navbar-header e2e-test-navbar-header float-start">
         <a class="oppia-navbar-brand-name oppia-transition-200 float-start"
-           href="/community-library"
-           [routerLink]="'/' + PAGES_REGISTERED_WITH_FRONTEND.LIBRARY_INDEX.ROUTE">
+          href="/community-library"
+          [routerLink]="'/' + PAGES_REGISTERED_WITH_FRONTEND.LIBRARY_INDEX.ROUTE">
           <picture>
             <source type="image/webp" [srcset]="getStaticImageUrl('/logo/288x128_logo_white.webp')">
             <source type="image/png" [srcset]="getStaticImageUrl('/logo/288x128_logo_white.png')">
             <img [src]="getStaticImageUrl('/logo/288x128_logo_white.png')"
-                 class="oppia-logo oppia-logo-wide"
-                 alt="Oppia Logo">
+              class="oppia-logo oppia-logo-wide"
+              alt="Oppia Logo">
           </picture>
           Return to Oppia Library Page
         </a>
@@ -26,19 +26,21 @@
             <ul class="nav oppia-navbar-tabs-admin oppia-admin-page-dropdown">
               <li ngbDropdown class="nav-item dropdown float-end" [ngClass]="{'open' : dropdownMenuIsActive}">
                 <a ngbDropdownToggle class="nav-link dropdown-toggle oppia-navbar-tab oppia-navbar-dropdown-toggle e2e-test-navbar-dropdown-toggle"
-                   (mouseenter)="activateDropdownMenu()"
-                   (mouseleave)="deactivateDropdownMenu()">
+                  (mouseenter)="activateDropdownMenu()"
+                  (mouseleave)="deactivateDropdownMenu()">
                   <i class="fa fa-bars oppia-admin-page-dropdown-icon"></i>
                 </a>
                 <ul ngbDropdownMenu class="dropdown-menu dropdown-menu oppia-navbar-dropdown"
-                    (mouseenter)="activateDropdownMenu()"
-                    (mouseleave)="deactivateDropdownMenu()">
-                  <li *ngFor="let tab of ADMIN_TAB_URLS | keyvalue">
-                    <a class="dropdown-item oppia-dropdown-item-text nav-link oppia-navbar-tab protractor-test-admin-{{ tab.key | lowercase }}-tab-mobile"
-                       [href]="'/admin' + tab.value">
-                      {{ tab.key }}
-                    </a>
-                  </li>
+                  (mouseenter)="activateDropdownMenu()"
+                  (mouseleave)="deactivateDropdownMenu()">
+                  @for (tab of ADMIN_TAB_URLS | keyvalue; track tab) {
+                    <li>
+                      <a class="dropdown-item oppia-dropdown-item-text nav-link oppia-navbar-tab protractor-test-admin-{{ tab.key | lowercase }}-tab-mobile"
+                        [href]="'/admin' + tab.value">
+                        {{ tab.key }}
+                      </a>
+                    </li>
+                  }
                 </ul>
               </li>
             </ul>
@@ -47,41 +49,41 @@
             <ul class="nav oppia-navbar-tabs-admin oppia-hide-in-small-width-screens">
               <li class="nav-item oppia-clickable-navbar-element float-end">
                 <a class="nav-link oppia-navbar-tab"
-                   [href]="'/admin' + ADMIN_TAB_URLS.ACTIVITIES"
-                   [ngClass]="{'active': isActivitiesTabOpen()}"
-                   ngbTooltip="Activities"
-                   container="body"
-                   placement="bottom">
+                  [href]="'/admin' + ADMIN_TAB_URLS.ACTIVITIES"
+                  [ngClass]="{'active': isActivitiesTabOpen()}"
+                  ngbTooltip="Activities"
+                  container="body"
+                  placement="bottom">
                   Activities
                 </a>
               </li>
               <li class="nav-item oppia-clickable-navbar-element float-end">
                 <a class="nav-link oppia-navbar-tab e2e-test-admin-parameters-tab"
-                   [href]="'/admin' + ADMIN_TAB_URLS.PLATFORM_PARAMETERS"
-                   [ngClass]="{'active': isPlatformParamsTabOpen()}"
-                   ngbTooltip="Platform Parameters"
-                   placement="bottom"
-                   container="body">
-                   Platform Parameters
+                  [href]="'/admin' + ADMIN_TAB_URLS.PLATFORM_PARAMETERS"
+                  [ngClass]="{'active': isPlatformParamsTabOpen()}"
+                  ngbTooltip="Platform Parameters"
+                  placement="bottom"
+                  container="body">
+                  Platform Parameters
                 </a>
               </li>
               <li class="nav-item oppia-clickable-navbar-element float-end">
                 <a class="nav-link oppia-navbar-tab e2e-test-admin-roles-tab"
-                   [href]="'/admin' + ADMIN_TAB_URLS.ROLES"
-                   [ngClass]="{'active': isRolesTabOpen()}"
-                   ngbTooltip="Roles"
-                   placement="bottom"
-                   container="body">
+                  [href]="'/admin' + ADMIN_TAB_URLS.ROLES"
+                  [ngClass]="{'active': isRolesTabOpen()}"
+                  ngbTooltip="Roles"
+                  placement="bottom"
+                  container="body">
                   Roles
                 </a>
               </li>
               <li class="nav-item oppia-clickable-navbar-element float-end">
                 <a class="nav-link oppia-navbar-tab"
-                   [href]="'/admin' + ADMIN_TAB_URLS.MISC"
-                   [ngClass]="{'active': isMiscTabOpen()}"
-                   ngbTooltip="Miscellaneous"
-                   placement="bottom"
-                   container="body">
+                  [href]="'/admin' + ADMIN_TAB_URLS.MISC"
+                  [ngClass]="{'active': isMiscTabOpen()}"
+                  ngbTooltip="Miscellaneous"
+                  placement="bottom"
+                  container="body">
                   Misc
                 </a>
               </li>
@@ -91,75 +93,83 @@
             <ul class="nav oppia-navbar-tabs-admin">
               <li ngbDropdown class="nav-item dropdown float-end" [ngClass]="{'open' : profileDropdownIsActive}">
                 <a ngbDropdownToggle class="nav-link oppia-navbar-dropdown-toggle e2e-test-navbar-dropdown-toggle"
-                   (mouseenter)="activateProfileDropdown()"
-                   (mouseleave)="deactivateProfileDropdown()">
-                  <picture *ngIf="profilePicturePngDataUrl">
-                    <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
-                    <source type="image/png" [srcset]="profilePicturePngDataUrl">
-                    <img [src]="profilePicturePngDataUrl"
-                         class="oppia-navbar-profile-picture rounded-circle"
-                         alt="User profile picture">
-                  </picture>
-                  <div *ngIf="!profilePicturePngDataUrl" class="dropdown-toggle">
-                    <i class="material-icons mat-icon-40 oppia-dropdown-toggle-icon">&#xE853;</i>
-                  </div>
+                  (mouseenter)="activateProfileDropdown()"
+                  (mouseleave)="deactivateProfileDropdown()">
+                  @if (profilePicturePngDataUrl) {
+                    <picture>
+                      <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
+                      <source type="image/png" [srcset]="profilePicturePngDataUrl">
+                      <img [src]="profilePicturePngDataUrl"
+                        class="oppia-navbar-profile-picture rounded-circle"
+                        alt="User profile picture">
+                    </picture>
+                  }
+                  @if (!profilePicturePngDataUrl) {
+                    <div class="dropdown-toggle">
+                      <i class="material-icons mat-icon-40 oppia-dropdown-toggle-icon">&#xE853;</i>
+                    </div>
+                  }
                 </a>
                 <ul ngbDropdownMenu class="dropdown-menu dropdown-menu oppia-navbar-dropdown"
-                    (mouseenter)="activateProfileDropdown()"
-                    (mouseleave)="deactivateProfileDropdown()">
+                  (mouseenter)="activateProfileDropdown()"
+                  (mouseleave)="deactivateProfileDropdown()">
                   <li>
                     <a [href]="profileUrl"
-                       class="dropdown-item oppia-dropdown-item-text">
+                      class="dropdown-item oppia-dropdown-item-text">
                       <strong>{{ username }}</strong>
                     </a>
                   </li>
                   <hr class="oppia-top-right-menu-item-separator">
                   <li>
                     <a href="/creator-dashboard"
-                       class="dropdown-item oppia-dropdown-item-text">
+                      class="dropdown-item oppia-dropdown-item-text">
                       Creator Dashboard
                     </a>
                   </li>
                   <li>
                     <a href="/learner-dashboard"
-                       class="dropdown-item oppia-dropdown-item-text">
+                      class="dropdown-item oppia-dropdown-item-text">
                       Learner Dashboard
                     </a>
                   </li>
                   <li>
                     <a href="/contributor-dashboard"
-                       class="dropdown-item oppia-dropdown-item-text">
+                      class="dropdown-item oppia-dropdown-item-text">
                       Contributor Dashboard
                     </a>
                   </li>
                   <li>
                     <a href="/preferences"
-                       [routerLink]="'/' + PAGES_REGISTERED_WITH_FRONTEND.PREFERENCES.ROUTE"
-                       class="dropdown-item oppia-dropdown-item-text">
+                      [routerLink]="'/' + PAGES_REGISTERED_WITH_FRONTEND.PREFERENCES.ROUTE"
+                      class="dropdown-item oppia-dropdown-item-text">
                       Preferences
                     </a>
                   </li>
-                  <li *ngIf="isModerator">
-                    <a href="/moderator"
-                       target="_blank"
-                       rel="noopener"
-                       class="dropdown-item oppia-dropdown-item-text">
-                      Moderator Page
-                    </a>
-                  </li>
-                  <li *ngIf="isSuperAdmin">
-                    <a href="/admin"
-                       target="_blank"
-                       rel="noopener"
-                       class="dropdown-item oppia-dropdown-item-text">
-                      Admin Page
-                    </a>
-                  </li>
+                  @if (isModerator) {
+                    <li>
+                      <a href="/moderator"
+                        target="_blank"
+                        rel="noopener"
+                        class="dropdown-item oppia-dropdown-item-text">
+                        Moderator Page
+                      </a>
+                    </li>
+                  }
+                  @if (isSuperAdmin) {
+                    <li>
+                      <a href="/admin"
+                        target="_blank"
+                        rel="noopener"
+                        class="dropdown-item oppia-dropdown-item-text">
+                        Admin Page
+                      </a>
+                    </li>
+                  }
                   <hr class="oppia-top-right-menu-item-separator">
                   <li>
                     <a [href]="logoutUrl"
-                       [routerLink]="logoutUrl"
-                       class="dropdown-item oppia-dropdown-item-text">
+                      [routerLink]="logoutUrl"
+                      class="dropdown-item oppia-dropdown-item-text">
                       Logout
                     </a>
                   </li>

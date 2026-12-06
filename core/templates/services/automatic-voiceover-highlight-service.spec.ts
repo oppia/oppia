@@ -19,14 +19,23 @@
 
 import {waitForAsync, TestBed} from '@angular/core/testing';
 import {AutomaticVoiceoverHighlightService} from './automatic-voiceover-highlight-service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Automatic voiceover highlight service', () => {
   let automaticVoiceoverHighlightService: AutomaticVoiceoverHighlightService;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     automaticVoiceoverHighlightService = TestBed.inject(
       AutomaticVoiceoverHighlightService

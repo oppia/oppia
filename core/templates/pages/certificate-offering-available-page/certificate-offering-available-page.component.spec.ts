@@ -18,6 +18,8 @@
 
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {By} from '@angular/platform-browser';
+import {RouterLink} from '@angular/router';
 import {RouterTestingModule} from '@angular/router/testing';
 
 import {AvailableCertificateAssessmentOfferingData} from 'domain/certificate-assessment/certificate-assessment.model';
@@ -157,21 +159,21 @@ describe('AvailableCertificateOfferingPageComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button')
-    ) as HTMLButtonElement[];
-    const assessmentButtons = buttons.filter(b =>
-      [
-        'I18N_CERTIFICATE_OFFERING_AVAILABLE_PAGE_CONTINUE_TO_ASSESSMENT_BUTTON_TEXT',
-        'I18N_CERTIFICATE_OFFERING_AVAILABLE_PAGE_RETRY_ASSESSMENT_BUTTON_TEXT',
-      ].includes(b.textContent?.trim() || '')
-    );
+    const assessmentButtons = fixture.debugElement
+      .queryAll(By.css('button'))
+      .filter(debugElement =>
+        [
+          'I18N_CERTIFICATE_OFFERING_AVAILABLE_PAGE_CONTINUE_TO_ASSESSMENT_BUTTON_TEXT',
+          'I18N_CERTIFICATE_OFFERING_AVAILABLE_PAGE_RETRY_ASSESSMENT_BUTTON_TEXT',
+        ].includes(debugElement.nativeElement.textContent?.trim() || '')
+      );
 
     expect(assessmentButtons.length).toBe(
       component.availableCertificates.length
     );
-    assessmentButtons.forEach(button => {
-      expect(button.getAttribute('ng-reflect-router-link')).toContain(
+    assessmentButtons.forEach(debugElement => {
+      const routerLink = debugElement.injector.get(RouterLink);
+      expect(routerLink.urlTree?.toString()).toContain(
         '/certificate-assessment'
       );
     });
@@ -203,22 +205,22 @@ describe('AvailableCertificateOfferingPageComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button')
-    ) as HTMLButtonElement[];
-    const checkScoreButtons = buttons.filter(
-      b =>
-        b.textContent?.trim() ===
-        'I18N_CERTIFICATE_OFFERING_AVAILABLE_PAGE_CHECK_SCORE_BUTTON_TEXT'
-    );
+    const checkScoreButtons = fixture.debugElement
+      .queryAll(By.css('button'))
+      .filter(
+        debugElement =>
+          debugElement.nativeElement.textContent?.trim() ===
+          'I18N_CERTIFICATE_OFFERING_AVAILABLE_PAGE_CHECK_SCORE_BUTTON_TEXT'
+      );
     const passedOrFailedCount = component.availableCertificates.filter(
       c => c.status === 'passed' || c.status === 'failed'
     ).length;
 
     expect(checkScoreButtons.length).toBe(passedOrFailedCount);
     expect(checkScoreButtons.length).toBe(2);
-    checkScoreButtons.forEach(button => {
-      expect(button.getAttribute('ng-reflect-router-link')).toContain(
+    checkScoreButtons.forEach(debugElement => {
+      const routerLink = debugElement.injector.get(RouterLink);
+      expect(routerLink.urlTree?.toString()).toContain(
         '/certificate-assessment-result'
       );
     });
@@ -305,14 +307,15 @@ describe('AvailableCertificateOfferingPageComponent', () => {
 
   it('should route the Exit button to the classroom page', () => {
     fixture.detectChanges();
-    const exitButton = fixture.nativeElement.querySelector(
-      '.oppia-certificate-offering-available-page-exit-button'
-    ) as HTMLButtonElement;
+    const exitButton = fixture.debugElement.query(
+      By.css('.oppia-certificate-offering-available-page-exit-button')
+    );
 
-    expect(exitButton.textContent?.trim()).toBe(
+    expect(exitButton.nativeElement.textContent?.trim()).toBe(
       'I18N_CERTIFICATE_OFFERING_AVAILABLE_PAGE_EXIT_BUTTON_TEXT'
     );
-    expect(exitButton.getAttribute('ng-reflect-router-link')).toContain('math');
+    const routerLink = exitButton.injector.get(RouterLink);
+    expect(routerLink.urlTree?.toString()).toContain('/learn/math');
   });
 
   it('should build the certificate assessment route with the certificate id', () => {

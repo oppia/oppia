@@ -23,8 +23,8 @@ import {
   fakeAsync,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {FormBuilder} from '@angular/forms';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {UntypedFormBuilder} from '@angular/forms';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {NO_ERRORS_SCHEMA, ElementRef} from '@angular/core';
 
@@ -38,6 +38,11 @@ import {ReleaseCoordinatorPageConstants} from 'pages/release-coordinator-page/re
 import {ReleaseCoordinatorPageComponent} from 'pages/release-coordinator-page/release-coordinator-page.component';
 import {UserGroup} from 'domain/release_coordinator/user-group.model';
 import {PromoBar} from 'domain/promo_bar/promo-bar.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -101,18 +106,20 @@ describe('Release coordinator page', () => {
   beforeEach(waitForAsync(() => {
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ReleaseCoordinatorPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PromoBarBackendApiService,
         ReleaseCoordinatorBackendApiService,
-        FormBuilder,
+        UntypedFormBuilder,
         {
           provide: WindowRef,
           useValue: mockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

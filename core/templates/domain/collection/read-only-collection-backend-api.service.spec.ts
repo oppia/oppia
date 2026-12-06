@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -29,6 +29,11 @@ import {
   ReadOnlyCollectionBackendResponse,
 } from 'domain/collection/read-only-collection-backend-api.service';
 import {Collection} from 'domain/collection/collection.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Read only collection backend API service', () => {
   let readOnlyCollectionBackendApiService: ReadOnlyCollectionBackendApiService;
@@ -85,7 +90,11 @@ describe('Read only collection backend API service', () => {
   let subscriptions: Subscription;
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     readOnlyCollectionBackendApiService = TestBed.inject(

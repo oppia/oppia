@@ -16,11 +16,13 @@
  * @fileoverview Component for the library footer.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-library-footer',
   templateUrl: './library-footer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LibraryFooterComponent {
   footerIsDisplayed: boolean = true;

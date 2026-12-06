@@ -26,7 +26,10 @@ import {
   PipeTransform,
 } from '@angular/core';
 
-@Pipe({name: 'translate'})
+@Pipe({
+  name: 'translate',
+  standalone: false,
+})
 export class MockTranslatePipe implements PipeTransform {
   transform(value: string): string {
     return value;
@@ -41,6 +44,7 @@ export class MockCapitalizePipe {
 
 @Directive({
   selector: '[translate],[ngx-translate]',
+  standalone: false,
 })
 export class MockTranslateDirective {
   @Input() set translate(key: string) {}

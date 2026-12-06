@@ -16,7 +16,14 @@
  * @fileoverview Component for number with units editor.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ObjectFormValidityChangeEvent} from 'app-events/app-events';
 import {EventBusGroup, EventBusService} from 'app-events/event-bus.service';
 import {NumberConversionService} from 'services/number-conversion.service';
@@ -27,6 +34,8 @@ import {NumberWithUnitsAnswer} from 'interactions/answer-defs';
   selector: 'number-with-units-editor',
   templateUrl: './number-with-units-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NumberWithUnitsEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

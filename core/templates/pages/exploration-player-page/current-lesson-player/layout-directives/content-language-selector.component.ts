@@ -17,7 +17,12 @@
  * playing an exploration.
  */
 
-import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {
@@ -45,6 +50,8 @@ import {PageContextService} from 'services/page-context.service';
   selector: 'oppia-content-language-selector',
   templateUrl: './content-language-selector.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ContentLanguageSelectorComponent implements OnInit {
   constructor(

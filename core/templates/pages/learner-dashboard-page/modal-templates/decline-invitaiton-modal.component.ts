@@ -16,7 +16,7 @@
  * @fileoverview Component for decline learner group invitation modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
@@ -24,6 +24,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-decline-invitation-modal',
   templateUrl: './decline-invitation-modal.component.html',
   styleUrls: ['./decline-invitation-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DeclineInvitationModalComponent extends ConfirmOrCancelModal {
   learnerGroupTitle!: string;

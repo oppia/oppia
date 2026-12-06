@@ -16,9 +16,7 @@
  * @fileoverview Service to add custom meta tags.
  */
 
-import {Injectable} from '@angular/core';
-
-import {WindowRef} from './window-ref.service';
+import {Inject, Injectable, DOCUMENT} from '@angular/core';
 
 export interface MetaAttribute {
   propertyType: string;
@@ -30,22 +28,22 @@ export interface MetaAttribute {
   providedIn: 'root',
 })
 export class MetaTagCustomizationService {
-  constructor(private windowRef: WindowRef) {}
+  constructor(@Inject(DOCUMENT) private document: Document) {}
 
   addOrReplaceMetaTags(attrArray: MetaAttribute[]): void {
     attrArray.forEach(attr => {
       // Find and remove exisiting meta tag.
-      let existingMetaTag = this.windowRef.nativeWindow.document.querySelector(
+      let existingMetaTag = this.document.querySelector(
         'meta[' + attr.propertyType + '="' + attr.propertyValue + '"]'
       );
       if (existingMetaTag) {
         existingMetaTag.remove();
       }
       // Add new meta tag.
-      let meta = this.windowRef.nativeWindow.document.createElement('meta');
+      let meta = this.document.createElement('meta');
       meta.setAttribute(attr.propertyType, attr.propertyValue);
       meta.setAttribute('content', attr.content);
-      this.windowRef.nativeWindow.document.head.appendChild(meta);
+      this.document.head.appendChild(meta);
     });
   }
 }

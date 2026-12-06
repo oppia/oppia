@@ -16,7 +16,13 @@
  * @fileoverview Component for the welcome translation modal.
  */
 
-import {Component, OnInit, ViewChild, ElementRef} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewChild,
+  ElementRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {PageContextService} from 'services/page-context.service';
@@ -27,6 +33,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-welcome-translation-modal',
   templateUrl: './welcome-translation-modal.component.html',
   styleUrls: ['./welcome-translation-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class WelcomeTranslationModalComponent
   extends ConfirmOrCancelModal

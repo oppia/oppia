@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for CreateNewChapterModalController.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -32,6 +32,11 @@ import {StoryEditorStateService} from '../services/story-editor-state.service';
 import {StoryUpdateService} from '../../../domain/story/story-update.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {PlatformFeatureService} from '../../../services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -63,8 +68,9 @@ describe('Create New Chapter Modal Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [NewChapterTitleModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         StoryEditorStateService,
         StoryUpdateService,
@@ -78,8 +84,9 @@ describe('Create New Chapter Modal Component', () => {
           provide: NgbActiveModal,
           useClass: MockActiveModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     });
   });
 

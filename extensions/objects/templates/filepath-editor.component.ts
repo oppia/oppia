@@ -23,12 +23,15 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 @Component({
   selector: 'filepath-editor',
   templateUrl: './filepath-editor.component.html',
   styleUrls: ['./filepath-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FilepathEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

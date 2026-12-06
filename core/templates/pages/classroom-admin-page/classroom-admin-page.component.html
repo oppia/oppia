@@ -5,382 +5,461 @@
       <button class="btn add-new-classroom" (click)="changeClassroomsOrder()">Change Order</button>
     </div>
     <hr>
-    <div>
-      <mat-spinner class="loading-spinner"
-                   *ngIf="!pageIsInitialized"
-                   [diameter]="30">
-      </mat-spinner>
+      <div>
+        @if (!pageIsInitialized) {
+          <mat-spinner class="loading-spinner"
+            [diameter]="30">
+          </mat-spinner>
+        }
 
-      <em *ngIf="pageIsInitialized && classroomCount === 0">
-        No classroom exists at this moment.
-      </em>
+        @if (pageIsInitialized && classroomCount === 0) {
+          <em>
+            No classroom exists at this moment.
+          </em>
+        }
 
-      <div *ngFor="let classroom of classroomIdToClassroomNameIndex"
-           class="e2e-test-classroom-tile-container">
-        <div class="oppia-classroom-tile e2e-test-classroom-tile"
-             (click)="getClassroomData(classroom.classroom_id)">
-          <span *ngIf="!(classroomEditorMode && classroom.classroom_id === tempClassroomData.getClassroomId())" class="e2e-test-classroom-tile-name">
-            {{ classroom.classroom_name }}
-          </span>
-          <span *ngIf="classroomEditorMode && classroom.classroom_id === tempClassroomData.getClassroomId() && tempClassroomData.getClassroomName().length > 0" class="classroom-tile-name">
-            {{ this.tempClassroomData.getClassroomName() }}
-          </span>
-          <span *ngIf="classroomEditorMode && classroom.classroom_id === tempClassroomData.getClassroomId() && tempClassroomData.getClassroomName().length === 0">
-            [New Classroom]
-          </span>
-          <button mat-button matSuffix mat-icon-button
+        @for (classroom of classroomIdToClassroomNameIndex; track classroom) {
+          <div
+            class="e2e-test-classroom-tile-container">
+            <div class="oppia-classroom-tile e2e-test-classroom-tile"
+              (click)="getClassroomData(classroom.classroom_id)">
+              @if (!(classroomEditorMode && classroom.classroom_id === tempClassroomData.getClassroomId())) {
+                <span class="e2e-test-classroom-tile-name">
+                  {{ classroom.classroom_name }}
+                </span>
+              }
+              @if (classroomEditorMode && classroom.classroom_id === tempClassroomData.getClassroomId() && tempClassroomData.getClassroomName().length > 0) {
+                <span class="classroom-tile-name">
+                  {{ this.tempClassroomData.getClassroomName() }}
+                </span>
+              }
+              @if (classroomEditorMode && classroom.classroom_id === tempClassroomData.getClassroomId() && tempClassroomData.getClassroomName().length === 0) {
+                <span>
+                  [New Classroom]
+                </span>
+              }
+              @if (!classroomEditorMode) {
+                <button matSuffix mat-icon-button
                   class="e2e-test-delete-classroom-button"
                   aria-label="Clear"
-                  *ngIf="!classroomEditorMode"
                   (click)="deleteClassroom(classroom.classroom_id); $event.stopPropagation()">
-            <mat-icon matListIcon>close</mat-icon>
-          </button>
-        </div>
-
-        <div class="classroom-details e2e-test-classroom-details"
-             *ngIf="classroomDetailsIsShown && tempClassroomData.getClassroomId() === classroom.classroom_id">
-          <div *ngIf="classroomViewerMode">
-            <i class="material-icons oppia-edit-icon e2e-test-edit-classroom-config-button"
-               title="Edit Classroom"
-               (click)="openClassroomInEditorMode()">
-              &#xE254;
-            </i>
-          </div>
-
-          <div class="row oppia-classroom-input-container">
-            <span class="col-lg-3 col-md-3 col-sm-3">
-              <strong>Name</strong>
-            </span>
-            <div class="classroom-field">
-              <span *ngIf="classroomViewerMode" class="e2e-test-classroom-name-view">
-                {{tempClassroomData.getClassroomName()}}
-              </span>
-              <input *ngIf="classroomEditorMode"
-                     class="form-control e2e-update-classroom-name"
-                     [(ngModel)]="tempClassroomData._name"
-                     (blur)="updateClassroomField()"
-                     (ngModelChange)="validateClassroom(tempClassroomData, classroomData)"
-                    >
+                  <mat-icon matListIcon>close</mat-icon>
+                </button>
+              }
             </div>
-          </div>
-
-          <div class="row oppia-classroom-input-container">
-            <span class="col-lg-3 col-md-3 col-sm-3">
-              <strong>URL Fragment</strong>
-            </span>
-            <div class="classroom-field">
-              <span *ngIf="classroomViewerMode" class="e2e-test-classroom-url-view">
-                {{tempClassroomData.getClassroomUrlFragment()}}
-              </span>
-              <input *ngIf="classroomEditorMode"
-                     class="form-control e2e-update-classroom-url-fragment"
-                     [(ngModel)]="tempClassroomData._urlFragment"
-                     (blur)="updateClassroomField()"
-                     (ngModelChange)="validateClassroom(tempClassroomData, classroomData)"
-                    >
-            </div>
-          </div>
-
-          <div class="row oppia-classroom-input-container">
-            <span class="col-lg-3 col-md-3 col-sm-3">
-              <strong>Feedback Recipient Email</strong>
-            </span>
-            <div class="classroom-field">
-              <span *ngIf="classroomViewerMode" class="e2e-test-classroom-feedback-recipient-view">
-                {{tempClassroomData.getFeedbackRecipientEmail()}}
-              </span>
-              <input *ngIf="classroomEditorMode"
-                     class="form-control e2e-update-classroom-feedback-recipient"
-                     [(ngModel)]="tempClassroomData._feedbackRecipientEmail"
-                     (blur)="updateClassroomField()"
-                     (ngModelChange)="validateClassroom(tempClassroomData, classroomData)"
-                    >
-            </div>
-          </div>
-
-          <div class="row oppia-classroom-input-container">
-            <span class="col-lg-3 col-md-3 col-sm-3">
-              <strong>Teaser Text</strong>
-            </span>
-            <span *ngIf="classroomViewerMode" class="classroom-field e2e-test-classroom-teaser-view">
-              {{ tempClassroomData.getTeaserText() }}
-            </span>
-            <textarea *ngIf="classroomEditorMode"
+            @if (classroomDetailsIsShown && tempClassroomData.getClassroomId() === classroom.classroom_id) {
+              <div class="classroom-details e2e-test-classroom-details"
+                >
+                @if (classroomViewerMode) {
+                  <div>
+                    <i class="material-icons oppia-edit-icon e2e-test-edit-classroom-config-button"
+                      title="Edit Classroom"
+                      (click)="openClassroomInEditorMode()">
+                      &#xE254;
+                    </i>
+                  </div>
+                }
+                <div class="row oppia-classroom-input-container">
+                  <span class="col-lg-3 col-md-3 col-sm-3">
+                    <strong>Name</strong>
+                  </span>
+                  <div class="classroom-field">
+                    @if (classroomViewerMode) {
+                      <span class="e2e-test-classroom-name-view">
+                        {{tempClassroomData.getClassroomName()}}
+                      </span>
+                    }
+                    @if (classroomEditorMode) {
+                      <input
+                        class="form-control e2e-update-classroom-name"
+                        [(ngModel)]="tempClassroomData._name"
+                        (blur)="updateClassroomField()"
+                        (ngModelChange)="validateClassroom(tempClassroomData, classroomData)"
+                        >
+                    }
+                  </div>
+                </div>
+                <div class="row oppia-classroom-input-container">
+                  <span class="col-lg-3 col-md-3 col-sm-3">
+                    <strong>URL Fragment</strong>
+                  </span>
+                  <div class="classroom-field">
+                    @if (classroomViewerMode) {
+                      <span class="e2e-test-classroom-url-view">
+                        {{tempClassroomData.getClassroomUrlFragment()}}
+                      </span>
+                    }
+                    @if (classroomEditorMode) {
+                      <input
+                        class="form-control e2e-update-classroom-url-fragment"
+                        [(ngModel)]="tempClassroomData._urlFragment"
+                        (blur)="updateClassroomField()"
+                        (ngModelChange)="validateClassroom(tempClassroomData, classroomData)"
+                        >
+                    }
+                  </div>
+                </div>
+                <div class="row oppia-classroom-input-container">
+                  <span class="col-lg-3 col-md-3 col-sm-3">
+                    <strong>Feedback Recipient Email</strong>
+                  </span>
+                  <div class="classroom-field">
+                    @if (classroomViewerMode) {
+                      <span class="e2e-test-classroom-feedback-recipient-view">
+                        {{tempClassroomData.getFeedbackRecipientEmail()}}
+                      </span>
+                    }
+                    @if (classroomEditorMode) {
+                      <input
+                        class="form-control e2e-update-classroom-feedback-recipient"
+                        [(ngModel)]="tempClassroomData._feedbackRecipientEmail"
+                        (blur)="updateClassroomField()"
+                        (ngModelChange)="validateClassroom(tempClassroomData, classroomData)"
+                        >
+                    }
+                  </div>
+                </div>
+                <div class="row oppia-classroom-input-container">
+                  <span class="col-lg-3 col-md-3 col-sm-3">
+                    <strong>Teaser Text</strong>
+                  </span>
+                  @if (classroomViewerMode) {
+                    <span class="classroom-field e2e-test-classroom-teaser-view">
+                      {{ tempClassroomData.getTeaserText() }}
+                    </span>
+                  }
+                  @if (classroomEditorMode) {
+                    <textarea
                       [(ngModel)]="tempClassroomData._teaserText"
                       (blur)="updateClassroomField()"
                       (ngModelChange)="validateClassroom(tempClassroomData, classroomData)"
                       rows="3"
                       class="classroom-field form-control e2e-test-update-classroom-teaser-text">
-            </textarea>
-          </div>
-
-          <div class="row oppia-classroom-input-container">
-            <span class="col-lg-3 col-md-3 col-sm-3">
-              <strong>Topic List Intro</strong>
-            </span>
-            <span *ngIf="classroomViewerMode" class="classroom-field e2e-test-classroom-topic-list-intro-view">
-                {{tempClassroomData.getTopicListIntro()}}
-            </span>
-            <textarea *ngIf="classroomEditorMode"
+                    </textarea>
+                  }
+                </div>
+                <div class="row oppia-classroom-input-container">
+                  <span class="col-lg-3 col-md-3 col-sm-3">
+                    <strong>Topic List Intro</strong>
+                  </span>
+                  @if (classroomViewerMode) {
+                    <span class="classroom-field e2e-test-classroom-topic-list-intro-view">
+                      {{tempClassroomData.getTopicListIntro()}}
+                    </span>
+                  }
+                  @if (classroomEditorMode) {
+                    <textarea
                       [(ngModel)]="tempClassroomData._topicListIntro"
                       (blur)="updateClassroomField()"
                       (ngModelChange)="validateClassroom(tempClassroomData, classroomData)"
                       rows="3"
                       class="classroom-field form-control e2e-test-update-classroom-topic-list-intro">
-            </textarea>
-          </div>
-
-          <div class="row oppia-classroom-input-container">
-            <span class="col-lg-3 col-md-3 col-sm-3">
-              <strong>Course Details</strong>
-            </span>
-            <span *ngIf="classroomViewerMode" class="classroom-field e2e-test-classroom-course-details-view">
-              {{ tempClassroomData.getCourseDetails() }}
-            </span>
-            <textarea *ngIf="classroomEditorMode"
+                    </textarea>
+                  }
+                </div>
+                <div class="row oppia-classroom-input-container">
+                  <span class="col-lg-3 col-md-3 col-sm-3">
+                    <strong>Course Details</strong>
+                  </span>
+                  @if (classroomViewerMode) {
+                    <span class="classroom-field e2e-test-classroom-course-details-view">
+                      {{ tempClassroomData.getCourseDetails() }}
+                    </span>
+                  }
+                  @if (classroomEditorMode) {
+                    <textarea
                       [(ngModel)]="tempClassroomData._courseDetails"
                       (blur)="updateClassroomField()"
                       (ngModelChange)="validateClassroom(tempClassroomData, classroomData)"
                       rows="3"
                       class="classroom-field form-control e2e-test-update-classroom-course-details">
-            </textarea>
-          </div>
-
-          <div class="row oppia-classroom-input-container">
-            <span class="col-lg-3 col-md-3 col-sm-3">
-              <strong>Thumbnail</strong>
-            </span>
-            <div class="e2e-test-classroom-thumbnail-container">
-              <oppia-image-uploader [imageUploaderParameters]="thumbnailParameters" (imageSave)="updateThumbnailData($event)"></oppia-image-uploader>
-            </div>
-          </div>
-
-          <div class="row oppia-classroom-input-container">
-            <span class="col-lg-3 col-md-3 col-sm-3">
-              <strong>Banner</strong>
-            </span>
-            <div class="e2e-test-classroom-banner-container">
-              <oppia-image-uploader [imageUploaderParameters]="bannerParameters" (imageSave)="updateBannerData($event)"></oppia-image-uploader>
-            </div>
-          </div>
-
-          <div class="row oppia-classroom-input-container">
-            <span class="col-lg-3 col-md-3 col-sm-3">
-              <strong>Publication Status</strong>
-            </span>
-            <div>
-              <span *ngIf="classroomViewerMode">
-                {{ tempClassroomData.getIsPublished() ? 'Public' : 'Private' }}
-              </span>
-              <div class="oppia-on-off-switch" *ngIf="!classroomViewerMode">
-                <input *ngIf="tempClassroomData.getIsPublished()" type="checkbox" class="visually-hidden" aria-label="Change classroom publication status" checked (click)="togglePublicationStatus()">
-                <input span *ngIf="tempClassroomData.getIsPublished()" type="checkbox" class="oppia-on-off-switch-checkbox" id="edits-switch" checked (click)="togglePublicationStatus()">
-                <input *ngIf="!tempClassroomData.getIsPublished()" type="checkbox" class="visually-hidden" (click)="togglePublicationStatus()" aria-label="Change classroom publication status">
-                <input span *ngIf="!tempClassroomData.getIsPublished()" type="checkbox" class="oppia-on-off-switch-checkbox" id="edits-switch" (click)="togglePublicationStatus()">
-                <label class="oppia-on-off-switch-label e2e-test-toggle-classroom-publication-status-btn" for="edits-switch">
-                  <span class="oppia-on-off-switch-inner"></span>
-                  <span class="oppia-on-off-switch-main"></span>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <div class="row oppia-classroom-input-container">
-            <span class="col-lg-3 col-md-3 col-sm-3">
-              <strong>Diagnostic Test Status</strong>
-            </span>
-            <div>
-              <span *ngIf="classroomViewerMode">
-                {{ tempClassroomData.getDiagnosticTestIsEnabled() ? 'Enabled' : 'Disabled' }}
-              </span>
-              <div class="oppia-on-off-switch" *ngIf="!classroomViewerMode">
-                <input *ngIf="tempClassroomData.getDiagnosticTestIsEnabled()" type="checkbox" class="visually-hidden" aria-label="Toggle diagnostic test status" checked (click)="toggleDiagnosticTestStatus()">
-                <input span *ngIf="tempClassroomData.getDiagnosticTestIsEnabled()" type="checkbox" class="oppia-on-off-switch-checkbox" id="diagnostic-switch" checked (click)="toggleDiagnosticTestStatus()">
-                <input *ngIf="!tempClassroomData.getDiagnosticTestIsEnabled()" type="checkbox" class="visually-hidden" (click)="toggleDiagnosticTestStatus()" aria-label="Toggle diagnostic test status">
-                <input span *ngIf="!tempClassroomData.getDiagnosticTestIsEnabled()" type="checkbox" class="oppia-on-off-switch-checkbox" id="diagnostic-switch" (click)="toggleDiagnosticTestStatus()">
-                <label class="oppia-on-off-switch-label e2e-test-toggle-diagnostic-test-status-btn" for="diagnostic-switch">
-                  <span class="oppia-on-off-switch-inner"></span>
-                  <span class="oppia-on-off-switch-main"></span>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <div class="topic-and-prerequisites-container">
-            <hr>
-            <div class="topic-and-prerequisites-text-container">
-              <p><strong>Topics and their prerequisites</strong></p>
-              <button class="btn btn-secondary view-graph-button"
-                      (click)="viewGraph()"
-                      *ngIf="tempClassroomData.getTopicsCount() > 0">
-                View Graph
-              </button>
-            </div>
-            <p class="topic-dependency-description">
-              <em>
-                The prerequisite topics below are used to generate the diagnostic test.
-              </em>
-            </p>
-
-            <p *ngIf="tempClassroomData.getTopicsCount() == 0">
-              No topics are currently added in the classroom.
-            </p>
-
-            <div *ngIf="topicDependencyIsLoaded"
-                 cdkDropList
-                 (cdkDropListDropped)="drop($event)"
-                 class="nav oppia-option-list nav-stacked nav-pills drag-and-drop-list">
-
-              <div *ngFor="let topicName of topicNames"
-                   class="topic-dependency-container oppia-rule-block oppia-prevent-selection drag-and-drop-box e2e-test-classroom-topic-box"
-                   cdkDrag
-                   [cdkDragDisabled]="!classroomEditorMode">
-
-                <div>
-                  <div class="topic-and-prerequisites-wrapper">
-                    <span *ngIf="classroomEditorMode"
-                          class="fas fa-grip-vertical draggable-icon-indicator topic-drag-indicator">
-                    </span>
-                    <span class="topics-name e2e-test-classroom-topic-name">
-                      <strong>{{ topicName }}</strong>
-                    </span>
-                    <div class="prerequisite-topics-container e2e-test-topic-prerquisites-container">
-                      <div *ngIf="!classroomEditorMode">
-                        <span *ngIf="getPrerequisiteLength(topicName) === 0">
-                          <em>No Prerequisites</em>
-                        </span>
-                        <mat-chip-list>
-                          <mat-chip *ngFor="let prerequisiteTopic of topicNameToPrerequisiteTopicNames[topicName]">
-                            {{ prerequisiteTopic }}
-                          </mat-chip>
-                        </mat-chip-list>
-                      </div>
-
-                      <div *ngIf="classroomEditorMode" class="classroom-editor">
-                        <mat-form-field class="topics-form-field"
-                                        appearance="fill">
-                          <mat-label>Prerequisites</mat-label>
-
-                          <mat-chip-list #chipList aria-label="Prerequisites list">
-                            <mat-chip *ngFor="let prerequisiteTopic of topicNameToPrerequisiteTopicNames[topicName]"
-                                      (removed)="removeDependencyFromTopic(topicName, prerequisiteTopic)">
-                              {{ prerequisiteTopic }}
-                              <mat-icon matChipRemove>cancel</mat-icon>
-                            </mat-chip>
-
-                            <input placeholder="Select prerequisites"
-                                   [matAutocomplete]="auto"
-                                   [matChipInputFor]="chipList"
-                                   [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-                                   [(ngModel)]="prerequisiteInput"
-                                   (ngModelChange)="onPrerequisiteInputChange()"
-                                   (click)="getEligibleTopicPrerequisites(topicName)">
-                          </mat-chip-list>
-
-                          <mat-autocomplete #auto="matAutocomplete"
-                                            (optionSelected)="addDependencyForTopic(topicName, $event.option.value)">
-
-                            <mat-option *ngFor="let option of tempEligibleTopicNamesForPrerequisites"
-                                        [value]="option">
-                              {{ option }}
-                            </mat-option>
-                          </mat-autocomplete>
-                        </mat-form-field>
-
-                        <button (click)="deleteTopic(topicName)"
-                                mat-button matSuffix mat-icon-button
-                                aria-label="Clear">
-                          <mat-icon matListIcon>close</mat-icon>
-                        </button>
-                      </div>
-                    </div>
+                    </textarea>
+                  }
+                </div>
+                <div class="row oppia-classroom-input-container">
+                  <span class="col-lg-3 col-md-3 col-sm-3">
+                    <strong>Thumbnail</strong>
+                  </span>
+                  <div class="e2e-test-classroom-thumbnail-container">
+                    <oppia-image-uploader [imageUploaderParameters]="thumbnailParameters" (imageSave)="updateThumbnailData($event)"></oppia-image-uploader>
                   </div>
-
-                  <p *ngIf="topicsGraphValidationError.length > 0 && currentTopicOnEdit === topicName"
-                     class="oppia-warning-text cyclic-check-error">
-                    {{ topicsGraphValidationError }}
-                  </p>
                 </div>
-              </div>
-            </div>
-
-            <div *ngIf="classroomEditorMode">
-              <div class="new-topic-input-container" *ngIf="newTopicCanBeAdded">
-                <div class="topic-selector-container">
-                  <mat-form-field appearance="fill" class="topics-selector-form-field e2e-test-classroom-topics-modal">
-                    <mat-label for="explorationCategory" class="d-block">Select a topic</mat-label>
-                    <mat-select (selectionChange)="onNewTopicInputModelChange($event.value)" class="e2e-test-classroom-category-dropdown">
-                      <mat-option class="e2e-test-classroom-new-topic-add">
-                        <ngx-mat-select-search
-                          ngModel
-                          (ngModelChange)="filterTopicsByName($event)"
-                          placeholderLabel="Search topic name here...">
-                        </ngx-mat-select-search>
-                      </mat-option>
-                      <mat-option *ngFor="let option of filteredTopicsToClassroomRelation"
-                                  class="e2e-test-classroom-topic-selector-choice"
-                                  [value]="option.topic_id">
-                          {{ option.topic_name }}
-                      </mat-option>
-                    </mat-select>
-                  </mat-form-field>
+                <div class="row oppia-classroom-input-container">
+                  <span class="col-lg-3 col-md-3 col-sm-3">
+                    <strong>Banner</strong>
+                  </span>
+                  <div class="e2e-test-classroom-banner-container">
+                    <oppia-image-uploader [imageUploaderParameters]="bannerParameters" (imageSave)="updateBannerData($event)"></oppia-image-uploader>
+                  </div>
                 </div>
-                <button (click)="removeNewTopicInputField()"
-                        class="btn btn-secondary cancel-btn">
-                    Cancel
-                </button>
-              </div>
-
-              <button (click)="showNewTopicInputField()"
-                      *ngIf="!newTopicCanBeAdded"
-                      class="btn btn-secondary add-new-topic e2e-test-add-topic-to-classroom-button">
-                Add Topic
-              </button>
-              <p *ngIf="!topicWithGivenIdExists" class="oppia-warning-text" >
-                Topic with given ID does not exist.
-              </p>
+                <div class="row oppia-classroom-input-container">
+                  <span class="col-lg-3 col-md-3 col-sm-3">
+                    <strong>Publication Status</strong>
+                  </span>
+                  <div>
+                    @if (classroomViewerMode) {
+                      <span>
+                        {{ tempClassroomData.getIsPublished() ? 'Public' : 'Private' }}
+                      </span>
+                    }
+                    @if (!classroomViewerMode) {
+                      <div class="oppia-on-off-switch">
+                        @if (tempClassroomData.getIsPublished()) {
+                          <input type="checkbox" class="visually-hidden" aria-label="Change classroom publication status" checked (click)="togglePublicationStatus()">
+                        }
+                        @if (tempClassroomData.getIsPublished()) {
+                          <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="edits-switch" checked (click)="togglePublicationStatus()">
+                        }
+                        @if (!tempClassroomData.getIsPublished()) {
+                          <input type="checkbox" class="visually-hidden" (click)="togglePublicationStatus()" aria-label="Change classroom publication status">
+                        }
+                        @if (!tempClassroomData.getIsPublished()) {
+                          <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="edits-switch" (click)="togglePublicationStatus()">
+                        }
+                        <label class="oppia-on-off-switch-label e2e-test-toggle-classroom-publication-status-btn" for="edits-switch">
+                          <span class="oppia-on-off-switch-inner"></span>
+                          <span class="oppia-on-off-switch-main"></span>
+                        </label>
+                      </div>
+                    }
+                  </div>
+                </div>
+                <div class="row oppia-classroom-input-container">
+                  <span class="col-lg-3 col-md-3 col-sm-3">
+                    <strong>Diagnostic Test Status</strong>
+                  </span>
+                  <div>
+                    @if (classroomViewerMode) {
+                      <span>
+                        {{ tempClassroomData.getDiagnosticTestIsEnabled() ? 'Enabled' : 'Disabled' }}
+                      </span>
+                    }
+                    @if (!classroomViewerMode) {
+                      <div class="oppia-on-off-switch">
+                        @if (tempClassroomData.getDiagnosticTestIsEnabled()) {
+                          <input type="checkbox" class="visually-hidden" aria-label="Toggle diagnostic test status" checked (click)="toggleDiagnosticTestStatus()">
+                        }
+                        @if (tempClassroomData.getDiagnosticTestIsEnabled()) {
+                          <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="diagnostic-switch" checked (click)="toggleDiagnosticTestStatus()">
+                        }
+                        @if (!tempClassroomData.getDiagnosticTestIsEnabled()) {
+                          <input type="checkbox" class="visually-hidden" (click)="toggleDiagnosticTestStatus()" aria-label="Toggle diagnostic test status">
+                        }
+                        @if (!tempClassroomData.getDiagnosticTestIsEnabled()) {
+                          <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="diagnostic-switch" (click)="toggleDiagnosticTestStatus()">
+                        }
+                        <label class="oppia-on-off-switch-label e2e-test-toggle-diagnostic-test-status-btn" for="diagnostic-switch">
+                          <span class="oppia-on-off-switch-inner"></span>
+                          <span class="oppia-on-off-switch-main"></span>
+                        </label>
+                      </div>
+                    }
+                  </div>
+                </div>
+                <div class="topic-and-prerequisites-container">
+                  <hr>
+                    <div class="topic-and-prerequisites-text-container">
+                      <p><strong>Topics and their prerequisites</strong></p>
+                      @if (tempClassroomData.getTopicsCount() > 0) {
+                        <button class="btn btn-secondary view-graph-button"
+                          (click)="viewGraph()"
+                          >
+                          View Graph
+                        </button>
+                      }
+                    </div>
+                    <p class="topic-dependency-description">
+                      <em>
+                        The prerequisite topics below are used to generate the diagnostic test.
+                      </em>
+                    </p>
+                    @if (tempClassroomData.getTopicsCount() == 0) {
+                      <p>
+                        No topics are currently added in the classroom.
+                      </p>
+                    }
+                    @if (topicDependencyIsLoaded) {
+                      <div
+                        cdkDropList
+                        (cdkDropListDropped)="drop($event)"
+                        class="nav oppia-option-list nav-stacked nav-pills drag-and-drop-list">
+                        @for (topicName of topicNames; track topicName) {
+                          <div
+                            class="topic-dependency-container oppia-rule-block oppia-prevent-selection drag-and-drop-box e2e-test-classroom-topic-box"
+                            cdkDrag
+                            [cdkDragDisabled]="!classroomEditorMode">
+                            <div>
+                              <div class="topic-and-prerequisites-wrapper">
+                                @if (classroomEditorMode) {
+                                  <span
+                                    class="fas fa-grip-vertical draggable-icon-indicator topic-drag-indicator">
+                                  </span>
+                                }
+                                <span class="topics-name e2e-test-classroom-topic-name">
+                                  <strong>{{ topicName }}</strong>
+                                </span>
+                                <div class="prerequisite-topics-container e2e-test-topic-prerquisites-container">
+                                  @if (!classroomEditorMode) {
+                                    <div>
+                                      @if (getPrerequisiteLength(topicName) === 0) {
+                                        <span>
+                                          <em>No Prerequisites</em>
+                                        </span>
+                                      }
+                                      <mat-chip-set>
+                                        @for (prerequisiteTopic of topicNameToPrerequisiteTopicNames[topicName]; track prerequisiteTopic) {
+                                          <mat-chip>
+                                            {{ prerequisiteTopic }}
+                                          </mat-chip>
+                                        }
+                                      </mat-chip-set>
+                                    </div>
+                                  }
+                                  @if (classroomEditorMode) {
+                                    <div class="classroom-editor">
+                                      <mat-form-field class="topics-form-field"
+                                        appearance="fill">
+                                        <mat-label>Prerequisites</mat-label>
+                                        <mat-chip-grid #chipList aria-label="Prerequisites list">
+                                          @for (prerequisiteTopic of topicNameToPrerequisiteTopicNames[topicName]; track prerequisiteTopic) {
+                                            <mat-chip-row
+                                              (removed)="removeDependencyFromTopic(topicName, prerequisiteTopic)">
+                                              {{ prerequisiteTopic }}
+                                              <mat-icon matChipRemove>cancel</mat-icon>
+                                            </mat-chip-row>
+                                          }
+                                          <input placeholder="Select prerequisites"
+                                            [matAutocomplete]="auto"
+                                            [matChipInputFor]="chipList"
+                                            [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                                            [(ngModel)]="prerequisiteInput"
+                                            (ngModelChange)="onPrerequisiteInputChange()"
+                                            (click)="getEligibleTopicPrerequisites(topicName)">
+                                        </mat-chip-grid>
+                                        <mat-autocomplete #auto="matAutocomplete"
+                                          (optionSelected)="addDependencyForTopic(topicName, $event.option.value)">
+                                          @for (option of tempEligibleTopicNamesForPrerequisites; track option) {
+                                            <mat-option
+                                              [value]="option">
+                                              {{ option }}
+                                            </mat-option>
+                                          }
+                                        </mat-autocomplete>
+                                      </mat-form-field>
+                                      <button (click)="deleteTopic(topicName)"
+                                        matSuffix mat-icon-button
+                                        aria-label="Clear">
+                                        <mat-icon matListIcon>close</mat-icon>
+                                      </button>
+                                    </div>
+                                  }
+                                </div>
+                              </div>
+                              @if (topicsGraphValidationError.length > 0 && currentTopicOnEdit === topicName) {
+                                <p
+                                  class="oppia-warning-text cyclic-check-error">
+                                  {{ topicsGraphValidationError }}
+                                </p>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                    @if (classroomEditorMode) {
+                      <div>
+                        @if (newTopicCanBeAdded) {
+                          <div class="new-topic-input-container">
+                            <div class="topic-selector-container">
+                              <mat-form-field appearance="fill" class="topics-selector-form-field e2e-test-classroom-topics-modal">
+                                <mat-label for="explorationCategory" class="d-block">Select a topic</mat-label>
+                                <mat-select (selectionChange)="onNewTopicInputModelChange($event.value)" class="e2e-test-classroom-category-dropdown">
+                                  <mat-option class="e2e-test-classroom-new-topic-add">
+                                    <ngx-mat-select-search
+                                      ngModel
+                                      (ngModelChange)="filterTopicsByName($event)"
+                                      placeholderLabel="Search topic name here...">
+                                    </ngx-mat-select-search>
+                                  </mat-option>
+                                  @for (option of filteredTopicsToClassroomRelation; track option) {
+                                    <mat-option
+                                      class="e2e-test-classroom-topic-selector-choice"
+                                      [value]="option.topic_id">
+                                      {{ option.topic_name }}
+                                    </mat-option>
+                                  }
+                                </mat-select>
+                              </mat-form-field>
+                            </div>
+                            <button (click)="removeNewTopicInputField()"
+                              class="btn btn-secondary cancel-btn">
+                              Cancel
+                            </button>
+                          </div>
+                        }
+                        @if (!newTopicCanBeAdded) {
+                          <button (click)="showNewTopicInputField()"
+                            class="btn btn-secondary add-new-topic e2e-test-add-topic-to-classroom-button">
+                            Add Topic
+                          </button>
+                        }
+                        @if (!topicWithGivenIdExists) {
+                          <p class="oppia-warning-text" >
+                            Topic with given ID does not exist.
+                          </p>
+                        }
+                      </div>
+                    }
+                  </div>
+                  @if (classroomEditorMode) {
+                    <div class="action-buttons">
+                      <button class="btn btn-secondary cancel-classroom-changes e2e-cancel-classroom-changes"
+                        (click)="closeClassroomConfigEditor()"
+                        [disabled]="classroomDataSaveInProgress">
+                        Cancel
+                      </button>
+                      <span [matTooltip]="(saveClassroomValidationErrors).join('\n')"
+                        matTooltipClass="oppia-mat-tooltip-list"
+                        [matTooltipDisabled]="false"
+                        aria-label="List that shows issues preventing to save a classroom"
+                        >
+                        <button class="btn btn-success save-classroom-changes e2e-test-save-classroom-config-button"
+                          [disabled]="!(classroomDataIsChanged && tempClassroomData.isClassroomDataValid() && saveClassroomValidationErrors.length === 0)"
+                          (click)="saveClassroomData(classroom.classroom_id)">
+                          @if (!classroomDataSaveInProgress) {
+                            <span>Save</span>
+                          }
+                          @if (classroomDataSaveInProgress) {
+                            <mat-spinner
+                              class="oppia-update-classroom-data-spinning-button"
+                              [diameter]="22">
+                            </mat-spinner>
+                          }
+                          @if (saveClassroomValidationErrors.length > 0) {
+                            <mat-icon class="save-draft-button-warning">
+                              warning
+                            </mat-icon>
+                          }
+                        </button>
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
             </div>
-          </div>
+          }
+        </div>
 
-          <div *ngIf="classroomEditorMode" class="action-buttons">
-            <button class="btn btn-secondary cancel-classroom-changes e2e-cancel-classroom-changes"
-                    (click)="closeClassroomConfigEditor()"
-                    [disabled]="classroomDataSaveInProgress">
-              Cancel
-            </button>
-            <span [matTooltip]="(saveClassroomValidationErrors).join('\n')"
-                  matTooltipClass="oppia-mat-tooltip-list"
-                  [matTooltipDisabled]="false"
-                  aria-label="List that shows issues preventing to save a classroom"
-                  >
-              <button class="btn btn-success save-classroom-changes e2e-test-save-classroom-config-button"
-                      [disabled]="!(classroomDataIsChanged && tempClassroomData.isClassroomDataValid() && saveClassroomValidationErrors.length === 0)"
-                      (click)="saveClassroomData(classroom.classroom_id)">
-                <span *ngIf="!classroomDataSaveInProgress">Save</span>
-                <mat-spinner *ngIf="classroomDataSaveInProgress"
-                             class="oppia-update-classroom-data-spinning-button"
-                             [diameter]="22">
-                </mat-spinner>
-                <mat-icon *ngIf="saveClassroomValidationErrors.length > 0" class="save-draft-button-warning">
-                        warning
-                </mat-icon>
-              </button>
-            </span>
-          </div>
+        <div matTooltip="Please save all edits before adding a new classroom"
+          [matTooltipDisabled]="!classroomEditorMode"
+          matTooltipPosition="right"
+          aria-tooltip="Button that creates a new classroom"
+          class="create-new-classroom-button-wrapper">
+          <button class="btn add-new-classroom e2e-test-add-new-classroom-config"
+            (click)="createNewClassroom()"
+            [disabled]="classroomEditorMode">
+            + ADD NEW CLASSROOM
+          </button>
         </div>
       </div>
-    </div>
-
-    <div matTooltip="Please save all edits before adding a new classroom"
-         [matTooltipDisabled]="!classroomEditorMode"
-         matTooltipPosition="right"
-         aria-tooltip="Button that creates a new classroom"
-         class="create-new-classroom-button-wrapper">
-      <button class="btn add-new-classroom e2e-test-add-new-classroom-config"
-              (click)="createNewClassroom()"
-              [disabled]="classroomEditorMode">
-        + ADD NEW CLASSROOM
-      </button>
-    </div>
-  </div>
-</mat-card>
+    </mat-card>

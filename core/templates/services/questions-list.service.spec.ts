@@ -17,13 +17,18 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {Subscription} from 'rxjs';
 
 import {QuestionsListService} from 'services/questions-list.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Questions List Service', () => {
   let qls: QuestionsListService;
@@ -48,7 +53,11 @@ describe('Questions List Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     qls = TestBed.inject(QuestionsListService);
     httpTestingController = TestBed.inject(HttpTestingController);

@@ -16,13 +16,15 @@
  * @fileoverview Skill Editor page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 
 @Component({
   selector: 'skill-editor-page-root',
   templateUrl: './skill-editor-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillEditorPageRootComponent extends BaseRootComponent {
   title: string =

@@ -17,7 +17,7 @@
  */
 
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
-import {FormControl, FormsModule} from '@angular/forms';
+import {UntypedFormControl, FormsModule} from '@angular/forms';
 import {
   ComponentFixture,
   fakeAsync,
@@ -161,7 +161,7 @@ describe('Schema Based Unicode Editor', () => {
   });
 
   it('should get empty object on validating', () => {
-    expect(component.validate(new FormControl(1))).toEqual(null);
+    expect(component.validate(new UntypedFormControl(1))).toEqual(null);
   });
 
   it('should write value', () => {

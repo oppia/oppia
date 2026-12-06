@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for skill editor page component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/compiler';
 import {EventEmitter} from '@angular/core';
 import {
@@ -44,6 +44,11 @@ import {SkillEditorStateService} from './services/skill-editor-state.service';
 import {SkillEditorPageComponent} from './skill-editor-page.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -87,8 +92,9 @@ describe('Skill editor page', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule],
       declarations: [SkillEditorPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule],
       providers: [
         PreventPageUnloadEventService,
         QuestionUndoRedoService,
@@ -101,8 +107,9 @@ describe('Skill editor page', () => {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

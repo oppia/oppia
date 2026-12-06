@@ -1,5 +1,4 @@
-<ng-container *ngIf="isLessonFeedbackMode && isUserLoggedIn === false">
-
+@if (isLessonFeedbackMode && isUserLoggedIn === false) {
   <div class="oppia-guest-feedback">
     <div class="modal-header
              oppia-lesson-feedback-header
@@ -13,14 +12,14 @@
       </p>
       <div class="oppia-guest-feedback-body e2e-test-modal-body">
         <button class="oppia-guest-signup-btn e2e-test-confirm-action-button"
-                (click)="signIn()">
+          (click)="signIn()">
           {{
           'I18N_LESSON_FEEDBACK_SIGN_IN_BUTTON'
           | translate
           }}
         </button>
         <button class="oppia-guest-continue-btn e2e-test-cancel-action-button"
-                (click)="closeModal()">
+          (click)="closeModal()">
           {{
           'I18N_LESSON_FEEDBACK_CONTINUE_AS_GUEST_BUTTON'
           | translate
@@ -29,10 +28,9 @@
       </div>
     </div>
   </div>
+}
 
-</ng-container>
-
-<ng-container *ngIf="!isLessonFeedbackMode || isUserLoggedIn === true">
+@if (!isLessonFeedbackMode || isUserLoggedIn === true) {
   <div class="oppia-feedback-modal">
     <div class="modal-header oppia-flag-lesson-header">
       <div class="oppia-flag-lesson-header-left">
@@ -51,17 +49,16 @@
         </div>
       </div>
     </div>
-
     <div class="modal-body oppia-feedback-body e2e-test-modal-body">
-
-      <p *ngIf="isLessonFeedbackMode" class="oppia-lesson-feedback-microcopy e2e-test-lesson-feedback-microcopy">
-        {{
-        'I18N_LESSON_FEEDBACK_MODAL_SAFETY_NOTICE'
-        | translate
-        }}
-      </p>
-
-      <ng-container *ngIf="shouldShowCategorySelector">
+      @if (isLessonFeedbackMode) {
+        <p class="oppia-lesson-feedback-microcopy e2e-test-lesson-feedback-microcopy">
+          {{
+          'I18N_LESSON_FEEDBACK_MODAL_SAFETY_NOTICE'
+          | translate
+          }}
+        </p>
+      }
+      @if (shouldShowCategorySelector) {
         <div class="oppia-feedback-label">
           {{
           'I18N_REPORT_LESSON_BUG_ISSUE_TYPE_LABEL'
@@ -71,116 +68,134 @@
             {{ 'I18N_REPORT_LESSON_BUG_OPTIONAL_LABEL' | translate }}
           </span>
         </div>
-
         <div class="oppia-flag-category-chips e2e-test-flag-category-chips" aria-label="Issue category">
           <button type="button"
-                  class="oppia-flag-category-chip e2e-test-report-issue-typo-chip"
-                  [class.selected]="category === ReportAnIssueCategory.TYPO"
-                  (click)="selectCategory(ReportAnIssueCategory.TYPO)">
+            class="oppia-flag-category-chip e2e-test-report-issue-typo-chip"
+            [class.selected]="category === ReportAnIssueCategory.TYPO"
+            (click)="selectCategory(ReportAnIssueCategory.TYPO)">
             <mat-icon aria-hidden="true">spellcheck</mat-icon>
             {{ 'I18N_REPORT_LESSON_BUG_CATEGORY_TYPO' | translate }}
           </button>
           <button type="button"
-                  class="oppia-flag-category-chip e2e-test-report-issue-broken-layout-chip"
-                  [class.selected]="category === ReportAnIssueCategory.BROKEN_LAYOUT_OR_IMAGE"
-                  (click)="selectCategory(ReportAnIssueCategory.BROKEN_LAYOUT_OR_IMAGE)">
+            class="oppia-flag-category-chip e2e-test-report-issue-broken-layout-chip"
+            [class.selected]="category === ReportAnIssueCategory.BROKEN_LAYOUT_OR_IMAGE"
+            (click)="selectCategory(ReportAnIssueCategory.BROKEN_LAYOUT_OR_IMAGE)">
             <mat-icon aria-hidden="true">broken_image</mat-icon>
             {{ 'I18N_REPORT_LESSON_BUG_CATEGORY_BROKEN_LAYOUT' | translate }}
           </button>
           <button type="button"
-                  class="oppia-flag-category-chip e2e-test-report-issue-confusing-or-incorrect-chip"
-                  [class.selected]="category === ReportAnIssueCategory.CONFUSING_OR_INCORRECT_ANSWER"
-                  (click)="selectCategory(ReportAnIssueCategory.CONFUSING_OR_INCORRECT_ANSWER)">
+            class="oppia-flag-category-chip e2e-test-report-issue-confusing-or-incorrect-chip"
+            [class.selected]="category === ReportAnIssueCategory.CONFUSING_OR_INCORRECT_ANSWER"
+            (click)="selectCategory(ReportAnIssueCategory.CONFUSING_OR_INCORRECT_ANSWER)">
             <mat-icon aria-hidden="true">error_outline</mat-icon>
             {{ 'I18N_REPORT_LESSON_BUG_CATEGORY_CONFUSING' | translate }}
           </button>
           <button type="button"
-                  class="oppia-flag-category-chip e2e-test-report-issue-other-chip"
-                  [class.selected]="category === ReportAnIssueCategory.OTHER_OR_NOT_SURE"
-                  (click)="selectCategory(ReportAnIssueCategory.OTHER_OR_NOT_SURE)">
+            class="oppia-flag-category-chip e2e-test-report-issue-other-chip"
+            [class.selected]="category === ReportAnIssueCategory.OTHER_OR_NOT_SURE"
+            (click)="selectCategory(ReportAnIssueCategory.OTHER_OR_NOT_SURE)">
             <mat-icon aria-hidden="true">help_outline</mat-icon>
             {{ 'I18N_REPORT_LESSON_BUG_CATEGORY_OTHER' | translate }}
           </button>
         </div>
-      </ng-container>
-
-      <label class="oppia-flag-lesson-label" *ngIf="!isLessonFeedbackMode">
-        {{
-        'I18N_REPORT_LESSON_BUG_DESCRIPTION_LABEL'
-        | translate
-        }}
-      </label>
+      }
+      @if (!isLessonFeedbackMode) {
+        <label class="oppia-flag-lesson-label">
+          {{
+          'I18N_REPORT_LESSON_BUG_DESCRIPTION_LABEL'
+          | translate
+          }}
+        </label>
+      }
       <textarea rows="5"
-                [(ngModel)]="feedbackText"
-                (ngModelChange)="clearFormError()"
-                [ngModelOptions]="{standalone: true}"
-                [oppiaFocusOn]="feedbackTextareaFocusLabel"
-                [placeholder]="textarePlaceholder | translate"
-                class="oppia-feedback-textarea e2e-test-feedback-modal-textarea">
+        [(ngModel)]="feedbackText"
+        (ngModelChange)="clearFormError()"
+        [ngModelOptions]="{standalone: true}"
+        [oppiaFocusOn]="feedbackTextareaFocusLabel"
+        [placeholder]="textarePlaceholder | translate"
+        class="oppia-feedback-textarea e2e-test-feedback-modal-textarea">
       </textarea>
-      <div *ngIf="formError" class="oppia-feedback-error-text e2e-test-form-error">
-        {{ formError }}
-      </div>
+      @if (formError) {
+        <div class="oppia-feedback-error-text e2e-test-form-error">
+          {{ formError }}
+        </div>
+      }
       <div class="oppia-flag-character-count e2e-test-feedback-text-count ">
         {{ feedbackText.length }}
         /
         {{ MAX_REPORT_MESSAGE_LENGTH }}
       </div>
-      <div class="oppia-feedback-section" *ngIf="shouldShowScreenshotUpload">
-        <div class="oppia-feedback-label">
-          {{ 'I18N_REPORT_LESSON_BUG_SCREENSHOT_LABEL' | translate }}
-          <span class="oppia-feedback-label-optional">
-            {{ 'I18N_REPORT_LESSON_BUG_OPTIONAL_LABEL' | translate }}
-          </span>
-        </div>
-        <div class="oppia-feedback-screenshot">
-          <div *ngIf="!screenshotPreviewDataUrl">
-            <oppia-image-receiver [allowedImageFormats]="allowedScreenshotImageFormats"
-                                  [maxImageSizeInKB]="maxScreenshotSizeInKB" (fileChanged)="onScreenshotFileReceived($event)">
-            </oppia-image-receiver>
+      @if (shouldShowScreenshotUpload) {
+        <div class="oppia-feedback-section">
+          <div class="oppia-feedback-label">
+            {{ 'I18N_REPORT_LESSON_BUG_SCREENSHOT_LABEL' | translate }}
+            <span class="oppia-feedback-label-optional">
+              {{ 'I18N_REPORT_LESSON_BUG_OPTIONAL_LABEL' | translate }}
+            </span>
           </div>
+          <div class="oppia-feedback-screenshot">
+            @if (!screenshotPreviewDataUrl) {
+              <div>
+                <oppia-image-receiver [allowedImageFormats]="allowedScreenshotImageFormats"
+                  [maxImageSizeInKB]="maxScreenshotSizeInKB" (fileChanged)="onScreenshotFileReceived($event)">
+                </oppia-image-receiver>
+              </div>
+            }
+          </div>
+          @if (screenshotPreviewDataUrl) {
+            <div class="oppia-feedback-screenshot-preview e2e-test-feedback-screenshot-preview">
+              <button type="button"
+                class="oppia-feedback-screenshot-remove-button e2e-test-cancel-feedback-upload-button"
+                aria-label="Remove screenshot"
+                (click)="removeScreenshot()">
+                <mat-icon aria-hidden="true">close</mat-icon>
+              </button>
+              <img [src]="screenshotPreviewDataUrl" alt="Feedback screenshot preview">
+            </div>
+          }
+          @if (screenshotFileError) {
+            <div class="oppia-feedback-error-text">
+              {{ screenshotFileError | translate }}
+            </div>
+          }
+          @if (isUploadingScreenshot) {
+            <div class="oppia-feedback-upload-text">
+              {{ 'I18N_REPORT_LESSON_BUG_UPLOADING_SCREENSHOT' | translate }}
+            </div>
+          }
         </div>
-        <div *ngIf="screenshotPreviewDataUrl" class="oppia-feedback-screenshot-preview e2e-test-feedback-screenshot-preview">
-          <button type="button"
-                  class="oppia-feedback-screenshot-remove-button e2e-test-cancel-feedback-upload-button"
-                  aria-label="Remove screenshot"
-                  (click)="removeScreenshot()">
-            <mat-icon aria-hidden="true">close</mat-icon>
-          </button>
-          <img [src]="screenshotPreviewDataUrl" alt="Feedback screenshot preview">
+      }
+      @if (shouldShowTechnicalLogs) {
+        <label class="oppia-flag-technical-logs-checkbox">
+          <input type="checkbox"
+            [(ngModel)]="includeTechnicalLogs"
+            [ngModelOptions]="{standalone: true}"
+            class="e2e-test-technical-logs">
+          <span class="e2e-test-technical-logs-label">
+            {{
+            'I18N_TECHNICAL_ERROR_LOG_CHECKBOX_TEXT'
+            | translate
+            }}
+          </span>
+        </label>
+      }
+      @if (!isLessonFeedbackMode && !isUserLoggedIn) {
+        <div class="oppia-feedback-captcha-section">
+          <div #turnstileContainer class="oppia-feedback-turnstile-container e2e-test-feedback-captcha-container">
+          </div>
+          @if (captchaLoadError) {
+            <div class="oppia-feedback-error-text">
+              {{ captchaLoadError }}
+            </div>
+          }
+          @if (captchaSubmitError) {
+            <div class="oppia-feedback-error-text">
+              {{ captchaSubmitError }}
+            </div>
+          }
         </div>
-        <div *ngIf="screenshotFileError" class="oppia-feedback-error-text">
-          {{ screenshotFileError | translate }}
-        </div>
-        <div *ngIf="isUploadingScreenshot" class="oppia-feedback-upload-text">
-          {{ 'I18N_REPORT_LESSON_BUG_UPLOADING_SCREENSHOT' | translate }}
-        </div>
-      </div>
-      <label *ngIf="shouldShowTechnicalLogs" class="oppia-flag-technical-logs-checkbox">
-        <input type="checkbox"
-               [(ngModel)]="includeTechnicalLogs"
-               [ngModelOptions]="{standalone: true}"
-               class="e2e-test-technical-logs">
-        <span class="e2e-test-technical-logs-label">
-          {{
-          'I18N_TECHNICAL_ERROR_LOG_CHECKBOX_TEXT'
-          | translate
-          }}
-        </span>
-      </label>
-      <div class="oppia-feedback-captcha-section" *ngIf="!isLessonFeedbackMode && !isUserLoggedIn">
-        <div #turnstileContainer class="oppia-feedback-turnstile-container e2e-test-feedback-captcha-container">
-        </div>
-        <div *ngIf="captchaLoadError" class="oppia-feedback-error-text">
-          {{ captchaLoadError }}
-        </div>
-        <div *ngIf="captchaSubmitError" class="oppia-feedback-error-text">
-            {{ captchaSubmitError }}
-        </div>
-      </div>
+      }
     </div>
-
-
     <div class="modal-footer">
       <button class="btn btn-secondary e2e-test-cancel-action-button" (click)="closeModal()">
         {{
@@ -189,15 +204,14 @@
         }}
       </button>
       <button class="btn btn-success e2e-test-confirm-action-button"
-              type="button"
-              [disabled]="isSubmittingFeedback"
-              (click)="submit()">
+        type="button"
+        [disabled]="isSubmittingFeedback"
+        (click)="submit()">
         {{
         'I18N_PLAYER_REPORT_MODAL_FOOTER_SUBMIT'
         | translate
         }}
       </button>
     </div>
-
   </div>
-</ng-container>
+}

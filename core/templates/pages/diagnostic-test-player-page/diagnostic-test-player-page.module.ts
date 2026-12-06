@@ -66,9 +66,5 @@ import {TranslateModule} from '@ngx-translate/core';
     DiagnosticTestPlayerPageRootComponent,
     DiagnosticTestPlayerComponent,
   ],
-  entryComponents: [
-    DiagnosticTestPlayerPageRootComponent,
-    DiagnosticTestPlayerComponent,
-  ],
 })
 export class DiagnosticTestPlayerPageModule {}

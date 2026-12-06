@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks, tick} from '@angular/core/testing';
 
@@ -40,6 +40,11 @@ import {
   ExplorationOpportunitySummaryBackendDict,
   TranslationOpportunityCardInfoBackendDict,
 } from 'domain/opportunity/exploration-opportunity-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   get status() {
@@ -204,12 +209,14 @@ describe('Contribution Opportunities backend API service', function () {
   beforeEach(() => {
     mockPlatformFeatureService = new MockPlatformFeatureService();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     contributionOpportunitiesBackendApiService = TestBed.inject(

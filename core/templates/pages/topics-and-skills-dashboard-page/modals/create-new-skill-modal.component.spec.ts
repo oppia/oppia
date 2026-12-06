@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ChangeDetectorRef, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
@@ -29,6 +29,11 @@ import {SkillEditorStateService} from 'pages/skill-editor-page/services/skill-ed
 import {PageContextService} from 'services/page-context.service';
 import {CreateNewSkillModalComponent} from './create-new-skill-modal.component';
 import {ValidatorsService} from 'services/validators.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Create new skill modal', () => {
   let fixture: ComponentFixture<CreateNewSkillModalComponent>;
@@ -45,10 +50,16 @@ describe('Create new skill modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [CreateNewSkillModalComponent],
-      providers: [NgbActiveModal, ChangeDetectorRef, ValidatorsService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
+      providers: [
+        NgbActiveModal,
+        ChangeDetectorRef,
+        ValidatorsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

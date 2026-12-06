@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for ExplorationMetadataModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {BehaviorSubject, Observable} from 'rxjs';
 import {
@@ -40,6 +40,11 @@ import {ExplorationStatesService} from '../services/exploration-states.service';
 import {ExplorationTagsService} from '../services/exploration-tags.service';
 import {ExplorationTitleService} from '../services/exploration-title.service';
 import {ExplorationMetadataModalComponent} from './exploration-metadata-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -99,8 +104,9 @@ describe('Exploration Metadata Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ExplorationMetadataModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: ExplorationDataService,
@@ -130,8 +136,9 @@ describe('Exploration Metadata Modal Component', () => {
         ExplorationStatesService,
         ExplorationTagsService,
         ExplorationTitleService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

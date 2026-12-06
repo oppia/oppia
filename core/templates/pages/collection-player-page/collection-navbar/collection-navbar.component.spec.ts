@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for collection navbar component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   TestBed,
@@ -28,6 +28,11 @@ import {
 import {CollectionNavbarComponent} from './collection-navbar.component';
 import {ReadOnlyCollectionBackendApiService} from 'domain/collection/read-only-collection-backend-api.service';
 import {UrlService} from 'services/contextual/url.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection navbar component', () => {
   let us: UrlService;
@@ -37,10 +42,15 @@ describe('Collection navbar component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CollectionNavbarComponent],
-      providers: [UrlService, ReadOnlyCollectionBackendApiService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        UrlService,
+        ReadOnlyCollectionBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

@@ -16,13 +16,22 @@
  * @fileoverview Mastery challenge card displayed at the end of a story section.
  */
 
-import {Component, EventEmitter, Input, OnDestroy, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
 
 @Component({
   selector: 'topic-mastery-challenge-card',
   templateUrl: './mastery-challenge-card.component.html',
   styleUrls: ['./mastery-challenge-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MasteryChallengeCardComponent implements OnDestroy {
   @Input() actionUrl: string = '#';

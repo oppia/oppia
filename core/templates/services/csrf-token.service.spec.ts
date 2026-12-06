@@ -18,9 +18,14 @@
 import {CsrfTokenService} from 'services/csrf-token.service';
 import {TestBed} from '@angular/core/testing';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Csrf Token Service', function () {
   let csrfTokenService: CsrfTokenService;
@@ -28,7 +33,11 @@ describe('Csrf Token Service', function () {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
     csrfTokenService = TestBed.inject(CsrfTokenService);

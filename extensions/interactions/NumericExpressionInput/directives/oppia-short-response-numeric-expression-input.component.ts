@@ -20,13 +20,15 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 
 @Component({
   selector: 'oppia-short-response-numeric-expression-input',
   templateUrl: './numeric-expression-input-short-response.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ShortResponseNumericExpressionInput implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

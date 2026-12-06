@@ -26,7 +26,7 @@ import {
 import {NO_ERRORS_SCHEMA, Pipe, PipeTransform} from '@angular/core';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {CollectionSummaryTileComponent} from './collection-summary-tile.component';
@@ -39,8 +39,16 @@ import {UserInfo} from 'domain/user/user-info.model';
 import {UserService} from 'services/user.service';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'truncateAndCapitalize'})
+@Pipe({
+  name: 'truncateAndCapitalize',
+  standalone: false,
+})
 class MockTruncateAndCapitalizePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
@@ -87,17 +95,13 @@ describe('Collection Summary Tile Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        BrowserAnimationsModule,
-        MaterialModule,
-        FormsModule,
-        HttpClientTestingModule,
-      ],
       declarations: [
         CollectionSummaryTileComponent,
         MockTruncateAndCapitalizePipe,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [BrowserAnimationsModule, MaterialModule, FormsModule],
       providers: [
         WindowRef,
         DateTimeFormatService,
@@ -111,8 +115,9 @@ describe('Collection Summary Tile Component', () => {
           provide: WindowDimensionsService,
           useClass: MockWindowDimensionsService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

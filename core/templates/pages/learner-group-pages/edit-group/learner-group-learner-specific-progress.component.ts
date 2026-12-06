@@ -16,7 +16,7 @@
  * @fileoverview Component for the learner group learner specific progress.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {ChapterProgressSummary} from 'domain/exploration/chapter-progress-summary.model';
 import {LearnerGroupSyllabusBackendApiService} from 'domain/learner_group/learner-group-syllabus-backend-api.service';
 import {LearnerGroupUserProgress} from 'domain/learner_group/learner-group-user-progress.model';
@@ -27,6 +27,8 @@ import {LearnerGroupPagesConstants} from '../learner-group-pages.constants';
   selector: 'oppia-learner-group-learner-specific-progress',
   templateUrl: './learner-group-learner-specific-progress.component.html',
   styleUrls: ['./learner-group-learner-specific-progress.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerGroupLearnerSpecificProgressComponent {
   @Input() learnerProgress!: LearnerGroupUserProgress;

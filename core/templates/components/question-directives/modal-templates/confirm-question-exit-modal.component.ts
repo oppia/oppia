@@ -16,7 +16,7 @@
  * @fileoverview Component for confirm question exit modal.
  */
 
-import {Component, Optional} from '@angular/core';
+import {Component, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -24,6 +24,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
 @Component({
   selector: 'oppia-confirm-question-exit-modal',
   templateUrl: './confirm-question-exit-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ConfirmQuestionExitModalComponent extends ConfirmOrCancelModal {
   constructor(

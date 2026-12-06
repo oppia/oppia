@@ -16,7 +16,7 @@
  * @fileoverview Unit test for Topic Creation Service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, TestBed, tick, waitForAsync} from '@angular/core/testing';
 import {
   NgbModal,
@@ -32,6 +32,11 @@ import {PageContextService} from 'services/page-context.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {TopicCreationService} from './topic-creation.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Topic creation service', () => {
   let topicCreationService: TopicCreationService;
@@ -58,7 +63,7 @@ describe('Topic creation service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModalModule],
+      imports: [NgbModalModule],
       providers: [
         {
           provide: WindowRef,
@@ -70,6 +75,8 @@ describe('Topic creation service', () => {
         TopicCreationBackendApiService,
         TopicsAndSkillsDashboardBackendApiService,
         UrlInterpolationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

@@ -2,14 +2,18 @@
   <div [hidden]="pencilCodeEditorIsLoaded" class="pencil-code-editor-iframe oppia-pencil-code-editor-iframe">
     <div></div>
   </div>
-  <div *ngIf="pencilCodeEditorIsLoaded" class="oppia-error-message-container">
-    Failed to load the editor. Please try refreshing.
-  </div>
-  <div *ngIf="!pencilCodeEditorIsLoaded" class="oppia-reset-code-button-container">
-    <button mat-button class="oppia-reset-code-text"
-            (click)="reset()"
-            [disabled]="!interactionIsActive"
-            [innerHTML]="'I18N_RESET_CODE' | translate">
-    </button>
-  </div>
+  @if (pencilCodeEditorIsLoaded) {
+    <div class="oppia-error-message-container">
+      Failed to load the editor. Please try refreshing.
+    </div>
+  }
+  @if (!pencilCodeEditorIsLoaded) {
+    <div class="oppia-reset-code-button-container">
+      <button mat-button class="oppia-reset-code-text"
+        (click)="reset()"
+        [disabled]="!interactionIsActive"
+        [innerHTML]="'I18N_RESET_CODE' | translate">
+      </button>
+    </div>
+  }
 </div>

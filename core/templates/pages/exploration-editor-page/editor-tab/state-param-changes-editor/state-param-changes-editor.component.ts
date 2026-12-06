@@ -17,7 +17,7 @@
  * state editor.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {
   StateParamChangesService,
   // eslint-disable-next-line max-len
@@ -27,6 +27,8 @@ import {
   selector: 'state-param-changes-editor',
   templateUrl: './state-param-changes-editor.component.html',
   styleUrls: ['./state-param-changes-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateParamChangesEditorComponent implements OnInit {
   // This property below is initialized using Angular lifecycle hooks

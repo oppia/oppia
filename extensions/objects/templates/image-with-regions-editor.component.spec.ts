@@ -27,7 +27,7 @@ import {
 } from '@angular/core/testing';
 import {ImageWithRegionsEditorComponent} from './image-with-regions-editor.component';
 import {NO_ERRORS_SCHEMA, SimpleChange} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PageContextService} from 'services/page-context.service';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {ImageWithRegionsResetConfirmationModalComponent} from './image-with-regions-reset-confirmation.component';
@@ -36,6 +36,11 @@ import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('ImageWithRegionsEditorComponent', () => {
   let component: ImageWithRegionsEditorComponent;
@@ -73,16 +78,18 @@ describe('ImageWithRegionsEditorComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ImageWithRegionsEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageContextService,
         {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

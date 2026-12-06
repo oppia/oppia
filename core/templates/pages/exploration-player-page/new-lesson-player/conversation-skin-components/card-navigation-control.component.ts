@@ -15,7 +15,7 @@
 /**
  * @fileoverview Component for navigation in the conversation skin.
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {UrlService} from 'services/contextual/url.service';
@@ -28,6 +28,8 @@ import {PageContextService} from 'services/page-context.service';
   selector: 'oppia-card-navigation-control',
   templateUrl: './card-navigation-control.component.html',
   styleUrls: ['./card-navigation-control.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CardNavigationControlComponent {
   // These properties are initialized using Angular lifecycle hooks

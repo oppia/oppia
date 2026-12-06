@@ -16,12 +16,14 @@
  * @fileoverview Component for the Story Editor Save Modal Component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
   selector: 'oppia-story-editor-save-modal',
   templateUrl: './story-editor-save-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryEditorSaveModalComponent {
   // This property is initialized using Angular lifecycle hooks

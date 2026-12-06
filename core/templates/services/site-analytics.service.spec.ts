@@ -1,3 +1,4 @@
+import {DOCUMENT} from '@angular/core';
 // Copyright 2020 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,7 +18,7 @@
  */
 
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
-import {DOCUMENT} from '@angular/common';
+
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {LocalStorageService} from 'services/local-storage.service';

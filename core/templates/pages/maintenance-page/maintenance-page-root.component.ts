@@ -16,47 +16,32 @@
  * @fileoverview Maintenance page root component.
  */
 
-import {AfterViewInit, Component, OnInit} from '@angular/core';
-import {markAngularContentReady} from 'pages/oppia-root/bootstrap-module';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+
+import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
 
-const DESCRIPTION =
-  'Oppia is currently undergoing scheduled maintenance. ' +
-  'Please check back later.';
+const MAINTENANCE_PAGE =
+  AppConstants.PAGES_REGISTERED_WITH_FRONTEND.MAINTENANCE;
 
-export const MAINTENANCE_PAGE_TITLE = 'Oppia Maintenance Page';
-export const MAINTENANCE_PAGE_META = [
-  {
-    PROPERTY_TYPE: 'itemprop',
-    PROPERTY_VALUE: 'description',
-    CONTENT: DESCRIPTION,
-  },
-  {
-    PROPERTY_TYPE: 'property',
-    PROPERTY_VALUE: 'og:description',
-    CONTENT: DESCRIPTION,
-  },
-] as const;
+export const MAINTENANCE_PAGE_TITLE = MAINTENANCE_PAGE.TITLE;
+export const MAINTENANCE_PAGE_META = MAINTENANCE_PAGE.META;
 
 @Component({
   selector: 'oppia-maintenance-page-root',
   templateUrl: './maintenance-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
-export class MaintenancePageRootComponent implements OnInit, AfterViewInit {
+export class MaintenancePageRootComponent implements OnInit {
   constructor(private pageHeadService: PageHeadService) {}
 
   ngOnInit(): void {
-    // The maintenance page is always English and its title is not translated,
-    // so the lightweight bootstrap does not need the translation loader.
+    // The maintenance page is intentionally English-only, so its title and
+    // meta tags do not depend on the selected site language.
     this.pageHeadService.updateTitleAndMetaTags(
       MAINTENANCE_PAGE_TITLE,
       MAINTENANCE_PAGE_META
     );
-  }
-
-  ngAfterViewInit(): void {
-    // The child page view is laid out by this point, so revealing it cannot
-    // create a layout shift against the prerendered markup.
-    markAngularContentReady();
   }
 }

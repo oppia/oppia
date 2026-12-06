@@ -23,7 +23,7 @@ import {Subtopic} from 'domain/topic/subtopic.model';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
 import {StoryReference} from 'domain/topic/story-reference-object.model';
 import {Topic} from 'domain/topic/topic-object.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   waitForAsync,
@@ -43,6 +43,11 @@ import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-red
 import {ConfirmQuestionExitModalComponent} from 'components/question-directives/modal-templates/confirm-question-exit-modal.component';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -82,8 +87,9 @@ describe('Topic editor page', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [TopicEditorPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         NgbModal,
         {
@@ -101,8 +107,9 @@ describe('Topic editor page', () => {
           provide: PlatformFeatureService,
           useClass: MockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

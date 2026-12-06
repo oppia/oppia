@@ -1,3 +1,5 @@
-<div *ngIf="isInEditorPage" class="oppia-error-message-text">
-  <span>{{ errorMessage }}</span>
-</div>
+@if (isInEditorPage) {
+  <div class="oppia-error-message-text">
+    <span>{{ errorMessage }}</span>
+  </div>
+}

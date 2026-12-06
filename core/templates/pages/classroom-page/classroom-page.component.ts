@@ -16,7 +16,7 @@
  * @fileoverview Component for the classroom page.
  */
 
-import {Component, OnDestroy} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -49,6 +49,8 @@ export interface ClassroomTranslationKeys {
   selector: 'oppia-classroom-page',
   templateUrl: './classroom-page.component.html',
   styleUrls: ['./classroom-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ClassroomPageComponent implements OnDestroy {
   directiveSubscriptions = new Subscription();

@@ -24,8 +24,13 @@ import {ChangeListService} from 'pages/exploration-editor-page/services/change-l
 import {ParamChanges} from 'domain/exploration/param-changes.model';
 import {ParamSpecs} from 'domain/exploration/param-specs.model';
 import {ParamSpec} from 'domain/exploration/param-spec.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ParamChange} from 'domain/exploration/param-change.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Property Service', () => {
   let explorationPropertyService: ExplorationPropertyService;
@@ -34,7 +39,11 @@ describe('Exploration Property Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     explorationPropertyService = TestBed.inject(ExplorationPropertyService);

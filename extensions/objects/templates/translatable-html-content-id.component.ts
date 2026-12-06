@@ -23,6 +23,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 type TranslatableHtmlContentIdEditorChoices = {val: string; id: string}[];
@@ -31,6 +32,8 @@ type TranslatableHtmlContentIdEditorChoices = {val: string; id: string}[];
   selector: 'translatable-html-content-id-editor',
   templateUrl: './translatable-html-content-id.component.html',
   styleUrls: ['./translatable-html-content-id.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslatableHtmlContentIdEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

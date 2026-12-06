@@ -16,7 +16,13 @@
  * @fileoverview Component for the contributor badges.
  */
 
-import {Component, ElementRef, HostListener, ViewChild} from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {UserService} from 'services/user.service';
@@ -47,6 +53,8 @@ export enum MobileBadgeType {
   selector: 'contributor-badges',
   templateUrl: './contributor-badges.component.html',
   styleUrls: ['./contributor-badges.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ContributorBadgesComponent {
   @ViewChild('dropdown', {static: false}) dropdownRef!: ElementRef;

@@ -16,7 +16,7 @@
  * @fileoverview Component for Number With Units Help Modal.
  */
 
-import {Component, Optional} from '@angular/core';
+import {Component, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -25,6 +25,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-help-modal-number-with-units',
   templateUrl: './number-with-units-help-modal.component.html',
   styleUrls: ['./number-with-units-help-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class HelpModalNumberWithUnitsComponent extends ConfirmOrCancelModal {
   constructor(

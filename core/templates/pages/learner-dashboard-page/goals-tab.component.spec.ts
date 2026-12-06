@@ -21,7 +21,7 @@
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {LearnerDashboardActivityBackendApiService} from 'domain/learner_dashboard/learner-dashboard-activity-backend-api.service';
 import {LearnerDashboardIdsBackendApiService} from 'domain/learner_dashboard/learner-dashboard-ids-backend-api.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
@@ -38,6 +38,11 @@ import {
 import {AddGoalsModalComponent} from './add-goals-modal/add-goals-modal.component';
 import {By} from '@angular/platform-browser';
 import {of} from 'rxjs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Goals tab Component', () => {
   let component: GoalsTabComponent;
@@ -59,17 +64,13 @@ describe('Goals tab Component', () => {
       'afterClosed',
     ]);
     TestBed.configureTestingModule({
-      imports: [
-        BrowserAnimationsModule,
-        MaterialModule,
-        FormsModule,
-        HttpClientTestingModule,
-      ],
       declarations: [
         AddGoalsModalComponent,
         GoalsTabComponent,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [BrowserAnimationsModule, MaterialModule, FormsModule],
       providers: [
         LearnerDashboardActivityBackendApiService,
         LearnerDashboardIdsBackendApiService,
@@ -83,8 +84,9 @@ describe('Goals tab Component', () => {
             completedTopics: new Set(),
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -1,14 +1,20 @@
 
-<ul *ngIf="isAnswerLengthGreaterThanZero" class="drag-and-drop-sort-response-content">
-  <li *ngFor="let responses of responseList; let i = index">
-    <!-- The ngModel directive is allowed only on elements that have a built-in value attribute (such as an input element).
-    To allow it to be used with the ul element below (which lacks a value attribute), the ngDefaultControl directive is used. -->
-    <ul [(ngModel)]="responseList[i]" ngDefaultControl>
-      <li *ngFor="let response of responses; index as idx">
-        <div [ngClass]="chooseItemType(idx)">
-          <oppia-rte-output-display [rteString]="response"></oppia-rte-output-display>
-        </div>
+@if (isAnswerLengthGreaterThanZero) {
+  <ul class="drag-and-drop-sort-response-content">
+    @for (responses of responseList; track responses; let i = $index) {
+      <li>
+        <!-- The ngModel directive is allowed only on elements that have a built-in value attribute (such as an input element).
+        To allow it to be used with the ul element below (which lacks a value attribute), the ngDefaultControl directive is used. -->
+        <ul [(ngModel)]="responseList[i]" ngDefaultControl>
+          @for (response of responses; track response; let idx = $index) {
+            <li>
+              <div [ngClass]="chooseItemType(idx)">
+                <oppia-rte-output-display [rteString]="response"></oppia-rte-output-display>
+              </div>
+            </li>
+          }
+        </ul>
       </li>
-    </ul>
-  </li>
-</ul>
+    }
+  </ul>
+}

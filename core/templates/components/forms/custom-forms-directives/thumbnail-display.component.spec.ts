@@ -15,7 +15,7 @@
  * @fileoverview Unit tests for Thumbnail Display component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   waitForAsync,
   ComponentFixture,
@@ -25,6 +25,11 @@ import {
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
 
 import {ThumbnailDisplayComponent} from './thumbnail-display.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Thumbnail Component', () => {
   let component: ThumbnailDisplayComponent;
@@ -70,13 +75,15 @@ describe('Thumbnail Component', () => {
   const invalidBase64data = 'data:image/svg+xml;base64,This is invalid %3D';
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ThumbnailDisplayComponent],
+      imports: [],
       providers: [
         {
           provide: SvgSanitizerService,
           useClass: MockSvgSanitizerService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

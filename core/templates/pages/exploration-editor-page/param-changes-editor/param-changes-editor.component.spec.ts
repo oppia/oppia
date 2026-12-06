@@ -17,7 +17,7 @@
  */
 
 import {CdkDragSortEvent} from '@angular/cdk/drag-drop';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -37,6 +37,11 @@ import {ExplorationDataService} from '../services/exploration-data.service';
 import {ExplorationParamSpecsService} from '../services/exploration-param-specs.service';
 import {ExplorationStatesService} from '../services/exploration-states.service';
 import {ParamChangesEditorComponent} from './param-changes-editor.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -59,8 +64,9 @@ describe('Param Changes Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ParamChangesEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: ExplorationDataService,
@@ -81,8 +87,9 @@ describe('Param Changes Editor Component', () => {
             onExternalSave: mockExternalSaveEventEmitter,
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

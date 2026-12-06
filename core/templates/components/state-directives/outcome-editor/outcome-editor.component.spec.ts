@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for outcome editor component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -34,6 +34,11 @@ import {of} from 'rxjs';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {ExternalSaveService} from 'services/external-save.service';
 import {OutcomeEditorComponent} from './outcome-editor.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowDimensionsService {
   getResizeEvent() {
@@ -57,8 +62,9 @@ describe('Outcome Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [OutcomeEditorComponent, AddOutcomeModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ExternalSaveService,
         StateEditorService,
@@ -67,8 +73,9 @@ describe('Outcome Editor Component', () => {
           provide: WindowDimensionsService,
           useClass: MockWindowDimensionsService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

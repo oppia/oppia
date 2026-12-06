@@ -107,20 +107,5 @@ import {UrlFragmentEditorModule} from 'components/shared_parts/url-fragment-edit
     StoryEditorNavbarBreadcrumbComponent,
     StoryEditorNavbarComponent,
   ],
-  entryComponents: [
-    StoryEditorSaveModalComponent,
-    StoryEditorUnpublishModalComponent,
-    DraftChapterConfirmationModalComponent,
-    StoryNodeEditorComponent,
-    StoryPreviewTabComponent,
-    ChapterEditorTabComponent,
-    StoryEditorComponent,
-    NewChapterTitleModalComponent,
-    EditArcModalComponent,
-    StoryEditorPageComponent,
-    DeleteChapterModalComponent,
-    StoryEditorNavbarBreadcrumbComponent,
-    StoryEditorNavbarComponent,
-  ],
 })
 export class StoryEditorPageModule {}

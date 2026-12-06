@@ -23,6 +23,7 @@ import {
   OnInit,
   ViewChild,
   AfterViewChecked,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {Subscription} from 'rxjs';
@@ -59,6 +60,8 @@ import {VoiceoverRegenerationJobService} from 'services/voiceover-regeneration-j
   selector: 'oppia-voiceover-card',
   templateUrl: './voiceover-card.component.html',
   styleUrls: ['./voiceover-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
   @ViewChild('visualized') visualized!: ElementRef<Element>;

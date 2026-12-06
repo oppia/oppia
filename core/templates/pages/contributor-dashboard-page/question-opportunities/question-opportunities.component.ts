@@ -16,7 +16,7 @@
  * @fileoverview Component for question opportunities.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {Question} from 'domain/question/question.model';
@@ -55,6 +55,8 @@ interface GetPresentableOpportunitiesResponse {
 @Component({
   selector: 'oppia-question-opportunities',
   templateUrl: './question-opportunities.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class QuestionOpportunitiesComponent implements OnInit {
   userIsLoggedIn: boolean = false;

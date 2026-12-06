@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for TopNavigationBarComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -49,6 +49,11 @@ import {UrlService} from 'services/contextual/url.service';
 import {ContentTranslationManagerService} from 'pages/exploration-player-page/services/content-translation-manager.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {FeedbackModalComponent} from '../../../base-components/feedback-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -133,8 +138,9 @@ describe('TopNavigationBarComponent', () => {
     mockResizeEmitter = new EventEmitter();
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule, CookieModule.forRoot()],
       declarations: [TopNavigationBarComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule, CookieModule.forRoot()],
       providers: [
         NavigationService,
         CookieService,
@@ -167,8 +173,9 @@ describe('TopNavigationBarComponent', () => {
           provide: SignInEventService,
           useClass: MockSignInEventService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -16,7 +16,7 @@
  * @fileoverview Controller for embed exploration modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 
@@ -24,6 +24,8 @@ import {SiteAnalyticsService} from 'services/site-analytics.service';
   selector: 'exploration-embed-button-modal',
   templateUrl: './exploration-embed-button-modal.component.html',
   styleUrls: ['./exploration-embed-button-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationEmbedButtonModalComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

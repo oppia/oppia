@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -54,6 +54,11 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {QuestionValidationService} from 'services/question-validation.service';
 import {QuestionsListService} from 'services/questions-list.service';
 import {QuestionsListComponent} from './questions-list.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance = {
@@ -120,8 +125,9 @@ describe('Questions List Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [QuestionsListComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
@@ -144,8 +150,9 @@ describe('Questions List Component', () => {
         },
         PageContextService,
         QuestionValidationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

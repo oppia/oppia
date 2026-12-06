@@ -25,7 +25,10 @@ import {Injectable, Pipe, PipeTransform} from '@angular/core';
 @Injectable({
   providedIn: 'root',
 })
-@Pipe({name: 'normalizeWhitespacePunctuationAndCase'})
+@Pipe({
+  name: 'normalizeWhitespacePunctuationAndCase',
+  standalone: false,
+})
 export class NormalizeWhitespacePunctuationAndCasePipe
   implements PipeTransform
 {

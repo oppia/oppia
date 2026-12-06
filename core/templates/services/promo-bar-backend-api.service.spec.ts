@@ -17,13 +17,18 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {PromoBar} from 'domain/promo_bar/promo-bar.model';
 import {PromoBarBackendApiService} from 'services/promo-bar-backend-api.service';
 import {ServicesConstants} from './services.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Promo bar backend api service', () => {
   const initialValue = ServicesConstants.ENABLE_PROMO_BAR;
@@ -36,8 +41,12 @@ describe('Promo bar backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [PromoBarBackendApiService],
+      imports: [],
+      providers: [
+        PromoBarBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     promoBarBackendApiService = TestBed.inject(PromoBarBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);

@@ -9,40 +9,42 @@
     <div class="create-new-topic-input-field">
       <div><span class="create-new-topic-input-label">Name*</span></div>
       <input class="e2e-test-new-topic-name-field required"
-             [(ngModel)]="newlyCreatedTopic.name"
-             [ngModelOptions]="{standalone: true}"
-             [maxlength]="MAX_CHARS_IN_TOPIC_NAME"
-             (change)="onTopicNameChange()" autofocus>
+        [(ngModel)]="newlyCreatedTopic.name"
+        [ngModelOptions]="{standalone: true}"
+        [maxlength]="MAX_CHARS_IN_TOPIC_NAME"
+        (change)="onTopicNameChange()" autofocus>
       <div class="oppia-input-box-subtitle">
         <em>
           Topic name should be at most {{ MAX_CHARS_IN_TOPIC_NAME }} characters.
         </em>
       </div>
-      <div *ngIf="topicNameExists" class="oppia-input-box-subtitle text-danger">
-        <em>
-          A topic with this name already exists.
-        </em>
-      </div>
+      @if (topicNameExists) {
+        <div class="oppia-input-box-subtitle text-danger">
+          <em>
+            A topic with this name already exists.
+          </em>
+        </div>
+      }
     </div>
     <div class="e2e-test-new-topic-url-fragment-field">
       <url-fragment-editor-component label="Topic URL Fragment"
-                                     placeholder="Enter url fragment for the topic."
-                                     [maxLength]="MAX_CHARS_IN_TOPIC_URL_FRAGMENT"
-                                     fragmentType="topic"
-                                     [generatedUrlPrefix]="generatedUrlPrefix"
-                                     [fragmentIsDuplicate]="topicUrlFragmentExists"
-                                     [disabled]="false"
-                                     [(urlFragment)]="newlyCreatedTopic.urlFragment"
-                                     (urlFragmentChange)="onUrlFragmentChange($event)">
+        placeholder="Enter url fragment for the topic."
+        [maxLength]="MAX_CHARS_IN_TOPIC_URL_FRAGMENT"
+        fragmentType="topic"
+        [generatedUrlPrefix]="generatedUrlPrefix"
+        [fragmentIsDuplicate]="topicUrlFragmentExists"
+        [disabled]="false"
+        [(urlFragment)]="newlyCreatedTopic.urlFragment"
+        (urlFragmentChange)="onUrlFragmentChange($event)">
       </url-fragment-editor-component>
     </div>
     <div class="create-new-topic-input-field">
       <div><span class="create-new-topic-input-label">Web Title Fragment for Web*</span></div>
       <div>
         <input class="e2e-test-new-page-title-fragm-field required"
-               [(ngModel)]="newlyCreatedTopic.pageTitleFragment"
-               [maxlength]="maxWebTitleFrag"
-               [ngModelOptions]="{standalone: true}">
+          [(ngModel)]="newlyCreatedTopic.pageTitleFragment"
+          [maxlength]="maxWebTitleFrag"
+          [ngModelOptions]="{standalone: true}">
       </div>
       <span class="oppia-input-box-subtitle">
         <em>
@@ -54,10 +56,10 @@
     <div class="create-new-topic-input-field">
       <div><span class="create-new-topic-input-label">Description*</span></div>
       <textarea class="e2e-test-new-topic-description-field required"
-                rows="4" cols="50" placeholder="Enter description"
-                [maxlength]="MAX_CHARS_IN_TOPIC_DESCRIPTION"
-                [(ngModel)]="newlyCreatedTopic.description"
-                [ngModelOptions]="{standalone: true}">
+        rows="4" cols="50" placeholder="Enter description"
+        [maxlength]="MAX_CHARS_IN_TOPIC_DESCRIPTION"
+        [(ngModel)]="newlyCreatedTopic.description"
+        [ngModelOptions]="{standalone: true}">
       </textarea>
       <div class="oppia-input-box-subtitle">
         <em>

@@ -26,6 +26,7 @@ import {
   Output,
   EventEmitter,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AlertsService} from 'services/alerts.service';
@@ -114,6 +115,8 @@ enum ExpansionTabType {
   selector: 'oppia-translation-suggestion-review-modal',
   templateUrl: './translation-suggestion-review-modal.component.html',
   styleUrls: ['./translation-suggestion-review-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslationSuggestionReviewModalComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

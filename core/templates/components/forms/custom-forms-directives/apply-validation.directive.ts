@@ -38,6 +38,7 @@ import {SchemaValidators} from '../validators/schema-validators';
       multi: true,
     },
   ],
+  standalone: false,
 })
 export class ApplyValidationDirective implements Validator {
   @Input() validators!: OppiaValidator[];

@@ -48,6 +48,5 @@ import {TranslateModule} from '@ngx-translate/core';
     CreateLearnerGroupPageRootComponent,
     CreateLearnerGroupPageComponent,
   ],
-  entryComponents: [CreateLearnerGroupPageComponent],
 })
 export class CreateLearnerGroupPageModule {}

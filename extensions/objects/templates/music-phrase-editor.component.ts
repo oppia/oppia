@@ -17,7 +17,14 @@
  */
 
 // This component is always editable.
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AlertsService} from 'services/alerts.service';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
@@ -35,6 +42,8 @@ interface MusicPhraseSchema {
   selector: 'music-phrase-editor',
   templateUrl: './music-phrase-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MusicPhraseEditorComponent implements OnInit {
   @Input() modalId!: symbol;

@@ -35,6 +35,5 @@ import {TranslateModule} from '@ngx-translate/core';
     TranslateModule,
   ],
   declarations: [LicensePageComponent, LicensePageRootComponent],
-  entryComponents: [LicensePageComponent, LicensePageRootComponent],
 })
 export class LicensePageModule {}

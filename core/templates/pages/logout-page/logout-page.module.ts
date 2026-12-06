@@ -28,6 +28,5 @@ import {TranslateModule} from '@ngx-translate/core';
 @NgModule({
   imports: [TranslateModule, BaseModule, CommonModule, LogoutPageRoutingModule],
   declarations: [LogoutPageComponent, LogoutPageRootComponent],
-  entryComponents: [LogoutPageComponent, LogoutPageRootComponent],
 })
 export class LogoutPageModule {}

@@ -509,9 +509,14 @@ def managed_ng_build(
         if watch_mode:
             for line in iter(read_line_func, None):
                 common.write_stdout_safe(line)
-                # Message printed when a compilation has succeeded. We break
-                # after the first one to ensure the site is ready to be visited.
-                if b'Build at: ' in line:
+                # Angular 21 and earlier printed "Build at:". Angular 22's
+                # application builder prints this completion message instead.
+                # Break after the first successful build so the site is ready
+                # to be visited.
+                if (
+                    b'Build at: ' in line
+                    or b'Application bundle generation complete' in line
+                ):
                     break
             else:
                 # If none of the lines contained the string 'Built at',

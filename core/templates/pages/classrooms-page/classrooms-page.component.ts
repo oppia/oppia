@@ -16,7 +16,7 @@
  * @fileoverview Classrooms page component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AlertsService} from 'services/alerts.service';
 import {Router} from '@angular/router';
 import {
@@ -32,6 +32,8 @@ import {SiteAnalyticsService} from 'services/site-analytics.service';
   selector: 'oppia-classrooms-page',
   templateUrl: './classrooms-page.component.html',
   styleUrls: ['./classrooms-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ClassroomsPageComponent {
   classroomSummaries: ClassroomSummaryDict[] = [];

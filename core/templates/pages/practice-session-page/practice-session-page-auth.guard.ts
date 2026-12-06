@@ -19,7 +19,6 @@ import {Location} from '@angular/common';
 import {Injectable} from '@angular/core';
 import {
   ActivatedRouteSnapshot,
-  CanActivate,
   Router,
   RouterStateSnapshot,
 } from '@angular/router';
@@ -31,7 +30,7 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 @Injectable({
   providedIn: 'root',
 })
-export class PracticeSessionAccessGuard implements CanActivate {
+export class PracticeSessionAccessGuard {
   constructor(
     private accessValidationBackendApiService: AccessValidationBackendApiService,
     private platformFeatureService: PlatformFeatureService,

@@ -17,7 +17,7 @@
  * the improvements tab.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
@@ -26,6 +26,11 @@ import {NeedsGuidingResponsesTask} from 'domain/improvements/needs-guiding-respo
 import {SupportingStateStats} from 'services/exploration-improvements-task-registry.service';
 import {RouterService} from '../services/router.service';
 import {NeedsGuidingResponsesTaskComponent} from './needs-guiding-responses-task.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('NeedsGuidingResponsesTask component', function () {
   let component: NeedsGuidingResponsesTaskComponent;
@@ -59,15 +64,17 @@ describe('NeedsGuidingResponsesTask component', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [NeedsGuidingResponsesTaskComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

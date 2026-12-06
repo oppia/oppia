@@ -17,7 +17,12 @@
  */
 
 import {AppConstants} from 'app.constants';
-import {Component, Input, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  Input,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {CollectionSummary} from 'domain/collection/collection-summary.model';
 import {LearnerTopicSummary} from 'domain/topic/learner-topic-summary.model';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
@@ -29,6 +34,8 @@ import {LoaderService} from 'services/loader.service';
   templateUrl: './home-tab.component.html',
   styleUrls: ['./home-tab.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class HomeTabComponent {
   // These properties are initialized using Angular lifecycle hooks

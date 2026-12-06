@@ -47,6 +47,5 @@ import {TranslateModule} from '@ngx-translate/core';
     LoginPageRoutingModule,
   ],
   declarations: [LoginPageComponent, LoginPageRootComponent],
-  entryComponents: [LoginPageComponent, LoginPageRootComponent],
 })
 export class LoginPageModule {}

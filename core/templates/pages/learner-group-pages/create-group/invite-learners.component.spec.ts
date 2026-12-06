@@ -24,11 +24,16 @@ import {
   tick,
 } from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {InviteLearnersComponent} from './invite-learners.component';
 import {LearnerGroupBackendApiService} from 'domain/learner_group/learner-group-backend-api.service';
 import {LearnerGroupUserInfo} from 'domain/learner_group/learner-group-user-info.model';
 import {UserService} from 'services/user.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('InviteLearnersComponent', () => {
   let component: InviteLearnersComponent;
@@ -43,10 +48,13 @@ describe('InviteLearnersComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [InviteLearnersComponent, MockTranslatePipe],
-      providers: [],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 

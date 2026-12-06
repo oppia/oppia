@@ -53,6 +53,5 @@ import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
     CampaignBannerModule,
   ],
   declarations: [BlogHomePageComponent, BlogHomePageRootComponent],
-  entryComponents: [BlogHomePageComponent, BlogHomePageRootComponent],
 })
 export class BlogHomePageModule {}

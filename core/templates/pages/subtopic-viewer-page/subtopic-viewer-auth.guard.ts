@@ -20,7 +20,6 @@ import {Location} from '@angular/common';
 import {Injectable} from '@angular/core';
 import {
   ActivatedRouteSnapshot,
-  CanActivate,
   Router,
   RouterStateSnapshot,
 } from '@angular/router';
@@ -31,7 +30,7 @@ import {UrlService} from 'services/contextual/url.service';
 @Injectable({
   providedIn: 'root',
 })
-export class SubtopicViewerAuthGuard implements CanActivate {
+export class SubtopicViewerAuthGuard {
   constructor(
     private accessValidationBackendApiService: AccessValidationBackendApiService,
     private urlService: UrlService,

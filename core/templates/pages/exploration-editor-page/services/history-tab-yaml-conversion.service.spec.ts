@@ -20,12 +20,17 @@ import {fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {State} from 'domain/state/state.model';
 import {YamlService} from 'services/yaml.service';
 import {HistoryTabYamlConversionService} from './history-tab-yaml-conversion.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   EntityTranslationsService,
   LanguageCodeToEntityTranslations,
 } from '../../../services/entity-translations.services';
 import {EntityTranslation} from '../../../domain/translation/entity-translation.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('History tab yaml conversion service', () => {
   let historyTabYamlConversionService: HistoryTabYamlConversionService;
@@ -38,8 +43,12 @@ describe('History tab yaml conversion service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [YamlService],
+      imports: [],
+      providers: [
+        YamlService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     historyTabYamlConversionService = TestBed.inject(

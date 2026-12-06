@@ -19,7 +19,10 @@
 import {Pipe, PipeTransform} from '@angular/core';
 
 // Filter that truncates a string at the first '...'.
-@Pipe({name: 'truncateAtFirstEllipsis'})
+@Pipe({
+  name: 'truncateAtFirstEllipsis',
+  standalone: false,
+})
 export class TruncateAtFirstEllipsisPipe implements PipeTransform {
   pattern = /\.\.\./g;
   transform(input: string): string {

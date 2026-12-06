@@ -16,12 +16,17 @@
  * @fileoverview Unit tests for collection permissions card component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {CollectionRights} from 'domain/collection/collection-rights.model';
 import {CollectionEditorStateService} from '../services/collection-editor-state.service';
 import {CollectionPermissionsCardComponent} from './collection-permissions-card.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection permissions card component', () => {
   let fixture: ComponentFixture<CollectionPermissionsCardComponent>;
@@ -30,10 +35,14 @@ describe('Collection permissions card component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CollectionPermissionsCardComponent],
-      providers: [CollectionEditorStateService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        CollectionEditorStateService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

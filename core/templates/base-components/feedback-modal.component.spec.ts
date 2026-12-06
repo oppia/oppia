@@ -22,6 +22,7 @@ import {
   Input,
   Output,
   NO_ERRORS_SCHEMA,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   ComponentFixture,
@@ -40,7 +41,7 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {UserService} from 'services/user.service';
 import {PageContextService} from 'services/page-context.service';
 import {LearnerAnswerInfoService} from 'pages/exploration-player-page/services/learner-answer-info.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {FeedbackSessionInfoService} from 'services/feedback-session-info.service';
 import {FeedbackBackendApiService} from 'domain/feedback/feedback-backend-api.service';
@@ -64,10 +65,17 @@ import {
   MAT_BOTTOM_SHEET_DATA,
 } from '@angular/material/bottom-sheet';
 import {Subject} from 'rxjs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 @Component({
   selector: 'oppia-image-receiver',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class MockImageReceiverComponent {
   @Input() allowedImageFormats: string[] = [];
@@ -319,12 +327,13 @@ describe('FeedbackModalComponent', () => {
 
     focusManagerService.generateFocusLabel.and.returnValue('feedback-textarea');
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule, RouterTestingModule],
       declarations: [
         FeedbackModalComponent,
         MockImageReceiverComponent,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule, RouterTestingModule],
       providers: [
         PlayerPositionService,
         LearnerAnswerInfoService,
@@ -373,8 +382,9 @@ describe('FeedbackModalComponent', () => {
           provide: FocusManagerService,
           useValue: focusManagerService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -1540,12 +1550,13 @@ describe('FeedbackModalComponent in bottom sheet mode', () => {
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule, RouterTestingModule],
       declarations: [
         FeedbackModalComponent,
         MockImageReceiverComponent,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule, RouterTestingModule],
       providers: [
         PageContextService,
         PlayerPositionService,
@@ -1570,8 +1581,9 @@ describe('FeedbackModalComponent in bottom sheet mode', () => {
           provide: MAT_BOTTOM_SHEET_DATA,
           useValue: {feedbackModalType: FeedbackModalType.LESSON_FEEDBACK},
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

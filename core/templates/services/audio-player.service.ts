@@ -16,7 +16,13 @@
  * @fileoverview Service to operate the playback of audio.
  */
 
-import {EventEmitter, Injectable, NgZone} from '@angular/core';
+import {
+  EventEmitter,
+  Inject,
+  Injectable,
+  InjectionToken,
+  NgZone,
+} from '@angular/core';
 import {AudioFile} from 'domain/utilities/audio-file.model';
 import {AudioTranslations} from 'pages/exploration-player-page/services/audio-translation-manager.service';
 import {AssetsBackendApiService} from './assets-backend-api.service';
@@ -30,6 +36,17 @@ export interface AutoPlayAudioEvent {
   html: string;
   componentName: string;
 }
+
+/**
+ * Injection token for the Howl constructor.
+ *
+ * The constructor is injected rather than imported directly at the call site so
+ * tests can replace it without mutating the read-only `howler` module namespace.
+ */
+export const HOWL_CONSTRUCTOR = new InjectionToken<typeof Howl>(
+  'HowlConstructor',
+  {providedIn: 'root', factory: () => Howl}
+);
 
 @Injectable({
   providedIn: 'root',
@@ -48,7 +65,8 @@ export class AudioPlayerService {
   constructor(
     private assetsBackendApiService: AssetsBackendApiService,
     private pageContextService: PageContextService,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    @Inject(HOWL_CONSTRUCTOR) private howlConstructor: typeof Howl
   ) {}
 
   private async _loadAsync(
@@ -63,7 +81,7 @@ export class AudioPlayerService {
       .loadAudio(this.pageContextService.getExplorationId(), filename)
       .then(
         (loadedAudioFile: AudioFile) => {
-          this._currentTrack = new Howl({
+          this._currentTrack = new this.howlConstructor({
             src: [URL.createObjectURL(loadedAudioFile.data)],
             format: ['mp3'],
           });

@@ -16,7 +16,7 @@
  * @fileoverview Component for the edit certificate offering page.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 
@@ -42,6 +42,8 @@ import {PostCertificateOfferingResultModalComponent} from 'components/certificat
   selector: 'oppia-edit-certificate-offering-page',
   templateUrl: './edit-certificate-offering-page.component.html',
   styleUrls: ['./edit-certificate-offering-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class EditCertificateOfferingPageComponent implements OnInit {
   activeSection!: CertificateOfferingSectionId;

@@ -33,12 +33,6 @@ import {DirectivesModule} from 'directives/directives.module';
     ResponseNumberWithUnitsComponent,
     ShortResponseNumberWithUnitsComponent,
   ],
-  entryComponents: [
-    HelpModalNumberWithUnitsComponent,
-    InteractiveNumberWithUnitsComponent,
-    ResponseNumberWithUnitsComponent,
-    ShortResponseNumberWithUnitsComponent,
-  ],
   exports: [
     HelpModalNumberWithUnitsComponent,
     InteractiveNumberWithUnitsComponent,

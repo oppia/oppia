@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the diagnostic test player engine service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {DiagnosticTestQuestionsModel} from '../../../domain/question/diagnostic-test-questions.model';
 import {QuestionBackendApiService} from '../../../domain/question/question-backend-api.service';
@@ -35,6 +35,11 @@ import {
 } from './answer-classification.service';
 import {AlertsService} from '../../../services/alerts.service';
 import {ExpressionInterpolationService} from '../../../expressions/expression-interpolation.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Diagnostic test engine service', () => {
   let diagnosticTestPlayerEngineService: DiagnosticTestPlayerEngineService;
@@ -48,7 +53,11 @@ describe('Diagnostic test engine service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     diagnosticTestPlayerEngineService = TestBed.inject(

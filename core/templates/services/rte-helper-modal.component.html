@@ -4,44 +4,53 @@
   </div>
 
   <div class="modal-body">
-    <form *ngIf="customizationArgsForm" [formGroup]="customizationArgsForm">
-      <div *ngFor="let customizationArgSpec of customizationArgSpecs;let ind = index"
-           class="oppia-customization-arg-editor e2e-test-arg-editor-{{ ind }}">
-        <strong>{{ customizationArgSpec.description }}</strong>
-        <div class="oppia-customization-arg-editor-inner e2e-test-arg-editor-inner-{{ ind }}">
-          <schema-based-editor [formControlName]="ind"
-                               [schema]="customizationArgSpec.schema">
-          </schema-based-editor>
-        </div>
-        <div *ngIf="customizationArgSpec.schema?.type === 'html' && customizationArgsForm.get(ind.toString())?.value &&
-                     isContentLengthExceeded(customizationArgsForm.get(ind.toString())?.value, componentId)"
-             class="oppia-length-validation-error">
-          The content length is too long. Please use at most {{ getCharacterLimit(componentId) }} characters.
-        </div>
-      </div>
-    </form>
-    <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
+    @if (customizationArgsForm) {
+      <form [formGroup]="customizationArgsForm">
+        @for (customizationArgSpec of customizationArgSpecs; track customizationArgSpec; let ind = $index) {
+          <div
+            class="oppia-customization-arg-editor e2e-test-arg-editor-{{ ind }}">
+            <strong>{{ customizationArgSpec.description }}</strong>
+            <div class="oppia-customization-arg-editor-inner e2e-test-arg-editor-inner-{{ ind }}">
+              <schema-based-editor [formControlName]="ind"
+                [schema]="customizationArgSpec.schema">
+              </schema-based-editor>
+            </div>
+            @if (customizationArgSpec.schema?.type === 'html' && customizationArgsForm.get(ind.toString())?.value &&
+              isContentLengthExceeded($safeNavigationMigration(customizationArgsForm.get(ind.toString())?.value), componentId)) {
+              <div
+                class="oppia-length-validation-error">
+                The content length is too long. Please use at most {{ getCharacterLimit(componentId) }} characters.
+              </div>
+            }
+          </div>
+        }
+      </form>
+    }
+    @if (errorMessage) {
+      <div class="error-message">{{ errorMessage }}</div>
+    }
   </div>
 
   <div class="modal-footer">
+    @if (!componentIsNewlyCreated) {
+      <button type="button"
+        class="btn btn-danger e2e-test-delete-button"
+        (click)="delete()">
+        Delete
+      </button>
+    }
+
     <button type="button"
-            class="btn btn-danger e2e-test-delete-button"
-            *ngIf="!componentIsNewlyCreated"
-            (click)="delete()">
-            Delete
+      class="btn btn-secondary e2e-test-cancel-rich-text-editor oppia-cancel-btn"
+      (click)="cancel()">
+      Cancel
     </button>
 
     <button type="button"
-            class="btn btn-secondary e2e-test-cancel-rich-text-editor oppia-cancel-btn"
-            (click)="cancel()">
-            Cancel
-    </button>
-
-    <button type="button"
-            class="btn btn-success e2e-test-close-rich-text-component-editor oppia-save-btn"
-            (click)="save()"
-            [disabled]="!customizationArgsForm.valid || isErrorMessageNonempty()">
-            Done
+      class="btn btn-success e2e-test-close-rich-text-component-editor oppia-save-btn"
+      (click)="save()"
+      [disabled]="!customizationArgsForm.valid || isErrorMessageNonempty()">
+      Done
     </button>
   </div>
 </div>

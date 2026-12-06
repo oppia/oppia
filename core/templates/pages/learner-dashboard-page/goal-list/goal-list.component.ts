@@ -16,7 +16,7 @@
  * @fileoverview Component for goal list
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {UrlService} from 'services/contextual/url.service';
@@ -31,6 +31,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
   selector: 'oppia-goal-list',
   templateUrl: './goal-list.component.html',
   styleUrls: ['./goal-list.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class GoalListComponent implements OnInit {
   @Input() goalTopic!: LearnerTopicSummary;

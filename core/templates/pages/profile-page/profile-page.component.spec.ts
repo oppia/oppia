@@ -23,7 +23,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ProfilePageComponent} from './profile-page.component';
 import {ProfilePageBackendApiService} from './profile-page-backend-api.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
@@ -40,6 +40,11 @@ import {LoaderService} from 'services/loader.service';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Profile page', () => {
   let fixture: ComponentFixture<ProfilePageComponent>;
@@ -148,8 +153,9 @@ describe('Profile page', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, MatCardModule],
       declarations: [MockTranslatePipe, ProfilePageComponent, TruncatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [MatCardModule],
       providers: [
         {
           provide: ProfilePageBackendApiService,
@@ -163,8 +169,9 @@ describe('Profile page', () => {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

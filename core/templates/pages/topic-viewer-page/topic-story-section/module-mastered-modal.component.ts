@@ -17,7 +17,13 @@
  * lessons of a module.
  */
 
-import {Component, Inject, Input, Optional} from '@angular/core';
+import {
+  Component,
+  Inject,
+  Input,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   MAT_BOTTOM_SHEET_DATA,
   MatBottomSheetRef,
@@ -30,6 +36,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'module-mastered-modal',
   templateUrl: './module-mastered-modal.component.html',
   styleUrls: ['./module-mastered-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ModuleMasteredModalComponent extends ConfirmOrCancelModal {
   @Input() title!: string;

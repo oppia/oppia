@@ -57,7 +57,12 @@ import {StartNewBeamJobDialogComponent} from 'pages/release-coordinator-page/com
 import {ViewBeamJobOutputDialogComponent} from 'pages/release-coordinator-page/components/view-beam-job-output-dialog.component';
 import {ReleaseCoordinatorBackendApiService} from 'pages/release-coordinator-page/services/release-coordinator-backend-api.service';
 import {BeamJobRunResult} from 'domain/jobs/beam-job-run-result.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Beam Jobs Tab Component', () => {
   let fixture: ComponentFixture<BeamJobsTabComponent>;
@@ -79,8 +84,13 @@ describe('Beam Jobs Tab Component', () => {
 
   beforeEach(waitForAsync(async () => {
     TestBed.configureTestingModule({
+      declarations: [
+        BeamJobsTabComponent,
+        CancelBeamJobDialogComponent,
+        StartNewBeamJobDialogComponent,
+        ViewBeamJobOutputDialogComponent,
+      ],
       imports: [
-        HttpClientTestingModule,
         ClipboardModule,
         MatAutocompleteModule,
         MatButtonModule,
@@ -94,12 +104,6 @@ describe('Beam Jobs Tab Component', () => {
         MatTooltipModule,
         NoopAnimationsModule,
         ReactiveFormsModule,
-      ],
-      declarations: [
-        BeamJobsTabComponent,
-        CancelBeamJobDialogComponent,
-        StartNewBeamJobDialogComponent,
-        ViewBeamJobOutputDialogComponent,
       ],
       providers: [
         {
@@ -115,19 +119,11 @@ describe('Beam Jobs Tab Component', () => {
             ]
           ) as jasmine.SpyObj<ReleaseCoordinatorBackendApiService>,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     // NOTE: This allows tests to compile the DOM of each dialog component.
-    TestBed.overrideModule(BrowserDynamicTestingModule, {
-      set: {
-        entryComponents: [
-          BeamJobsTabComponent,
-          CancelBeamJobDialogComponent,
-          StartNewBeamJobDialogComponent,
-          ViewBeamJobOutputDialogComponent,
-        ],
-      },
-    });
 
     await TestBed.compileComponents();
 

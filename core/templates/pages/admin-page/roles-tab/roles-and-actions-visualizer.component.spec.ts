@@ -16,7 +16,7 @@
  * @fileoverview Tests for roles-and-actions-visualizer component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {
   ComponentFixture,
@@ -29,6 +29,11 @@ import {RolesAndActionsVisualizerComponent} from './roles-and-actions-visualizer
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {MaterialModule} from 'modules/material.module';
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Roles and actions visualizer component', function () {
   let component: RolesAndActionsVisualizerComponent;
@@ -37,9 +42,13 @@ describe('Roles and actions visualizer component', function () {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule, MaterialModule],
       declarations: [RolesAndActionsVisualizerComponent],
-      providers: [UrlInterpolationService],
+      imports: [FormsModule, MaterialModule],
+      providers: [
+        UrlInterpolationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(RolesAndActionsVisualizerComponent);
     adminBackendApiService = TestBed.inject(AdminBackendApiService);

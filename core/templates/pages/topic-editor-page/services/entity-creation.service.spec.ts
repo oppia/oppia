@@ -26,10 +26,15 @@ import {TopicEditorStateService} from './topic-editor-state.service';
 import {TopicEditorRoutingService} from './topic-editor-routing.service';
 import {EntityCreationService} from './entity-creation.service';
 import {CreateNewSkillModalService} from './create-new-skill-modal.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {CreateNewSubtopicModalComponent} from '../modal-templates/create-new-subtopic-modal.component';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open(): {result: Promise<string>} {
@@ -49,8 +54,9 @@ describe('Entity creation service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule],
       declarations: [CreateNewSubtopicModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule],
       providers: [
         TopicEditorStateService,
         TopicEditorRoutingService,
@@ -59,15 +65,10 @@ describe('Entity creation service', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
-    })
-      .overrideModule(BrowserDynamicTestingModule, {
-        set: {
-          entryComponents: [CreateNewSubtopicModalComponent],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
   }));
 
   beforeEach(() => {

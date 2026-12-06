@@ -25,7 +25,7 @@ import {
 import {SchemaBasedListEditorComponent} from './schema-based-list-editor.component';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {
-  FormControl,
+  UntypedFormControl,
   FormsModule,
   NG_VALIDATORS,
   NG_VALUE_ACCESSOR,
@@ -99,7 +99,7 @@ describe('Schema Based List Editor Component', () => {
     component.registerOnTouched(() => {});
 
     expect(component).toBeDefined();
-    expect(component.validate(new FormControl(1))).toEqual({});
+    expect(component.validate(new UntypedFormControl(1))).toEqual({});
     expect(component.onChange).toEqual(mockFunction);
   }));
 

@@ -1,9 +1,9 @@
-.oppia-blog-post-thumbnail /deep/ .blog-card {
+.oppia-blog-post-thumbnail ::ng-deep .blog-card {
   width: unset;
 }
 
 @media (max-width: 680px) {
-  .oppia-blog-post-thumbnail /deep/ .blog-card {
+  .oppia-blog-post-thumbnail ::ng-deep .blog-card {
     margin: auto;
     width: unset;
   }

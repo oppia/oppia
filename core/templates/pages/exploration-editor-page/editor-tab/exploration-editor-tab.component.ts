@@ -22,6 +22,7 @@ import {
   Input,
   OnDestroy,
   OnInit,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {Subscription} from 'rxjs';
 import {ShepherdService} from 'angular-shepherd';
@@ -60,6 +61,8 @@ import {AlertsService} from 'services/alerts.service';
   selector: 'oppia-exploration-editor-tab',
   templateUrl: './exploration-editor-tab.component.html',
   styleUrls: ['./exploration-editor-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationEditorTabComponent implements OnInit, OnDestroy {
   @Input() explorationIsLinkedToStory = false;

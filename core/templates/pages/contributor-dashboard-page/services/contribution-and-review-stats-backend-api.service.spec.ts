@@ -18,11 +18,16 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {ContributionAndReviewStatsBackendApiService} from './contribution-and-review-stats-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Contribution and review stats backend API service', () => {
   let carbas: ContributionAndReviewStatsBackendApiService;
@@ -90,7 +95,11 @@ describe('Contribution and review stats backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     carbas = TestBed.inject(ContributionAndReviewStatsBackendApiService);
     http = TestBed.inject(HttpTestingController);

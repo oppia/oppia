@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the playthrough service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 
 import {ExplorationFeaturesService} from 'services/exploration-features.service';
@@ -25,6 +25,11 @@ import {Playthrough} from 'domain/statistics/playthrough.model';
 import {PlaythroughService} from 'services/playthrough.service';
 import {PlaythroughBackendApiService} from 'domain/statistics/playthrough-backend-api.service';
 import {Stopwatch} from 'domain/utilities/stopwatch.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('PlaythroughService', () => {
   let explorationFeaturesService: ExplorationFeaturesService;
@@ -112,7 +117,13 @@ describe('PlaythroughService', () => {
   };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({imports: [HttpClientTestingModule]});
+    TestBed.configureTestingModule({
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
+    });
 
     explorationFeaturesService = TestBed.inject(ExplorationFeaturesService);
     playthroughBackendApiService = TestBed.inject(PlaythroughBackendApiService);

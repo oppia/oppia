@@ -1,44 +1,52 @@
-<div *ngIf="!configError">
-  <div class="d-flex flex-column-reverse">
-    <span class="oppia-cke-offline-warning" *ngIf="!connectedToInternet">* Tools with dark background can not be used when offline.</span>
-  </div>
-
-  <!-- Paste error message display with selective paste option -->
-  <div *ngIf="getPasteError()" class="oppia-rte-paste-error-box e2e-test-oppia-rte-paste-error-box">
-    <div>
-      <span>{{ getPasteError() }}</span>
-
-      <!-- Show confirmation buttons only when selective paste is available -->
-      <div *ngIf="shouldShowPasteConfirmation()" class="oppia-rte-paste-confirmation-buttons">
-        <button type="button"
+@if (!configError) {
+  <div>
+    <div class="d-flex flex-column-reverse">
+      @if (!connectedToInternet) {
+        <span class="oppia-cke-offline-warning">* Tools with dark background can not be used when offline.</span>
+      }
+    </div>
+    <!-- Paste error message display with selective paste option -->
+    @if (getPasteError()) {
+      <div class="oppia-rte-paste-error-box e2e-test-oppia-rte-paste-error-box">
+        <div>
+          <span>{{ getPasteError() }}</span>
+          <!-- Show confirmation buttons only when selective paste is available -->
+          @if (shouldShowPasteConfirmation()) {
+            <div class="oppia-rte-paste-confirmation-buttons">
+              <button type="button"
                 class="oppia-rte-paste-confirm-btn oppia-rte-paste-yes-btn e2e-test-oppia-paste-valid-content-button"
                 (click)="confirmSelectivePaste()"
                 aria-label="Paste valid content"
                 [innerHTML]="'I18N_RTE_ACCEPT_VALID_CONTENT_PASTE' | translate">
-        </button>
-        <button type="button"
+              </button>
+              <button type="button"
                 class="oppia-rte-paste-confirm-btn oppia-rte-paste-no-btn e2e-test-oppia-cancel-rte-paste-button"
                 (click)="rejectSelectivePaste()"
                 aria-label="Cancel paste"
                 [innerHTML]="'I18N_RTE_CANCEL_VALID_CONTENT_PASTE' | translate">
-        </button>
-      </div>
-    </div>
-
-    <!-- Show dismiss button only when no confirmation is needed -->
-    <button *ngIf="!shouldShowPasteConfirmation()"
+              </button>
+            </div>
+          }
+        </div>
+        <!-- Show dismiss button only when no confirmation is needed -->
+        @if (!shouldShowPasteConfirmation()) {
+          <button
             type="button"
             class="oppia-rte-paste-confirm-btn oppia-rte-paste-no-btn e2e-test-oppia-dismiss-paste-error-button"
             (click)="dismissPasteError()"
             aria-label="Dismiss error"
             [innerHTML]="'I18N_RTE_DISMISS_WARNING' | translate">
-    </button>
+          </button>
+        }
+      </div>
+    }
+    <div contenteditable="true" class="oppia-rte-resizer oppia-rte e2e-test-rte" #oppiaRTE></div>
   </div>
-
-  <div contenteditable="true" class="oppia-rte-resizer oppia-rte e2e-test-rte" #oppiaRTE></div>
-</div>
+}
 
 <!-- Error message box shown when configuration is missing -->
-<div *ngIf="configError" class="oppia-rte-error-box">
-  Rich-text editor error: {{ configError }}
-</div>
+@if (configError) {
+  <div class="oppia-rte-error-box">
+    Rich-text editor error: {{ configError }}
+  </div>
+}

@@ -21,7 +21,6 @@ import {Location} from '@angular/common';
 import {Injectable} from '@angular/core';
 import {
   ActivatedRouteSnapshot,
-  CanActivate,
   Router,
   RouterStateSnapshot,
 } from '@angular/router';
@@ -40,7 +39,7 @@ class CertificateAssessmentFeatureDisabledError extends Error {
 @Injectable({
   providedIn: 'root',
 })
-export class CertificateCreatorDashboardPageAuthGuard implements CanActivate {
+export class CertificateCreatorDashboardPageAuthGuard {
   constructor(
     private platformFeatureService: PlatformFeatureService,
     private router: Router,

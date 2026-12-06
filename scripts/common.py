@@ -48,21 +48,18 @@ AFFIRMATIVE_CONFIRMATIONS = ['y', 'ye', 'yes']
 
 CURRENT_PYTHON_BIN = sys.executable
 
-# Node version.
-NODE_VERSION = '16.13.0'
+# Node version. Angular 22 requires Node 22.22.3 or newer.
+NODE_VERSION = '22.23.5'
 
-# Dedicated Node version for Playwright acceptance tests. This is intentionally
-# isolated from NODE_VERSION so existing frontend tooling remains unchanged.
-PLAYWRIGHT_NODE_VERSION = '20.11.1'
+# Dedicated Node version for frontend tooling and Playwright acceptance tests.
+# Angular 22 requires Node 22.22.3 or newer.
+PLAYWRIGHT_NODE_VERSION = '22.23.5'
 
 # Dedicated Node version for Lighthouse tests. This is intentionally isolated
 # from NODE_VERSION so existing frontend tooling remains unchanged, because
 # Lighthouse 12+ requires Node 18.20 or newer. It matches
-# PLAYWRIGHT_NODE_VERSION so that the same Node 20 toolchain already installed
-# for the Playwright acceptance tests can be reused. This Node version is also
-# used to run the repo-wide `yarn install` (see install_third_party_libs.py),
-# so that the engines requirement of Lighthouse is satisfied at install time
-# without an --ignore-engines flag.
+# PLAYWRIGHT_NODE_VERSION so the same Node 22 toolchain is used for the
+# Playwright acceptance tests and repo-wide `yarn install`.
 LIGHTHOUSE_NODE_VERSION = PLAYWRIGHT_NODE_VERSION
 
 # NB: Please ensure that the version is consistent with the version in .yarnrc.
@@ -498,9 +495,16 @@ def recursive_chown(path: str, uid: int, gid: int) -> None:
     os.chown(path, uid, gid)
     for root, directories, filenames in os.walk(path):
         for directory in directories:
-            os.chown(os.path.join(root, directory), uid, gid)
+            directory_path = os.path.join(root, directory)
+            # Do not follow symlinks while changing ownership. In particular,
+            # Yarn can leave broken executable links in node_modules, and
+            # chown() follows those links and raises FileNotFoundError.
+            if not os.path.islink(directory_path):
+                os.chown(directory_path, uid, gid)
         for filename in filenames:
-            os.chown(os.path.join(root, filename), uid, gid)
+            filename_path = os.path.join(root, filename)
+            if not os.path.islink(filename_path):
+                os.chown(filename_path, uid, gid)
 
 
 def recursive_chmod(path: str, mode: int) -> None:
@@ -513,9 +517,13 @@ def recursive_chmod(path: str, mode: int) -> None:
     os.chmod(path, mode)
     for root, directories, filenames in os.walk(path):
         for directory in directories:
-            os.chmod(os.path.join(root, directory), mode)
+            directory_path = os.path.join(root, directory)
+            if not os.path.islink(directory_path):
+                os.chmod(directory_path, mode)
         for filename in filenames:
-            os.chmod(os.path.join(root, filename), mode)
+            filename_path = os.path.join(root, filename)
+            if not os.path.islink(filename_path):
+                os.chmod(filename_path, mode)
 
 
 def print_each_string_after_two_new_lines(strings: List[str]) -> None:

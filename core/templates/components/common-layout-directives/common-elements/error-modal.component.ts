@@ -16,7 +16,12 @@
  * @fileoverview Component for the new frontend error modal.
  */
 
-import {Component, Input, Optional} from '@angular/core';
+import {
+  Component,
+  Input,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {FrontendErrorBackendApiService} from 'services/frontend-error-backend-api.service';
@@ -28,6 +33,8 @@ import './error-modal.component.css';
   selector: 'oppia-error-modal',
   templateUrl: './error-modal.component.html',
   styleUrls: ['./error-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ErrorModalComponent extends ConfirmOrCancelModal {
   @Input() errorMessage: string = '';

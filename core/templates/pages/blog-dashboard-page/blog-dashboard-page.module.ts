@@ -71,10 +71,6 @@ import {TranslateModule} from '@ngx-translate/core';
     BlogAuthorDetailsEditorComponent,
     BlogDashboardPageRootComponent,
   ],
-  entryComponents: [
-    BlogDashboardPageComponent,
-    BlogAuthorDetailsEditorComponent,
-  ],
   providers: [RteHelperService],
 })
 export class BlogDashboardPageModule {}

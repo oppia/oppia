@@ -24,6 +24,7 @@ import {
   Renderer2,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {AppConstants} from 'app.constants';
@@ -54,6 +55,8 @@ export interface Testimonial {
   templateUrl: './teach-page.component.html',
   styleUrls: ['./teach-page.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TeachPageComponent implements OnInit, OnDestroy, AfterViewInit {
   // These properties are initialized using Angular lifecycle hooks

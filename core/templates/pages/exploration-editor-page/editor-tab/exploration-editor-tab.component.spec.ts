@@ -45,7 +45,7 @@ import {ExplorationWarningsService} from '../services/exploration-warnings.servi
 import {RouterService} from '../services/router.service';
 import {StateEditorRefreshService} from '../services/state-editor-refresh.service';
 import {UserExplorationPermissionsService} from '../services/user-exploration-permissions.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {ExplorationEditorTabComponent} from './exploration-editor-tab.component';
 import {ShepherdService} from 'angular-shepherd';
@@ -66,6 +66,11 @@ import {Skill} from 'domain/skill/skill.model';
 import {Misconception} from 'domain/skill/misconception.model';
 import {AlertsService} from 'services/alerts.service';
 import {InteractionData} from 'interactions/customization-args-defs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration editor tab component', () => {
   let component: ExplorationEditorTabComponent;
@@ -171,8 +176,9 @@ describe('Exploration editor tab component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [ExplorationEditorTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         {
           provide: Router,
@@ -196,8 +202,9 @@ describe('Exploration editor tab component', () => {
           },
         },
         VersionHistoryService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

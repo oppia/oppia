@@ -16,7 +16,13 @@
  * @fileoverview Component for the learner dashboard.
  */
 
-import {Component, OnInit, OnDestroy, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -48,6 +54,8 @@ interface LearnerDashboardExplorationsData {
   templateUrl: './learner-dashboard-page.component.html',
   styleUrls: ['./learner-dashboard-page.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerDashboardPageComponent implements OnInit, OnDestroy {
   LEARNER_DASHBOARD_SECTION_I18N_IDS =

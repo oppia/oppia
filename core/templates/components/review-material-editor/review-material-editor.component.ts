@@ -23,6 +23,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
@@ -41,6 +42,8 @@ interface BindableDict {
   selector: 'oppia-review-material-editor',
   templateUrl: './review-material-editor.component.html',
   styleUrls: ['./review-material-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ReviewMaterialEditorComponent implements OnInit {
   @Output() onSaveExplanation: EventEmitter<SubtitledHtml> = new EventEmitter();

@@ -16,7 +16,13 @@
  * @fileoverview Component for a schema-based editor for multiple choice.
  */
 
-import {Component, forwardRef, Input, OnInit} from '@angular/core';
+import {
+  Component,
+  forwardRef,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   NG_VALUE_ACCESSOR,
   NG_VALIDATORS,
@@ -42,6 +48,8 @@ import {Schema} from 'services/schema-default-value.service';
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SchemaBasedChoicesEditorComponent
   implements ControlValueAccessor, OnInit, Validator

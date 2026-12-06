@@ -4,9 +4,11 @@
   </div>
   <div class="modal-body">
     <input class="username-input-box" type="text" placeholder="Username" [(ngModel)]="username">
-    <div class="alert alert-danger" *ngIf="isInvalidUsername">
-      Username not found. Please enter a valid username.
-    </div>
+    @if (isInvalidUsername) {
+      <div class="alert alert-danger">
+        Username not found. Please enter a valid username.
+      </div>
+    }
   </div>
   <div class="question-role-editor-footer">
     <button class="cancel-button" (click)="close()" autofocus>Cancel</button>

@@ -1,12 +1,16 @@
-<oppia-angular-root *ngIf="pageIsShown">
-  <oppia-base-content>
-    <navbar-breadcrumb>
-      <profile-page-navbar></profile-page-navbar>
-    </navbar-breadcrumb>
-    <content>
-      <oppia-profile-page></oppia-profile-page>
-    </content>
-  </oppia-base-content>
-</oppia-angular-root>
+@if (pageIsShown) {
+  <oppia-angular-root>
+    <oppia-base-content>
+      <navbar-breadcrumb>
+        <profile-page-navbar></profile-page-navbar>
+      </navbar-breadcrumb>
+      <content>
+        <oppia-profile-page></oppia-profile-page>
+      </content>
+    </oppia-base-content>
+  </oppia-angular-root>
+}
 
-<oppia-error-page-root *ngIf="errorPageIsShown"></oppia-error-page-root>
+@if (errorPageIsShown) {
+  <oppia-error-page-root></oppia-error-page-root>
+}

@@ -239,11 +239,13 @@ export class RouterService {
   }
 
   isLocationSetToNonStateEditorTab(): boolean {
-    let currentPath =
-      '/' +
-        this.windowRef.nativeWindow.location.hash
-          ?.split('#')[1]
-          ?.split('/')[1] ?? '';
+    // The fallback has to be grouped before the concatenation. Without the
+    // parentheses the `??` applies to the already-concatenated string, which
+    // can never be nullish and would append "undefined" to the path instead.
+    const currentTab =
+      this.windowRef.nativeWindow.location.hash?.split('#')[1]?.split('/')[1] ??
+      '';
+    let currentPath = '/' + currentTab;
 
     return (
       currentPath === this.TABS.MAIN.path ||

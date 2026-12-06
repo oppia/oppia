@@ -16,7 +16,12 @@
  * @fileoverview Component for the donate page.
  */
 
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -55,6 +60,8 @@ interface Learner {
   selector: 'donate-page',
   templateUrl: './donate-page.component.html',
   styleUrls: ['./donate-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DonatePageComponent implements OnInit {
   donationValues: DonationValue[] = [

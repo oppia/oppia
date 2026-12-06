@@ -67,12 +67,5 @@ import {RichTextComponentsModule} from 'rich_text_components/rich-text-component
     AssessmentInstructionPanelComponent,
     CertificateAssessmentConversationSkinComponent,
   ],
-  entryComponents: [
-    CertificateAssessmentPlayerPageRootComponent,
-    CertificateAssessmentPlayerPageComponent,
-    AssessmentIntroductionCardComponent,
-    AssessmentInstructionPanelComponent,
-    CertificateAssessmentConversationSkinComponent,
-  ],
 })
 export class CertificateAssessmentPlayerPageModule {}

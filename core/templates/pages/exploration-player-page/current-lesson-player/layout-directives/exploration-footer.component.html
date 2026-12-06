@@ -1,51 +1,61 @@
 <div class="footer navbar-fixed-bottom oppia-exploration-footer">
-  <div *ngIf="!iframed && shouldRenderLessonInfoTooltip()" aria-live="assertive">
-    <div class="close-tooltip e2e-test-close-lesson-info-tooltip" (click)="learnerHasViewedLessonInfo()" (keydown.enter)="learnerHasViewedLessonInfo()" tabindex="0"></div>
-    <div class="lesson-info-tooltip lesson-info-tooltip-add-ons"
-         [innerHTML]="'I18N_LESSON_INFO_TOOLTIP_MESSAGE' | translate">
+  @if (!iframed && shouldRenderLessonInfoTooltip()) {
+    <div aria-live="assertive">
+      <div class="close-tooltip e2e-test-close-lesson-info-tooltip" (click)="learnerHasViewedLessonInfo()" (keydown.enter)="learnerHasViewedLessonInfo()" tabindex="0"></div>
+      <div class="lesson-info-tooltip lesson-info-tooltip-add-ons"
+        [innerHTML]="'I18N_LESSON_INFO_TOOLTIP_MESSAGE' | translate">
+      </div>
     </div>
-  </div>
+  }
   <div class="row">
     <div class="col-sm-5">
-      <button class="oppia-lesson-info"
-              #lessonInfoButton
-              (keydown.escape)="learnerHasViewedLessonInfo()"
-              (click)="showInformationCard()"
-              *ngIf="!footerIsInQuestionPlayerMode && !iframed">
-        <img [src]="getStaticImageUrl('/general/apple.svg')"
-             class="exploration-footer-img"
-             alt=""
-             role="presentation">
-        <h1>
-          <span class="oppia-lesson-info-header e2e-test-lesson-info-header">
+      @if (!footerIsInQuestionPlayerMode && !iframed) {
+        <button class="oppia-lesson-info"
+          #lessonInfoButton
+          (keydown.escape)="learnerHasViewedLessonInfo()"
+          (click)="showInformationCard()"
+          >
+          <img [src]="getStaticImageUrl('/general/apple.svg')"
+            class="exploration-footer-img"
+            alt=""
+            role="presentation">
+          <h1>
+            <span class="oppia-lesson-info-header e2e-test-lesson-info-header">
               {{ 'I18N_LESSON_INFO_HEADER' | translate }}
-          </span>
-        </h1>
-        <div class="oppia-exploration-info-icon e2e-test-exploration-info-icon">
-          <i class="fas fa-info-circle oppia-navbar-breadcrumb-icon oppia-footer-info-icon"></i>
-          <span class="oppia-icon-accessibility-label">{{ 'I18N_PLAYER_INFO_TOOLTIP' | translate }}</span>
-        </div>
-      </button>
+            </span>
+          </h1>
+          <div class="oppia-exploration-info-icon e2e-test-exploration-info-icon">
+            <i class="fas fa-info-circle oppia-navbar-breadcrumb-icon oppia-footer-info-icon"></i>
+            <span class="oppia-icon-accessibility-label">{{ 'I18N_PLAYER_INFO_TOOLTIP' | translate }}</span>
+          </div>
+        </button>
+      }
     </div>
     <div class="col-sm-7">
       <div [ngClass]="{'float-start': isLanguageRTL(), 'float-end': !isLanguageRTL()}">
-        <oppia-hint-and-solution-buttons *ngIf="hintsAndSolutionsAreSupported">
-        </oppia-hint-and-solution-buttons>
+        @if (hintsAndSolutionsAreSupported) {
+          <oppia-hint-and-solution-buttons>
+          </oppia-hint-and-solution-buttons>
+        }
         <div class="hint-container">
-          <div class="hint-box hint-box-add-ons" *ngIf="isVisible && isTooltipVisible()">
-            <span [innerHTML]="'I18N_CONCEPT_CARD_NEED_HELP' | translate"></span>
-            <button type="button"
-                    class="btn-close"
-                    aria-label="Close Concept Card Button"
-                    (click)="isVisible = !isVisible">
-            </button>
-          </div>
+          @if (isVisible && isTooltipVisible()) {
+            <div class="hint-box hint-box-add-ons">
+              <span [innerHTML]="'I18N_CONCEPT_CARD_NEED_HELP' | translate"></span>
+              <button type="button"
+                class="btn-close"
+                aria-label="Close Concept Card Button"
+                (click)="isVisible = !isVisible">
+              </button>
+            </div>
+          }
         </div>
-        <button *ngIf="isConceptCardButtonVisible()"
-                mat-button class="oppia-learner-hint-solution-button e2e-test-view-hint"
-                (click)="showConceptCard()">
-          <mat-icon>description</mat-icon>
-        </button>
+        @if (isConceptCardButtonVisible()) {
+          <button
+            mat-button class="oppia-learner-hint-solution-button e2e-test-view-hint"
+            (click)="showConceptCard()">
+            <mat-icon>description</mat-icon>
+          </button>
+        }
       </div>
     </div>
   </div>

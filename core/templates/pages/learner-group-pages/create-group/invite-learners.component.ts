@@ -16,7 +16,13 @@
  * @fileoverview Component for the inviting learners to learner group.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {LearnerGroupBackendApiService} from 'domain/learner_group/learner-group-backend-api.service';
 import {LearnerGroupUserInfo} from 'domain/learner_group/learner-group-user-info.model';
 import {UserService} from 'services/user.service';
@@ -25,6 +31,8 @@ import {UserService} from 'services/user.service';
   selector: 'oppia-invite-learners',
   templateUrl: './invite-learners.component.html',
   styleUrls: ['./invite-learners.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InviteLearnersComponent {
   @Input() learnerGroupID: string = '';

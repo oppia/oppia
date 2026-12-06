@@ -16,7 +16,13 @@
  * @fileoverview Component for the miscellaneous tab in the admin panel.
  */
 
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -27,6 +33,8 @@ import {AdminTaskManagerService} from '../services/admin-task-manager.service';
   selector: 'oppia-admin-misc-tab',
   templateUrl: './admin-misc-tab.component.html',
   styleUrls: ['./admin-misc-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AdminMiscTabComponent implements OnInit {
   @Output() setStatusMessage: EventEmitter<string> = new EventEmitter();

@@ -16,12 +16,17 @@
  * @fileoverview Unit tests for SubtopicValidationService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, waitForAsync} from '@angular/core/testing';
 import {Subtopic} from 'domain/topic/subtopic.model';
 import {Topic} from 'domain/topic/topic-object.model';
 import {SubtopicValidationService} from './subtopic-validation.service';
 import {TopicEditorStateService} from './topic-editor-state.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Subtopic validation service', () => {
   let subtopicValidationService: SubtopicValidationService;
@@ -29,8 +34,12 @@ describe('Subtopic validation service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [TopicEditorStateService],
+      imports: [],
+      providers: [
+        TopicEditorStateService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

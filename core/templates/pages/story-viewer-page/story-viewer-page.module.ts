@@ -45,11 +45,5 @@ import {TranslateModule} from '@ngx-translate/core';
     StoryViewerPageComponent,
     StoryViewerPageRootComponent,
   ],
-  entryComponents: [
-    StoryViewerNavbarBreadcrumbComponent,
-    StoryViewerNavbarPreLogoActionComponent,
-    StoryViewerPageComponent,
-    StoryViewerPageRootComponent,
-  ],
 })
 export class StoryViewerPageModule {}

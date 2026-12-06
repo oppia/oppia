@@ -22,6 +22,7 @@ import {
   OnDestroy,
   OnInit,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {ExplorationModeService} from 'pages/exploration-player-page/services/exploration-mode.service';
 import {StateCard} from 'domain/state_card/state-card.model';
@@ -40,6 +41,8 @@ import {UrlService} from 'services/contextual/url.service';
   templateUrl: './hint-and-solution-buttons.component.html',
   styleUrls: ['./hint-and-solution-buttons.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class HintAndSolutionButtonsComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

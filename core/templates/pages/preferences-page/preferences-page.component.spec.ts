@@ -17,7 +17,7 @@
  */
 
 import {NO_ERRORS_SCHEMA, Pipe, ElementRef, PipeTransform} from '@angular/core';
-import {FormGroup} from '@angular/forms';
+import {UntypedFormGroup} from '@angular/forms';
 import {
   ComponentFixture,
   fakeAsync,
@@ -48,14 +48,22 @@ import {UserService} from 'services/user.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {PreferencesPageComponent} from './preferences-page.component';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {ImageUploadHelperService} from '../../services/image-upload-helper.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Preferences Page Component', () => {
-  @Pipe({name: 'truncate'})
+  @Pipe({
+    name: 'truncate',
+    standalone: false,
+  })
   class MockTruncatePipe implements PipeTransform {
     transform(value: string, params: Object | undefined): string {
       return value;
@@ -148,12 +156,13 @@ describe('Preferences Page Component', () => {
     beforeEach(waitForAsync(() => {
       mockWindowRef = new MockWindowRef();
       TestBed.configureTestingModule({
-        imports: [NgbModalModule, HttpClientTestingModule],
         declarations: [
           MockTranslatePipe,
           MockTruncatePipe,
           PreferencesPageComponent,
         ],
+        schemas: [NO_ERRORS_SCHEMA],
+        imports: [NgbModalModule],
         providers: [
           AlertsService,
           I18nLanguageCodeService,
@@ -170,8 +179,9 @@ describe('Preferences Page Component', () => {
             provide: WindowRef,
             useValue: mockWindowRef,
           },
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
         ],
-        schemas: [NO_ERRORS_SCHEMA],
       }).compileComponents();
     }));
 
@@ -469,7 +479,7 @@ describe('Preferences Page Component', () => {
         );
 
         const formGrp = componentInstance.preferencesForm.controls
-          .emailPreferences as FormGroup;
+          .emailPreferences as UntypedFormGroup;
         formGrp.controls.canReceiveEditorRoleEmail.setValue(false);
         formGrp.markAsDirty();
         componentInstance.preferencesForm.updateValueAndValidity();
@@ -511,7 +521,7 @@ describe('Preferences Page Component', () => {
           );
 
           const formGrp = componentInstance.preferencesForm.controls
-            .emailPreferences as FormGroup;
+            .emailPreferences as UntypedFormGroup;
           formGrp.patchValue({
             canReceiveEmailUpdates: true,
             canReceiveContributorDashboardEmail: false,
@@ -552,7 +562,7 @@ describe('Preferences Page Component', () => {
           );
 
           const formGrp = componentInstance.preferencesForm.controls
-            .emailPreferences as FormGroup;
+            .emailPreferences as UntypedFormGroup;
           formGrp.patchValue({
             canReceiveEmailUpdates: false,
             canReceiveContributorDashboardEmail: true,
@@ -792,12 +802,13 @@ describe('Preferences Page Component', () => {
         'get'
       ).and.returnValue(false);
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule, NgbModalModule],
         declarations: [
           PreferencesPageComponent,
           MockTranslatePipe,
           MockTruncatePipe,
         ],
+        schemas: [NO_ERRORS_SCHEMA],
+        imports: [NgbModalModule],
         providers: [
           AssetsBackendApiService,
           UserService,
@@ -809,8 +820,9 @@ describe('Preferences Page Component', () => {
             provide: UserBackendApiService,
             useClass: MockUserBackendApiService,
           },
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
         ],
-        schemas: [NO_ERRORS_SCHEMA],
       }).compileComponents();
       fixture = TestBed.createComponent(PreferencesPageComponent);
       componentInstance = fixture.componentInstance;

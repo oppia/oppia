@@ -12,50 +12,64 @@
     <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
     <source type="image/png" [srcset]="profilePicturePngDataUrl">
     <img [src]="profilePicturePngDataUrl"
-         class="conversation-skin-user-avatar rounded-circle"
-         alt="User profile picture">
+      class="conversation-skin-user-avatar rounded-circle"
+      alt="User profile picture">
   </picture>
-  <div *ngIf="!data.isHint">
-    <div [attr.dir]="'auto'" *ngIf="getShortAnswerHtml()">
-      <oppia-interaction-display [ngbPopover]="popContent" triggers="manual" (click)="togglePopover()"
-                                 class="oppia-popover" #popover="ngbPopover" [autoClose]="false"
-                                 classStr="oppia-rte-viewer conversation-skin-learner-answer-content"
-                                 [htmlData]="getShortAnswerHtml()">
-      </oppia-interaction-display>
+  @if (!data.isHint) {
+    <div>
+      @if (getShortAnswerHtml()) {
+        <div [attr.dir]="'auto'">
+          <oppia-interaction-display [ngbPopover]="popContent" triggers="manual" (click)="togglePopover()"
+            class="oppia-popover" #popover="ngbPopover" [autoClose]="false"
+            classStr="oppia-rte-viewer conversation-skin-learner-answer-content"
+            [htmlData]="getShortAnswerHtml()">
+          </oppia-interaction-display>
+        </div>
+      }
+      @if (!getShortAnswerHtml()) {
+        <div [attr.dir]="'auto'">
+          <oppia-interaction-display classStr="oppia-rte-viewer conversation-skin-learner-answer-content"
+            [htmlData]="getAnswerHtml()">
+          </oppia-interaction-display>
+        </div>
+      }
     </div>
-    <div [attr.dir]="'auto'" *ngIf="!getShortAnswerHtml()">
-      <oppia-interaction-display classStr="oppia-rte-viewer conversation-skin-learner-answer-content"
-                                 [htmlData]="getAnswerHtml()">
-      </oppia-interaction-display>
+  }
+  @if (data.isHint) {
+    <div>
+      <div class="oppia-rte-viewer conversation-skin-learner-answer-content">
+        {{ getLearnerInputAsString() | translate }}
+      </div>
     </div>
-  </div>
-  <div *ngIf="data.isHint">
-    <div class="oppia-rte-viewer conversation-skin-learner-answer-content">
-      {{ getLearnerInputAsString() | translate }}
-    </div>
-  </div>
+  }
 </div>
 
-<div class="conversation-skin-oppia-feedback-container"
-     *ngIf="data.oppiaResponse !== '' && feedbackIsEnabled">
-  <img class="conversation-skin-oppia-avatar rounded-circle"
-       [src]="oppiaAvatarImageUrl"
-       alt="">
-  <div *ngIf="!data.oppiaResponse && isCurrentCardAtEndOfTranscript()"
-       class="e2e-test-input-response-loading-dots"
-       [attr.dir]="'auto'">
-    <div class="oppia-rte-viewer conversation-skin-oppia-feedback-content">
-      <loading-dots></loading-dots>
+@if (data.oppiaResponse !== '' && feedbackIsEnabled) {
+  <div class="conversation-skin-oppia-feedback-container"
+    >
+    <img class="conversation-skin-oppia-avatar rounded-circle"
+      [src]="oppiaAvatarImageUrl"
+      alt="">
+    @if (!data.oppiaResponse && isCurrentCardAtEndOfTranscript()) {
+      <div
+        class="e2e-test-input-response-loading-dots"
+        [attr.dir]="'auto'">
+        <div class="oppia-rte-viewer conversation-skin-oppia-feedback-content">
+          <loading-dots></loading-dots>
+        </div>
+      </div>
+    }
+    <span id="getInputResponsePairId()"></span>
+    <div [attr.dir]="'auto'">
+      @if (data.oppiaResponse !== null) {
+        <oppia-rte-output-display
+          [rteString]="data.oppiaResponse"
+          [rteStringContext]="'feedback'"
+          [class]="'oppia-rte-viewer conversation-skin-oppia-feedback-content ' + (bottomSection ? 'e2e-test-conversation-feedback-latest' : '')"
+          [ngStyle]="{'min-width': (isVideoRteElementPresentInResponse() ? '75%': 'inherit')}"
+          [ngClass]="getFeedbackAudioHighlightClass()">
+        </oppia-rte-output-display>
+      }
     </div>
   </div>
-  <span id="getInputResponsePairId()"></span>
-  <div [attr.dir]="'auto'">
-    <oppia-rte-output-display *ngIf="data.oppiaResponse !== null"
-                              [rteString]="data.oppiaResponse"
-                              [rteStringContext]="'feedback'"
-                              [class]="'oppia-rte-viewer conversation-skin-oppia-feedback-content ' + (bottomSection ? 'e2e-test-conversation-feedback-latest' : '')"
-                              [ngStyle]="{'min-width': (isVideoRteElementPresentInResponse() ? '75%': 'inherit')}"
-                              [ngClass]="getFeedbackAudioHighlightClass()">
-    </oppia-rte-output-display>
-  </div>
-</div>
+}

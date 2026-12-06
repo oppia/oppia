@@ -101,15 +101,5 @@ import {SharedFormsModule} from 'components/forms/shared-forms.module';
     ViewBeamJobOutputDialogComponent,
     FeaturesTabComponent,
   ],
-  entryComponents: [
-    CancelBeamJobDialogComponent,
-    DeleteUserGroupConfirmModalComponent,
-    ReleaseCoordinatorNavbarComponent,
-    ReleaseCoordinatorPageComponent,
-    ReleaseCoordinatorPageRootComponent,
-    StartNewBeamJobDialogComponent,
-    ViewBeamJobOutputDialogComponent,
-    FeaturesTabComponent,
-  ],
 })
 export class ReleaseCoordinatorPageModule {}

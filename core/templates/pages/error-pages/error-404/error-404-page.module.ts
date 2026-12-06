@@ -33,7 +33,6 @@ import {TranslateModule} from '@ngx-translate/core';
     TranslateModule,
   ],
   declarations: [Error404PageComponent, Error404PageRootComponent],
-  entryComponents: [Error404PageComponent, Error404PageRootComponent],
   exports: [Error404PageComponent, Error404PageRootComponent],
 })
 export class Error404PageModule {}

@@ -17,8 +17,13 @@
  */
 
 // eslint-disable-next-line oppia/disallow-httpclient
-import {HttpClient} from '@angular/common/http';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {
+  HttpClient,
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, waitForAsync} from '@angular/core/testing';
 import {TranslateModule} from '@ngx-translate/core';
 import {TranslateLoaderFactory} from './translate-loader.factory';
@@ -29,13 +34,16 @@ describe('Translate Loader Factory', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [
-        HttpClientTestingModule,
         TranslateModule.forRoot({
           useDefaultLang: true,
           isolate: false,
           extend: false,
           defaultLanguage: 'en',
         }),
+      ],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

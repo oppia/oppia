@@ -16,7 +16,7 @@
  * @fileoverview Component for the navigation bar in the admin panel.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {AdminRouterService} from 'pages/admin-page/services/admin-router.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -28,6 +28,8 @@ import {AppConstants} from 'app.constants';
   selector: 'oppia-admin-navbar',
   templateUrl: './admin-navbar.component.html',
   styleUrls: ['./admin-navbar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AdminNavbarComponent implements OnInit {
   // This property is initialized using Angular lifecycle hooks

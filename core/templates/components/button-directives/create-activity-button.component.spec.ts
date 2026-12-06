@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -32,6 +32,11 @@ import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {CreateActivityButtonComponent} from './create-activity-button.component';
 import {PrimaryButtonComponent} from './primary-button.component';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 /**
  * @fileoverview Unit tests for CreateActivityButtonComponent.
@@ -108,12 +113,12 @@ describe('CreateActivityButtonComponent', () => {
   beforeEach(waitForAsync(() => {
     windowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         CreateActivityButtonComponent,
         PrimaryButtonComponent,
         MockTranslatePipe,
       ],
+      imports: [],
       providers: [
         UserService,
         {
@@ -126,6 +131,8 @@ describe('CreateActivityButtonComponent', () => {
         },
         ExplorationCreationService,
         SiteAnalyticsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

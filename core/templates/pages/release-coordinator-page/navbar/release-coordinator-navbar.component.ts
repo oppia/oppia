@@ -17,7 +17,14 @@
  * panel.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -28,6 +35,8 @@ import {UserService} from 'services/user.service';
   selector: 'oppia-release-coordinator-navbar',
   templateUrl: './release-coordinator-navbar.component.html',
   styleUrls: ['./release-coordinator-navbar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ReleaseCoordinatorNavbarComponent implements OnInit {
   @Output() activeTabChange = new EventEmitter();

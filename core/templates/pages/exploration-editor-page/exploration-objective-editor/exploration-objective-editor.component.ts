@@ -16,13 +16,21 @@
  * @fileoverview Component for the exploration objective/goal field in forms.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ExplorationObjectiveService} from 'pages/exploration-editor-page/services/exploration-objective.service';
 
 @Component({
   selector: 'oppia-exploration-objective-editor',
   templateUrl: './exploration-objective-editor.component.html',
   styleUrls: ['./exploration-objective-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationObjectiveEditorComponent {
   // These properties below are initialized using Angular lifecycle hooks

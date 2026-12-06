@@ -16,7 +16,7 @@
  * @fileoverview Component for the playbook page.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -27,6 +27,8 @@ import {SiteAnalyticsService} from 'services/site-analytics.service';
   selector: 'participation-playbook',
   templateUrl: './playbook.component.html',
   styleUrls: ['./playbook.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PlaybookPageComponent implements OnInit {
   TAB_ID_PARTICIPATION: string = 'participation';

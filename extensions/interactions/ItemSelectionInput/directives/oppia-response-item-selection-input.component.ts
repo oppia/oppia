@@ -20,13 +20,15 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 
 @Component({
   selector: 'oppia-response-item-selection-input',
   templateUrl: './item-selection-input-response.component.html',
   styleUrls: ['./item-selection-input-response.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ResponseItemSelectionInputComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

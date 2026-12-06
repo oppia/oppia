@@ -38,9 +38,14 @@ import {SvgSanitizerService} from 'services/svg-sanitizer.service';
 import {PageContextService} from 'services/page-context.service';
 import {AlertsService} from 'services/alerts.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SvgFileFetcherBackendApiService} from './svg-file-fetcher-backend-api.service';
 import {of} from 'rxjs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 var initializeMockDocument = (svgFilenameCtrl: SvgEditorComponent) => {
   document
@@ -230,9 +235,9 @@ describe('SvgEditor', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SvgEditorComponent],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: AssetsBackendApiService,
@@ -254,6 +259,8 @@ describe('SvgEditor', () => {
           provide: SvgSanitizerService,
           useValue: mockSvgSanitizerService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
     svgSanitizerService = TestBed.inject(SvgSanitizerService);
@@ -1144,8 +1151,9 @@ describe('SvgEditor initialized with value attribute', () => {
   };
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SvgEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: AssetsBackendApiService,
@@ -1155,8 +1163,9 @@ describe('SvgEditor initialized with value attribute', () => {
           provide: ImagePreloaderService,
           useValue: mockImagePreloaderService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     component = TestBed.createComponent(SvgEditorComponent).componentInstance;
     component.value = 'svgimageFilename1.svg';
@@ -1291,8 +1300,9 @@ describe('SvgEditor with image save destination as local storage', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SvgEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: AssetsBackendApiService,
@@ -1314,8 +1324,9 @@ describe('SvgEditor with image save destination as local storage', () => {
           provide: SvgSanitizerService,
           useValue: mockSvgSanitizerService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     pageContextService = TestBed.inject(PageContextService);
     spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(

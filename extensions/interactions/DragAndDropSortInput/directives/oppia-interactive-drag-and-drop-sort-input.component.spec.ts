@@ -115,6 +115,8 @@ describe('Drag and drop sort input interactive component', () => {
         previousContainer: null!,
         isPointerOverContainer: true,
         distance: {x: 0, y: 0},
+        dropPoint: {x: 0, y: 0},
+        event: new MouseEvent('mouseup'),
       };
     }
 

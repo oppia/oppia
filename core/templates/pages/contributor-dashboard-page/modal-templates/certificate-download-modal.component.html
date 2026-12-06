@@ -10,23 +10,31 @@
   </div>
 </div>
 <div class="modal-body">
-  <div *ngIf="!isDownloading && !isPrinting">
-    <div class="datepicker-container">
-      <div class="date-label">From:</div>
-      <input class="datepicker" type="date" [max]="maxSelectableDate" [(ngModel)]="fromDate" (change)="validateDate()">
+  @if (!isDownloading && !isPrinting) {
+    <div>
+      <div class="datepicker-container">
+        <div class="date-label">From:</div>
+        <input class="datepicker" type="date" [max]="maxSelectableDate" [(ngModel)]="fromDate" (change)="validateDate()">
+      </div>
+      <div class="datepicker-container">
+        <div class="date-label">To:</div>
+        <input class="datepicker" type="date" [max]="maxSelectableDate" [(ngModel)]="toDate" (change)="validateDate()">
+      </div>
+      @if (errorsFound) {
+        <div class="datepicker-container">
+          <span class="date-range-error">{{errorMessage}}</span>
+        </div>
+      }
     </div>
-    <div class="datepicker-container">
-      <div class="date-label">To:</div>
-      <input class="datepicker" type="date" [max]="maxSelectableDate" [(ngModel)]="toDate" (change)="validateDate()">
+  }
+  @if (isDownloading || isPrinting) {
+    <div class="loader"></div>
+  }
+  @if (isDownloading || isPrinting) {
+    <div class="certficate-generation-await">
+      Generating certificate for time range {{fromDate}} to {{toDate}}. Please wait.
     </div>
-    <div class="datepicker-container" *ngIf="errorsFound">
-      <span class="date-range-error">{{errorMessage}}</span>
-    </div>
-  </div>
-  <div *ngIf="isDownloading || isPrinting" class="loader"></div>
-  <div *ngIf="isDownloading || isPrinting" class="certficate-generation-await">
-    Generating certificate for time range {{fromDate}} to {{toDate}}. Please wait.
-  </div>
+  }
 </div>
 
 <div class="oppia-certificate-download-modal-footer modal-footer">
@@ -35,7 +43,7 @@
   </button>
 
   <button class="btn btn-success oppia-print-button-margin" [disabled]="isDownloadDisabled"
-          (click)="printCertificate()">
+    (click)="printCertificate()">
     <i [hidden]="!isPrinting" class="fa fa-spinner fa-spin"></i>
     <span>Print</span>
   </button>

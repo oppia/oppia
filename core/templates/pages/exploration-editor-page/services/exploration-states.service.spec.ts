@@ -22,8 +22,13 @@ import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {PageContextService} from 'services/page-context.service';
 import {ExplorationStatesService} from './exploration-states.service';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance = {
@@ -50,13 +55,15 @@ describe('ExplorationStatesService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         ChangeListService,
         {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   });

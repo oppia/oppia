@@ -16,7 +16,12 @@
  * @fileoverview Component for the navbar breadcrumb of the blog dashboard.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {AlertsService} from 'services/alerts.service';
 import {
@@ -36,6 +41,8 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
   selector: 'oppia-blog-dashboard-page',
   templateUrl: './blog-dashboard-page.component.html',
   styleUrls: ['./blog-dashboard-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogDashboardPageComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

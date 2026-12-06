@@ -1,5 +1,5 @@
-<ng-container *ngFor="let story of goalTopic.canonicalStorySummaryDicts; let i = index">
-  <ng-container *ngIf="story.getAllNodes().length > 0">
+@for (story of goalTopic.canonicalStorySummaryDicts; track story; let i = $index) {
+  @if (story.getAllNodes().length > 0) {
     <div class="oppia-learner-dash-section goal-list-container">
       <div class="goal-list-stretch w-100">
         <img class="goal-list-img" [src]="imgUrl" alt="" >
@@ -22,42 +22,52 @@
               <ng-content></ng-content>
               <oppia-content-toggle-button (contentToggleEmitter)="handleToggleState($event, story.getId())"> </oppia-content-toggle-button>
             </div>
-              <!--TODO(#18384): Resume state, can only check if node is completed or not.-->
-            <a *ngIf="story.getAllNodes().length !== story.getCompletedNodeTitles().length && !isExpanded(story.getId())"
-               class="oppia-learner-dash-button-sm oppia-learner-dash-button--goals-list align-self-end e2e-test-start-lesson-button"
-               [ngClass]="getStartButtonClass(story, allCurrentNodes[i])"
-               [attr.href]="getStartButtonHref(story, allCurrentNodes[i])"
-              >
+            <!--TODO(#18384): Resume state, can only check if node is completed or not.-->
+            @if (story.getAllNodes().length !== story.getCompletedNodeTitles().length && !isExpanded(story.getId())) {
+              <a
+                class="oppia-learner-dash-button-sm oppia-learner-dash-button--goals-list align-self-end e2e-test-start-lesson-button"
+                [ngClass]="getStartButtonClass(story, allCurrentNodes[i])"
+                [attr.href]="getStartButtonHref(story, allCurrentNodes[i])"
+                >
                 {{ getStartButtonLabel(story, allCurrentNodes[i]) | translate }}
-            </a>
+              </a>
+            }
           </div>
         </div>
       </div>
-      <div *ngIf="isExpanded(story.getId())" class="goal-list-story-nodes">
-        <ng-container *ngFor="let storyNode of story.getAllNodes(); let j = index">
-          <div class="d-flex flex-column">
-            <div class="goal-list-story-node-line-container">
-              <div *ngIf="j !== 0" class="goal-list-story-node-line"></div>
-            </div>
-            <div class="goal-list-center justify-content-between">
-              <div class="goal-list-center">
-                <circle-progress class="e2e-test-progress-lesson" [percent]="getChapterProgress(storyNode)"> </circle-progress>
-                <p class="mb-0"> {{ 'I18N_LEARNER_DASHBOARD_GOALS_SECTION_LIST_NODE_TITLE' | translate: {number: (j + 1), title: storyNode.getTitle()} }} </p>
+      @if (isExpanded(story.getId())) {
+        <div class="goal-list-story-nodes">
+          @for (storyNode of story.getAllNodes(); track storyNode; let j = $index) {
+            <div class="d-flex flex-column">
+              <div class="goal-list-story-node-line-container">
+                @if (j !== 0) {
+                  <div class="goal-list-story-node-line"></div>
+                }
               </div>
-              <a *ngIf="!story.isNodeCompleted(storyNode.getTitle())"
-                 class="oppia-learner-dash-button-sm oppia-learner-dash-button--goals-list"
-                 [ngClass]="getStartButtonClass(story, j)"
-                 [attr.href]="getStartButtonHref(story, j)"
-                >
-                  {{ getStartButtonLabel(story, j) | translate }}
-              </a>
+              <div class="goal-list-center justify-content-between">
+                <div class="goal-list-center">
+                  <circle-progress class="e2e-test-progress-lesson" [percent]="getChapterProgress(storyNode)"> </circle-progress>
+                  <p class="mb-0"> {{ 'I18N_LEARNER_DASHBOARD_GOALS_SECTION_LIST_NODE_TITLE' | translate: {number: (j + 1), title: storyNode.getTitle()} }} </p>
+                </div>
+                @if (!story.isNodeCompleted(storyNode.getTitle())) {
+                  <a
+                    class="oppia-learner-dash-button-sm oppia-learner-dash-button--goals-list"
+                    [ngClass]="getStartButtonClass(story, j)"
+                    [attr.href]="getStartButtonHref(story, j)"
+                    >
+                    {{ getStartButtonLabel(story, j) | translate }}
+                  </a>
+                }
+              </div>
+              <div class="goal-list-story-node-line-container">
+                @if (j !== story.getAllNodes().length - 1) {
+                  <div class="goal-list-story-node-line"></div>
+                }
+              </div>
             </div>
-            <div class="goal-list-story-node-line-container">
-              <div *ngIf="j !== story.getAllNodes().length - 1" class="goal-list-story-node-line"></div>
-            </div>
-          </div>
-        </ng-container>
-      </div>
+          }
+        </div>
+      }
     </div>
-  </ng-container>
-</ng-container>
+  }
+}

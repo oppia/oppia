@@ -32,7 +32,7 @@ import {StoryEditorStateService} from '../services/story-editor-state.service';
 import {StoryUpdateService} from 'domain/story/story-update.service';
 import {StoryEditorSaveModalComponent} from '../modal-templates/story-editor-save-modal.component';
 import {StoryEditorUnpublishModalComponent} from '../modal-templates/story-editor-unpublish-modal.component';
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {StoryEditorNavigationService} from '../services/story-editor-navigation.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {DraftChapterConfirmationModalComponent} from '../modal-templates/draft-chapter-confirmation-modal.component';
@@ -41,6 +41,8 @@ import {DraftChapterConfirmationModalComponent} from '../modal-templates/draft-c
   selector: 'oppia-story-editor-navbar',
   templateUrl: './story-editor-navbar.component.html',
   styleUrls: ['./story-editor-navbar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryEditorNavbarComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

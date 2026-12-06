@@ -3543,13 +3543,14 @@ export class ExplorationEditor extends BaseUser {
     // When adding a tag in the exploration settings UI, it gets auto-converted
     // to lowercase by the input field.
     const lowercaseExpectedTags = expectedTags.map(tag => tag.toLowerCase());
-    await this.page.waitForSelector('mat-chip-list');
+    await this.page.waitForSelector('mat-chip-grid');
     const observedTags = await this.page.evaluate(() => {
-      const tagElements = Array.from(document.querySelectorAll('mat-chip'));
+      const tagElements = Array.from(document.querySelectorAll('mat-chip-row'));
       return tagElements
         .map(tag => {
-          const textContent =
-            tag.querySelector('.mat-chip-remove')?.previousSibling?.textContent;
+          const textContent = tag.querySelector(
+            '.mdc-evolution-chip__text-label'
+          )?.textContent;
           return textContent ? textContent.trim() : '';
         })
         .filter(Boolean);

@@ -24,6 +24,7 @@ import {
   OnInit,
   Optional,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {MatBottomSheet} from '@angular/material/bottom-sheet';
 import {Router} from '@angular/router';
@@ -59,6 +60,8 @@ const MOBILE_SCREEN_BREAKPOINT = 480;
   selector: 'certificate-assessment-player-page',
   templateUrl: './certificate-assessment-player-page.component.html',
   styleUrls: ['./certificate-assessment-player-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateAssessmentPlayerPageComponent
   implements OnInit, OnDestroy

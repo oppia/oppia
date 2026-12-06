@@ -24,7 +24,12 @@ import {ExplorationObjectiveService} from 'pages/exploration-editor-page/service
 import {ExplorationTagsService} from 'pages/exploration-editor-page/services/exploration-tags.service';
 import {ExplorationTitleService} from 'pages/exploration-editor-page/services/exploration-title.service';
 import {PreviewSummaryTileModalComponent} from './preview-summary-tile-modal.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -47,7 +52,8 @@ describe('Preview Summary Tile Modal Controller', function () {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [PreviewSummaryTileModalComponent],
-      imports: [HttpClientTestingModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbActiveModal,
@@ -57,8 +63,9 @@ describe('Preview Summary Tile Modal Controller', function () {
         ExplorationObjectiveService,
         ExplorationTagsService,
         ExplorationTitleService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
   beforeEach(() => {

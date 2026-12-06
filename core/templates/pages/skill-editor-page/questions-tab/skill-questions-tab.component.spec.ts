@@ -22,13 +22,18 @@ import {
   fakeAsync,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SkillEditorStateService} from '../services/skill-editor-state.service';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {Skill} from 'domain/skill/skill.model';
 import {SkillQuestionsTabComponent} from './skill-questions-tab.component';
 import {TopicsAndSkillsDashboardBackendApiService} from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Skill question tab component', () => {
   let component: SkillQuestionsTabComponent;
@@ -40,13 +45,15 @@ describe('Skill question tab component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SkillQuestionsTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         SkillEditorStateService,
         TopicsAndSkillsDashboardBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

@@ -25,8 +25,13 @@ import {
 } from 'services/guppy-initialization.service';
 import {MathEquationEditorComponent} from './math-equation-editor.component';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TranslateService} from '@ngx-translate/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   instant(key: string): string {
@@ -68,13 +73,15 @@ describe('MathEquationEditor', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [MathEquationEditorComponent],
+      imports: [],
       providers: [
         {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

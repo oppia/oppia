@@ -16,7 +16,7 @@
  * @fileoverview Component for remove role confirmation modal.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
@@ -24,6 +24,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-remove-role-confirmation-modal',
   templateUrl: './remove-role-confirmation-modal.component.html',
   styleUrls: ['./remove-role-confirmation-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RemoveRoleConfirmationModalComponent extends ConfirmOrCancelModal {
   @Input() username!: string;

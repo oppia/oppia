@@ -16,7 +16,12 @@
  * @fileoverview Component for RearrangeSkillsInSubtopicsModal.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
 import {TopicUpdateService} from 'domain/topic/topic-update.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -38,6 +43,8 @@ import {AppConstants} from 'app.constants';
   selector: 'oppia-rearrange-skills-in-subtopics-modal',
   templateUrl: './rearrange-skills-in-subtopics-modal.component.html',
   styleUrls: ['./rearrange-skills-in-subtopics-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RearrangeSkillsInSubtopicsModalComponent
   extends ConfirmOrCancelModal

@@ -24,7 +24,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {FormControl, FormsModule} from '@angular/forms';
+import {UntypedFormControl, FormsModule} from '@angular/forms';
 import {SchemaBasedEditorComponent} from './schema-based-editor.component';
 
 describe('Schema based editor component', function () {
@@ -61,7 +61,7 @@ describe('Schema based editor component', function () {
     component.registerOnTouched(() => {});
 
     expect(component).toBeDefined();
-    expect(component.validate(new FormControl(1))).toEqual(null);
+    expect(component.validate(new UntypedFormControl(1))).toEqual(null);
 
     component.localValue = 19;
 
@@ -133,7 +133,7 @@ describe('Schema based editor component', function () {
 
   it('should return null when validate is called without form', () => {
     component.form = null as unknown as typeof component.form;
-    const result = component.validate(new FormControl(1));
+    const result = component.validate(new UntypedFormControl(1));
     expect(result).toBeNull();
   });
 
@@ -180,6 +180,6 @@ describe('Schema based editor component', function () {
 
     component.ngAfterViewInit();
 
-    expect(component.validate(new FormControl(1))).toBeNull();
+    expect(component.validate(new UntypedFormControl(1))).toBeNull();
   });
 });

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for card interaction controls component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -42,6 +42,11 @@ import {ContentTranslationManagerService} from '../../services/content-translati
 import {CardInteractionControlsComponent} from './card-interaction-controls.component';
 import {ContinueCustomizationArgs} from 'interactions/customization-args-defs';
 import {SubtitledUnicode} from 'domain/exploration/subtitled-unicode.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Card interaction controls component', () => {
   let fixture: ComponentFixture<CardInteractionControlsComponent>;
@@ -66,8 +71,9 @@ describe('Card interaction controls component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, TranslateModule.forRoot()],
       declarations: [CardInteractionControlsComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [TranslateModule.forRoot()],
       providers: [
         ExplorationModeService,
         FocusManagerService,
@@ -77,8 +83,9 @@ describe('Card interaction controls component', () => {
         ConversationFlowService,
         SchemaFormSubmittedService,
         ContentTranslationManagerService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -18,7 +18,12 @@
 
 require('base-components/base-content.component.ts');
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -54,6 +59,8 @@ interface TopicData {
   selector: 'topic-landing-page',
   templateUrl: './topic-landing-page.component.html',
   styleUrls: ['./topic-landing-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicLandingPageComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

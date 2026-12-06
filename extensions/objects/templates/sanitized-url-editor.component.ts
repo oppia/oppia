@@ -24,6 +24,7 @@ import {
   Input,
   Output,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgForm} from '@angular/forms';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
@@ -53,6 +54,8 @@ interface SanitizedUrlSchema {
   selector: 'sanitized-url-editor',
   templateUrl: './sanitized-url-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SanitizedUrlEditorComponent implements AfterViewInit {
   // These properties are initialized using Angular lifecycle hooks

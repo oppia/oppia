@@ -31,11 +31,6 @@ import {MatButtonModule} from '@angular/material/button';
     OppiaShortResponseContinueComponent,
     OppiaInteractiveContinue,
   ],
-  entryComponents: [
-    OppiaResponseContinueComponent,
-    OppiaShortResponseContinueComponent,
-    OppiaInteractiveContinue,
-  ],
   exports: [
     OppiaResponseContinueComponent,
     OppiaShortResponseContinueComponent,

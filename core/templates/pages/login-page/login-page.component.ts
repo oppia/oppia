@@ -16,9 +16,10 @@
  * @fileoverview Component for the login page.
  */
 
-import {Component, OnInit} from '@angular/core';
-import {FormControl, FormGroup, Validators} from '@angular/forms';
-import firebase from 'firebase/app';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {UntypedFormControl, UntypedFormGroup, Validators} from '@angular/forms';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/auth';
 
 import {AppConstants} from 'app.constants';
 import {AlertsService} from 'services/alerts.service';
@@ -31,10 +32,12 @@ import {WindowRef} from 'services/contextual/window-ref.service';
   selector: 'login-page',
   templateUrl: './login-page.component.html',
   styleUrls: ['./login-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LoginPageComponent implements OnInit {
-  email = new FormControl('', [Validators.email]);
-  formGroup = new FormGroup({email: this.email});
+  email = new UntypedFormControl('', [Validators.email]);
+  formGroup = new UntypedFormGroup({email: this.email});
 
   constructor(
     private alertsService: AlertsService,

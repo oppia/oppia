@@ -20,7 +20,12 @@ import {NgbActiveModal, NgbModalModule} from '@ng-bootstrap/ng-bootstrap';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {BlogPostActionConfirmationModalComponent} from './blog-post-action-confirmation.component';
 import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-dashboard-page.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   dismiss(): void {
@@ -40,14 +45,16 @@ describe('Blog Post Action Confirmation Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModalModule],
       declarations: [BlogPostActionConfirmationModalComponent],
+      imports: [NgbModalModule],
       providers: [
         BlogDashboardPageService,
         {
           provide: NgbActiveModal,
           useClass: MockActiveModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(BlogPostActionConfirmationModalComponent);

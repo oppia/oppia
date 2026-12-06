@@ -16,7 +16,7 @@
  * @fileoverview Component for Unassign Skill Modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {AssignedSkill} from 'domain/skill/assigned-skill.model';
@@ -40,6 +40,8 @@ export interface TopicNameToTopicAssignments {
   selector: 'oppia-unassign-skill-from-topics-modal',
   templateUrl: './unassign-skill-from-topics-modal.component.html',
   styleUrls: ['./unassign-skill-from-topics-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UnassignSkillFromTopicsModalComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

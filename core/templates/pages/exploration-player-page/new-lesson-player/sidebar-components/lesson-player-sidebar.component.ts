@@ -16,7 +16,12 @@
  * @fileoverview Component for the new lesson player sidebar
  */
 
-import {Component, OnInit, Optional} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {MobileMenuService} from '../../services/mobile-menu.service';
 import {PageContextService} from 'services/page-context.service';
 import {
@@ -45,6 +50,8 @@ const MOBILE_SCREEN_BREAKPOINT = 480;
   selector: 'oppia-lesson-player-sidebar',
   templateUrl: './lesson-player-sidebar.component.html',
   styleUrls: ['./lesson-player-sidebar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LessonPlayerSidebarComponent implements OnInit {
   mobileMenuVisible: boolean = false;

@@ -17,7 +17,7 @@
  */
 
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -39,6 +39,11 @@ import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {MobileMenuService} from 'pages/exploration-player-page/services/mobile-menu.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('NewAudioBarComponent', () => {
   let component: NewAudioBarComponent;
@@ -62,10 +67,13 @@ describe('NewAudioBarComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [NewAudioBarComponent, MockTranslatePipe],
-      providers: [],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

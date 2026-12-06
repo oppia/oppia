@@ -20,7 +20,13 @@
  * progress tracker remain in the fixed footer bar.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ContinueCustomizationArgs} from 'interactions/customization-args-defs';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {
@@ -64,6 +70,8 @@ import {PlayerPositionService} from '../../services/player-position.service';
       ]),
     ]),
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CardInteractionControlsComponent {
   // These properties are initialized using Angular lifecycle hooks

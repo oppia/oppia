@@ -16,7 +16,13 @@
  * @fileoverview Component for the subtopic viewer.
  */
 
-import {Component, OnDestroy, OnInit, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -50,6 +56,8 @@ import {SiteAnalyticsService} from 'services/site-analytics.service';
   templateUrl: './subtopic-viewer-page.component.html',
   styleUrls: ['./subtopic-viewer-page.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SubtopicViewerPageComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

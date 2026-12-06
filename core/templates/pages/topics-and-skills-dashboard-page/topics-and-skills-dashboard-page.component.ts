@@ -16,7 +16,7 @@
  * @fileoverview Component for the topics and skills dashboard.
  */
 
-import {Component, HostListener} from '@angular/core';
+import {Component, HostListener, ChangeDetectionStrategy} from '@angular/core';
 import {TopicCreationService} from 'components/entity-creation-services/topic-creation.service';
 import {AugmentedSkillSummary} from 'domain/skill/augmented-skill-summary.model';
 import {SkillSummary} from 'domain/skill/skill-summary.model';
@@ -57,6 +57,8 @@ type SkillStatusOptionsKeys =
   selector: 'oppia-topics-and-skills-dashboard-page',
   templateUrl: './topics-and-skills-dashboard-page.component.html',
   styleUrls: ['./topics-and-skills-dashboard-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicsAndSkillsDashboardPageComponent {
   directiveSubscriptions: Subscription = new Subscription();

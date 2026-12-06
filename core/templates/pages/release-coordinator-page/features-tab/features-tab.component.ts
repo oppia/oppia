@@ -25,6 +25,7 @@ import {
   EventEmitter,
   Output,
   QueryList,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import cloneDeep from 'lodash/cloneDeep';
@@ -54,6 +55,8 @@ interface FeatureFlagViewModel extends FeatureFlag {
   selector: 'features-tab',
   templateUrl: './features-tab.component.html',
   styleUrls: ['./features-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FeaturesTabComponent implements OnInit {
   @ViewChildren('userGroupInput') userGroupInputs!: QueryList<ElementRef>;

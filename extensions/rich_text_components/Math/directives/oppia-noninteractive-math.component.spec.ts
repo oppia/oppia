@@ -16,7 +16,7 @@
  * @fileoverview Directive for the Math rich-text component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SimpleChanges} from '@angular/core';
 import {
   waitForAsync,
@@ -33,6 +33,11 @@ import {HtmlEscaperService} from 'services/html-escaper.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
 import {NoninteractiveMath} from './oppia-noninteractive-math.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('NoninteractiveMath', () => {
   let assetsBackendApiService: AssetsBackendApiService;
@@ -98,13 +103,15 @@ describe('NoninteractiveMath', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [NoninteractiveMath],
+      imports: [],
       providers: [
         {
           provide: HtmlEscaperService,
           useClass: mockHtmlEscaperService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

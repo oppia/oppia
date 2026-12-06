@@ -16,12 +16,14 @@
  * @fileoverview Component for the Draft Chapter Confirmation Modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
   selector: 'oppia-story-editor-draft-confirmation-modal',
   templateUrl: './draft-chapter-confirmation-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DraftChapterConfirmationModalComponent {
   constructor(private activeModal: NgbActiveModal) {}

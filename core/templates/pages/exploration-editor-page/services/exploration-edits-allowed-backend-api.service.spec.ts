@@ -16,11 +16,16 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {ExplorationEditsAllowedBackendApiService} from './exploration-edits-allowed-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration edits allowed backend API service', () => {
   let eeabas: ExplorationEditsAllowedBackendApiService;
@@ -28,7 +33,11 @@ describe('Exploration edits allowed backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     eeabas = TestBed.inject(ExplorationEditsAllowedBackendApiService);

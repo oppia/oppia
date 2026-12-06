@@ -26,7 +26,12 @@ import {IdGenerationService} from 'services/id-generation.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {ImageReceiverComponent} from './image-receiver.component';
 import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-dashboard-page.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('ImageReceiverComponent', () => {
   let component: ImageReceiverComponent;
@@ -50,16 +55,14 @@ describe('ImageReceiverComponent', () => {
   beforeEach(waitForAsync(() => {
     windowRef = new WindowRef();
     TestBed.configureTestingModule({
-      imports: [
-        MatIconModule,
-        HttpClientTestingModule,
-        RouterModule.forRoot([]),
-      ],
       declarations: [ImageReceiverComponent, MockTranslatePipe],
+      imports: [MatIconModule, RouterModule.forRoot([])],
       providers: [
         BlogDashboardPageService,
         {provide: WindowRef, useValue: windowRef},
         {provide: APP_BASE_HREF, useValue: '/'},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

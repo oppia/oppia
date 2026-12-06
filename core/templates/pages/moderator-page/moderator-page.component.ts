@@ -16,7 +16,11 @@
  * @fileoverview Component for the Oppia moderator page.
  */
 
-import {ChangeDetectorRef, Component} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {ThreadMessage} from 'domain/feedback_message/ThreadMessage.model';
 import {AlertsService} from 'services/alerts.service';
@@ -37,6 +41,8 @@ import {
   selector: 'oppia-moderator-page',
   templateUrl: './moderator-page.component.html',
   styleUrls: ['./moderator-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ModeratorPageComponent {
   allCommits: CommitMessage[] = [];

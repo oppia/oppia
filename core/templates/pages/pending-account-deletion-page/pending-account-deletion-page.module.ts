@@ -43,9 +43,5 @@ import {BackgroundBannerModule} from 'components/common-layout-directives/common
     PendingAccountDeletionPageComponent,
     PendingAccountDeletionPageRootComponent,
   ],
-  entryComponents: [
-    PendingAccountDeletionPageComponent,
-    PendingAccountDeletionPageRootComponent,
-  ],
 })
 export class PendingAccountDeletionPageModule {}

@@ -16,7 +16,12 @@
  * @fileoverview Component for the local navigation in the collection view.
  */
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {Subscription} from 'rxjs';
 
@@ -27,6 +32,8 @@ import {UrlService} from 'services/contextual/url.service';
   selector: 'collection-local-nav',
   templateUrl: './collection-local-nav.component.html',
   styleUrls: ['./collection-local-nav.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionLocalNavComponent implements OnInit, OnDestroy {
   canEdit: boolean = false;

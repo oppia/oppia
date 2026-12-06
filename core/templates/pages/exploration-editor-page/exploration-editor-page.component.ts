@@ -17,7 +17,12 @@
  *               help tab in the navbar.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {WelcomeModalComponent} from './modal-templates/welcome-modal.component';
 import {HelpModalComponent} from './modal-templates/help-modal.component';
@@ -116,6 +121,8 @@ interface ExplorationData extends ExplorationBackendDict {
   selector: 'exploration-editor-page',
   templateUrl: './exploration-editor-page.component.html',
   styleUrls: ['./exploration-editor-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

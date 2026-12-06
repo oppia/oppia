@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for AddAnswerGroupModalController.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -36,6 +36,11 @@ import {AddAnswerGroupModalComponent} from './add-answer-group-modal.component';
 import {NO_ERRORS_SCHEMA, ElementRef} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -66,8 +71,9 @@ describe('Add Answer Group Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [AddAnswerGroupModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         EditorFirstTimeEventsService,
         GenerateContentIdService,
@@ -80,8 +86,9 @@ describe('Add Answer Group Modal Component', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

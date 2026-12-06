@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {
   fakeAsync,
@@ -27,6 +27,11 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {SettingTabBackendApiService} from './setting-tab-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('History Tab Backend Api Service', () => {
   let service: SettingTabBackendApiService;
@@ -36,8 +41,12 @@ describe('History Tab Backend Api Service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [SettingTabBackendApiService],
+      imports: [],
+      providers: [
+        SettingTabBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
     service = TestBed.inject(SettingTabBackendApiService);

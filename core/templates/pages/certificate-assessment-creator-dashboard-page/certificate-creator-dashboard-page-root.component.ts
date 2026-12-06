@@ -16,7 +16,7 @@
  * @fileoverview Certificate creator dashboard page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
@@ -26,6 +26,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 @Component({
   selector: 'oppia-certificate-creator-dashboard-page-root',
   templateUrl: './certificate-creator-dashboard-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateCreatorDashboardPageRootComponent extends BaseRootComponent {
   isCertificateCreatorEnabled: boolean;

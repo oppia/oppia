@@ -8,24 +8,28 @@
       <div role="form" class="form-horizontal">
         <div class="mb-3">
           <label for="audioTranslationFileField"
-                 class="col-lg-2 col-md-2 col-sm-2 float-start form-label"
-                 tabindex="0">Audio File
+            class="col-lg-2 col-md-2 col-sm-2 float-start form-label"
+            tabindex="0">Audio File
           </label>
           <div class="col-lg-10 col-md-10 col-sm-10">
             <oppia-audio-file-uploader id="audioTranslationFileField"
-                                       [droppedFile]="droppedFile"
-                                       (fileChange)="updateUploadedFile($event)"
-                                       (fileClear)="clearUploadedFile()">
+              [droppedFile]="droppedFile"
+              (fileChange)="updateUploadedFile($event)"
+              (fileClear)="clearUploadedFile()">
             </oppia-audio-file-uploader>
-            <div *ngIf="isAudioAvailable"
-                 class="oppia-updated-audio-file-upload-message" tabindex="0">
-              <strong>Note:</strong> Uploading a new audio file will replace the existing audio file.
-            </div>
-            <div *ngIf="errorMessage"
-                 class="oppia-audio-file-upload-field-error-message e2e-test-audio-file-upload-field-error-message e2e-test-upload-error-message">
-              <i class="fas fa-exclamation-triangle"></i>
-              {{ errorMessage }}
-            </div>
+            @if (isAudioAvailable) {
+              <div
+                class="oppia-updated-audio-file-upload-message" tabindex="0">
+                <strong>Note:</strong> Uploading a new audio file will replace the existing audio file.
+              </div>
+            }
+            @if (errorMessage) {
+              <div
+                class="oppia-audio-file-upload-field-error-message e2e-test-audio-file-upload-field-error-message e2e-test-upload-error-message">
+                <i class="fas fa-exclamation-triangle"></i>
+                {{ errorMessage }}
+              </div>
+            }
           </div>
         </div>
       </div>

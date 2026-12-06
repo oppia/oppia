@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the admin dev mode activities tab component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
@@ -35,6 +35,11 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {AdminDataService} from '../services/admin-data.service';
 import {AdminTaskManagerService} from '../services/admin-task-manager.service';
 import {AdminDevModeActivitiesTabComponent} from './admin-dev-mode-activities-tab.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Admin dev mode activities tab', () => {
   let component: AdminDevModeActivitiesTabComponent;
@@ -107,13 +112,12 @@ describe('Admin dev mode activities tab', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        BrowserAnimationsModule,
-        MaterialModule,
-        FormsModule,
-        HttpClientTestingModule,
-      ],
       declarations: [AdminDevModeActivitiesTabComponent],
+      imports: [BrowserAnimationsModule, MaterialModule, FormsModule],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

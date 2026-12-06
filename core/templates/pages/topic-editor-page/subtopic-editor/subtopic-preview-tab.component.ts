@@ -16,7 +16,7 @@
  * @fileoverview Component for the subtopic preview tab directive.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {SubtopicPageContents} from 'domain/topic/subtopic-page-contents.model';
 import {SubtopicPage} from 'domain/topic/subtopic-page.model';
 import {Subtopic} from 'domain/topic/subtopic.model';
@@ -34,6 +34,8 @@ import {PageContextService} from 'services/page-context.service';
   selector: 'oppia-subtopic-preview-tab',
   templateUrl: './subtopic-preview-tab.component.html',
   styleUrls: ['./subtopic-preview-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SubtopicPreviewTab {
   directiveSubscriptions = new Subscription();

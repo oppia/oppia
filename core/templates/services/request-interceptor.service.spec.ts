@@ -19,8 +19,8 @@
 
 import {TestBed} from '@angular/core/testing';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {
   HTTP_INTERCEPTORS,
@@ -29,6 +29,9 @@ import {
   HttpHandler,
   HttpRequest,
   HttpParams,
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
 } from '@angular/common/http';
 
 import {RequestInterceptor} from 'services/request-interceptor.service';
@@ -42,13 +45,15 @@ describe('Request Interceptor Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: HTTP_INTERCEPTORS,
           useClass: RequestInterceptor,
           multi: true,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

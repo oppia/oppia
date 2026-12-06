@@ -16,7 +16,7 @@
  * @fileoverview Donation box component
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {
   InsertScriptService,
@@ -39,6 +39,8 @@ import {
     >
     </iframe>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DonationBoxComponent implements OnInit {
   constructor(private insertScriptService: InsertScriptService) {}

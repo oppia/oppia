@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {InteractionAnswer} from 'interactions/answer-defs';
 import {CurrentInteractionService} from 'pages/exploration-player-page/services/current-interaction.service';
 import {GuppyConfigurationService} from 'services/guppy-configuration.service';
@@ -38,6 +38,8 @@ interface FocusObj {
 @Component({
   selector: 'oppia-interactive-math-equation-input',
   templateUrl: './math-equation-input-interaction.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveMathEquationInput implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

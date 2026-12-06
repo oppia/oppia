@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {GraphAnswer} from 'interactions/answer-defs';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 
@@ -28,6 +28,8 @@ import {HtmlEscaperService} from 'services/html-escaper.service';
   selector: 'oppia-short-response-graph-input',
   templateUrl: './graph-input-short-response.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ShortResponseGraphInput {
   // These properties are initialized using Angular lifecycle hooks

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for Solution Verification Service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {StateCustomizationArgsService} from 'components/state-editor/state-editor-properties-services/state-customization-args.service';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
@@ -28,6 +28,11 @@ import {SolutionVerificationService} from 'pages/exploration-editor-page/editor-
 import {ExplorationDataService} from 'pages/exploration-editor-page/services/exploration-data.service';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const getInteractionSpecsKey = (
   interactionId: string | null
@@ -53,14 +58,13 @@ describe('Solution Verification Service', () => {
     };
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         StateInteractionIdService,
         StateCustomizationArgsService,
         StateEditorService,
         SolutionVerificationService,
         ExplorationStatesService,
-
         {
           provide: INTERACTION_SPECS,
           useValue: mockInteractionState,
@@ -72,6 +76,8 @@ describe('Solution Verification Service', () => {
             autosaveChangeListAsync: () => {},
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

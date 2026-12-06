@@ -16,7 +16,7 @@
  * @fileoverview Tests for SubtopicCiewerAuthGuard
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, fakeAsync, tick} from '@angular/core/testing';
 
 import {SubtopicViewerAuthGuard} from './subtopic-viewer-auth.guard';
@@ -29,6 +29,11 @@ import {
   RouterStateSnapshot,
 } from '@angular/router';
 import {AppConstants} from '../../app.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockRouter {
   navigate(commands: string[], extras?: NavigationExtras): Promise<boolean> {
@@ -44,11 +49,13 @@ describe('SubtopicViewerAuthGuard', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         UrlService,
         {provide: Router, useClass: MockRouter},
         Location,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

@@ -17,7 +17,7 @@
  */
 
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   discardPeriodicTasks,
@@ -51,6 +51,11 @@ import {LocalStorageService} from 'services/local-storage.service';
 import {VoiceoverPlayerService} from '../../../exploration-player-page/services/voiceover-player.service';
 import {VoiceoverLanguageManagementService} from 'services/voiceover-language-management-service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -95,8 +100,9 @@ describe('Translator Overview component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [TranslatorOverviewComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ExplorationLanguageCodeService,
         I18nLanguageCodeService,
@@ -109,8 +115,9 @@ describe('Translator Overview component', () => {
           useClass: MockPageContextService,
         },
         WindowRef,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

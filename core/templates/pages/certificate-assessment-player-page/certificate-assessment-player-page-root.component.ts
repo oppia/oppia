@@ -16,7 +16,12 @@
  * @fileoverview Root wrapper for the certificate assessment player page.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {AppConstants} from 'app.constants';
 import {SubmitCertificateAssessmentAnswerBackendDict} from 'domain/certificate-assessment/certificate-assessment-offering-backend-api.service';
@@ -39,6 +44,8 @@ import {CertificateAssessmentPlayerStateService} from './certificate-assessment-
   // The state service is scoped to this component so that its state is
   // torn down together with the page it belongs to.
   providers: [CertificateAssessmentPlayerStateService],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateAssessmentPlayerPageRootComponent
   extends BaseRootComponent

@@ -16,7 +16,7 @@
  * @fileoverview Root component for Preferences Page.
  */
 
-import {Component, OnDestroy} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -30,6 +30,8 @@ import {Router} from '@angular/router';
 @Component({
   selector: 'oppia-preferences-page-root',
   templateUrl: './preferences-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PreferencesPageRootComponent implements OnDestroy {
   directiveSubscriptions = new Subscription();

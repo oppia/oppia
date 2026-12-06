@@ -1,28 +1,34 @@
-<div *ngIf="!isShowRestructuredStudyGuidesFeatureEnabled()" class="e2e-test-subtopic-preview-container">
-  <div class="content-box">
-    <div class="content">
-      <span class="content-title">{{ editableTitle }}</span>
-      <div class="html-content">
-        <oppia-rte-output-display [rteString]="pageContents?.getHtml()">
-        </oppia-rte-output-display>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div *ngIf="isShowRestructuredStudyGuidesFeatureEnabled()" class="oppia-subtopic-viewer-container">
-  <p class="content-title">{{ editableTitle }}</p>
-  <div class="content-box">
-    <div class="content">
-      <div class="card" *ngFor="let section of sections">
-        <div class="card-header">
-          <h3 class="card-title">{{ section.heading.unicode }}</h3>
-        </div>
-        <div class="card-content">
-          <oppia-rte-output-display [rteString]="section.content.html">
+@if (!isShowRestructuredStudyGuidesFeatureEnabled()) {
+  <div class="e2e-test-subtopic-preview-container">
+    <div class="content-box">
+      <div class="content">
+        <span class="content-title">{{ editableTitle }}</span>
+        <div class="html-content">
+          <oppia-rte-output-display [rteString]="$safeNavigationMigration(pageContents?.getHtml())">
           </oppia-rte-output-display>
         </div>
       </div>
     </div>
   </div>
-</div>
+}
+
+@if (isShowRestructuredStudyGuidesFeatureEnabled()) {
+  <div class="oppia-subtopic-viewer-container">
+    <p class="content-title">{{ editableTitle }}</p>
+    <div class="content-box">
+      <div class="content">
+        @for (section of sections; track section) {
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">{{ section.heading.unicode }}</h3>
+            </div>
+            <div class="card-content">
+              <oppia-rte-output-display [rteString]="section.content.html">
+              </oppia-rte-output-display>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

@@ -5,16 +5,20 @@
           13.86L82.62 4.44C75.66 1.56 68.04 0 60 0C52.1207 0 44.3185 1.55195 37.039 4.56723C29.7595 7.58251 23.1451 12.0021 17.5736 17.5736C6.32141
           28.8258 0 44.087 0 60C0 75.913 6.32141 91.1742 17.5736 102.426C23.1451 107.998 29.7595 112.417 37.039 115.433C44.3185
           118.448 52.1207 120 60 120C75.913 120 91.1742 113.679 102.426 102.426C113.679 91.1742 120 75.913 120 60H108Z"
-          fill="#27635C"
-    />
+      fill="#27635C"
+      />
     <path opacity="0.9" d="M39.6631 48.4805L31.2031 57.0005L58.2031 84.0005L118.203 24.0005L109.743 15.4805L58.2031 67.0205L39.6631 48.4805Z" fill="#27635C"/>
   </svg>
 </div>
 
 <div class="modal-body">
   <p class="add-syllabus-success-message">You have successfully added {{itemsAddedCount}}
-    <span *ngIf="itemsAddedCount === 1">item </span>
-    <span *ngIf="itemsAddedCount > 1">items </span>
+    @if (itemsAddedCount === 1) {
+      <span>item </span>
+    }
+    @if (itemsAddedCount > 1) {
+      <span>items </span>
+    }
     into the syllabus!
   </p>
 </div>

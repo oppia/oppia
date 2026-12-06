@@ -20,7 +20,14 @@
 // may be additional customization options for the editor that should be passed
 // in via initArgs.
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subject} from 'rxjs';
 import {debounceTime, distinctUntilChanged} from 'rxjs/operators';
 
@@ -28,6 +35,8 @@ import {debounceTime, distinctUntilChanged} from 'rxjs/operators';
   selector: 'code-string-editor',
   templateUrl: './code-string-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CodeStringEditorComponent implements OnInit {
   @Input() alwaysEditable: boolean = false;

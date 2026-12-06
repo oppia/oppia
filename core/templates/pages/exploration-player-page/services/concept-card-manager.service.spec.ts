@@ -18,7 +18,7 @@
 
 import {EventEmitter} from '@angular/core';
 import {TestBed, fakeAsync, flush, tick} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TranslateService} from '@ngx-translate/core';
 import {MockTranslateService} from '../../../components/forms/schema-based-editors/integration-tests/schema-based-editors.integration.spec';
 import {StateCard} from '../../../domain/state_card/state-card.model';
@@ -33,6 +33,11 @@ import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {InteractionCustomizationArgs} from 'interactions/customization-args-defs';
 import {SubtitledHtml} from '../../../domain/exploration/subtitled-html.model';
 import {RecordedVoiceovers} from '../../../domain/exploration/recorded-voiceovers.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 class MockNgbModalRef {
   componentInstance = {
     skillId: null,
@@ -58,21 +63,19 @@ describe('ConceptCardManager service', () => {
 
   beforeEach(fakeAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     pps = TestBed.inject(PlayerPositionService);
     ees = TestBed.inject(ExplorationEngineService);
     pts = TestBed.inject(PlayerTranscriptService);
-    spyOn(pps, 'onNewCardAvailable').and.returnValue(
-      mockNewCardAvailableEmitter
-    );
-    spyOn(pps, 'onNewCardOpened').and.returnValue(mockNewCardOpenedEmitter);
     ccms = TestBed.inject(ConceptCardManagerService);
     ngbModal = TestBed.inject(NgbModal);
   }));
@@ -502,8 +505,7 @@ describe('ConceptCardManager service', () => {
   });
 
   it('should fetch EventEmitter for consumption of hint', () => {
-    let mockOnLearnerGetsReallyStuck = new EventEmitter();
-    expect(ccms.onLearnerGetsReallyStuck).toEqual(mockOnLearnerGetsReallyStuck);
+    expect(ccms.onLearnerGetsReallyStuck).toBeInstanceOf(EventEmitter);
   });
 
   it('should subscribe to onTimeoutElapsed observable', () => {

@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {
   ComponentFixture,
@@ -38,6 +38,11 @@ import {LoaderService} from 'services/loader.service';
 import {QuestionBackendApiService} from 'domain/question/question-backend-api.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockQuestionBackendApiService {
   async fetchTotalQuestionCountForSkillIdsAsync() {
@@ -165,8 +170,9 @@ describe('SkillCardComponent', () => {
     windowRef = new MockWindowRef();
     questionBackendApiService = new MockQuestionBackendApiService();
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule],
       declarations: [SkillCardComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         LoaderService,
         SiteAnalyticsService,
@@ -175,8 +181,9 @@ describe('SkillCardComponent', () => {
           useValue: questionBackendApiService,
         },
         {provide: WindowRef, useValue: windowRef},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

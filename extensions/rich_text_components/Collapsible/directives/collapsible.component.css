@@ -1,4 +1,4 @@
-.collapsible-rte /deep/ .card {
+.collapsible-rte ::ng-deep .accordion-item {
   background-color: #fff;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -6,17 +6,17 @@
   box-shadow: 0 1px 1px rgba(0,0,0,.05);
   margin-bottom: 20px;
 }
-.collapsible-rte /deep/ .card-header {
+.collapsible-rte ::ng-deep .accordion-header {
   background-color: #fff;
   border-bottom: 1px solid transparent;
   border-top-left-radius: 3px;
   border-top-right-radius: 3px;
   padding: 10px 15px;
 }
-.collapsible-rte /deep/ .panel-group {
+.collapsible-rte ::ng-deep .accordion {
   margin-bottom: 20px;
 }
-.collapsible-rte /deep/ .panel-title {
+.collapsible-rte ::ng-deep .panel-title {
   background-color: #fff;
   color: inherit;
   font-size: 16px;
@@ -24,23 +24,23 @@
   margin-top: 0;
   width: 100%;
 }
-.collapsible-rte /deep/ .panel-title>a,
-.collapsible-rte /deep/ .panel-title>small,
-.collapsible-rte /deep/ .panel-title>.small,
-.collapsible-rte /deep/ .panel-title>small>a,
-.collapsible-rte /deep/ .panel-title>.small>a {
+.collapsible-rte ::ng-deep .panel-title>a,
+.collapsible-rte ::ng-deep .panel-title>small,
+.collapsible-rte ::ng-deep .panel-title>.small,
+.collapsible-rte ::ng-deep .panel-title>small>a,
+.collapsible-rte ::ng-deep .panel-title>.small>a {
   color: inherit;
 }
-.collapsible-rte /deep/ .panel-group .card-header {
+.collapsible-rte ::ng-deep .accordion .accordion-header {
   border-bottom: 0;
 }
-.collapsible-rte /deep/ .panel-group .card {
+.collapsible-rte ::ng-deep .accordion .accordion-item {
   border-radius: 4px;
   margin-bottom: 0;
 }
-.collapsible-rte /deep/ .collapse {
+.collapsible-rte ::ng-deep .collapse {
   display: none;
 }
-.collapsible-rte /deep/ .collapse.show {
+.collapsible-rte ::ng-deep .collapse.show {
   display: block;
 }

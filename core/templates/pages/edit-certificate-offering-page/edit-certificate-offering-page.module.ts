@@ -40,9 +40,5 @@ import {RouterModule} from '@angular/router';
     EditCertificateOfferingPageRootComponent,
     EditCertificateOfferingPageComponent,
   ],
-  entryComponents: [
-    EditCertificateOfferingPageRootComponent,
-    EditCertificateOfferingPageComponent,
-  ],
 })
 export class EditCertificateOfferingPageModule {}

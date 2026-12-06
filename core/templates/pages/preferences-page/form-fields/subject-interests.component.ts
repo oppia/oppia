@@ -23,13 +23,14 @@ import {
   forwardRef,
   Input,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   ControlValueAccessor,
-  FormControl,
+  UntypedFormControl,
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
-import {MatChipList} from '@angular/material/chips';
+import {MatChipGrid} from '@angular/material/chips';
 import cloneDeep from 'lodash/cloneDeep';
 import {Observable} from 'rxjs';
 import {map, startWith} from 'rxjs/operators';
@@ -45,20 +46,21 @@ import {map, startWith} from 'rxjs/operators';
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SubjectInterestsComponent implements ControlValueAccessor {
   @Input() subjectInterests: string[] = [];
 
-  selectable = true;
   removable = true;
   separatorKeysCodes: number[] = [ENTER];
-  formCtrl = new FormControl();
+  formCtrl = new UntypedFormControl();
   filteredSubjectInterests: Observable<string[]>;
   allSubjectInterests: string[] = [];
   // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
-  @ViewChild('chipList') chipList!: MatChipList;
+  @ViewChild('chipList') chipList!: MatChipGrid;
   @ViewChild('subjectInterestInput')
   subjectInterestInput!: ElementRef<HTMLInputElement>;
 

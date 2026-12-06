@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {
   ActivatedRouteSnapshot,
@@ -32,6 +32,11 @@ import {LessonPlayerPageAuthGuard} from './lesson-player-auth.guard';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {AccessValidationBackendApiService} from 'pages/oppia-root/routing/access-validation-backend-api.service';
 import {Location} from '@angular/common';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   get status() {
@@ -80,7 +85,7 @@ describe('LessonPlayerPageAuthGuard', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {provide: PlatformFeatureService, useClass: MockPlatformFeatureService},
         {
@@ -89,6 +94,8 @@ describe('LessonPlayerPageAuthGuard', () => {
         },
         {provide: Router, useClass: MockRouter},
         {provide: Location, useClass: MockLocation},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

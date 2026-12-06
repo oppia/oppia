@@ -16,13 +16,15 @@
  * @fileoverview Component for creating text links to a user's profile page.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 
 @Component({
   selector: 'profile-link-text',
   templateUrl: './profile-link-text.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ProfileLinkTextComponent {
   // This property is initialized using Angular lifecycle hooks

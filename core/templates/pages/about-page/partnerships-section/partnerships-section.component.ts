@@ -16,7 +16,12 @@
  * @fileoverview Component for the partnerships section on the About page.
  */
 
-import {Component, Input, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  Input,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 
 import {AboutPartnerData} from '../data.model';
@@ -26,6 +31,8 @@ import {AboutPartnerData} from '../data.model';
   templateUrl: './partnerships-section.component.html',
   styleUrls: ['./partnerships-section.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PartnershipsSectionComponent {
   @Input() partnersData: readonly AboutPartnerData[] = [];

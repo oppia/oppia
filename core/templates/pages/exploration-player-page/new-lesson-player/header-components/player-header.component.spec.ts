@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for new lesson player header component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {Router} from '@angular/router';
 import {
@@ -49,6 +49,11 @@ import {AccessValidationBackendApiService} from '../../../oppia-root/routing/acc
 import {CapitalizePipe} from '../../../../filters/string-utility-filters/capitalize.pipe';
 import {ClassroomBackendApiService} from '../../../../domain/classroom/classroom-backend-api.service';
 import {StoryViewerBackendApiService} from '../../../../domain/story_viewer/story-viewer-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -121,8 +126,9 @@ describe('Lesson player header component', () => {
   beforeEach(waitForAsync(() => {
     const windowRefInstance = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [PlayerHeaderComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageContextService,
         ReadOnlyExplorationBackendApiService,
@@ -147,8 +153,9 @@ describe('Lesson player header component', () => {
           provide: StoryViewerBackendApiService,
           useClass: MockStoryViewerBackendApiService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

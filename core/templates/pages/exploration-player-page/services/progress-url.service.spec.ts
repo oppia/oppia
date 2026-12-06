@@ -22,8 +22,13 @@ import {EditableExplorationBackendApiService} from 'domain/exploration/editable-
 import {PageContextService} from 'services/page-context.service';
 import {CheckpointProgressService} from './checkpoint-progress.service';
 import {ExplorationEngineService} from './exploration-engine.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TranslateModule} from '@ngx-translate/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('ProgressUrlService', () => {
   let progressUrlService: ProgressUrlService;
@@ -33,13 +38,15 @@ describe('ProgressUrlService', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, TranslateModule.forRoot()],
+      imports: [TranslateModule.forRoot()],
       providers: [
         ProgressUrlService,
         EditableExplorationBackendApiService,
         PageContextService,
         CheckpointProgressService,
         ExplorationEngineService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

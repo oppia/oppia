@@ -23,9 +23,9 @@ window.Base64Binary = require('midi/inc/shim/Base64binary.js');
 var soundfontPath: string;
 
 if (AppConstants.DEV_MODE) {
-  soundfontPath = '/dist/oppia-angular/midi/examples/soundfont/';
+  soundfontPath = '/dist/oppia-angular/browser/midi/examples/soundfont/';
 } else {
-  soundfontPath = '/build/midi/examples/soundfont/';
+  soundfontPath = '/build/browser/midi/examples/soundfont/';
 }
 
 const ready = (fn: () => void): void => {

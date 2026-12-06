@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for DisplayNewHintModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {SubtitledHtml} from '../../../../../domain/exploration/subtitled-html.model';
@@ -32,6 +32,11 @@ import {
   MAT_BOTTOM_SHEET_DATA,
   MatBottomSheetRef,
 } from '@angular/material/bottom-sheet';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('DisplayNewHintModalComponent', () => {
   let fixture: ComponentFixture<DisplayNewHintModalComponent>;
@@ -41,8 +46,9 @@ describe('DisplayNewHintModalComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [DisplayNewHintModalComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         HintsAndSolutionManagerService,
         PlayerPositionService,
@@ -52,8 +58,9 @@ describe('DisplayNewHintModalComponent', () => {
           useValue: {dismiss: jasmine.createSpy('dismiss')},
         },
         {provide: MatBottomSheetRef, useValue: null},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -125,16 +132,18 @@ describe('DisplayNewHintModalComponent using NgbActiveModal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [DisplayNewHintModalComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbActiveModal,
           useValue: {dismiss: jasmine.createSpy('dismiss')},
         },
         {provide: MatBottomSheetRef, useValue: null},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -154,8 +163,9 @@ describe('DisplayNewHintModalComponent using BottomSheetRef', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [DisplayNewHintModalComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {provide: NgbActiveModal, useValue: null},
         {
@@ -169,8 +179,9 @@ describe('DisplayNewHintModalComponent using BottomSheetRef', () => {
         HintsAndSolutionManagerService,
         PlayerTranscriptService,
         PlayerPositionService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

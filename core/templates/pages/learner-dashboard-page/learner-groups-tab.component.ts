@@ -22,6 +22,7 @@ import {
   Input,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {Subscription} from 'rxjs';
@@ -40,6 +41,8 @@ import {ViewLearnerGroupDetailsModalComponent} from './modal-templates/view-lear
   templateUrl: './learner-groups-tab.component.html',
   styleUrls: ['./learner-groups-tab.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerGroupsTabComponent {
   @Output() setActiveSection: EventEmitter<string> = new EventEmitter();

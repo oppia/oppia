@@ -25,6 +25,10 @@ import {HttpClient} from '@angular/common/http';
 import {ErrorHandler} from '@angular/core';
 import {LoggerService} from 'services/contextual/logger.service';
 
+interface ErrorWithCode extends Error {
+  code?: string;
+}
+
 export class AppErrorHandler extends ErrorHandler {
   // AngularFire throws duplicate errors because it uses setTimeout() to manage
   // promises internally. Errors thrown from those setTimeout() calls are not
@@ -62,16 +66,13 @@ export class AppErrorHandler extends ErrorHandler {
   }
 
   handleError(error: Error): void {
+    const errorWithCode = error as ErrorWithCode;
     if (
       typeof error === 'object' &&
       error !== null &&
       'code' in error &&
-      typeof (error as {code: string}).code === 'string' &&
-      AppErrorHandler.EXPECTED_ERROR_CODES.includes(
-        // The firebase.auth.Error is not compatible with javascript's Error type.
-        // That's why explicit type conversion is used here.
-        (error as {code: string}).code
-      )
+      typeof errorWithCode.code === 'string' &&
+      AppErrorHandler.EXPECTED_ERROR_CODES.includes(errorWithCode.code)
     ) {
       return;
     }

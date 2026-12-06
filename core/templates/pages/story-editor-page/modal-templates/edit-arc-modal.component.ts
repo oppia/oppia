@@ -16,7 +16,12 @@
  * @fileoverview Component for editing arc title and description.
  */
 
-import {Component, Input, Optional} from '@angular/core';
+import {
+  Component,
+  Input,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
@@ -24,6 +29,8 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
   selector: 'oppia-edit-arc-modal',
   templateUrl: './edit-arc-modal.component.html',
   styleUrls: ['./edit-arc-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class EditArcModalComponent {
   @Input() arcTitle = '';

@@ -16,7 +16,7 @@
  * @fileoverview Component for exploration graph modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
@@ -27,6 +27,8 @@ import {GraphData} from 'services/compute-graph.service';
   selector: 'oppia-exploration-graph-modal',
   templateUrl: './exploration-graph-modal.component.html',
   styleUrls: ['./exploration-graph-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationGraphModalComponent
   extends ConfirmOrCancelModal

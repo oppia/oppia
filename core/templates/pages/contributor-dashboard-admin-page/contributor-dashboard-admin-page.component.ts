@@ -16,7 +16,7 @@
  * @fileoverview Contributor dashboard admin page component.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {UserService} from 'services/user.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
@@ -86,6 +86,8 @@ interface LanguageCodeDescription {
   selector: 'contributor-dashboard-admin-page',
   templateUrl: './contributor-dashboard-admin-page.component.html',
   styleUrls: ['./contributor-dashboard-admin-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ContributorDashboardAdminPageComponent implements OnInit {
   taskRunningInBackground: boolean = false;

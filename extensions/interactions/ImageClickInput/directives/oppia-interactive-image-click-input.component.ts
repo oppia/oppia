@@ -20,7 +20,14 @@
  * followed by the name of the arg.
  */
 
-import {Component, ElementRef, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {ImageClickAnswer} from 'interactions/answer-defs';
@@ -60,6 +67,8 @@ interface ImagePoint {
   selector: 'oppia-interactive-image-click-input',
   templateUrl: './image-click-input-interaction.component.html',
   styleUrls: ['./image-click-input-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveImageClickInput implements OnInit, OnDestroy {
   @Input() imageAndRegionsWithValue!: string;

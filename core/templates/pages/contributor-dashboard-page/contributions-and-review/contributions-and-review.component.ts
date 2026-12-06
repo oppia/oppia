@@ -25,6 +25,7 @@ import {
   ViewChild,
   HostListener,
   Input,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {HttpErrorResponse} from '@angular/common/http';
 import {NgbModalRef, NgbModal} from '@ng-bootstrap/ng-bootstrap';
@@ -152,6 +153,8 @@ const COMMIT_TIMEOUT_DURATION = 30000;
   selector: 'oppia-contributions-and-review',
   templateUrl: './contributions-and-review.component.html',
   styleUrls: ['./contributions-and-review.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ContributionsAndReview implements OnInit, OnDestroy, OnChanges {
   @Input() activeTopicName: string = '';

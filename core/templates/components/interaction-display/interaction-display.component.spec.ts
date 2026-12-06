@@ -17,7 +17,6 @@
  */
 
 import {
-  ComponentFactoryResolver,
   ComponentRef,
   ElementRef,
   SimpleChange,
@@ -34,7 +33,6 @@ interface MockInteractionComponent {
 describe('Interaction display', () => {
   let fixture: ComponentFixture<InteractionDisplayComponent>;
   let componentInstance: InteractionDisplayComponent;
-  let componentFactoryResolver: ComponentFactoryResolver;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -43,7 +41,6 @@ describe('Interaction display', () => {
 
     fixture = TestBed.createComponent(InteractionDisplayComponent);
     componentInstance = fixture.componentInstance;
-    componentFactoryResolver = TestBed.inject(ComponentFactoryResolver);
   }));
 
   it('should create', () => {
@@ -73,8 +70,6 @@ describe('Interaction display', () => {
       'ViewContainerRef',
       ['createComponent', 'clear']
     );
-    spyOn(componentFactoryResolver, 'resolveComponentFactory');
-
     // The type of the component is not known because it is
     // dynamically created based on the interaction type.
     (
@@ -117,8 +112,6 @@ describe('Interaction display', () => {
     componentInstance.parentScope = {
       lastAnswer,
     };
-
-    spyOn(componentFactoryResolver, 'resolveComponentFactory');
 
     // The type of the component is not known because it is
     // dynamically created based on the interaction type.

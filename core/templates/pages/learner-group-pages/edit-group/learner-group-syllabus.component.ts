@@ -16,7 +16,7 @@
  * @fileoverview Component for the learner group syllabus.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {LearnerGroupBackendApiService} from 'domain/learner_group/learner-group-backend-api.service';
@@ -32,6 +32,8 @@ import {RemoveItemModalComponent} from '../templates/remove-item-modal.component
   selector: 'oppia-learner-group-syllabus',
   templateUrl: './learner-group-syllabus.component.html',
   styleUrls: ['./learner-group-syllabus.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerGroupSyllabusComponent implements OnInit {
   @Input() learnerGroup!: LearnerGroupData;

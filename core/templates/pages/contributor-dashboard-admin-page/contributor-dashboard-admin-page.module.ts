@@ -99,16 +99,5 @@ import {NgbDropdownModule, NgbModalModule} from '@ng-bootstrap/ng-bootstrap';
     ContributorDashboardAdminPageRootComponent,
     TranslationConfigurationTabComponent,
   ],
-  entryComponents: [
-    CdAdminTranslationRoleEditorModal,
-    CdAdminQuestionRoleEditorModal,
-    ContributorDashboardAdminNavbarComponent,
-    ContributorAdminDashboardPageComponent,
-    ContributorDashboardAdminPageComponent,
-    ContributorAdminStatsTable,
-    TopicFilterComponent,
-    UsernameInputModal,
-    TranslationConfigurationTabComponent,
-  ],
 })
 export class ContributorDashboardAdminPageModule {}

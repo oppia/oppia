@@ -26,6 +26,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
@@ -41,6 +42,8 @@ interface PositiveIntSchema {
   selector: 'positive-int-editor',
   templateUrl: './positive-int-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PositiveIntEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

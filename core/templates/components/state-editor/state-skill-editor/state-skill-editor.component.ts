@@ -16,7 +16,13 @@
  * @fileoverview Component for the skill editor section in the state editor.
  */
 
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {SkillSummaryBackendDict} from 'core/templates/domain/skill/skill-summary.model';
 import {SelectSkillModalComponent} from 'components/skill-selector/select-skill-modal.component';
 import {
@@ -42,6 +48,8 @@ import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
   selector: 'state-skill-editor',
   templateUrl: './state-skill-editor.component.html',
   styleUrls: ['./state-skill-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateSkillEditorComponent implements OnInit {
   @Output() onSaveLinkedSkillId: EventEmitter<string | null> = new EventEmitter<

@@ -4,36 +4,53 @@
   </button>
 </div>
 <div class="modal-body e2e-test-language-selector-modal-body">
-  <p *ngIf="coordinatedLanguageIds.length">User has rights in the following languages:</p>
-  <p *ngIf="!coordinatedLanguageIds.length">Please assign users to required language:</p>
+  @if (coordinatedLanguageIds.length) {
+    <p>User has rights in the following languages:</p>
+  }
+  @if (!coordinatedLanguageIds.length) {
+    <p>Please assign users to required language:</p>
+  }
   <ul>
-    <li *ngFor="let languageId of coordinatedLanguageIds">
-      <div class="d-flex justify-content-between">
-        <span class="e2e-test-selected-language">{{ languageIdToName[languageId] }}</span>
-        <div class="mat-icon-button oppia-progress-spinner" *ngIf="languageIdInUpdate === languageId">
-          <mat-spinner [diameter]="24"></mat-spinner>
+    @for (languageId of coordinatedLanguageIds; track languageId) {
+      <li>
+        <div class="d-flex justify-content-between">
+          <span class="e2e-test-selected-language">{{ languageIdToName[languageId] }}</span>
+          @if (languageIdInUpdate === languageId) {
+            <div class="mat-icon-button oppia-progress-spinner">
+              <mat-spinner [diameter]="24"></mat-spinner>
+            </div>
+          }
+          @if (languageIdInUpdate !== languageId && coordinatedLanguageIds.length > 1) {
+            <button matSuffix mat-icon-button
+              aria-label="Clear"
+              (click)="removeLanguageId(languageId)">
+              <mat-icon matListIcon>close</mat-icon>
+            </button>
+          }
         </div>
-        <button mat-button matSuffix mat-icon-button
-                *ngIf="languageIdInUpdate !== languageId && coordinatedLanguageIds.length > 1"
-                aria-label="Clear"
-                (click)="removeLanguageId(languageId)">
-          <mat-icon matListIcon>close</mat-icon>
-        </button>
-      </div>
-    </li>
-    <li *ngIf="languageIdsForSelection.length">
-      <div class="d-inline-flex mt-3 w-100">
-        <select class="w-50 e2e-test-language-selector" placeholder="Select new language to add" label="Language selector" ngbAutofocus [(ngModel)]="newLanguageId">
-          <option *ngFor="let languageId of languageIdsForSelection" [value]="languageId">{{ languageIdToName[languageId] }}</option>
-        </select>
-        <button mat-icon-button color="primary" (click)="addLanguage()" class="e2e-test-language-selector-add-button">
-          <mat-icon aria-label="Example icon-button with a heart icon">add</mat-icon>
-        </button>
-      </div>
-    </li>
-    <li *ngIf="!languageIdsForSelection.length">
-      <i *ngIf="coordinatedLanguageIds.length">There are no languages remaining, looks like user is assigned to all the languages.</i>
-    </li>
+      </li>
+    }
+    @if (languageIdsForSelection.length) {
+      <li>
+        <div class="d-inline-flex mt-3 w-100">
+          <select class="w-50 e2e-test-language-selector" placeholder="Select new language to add" label="Language selector" ngbAutofocus [(ngModel)]="newLanguageId">
+            @for (languageId of languageIdsForSelection; track languageId) {
+              <option [value]="languageId">{{ languageIdToName[languageId] }}</option>
+            }
+          </select>
+          <button mat-icon-button color="primary" (click)="addLanguage()" class="e2e-test-language-selector-add-button">
+            <mat-icon aria-label="Example icon-button with a heart icon">add</mat-icon>
+          </button>
+        </div>
+      </li>
+    }
+    @if (!languageIdsForSelection.length) {
+      <li>
+        @if (coordinatedLanguageIds.length) {
+          <i>There are no languages remaining, looks like user is assigned to all the languages.</i>
+        }
+      </li>
+    }
   </ul>
 </div>
 <div class="modal-footer">

@@ -15,12 +15,19 @@
 /**
  * @fileoverview Component for content toggle button
  */
-import {Component, EventEmitter, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 @Component({
   selector: 'oppia-content-toggle-button',
   templateUrl: './content-toggle-button.component.html',
   styleUrls: ['./content-toggle-button.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ContentToggleButtonComponent {
   isExpanded: boolean = false;

@@ -35,7 +35,12 @@ import {AlertsService} from 'services/alerts.service';
 import {MatCardModule} from '@angular/material/card';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Cancel beam job dialog', () => {
   const beamJobRun = new BeamJobRun('123', 'FooJob', 'RUNNING', 0, 0, false);
@@ -53,7 +58,6 @@ describe('Cancel beam job dialog', () => {
     TestBed.configureTestingModule({
       declarations: [CancelBeamJobDialogComponent],
       imports: [
-        HttpClientTestingModule,
         BrowserDynamicTestingModule,
         MatButtonModule,
         MatCardModule,
@@ -67,14 +71,11 @@ describe('Cancel beam job dialog', () => {
         ReleaseCoordinatorBackendApiService,
         {provide: MAT_DIALOG_DATA, useValue: beamJobRun},
         {provide: MatDialogRef, useValue: mockDialogRef},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     // NOTE: This allows tests to compile the DOM of each dialog component.
-    TestBed.overrideModule(BrowserDynamicTestingModule, {
-      set: {
-        entryComponents: [CancelBeamJobDialogComponent],
-      },
-    });
     await TestBed.compileComponents();
 
     backendApiService = TestBed.inject(ReleaseCoordinatorBackendApiService);

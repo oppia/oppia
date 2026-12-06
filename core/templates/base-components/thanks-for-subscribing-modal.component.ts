@@ -16,13 +16,15 @@
  * @fileoverview Controller for the thanks-for-subscribing-modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
   selector: 'thanks-for-subscribing-modal',
   templateUrl: './thanks-for-subscribing-modal.component.html',
   styleUrls: ['./thanks-for-subscribing-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ThanksForSubscribingModalComponent {
   constructor(private activeModal: NgbActiveModal) {}

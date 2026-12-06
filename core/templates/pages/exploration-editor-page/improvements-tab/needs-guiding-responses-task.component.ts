@@ -16,7 +16,7 @@
  * @fileoverview Component for the improvements tab of the exploration editor.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AnswerStats} from 'domain/exploration/answer-stats.model';
 import {NeedsGuidingResponsesTask} from 'domain/improvements/needs-guiding-response-task.model';
 import {SupportingStateStats} from 'services/exploration-improvements-task-registry.service';
@@ -25,6 +25,8 @@ import {RouterService} from '../services/router.service';
 @Component({
   selector: 'oppia-needs-guiding-responses-task',
   templateUrl: './needs-guiding-responses-task.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NeedsGuidingResponsesTaskComponent implements OnInit {
   // These properties below are initialized using Angular lifecycle hooks

@@ -16,7 +16,7 @@
  * @fileoverview Component for the create certificate offering page.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 
@@ -43,6 +43,8 @@ import {AlertsService} from 'services/alerts.service';
   selector: 'oppia-create-certificate-offering-page',
   templateUrl: './create-certificate-offering-page.component.html',
   styleUrls: ['./create-certificate-offering-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateCertificateOfferingPageComponent implements OnInit {
   activeSection!: CertificateOfferingSectionId;

@@ -16,7 +16,7 @@
  * @fileoverview Component for display solution modal.
  */
 
-import {Component, Optional} from '@angular/core';
+import {Component, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {Interaction} from 'domain/exploration/interaction.model';
 import {RecordedVoiceovers} from 'domain/exploration/recorded-voiceovers.model';
@@ -34,6 +34,8 @@ import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
   selector: 'oppia-displaynew-solution-modal',
   templateUrl: './display-new-solution-modal.component.html',
   styleUrls: ['./display-new-solution-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DisplayNewSolutionModalComponent {
   // These properties are initialized using Angular lifecycle hooks

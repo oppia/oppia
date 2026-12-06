@@ -19,7 +19,7 @@
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {Outcome} from 'domain/exploration/outcome.model';
 import {TrainingPanelComponent} from './training-panel.component';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
@@ -29,6 +29,11 @@ import {ExplorationHtmlFormatterService} from 'services/exploration-html-formatt
 import {ResponsesService} from '../services/responses.service';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -65,8 +70,9 @@ describe('Training Panel Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [TrainingPanelComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
@@ -86,8 +92,9 @@ describe('Training Panel Component', () => {
         },
         ExplorationHtmlFormatterService,
         ResponsesService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

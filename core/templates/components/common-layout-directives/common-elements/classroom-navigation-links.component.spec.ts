@@ -16,8 +16,12 @@
  * @fileoverview Unit tests for ClassroomNavigationLinksComponent.
  */
 
-import {HttpClientModule} from '@angular/common/http';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   TestBed,
@@ -81,8 +85,8 @@ describe('ClassroomNavigationLinksComponent', () => {
     );
 
     await TestBed.configureTestingModule({
-      imports: [HttpClientModule, HttpClientTestingModule],
       declarations: [ClassroomNavigationLinksComponent, MockTranslatePipe],
+      imports: [],
       providers: [
         {
           provide: ClassroomBackendApiService,
@@ -101,6 +105,8 @@ describe('ClassroomNavigationLinksComponent', () => {
             },
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

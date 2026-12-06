@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   TestBed,
@@ -49,8 +49,16 @@ import {NewFlagExplorationModalComponent} from './flag-lesson-modal.component';
 import {LessonFeedbackModalComponent} from './lesson-feedback-modal.component';
 import {ConversationFlowService} from '../../services/conversation-flow.service';
 import {FeedbackModalComponent} from '../../../../base-components/feedback-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'truncateAndCapitalize'})
+@Pipe({
+  name: 'truncateAndCapitalize',
+  standalone: false,
+})
 class MockTruncateAndCapitalizePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
@@ -99,12 +107,13 @@ describe('LessonPlayerSidebarComponent', () => {
     );
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         LessonPlayerSidebarComponent,
         MockTruncateAndCapitalizePipe,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ReadOnlyExplorationBackendApiService,
         PageContextService,
@@ -135,8 +144,9 @@ describe('LessonPlayerSidebarComponent', () => {
           provide: WindowDimensionsService,
           useValue: windowDimensionsServiceSpy,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

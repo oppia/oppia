@@ -16,7 +16,7 @@
  * @fileoverview Component for Invite successful modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
@@ -24,6 +24,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-invite-successful-modal',
   templateUrl: './invite-successful-modal.component.html',
   styleUrls: ['./invite-successful-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InviteSuccessfulModalComponent extends ConfirmOrCancelModal {
   successMessage!: string;

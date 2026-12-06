@@ -22,6 +22,7 @@ import {
   OnDestroy,
   OnInit,
   SecurityContext,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {Location} from '@angular/common';
 import {DomSanitizer} from '@angular/platform-browser';
@@ -91,6 +92,8 @@ export interface QuestionPlayerConfig {
   selector: 'oppia-question-player',
   templateUrl: './question-player.component.html',
   styleUrls: ['./question-player.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class QuestionPlayerComponent implements OnInit, OnDestroy {
   // These properties below are initialized using Angular lifecycle hooks

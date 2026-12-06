@@ -16,7 +16,13 @@
  * @fileoverview Component for the exploration settings tab.
  */
 
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {MatChipInputEvent} from '@angular/material/chips';
 import {COMMA, ENTER} from '@angular/cdk/keycodes';
 import {NgbModalRef, NgbModal} from '@ng-bootstrap/ng-bootstrap';
@@ -78,6 +84,8 @@ import {MetadataVersionHistoryModalComponent} from '../modal-templates/metadata-
   selector: 'oppia-settings-tab',
   templateUrl: './settings-tab.component.html',
   styleUrls: ['./settings-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SettingsTabComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks
@@ -694,8 +702,7 @@ export class SettingsTabComponent implements OnInit, OnDestroy {
             .deleteExplorationAsync(this.explorationId)
             .then(() => {
               this.windowRef.nativeWindow.location =
-                // TODO(#13015): Remove use of unknown as a type.
-                this.CREATOR_DASHBOARD_PAGE_URL as unknown as Location;
+                this.CREATOR_DASHBOARD_PAGE_URL;
             });
         },
         () => {
@@ -823,8 +830,13 @@ export class SettingsTabComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.directiveSubscriptions.add(
       this.explorationTagsService.onExplorationPropertyChanged.subscribe(() => {
-        this.explorationTags = this.explorationTagsService
-          .displayed as string[];
+        // `ExplorationPropertyService.displayed` is assigned with a definite
+        // assignment assertion, so it can still be undefined if the property
+        // changes before the exploration data has been loaded. Falling back to
+        // an empty array keeps the tag editor usable and prevents `add()` and
+        // `remove()` from throwing on an undefined tag list.
+        this.explorationTags =
+          (this.explorationTagsService.displayed as string[] | undefined) ?? [];
         this.updateMetadataVersionHistory();
       })
     );

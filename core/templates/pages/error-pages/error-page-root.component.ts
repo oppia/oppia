@@ -16,7 +16,7 @@
  * @fileoverview Root component for error page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {AppConstants} from 'app.constants';
@@ -28,6 +28,8 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-error-page-root',
   templateUrl: './error-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ErrorPageRootComponent extends BaseRootComponent {
   title: string = AppConstants.PAGES_REGISTERED_WITH_FRONTEND.ERROR.TITLE;

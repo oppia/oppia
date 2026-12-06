@@ -16,7 +16,12 @@
  * @fileoverview Component for the chapter editor tab.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {StoryEditorStateService} from '../services/story-editor-state.service';
 import {StoryEditorNavigationService} from '../services/story-editor-navigation.service';
@@ -29,6 +34,8 @@ import {StoryNode} from 'domain/story/story-node.model';
   selector: 'oppia-chapter-editor-tab',
   templateUrl: './chapter-editor-tab.component.html',
   styleUrls: ['./chapter-editor-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ChapterEditorTabComponent implements OnInit, OnDestroy {
   // These properties are all set in initEditor(), which is called from the

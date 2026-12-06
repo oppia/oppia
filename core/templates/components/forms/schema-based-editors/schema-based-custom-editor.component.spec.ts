@@ -21,10 +21,11 @@ import {
   EventEmitter,
   NO_ERRORS_SCHEMA,
   forwardRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   ControlValueAccessor,
-  FormControl,
+  UntypedFormControl,
   FormsModule,
   NG_VALIDATORS,
   NG_VALUE_ACCESSOR,
@@ -38,13 +39,18 @@ import {
 } from '@angular/core/testing';
 import {SchemaBasedCustomEditorComponent} from './schema-based-custom-editor.component';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   TranslateFakeLoader,
   TranslateLoader,
   TranslateModule,
   TranslateService,
 } from '@ngx-translate/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 // Trying to use the actual Object editor component in the tests would require
 // a lot of mocking to be done (given the size of the component and how many
@@ -60,6 +66,8 @@ import {
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MockObjectEditorComponent implements ControlValueAccessor {
   writeValue(value: string | number | null): void {}
@@ -74,9 +82,13 @@ describe('Schema Based Custom Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      declarations: [
+        SchemaBasedCustomEditorComponent,
+        MockObjectEditorComponent,
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
       imports: [
         FormsModule,
-        HttpClientTestingModule,
         TranslateModule.forRoot({
           loader: {
             provide: TranslateLoader,
@@ -84,12 +96,11 @@ describe('Schema Based Custom Editor Component', () => {
           },
         }),
       ],
-      declarations: [
-        SchemaBasedCustomEditorComponent,
-        MockObjectEditorComponent,
+      providers: [
+        TranslateService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
-      providers: [TranslateService],
     }).compileComponents();
   }));
 
@@ -168,7 +179,7 @@ describe('Schema Based Custom Editor Component', () => {
 
     expect(onValidatorChangeSpy).not.toHaveBeenCalled();
 
-    component.validate(new FormControl());
+    component.validate(new UntypedFormControl());
     mockFormStatusChangeEmitter.emit();
     // The subscription to statusChanges is asynchronous, so we need to
     // tick() to trigger the callback.

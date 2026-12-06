@@ -16,7 +16,12 @@
  * @fileoverview Data and component for the Oppia admin page.
  */
 
-import {ChangeDetectorRef, Component, EventEmitter} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {AdminRouterService} from './services/admin-router.service';
@@ -25,6 +30,8 @@ import {AdminRouterService} from './services/admin-router.service';
   selector: 'oppia-admin-page',
   templateUrl: './admin-page.component.html',
   styleUrls: ['./admin-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AdminPageComponent {
   statusMessage = '';

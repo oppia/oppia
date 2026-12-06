@@ -16,10 +16,10 @@
  * @fileoverview Tests for Directive for applying validation.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {By} from '@angular/platform-browser';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {FormControl} from '@angular/forms';
+import {UntypedFormControl} from '@angular/forms';
 import {ApplyValidationDirective} from './apply-validation.directive';
 import {Validator} from 'interactions/TextInput/directives/text-input-validation.service';
 import {NumberConversionService} from 'services/number-conversion.service';
@@ -28,6 +28,8 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 @Component({
   selector: 'mock-comp-a',
   template: '<div applyValidation></div>',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class MockCompA {}
 
@@ -53,7 +55,7 @@ describe('Apply validation directive', () => {
   it('should return null on validating with empty validators', () => {
     directiveInstance.validators = [];
 
-    expect(directiveInstance.validate(new FormControl(1))).toBeNull();
+    expect(directiveInstance.validate(new UntypedFormControl(1))).toBeNull();
   });
 
   it('should validate value', () => {
@@ -64,9 +66,9 @@ describe('Apply validation directive', () => {
       },
     ] as unknown as Validator[];
 
-    expect(directiveInstance.validate(new FormControl(2))).toBeNull();
+    expect(directiveInstance.validate(new UntypedFormControl(2))).toBeNull();
 
-    expect(directiveInstance.validate(new FormControl(null))).toEqual({
+    expect(directiveInstance.validate(new UntypedFormControl(null))).toEqual({
       isAtLeast: {
         minValue: -2.5,
         actual: null,

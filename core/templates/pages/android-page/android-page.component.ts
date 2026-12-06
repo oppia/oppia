@@ -22,6 +22,7 @@ import {
   OnDestroy,
   ViewChild,
   ElementRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
@@ -64,6 +65,8 @@ import {MailingListBackendApiService} from 'domain/mailing-list/mailing-list-bac
       ]),
     ]),
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AndroidPageComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

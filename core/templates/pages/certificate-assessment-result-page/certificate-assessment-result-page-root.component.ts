@@ -16,7 +16,7 @@
  * @fileoverview Root wrapper for the certificate assessment result page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {AppConstants} from 'app.constants';
@@ -26,6 +26,8 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-certificate-assessment-result-page-root',
   templateUrl: './certificate-assessment-result-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateAssessmentResultPageRootComponent extends BaseRootComponent {
   attemptId = '';

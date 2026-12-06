@@ -4,54 +4,72 @@
   </h3>
 </div>
 <div class="modal-body">
-  <div *ngIf="ineligibleTopicsCount > 0">
+  @if (ineligibleTopicsCount > 0) {
     <div>
-      <p>
-        This skill is used as the only diagnostic test skill in the following
-        <span *ngIf="ineligibleTopicsCount === 1">topic</span>
-        <span *ngIf="ineligibleTopicsCount > 1">topics</span>
-      </p>
-      <ul>
-        <li *ngFor="let ineligibleTopicNameToTopicAssignment of ineligibleTopicNameToTopicAssignments | keyvalue">
-          <a [href]="getTopicEditorUrl(ineligibleTopicNameToTopicAssignment.value)" target="_blank" rel="noopener">
-            {{ ineligibleTopicNameToTopicAssignment.key }}
-          </a>
-        </li>
-      </ul>
-      <p>
-        Please remove this skill from the diagnostic tests of those topics first
-        before unassigning it.
-      </p>
+      <div>
+        <p>
+          This skill is used as the only diagnostic test skill in the following
+          @if (ineligibleTopicsCount === 1) {
+            <span>topic</span>
+          }
+          @if (ineligibleTopicsCount > 1) {
+            <span>topics</span>
+          }
+        </p>
+        <ul>
+          @for (ineligibleTopicNameToTopicAssignment of ineligibleTopicNameToTopicAssignments | keyvalue; track ineligibleTopicNameToTopicAssignment) {
+            <li>
+              <a [href]="getTopicEditorUrl(ineligibleTopicNameToTopicAssignment.value)" target="_blank" rel="noopener">
+                {{ ineligibleTopicNameToTopicAssignment.key }}
+              </a>
+            </li>
+          }
+        </ul>
+        <p>
+          Please remove this skill from the diagnostic tests of those topics first
+          before unassigning it.
+        </p>
+      </div>
+      <br>
+      </div>
+    }
+    <div class="unassign-info-text">
+      @if (topicsAssignmentsAreFetched && eligibleTopicsCount !== 0) {
+        <div>
+          Tick the eligible topics that you want this skill to be unassigned from.
+        </div>
+      }
+      @if (topicsAssignmentsAreFetched && eligibleTopicsCount === 0) {
+        <div>
+          This skill is not currently assigned to any topic.
+        </div>
+      }
     </div>
-    <br>
+    @if (!topicsAssignmentsAreFetched) {
+      <div class="loading-spinner">
+        <mat-spinner [diameter]="30"></mat-spinner>
+      </div>
+    }
+    @for (eligibleTopicNameToTopicAssignment of eligibleTopicNameToTopicAssignments | keyvalue; track eligibleTopicNameToTopicAssignment) {
+      <div
+        class="topic-name-checkbox e2e-test-unassign-topic-label">
+        <label>
+          <input type="checkbox"
+            class="e2e-test-unassign-topic"
+            (click)="selectedTopicToUnassign(eligibleTopicNameToTopicAssignment.key)">
+          <span class="topic-name">{{ eligibleTopicNameToTopicAssignment.key }}</span>
+        </label>
+      </div>
+    }
   </div>
-  <div class="unassign-info-text">
-    <div *ngIf="topicsAssignmentsAreFetched && eligibleTopicsCount !== 0">
-      Tick the eligible topics that you want this skill to be unassigned from.
-    </div>
-    <div *ngIf="topicsAssignmentsAreFetched && eligibleTopicsCount === 0">
-      This skill is not currently assigned to any topic.
-    </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" (click)="cancel()">Cancel</button>
+    @if (eligibleTopicsCount !== 0) {
+      <button class="btn btn-danger e2e-test-confirm-unassign-skill-button"
+        (click)="close()"
+        [disabled]="!topicsAssignmentsAreFetched || selectedTopicNames.length === 0"
+        >
+        <span>Unassign Skill</span>
+      </button>
+    }
   </div>
-  <div class="loading-spinner" *ngIf="!topicsAssignmentsAreFetched">
-    <mat-spinner [diameter]="30"></mat-spinner>
-  </div>
-  <div *ngFor="let eligibleTopicNameToTopicAssignment of eligibleTopicNameToTopicAssignments | keyvalue"
-       class="topic-name-checkbox e2e-test-unassign-topic-label">
-    <label>
-      <input type="checkbox"
-             class="e2e-test-unassign-topic"
-             (click)="selectedTopicToUnassign(eligibleTopicNameToTopicAssignment.key)">
-      <span class="topic-name">{{ eligibleTopicNameToTopicAssignment.key }}</span>
-    </label>
-  </div>
-</div>
-<div class="modal-footer">
-  <button class="btn btn-secondary" (click)="cancel()">Cancel</button>
-  <button class="btn btn-danger e2e-test-confirm-unassign-skill-button"
-          (click)="close()"
-          [disabled]="!topicsAssignmentsAreFetched || selectedTopicNames.length === 0"
-          *ngIf="eligibleTopicsCount !== 0">
-    <span>Unassign Skill</span>
-  </button>
-</div>

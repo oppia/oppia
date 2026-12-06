@@ -16,13 +16,15 @@
  * @fileoverview Topic and skills dashboard page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 
 @Component({
   selector: 'oppia-topics-and-skills-dashboard-page-root',
   templateUrl: './topics-and-skills-dashboard-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicsAndSkillsDashboardPageRootComponent extends BaseRootComponent {
   title: string =

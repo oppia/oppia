@@ -16,7 +16,7 @@
  * @fileoverview Component for topic header.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ClassroomDomainConstants} from 'domain/classroom/classroom-domain.constants';
 import {
   I18nLanguageCodeService,
@@ -27,6 +27,8 @@ import {
   selector: 'topic-header',
   templateUrl: './topic-header.component.html',
   styleUrls: ['./topic-header.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicHeaderComponent implements OnInit {
   @Input() topicName!: string;

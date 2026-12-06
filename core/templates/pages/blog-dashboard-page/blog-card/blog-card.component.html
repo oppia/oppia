@@ -1,18 +1,21 @@
 <mat-card role="button"
-          class="blog-card"
-          [ngClass]="{'recommendation-blog-card': shownOnblogPostPage, 'blog-card-is-clickable': !blogCardPreviewModeIsActive}"
-          (click)="navigateToBlogPostPage()"
-          (keydown.enter)="navigateToBlogPostPage()">
+  class="blog-card"
+  [ngClass]="{'recommendation-blog-card': shownOnblogPostPage, 'blog-card-is-clickable': !blogCardPreviewModeIsActive}"
+  (click)="navigateToBlogPostPage()"
+  (keydown.enter)="navigateToBlogPostPage()">
   <div mat-card-image class="blog-card-thumbnail-container">
     <picture>
-      <img mat-card-image
-           *ngIf="thumbnailUrl || !blogCardPreviewModeIsActive"
-           class="blog-card-thumbnail"
-           [src]="thumbnailUrl"
-           alt="Thumbnail image of the blog card">
-      <p *ngIf="!thumbnailUrl && blogCardPreviewModeIsActive" class="px-4 py-2">
-        {{ 'I18N_BLOG_POST_EDITOR_NO_THUMBNAIL_UPLOADED_WARNING' | translate }}
-      </p>
+      @if (thumbnailUrl || !blogCardPreviewModeIsActive) {
+        <img mat-card-image
+          class="blog-card-thumbnail"
+          [src]="thumbnailUrl"
+          alt="Thumbnail image of the blog card">
+      }
+      @if (!thumbnailUrl && blogCardPreviewModeIsActive) {
+        <p class="px-4 py-2">
+          {{ 'I18N_BLOG_POST_EDITOR_NO_THUMBNAIL_UPLOADED_WARNING' | translate }}
+        </p>
+      }
     </picture>
   </div>
   <div class="blog-card-content e2e-test-blog-post-content" [ngClass]="{'mx-1 my-1': shownOnblogPostPage}">
@@ -24,9 +27,9 @@
         <source type="image/webp" [srcset]="authorProfilePicWebpUrl">
         <source type="image/png" [srcset]="authorProfilePicPngUrl">
         <img mat-card-avatar
-             [src]="authorProfilePicPngUrl"
-             class="e2e-test-profile-user-photo"
-             alt="Profile image of the author of the blog post">
+          [src]="authorProfilePicPngUrl"
+          class="e2e-test-profile-user-photo"
+          alt="Profile image of the author of the blog post">
       </picture>
       <mat-card-subtitle class="e2e-test-username-visible">
         {{ blogPostSummary.displayedAuthorName }}
@@ -37,14 +40,16 @@
     </mat-card-header>
     <mat-card-content class="mt-4 blog-card-summary">
       <oppia-rte-output-display [rteString]="this.blogPostSummary.summary"
-                                class="d-block">
+        class="d-block">
       </oppia-rte-output-display>
     </mat-card-content>
     <mat-card-footer class="d-flex blog-card-tag-container e2e-test-blog-tag-container flex-wrap pt-2">
-      <div *ngFor="let tag of blogPostSummary.tags"
-           class="e2e-test-blog-post-tag blog-card-tag px-1 py-1 mx-1 my-1">
-        <span>{{ tag }}</span>
-      </div>
+      @for (tag of blogPostSummary.tags; track tag) {
+        <div
+          class="e2e-test-blog-post-tag blog-card-tag px-1 py-1 mx-1 my-1">
+          <span>{{ tag }}</span>
+        </div>
+      }
     </mat-card-footer>
   </div>
 </mat-card>

@@ -27,7 +27,10 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {LicensePageComponent} from './license-page.component';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 
-@Pipe({name: 'translate'})
+@Pipe({
+  name: 'translate',
+  standalone: false,
+})
 class MockTranslatePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;

@@ -17,7 +17,7 @@
  */
 
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {CampaignBannerComponent} from './campaign-banner.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -25,6 +25,11 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 import {AppConstants} from 'app.constants';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 interface CampaignConfig {
   startDate: Date;
@@ -75,8 +80,8 @@ describe('CampaignBannerComponent', () => {
   beforeEach(async () => {
     mockWindowRef = new MockWindowRef();
     await TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CampaignBannerComponent],
+      imports: [],
       providers: [
         {
           provide: UrlInterpolationService,
@@ -94,6 +99,8 @@ describe('CampaignBannerComponent', () => {
           provide: SiteAnalyticsService,
           useClass: MockSiteAnalyticsService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

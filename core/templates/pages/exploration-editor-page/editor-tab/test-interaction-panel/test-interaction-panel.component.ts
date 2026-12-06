@@ -16,7 +16,7 @@
  * @fileoverview Component for the test interaction panel in the state editor.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 import {CurrentInteractionService} from 'pages/exploration-player-page/services/current-interaction.service';
 import INTERACTION_SPECS from 'interactions/interaction_specs.json';
@@ -28,6 +28,8 @@ import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
   selector: 'oppia-test-interaction-panel',
   templateUrl: './test-interaction-panel.component.html',
   styleUrls: ['./test-interaction-panel.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TestInteractionPanel implements OnInit {
   // These properties below are initialized using Angular lifecycle hooks

@@ -16,12 +16,14 @@
  * @fileoverview Component to get changes in human readable form.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {LostChange} from 'domain/exploration/lost-change.model';
 
 @Component({
   selector: 'oppia-changes-in-human-readable-form',
   templateUrl: './changes-in-human-readable-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ChangesInHumanReadableFormComponent {
   // This property is initialized using Angular lifecycle hooks

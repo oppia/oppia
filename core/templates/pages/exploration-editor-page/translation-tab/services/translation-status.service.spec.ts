@@ -23,7 +23,7 @@ import {TranslationLanguageService} from 'pages/exploration-editor-page/translat
 import {TranslationStatusService} from 'pages/exploration-editor-page/translation-tab/services/translation-status.service';
 import {TranslationTabActiveModeService} from 'pages/exploration-editor-page/translation-tab/services/translation-tab-active-mode.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
@@ -35,6 +35,11 @@ import {Voiceover} from 'domain/exploration/voiceover.model';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {TranslatedContent} from 'domain/exploration/translated-content.model';
 import {StateObjectsBackendDict} from 'domain/exploration/states.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -75,7 +80,7 @@ describe('Translation status service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         TranslationStatusService,
         TranslationLanguageService,
@@ -99,6 +104,8 @@ describe('Translation status service', () => {
             },
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 
@@ -837,7 +844,7 @@ describe('Translation status service - initialization', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         TranslationStatusService,
         TranslationLanguageService,
@@ -861,6 +868,8 @@ describe('Translation status service - initialization', () => {
             },
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

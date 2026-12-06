@@ -16,7 +16,7 @@
  * @fileoverview Component for the learner group overview.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {LearnerGroupSyllabusBackendApiService} from 'domain/learner_group/learner-group-syllabus-backend-api.service';
 import {LearnerGroupUserInfo} from 'domain/learner_group/learner-group-user-info.model';
 import {LearnerGroupUserProgress} from 'domain/learner_group/learner-group-user-progress.model';
@@ -28,6 +28,8 @@ import {LearnerGroupPagesConstants} from '../learner-group-pages.constants';
   selector: 'oppia-learner-group-overview',
   templateUrl: './learner-group-overview.component.html',
   styleUrls: ['./learner-group-overview.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerGroupOverviewComponent implements OnInit {
   @Input() learnerGroup!: LearnerGroupData;

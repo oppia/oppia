@@ -17,7 +17,7 @@
  */
 
 import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, waitForAsync} from '@angular/core/testing';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {QuestionBackendDict, Question} from 'domain/question/question.model';
@@ -30,6 +30,11 @@ import {QuestionValidationService} from './question-validation.service';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {Outcome} from 'domain/exploration/outcome.model';
 import {Rule} from 'domain/exploration/rule.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Question Validation Service', () => {
   let mockMisconceptionObject: MisconceptionSkillMap;
@@ -43,9 +48,14 @@ describe('Question Validation Service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [StateEditorService, ResponsesService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        StateEditorService,
+        ResponsesService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

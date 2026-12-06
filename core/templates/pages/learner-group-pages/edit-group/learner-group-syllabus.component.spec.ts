@@ -24,7 +24,7 @@ import {
   tick,
 } from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {LearnerGroupSyllabusBackendApiService} from 'domain/learner_group/learner-group-syllabus-backend-api.service';
 import {StorySummary} from 'domain/story/story-summary.model';
 import {LearnerGroupSubtopicSummary} from 'domain/learner_group/learner-group-subtopic-summary.model';
@@ -34,8 +34,16 @@ import {LearnerGroupSyllabusComponent} from './learner-group-syllabus.component'
 import {LearnerGroupData} from 'domain/learner_group/learner-group.model';
 import {LearnerGroupBackendApiService} from 'domain/learner_group/learner-group-backend-api.service';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
@@ -144,14 +152,17 @@ describe('LearnerGroupSyllabusComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         LearnerGroupSyllabusComponent,
         MockTranslatePipe,
         MockTruncatePipe,
       ],
-      providers: [],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 

@@ -38,9 +38,5 @@ import {TranslateModule} from '@ngx-translate/core';
     TechnicalFeedbackDashboardPageRootComponent,
     TechnicalFeedbackDashboardPageComponent,
   ],
-  entryComponents: [
-    TechnicalFeedbackDashboardPageRootComponent,
-    TechnicalFeedbackDashboardPageComponent,
-  ],
 })
 export class TechnicalFeedbackDashboardPageModule {}

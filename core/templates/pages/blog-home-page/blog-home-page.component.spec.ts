@@ -24,7 +24,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
@@ -51,8 +51,16 @@ import {AlertsService} from 'services/alerts.service';
 // @ts-ignore
 import {RichTextComponentsModule} from 'rich_text_components/rich-text-components.module';
 import {RouterTestingModule} from '@angular/router/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
@@ -108,20 +116,19 @@ describe('Blog home page component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      declarations: [
+        BlogHomePageComponent,
+        BlogCardComponent,
+        MockTranslatePipe,
+        MockTruncatePipe,
+      ],
       imports: [
-        HttpClientTestingModule,
         FormsModule,
         NgbModule,
         ReactiveFormsModule,
         MaterialModule,
         RichTextComponentsModule,
         RouterTestingModule,
-      ],
-      declarations: [
-        BlogHomePageComponent,
-        BlogCardComponent,
-        MockTranslatePipe,
-        MockTruncatePipe,
       ],
       providers: [
         {
@@ -133,6 +140,8 @@ describe('Blog home page component', () => {
           useClass: MockWindowDimensionsService,
         },
         LoaderService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

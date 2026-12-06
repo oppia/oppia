@@ -17,7 +17,8 @@
  */
 
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {LoggerService} from 'services/contextual/logger.service';
 
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {
@@ -26,6 +27,11 @@ import {
 } from 'services/platform-feature.service';
 import {FeatureNames} from 'domain/feature-flag/feature-status-summary.model';
 import {UrlService} from 'services/contextual/url.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('PlatformFeatureService', () => {
   let windowRef: WindowRef;
@@ -76,7 +82,11 @@ describe('PlatformFeatureService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     windowRef = TestBed.inject(WindowRef);
@@ -196,6 +206,26 @@ describe('PlatformFeatureService', () => {
       expect(
         platformFeatureService.status.DummyFeatureFlagForE2ETests.isEnabled
       ).toBeFalse();
+    }));
+
+    it('should use default flags on the server platform', fakeAsync(() => {
+      forceReinitialization();
+
+      // Construct the service directly so the server platform can be supplied
+      // without reconfiguring the TestBed that the other tests share.
+      platformFeatureService = new PlatformFeatureService(
+        windowRef,
+        TestBed.inject(LoggerService),
+        urlService,
+        'server'
+      );
+
+      flushMicrotasks();
+
+      expect(
+        platformFeatureService.status.DummyFeatureFlagForE2ETests.isEnabled
+      ).toBeFalse();
+      expect(platformFeatureService.isInitializedWithError).toBeFalse();
     }));
   });
 

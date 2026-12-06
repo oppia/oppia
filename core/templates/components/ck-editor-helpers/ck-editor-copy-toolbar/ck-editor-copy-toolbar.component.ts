@@ -16,8 +16,12 @@
  * @fileoverview Ck editor copy toolbar component.
  */
 
-import {Component, Inject} from '@angular/core';
-import {DOCUMENT} from '@angular/common';
+import {
+  Component,
+  Inject,
+  DOCUMENT,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {CkEditorCopyContentService} from 'components/ck-editor-helpers/ck-editor-copy-content.service';
 
@@ -25,6 +29,8 @@ import {CkEditorCopyContentService} from 'components/ck-editor-helpers/ck-editor
   selector: 'ck-editor-copy-toolbar',
   templateUrl: './ck-editor-copy-toolbar.component.html',
   styleUrls: ['./ck-editor-copy-toolbar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CkEditorCopyToolbarComponent {
   constructor(

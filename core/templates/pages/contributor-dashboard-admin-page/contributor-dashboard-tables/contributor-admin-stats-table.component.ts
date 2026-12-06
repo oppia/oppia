@@ -23,6 +23,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -67,6 +68,8 @@ import isEqual from 'lodash/isEqual';
       transition('collapsed => expanded', animate('200ms ease-in')),
     ]),
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ContributorAdminStatsTable implements OnInit {
   @Output() rightsUpdated = new EventEmitter<void>();

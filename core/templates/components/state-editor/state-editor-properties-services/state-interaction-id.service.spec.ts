@@ -36,9 +36,8 @@ describe('State Interaction Id Service', () => {
   });
 
   it('should fetch event emitter for change in interaction id', () => {
-    let mockEventEmitter = new EventEmitter();
-    expect(stateInteractionIdService.onInteractionIdChanged).toEqual(
-      mockEventEmitter
+    expect(stateInteractionIdService.onInteractionIdChanged).toBeInstanceOf(
+      EventEmitter
     );
   });
 });

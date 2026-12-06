@@ -29,6 +29,11 @@ import {Outcome} from 'domain/exploration/outcome.model';
 import {AppConstants} from 'app.constants';
 import {Rule} from 'domain/exploration/rule.model';
 import isEqual from 'lodash/isEqual';
+import {
+  DragAndDropCheckEqualityRuleInputs,
+  DragAndDropHasElementXAtPositionYRuleInputs,
+  DragAndDropHasElementXBeforeElementYRuleInputs,
+} from 'interactions/rule-input-defs';
 
 @Injectable({
   providedIn: 'root',
@@ -160,8 +165,10 @@ export class DragAndDropSortInputValidationService {
         });
 
         switch (rule.type) {
-          case 'HasElementXAtPositionY':
-            if (!choiceContentIdToHtml.hasOwnProperty(inputs.x as string)) {
+          case 'HasElementXAtPositionY': {
+            const ruleInputs =
+              rule.inputs as unknown as DragAndDropHasElementXAtPositionYRuleInputs;
+            if (!choiceContentIdToHtml.hasOwnProperty(ruleInputs.x)) {
               warningsList.push({
                 type: AppConstants.WARNING_TYPES.ERROR,
                 message:
@@ -170,7 +177,7 @@ export class DragAndDropSortInputValidationService {
                   'the choices in the customization arguments',
               });
             }
-            if (inputs.y > customizationArgs.choices.value.length) {
+            if (ruleInputs.y > customizationArgs.choices.value.length) {
               warningsList.push({
                 type: AppConstants.WARNING_TYPES.ERROR,
                 message:
@@ -179,8 +186,11 @@ export class DragAndDropSortInputValidationService {
               });
             }
             break;
-          case 'HasElementXBeforeElementY':
-            if (inputs.x === inputs.y) {
+          }
+          case 'HasElementXBeforeElementY': {
+            const ruleInputs =
+              rule.inputs as unknown as DragAndDropHasElementXBeforeElementYRuleInputs;
+            if (ruleInputs.x === ruleInputs.y) {
               warningsList.push({
                 type: AppConstants.WARNING_TYPES.ERROR,
                 message:
@@ -190,8 +200,8 @@ export class DragAndDropSortInputValidationService {
               });
             }
             if (
-              !choiceContentIdToHtml.hasOwnProperty(inputs.x as string) ||
-              !choiceContentIdToHtml.hasOwnProperty(inputs.y as string)
+              !choiceContentIdToHtml.hasOwnProperty(ruleInputs.x) ||
+              !choiceContentIdToHtml.hasOwnProperty(ruleInputs.y)
             ) {
               warningsList.push({
                 type: AppConstants.WARNING_TYPES.ERROR,
@@ -202,9 +212,12 @@ export class DragAndDropSortInputValidationService {
               });
             }
             break;
+          }
           case 'IsEqualToOrdering':
-          case 'IsEqualToOrderingWithOneItemAtIncorrectPosition':
-            var xInputs = inputs.x as string[][];
+          case 'IsEqualToOrderingWithOneItemAtIncorrectPosition': {
+            const ruleInputs =
+              rule.inputs as unknown as DragAndDropCheckEqualityRuleInputs;
+            var xInputs = ruleInputs.x;
             for (var k = 0; k < xInputs.length; k++) {
               if (xInputs[k].length === 0) {
                 areAnyItemsEmpty = true;
@@ -263,6 +276,7 @@ export class DragAndDropSortInputValidationService {
               });
             }
             break;
+          }
           default:
         }
 

@@ -16,7 +16,12 @@
  * @fileoverview Component for add hint modal.
  */
 
-import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import cloneDeep from 'lodash/cloneDeep';
 import {AppConstants} from 'app.constants';
@@ -41,6 +46,8 @@ interface HintFormSchema {
   selector: 'oppia-add-hint-modal',
   templateUrl: './add-hint-modal.component.html',
   styleUrls: ['./add-hint-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AddHintModalComponent
   extends ConfirmOrCancelModal

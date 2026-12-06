@@ -16,12 +16,17 @@
  * @fileoverview Unit tests for the preview thumbnail component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {ThumbnailDisplayComponent} from 'components/forms/custom-forms-directives/thumbnail-display.component';
 import {ImageUploadHelperService} from 'services/image-upload-helper.service';
 import {PreviewThumbnailComponent} from './preview-thumbnail.component';
 import {PageContextService} from 'services/page-context.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Preview Thumbnail Component', function () {
   let componentInstance: PreviewThumbnailComponent;
@@ -32,9 +37,14 @@ describe('Preview Thumbnail Component', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [PreviewThumbnailComponent, ThumbnailDisplayComponent],
-      providers: [ImageUploadHelperService, PageContextService],
+      imports: [],
+      providers: [
+        ImageUploadHelperService,
+        PageContextService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

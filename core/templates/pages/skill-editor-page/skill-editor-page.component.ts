@@ -16,7 +16,7 @@
  * @fileoverview Component for the skill editor page.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {SavePendingChangesModalComponent} from 'components/save-pending-changes/save-pending-changes-modal.component';
 import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
@@ -41,6 +41,8 @@ import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-red
   selector: 'oppia-skill-editor-page',
   templateUrl: './skill-editor-page.component.html',
   styleUrls: ['./skill-editor-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillEditorPageComponent implements OnInit {
   constructor(

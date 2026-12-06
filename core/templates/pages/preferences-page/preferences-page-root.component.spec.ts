@@ -16,8 +16,12 @@
  * @fileoverview Unit tests for the preferences page root component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  NO_ERRORS_SCHEMA,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -37,6 +41,11 @@ import {PreferencesPageRootComponent} from './preferences-page-root.component';
 import {Router} from '@angular/router';
 import {RouterTestingModule} from '@angular/router/testing';
 import {Component} from '@angular/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -45,7 +54,11 @@ class MockTranslateService {
   }
 }
 
-@Component({template: ''})
+@Component({
+  template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
+})
 class MockLoginComponent {}
 
 describe('Preferences Page Root', () => {
@@ -59,16 +72,16 @@ describe('Preferences Page Root', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        RouterTestingModule.withRoutes([
-          {path: 'login', component: MockLoginComponent},
-        ]),
-      ],
       declarations: [
         PreferencesPageRootComponent,
         MockTranslatePipe,
         MockLoginComponent,
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [
+        RouterTestingModule.withRoutes([
+          {path: 'login', component: MockLoginComponent},
+        ]),
       ],
       providers: [
         PageHeadService,
@@ -76,8 +89,9 @@ describe('Preferences Page Root', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

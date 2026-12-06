@@ -35,6 +35,5 @@ import {TranslateModule} from '@ngx-translate/core';
     TranslateModule,
   ],
   declarations: [PrivacyPageRootComponent, PrivacyPageComponent],
-  entryComponents: [PrivacyPageRootComponent, PrivacyPageComponent],
 })
 export class PrivacyPageModule {}

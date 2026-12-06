@@ -16,7 +16,7 @@
  * @fileoverview Component for Invite learners modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {LearnerGroupUserInfo} from 'domain/learner_group/learner-group-user-info.model';
@@ -25,6 +25,8 @@ import {LearnerGroupUserInfo} from 'domain/learner_group/learner-group-user-info
   selector: 'oppia-invite-learners-modal',
   templateUrl: './invite-learners-modal.component.html',
   styleUrls: ['./invite-learners-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InviteLearnersModalComponent extends ConfirmOrCancelModal {
   learnerGroupId!: string;

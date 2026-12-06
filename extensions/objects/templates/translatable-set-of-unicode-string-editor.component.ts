@@ -23,6 +23,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {TranslatableSetOfStringSchema} from './translatable-set-of-normalized-string-editor.component';
@@ -31,6 +32,8 @@ import {SchemaDefaultValue} from 'services/schema-default-value.service';
 @Component({
   selector: 'translatable-set-of-unicode-string-editor',
   templateUrl: './translatable-set-of-unicode-string-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslatableSetOfUnicodeStringEditorComponent implements OnInit {
   // This property is initialized using Angular lifecycle hooks

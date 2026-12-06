@@ -16,12 +16,17 @@
  * @fileoverview Unit tests for blog author details component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal, NgbModalModule} from '@ng-bootstrap/ng-bootstrap';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {BlogAuthorDetailsEditorComponent} from './author-detail-editor-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Upload Blog Post Thumbnail Modal Component', () => {
   let fixture: ComponentFixture<BlogAuthorDetailsEditorComponent>;
@@ -32,10 +37,14 @@ describe('Upload Blog Post Thumbnail Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModalModule],
       declarations: [MockTranslatePipe, BlogAuthorDetailsEditorComponent],
-      providers: [NgbActiveModal],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModalModule],
+      providers: [
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -27,6 +27,11 @@ import {
   ExplorationSummaryBackendDict,
   ExplorationSummaryDict,
 } from 'domain/summary/exploration-summary-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Curated exploration validation service', () => {
   let curatedExplorationValidationService: CuratedExplorationValidationService;
@@ -38,7 +43,11 @@ describe('Curated exploration validation service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     curatedExplorationValidationService = TestBed.inject(
       CuratedExplorationValidationService

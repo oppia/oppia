@@ -20,7 +20,7 @@
 // may be additional customization options for the editor that should be passed
 // in via initArgs.
 
-import {ChangeDetectorRef} from '@angular/core';
+import {ChangeDetectorRef, ChangeDetectionStrategy} from '@angular/core';
 import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {GuppyInitializationService} from 'services/guppy-initialization.service';
@@ -43,6 +43,8 @@ interface SetOfAlgebraicIdentifierEditorSchema {
   selector: 'set-of-algebraic-identifier-editor',
   templateUrl: './set-of-algebraic-identifier-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SetOfAlgebraicIdentifierEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

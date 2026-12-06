@@ -38,7 +38,12 @@ import {UserService} from 'services/user.service';
 import {ElementRef, EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Review Translation language selector', () => {
   let component: ReviewTranslationLanguageSelectorComponent;
@@ -65,8 +70,9 @@ describe('Review Translation language selector', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [ReviewTranslationLanguageSelectorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         TranslationLanguageService,
         UserService,
@@ -74,8 +80,9 @@ describe('Review Translation language selector', () => {
           provide: ContributionOpportunitiesBackendApiService,
           useValue: contributionOpportunitiesBackendApiServiceStub,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

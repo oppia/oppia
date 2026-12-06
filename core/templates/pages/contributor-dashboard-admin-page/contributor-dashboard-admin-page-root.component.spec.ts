@@ -17,13 +17,18 @@
  */
 
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {TranslateModule} from '@ngx-translate/core';
 
 import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
 import {ContributorDashboardAdminPageRootComponent} from './contributor-dashboard-admin-page-root.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('ContributorDashboardAdminPageRootComponent', () => {
   let fixture: ComponentFixture<ContributorDashboardAdminPageRootComponent>;
@@ -31,10 +36,14 @@ describe('ContributorDashboardAdminPageRootComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [TranslateModule.forRoot(), HttpClientTestingModule],
       declarations: [ContributorDashboardAdminPageRootComponent],
-      providers: [PageHeadService],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        PageHeadService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(

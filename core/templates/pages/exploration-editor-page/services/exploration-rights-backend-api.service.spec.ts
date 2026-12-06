@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {
   fakeAsync,
@@ -27,6 +27,11 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {ExplorationRightsBackendApiService} from './exploration-rights-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Rights Backend Api Service', () => {
   let service: ExplorationRightsBackendApiService;
@@ -36,8 +41,12 @@ describe('Exploration Rights Backend Api Service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ExplorationRightsBackendApiService],
+      imports: [],
+      providers: [
+        ExplorationRightsBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
     service = TestBed.inject(ExplorationRightsBackendApiService);

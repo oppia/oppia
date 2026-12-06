@@ -17,7 +17,12 @@
  * editor.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {AppConstants} from 'app.constants';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
@@ -33,6 +38,8 @@ import {EditabilityService} from 'services/editability.service';
   selector: 'oppia-state-name-editor',
   templateUrl: './state-name-editor.component.html',
   styleUrls: ['./state-name-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateNameEditorComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

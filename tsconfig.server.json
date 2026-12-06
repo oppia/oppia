@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/oppia-angular/server",
+    "target": "es2019",
+    "types": ["node"]
+  },
+  "files": ["src/main.server.ts"],
+  "angularCompilerOptions": {
+    "entryModule": "./core/templates/pages/oppia-root/app.server.module#AppServerModule"
+  }
+}

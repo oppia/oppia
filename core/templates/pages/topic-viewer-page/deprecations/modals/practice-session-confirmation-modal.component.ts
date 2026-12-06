@@ -16,7 +16,7 @@
  * @fileoverview Component for practice session confirmation modal.
  */
 
-import {Component, Optional} from '@angular/core';
+import {Component, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -25,6 +25,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-practice-session-confirmation-modal',
   templateUrl: './practice-session-confirmation-modal.component.html',
   styleUrls: ['./practice-session-confirmation-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PracticeSessionConfirmationModal extends ConfirmOrCancelModal {
   constructor(

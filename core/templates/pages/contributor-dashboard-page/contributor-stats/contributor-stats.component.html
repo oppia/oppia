@@ -3,22 +3,25 @@
     <div class="dropdown-label">Type</div>
     <div #mobileDropdown class="oppia-contribution-stats-type-selector-mobile-container e2e-test-topic-selector e2e-test-mobile-element">
       <div class="oppia-stats-type-selector-inner-container e2e-test-topic-selector-selected e2e-test-mobile-element"
-           (click)="toggleMobileDropdown()">
+        (click)="toggleMobileDropdown()">
         {{selectedContributionType}}
         <span class="fas fa-sort-down oppia-contributions-dropdown-arrow"
-              [ngStyle]="{ 'transform': mobileDropdownShown ? 'scaleY(-1)' : 'scaleY(1)' }">
+          [ngStyle]="{ 'transform': mobileDropdownShown ? 'scaleY(-1)' : 'scaleY(1)' }">
         </span>
       </div>
 
-      <div *ngIf="mobileDropdownShown"
-           class="oppia-stats-type-selector-dropdown-container e2e-test-topic-selector-dropdown">
-        <div class="oppia-stats-type-selector-dropdown-option e2e-test-topic-selector-option"
-             (click)="selectOption(option.contributionType)"
-             *ngFor="let option of options"
-             [ngClass]="{'oppia-stats-type-selector-dropdown-option-selected' : option.contributionType === type}">
-            {{option.displayName}}
+      @if (mobileDropdownShown) {
+        <div
+          class="oppia-stats-type-selector-dropdown-container e2e-test-topic-selector-dropdown">
+          @for (option of options; track option) {
+            <div class="oppia-stats-type-selector-dropdown-option e2e-test-topic-selector-option"
+              (click)="selectOption(option.contributionType)"
+              [ngClass]="{'oppia-stats-type-selector-dropdown-option-selected' : option.contributionType === type}">
+              {{option.displayName}}
+            </div>
+          }
         </div>
-      </div>
+      }
     </div>
   </div>
   <div class="stats-contribution-type-label">
@@ -30,337 +33,392 @@
   <div class="stats-contribution-type-container">
     <div #dropdown class="oppia-stats-type-selector-container e2e-test-topic-selector e2e-test-desktop-element">
       <div class="oppia-stats-type-selector-inner-container e2e-test-topic-selector-selected e2e-test-desktop-element"
-           (click)="toggleDropdown()">
+        (click)="toggleDropdown()">
         {{selectedContributionType}}
         <span class="fas fa-caret-down oppia-stats-type-selector-inner-container-arrow"
-              [ngStyle]="{ 'transform': dropdownShown ? 'scaleY(-1)' : 'scaleY(1)' }">
+          [ngStyle]="{ 'transform': dropdownShown ? 'scaleY(-1)' : 'scaleY(1)' }">
         </span>
       </div>
 
-      <div *ngIf="dropdownShown"
-           class="oppia-stats-type-selector-dropdown-container e2e-test-topic-selector-dropdown">
-        <div class="oppia-stats-type-selector-dropdown-option e2e-test-topic-selector-option"
-             *ngFor="let option of options"
-             (click)="selectOption(option.contributionType)"
-             [ngClass]="{'oppia-stats-type-selector-dropdown-option-selected' : option.contributionType === type}">
-          {{option.displayName}}
+      @if (dropdownShown) {
+        <div
+          class="oppia-stats-type-selector-dropdown-container e2e-test-topic-selector-dropdown">
+          @for (option of options; track option) {
+            <div class="oppia-stats-type-selector-dropdown-option e2e-test-topic-selector-option"
+              (click)="selectOption(option.contributionType)"
+              [ngClass]="{'oppia-stats-type-selector-dropdown-option-selected' : option.contributionType === type}">
+              {{option.displayName}}
+            </div>
+          }
         </div>
-      </div>
+      }
     </div>
   </div>
-  <div *ngIf="type == 'translationContribution' || type == 'translationReview'" class="stats-cards-container">
-    <mat-card *ngFor="let translationStatByLanguageAndTopic of statsData[type] | keyvalue" layout="row" class="list-view-item">
-      <div>
-        {{selectedContributionType}} - {{languageUtilService.getAudioLanguageDescription(translationStatByLanguageAndTopic.key)}}
-      </div>
-      <table class="dashboard-table e2e-test-topics-table">
-        <tr>
-          <th *ngFor="let column of COLUMNS[type] | keyvalue: provideOriginalOrder"
-              class="dashboard-table-headings stats-data">
-            <div class="stats-column-name-container">
-              {{column.value}}
-            </div>
-          </th>
-        </tr>
-        <tr *ngFor="let translationStat of translationStatByLanguageAndTopic.value.data.slice(translationStatByLanguageAndTopic.value.currentPageStartIndex, translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE)" class="stats-row">
-          <td class="stats-data">
-            {{translationStat.firstContributionDate}} - {{translationStat.lastContributionDate}}
-          </td>
-          <td class="stats-data">
-            {{translationStat.topicName}}
-          </td>
-          <td *ngIf="type == 'translationReview'"
-              class="stats-data">
-            {{translationStat['reviewedCards']}}
-          </td>
-          <td *ngIf="type == 'translationReview'"
-              class="stats-data">
-            {{translationStat['reviewedWordCount']}}
-          </td>
-          <td *ngIf="type == 'translationContribution' || type == 'translationReview'"
-              class="stats-data">
-            {{translationStat['acceptedCards']}}
-          </td>
-          <td *ngIf="type == 'translationContribution' || type == 'translationReview'"
-              class="stats-data">
-            {{translationStat['acceptedWordCount']}}
-          </td>
-        </tr>
-      </table>
-      <div *ngIf="type == 'translationContribution'"
-           class="mobile-stats-page">
-        <div class="mobile-stats-data-container e2e-test-mobile-stats-row" *ngFor="let translationStat of translationStatByLanguageAndTopic.value.data.slice(translationStatByLanguageAndTopic.value.currentPageStartIndex, translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE)">
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].months}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{translationStat.firstContributionDate}} - {{translationStat.lastContributionDate}}
-            </div>
+  @if (type == 'translationContribution' || type == 'translationReview') {
+    <div class="stats-cards-container">
+      @for (translationStatByLanguageAndTopic of statsData[type] | keyvalue; track translationStatByLanguageAndTopic) {
+        <mat-card layout="row" class="list-view-item">
+          <div>
+            {{selectedContributionType}} - {{languageUtilService.getAudioLanguageDescription(translationStatByLanguageAndTopic.key)}}
           </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].topicNames}}</b>
+          <table class="dashboard-table e2e-test-topics-table">
+            <tr>
+              @for (column of COLUMNS[type] | keyvalue: provideOriginalOrder; track column) {
+                <th
+                  class="dashboard-table-headings stats-data">
+                  <div class="stats-column-name-container">
+                    {{column.value}}
+                  </div>
+                </th>
+              }
+            </tr>
+            @for (translationStat of translationStatByLanguageAndTopic.value.data.slice(translationStatByLanguageAndTopic.value.currentPageStartIndex, translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE); track translationStat) {
+              <tr class="stats-row">
+                <td class="stats-data">
+                  {{translationStat.firstContributionDate}} - {{translationStat.lastContributionDate}}
+                </td>
+                <td class="stats-data">
+                  {{translationStat.topicName}}
+                </td>
+                @if (type == 'translationReview') {
+                  <td
+                    class="stats-data">
+                    {{translationStat['reviewedCards']}}
+                  </td>
+                }
+                @if (type == 'translationReview') {
+                  <td
+                    class="stats-data">
+                    {{translationStat['reviewedWordCount']}}
+                  </td>
+                }
+                @if (type == 'translationContribution' || type == 'translationReview') {
+                  <td
+                    class="stats-data">
+                    {{translationStat['acceptedCards']}}
+                  </td>
+                }
+                @if (type == 'translationContribution' || type == 'translationReview') {
+                  <td
+                    class="stats-data">
+                    {{translationStat['acceptedWordCount']}}
+                  </td>
+                }
+              </tr>
+            }
+          </table>
+          @if (type == 'translationContribution') {
+            <div
+              class="mobile-stats-page">
+              @for (translationStat of translationStatByLanguageAndTopic.value.data.slice(translationStatByLanguageAndTopic.value.currentPageStartIndex, translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE); track translationStat) {
+                <div class="mobile-stats-data-container e2e-test-mobile-stats-row">
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].months}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{translationStat.firstContributionDate}} - {{translationStat.lastContributionDate}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].topicNames}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{translationStat.topicName}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].acceptedCards}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{translationStat['acceptedCards']}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].acceptedWordCount}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{translationStat['acceptedWordCount']}}
+                    </div>
+                  </div>
+                </div>
+              }
             </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{translationStat.topicName}}
+          }
+          @if (type == 'translationReview') {
+            <div
+              class="mobile-stats-page">
+              @for (translationStat of translationStatByLanguageAndTopic.value.data.slice(translationStatByLanguageAndTopic.value.currentPageStartIndex, translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE); track translationStat) {
+                <div class="mobile-stats-data-container e2e-test-mobile-stats-row"
+                  >
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].months}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{translationStat.firstContributionDate}} - {{translationStat.lastContributionDate}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].topicNames}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{translationStat.topicName}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].reviewedCards}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{translationStat['reviewedCards']}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].reviewedWordCount}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{translationStat['reviewedWordCount']}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].acceptedCards}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{translationStat['acceptedCards']}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].acceptedWordCount}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{translationStat['acceptedWordCount']}}
+                    </div>
+                  </div>
+                </div>
+              }
             </div>
+          }
+          <div class="oppia-pagination-container">
+            <button type="button"
+              class="oppia-pagination-button"
+              (click)="goToPreviousPage(translationStatByLanguageAndTopic.value)"
+              [hidden]="translationStatByLanguageAndTopic.value.currentPageStartIndex === 0">
+              <span class="material-icons">navigate_before</span>Previous
+            </button>
+            <button type="button"
+              class="oppia-pagination-button"
+              (click)="goToNextPage(translationStatByLanguageAndTopic.value)"
+              [hidden]="translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE >= translationStatByLanguageAndTopic.value.data.length">
+              Next<span class="material-icons">navigate_next</span>
+            </button>
           </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].acceptedCards}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{translationStat['acceptedCards']}}
-            </div>
-          </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].acceptedWordCount}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{translationStat['acceptedWordCount']}}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div *ngIf="type == 'translationReview'"
-           class="mobile-stats-page">
-        <div class="mobile-stats-data-container e2e-test-mobile-stats-row"
-             *ngFor="let translationStat of translationStatByLanguageAndTopic.value.data.slice(translationStatByLanguageAndTopic.value.currentPageStartIndex, translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE)">
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].months}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{translationStat.firstContributionDate}} - {{translationStat.lastContributionDate}}
-            </div>
-          </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].topicNames}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{translationStat.topicName}}
-            </div>
-          </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].reviewedCards}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{translationStat['reviewedCards']}}
-            </div>
-          </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].reviewedWordCount}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{translationStat['reviewedWordCount']}}
-            </div>
-          </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].acceptedCards}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{translationStat['acceptedCards']}}
-            </div>
-          </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].acceptedWordCount}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{translationStat['acceptedWordCount']}}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="oppia-pagination-container">
-        <button type="button"
-                class="oppia-pagination-button"
-                (click)="goToPreviousPage(translationStatByLanguageAndTopic.value)"
-                [hidden]="translationStatByLanguageAndTopic.value.currentPageStartIndex === 0">
-          <span class="material-icons">navigate_before</span>Previous
-        </button>
-        <button type="button"
-                class="oppia-pagination-button"
-                (click)="goToNextPage(translationStatByLanguageAndTopic.value)"
-                [hidden]="translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE >= translationStatByLanguageAndTopic.value.data.length">
-          Next<span class="material-icons">navigate_next</span>
-        </button>
-      </div>
-      <div class="certificate-download-button-container"
-           *ngIf="type == 'translationContribution' || type == 'translationReview'">
-        <button class="btn btn-success certificate-download-button"
+          @if (type == 'translationContribution' || type == 'translationReview') {
+            <div class="certificate-download-button-container"
+              >
+              <button class="btn btn-success certificate-download-button"
                 (click)="openCertificateDownloadModal('translate_content', translationStatByLanguageAndTopic.key)">
-          <span>
-            Download Certificate
-          </span>
-          <i class="fa fa-download"></i>
-        </button>
-      </div>
-    </mat-card>
-    <mat-card *ngIf="statsData[type].size === 0"
-              layout="row"
-              class="list-view-item oppia-contributions-required-message-container">
-      <div class="oppia-contributions-required-message">
-        Start contributing to see your stats!
-      </div>
-    </mat-card>
-  </div>
+                <span>
+                  Download Certificate
+                </span>
+                <i class="fa fa-download"></i>
+              </button>
+            </div>
+          }
+        </mat-card>
+      }
+      @if (statsData[type].size === 0) {
+        <mat-card
+          layout="row"
+          class="list-view-item oppia-contributions-required-message-container">
+          <div class="oppia-contributions-required-message">
+            Start contributing to see your stats!
+          </div>
+        </mat-card>
+      }
+    </div>
+  }
 
-  <div *ngIf="type == 'questionContribution' || type == 'questionReview'"
-       class="stats-cards-container">
-    <mat-card *ngIf="statsData[type]"
-              layout="row"
-              class="list-view-item">
-      <div>
-        {{selectedContributionType}}
-      </div>
-      <table class="dashboard-table e2e-test-topics-table">
-        <tr>
-          <th *ngFor="let column of COLUMNS[type] | keyvalue: provideOriginalOrder"
-              class="dashboard-table-headings stats-data">
-            <div class="stats-column-name-container">
-              {{column.value}}
-            </div>
-          </th>
-        </tr>
-        <tr *ngFor="let questionStat of statsData[type].data.slice(statsData[type].currentPageStartIndex, statsData[type].currentPageStartIndex + ITEMS_PER_PAGE)"
-            class="stats-row">
-          <td class="stats-data">
-            {{questionStat.firstContributionDate}} - {{questionStat.lastContributionDate}}
-          </td>
-          <td class="stats-data">
-            {{questionStat.topicName}}
-          </td>
-          <td *ngIf="type == 'questionReview'"
-              class="stats-data">
-            {{questionStat['reviewedQuestions']}}
-          </td>
-          <td class="stats-data">
-            {{questionStat['acceptedQuestions']}}
-          </td>
-          <td *ngIf="type == 'questionContribution'"
-              class="stats-data">
-            {{questionStat['acceptedQuestionsWithoutEdits']}}
-          </td>
-        </tr>
-      </table>
-      <div *ngIf="type == 'questionContribution'"
-           class="mobile-stats-page">
-        <div class="mobile-stats-data-container e2e-test-mobile-stats-row"
-             *ngFor="let questionStat of statsData[type].data.slice(statsData[type].currentPageStartIndex, statsData[type].currentPageStartIndex + ITEMS_PER_PAGE)">
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].months}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{questionStat.firstContributionDate}} - {{questionStat.lastContributionDate}}
-            </div>
+  @if (type == 'questionContribution' || type == 'questionReview') {
+    <div
+      class="stats-cards-container">
+      @if (statsData[type]) {
+        <mat-card
+          layout="row"
+          class="list-view-item">
+          <div>
+            {{selectedContributionType}}
           </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].topicNames}}</b>
+          <table class="dashboard-table e2e-test-topics-table">
+            <tr>
+              @for (column of COLUMNS[type] | keyvalue: provideOriginalOrder; track column) {
+                <th
+                  class="dashboard-table-headings stats-data">
+                  <div class="stats-column-name-container">
+                    {{column.value}}
+                  </div>
+                </th>
+              }
+            </tr>
+            @for (questionStat of statsData[type].data.slice(statsData[type].currentPageStartIndex, statsData[type].currentPageStartIndex + ITEMS_PER_PAGE); track questionStat) {
+              <tr
+                class="stats-row">
+                <td class="stats-data">
+                  {{questionStat.firstContributionDate}} - {{questionStat.lastContributionDate}}
+                </td>
+                <td class="stats-data">
+                  {{questionStat.topicName}}
+                </td>
+                @if (type == 'questionReview') {
+                  <td
+                    class="stats-data">
+                    {{questionStat['reviewedQuestions']}}
+                  </td>
+                }
+                <td class="stats-data">
+                  {{questionStat['acceptedQuestions']}}
+                </td>
+                @if (type == 'questionContribution') {
+                  <td
+                    class="stats-data">
+                    {{questionStat['acceptedQuestionsWithoutEdits']}}
+                  </td>
+                }
+              </tr>
+            }
+          </table>
+          @if (type == 'questionContribution') {
+            <div
+              class="mobile-stats-page">
+              @for (questionStat of statsData[type].data.slice(statsData[type].currentPageStartIndex, statsData[type].currentPageStartIndex + ITEMS_PER_PAGE); track questionStat) {
+                <div class="mobile-stats-data-container e2e-test-mobile-stats-row"
+                  >
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].months}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{questionStat.firstContributionDate}} - {{questionStat.lastContributionDate}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].topicNames}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{questionStat.topicName}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].acceptedQuestions}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{questionStat['acceptedQuestions']}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].acceptedQuestionsWithoutEdits}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{questionStat['acceptedQuestionsWithoutEdits']}}
+                    </div>
+                  </div>
+                </div>
+              }
             </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{questionStat.topicName}}
+          }
+          @if (type == 'questionReview') {
+            <div
+              class="mobile-stats-page">
+              @for (questionStat of statsData[type].data.slice(statsData[type].currentPageStartIndex, statsData[type].currentPageStartIndex + ITEMS_PER_PAGE); track questionStat) {
+                <div class="mobile-stats-data-container e2e-test-mobile-stats-row"
+                  >
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].months}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{questionStat.firstContributionDate}} - {{questionStat.lastContributionDate}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].topicNames}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{questionStat.topicName}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].reviewedQuestions}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{questionStat['reviewedQuestions']}}
+                    </div>
+                  </div>
+                  <div class="mobile-stats-row">
+                    <div class="mobile-stats-name">
+                      <b>{{COLUMNS[type].acceptedQuestions}}</b>
+                    </div>
+                    <div class="e2e-test-mobile-stats-cell">
+                      {{questionStat['acceptedQuestions']}}
+                    </div>
+                  </div>
+                </div>
+              }
             </div>
+          }
+          <div class="oppia-pagination-container">
+            <button type="button"
+              class="oppia-pagination-button"
+              (click)="goToPreviousPage(statsData[type])"
+              [hidden]="statsData[type].currentPageStartIndex === 0">
+              <span class="material-icons">navigate_before</span>Previous
+            </button>
+            <button type="button"
+              class="oppia-pagination-button"
+              (click)="goToNextPage(statsData[type])"
+              [hidden]="statsData[type].currentPageStartIndex + ITEMS_PER_PAGE >= statsData[type].data.length">
+              Next<span class="material-icons">navigate_next</span>
+            </button>
           </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].acceptedQuestions}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{questionStat['acceptedQuestions']}}
-            </div>
-          </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].acceptedQuestionsWithoutEdits}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{questionStat['acceptedQuestionsWithoutEdits']}}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div *ngIf="type == 'questionReview'"
-           class="mobile-stats-page">
-        <div class="mobile-stats-data-container e2e-test-mobile-stats-row"
-             *ngFor="let questionStat of statsData[type].data.slice(statsData[type].currentPageStartIndex, statsData[type].currentPageStartIndex + ITEMS_PER_PAGE)">
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].months}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{questionStat.firstContributionDate}} - {{questionStat.lastContributionDate}}
-            </div>
-          </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].topicNames}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{questionStat.topicName}}
-            </div>
-          </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].reviewedQuestions}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{questionStat['reviewedQuestions']}}
-            </div>
-          </div>
-          <div class="mobile-stats-row">
-            <div class="mobile-stats-name">
-              <b>{{COLUMNS[type].acceptedQuestions}}</b>
-            </div>
-            <div class="e2e-test-mobile-stats-cell">
-              {{questionStat['acceptedQuestions']}}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="oppia-pagination-container">
-        <button type="button"
-                class="oppia-pagination-button"
-                (click)="goToPreviousPage(statsData[type])"
-                [hidden]="statsData[type].currentPageStartIndex === 0">
-          <span class="material-icons">navigate_before</span>Previous
-        </button>
-        <button type="button"
-                class="oppia-pagination-button"
-                (click)="goToNextPage(statsData[type])"
-                [hidden]="statsData[type].currentPageStartIndex + ITEMS_PER_PAGE >= statsData[type].data.length">
-          Next<span class="material-icons">navigate_next</span>
-        </button>
-      </div>
-      <div class="certificate-download-button-container"
-           *ngIf="type == 'questionContribution' || type == 'questionReview'">
-        <button class="btn btn-success certificate-download-button"
+          @if (type == 'questionContribution' || type == 'questionReview') {
+            <div class="certificate-download-button-container"
+              >
+              <button class="btn btn-success certificate-download-button"
                 (click)="openCertificateDownloadModal('add_question', null)">
-          <span>
-            Download Certificate
-          </span>
-          <i class="fa fa-download"></i>
-        </button>
-      </div>
-    </mat-card>
-    <mat-card *ngIf="!statsData[type]"
-              layout="row"
-              class="list-view-item oppia-contributions-required-message-container">
-      <div class="oppia-contributions-required-message">
-        Start contributing to see your stats!
-      </div>
-    </mat-card>
-  </div>
+                <span>
+                  Download Certificate
+                </span>
+                <i class="fa fa-download"></i>
+              </button>
+            </div>
+          }
+        </mat-card>
+      }
+      @if (!statsData[type]) {
+        <mat-card
+          layout="row"
+          class="list-view-item oppia-contributions-required-message-container">
+          <div class="oppia-contributions-required-message">
+            Start contributing to see your stats!
+          </div>
+        </mat-card>
+      }
+    </div>
+  }
 </div>
 <div class="oppia-lazy-loading-container"
-     [hidden]="!dataLoading">
+  [hidden]="!dataLoading">
   <lazy-loading></lazy-loading>
 </div>

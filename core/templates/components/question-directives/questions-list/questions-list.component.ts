@@ -22,6 +22,7 @@ import {
   Input,
   OnDestroy,
   OnInit,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {Subscription} from 'rxjs';
@@ -79,6 +80,8 @@ export interface GroupedSkillSummaries {
   selector: 'oppia-questions-list',
   templateUrl: './questions-list.component.html',
   styleUrls: ['./questions-list.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class QuestionsListComponent implements OnInit, OnDestroy {
   @Input() allSkillSummaries!: ShortSkillSummary[];

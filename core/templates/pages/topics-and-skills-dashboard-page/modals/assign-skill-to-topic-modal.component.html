@@ -4,9 +4,11 @@
 
 <div class="modal-body">
   <oppia-select-topics [topicSummaries]="topicSummaries"
-                       [(selectedTopicIds)]="selectedTopicIds">
+    [(selectedTopicIds)]="selectedTopicIds">
   </oppia-select-topics>
-  <em *ngIf="!topicSummaries.length">The skill is already assigned to all available topics.</em>
+  @if (!topicSummaries.length) {
+    <em>The skill is already assigned to all available topics.</em>
+  }
 </div>
 
 <div class="modal-footer">

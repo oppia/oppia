@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -45,6 +45,11 @@ import {ResponsesService} from '../services/responses.service';
 import {TrainingDataEditorPanelComponent} from './training-data-editor-panel-modal.component';
 import {TrainingDataService} from './training-data.service';
 import {TrainingModalService} from './training-modal.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockStateEditorService {
   getActiveStateName() {
@@ -163,8 +168,9 @@ describe('Training Data Editor Panel Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [TrainingDataEditorPanelComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         FocusManagerService,
         AlertsService,
@@ -211,8 +217,9 @@ describe('Training Data Editor Panel Component', () => {
           useClass: MockAnswerClassificationService,
         },
         TrainingDataService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

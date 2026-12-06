@@ -74,6 +74,5 @@ import {TranslateModule} from '@ngx-translate/core';
     TopicViewerPageComponent,
     PracticeSessionConfirmationModal,
   ],
-  entryComponents: [TopicViewerPageComponent, PracticeSessionConfirmationModal],
 })
 export class TopicViewerPageModule {}

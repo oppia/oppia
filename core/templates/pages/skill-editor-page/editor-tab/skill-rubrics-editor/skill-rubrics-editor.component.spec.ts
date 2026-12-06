@@ -19,7 +19,7 @@
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {EventEmitter} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {SkillUpdateService} from 'domain/skill/skill-update.service';
 import {Skill} from 'domain/skill/skill.model';
@@ -28,6 +28,11 @@ import {WindowDimensionsService} from 'services/contextual/window-dimensions.ser
 import {SkillRubricsEditorComponent} from './skill-rubrics-editor.component';
 import {Rubric} from 'domain/skill/rubric.model';
 import {of} from 'rxjs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Skill Rubrics Editor Component', () => {
   let component: SkillRubricsEditorComponent;
@@ -41,8 +46,9 @@ describe('Skill Rubrics Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SkillRubricsEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         SkillUpdateService,
         SkillEditorStateService,
@@ -53,8 +59,9 @@ describe('Skill Rubrics Editor Component', () => {
             getResizeEvent: () => of(resizeEvent),
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

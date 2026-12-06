@@ -1,10 +1,11 @@
 <div #dropdown class="oppia-translation-language-selector-container e2e-test-language-selector">
   <div class="oppia-translation-language-selector-featured-tooltip">
-    <span class="oppia-translation-language-selector-featured-tooltip-content e2e-test-language-selector-featured-explanation"
-          *ngIf="explanationPopupShown"
-          [ngStyle]="{'top': explanationPopupPxOffsetY + 'px'}">
-      {{explanationPopupContent}}
-    </span>
+    @if (explanationPopupShown) {
+      <span class="oppia-translation-language-selector-featured-tooltip-content e2e-test-language-selector-featured-explanation"
+        [ngStyle]="{'top': explanationPopupPxOffsetY + 'px'}">
+        {{explanationPopupContent}}
+      </span>
+    }
   </div>
   <div class="oppia-translation-language-selector-inner-container" (click)="toggleDropdown()" tabindex="0" (keydown.enter)="toggleDropdown()">
     <span class="oppia-language-selector-label e2e-test-language-selector-selected">
@@ -14,47 +15,53 @@
     </span>
   </div>
 
-  <div *ngIf="dropdownShown" class="oppia-translation-language-selector-dropdown-container e2e-test-language-selector-dropdown">
-    <input #filterDiv type="text" class="oppia-translation-language-selector-filter-input"
-           placeholder="Language"
-           [(ngModel)]="optionsFilter"
-           (input)="filterOptions()"
-           autofocus>
-    <div class="material-icons oppia-translation-language-selector-inner-container-arrow e2e-test-language-dropdown-toggle-arrow" (click)="toggleDropdown()">
-      arrow_drop_down
-    </div>
-
-    <div class="oppia-translation-language-selector-dropdown-options-container">
-      <div *ngIf="featuredLanguages.length > 0" class="e2e-test-featured-language-container">
-        <div class="oppia-translation-language-selector-dropdown-label">Most needed</div>
-        <div *ngFor="let featuredOption of featuredLanguages; index as i">
-          <div class="oppia-translation-language-selector-dropdown-option e2e-test-featured-language"
-               *ngIf="languageIdToDescription[featuredOption.languageCode]"
-               tabindex="0"
-               (click)="selectOption(featuredOption.languageCode)"
-               (keydown.enter)="selectOption(featuredOption.languageCode)"
-               [ngClass]="{'oppia-translation-language-selector-dropdown-option-selected' : featuredOption.languageCode === activeLanguageCode}">
-            <span class="material-icons oppia-translation-language-selector-info-icon e2e-test-featured-language-tooltip"
-                  *ngIf="featuredOption.explanation"
-                  (mouseenter)="showExplanationPopup(i)"
-                  (mouseleave)="hideExplanationPopup()">
-              info
-            </span>
-            {{languageIdToDescription[featuredOption.languageCode]}}
+  @if (dropdownShown) {
+    <div class="oppia-translation-language-selector-dropdown-container e2e-test-language-selector-dropdown">
+      <input #filterDiv type="text" class="oppia-translation-language-selector-filter-input"
+        placeholder="Language"
+        [(ngModel)]="optionsFilter"
+        (input)="filterOptions()"
+        autofocus>
+      <div class="material-icons oppia-translation-language-selector-inner-container-arrow e2e-test-language-dropdown-toggle-arrow" (click)="toggleDropdown()">
+        arrow_drop_down
+      </div>
+      <div class="oppia-translation-language-selector-dropdown-options-container">
+        @if (featuredLanguages.length > 0) {
+          <div class="e2e-test-featured-language-container">
+            <div class="oppia-translation-language-selector-dropdown-label">Most needed</div>
+            @for (featuredOption of featuredLanguages; track featuredOption; let i = $index) {
+              <div>
+                @if (languageIdToDescription[featuredOption.languageCode]) {
+                  <div class="oppia-translation-language-selector-dropdown-option e2e-test-featured-language"
+                    tabindex="0"
+                    (click)="selectOption(featuredOption.languageCode)"
+                    (keydown.enter)="selectOption(featuredOption.languageCode)"
+                    [ngClass]="{'oppia-translation-language-selector-dropdown-option-selected' : featuredOption.languageCode === activeLanguageCode}">
+                    @if (featuredOption.explanation) {
+                      <span class="material-icons oppia-translation-language-selector-info-icon e2e-test-featured-language-tooltip"
+                        (mouseenter)="showExplanationPopup(i)"
+                        (mouseleave)="hideExplanationPopup()">
+                        info
+                      </span>
+                    }
+                    {{languageIdToDescription[featuredOption.languageCode]}}
+                  </div>
+                }
+              </div>
+            }
           </div>
-        </div>
-      </div>
-
-      <div class="oppia-translation-language-selector-dropdown-label">All languages</div>
-
-      <div class="oppia-translation-language-selector-dropdown-option e2e-test-language-selector-option"
-           *ngFor="let option of filteredOptions"
-           (click)="selectOption(option.id)"
-           (keydown.enter)="selectOption(option.id)"
-           tabindex="0"
-           [ngClass]="{'oppia-translation-language-selector-dropdown-option-selected' : option.id === activeLanguageCode}">
-        {{option.description}}
+        }
+        <div class="oppia-translation-language-selector-dropdown-label">All languages</div>
+        @for (option of filteredOptions; track option) {
+          <div class="oppia-translation-language-selector-dropdown-option e2e-test-language-selector-option"
+            (click)="selectOption(option.id)"
+            (keydown.enter)="selectOption(option.id)"
+            tabindex="0"
+            [ngClass]="{'oppia-translation-language-selector-dropdown-option-selected' : option.id === activeLanguageCode}">
+            {{option.description}}
+          </div>
+        }
       </div>
     </div>
-  </div>
+  }
 </div>

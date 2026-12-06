@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for LanguageBannerComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   TestBed,
@@ -34,6 +34,11 @@ import {UserService} from 'services/user.service';
 import {Router} from '@angular/router';
 import {RouterTestingModule} from '@angular/router/testing';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockUserService {
   getUserInfoAsync() {
@@ -63,16 +68,13 @@ describe('LanguageBannerComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        FormsModule,
-        CookieModule.forRoot(),
-        HttpClientTestingModule,
-        RouterTestingModule,
-      ],
       declarations: [LanguageBannerComponent, MockTranslatePipe],
+      imports: [FormsModule, CookieModule.forRoot(), RouterTestingModule],
       providers: [
         {provide: Router, useClass: MockRouter},
         {provide: UserService, useClass: MockUserService},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   });

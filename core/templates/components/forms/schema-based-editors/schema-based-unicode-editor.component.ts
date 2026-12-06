@@ -23,6 +23,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -64,6 +65,8 @@ import {Validator as OppiaValidator} from 'interactions/TextInput/directives/tex
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SchemaBasedUnicodeEditor
   implements ControlValueAccessor, OnInit, Validator

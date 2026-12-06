@@ -16,7 +16,12 @@
  * @fileoverview Component for the skill preview tab.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {QuestionBackendApiService} from 'domain/question/question-backend-api.service';
 import {QuestionBackendDict, Question} from 'domain/question/question.model';
 import {Skill} from 'domain/skill/skill.model';
@@ -35,6 +40,8 @@ import {SkillEditorStateService} from '../services/skill-editor-state.service';
   selector: 'oppia-skill-preview-tab',
   templateUrl: './skill-preview-tab.component.html',
   styleUrls: ['./skill-preview-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillPreviewTabComponent implements OnInit, OnDestroy {
   constructor(

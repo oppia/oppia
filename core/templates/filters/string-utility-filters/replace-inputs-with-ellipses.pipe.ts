@@ -19,7 +19,10 @@
 import {Pipe, PipeTransform} from '@angular/core';
 
 // Filter that replaces all {{...}} in a string with '...'.
-@Pipe({name: 'replaceInputsWithEllipses'})
+@Pipe({
+  name: 'replaceInputsWithEllipses',
+  standalone: false,
+})
 export class ReplaceInputsWithEllipsesPipe implements PipeTransform {
   pattern = /\{\{\s*(\w+)\s*(\|\s*\w+\s*)?\}\}/g;
 

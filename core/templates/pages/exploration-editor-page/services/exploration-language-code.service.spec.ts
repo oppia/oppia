@@ -19,8 +19,13 @@
 import {TestBed} from '@angular/core/testing';
 import {PageContextService} from 'services/page-context.service';
 import {ExplorationPropertyService} from './exploration-property.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ExplorationLanguageCodeService} from './exploration-language-code.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Language Code Service', () => {
   let elcs: ExplorationLanguageCodeService;
@@ -28,8 +33,12 @@ describe('Exploration Language Code Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ExplorationPropertyService],
+      imports: [],
+      providers: [
+        ExplorationPropertyService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     elcs = TestBed.inject(ExplorationLanguageCodeService);

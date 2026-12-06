@@ -16,7 +16,7 @@
  * @fileoverview Component for the exploration graph.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
@@ -33,6 +33,8 @@ import {ExplorationGraphModalComponent} from '../templates/modal-templates/explo
   selector: 'oppia-exploration-graph',
   templateUrl: './exploration-graph.component.html',
   styleUrls: ['./exploration-graph.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationGraphComponent {
   // This property is initialized using Angular lifecycle hooks

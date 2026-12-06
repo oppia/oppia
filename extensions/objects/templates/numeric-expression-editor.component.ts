@@ -19,7 +19,14 @@
 // Every editor directive should implement an alwaysEditable option. There
 // may be additional customization options for the editor that should be passed
 // in via initArgs.
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ObjectFormValidityChangeEvent} from 'app-events/app-events';
 import {EventBusGroup, EventBusService} from 'app-events/event-bus.service';
 import {AppConstants} from 'app.constants';
@@ -33,6 +40,8 @@ import {FocusObj} from './math-equation-editor.component';
   selector: 'numeric-expression-editor',
   templateUrl: './numeric-expression-editor.component.html',
   styleUrls: ['./numeric-expression-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NumericExpressionEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

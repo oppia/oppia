@@ -18,7 +18,10 @@
 
 import {Pipe, PipeTransform} from '@angular/core';
 
-@Pipe({name: 'getAbbreviatedText'})
+@Pipe({
+  name: 'getAbbreviatedText',
+  standalone: false,
+})
 export class GetAbbreviatedTextPipe implements PipeTransform {
   transform(text: string, characterCount: number): string {
     if (text.length > characterCount) {

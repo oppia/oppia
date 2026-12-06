@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {EndExplorationCustomizationArgs} from 'interactions/customization-args-defs';
 
 import {PageContextService} from 'services/page-context.service';
@@ -33,6 +33,8 @@ import {ServicesConstants} from 'services/services.constants';
   selector: 'oppia-interactive-end-exploration',
   templateUrl: './end-exploration-interaction.component.html',
   styleUrls: ['./end-exploration-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveEndExplorationComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

@@ -16,13 +16,15 @@
  * @fileoverview Component for translation tab busy modal.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
 @Component({
   selector: 'oppia-translation-tab-busy-modal',
   templateUrl: './translation-tab-busy-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslationTabBusyModalComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

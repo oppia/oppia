@@ -90,7 +90,7 @@ const CONSOLE_ERRORS_TO_FIX = [
   ),
   // TODO(#19733): 404 (Not Found) for resources used in midi-js.
   escapeRegExp(
-    'http://localhost:8181/dist/oppia-angular/midi/examples/soundfont/acoustic' +
+    'http://localhost:8181/dist/oppia-angular/browser/midi/examples/soundfont/acoustic' +
       '_grand_piano-ogg.js Failed to load resource: the server responded with a ' +
       'status of 404 (Not Found)'
   ),

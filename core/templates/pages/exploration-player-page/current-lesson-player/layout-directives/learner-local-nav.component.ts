@@ -16,7 +16,12 @@
  * @fileoverview Component for the local navigation in the learner view.
  */
 
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal, NgbPopover} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
@@ -39,6 +44,8 @@ import {FeedbackModalType} from 'domain/feedback/feedback.model';
   selector: 'oppia-learner-local-nav',
   templateUrl: './learner-local-nav.component.html',
   styleUrls: ['./learner-local-nav.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerLocalNavComponent implements OnInit {
   canEdit: boolean = false;

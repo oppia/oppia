@@ -16,18 +16,30 @@
  * @fileoverview Unit tests for WelcomeModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {Component, NO_ERRORS_SCHEMA, ElementRef} from '@angular/core';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  Component,
+  NO_ERRORS_SCHEMA,
+  ElementRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {PageContextService} from 'services/page-context.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {WelcomeModalComponent} from './welcome-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 @Component({
   selector: 'oppia-changes-in-human-readable-form',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class ChangesInHumanReadableFormComponentStub {}
 
@@ -52,11 +64,12 @@ describe('Welcome Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         WelcomeModalComponent,
         ChangesInHumanReadableFormComponentStub,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageContextService,
         SiteAnalyticsService,
@@ -65,8 +78,9 @@ describe('Welcome Modal Component', () => {
           provide: NgbActiveModal,
           useClass: MockActiveModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

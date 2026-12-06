@@ -26,7 +26,7 @@ import {
 } from '@angular/core/testing';
 import {StateEditorService} from '../state-editor-properties-services/state-editor.service';
 import {StateInteractionEditorComponent} from './state-interaction-editor.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {State} from 'domain/state/state.model';
 import {Interaction} from 'domain/exploration/interaction.model';
 import {InteractionCustomizationArgs} from 'interactions/customization-args-defs';
@@ -46,6 +46,11 @@ import {InteractionDetailsCacheService} from 'pages/exploration-editor-page/edit
 import {GenerateContentIdService} from 'services/generate-content-id.service';
 import {Solution} from 'domain/exploration/solution.model';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   modal: string = '';
@@ -107,8 +112,9 @@ describe('State Interaction component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StateInteractionEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageContextService,
         CustomizeInteractionModalComponent,
@@ -126,8 +132,9 @@ describe('State Interaction component', () => {
         StateInteractionIdService,
         StateSolutionService,
         UrlInterpolationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

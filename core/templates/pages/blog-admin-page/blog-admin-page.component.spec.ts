@@ -16,7 +16,7 @@
  * @fileoverview Tests for Blog Admin tab component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -35,6 +35,11 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {AdminTaskManagerService} from 'pages/admin-page/services/admin-task-manager.service';
 import {BlogAdminPageComponent} from 'pages/blog-admin-page/blog-admin-page.component';
 import {AlertsService} from 'services/alerts.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -89,8 +94,9 @@ describe('Blog Admin Page component ', () => {
   beforeEach(() => {
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [BlogAdminPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         BlogAdminBackendApiService,
         AdminTaskManagerService,
@@ -99,8 +105,9 @@ describe('Blog Admin Page component ', () => {
           provide: WindowRef,
           useValue: mockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(BlogAdminPageComponent);

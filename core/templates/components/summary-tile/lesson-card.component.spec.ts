@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for LessonCardComponent
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {
   waitForAsync,
@@ -34,6 +34,11 @@ import {ChapterProgressLoaderService} from 'services/chapter-progress-loader.ser
 import {CollectionSummary} from 'domain/collection/collection-summary.model';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
 import {StorySummary} from 'domain/story/story-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('LessonCardComponent', () => {
   let component: LessonCardComponent;
@@ -291,9 +296,9 @@ describe('LessonCardComponent', () => {
     );
 
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule],
       declarations: [LessonCardComponent, MockTranslatePipe],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         {
           provide: PlatformFeatureService,
@@ -303,6 +308,8 @@ describe('LessonCardComponent', () => {
           provide: ChapterProgressLoaderService,
           useValue: chapterProgressLoaderServiceSpy,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

@@ -15,7 +15,14 @@
  * @fileoverview Filter bar with Apply/Clear pattern. Emits
  * filter state on Apply only (not on every keystroke).
  */
-import {Component, Input, Output, EventEmitter, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   FeedbackStatus,
   TechnicalTeamType,
@@ -33,6 +40,8 @@ import type {
   selector: 'oppia-feedback-filter-bar',
   templateUrl: './feedback-filter-bar.component.html',
   styleUrls: ['./feedback-filter-bar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FeedbackFilterBarComponent implements OnInit {
   @Input() config!: FeedbackFilterConfig;

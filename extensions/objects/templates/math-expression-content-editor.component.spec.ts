@@ -28,7 +28,7 @@ import {
   tick,
 } from '@angular/core/testing';
 import {MathExpressionContentEditorComponent} from './math-expression-content-editor.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ExternalRteSaveService} from 'services/external-rte-save.service';
 import {ImageUploadHelperService} from 'services/image-upload-helper.service';
 import {AlertsService} from 'services/alerts.service';
@@ -37,6 +37,11 @@ import {
   KNOWN_SCRIPTS,
   InsertScriptService,
 } from 'services/insert-script.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('MathExpressionContentEditorComponent', () => {
   let component: MathExpressionContentEditorComponent;
@@ -86,15 +91,17 @@ describe('MathExpressionContentEditorComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [MathExpressionContentEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: ImageUploadHelperService,
           useValue: mockImageUploadHelperService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

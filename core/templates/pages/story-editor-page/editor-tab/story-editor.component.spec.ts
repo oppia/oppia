@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the story editor component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -48,6 +48,11 @@ import {
 import {EditArcModalComponent} from '../modal-templates/edit-arc-modal.component';
 import {StoryDomainConstants} from 'domain/story/story-domain.constants';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -84,7 +89,6 @@ describe('Story Editor Component having three story nodes', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         StoryEditorComponent,
         NewChapterTitleModalComponent,
@@ -93,6 +97,8 @@ describe('Story Editor Component having three story nodes', () => {
         MockTranslatePipe,
         UrlFragmentEditorComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         WindowDimensionsService,
         UndoRedoService,
@@ -107,8 +113,9 @@ describe('Story Editor Component having three story nodes', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     });
   }));
 
@@ -338,6 +345,8 @@ describe('Story Editor Component having three story nodes', () => {
       previousContainer: null!,
       isPointerOverContainer: false,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
     const event2: CdkDragDrop<StoryNode[]> = {
       previousIndex: 1,
@@ -350,6 +359,8 @@ describe('Story Editor Component having three story nodes', () => {
       previousContainer: null!,
       isPointerOverContainer: false,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
     const event3: CdkDragDrop<StoryNode[]> = {
       previousIndex: 0,
@@ -362,6 +373,8 @@ describe('Story Editor Component having three story nodes', () => {
       previousContainer: null!,
       isPointerOverContainer: false,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     expect(component.publishedChaptersDropErrorIsShown).toEqual(false);

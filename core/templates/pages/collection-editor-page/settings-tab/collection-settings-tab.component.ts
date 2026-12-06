@@ -16,12 +16,14 @@
  * @fileoverview Component for the settings tab of the collection editor.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'collection-settings-tab',
   templateUrl: './collection-settings-tab.component.html',
   styleUrls: ['./collection-settings-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionSettingsTabComponent {
   constructor() {}

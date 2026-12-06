@@ -17,7 +17,7 @@
  */
 
 import {NO_ERRORS_SCHEMA, ElementRef, QueryList} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -44,7 +44,12 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {FeatureStage} from 'domain/platform-parameter/platform-parameter.model';
 import {FeatureFlag} from 'domain/feature-flag/feature-flag.model';
 import {PlatformFeatureService} from 'services/platform-feature.service';
-import {HttpErrorResponse} from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 let dummyFeatureStatus = false;
 const mockDummyFeatureFlagForE2ETestsStatus = (status: boolean) => {
@@ -75,21 +80,22 @@ describe('Release coordinator page feature tab', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      declarations: [FeaturesTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
       imports: [
         FormsModule,
-        HttpClientTestingModule,
         MatAutocompleteModule,
         MatInputModule,
         MatFormFieldModule,
       ],
-      declarations: [FeaturesTabComponent],
       providers: [
         {
           provide: PlatformFeatureService,
           useClass: MockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(FeaturesTabComponent);

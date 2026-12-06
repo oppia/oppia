@@ -63,7 +63,7 @@
             {{ 'I18N_ABOUT_PAGE_FOUNDATION_SECTION_TIMELINE_YEAR2' | translate }}
           </p>
           <p class="about-page oppia-about-section-subtext-new"
-             [innerHTML]="'I18N_ABOUT_PAGE_FOUNDATION_SECTION_TIMELINE_YEAR2_SUBTEXT' | translate">
+            [innerHTML]="'I18N_ABOUT_PAGE_FOUNDATION_SECTION_TIMELINE_YEAR2_SUBTEXT' | translate">
           </p>
         </div>
         <div class="oppia-about-foundation-section-timeline-circle">
@@ -88,40 +88,46 @@
 
       <div class="oppia-about-desktop-accordion-container">
         <oppia-full-expand-accordion [accordionData]="featuresData" class="oppia-about-desktop-content"
-        [listContainerCustomClasses]="['oppia-about-features-list']">
+          [listContainerCustomClasses]="['oppia-about-features-list']">
         </oppia-full-expand-accordion>
       </div>
 
       <div class="oppia-about-features-list oppia-about-non-desktop-content">
-        <div *ngFor="let panel of featuresData; let i = index"
-             class="oppia-about-accordion-item">
-          <button (click)="expandPanel(i)" *ngIf="featuresData[i].panelIsCollapsed"
-                  class="oppia-about-accordion-title-container e2e-test-about-page-features-panel-title-mobile"
-                  [ngClass]="panel.customTitleClassNames">
-            <p class="oppia-about-platform-subtext"> {{ panel.title | translate }} </p>
-            <i class="fas fa-plus accordion-icon"></i>
-          </button>
-          <div [(ngbCollapse)]="featuresData[i].panelIsCollapsed" [animation]="false" class="collapse-container panel-container"
-            [ngClass]="panel.customPanelClassNames">
-            <div class="oppia-about-accordion-title-container ">
-              <p class="oppia-about-accordion-panel-title oppia-about-platform-subtext"> {{ panel.title | translate }} </p>
-              <button (click)="closePanel(i)"
-                      class="e2e-test-about-page-features-panel-close-button"
-                      [attr.aria-label]="'I18N_ABOUT_PAGE_FEATURE_PANEL_CLOSE_BUTTON' | translate">
-                <i class="fas fa-minus accordion-icon"></i>
+        @for (panel of featuresData; track panel; let i = $index) {
+          <div
+            class="oppia-about-accordion-item">
+            @if (featuresData[i].panelIsCollapsed) {
+              <button (click)="expandPanel(i)"
+                class="oppia-about-accordion-title-container e2e-test-about-page-features-panel-title-mobile"
+                [ngClass]="panel.customTitleClassNames">
+                <p class="oppia-about-platform-subtext"> {{ panel.title | translate }} </p>
+                <i class="fas fa-plus accordion-icon"></i>
               </button>
-            </div>
-            <p class="oppia-about-platform-subtext e2e-test-about-page-features-panel-content"> {{ panel.text | translate }} </p>
-            <div class="panel-image-container" *ngIf="panel.image">
-              <picture>
-                <source type="image/webp" [srcset]="getStaticImageUrl(panel.image + '.webp')">
-                <source type="image/png" [srcset]="getStaticImageUrl(panel.image + '.png')">
-                <img [src]="getStaticImageUrl(panel.image + '.png')"
-                     [alt]="panel.altText">
-              </picture>
+            }
+            <div [(ngbCollapse)]="featuresData[i].panelIsCollapsed" [animation]="false" class="collapse-container panel-container"
+              [ngClass]="panel.customPanelClassNames">
+              <div class="oppia-about-accordion-title-container ">
+                <p class="oppia-about-accordion-panel-title oppia-about-platform-subtext"> {{ panel.title | translate }} </p>
+                <button (click)="closePanel(i)"
+                  class="e2e-test-about-page-features-panel-close-button"
+                  [attr.aria-label]="'I18N_ABOUT_PAGE_FEATURE_PANEL_CLOSE_BUTTON' | translate">
+                  <i class="fas fa-minus accordion-icon"></i>
+                </button>
+              </div>
+              <p class="oppia-about-platform-subtext e2e-test-about-page-features-panel-content"> {{ panel.text | translate }} </p>
+              @if (panel.image) {
+                <div class="panel-image-container">
+                  <picture>
+                    <source type="image/webp" [srcset]="getStaticImageUrl(panel.image + '.webp')">
+                    <source type="image/png" [srcset]="getStaticImageUrl(panel.image + '.png')">
+                    <img [src]="getStaticImageUrl(panel.image + '.png')"
+                      [alt]="panel.altText">
+                  </picture>
+                </div>
+              }
             </div>
           </div>
-        </div>
+        }
       </div>
     </div>
     <div class="oppia-about-platform-section-right">
@@ -133,7 +139,7 @@
           {{ 'I18N_ABOUT_PAGE_PLATFORM_SECTION_SUBTEXT1' | translate }}
         </p>
         <p class="oppia-about-platform-subtext"
-           [innerHTML]="'I18N_ABOUT_PAGE_PLATFORM_SECTION_SUBTEXT2' | translate">
+          [innerHTML]="'I18N_ABOUT_PAGE_PLATFORM_SECTION_SUBTEXT2' | translate">
         </p>
       </div>
       <div class="oppia-about-platform-button-container">
@@ -220,7 +226,7 @@
     <div class="oppia-about-impact-charts-container">
       <div class="oppia-about-impact-chart-container e2e-test-about-impact-chart-container">
         <p class="oppia-about-section-subtext-new"
-           [innerHTML]="'I18N_ABOUT_PAGE_IMPACT_SECTION_TOP_10_COUNTRIES_TEXT_WEBSITE' | translate">
+          [innerHTML]="'I18N_ABOUT_PAGE_IMPACT_SECTION_TOP_10_COUNTRIES_TEXT_WEBSITE' | translate">
         </p>
         <div class="oppia-about-impact-bar-chart-container">
           <oppia-bar-chart [ticks]="oppiaWebBarChartTicks"
@@ -234,7 +240,7 @@
       </div>
       <div class="oppia-about-impact-chart-container e2e-test-about-impact-chart-container">
         <p class="oppia-about-section-subtext-new"
-           [innerHTML]="'I18N_ABOUT_PAGE_IMPACT_SECTION_TOP_10_COUNTRIES_TEXT_ANDROID' | translate">
+          [innerHTML]="'I18N_ABOUT_PAGE_IMPACT_SECTION_TOP_10_COUNTRIES_TEXT_ANDROID' | translate">
         </p>
         <div class="oppia-about-impact-bar-chart-container">
           <oppia-bar-chart [ticks]="oppiaAndroidBarChartTicks"

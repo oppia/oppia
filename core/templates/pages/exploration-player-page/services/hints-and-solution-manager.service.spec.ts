@@ -312,25 +312,19 @@ describe('HintsAndSolutionManager service', () => {
   });
 
   it('should send the solution viewed event emitter', () => {
-    let mockSolutionViewedEventEmitter = new EventEmitter();
-    expect(hasms.onSolutionViewedEventEmitter).toEqual(
-      mockSolutionViewedEventEmitter
-    );
+    expect(hasms.onSolutionViewedEventEmitter).toBeInstanceOf(EventEmitter);
   });
 
   it('should fetch EventEmitter for consumption of hint', () => {
-    let mockHintConsumedEvent = new EventEmitter();
-    expect(hasms.onHintConsumed).toEqual(mockHintConsumedEvent);
+    expect(hasms.onHintConsumed).toBeInstanceOf(EventEmitter);
   });
 
   it('should fetch EventEmitter for exhaustion of hints', () => {
-    let mockOnHintsExhausted = new EventEmitter();
-    expect(hasms.onHintsExhausted).toEqual(mockOnHintsExhausted);
+    expect(hasms.onHintsExhausted).toBeInstanceOf(EventEmitter);
   });
 
   it('should send the learner really stuck event emitter', () => {
-    let mockOnLearnerGetsReallyStuck = new EventEmitter();
-    expect(hasms.onLearnerReallyStuck).toEqual(mockOnLearnerGetsReallyStuck);
+    expect(hasms.onLearnerReallyStuck).toBeInstanceOf(EventEmitter);
   });
 
   it('should throw if solution is absent and asked to display solution', () => {

@@ -24,14 +24,18 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {AudioPlayerService} from './audio-player.service';
+import {AudioPlayerService, HOWL_CONSTRUCTOR} from './audio-player.service';
 import {AssetsBackendApiService} from './assets-backend-api.service';
 import {PageContextService} from './page-context.service';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import * as howler from 'howler';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {Subject} from 'rxjs';
 import {Howl} from 'howler';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('AudioPlayerService', () => {
   let audioPlayerService: AudioPlayerService;
@@ -39,16 +43,21 @@ describe('AudioPlayerService', () => {
   let assetsBackendApiService: AssetsBackendApiService;
   let successHandler: jasmine.Spy;
   let failHandler: jasmine.Spy;
+  let howlConstructorSpy: jasmine.Spy;
 
   beforeEach(waitForAsync(() => {
+    howlConstructorSpy = jasmine.createSpy('Howl');
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AudioPlayerService,
         PageContextService,
         AssetsBackendApiService,
+        {provide: HOWL_CONSTRUCTOR, useValue: howlConstructorSpy},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     });
   }));
 
@@ -63,7 +72,7 @@ describe('AudioPlayerService', () => {
 
   describe('when audio loads successfully', () => {
     beforeEach(() => {
-      spyOn(howler, 'Howl').and.returnValue({
+      howlConstructorSpy.and.returnValue({
         on: (evt: string, func: () => void) => {
           if (evt === 'load') {
             func();
@@ -325,7 +334,7 @@ describe('AudioPlayerService', () => {
 
   describe('when track is not loaded', () => {
     beforeEach(() => {
-      spyOn(howler, 'Howl').and.returnValue({
+      howlConstructorSpy.and.returnValue({
         on: (evt: string, func: () => void) => {
           if (evt === 'load') {
             func();
@@ -442,7 +451,7 @@ describe('AudioPlayerService', () => {
   it(
     'should clear secondary audio translations when audio ' + 'ends',
     fakeAsync(async () => {
-      spyOn(howler, 'Howl').and.returnValue({
+      howlConstructorSpy.and.returnValue({
         on: (evt: string, func: () => void) => {
           if (evt === 'end') {
             func();
@@ -474,13 +483,11 @@ describe('AudioPlayerService', () => {
   }));
 
   it('should fetch event emitter for update in view', () => {
-    let mockEventEmitter = new EventEmitter();
-    expect(audioPlayerService.viewUpdate).toEqual(mockEventEmitter);
+    expect(audioPlayerService.viewUpdate).toBeInstanceOf(EventEmitter);
   });
 
   it('should fetch event emitter for auto play audio', () => {
-    let mockEventEmitter = new EventEmitter();
-    expect(audioPlayerService.onAutoplayAudio).toEqual(mockEventEmitter);
+    expect(audioPlayerService.onAutoplayAudio).toBeInstanceOf(EventEmitter);
   });
 
   it('should return subject when audio stops playing', () => {

@@ -1,19 +1,27 @@
-<div *ngIf="responses.length === 0">
-  <em>No choices selected.</em>
-</div>
+@if (responses.length === 0) {
+  <div>
+    <em>No choices selected.</em>
+  </div>
+}
 
-<div *ngIf="responses.length === 1">
-  <span>
-    <oppia-rte-output-display [rteString]="responses[0]">
-    </oppia-rte-output-display>
-  </span>
-</div>
-
-<ul *ngIf="responses.length > 1">
-  <li *ngFor="let response of responses; index as idx">
+@if (responses.length === 1) {
+  <div>
     <span>
-      <oppia-rte-output-display [rteString]="response">
+      <oppia-rte-output-display [rteString]="responses[0]">
       </oppia-rte-output-display>
     </span>
-  </li>
-</ul>
+  </div>
+}
+
+@if (responses.length > 1) {
+  <ul>
+    @for (response of responses; track response; let idx = $index) {
+      <li>
+        <span>
+          <oppia-rte-output-display [rteString]="response">
+          </oppia-rte-output-display>
+        </span>
+      </li>
+    }
+  </ul>
+}

@@ -31,6 +31,7 @@ import {
   OnInit,
   Output,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import isNumber from 'lodash/isNumber';
 import {GraphAnswer} from 'interactions/answer-defs';
@@ -77,6 +78,8 @@ interface GraphOption {
   selector: 'graph-viz',
   templateUrl: './graph-viz.component.html',
   styleUrls: ['./graph-viz.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class GraphVizComponent implements OnInit, AfterViewInit {
   @Input() graph!: GraphAnswer;
@@ -622,7 +625,9 @@ export class GraphVizComponent implements OnInit, AfterViewInit {
   }
 
   // ---- Document event ----
-  @HostListener('document:mouseup', ['$event'])
+  // The handler does not use the event, so no `args` are declared. Angular 21
+  // type-checks declared host-listener args against the handler signature.
+  @HostListener('document:mouseup')
   @debounce()
   onMouseupDocument(): void {
     if (this.usingMobileDevice) {

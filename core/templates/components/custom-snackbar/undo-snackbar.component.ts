@@ -16,13 +16,15 @@
  * @fileoverview Component for Custom undo snackbar.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {MatSnackBarRef} from '@angular/material/snack-bar';
 
 @Component({
   selector: 'app-custom-snackbar',
   templateUrl: './undo-snackbar.component.html',
   styleUrls: ['./undo-snackbar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UndoSnackbarComponent {
   message!: string;

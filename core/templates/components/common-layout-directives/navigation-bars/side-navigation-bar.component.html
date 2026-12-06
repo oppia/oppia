@@ -7,18 +7,20 @@
   </div>
 
   <ul>
-    <li class="oppia-sidebar-rows" *ngIf="userIsLoggedIn">
-      <button (click)="navigateToDefaultDashboard(); stopclickfurther($event)"
-              class="text-uppercase"
-              tabindex="-1">
-        <span >{{ 'I18N_SIDEBAR_HOME' | translate }}</span>
-      </button>
-    </li>
+    @if (userIsLoggedIn) {
+      <li class="oppia-sidebar-rows">
+        <button (click)="navigateToDefaultDashboard(); stopclickfurther($event)"
+          class="text-uppercase"
+          tabindex="-1">
+          <span >{{ 'I18N_SIDEBAR_HOME' | translate }}</span>
+        </button>
+      </li>
+    }
 
     <li>
       <div (click)="togglelearnSubmenu(); stopclickfurther($event)" class="oppia-sidebar-expandable-button e2e-mobile-test-learn" >
         <span class="oppia-sidebar-submenu-toggle text-uppercase" [ngClass]="{'oppia-sidebar-submenu-toggle': learnSubmenuIsShown}">
-              {{ 'I18N_SIDEBAR_LEARN' | translate }}
+          {{ 'I18N_SIDEBAR_LEARN' | translate }}
         </span>
         <i class="fas fa-angle-down oppia-sidebar-expand-icon expand-icon oppia-sidebar-menu-icon-transition"
           [ngClass]="{'oppia-sidebar-menu-icon-transition': learnSubmenuIsShown}">
@@ -103,18 +105,20 @@
             </i>
           </div>
           <div [hidden]="!impactReportSubmenuIsShown">
-            <div *ngFor="let report of impactReports">
-              <a tabindex="-1"
-                 target="_blank"
-                 rel="noopener"
-                 [href]="report.link"
-                 class="oppia-impact-report-button oppia-sidebar-menu-link e2e-mobile-test-sidebar-impact-report-button">
-                <span class="oppia-sidebar-submenu-title">
-                  {{ report.year }}
-                </span>
-                <i class="fas fa-external-link-alt launch-icon"></i>
-              </a>
-            </div>
+            @for (report of impactReports; track report) {
+              <div>
+                <a tabindex="-1"
+                  target="_blank"
+                  rel="noopener"
+                  [href]="report.link"
+                  class="oppia-impact-report-button oppia-sidebar-menu-link e2e-mobile-test-sidebar-impact-report-button">
+                  <span class="oppia-sidebar-submenu-title">
+                    {{ report.year }}
+                  </span>
+                  <i class="fas fa-external-link-alt launch-icon"></i>
+                </a>
+              </div>
+            }
           </div>
         </div>
       </div>
@@ -122,8 +126,8 @@
 
     <li [ngClass]="{'active': currentUrl === '/donate'}" class="oppia-sidebar-rows">
       <a href="/donate"
-         tabindex="-1"
-         class="e2e-test-navbar-donate-mobile-button text-uppercase oppia-sidebar-menu-link">
+        tabindex="-1"
+        class="e2e-test-navbar-donate-mobile-button text-uppercase oppia-sidebar-menu-link">
         <span>{{ 'I18N_SIDEBAR_DONATE' | translate }}</span>
       </a>
     </li>

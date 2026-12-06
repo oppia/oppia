@@ -16,7 +16,7 @@
  * @fileoverview Component for random selector value generator.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 interface RandomSelectorSchema {
   type: 'list';
@@ -27,6 +27,8 @@ interface RandomSelectorSchema {
 @Component({
   selector: 'random-selector',
   templateUrl: './RandomSelector.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RandomSelectorComponent implements OnInit {
   // These properties below are initialized using Angular lifecycle hooks

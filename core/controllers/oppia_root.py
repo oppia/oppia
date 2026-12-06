@@ -16,12 +16,70 @@
 
 from __future__ import annotations
 
+import os
 import urllib.parse
 
+from core import feconf
+from core.constants import constants
 from core.controllers import acl_decorators, base
-from core.domain import angular_prerender_services, feature_flag_services
+from core.domain import feature_flag_services
 
-from typing import Any, Dict
+from typing import Any, Dict, Optional
+
+# The static pages are rendered by Angular once per language during the
+# production build. The keys are the route paths and the values are the file
+# name prefixes used by the renderer.
+_PRERENDERED_STATIC_PAGES = {
+    '/maintenance': 'maintenance',
+    '/terms': 'terms',
+}
+
+_SUPPORTED_LANGUAGE_CODES = frozenset(
+    language['id'] for language in constants.SUPPORTED_SITE_LANGUAGES
+)
+
+
+def get_prerendered_page_template(
+    pathname: str, language_code: Optional[str]
+) -> Optional[str]:
+    """Returns the prerendered template for a static page, if one exists.
+
+    Angular generates `prerendered/<page>.<language>.html` for every supported
+    language. If the requested language has not been rendered (for example
+    because the build only produced a subset), the English document is used as
+    a fallback so the page still renders instead of dropping back to the plain
+    application shell.
+
+    Args:
+        pathname: str. The request path, such as `/terms`.
+        language_code: str or None. The requested site language code.
+
+    Returns:
+        str or None. The path of the prerendered template relative to the
+        frontend templates directory, or None if no prerendered page matches.
+    """
+    filename_prefix = _PRERENDERED_STATIC_PAGES.get(pathname.rstrip('/'))
+    if filename_prefix is None:
+        return None
+
+    requested_language = (
+        language_code if language_code in _SUPPORTED_LANGUAGE_CODES else 'en'
+    )
+    candidate_languages = [requested_language]
+    if requested_language != 'en':
+        candidate_languages.append('en')
+
+    for candidate_language in candidate_languages:
+        relative_filepath = os.path.join(
+            'prerendered',
+            '%s.%s.html' % (filename_prefix, candidate_language),
+        )
+        if os.path.exists(
+            os.path.join(feconf.FRONTEND_TEMPLATES_DIR, relative_filepath)
+        ):
+            return relative_filepath
+
+    return None
 
 
 class OppiaRootPage(base.BaseHandler[Dict[str, str], Dict[str, str]]):
@@ -48,22 +106,31 @@ class OppiaRootPage(base.BaseHandler[Dict[str, str], Dict[str, str]]):
                 self.user_id
             )
         )
-        # Here we use type Any because the values dict contains both a feature
-        # flag mapping and a prerendered HTML string, so a single specific type
-        # cannot describe every value.
+        # Here we use type Any because the values dict contains the feature
+        # flag mapping, whose values are JSON-serializable but not a single
+        # concrete type.
         render_values: Dict[str, Any] = {
             'OPPIA_FEATURE_FLAGS': feature_flag_dict,
-            'OPPIA_PRERENDERED_CONTENT': (
-                angular_prerender_services.get_prerendered_markup(
-                    urllib.parse.urlsplit(url).path
-                )
-            ),
         }
 
         if 'explore' in url or 'embed' in url:
             self.render_template(
                 'oppia-root.mainpage.html',
                 iframe_restriction=None,
+                values=render_values,
+            )
+            return
+
+        url_parts = urllib.parse.urlsplit(url)
+        language_code = urllib.parse.parse_qs(url_parts.query).get(
+            'lang', [None]
+        )[0]
+        prerendered_template = get_prerendered_page_template(
+            url_parts.path, language_code
+        )
+        if prerendered_template is not None:
+            self.render_template(
+                prerendered_template,
                 values=render_values,
             )
             return

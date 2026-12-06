@@ -20,7 +20,13 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {GraphAnswer} from 'interactions/answer-defs';
 import {GraphInputCustomizationArgs} from 'interactions/customization-args-defs';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
@@ -35,6 +41,8 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
   selector: 'oppia-interactive-graph-input',
   templateUrl: './graph-input-interaction.component.html',
   styleUrls: ['./graph-input-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveGraphInput implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

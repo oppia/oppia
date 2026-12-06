@@ -25,6 +25,7 @@ import {
   HostListener,
   ViewChild,
   ElementRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {
@@ -44,6 +45,8 @@ interface Options {
   selector: 'translation-language-selector',
   templateUrl: './translation-language-selector.component.html',
   styleUrls: ['./translation-language-selector.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslationLanguageSelectorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

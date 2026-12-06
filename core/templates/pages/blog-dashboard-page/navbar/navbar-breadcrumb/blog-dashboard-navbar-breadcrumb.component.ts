@@ -16,7 +16,12 @@
  * @fileoverview Component for the navbar breadcrumb of the blog dashboard.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-dashboard-page.service';
 
@@ -24,6 +29,8 @@ import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-
   selector: 'oppia-blog-dashboard-navbar-breadcrumb',
   templateUrl: './blog-dashboard-navbar-breadcrumb.component.html',
   styleUrls: ['./blog-dashboard-navbar-breadcrumb.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogDashboardNavbarBreadcrumbComponent
   implements OnInit, OnDestroy

@@ -16,7 +16,7 @@
  * @fileoverview Component for creating a new collection node.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {ExplorationCreationBackendApiService} from 'components/entity-creation-services/exploration-creation-backend-api.service';
 import {Collection} from 'domain/collection/collection.model';
 import {ExplorationSummaryBackendApiService} from 'domain/summary/exploration-summary-backend-api.service';
@@ -32,6 +32,8 @@ import {CollectionLinearizerService} from '../services/collection-linearizer.ser
   selector: 'oppia-collection-node-creator',
   templateUrl: './collection-node-creator.component.html',
   styleUrls: ['./collection-node-creator.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionNodeCreatorComponent {
   // This property is initialized using Angular lifecycle hooks

@@ -50,6 +50,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SafeResourceUrl} from '@angular/platform-browser';
 // eslint-disable-next-line oppia/disallow-httpclient
@@ -143,6 +144,8 @@ interface ImageUploadBackendResponse {
   selector: 'image-editor',
   templateUrl: './image-editor.component.html',
   styleUrls: ['./image-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ImageEditorComponent implements OnInit, OnChanges {
   @Input() modalId!: symbol;

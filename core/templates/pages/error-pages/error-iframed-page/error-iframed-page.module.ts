@@ -42,6 +42,5 @@ import {TranslateModule} from '@ngx-translate/core';
     ]),
   ],
   declarations: [ErrorIframedPageRootComponent],
-  entryComponents: [ErrorIframedPageRootComponent],
 })
 export class ErrorIframedPageModule {}

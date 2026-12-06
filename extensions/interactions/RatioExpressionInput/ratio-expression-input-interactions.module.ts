@@ -31,11 +31,6 @@ import {TranslateModule} from '@ngx-translate/core';
     ResponseRatioExpressionInputComponent,
     ShortResponseRatioExpressionInputComponent,
   ],
-  entryComponents: [
-    InteractiveRatioExpressionInputComponent,
-    ResponseRatioExpressionInputComponent,
-    ShortResponseRatioExpressionInputComponent,
-  ],
   exports: [
     InteractiveRatioExpressionInputComponent,
     ResponseRatioExpressionInputComponent,

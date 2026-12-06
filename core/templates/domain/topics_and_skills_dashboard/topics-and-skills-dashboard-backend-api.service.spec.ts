@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {EventEmitter} from '@angular/core';
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
@@ -39,6 +39,11 @@ import {
   TopicsAndSkillsDashboardDataBackendDict,
 } from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
 import {TopicsAndSkillsDashboardFilter} from './topics-and-skills-dashboard-filter.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Topics and Skills Dashboard backend API service', () => {
   let topicsAndSkillsDashboardBackendApiService: TopicsAndSkillsDashboardBackendApiService;
@@ -58,7 +63,11 @@ describe('Topics and Skills Dashboard backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
     topicsAndSkillsDashboardBackendApiService = TestBed.inject(
@@ -601,10 +610,9 @@ describe('Topics and Skills Dashboard backend API service', () => {
     'should get topic and skills dashboard event emitter when ' +
       're-initialized',
     () => {
-      let mockEventEmitter = new EventEmitter();
       expect(
         topicsAndSkillsDashboardBackendApiService.onTopicsAndSkillsDashboardReinitialized
-      ).toEqual(mockEventEmitter);
+      ).toBeInstanceOf(EventEmitter);
     }
   );
 

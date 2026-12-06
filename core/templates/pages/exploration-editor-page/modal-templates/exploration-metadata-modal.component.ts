@@ -16,7 +16,7 @@
  * @fileoverview Component for exploration metadata modal.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatChipInputEvent} from '@angular/material/chips';
 import {COMMA, ENTER} from '@angular/cdk/keycodes';
@@ -42,6 +42,8 @@ interface CategoryChoices {
   selector: 'oppia-exploration-metadata-modal',
   templateUrl: './exploration-metadata-modal.component.html',
   styleUrls: ['./exploration-metadata-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationMetadataModalComponent
   extends ConfirmOrCancelModal

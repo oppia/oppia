@@ -16,15 +16,16 @@
  * @fileoverview Module for the about page.
  */
 
-import {HttpClientModule, HTTP_INTERCEPTORS} from '@angular/common/http';
-import {APP_INITIALIZER, NgModule} from '@angular/core';
+import {
+  HTTP_INTERCEPTORS,
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
+import {NgModule, inject, provideAppInitializer} from '@angular/core';
 
 // Modules.
-import {
-  BrowserModule,
-  HammerGestureConfig,
-  HAMMER_GESTURE_CONFIG,
-} from '@angular/platform-browser';
+import {BrowserModule} from '@angular/platform-browser';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {AppRoutingModule} from './routing/app.routing.module';
 
@@ -44,14 +45,9 @@ import {
   AngularFireAuth,
   AngularFireAuthModule,
   USE_EMULATOR,
-} from '@angular/fire/auth';
-import {AngularFireModule} from '@angular/fire';
+} from '@angular/fire/compat/auth';
+import {AngularFireModule} from '@angular/fire/compat';
 import {AuthService} from 'services/auth.service';
-// This throws "TS2307". We need to
-// suppress this error because hammer come from hammerjs
-// dependency. We can't import it directly.
-// @ts-ignore
-import * as hammer from 'hammerjs';
 import {AppErrorHandlerProvider} from './app-error-handler';
 import {I18nModule} from 'i18n/i18n.module';
 
@@ -71,34 +67,19 @@ export const toastrConfig = {
   titleClass: 'toast-title',
 };
 
-export class MyHammerConfig extends HammerGestureConfig {
-  overrides = {
-    swipe: {direction: hammer.DIRECTION_HORIZONTAL},
-    pinch: {enable: false},
-    rotate: {enable: false},
-  };
-
-  options = {
-    cssProps: {
-      userSelect: true,
-    },
-  };
-}
-
 @NgModule({
+  declarations: [OppiaRootComponent],
+  bootstrap: [OppiaRootComponent],
   imports: [
     BrowserModule,
     BrowserAnimationsModule,
     CookieModule.forRoot(),
-    HttpClientModule,
     AngularFireModule.initializeApp(AuthService.firebaseConfig),
     AngularFireAuthModule,
     AppRoutingModule,
     I18nModule,
     ToastrModule.forRoot(toastrConfig),
   ],
-  declarations: [OppiaRootComponent],
-  entryComponents: [OppiaRootComponent],
   providers: [
     AngularFireAuth,
     {
@@ -111,22 +92,18 @@ export class MyHammerConfig extends HammerGestureConfig {
       useClass: SessionInfoHttpInterceptorService,
       multi: true,
     },
-    {
-      provide: APP_INITIALIZER,
-      useFactory: platformFeatureInitFactory,
-      deps: [PlatformFeatureService],
-      multi: true,
-    },
+    provideAppInitializer(() => {
+      const initializerFn = platformFeatureInitFactory(
+        inject(PlatformFeatureService)
+      );
+      return initializerFn();
+    }),
     {
       provide: USE_EMULATOR,
       useValue: AuthService.firebaseEmulatorConfig,
     },
     AppErrorHandlerProvider,
-    {
-      provide: HAMMER_GESTURE_CONFIG,
-      useClass: MyHammerConfig,
-    },
+    provideHttpClient(withXhr(), withInterceptorsFromDi()),
   ],
-  bootstrap: [OppiaRootComponent],
 })
 export class AppModule {}

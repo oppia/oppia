@@ -40,11 +40,16 @@ import {ExplorationCreationService} from 'components/entity-creation-services/ex
 import {UserInfo} from 'domain/user/user-info.model';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {NO_ERRORS_SCHEMA, Pipe, PipeTransform} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SortByPipe} from 'filters/string-utility-filters/sort-by.pipe';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {FeedbackBackendApiService} from 'domain/feedback/feedback-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -54,7 +59,10 @@ class MockPlatformFeatureService {
   };
 }
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
@@ -104,20 +112,22 @@ describe('Creator Dashboard Page Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         CreatorDashboardPageComponent,
         MockTranslatePipe,
         MockTruncatePipe,
         SortByPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

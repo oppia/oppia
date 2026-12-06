@@ -54,10 +54,5 @@ import {TranslateModule} from '@ngx-translate/core';
     SubtopicViewerPageComponent,
     SubtopicViewerRootComponent,
   ],
-  entryComponents: [
-    SubtopicViewerNavbarBreadcrumbComponent,
-    SubtopicViewerPageComponent,
-    SubtopicViewerNavbarBreadcrumbComponent,
-  ],
 })
 export class SubtopicViewerPageModule {}

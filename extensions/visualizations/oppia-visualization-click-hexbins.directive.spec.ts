@@ -16,7 +16,7 @@
  * @fileoverview Directive unit tests for the "click hexbins" visualization.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {DebugElement, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -32,6 +32,11 @@ import {
   Hexbin,
   OppiaVisualizationClickHexbinsComponent,
 } from './oppia-visualization-click-hexbins.directive';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Oppia click hexbins visualization', function () {
   let component: OppiaVisualizationClickHexbinsComponent;
@@ -44,14 +49,16 @@ describe('Oppia click hexbins visualization', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [OppiaVisualizationClickHexbinsComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AssetsBackendApiService,
         PageContextService,
         ImagePreloaderService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

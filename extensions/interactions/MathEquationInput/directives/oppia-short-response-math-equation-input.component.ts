@@ -20,12 +20,14 @@
  * followed by the name of the arg.
  */
 
-import {Component, OnInit, Input} from '@angular/core';
+import {Component, OnInit, Input, ChangeDetectionStrategy} from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 
 @Component({
   selector: 'oppia-short-response-math-equation-input',
   templateUrl: './math-equation-input-short-response.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ShortResponseMathEquationInput implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

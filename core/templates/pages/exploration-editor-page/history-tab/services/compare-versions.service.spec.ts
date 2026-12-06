@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {
@@ -28,6 +28,11 @@ import {
 import {ExplorationDataService} from 'pages/exploration-editor-page/services/exploration-data.service';
 import {CompareVersionsService} from './compare-versions.service';
 import {StateBackendDict} from 'domain/state/state.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 interface stateDetails {
   contentStr: string;
@@ -46,7 +51,7 @@ describe('Compare versions service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         CompareVersionsService,
         VersionTreeService,
@@ -59,6 +64,8 @@ describe('Compare versions service', () => {
             },
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

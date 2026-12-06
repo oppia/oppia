@@ -17,7 +17,12 @@
  * exploration editor.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
 import {States} from 'domain/exploration/states.model';
@@ -49,6 +54,8 @@ interface PieChartOptions {
   selector: 'oppia-statistics-tab',
   templateUrl: './statistics-tab.component.html',
   styleUrls: ['./statistics-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StatisticsTabComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

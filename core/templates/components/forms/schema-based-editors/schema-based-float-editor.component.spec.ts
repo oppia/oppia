@@ -24,7 +24,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {FormControl, FormsModule} from '@angular/forms';
+import {UntypedFormControl, FormsModule} from '@angular/forms';
 import {NumericInputValidationService} from 'interactions/NumericInput/directives/numeric-input-validation.service';
 import {SchemaFormSubmittedService} from 'services/schema-form-submitted.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
@@ -155,7 +155,7 @@ describe('Schema based float editor component', function () {
       keyCode: 13,
     });
 
-    let formvalue = new FormControl(null);
+    let formvalue = new UntypedFormControl(null);
     formvalue.setErrors({invalidNumber: true});
     component.floatForm.form.controls.floatValue = formvalue;
     component.userIsCurrentlyTyping = true;
@@ -174,7 +174,7 @@ describe('Schema based float editor component', function () {
       keyCode: 13,
     });
 
-    let formvalue = new FormControl(null);
+    let formvalue = new UntypedFormControl(null);
     formvalue.setErrors({});
     component.floatForm.form.controls.floatValue = formvalue;
     component.userIsCurrentlyTyping = true;
@@ -203,19 +203,21 @@ describe('Schema based float editor component', function () {
   it('should validate value', () => {
     component.uiConfig = {checkRequireNonnegativeInput: false};
 
-    expect(component.validate(new FormControl(null))).toEqual({
+    expect(component.validate(new UntypedFormControl(null))).toEqual({
       error: 'invalid',
     });
-    expect(component.validate(new FormControl(undefined))).toEqual({
+    expect(component.validate(new UntypedFormControl(undefined))).toEqual({
       error: 'invalid',
     });
-    expect(component.validate(new FormControl(''))).toEqual({error: 'invalid'});
+    expect(component.validate(new UntypedFormControl(''))).toEqual({
+      error: 'invalid',
+    });
 
     const numericInputValidationServiceSpy = spyOn(
       numericInputValidationService,
       'validateNumber'
     );
-    expect(component.validate(new FormControl(2))).toEqual({});
+    expect(component.validate(new UntypedFormControl(2))).toEqual({});
     expect(numericInputValidationServiceSpy).toHaveBeenCalledWith(2, false);
   });
 

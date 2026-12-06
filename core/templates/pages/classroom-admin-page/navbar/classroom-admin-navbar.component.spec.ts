@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for classroom admin navbar component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -29,6 +29,11 @@ import {APP_BASE_HREF} from '@angular/common';
 import {UserService} from 'services/user.service';
 import {ClassroomAdminNavbarComponent} from 'pages/classroom-admin-page/navbar/classroom-admin-navbar.component';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Classroom Admin navbar component', () => {
   let component: ClassroomAdminNavbarComponent;
@@ -41,13 +46,15 @@ describe('Classroom Admin navbar component', () => {
   let fixture: ComponentFixture<ClassroomAdminNavbarComponent>;
   beforeEach(fakeAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterModule.forRoot([])],
       declarations: [ClassroomAdminNavbarComponent],
+      imports: [RouterModule.forRoot([])],
       providers: [
         {
           provide: APP_BASE_HREF,
           useValue: '/',
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

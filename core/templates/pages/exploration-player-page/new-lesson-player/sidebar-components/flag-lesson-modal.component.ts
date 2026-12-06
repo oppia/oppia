@@ -16,7 +16,7 @@
  * @fileoverview Component for flag exploration modal.
  */
 
-import {Component, Optional} from '@angular/core';
+import {Component, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {PlayerPositionService} from '../../services/player-position.service';
@@ -35,6 +35,8 @@ export interface FlagExplorationModalResult {
   selector: 'oppia-new-flag-lesson-modal',
   templateUrl: './flag-lesson-modal.component.html',
   styleUrls: ['./flag-lesson-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NewFlagExplorationModalComponent {
   // These properties are initialized using Angular lifecycle hooks

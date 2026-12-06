@@ -1061,12 +1061,12 @@ export class ExplorationEditor extends BaseUser {
     const sortedExpectedTags = expectedTags
       .map(tag => tag.toLowerCase())
       .sort();
-    const tagChipsSelector = `mat-chip-list:has(${settingsTagsInput}) mat-chip`;
+    const tagChipsSelector = `mat-chip-grid:has(${settingsTagsInput}) mat-chip-row`;
     const getTags = (chips: Element[]): string[] =>
       chips.map(chip =>
         (
-          chip.querySelector('.mat-chip-remove')?.previousSibling
-            ?.textContent ?? ''
+          chip.querySelector('.mdc-evolution-chip__text-label')?.textContent ??
+          ''
         ).trim()
       );
 
@@ -1077,7 +1077,7 @@ export class ExplorationEditor extends BaseUser {
             document.querySelectorAll(selector)
           ).map(chip =>
             (
-              chip.querySelector('.mat-chip-remove')?.previousSibling
+              chip.querySelector('.mdc-evolution-chip__text-label')
                 ?.textContent ?? ''
             ).trim()
           );

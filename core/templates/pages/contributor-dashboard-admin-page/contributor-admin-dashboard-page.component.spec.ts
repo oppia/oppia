@@ -24,7 +24,7 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {CdAdminTranslationRoleEditorModal} from './translation-role-editor-modal/cd-admin-translation-role-editor-modal.component';
 import {ContributorAdminDashboardPageComponent} from './contributor-admin-dashboard-page.component';
 import {UserService} from 'services/user.service';
@@ -45,6 +45,11 @@ import {MatTableModule} from '@angular/material/table';
 import {By} from '@angular/platform-browser';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {AlertsService} from 'services/alerts.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Contributor dashboard Admin page', () => {
   let component: ContributorAdminDashboardPageComponent;
@@ -138,29 +143,20 @@ describe('Contributor dashboard Admin page', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        BrowserAnimationsModule,
-        MatTooltipModule,
-        MatTableModule,
-      ],
       declarations: [
         CdAdminTranslationRoleEditorModal,
         ContributorAdminDashboardPageComponent,
         ContributorAdminStatsTable,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [BrowserAnimationsModule, MatTooltipModule, MatTableModule],
       providers: [
         ContributorDashboardAdminStatsBackendApiService,
         ContributorDashboardAdminBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
-    })
-      .overrideModule(BrowserDynamicTestingModule, {
-        set: {
-          entryComponents: [CdAdminTranslationRoleEditorModal],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ContributorAdminDashboardPageComponent);
     component = fixture.componentInstance;

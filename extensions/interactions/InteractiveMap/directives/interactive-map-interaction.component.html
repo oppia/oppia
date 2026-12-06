@@ -1,11 +1,13 @@
 <div class="interactive-map-container">
   <div leaflet
-       id="interactiveMap"
-       class="oppia-interactive-map"
-       [leafletOptions]="mapOptions"
-       (leafletClick)="leafletClick($event)"
-       (leafletMouseOut)="leafletMouseOut()"
-       (leafletMouseOver)="leafletMouseOver()">
-    <div *ngIf="mapMarkers" [leafletLayer]="mapMarkers"></div>
+    id="interactiveMap"
+    class="oppia-interactive-map"
+    [leafletOptions]="mapOptions"
+    (leafletClick)="leafletClick($event)"
+    (leafletMouseOut)="leafletMouseOut()"
+    (leafletMouseOver)="leafletMouseOver()">
+    @if (mapMarkers) {
+      <div [leafletLayer]="mapMarkers"></div>
+    }
   </div>
 </div>

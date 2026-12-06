@@ -72,16 +72,5 @@ import {TranslateModule} from '@ngx-translate/core';
     InviteSuccessfulModalComponent,
     DeleteLearnerGroupModalComponent,
   ],
-  entryComponents: [
-    EditLearnerGroupPageComponent,
-    LearnerGroupSyllabusComponent,
-    LearnerGroupLearnersProgressComponent,
-    LearnerGroupPreferencesComponent,
-    RemoveItemModalComponent,
-    SyllabusAdditionSuccessModalComponent,
-    InviteLearnersModalComponent,
-    InviteSuccessfulModalComponent,
-    DeleteLearnerGroupModalComponent,
-  ],
 })
 export class EditLearnerGroupPageModule {}

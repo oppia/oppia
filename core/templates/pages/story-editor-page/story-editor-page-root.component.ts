@@ -16,13 +16,15 @@
  * @fileoverview Story Editor page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 
 @Component({
   selector: 'oppia-story-editor-page-root',
   templateUrl: './story-editor-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryEditorPageRootComponent extends BaseRootComponent {
   title: string =

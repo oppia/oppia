@@ -22,12 +22,15 @@ import {
   EventEmitter,
   Input,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 @Component({
   selector: 'oppia-filtered-choices-field',
   templateUrl: './filtered-choices-field.component.html',
   styleUrls: ['./filtered-choices-field.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FilteredChoicesFieldComponent {
   // These properties are initialized using Angular lifecycle hooks

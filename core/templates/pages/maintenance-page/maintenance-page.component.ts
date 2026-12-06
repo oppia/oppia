@@ -16,26 +16,13 @@
  * @fileoverview The component for the maintenance page.
  */
 
-import {Component, OnInit} from '@angular/core';
-import {DocumentAttributeCustomizationService} from 'services/contextual/document-attribute-customization.service';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-maintenance-page',
   templateUrl: './maintenance-page.component.html',
   styleUrls: ['./maintenance-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
-export class MaintenancePageComponent implements OnInit {
-  currentLang: string = 'en';
-
-  constructor(
-    private documentAttributeCustomizationService: DocumentAttributeCustomizationService
-  ) {}
-
-  ngOnInit(): void {
-    this.currentLang = 'en';
-    this.documentAttributeCustomizationService.addAttribute(
-      'lang',
-      this.currentLang
-    );
-  }
-}
+export class MaintenancePageComponent {}

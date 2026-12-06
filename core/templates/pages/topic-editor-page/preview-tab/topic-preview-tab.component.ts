@@ -16,7 +16,7 @@
  * @fileoverview Component for the topic preview tab.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {StorySummary} from 'domain/story/story-summary.model';
 import {Subscription} from 'rxjs';
@@ -32,6 +32,8 @@ import {TopicViewerStorySectionData} from 'pages/topic-viewer-page/topic-viewer-
   selector: 'oppia-topic-preview-tab',
   templateUrl: './topic-preview-tab.component.html',
   styleUrls: ['./topic-preview-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicPreviewTabComponent {
   private _TAB_STORY: string = 'story';

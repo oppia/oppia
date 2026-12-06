@@ -16,7 +16,14 @@
  * @fileoverview Component for RteHelperModal.
  */
 
-import {Component, Input, ViewChild, Optional, Inject} from '@angular/core';
+import {
+  Component,
+  Input,
+  ViewChild,
+  Optional,
+  Inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgForm} from '@angular/forms';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {
@@ -32,7 +39,11 @@ import {ExternalRteSaveService} from 'services/external-rte-save.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {ImageUploadHelperService} from 'services/image-upload-helper.service';
 import {ServicesConstants} from 'services/services.constants';
-import {FormBuilder, FormGroup, AbstractControl} from '@angular/forms';
+import {
+  UntypedFormBuilder,
+  UntypedFormGroup,
+  AbstractControl,
+} from '@angular/forms';
 import {Subscription} from 'rxjs';
 import {HtmlLengthService} from 'services/html-length.service';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
@@ -123,6 +134,8 @@ interface RteHelperModalData {
   selector: 'oppia-rte-helper-modal',
   templateUrl: './rte-helper-modal.component.html',
   styleUrls: ['./rte-helper-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RteHelperModalComponent {
   @Input() componentId!: RteComponentId;
@@ -133,7 +146,7 @@ export class RteHelperModalComponent {
   errorMessage!: string;
   tmpCustomizationArgs: CustomizationArgsNameAndValueArray = [];
   @ViewChild('schemaForm') schemaForm!: NgForm;
-  public customizationArgsForm!: FormGroup;
+  public customizationArgsForm!: UntypedFormGroup;
   customizationArgsFormSubscription!: Subscription;
   COMPONENT_ID_COLLAPSIBLE = 'collapsible';
   COMPONENT_ID_COLLAPSIBLE_HEADING = 'collapsible_heading';
@@ -161,7 +174,7 @@ export class RteHelperModalComponent {
   constructor(
     private externalRteSaveService: ExternalRteSaveService,
     private alertsService: AlertsService,
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private assetsBackendApiService: AssetsBackendApiService,
     private pageContextService: PageContextService,
     private imageLocalStorageService: ImageLocalStorageService,

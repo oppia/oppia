@@ -16,7 +16,7 @@
  * @fileoverview Component for the blog admin page.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {
   BlogAdminBackendApiService,
   PlatformParameterBackendResponse,
@@ -55,6 +55,8 @@ type PlatformParameterValuesRecord = Record<
   selector: 'oppia-blog-admin-page',
   templateUrl: './blog-admin-page.component.html',
   styleUrls: ['./blog-admin-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogAdminPageComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

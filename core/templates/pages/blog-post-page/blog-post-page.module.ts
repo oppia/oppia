@@ -57,6 +57,5 @@ import {SharingLinksModule} from 'components/shared_parts/sharing-links.module';
     MatTooltipModule,
   ],
   declarations: [BlogPostPageComponent, BlogPostPageRootComponent],
-  entryComponents: [BlogPostPageComponent, BlogPostPageRootComponent],
 })
 export class BlogPostPageModule {}

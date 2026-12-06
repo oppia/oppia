@@ -26,11 +26,16 @@ import {
   CollectionBackendDict,
 } from 'domain/collection/collection.model';
 import {CollectionNode} from 'domain/collection/collection-node.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
 import {LearnerExplorationSummaryBackendDict} from 'domain/summary/learner-exploration-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection node editor component ', () => {
   let component: CollectionNodeEditorComponent;
@@ -44,14 +49,12 @@ describe('Collection node editor component ', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        BrowserAnimationsModule,
-        MaterialModule,
-        FormsModule,
-        HttpClientTestingModule,
-      ],
       declarations: [CollectionNodeEditorComponent],
-      providers: [],
+      imports: [BrowserAnimationsModule, MaterialModule, FormsModule],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

@@ -24,6 +24,7 @@ import {
   ViewChild,
   ElementRef,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {QuestionPlayerConstants} from '../question-directives/question-player/question-player.constants';
 
@@ -31,6 +32,8 @@ import {QuestionPlayerConstants} from '../question-directives/question-player/qu
   selector: 'oppia-score-ring',
   templateUrl: './score-ring.component.html',
   styleUrls: ['./score-ring.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ScoreRingComponent implements AfterViewInit, OnChanges {
   constructor() {}

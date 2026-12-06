@@ -17,7 +17,14 @@
  */
 
 import {Ratio} from 'domain/objects/ratio.model';
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {EventBusGroup, EventBusService} from 'app-events/event-bus.service';
 import {ObjectFormValidityChangeEvent} from 'app-events/app-events';
 
@@ -25,6 +32,8 @@ import {ObjectFormValidityChangeEvent} from 'app-events/app-events';
   selector: 'ratio-expression-editor',
   templateUrl: './ratio-expression-editor.component.html',
   styleUrls: ['./ratio-expression-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RatioExpressionEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

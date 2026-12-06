@@ -24,6 +24,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -64,6 +65,8 @@ import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
   selector: 'oppia-state-responses',
   templateUrl: './state-responses.component.html',
   styleUrls: ['./state-responses.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateResponsesComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks
@@ -189,7 +192,7 @@ export class StateResponsesComponent implements OnInit, OnDestroy {
       outcome &&
       typeof outcome === 'object' &&
       currentStateName &&
-      outcome.constructor.name === 'Outcome'
+      outcome instanceof Outcome
     ) {
       return outcome.isConfusing(currentStateName);
     }
@@ -239,11 +242,7 @@ export class StateResponsesComponent implements OnInit, OnDestroy {
   isLinearWithNoFeedback(outcome: Outcome): boolean | void {
     // Returns false if current interaction is linear and has no
     // feedback.
-    if (
-      outcome &&
-      typeof outcome === 'object' &&
-      outcome.constructor.name === 'Outcome'
-    ) {
+    if (outcome && typeof outcome === 'object' && outcome instanceof Outcome) {
       return (
         this.isCurrentInteractionLinear() && !outcome.hasNonemptyFeedback()
       );

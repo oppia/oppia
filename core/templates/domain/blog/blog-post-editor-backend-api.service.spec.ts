@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {
@@ -26,6 +26,11 @@ import {
   BlogPostEditorBackendApiService,
 } from './blog-post-editor-backend-api.service';
 import {BlogPostData} from 'domain/blog/blog-post.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Blog Post Editor backend api service', () => {
   let bpebas: BlogPostEditorBackendApiService;
@@ -56,7 +61,11 @@ describe('Blog Post Editor backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     bpebas = TestBed.inject(BlogPostEditorBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);

@@ -16,7 +16,13 @@
  * @fileoverview Component for the skill misconceptions editor.
  */
 
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {Subscription} from 'rxjs';
 import {AddMisconceptionModalComponent} from 'pages/skill-editor-page/modal-templates/add-misconception-modal.component';
@@ -31,6 +37,8 @@ import {Skill} from 'domain/skill/skill.model';
   selector: 'oppia-skill-misconceptions-editor',
   templateUrl: './skill-misconceptions-editor.component.html',
   styleUrls: ['./skill-misconceptions-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillMisconceptionsEditorComponent implements OnInit {
   @Output() getMisconceptionsChange = new EventEmitter();

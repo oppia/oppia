@@ -43,11 +43,5 @@ import {TranslateModule} from '@ngx-translate/core';
     RegistrationSessionExpiredModalComponent,
     LicenseExplanationModalComponent,
   ],
-  entryComponents: [
-    SignupPageComponent,
-    SignupPageRootComponent,
-    RegistrationSessionExpiredModalComponent,
-    LicenseExplanationModalComponent,
-  ],
 })
 export class SignupPageModule {}

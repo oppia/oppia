@@ -16,29 +16,25 @@
  * @fileoverview Module for the maintenance page.
  */
 
-import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
-import {RouterModule} from '@angular/router';
+import {NgModule} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {MatCardModule} from '@angular/material/card';
+import {TranslateModule} from '@ngx-translate/core';
 
+import {BaseModule} from 'base-components/base.module';
 import {MaintenancePageComponent} from 'pages/maintenance-page/maintenance-page.component';
 import {MaintenancePageRootComponent} from './maintenance-page-root.component';
+import {MaintenancePageRoutingModule} from './maintenance-page-routing.module';
 
 @NgModule({
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [
+    BaseModule,
     CommonModule,
     MatCardModule,
-    RouterModule.forChild([
-      {
-        path: '',
-        component: MaintenancePageRootComponent,
-      },
-    ]),
+    MaintenancePageRoutingModule,
+    TranslateModule,
   ],
   declarations: [MaintenancePageComponent, MaintenancePageRootComponent],
   exports: [MaintenancePageComponent, MaintenancePageRootComponent],
-  entryComponents: [MaintenancePageComponent],
-  bootstrap: [MaintenancePageComponent],
 })
 export class MaintenancePageModule {}

@@ -16,7 +16,13 @@
  * @fileoverview Component for the topic viewer stories list.
  */
 
-import {Component, Input, OnInit, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {StorySummary} from 'domain/story/story-summary.model';
 import {
@@ -32,6 +38,8 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
   templateUrl: './topic-viewer-stories-list.component.html',
   styleUrls: ['./topic-viewer-stories-list.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoriesListComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

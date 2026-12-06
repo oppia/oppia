@@ -16,12 +16,14 @@
  * @fileoverview Component for the completion graph of the improvements tab.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ImprovementsConstants} from 'domain/improvements/improvements.constants';
 
 @Component({
   selector: 'oppia-completion-graph',
   templateUrl: './completion-graph.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CompletionGraphComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

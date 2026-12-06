@@ -16,7 +16,13 @@
  * @fileoverview Component for editing user roles.
  */
 
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {AdminDataService} from '../services/admin-data.service';
 import {
@@ -34,6 +40,8 @@ import constants from 'assets/constants';
   selector: 'oppia-admin-roles-tab',
   templateUrl: './admin-roles-tab.component.html',
   styleUrls: ['./admin-roles-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AdminRolesTabComponent implements OnInit {
   @Output() setStatusMessage: EventEmitter<string> = new EventEmitter();

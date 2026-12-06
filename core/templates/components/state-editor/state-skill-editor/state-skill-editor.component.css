@@ -5,7 +5,7 @@
   cursor: pointer;
   float: right;
 }
-:host /deep/ .mat-card-header-text {
+:host ::ng-deep .mat-card-header-text {
   width: 100%;
 }
 .oppia-skill-button-container {

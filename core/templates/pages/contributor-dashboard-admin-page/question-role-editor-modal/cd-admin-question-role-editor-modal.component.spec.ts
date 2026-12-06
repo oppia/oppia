@@ -19,9 +19,14 @@
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {CdAdminQuestionRoleEditorModal} from './cd-admin-question-role-editor-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('CdAdminQuestionRoleEditorModal', () => {
   let component: CdAdminQuestionRoleEditorModal;
@@ -30,9 +35,13 @@ describe('CdAdminQuestionRoleEditorModal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule],
       declarations: [CdAdminQuestionRoleEditorModal],
-      providers: [NgbActiveModal],
+      imports: [FormsModule],
+      providers: [
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

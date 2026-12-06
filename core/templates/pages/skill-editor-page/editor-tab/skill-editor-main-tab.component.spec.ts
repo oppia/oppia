@@ -22,7 +22,7 @@ import {
   flush,
   TestBed,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {NgbModal, NgbModalRef, NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {SkillEditorMainTabComponent} from './skill-editor-main-tab.component';
@@ -30,6 +30,11 @@ import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
 import {SkillEditorRoutingService} from '../services/skill-editor-routing.service';
 import {SkillEditorStateService} from '../services/skill-editor-state.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -49,15 +54,17 @@ describe('Skill editor main tab component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule],
       declarations: [SkillEditorMainTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule],
       providers: [
         UndoRedoService,
         SkillEditorRoutingService,
         SkillEditorStateService,
         FocusManagerService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

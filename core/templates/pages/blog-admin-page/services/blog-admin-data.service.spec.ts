@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -27,6 +27,11 @@ import {
   BlogAdminPageData,
   BlogAdminPageDataBackendDict,
 } from 'domain/blog-admin/blog-admin-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Blog Admin Data Service', () => {
   let blogAdminDataService: BlogAdminDataService;
@@ -50,8 +55,12 @@ describe('Blog Admin Data Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [BlogAdminDataService],
+      imports: [],
+      providers: [
+        BlogAdminDataService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     blogAdminDataService = TestBed.inject(BlogAdminDataService);
     httpTestingController = TestBed.inject(HttpTestingController);

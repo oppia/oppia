@@ -19,10 +19,15 @@
 
 import {ImprovementsConstants} from 'domain/improvements/improvements.constants';
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CompletionGraphComponent} from './completion-graph.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Completion Graph Component', () => {
   let fixture: ComponentFixture<CompletionGraphComponent>;
@@ -30,10 +35,13 @@ describe('Completion Graph Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CompletionGraphComponent],
-      providers: [],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 

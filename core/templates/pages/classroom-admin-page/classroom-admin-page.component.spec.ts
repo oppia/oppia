@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -42,6 +42,11 @@ import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {CdkDragDrop} from '@angular/cdk/drag-drop';
 import cloneDeep from 'lodash/cloneDeep';
 import {UpdateClassroomsOrderModalComponent} from './modals/update-classrooms-order-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -116,15 +121,15 @@ describe('Classroom Admin Page component ', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
+      declarations: [ClassroomAdminPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
       imports: [
-        HttpClientTestingModule,
         BrowserAnimationsModule,
         MaterialModule,
         FormsModule,
         MatAutocompleteModule,
         ReactiveFormsModule,
       ],
-      declarations: [ClassroomAdminPageComponent, MockTranslatePipe],
       providers: [
         AlertsService,
         PageContextService,
@@ -134,8 +139,9 @@ describe('Classroom Admin Page component ', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     fixture = TestBed.createComponent(ClassroomAdminPageComponent);
     pageContextService = TestBed.inject(PageContextService);
@@ -1336,6 +1342,8 @@ describe('Classroom Admin Page component ', () => {
       previousContainer: null!,
       isPointerOverContainer: false,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
     component.drop(event);
 

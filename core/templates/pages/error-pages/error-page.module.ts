@@ -45,6 +45,5 @@ import {BackgroundBannerModule} from 'components/common-layout-directives/common
     ToastrModule.forRoot(toastrConfig),
   ],
   declarations: [ErrorPageComponent, ErrorPageRootComponent],
-  entryComponents: [ErrorPageComponent, ErrorPageRootComponent],
 })
 export class ErrorPageModule {}

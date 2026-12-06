@@ -19,7 +19,7 @@
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {fakeAsync, tick} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {StateContentEditorComponent} from './state-content-editor.component';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
@@ -31,6 +31,11 @@ import {ExternalRteSaveService} from 'services/external-rte-save.service';
 import {StateContentService} from 'components/state-editor/state-editor-properties-services/state-content.service';
 import {MathFormulaDetectionService} from 'services/math-formula-detection.service';
 import cloneDeep from 'lodash/cloneDeep';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('StateHintsEditorComponent', () => {
   let component: StateContentEditorComponent;
@@ -49,10 +54,16 @@ describe('StateHintsEditorComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StateContentEditorComponent, MockTranslatePipe],
-      providers: [ChangeListService, ExternalSaveService, StateContentService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        ChangeListService,
+        ExternalSaveService,
+        StateContentService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

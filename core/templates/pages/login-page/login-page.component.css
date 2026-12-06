@@ -18,14 +18,14 @@
 .login-page .mat-form-field {
   width: 100%;
 }
-.login-page /deep/ .mat-form-field-invalid .mat-input-element {
+.login-page ::ng-deep .mat-form-field-invalid .mat-input-element {
   caret-color: #f44336;
 }
-.login-page /deep/ .mat-error,
-.login-page /deep/ .mat-form-field.mat-form-field-invalid .mat-form-field-label {
+.login-page ::ng-deep .mat-error,
+.login-page ::ng-deep .mat-form-field.mat-form-field-invalid .mat-form-field-label {
   color: #f44336;
 }
-.login-page /deep/ .mat-form-field.mat-form-field-invalid .mat-form-field-ripple,
-.login-page /deep/ .mat-form-field.mat-form-field-invalid .mat-form-field-ripple.mat-accent {
+.login-page ::ng-deep .mat-form-field.mat-form-field-invalid .mat-form-field-ripple,
+.login-page ::ng-deep .mat-form-field.mat-form-field-invalid .mat-form-field-ripple.mat-accent {
   background-color: #f44336;
 }

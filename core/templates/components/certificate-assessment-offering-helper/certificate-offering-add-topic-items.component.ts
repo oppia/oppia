@@ -24,6 +24,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {AppConstants} from 'app.constants';
@@ -45,6 +46,8 @@ export interface TopicOption {
   selector: 'oppia-certificate-offering-add-topic-items',
   templateUrl: './certificate-offering-add-topic-items.component.html',
   styleUrls: ['./certificate-offering-add-topic-items.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateOfferingAddTopicItemsComponent
   implements OnInit, OnChanges

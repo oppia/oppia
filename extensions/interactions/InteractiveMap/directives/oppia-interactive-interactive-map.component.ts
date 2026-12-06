@@ -20,7 +20,13 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {BrowserCheckerService} from 'domain/utilities/browser-checker.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {InteractiveMapCustomizationArgs} from 'interactions/customization-args-defs';
@@ -56,6 +62,8 @@ interface MapOptions {
   selector: 'oppia-interactive-interactive-map',
   templateUrl: './interactive-map-interaction.component.html',
   styleUrls: ['./interactive-map-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveInteractiveMapComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for story preview tab component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {StoryEditorNavigationService} from 'pages/story-editor-page/services/story-editor-navigation.service';
@@ -25,6 +25,11 @@ import {StoryPreviewTabComponent} from './story-preview-tab.component';
 import {StoryEditorStateService} from '../services/story-editor-state.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockStoryEditorNavigationService {
   activeTab!: 'story_preview';
@@ -52,14 +57,16 @@ describe('Story Preview tab', () => {
   let storyEditorStateService: StoryEditorStateService;
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StoryPreviewTabComponent, MockTranslatePipe],
+      imports: [],
       providers: [
         {provide: PlatformFeatureService, useValue: mockPlatformFeatureService},
         {
           provide: StoryEditorNavigationService,
           useClass: MockStoryEditorNavigationService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   });

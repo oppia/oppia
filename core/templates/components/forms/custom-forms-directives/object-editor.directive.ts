@@ -29,7 +29,6 @@
 import {
   AfterViewInit,
   Component,
-  ComponentFactoryResolver,
   EventEmitter,
   forwardRef,
   Input,
@@ -40,6 +39,7 @@ import {
   SimpleChanges,
   Type,
   ViewContainerRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -174,6 +174,8 @@ interface ObjectEditor<T = SchemaDefaultValue> {
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ObjectEditorComponent
   implements
@@ -252,7 +254,6 @@ export class ObjectEditorComponent
 
   constructor(
     private loggerService: LoggerService,
-    private componentFactoryResolver: ComponentFactoryResolver,
     private viewContainerRef: ViewContainerRef
   ) {}
 
@@ -273,10 +274,7 @@ export class ObjectEditorComponent
       ) {
         throw new Error('\nProvided initArgs: ' + this.initArgs);
       }
-      const componentFactory =
-        this.componentFactoryResolver.resolveComponentFactory(
-          EDITORS[editorName as keyof typeof EDITORS]
-        );
+      const componentType = EDITORS[editorName as keyof typeof EDITORS];
       this.viewContainerRef.clear();
       // ObjectEditor type is used to access the instance of the component
       // created. The 'unknown' type is used because the specific editor
@@ -286,7 +284,7 @@ export class ObjectEditorComponent
       // used for the generic parameter of 'ObjectEditor'.
       const componentRef =
         this.viewContainerRef.createComponent<ObjectEditor<unknown>>(
-          componentFactory
+          componentType
         );
 
       const instance = componentRef.instance;

@@ -17,7 +17,12 @@
  * on conversation skin.
  */
 
-import {Component, Input, ViewChild} from '@angular/core';
+import {
+  Component,
+  Input,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbPopover} from '@ng-bootstrap/ng-bootstrap';
 import {CollectionSummaryBackendDict} from 'domain/collection/collection-summary.model';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
@@ -58,6 +63,8 @@ export interface QuestionPlayerConfig {
   selector: 'oppia-ratings-and-recommendations',
   templateUrl: './ratings-and-recommendations.component.html',
   styleUrls: ['./ratings-and-recommendations.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RatingsAndRecommendationsComponent {
   // These properties are initialized using Angular lifecycle hooks

@@ -16,8 +16,14 @@
  * @fileoverview Component for viewing the output of an Apache Beam job.
  */
 
-import {Component, Inject, OnDestroy, OnInit} from '@angular/core';
-import {FormControl} from '@angular/forms';
+import {
+  Component,
+  Inject,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import {UntypedFormControl} from '@angular/forms';
 import {MatDialogRef, MAT_DIALOG_DATA} from '@angular/material/dialog';
 import {of, Subscription} from 'rxjs';
 import {catchError, first} from 'rxjs/operators';
@@ -31,9 +37,11 @@ import {AlertsService} from 'services/alerts.service';
   selector: 'view-beam-job-output-dialog',
   templateUrl: './view-beam-job-output-dialog.component.html',
   styleUrls: ['./view-beam-job-output-dialog.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ViewBeamJobOutputDialogComponent implements OnInit, OnDestroy {
-  selectedTab = new FormControl(0);
+  selectedTab = new UntypedFormControl(0);
   // Output is null if the job has not finished yet.
   output: BeamJobRunResult | null = null;
   // This property is initialized using Angular lifecycle hooks

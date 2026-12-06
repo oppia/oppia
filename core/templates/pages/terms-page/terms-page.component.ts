@@ -16,12 +16,14 @@
  * @fileoverview Component for the 'terms' page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'terms-page',
   templateUrl: './terms-page.component.html',
   styleUrls: ['./terms-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TermsPageComponent {
   scrollTo(el: HTMLElement): void {

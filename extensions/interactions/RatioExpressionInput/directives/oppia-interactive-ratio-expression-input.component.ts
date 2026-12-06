@@ -18,7 +18,13 @@
 
 import {Ratio} from 'domain/objects/ratio.model';
 
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subject, Subscription} from 'rxjs';
 import {debounceTime, distinctUntilChanged} from 'rxjs/operators';
 
@@ -34,6 +40,8 @@ import {RatioInputAnswer, InteractionAnswer} from 'interactions/answer-defs';
   selector: 'oppia-interactive-ratio-expression-input',
   templateUrl: './ratio-expression-input-interaction.component.html',
   styleUrls: ['./ratio-expression-input-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveRatioExpressionInputComponent
   implements OnInit, OnDestroy

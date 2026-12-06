@@ -16,7 +16,13 @@
  * @fileoverview Component for the questions tab.
  */
 
-import {AfterViewInit, Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Topic} from 'domain/topic/topic-object.model';
 import {TopicRights} from 'domain/topic/topic-rights.model';
 import {
@@ -38,6 +44,8 @@ import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
   selector: 'oppia-topic-questions-tab',
   templateUrl: './topic-questions-tab.component.html',
   styleUrls: ['./topic-questions-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicQuestionsTabComponent
   implements OnInit, AfterViewInit, OnDestroy

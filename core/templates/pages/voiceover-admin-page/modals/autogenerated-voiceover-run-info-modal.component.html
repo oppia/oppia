@@ -47,25 +47,29 @@
     </div>
   </div>
 
-  <div *ngIf="cloudTaskRun.exceptionMessagesForFailedRuns.length > 0">
-    <div class="data-type-title">
-      <span>Error messages:</span>
+  @if (cloudTaskRun.exceptionMessagesForFailedRuns.length > 0) {
+    <div>
+      <div class="data-type-title">
+        <span>Error messages:</span>
+      </div>
+      <div class="content-container">
+        <mat-tab-group>
+          @for (error of cloudTaskRun.exceptionMessagesForFailedRuns; track error; let index = $index) {
+            <mat-tab label="Error {{index + 1}}">
+              <div class="error-messages-container">
+                {{error}}
+              </div>
+              <div>
+                <button class="btn btn-secondary copy-to-clipboard-button" (click)="copyErrorToClipboard(error)">
+                  <mat-icon>content_copy</mat-icon>
+                </button>
+              </div>
+            </mat-tab>
+          }
+        </mat-tab-group>
+      </div>
     </div>
-    <div class="content-container">
-      <mat-tab-group>
-        <mat-tab *ngFor="let error of cloudTaskRun.exceptionMessagesForFailedRuns; index as index" label="Error {{index + 1}}">
-          <div class="error-messages-container">
-            {{error}}
-          </div>
-          <div>
-            <button class="btn btn-secondary copy-to-clipboard-button" (click)="copyErrorToClipboard(error)">
-              <mat-icon>content_copy</mat-icon>
-            </button>
-          </div>
-        </mat-tab>
-      </mat-tab-group>
-    </div>
-  </div>
+  }
 </div>
 <div class="modal-footer">
   <button class="btn btn-secondary" (click)="cancel()">Cancel</button>

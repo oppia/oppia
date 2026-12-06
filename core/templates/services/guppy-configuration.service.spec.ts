@@ -16,11 +16,16 @@
  * @fileoverview Unit test for GuppyConfigurationService
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {Component, OnInit} from '@angular/core';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 
 import {GuppyConfigurationService} from 'services/guppy-configuration.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockGuppy {
   constructor(id: string, config: Object) {}
@@ -53,6 +58,8 @@ class MockComponent {
 @Component({
   template: '',
   selector: 'mock-component-b',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class MockComponentB implements OnInit {
   constructor(private guppyConfigService: GuppyConfigurationService) {}
@@ -146,8 +153,12 @@ describe('GuppyConfigurationService', () => {
 
     beforeEach(waitForAsync(() => {
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule],
         declarations: [MockComponentB],
+        imports: [],
+        providers: [
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+        ],
       }).compileComponents();
       guppyConfigurationService = TestBed.inject(GuppyConfigurationService);
       window.Guppy = MockGuppy as unknown as Guppy;

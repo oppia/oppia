@@ -16,7 +16,7 @@
  * @fileoverview Component for display hint modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {RecordedVoiceovers} from 'domain/exploration/recorded-voiceovers.model';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
@@ -31,6 +31,8 @@ import {PlayerTranscriptService} from '../../services/player-transcript.service'
   selector: 'oppia-display-hint-modal',
   templateUrl: './display-hint-modal.component.html',
   styleUrls: ['./display-hint-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DisplayHintModalComponent {
   // These properties are initialized using Angular lifecycle hooks

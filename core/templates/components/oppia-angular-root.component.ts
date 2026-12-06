@@ -69,10 +69,14 @@ import {
   OnInit,
   AfterViewInit,
   EventEmitter,
+  Inject,
   Injector,
   NgZone,
+  PLATFORM_ID,
   Type,
+  ChangeDetectionStrategy,
 } from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 import {Direction} from '@angular/cdk/bidi';
 import {createCustomElement} from '@angular/elements';
 import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api.service';
@@ -179,6 +183,8 @@ export const registerCustomElements = (injector: Injector): void => {
 @Component({
   selector: 'oppia-angular-root',
   templateUrl: './oppia-angular-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OppiaAngularRootComponent implements OnInit, AfterViewInit {
   @Output() public initialized: EventEmitter<void> = new EventEmitter();
@@ -214,21 +220,37 @@ export class OppiaAngularRootComponent implements OnInit, AfterViewInit {
     private urlInterpolationService: UrlInterpolationService,
     private urlService: UrlService,
     private injector: Injector,
-    private pageContextService: PageContextService
+    private pageContextService: PageContextService,
+    @Inject(PLATFORM_ID) private platformId: string
   ) {
     if (OppiaAngularRootComponent.rteElementsAreInitialized) {
       return;
     }
     OppiaAngularRootComponent.rteHelperService = this.rteHelperService;
-    registerCustomElements(this.injector);
+    // Custom elements are a browser-only API. Registering them during server
+    // rendering would throw, and they are not needed for the rendered HTML.
+    if (isPlatformBrowser(this.platformId)) {
+      registerCustomElements(this.injector);
+    }
     OppiaAngularRootComponent.rteElementsAreInitialized = true;
   }
 
   public ngOnInit(): void {
+    // The server sets the language code before bootstrapping, so seed the
+    // direction from it here. This keeps the outer direction (and the RTL
+    // layout) correct even when the language-change event fires before this
+    // component is created.
+    this.direction = this.i18nLanguageCodeService.isCurrentLanguageRTL()
+      ? 'rtl'
+      : 'ltr';
     this.i18nService.directionChangeEventEmitter.subscribe(direction => {
       this.direction = direction;
     });
-    this.i18nService.initialize();
+    // The i18n service reads from the URL, cookies and storage, all of which
+    // are handled by the server i18n initializer instead.
+    if (isPlatformBrowser(this.platformId)) {
+      this.i18nService.initialize();
+    }
   }
   public ngAfterViewInit(): void {
     if (!OppiaAngularRootComponent.pageContextService) {
@@ -239,7 +261,10 @@ export class OppiaAngularRootComponent implements OnInit, AfterViewInit {
     // views before the parent, so if this page has an RTE it will already
     // be present in the DOM at this point. Pages without one skip the load
     // entirely, keeping CKEditor out of their bundles.
-    if (document.querySelector('ck-editor-4-rte')) {
+    if (
+      isPlatformBrowser(this.platformId) &&
+      document.querySelector('ck-editor-4-rte')
+    ) {
       this.ngZone.runOutsideAngular(() => {
         CkEditorInitializerService.ckEditorInitializer(
           // The 'unknown' type is used here because the rteHelperService can be of any type.

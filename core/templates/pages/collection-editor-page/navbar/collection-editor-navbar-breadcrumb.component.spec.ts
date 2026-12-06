@@ -29,8 +29,13 @@ import {CollectionEditorStateService} from '../services/collection-editor-state.
 import {CollectionEditorRoutingService} from '../services/collection-editor-routing.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {Collection} from 'domain/collection/collection.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {CollectionPlaythrough} from 'domain/collection/collection-playthrough.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection editor navbar breadcrumb component', () => {
   let collectionEditorStateService: CollectionEditorStateService;
@@ -56,14 +61,16 @@ describe('Collection editor navbar breadcrumb component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CollectionEditorNavbarBreadcrumbComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         CollectionEditorStateService,
         CollectionEditorRoutingService,
         FocusManagerService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

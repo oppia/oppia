@@ -33,7 +33,7 @@ import {
   EventEmitter,
   PipeTransform,
 } from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {AudioPlayerService} from 'services/audio-player.service';
 import {PageContextService} from 'services/page-context.service';
 import {TranslationLanguageService} from '../services/translation-language.service';
@@ -56,8 +56,16 @@ import {State} from 'domain/state/state.model';
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
 import {VoiceoverRegenerationJobService} from 'services/voiceover-regeneration-job-service';
 import {StateBackendDict} from 'domain/state/state.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'formatTime'})
+@Pipe({
+  name: 'formatTime',
+  standalone: false,
+})
 class MockFormatTimePipe implements PipeTransform {
   transform(value: number): string {
     return String(value);
@@ -100,8 +108,9 @@ describe('Voiceover card component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [VoiceoverCardComponent, MockFormatTimePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: FormatTimePipe,
@@ -117,8 +126,9 @@ describe('Voiceover card component', () => {
         },
         TranslationLanguageService,
         ExplorationStatesService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

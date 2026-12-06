@@ -16,12 +16,14 @@
  * @fileoverview Component for the end chapter celebration check mark component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-new-end-chapter-check-mark',
   templateUrl: './new-end-chapter-check-mark.component.html',
   styleUrls: ['./new-end-chapter-check-mark.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NewEndChapterCheckMarkComponent {
   constructor() {}

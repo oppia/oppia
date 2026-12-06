@@ -39,6 +39,7 @@ import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
 
 @Pipe({
   name: 'parameterizeRuleDescriptionPipe',
+  standalone: false,
 })
 export class ParameterizeRuleDescriptionPipe implements PipeTransform {
   constructor(private formatRtePreviewPipe: FormatRtePreviewPipe) {}

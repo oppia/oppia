@@ -17,7 +17,13 @@
  * editor.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ObjectFormValidityChangeEvent} from 'app-events/app-events';
 import {EventBusGroup, EventBusService} from 'app-events/event-bus.service';
 
@@ -34,6 +40,8 @@ interface Choice {
   styleUrls: [
     './list-of-sets-of-translatable-html-content-ids-editor.component.css',
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ListOfSetsOfTranslatableHtmlContentIdsEditorComponent {
   @Output() valueChanged = new EventEmitter();

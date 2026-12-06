@@ -17,7 +17,12 @@
  * editor page.
  */
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import isEqual from 'lodash/isEqual';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
@@ -54,6 +59,8 @@ import {EntityTranslationsService} from 'services/entity-translations.services';
   selector: 'oppia-preview-tab',
   templateUrl: './preview-tab.component.html',
   styleUrls: ['./preview-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PreviewTabComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

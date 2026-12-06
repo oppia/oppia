@@ -16,7 +16,14 @@
  * @fileoverview Component for a schema-based editor for HTML.
  */
 
-import {Component, forwardRef, Input, OnInit, NgZone} from '@angular/core';
+import {
+  Component,
+  forwardRef,
+  Input,
+  OnInit,
+  NgZone,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   NG_VALUE_ACCESSOR,
   NG_VALIDATORS,
@@ -46,6 +53,8 @@ export interface UiConfig {
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SchemaBasedHtmlEditorComponent
   implements ControlValueAccessor, OnInit, Validator

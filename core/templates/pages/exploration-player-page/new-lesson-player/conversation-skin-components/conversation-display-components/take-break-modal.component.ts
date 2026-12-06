@@ -16,13 +16,15 @@
  * @fileoverview Controller for Take a Break Modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
   selector: 'take-break-modal',
   templateUrl: './take-break-modal.component.html',
   styleUrls: ['./take-break-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TakeBreakModalComponent {
   constructor(private activeModal: NgbActiveModal) {}

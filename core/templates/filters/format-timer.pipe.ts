@@ -21,7 +21,10 @@ import {Injectable, Pipe, PipeTransform} from '@angular/core';
 @Injectable({
   providedIn: 'root',
 })
-@Pipe({name: 'formatTime'})
+@Pipe({
+  name: 'formatTime',
+  standalone: false,
+})
 export class FormatTimePipe implements PipeTransform {
   transform(input: number): string {
     let formatNum = function (n: number) {

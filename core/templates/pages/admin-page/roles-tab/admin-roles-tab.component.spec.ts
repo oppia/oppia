@@ -16,7 +16,7 @@
  * @fileoverview Tests for Admin roles tab component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
@@ -39,6 +39,11 @@ import {AlertsService} from 'services/alerts.service';
 
 import {TopicManagerRoleEditorModalComponent} from './topic-manager-role-editor-modal.component';
 import {TranslationCoordinatorRoleEditorModalComponent} from './translation-coordinator-role-editor-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Admin roles tab component ', function () {
   let component: AdminRolesTabComponent;
@@ -101,10 +106,16 @@ describe('Admin roles tab component ', function () {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [AdminRolesTabComponent],
-      providers: [AdminBackendApiService, AdminDataService, AlertsService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
+      providers: [
+        AdminBackendApiService,
+        AdminDataService,
+        AlertsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdminRolesTabComponent);

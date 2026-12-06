@@ -29,11 +29,6 @@ import {ShortResponseEndExplorationComponent} from './directives/oppia-short-res
     ResponseEndExplorationComponent,
     ShortResponseEndExplorationComponent,
   ],
-  entryComponents: [
-    InteractiveEndExplorationComponent,
-    ResponseEndExplorationComponent,
-    ShortResponseEndExplorationComponent,
-  ],
   exports: [
     InteractiveEndExplorationComponent,
     ResponseEndExplorationComponent,

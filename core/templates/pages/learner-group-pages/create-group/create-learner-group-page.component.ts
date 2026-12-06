@@ -17,7 +17,12 @@
  */
 
 import {Clipboard} from '@angular/cdk/clipboard';
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -36,6 +41,8 @@ import {WindowRef} from 'services/contextual/window-ref.service';
   selector: 'oppia-create-learner-group-page',
   templateUrl: './create-learner-group-page.component.html',
   styleUrls: ['./create-learner-group-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateLearnerGroupPageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

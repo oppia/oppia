@@ -26,7 +26,7 @@ import {
 import {NO_ERRORS_SCHEMA, Pipe, PipeTransform} from '@angular/core';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {ExplorationSummaryTileComponent} from './exploration-summary-tile.component';
@@ -42,22 +42,36 @@ import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {UserInfo} from 'domain/user/user-info.model';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {TranslatableExplorationMetadataField} from 'domain/summary/learner-exploration-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'truncateAndCapitalize'})
+@Pipe({
+  name: 'truncateAndCapitalize',
+  standalone: false,
+})
 class MockTruncateAndCapitalizePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
   }
 }
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
   }
 }
 
-@Pipe({name: 'summarizeNonnegativeNumber'})
+@Pipe({
+  name: 'summarizeNonnegativeNumber',
+  standalone: false,
+})
 class MockSummarizeNonnegativeNumberPipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
@@ -160,12 +174,6 @@ describe('Exploration Summary Tile Component', () => {
   beforeEach(waitForAsync(() => {
     windowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [
-        BrowserAnimationsModule,
-        MaterialModule,
-        FormsModule,
-        HttpClientTestingModule,
-      ],
       declarations: [
         ExplorationSummaryTileComponent,
         MockTruncatePipe,
@@ -173,6 +181,8 @@ describe('Exploration Summary Tile Component', () => {
         MockSummarizeNonnegativeNumberPipe,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [BrowserAnimationsModule, MaterialModule, FormsModule],
       providers: [
         DateTimeFormatService,
         UrlInterpolationService,
@@ -193,8 +203,9 @@ describe('Exploration Summary Tile Component', () => {
           provide: WindowRef,
           useValue: windowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

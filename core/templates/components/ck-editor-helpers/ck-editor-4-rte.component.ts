@@ -49,6 +49,7 @@ import {
   OnInit,
   ViewChild,
   Renderer2,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {OppiaAngularRootComponent} from 'components/oppia-angular-root.component';
@@ -84,6 +85,8 @@ export interface RteConfig extends CKEDITOR.config {
   selector: 'ck-editor-4-rte',
   templateUrl: './ck-editor-4-rte.component.html',
   styleUrls: ['./ck-editor-4-rte.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CkEditor4RteComponent
   implements AfterViewInit, OnChanges, OnDestroy, OnInit

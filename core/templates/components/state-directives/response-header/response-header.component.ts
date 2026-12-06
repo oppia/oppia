@@ -16,7 +16,13 @@
  * @fileoverview Component for the header of the response tiles.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {StateInteractionIdService} from 'components/state-editor/state-editor-properties-services/state-interaction-id.service';
 import {EditabilityService} from 'services/editability.service';
@@ -32,6 +38,8 @@ interface DeleteValue {
   selector: 'oppia-response-header',
   templateUrl: './response-header.component.html',
   styleUrls: ['./response-header.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ResponseHeaderComponent {
   @Output() delete = new EventEmitter<DeleteValue>();

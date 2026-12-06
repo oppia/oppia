@@ -16,7 +16,13 @@
  * @fileoverview Component for the attribution guide.
  */
 
-import {Component, OnInit, ViewChild, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewChild,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbTooltip} from '@ng-bootstrap/ng-bootstrap';
 
 import {BrowserCheckerService} from 'domain/utilities/browser-checker.service';
@@ -31,6 +37,8 @@ import {WindowDimensionsService} from 'services/contextual/window-dimensions.ser
   templateUrl: './attribution-guide.component.html',
   styleUrls: ['./attribution-guide.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AttributionGuideComponent implements OnInit {
   deviceUsedIsMobile: boolean = false;

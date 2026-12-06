@@ -16,7 +16,7 @@
  * @fileoverview Component for editing a user's translation contribution rights.
  */
 
-import {Component, OnInit, Input} from '@angular/core';
+import {Component, OnInit, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {ContributorDashboardAdminBackendApiService} from '../services/contributor-dashboard-admin-backend-api.service';
@@ -27,6 +27,8 @@ import constants from 'assets/constants';
   selector: 'cd-admin-translation-role-editor-modal',
   templateUrl: './cd-admin-translation-role-editor-modal.component.html',
   styleUrls: ['./cd-admin-translation-role-editor-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CdAdminTranslationRoleEditorModal implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

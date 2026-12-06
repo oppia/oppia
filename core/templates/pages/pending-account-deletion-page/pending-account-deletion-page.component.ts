@@ -16,10 +16,12 @@
  * @fileoverview Pending account deletion page component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-pending-account-deletion-page',
   templateUrl: './pending-account-deletion-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PendingAccountDeletionPageComponent {}

@@ -16,12 +16,17 @@
  * @fileoverview Unit tests for AddStudyGuideSectionModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ChangeDetectorRef, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AddStudyGuideSectionModalComponent} from './add-study-guide-section.component';
 import {HtmlLengthService} from 'services/html-length.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -45,8 +50,9 @@ describe('Add Study Guide Section Modal Component', () => {
     ]);
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [AddStudyGuideSectionModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ChangeDetectorRef,
         {
@@ -57,8 +63,9 @@ describe('Add Study Guide Section Modal Component', () => {
           provide: HtmlLengthService,
           useValue: htmlLengthService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -16,7 +16,12 @@
  * @fileoverview Component for add misconception modal.
  */
 
-import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 
@@ -35,6 +40,8 @@ interface MisconceptionFormSchema {
   selector: 'oppia-add-misconception-modal',
   templateUrl: './add-misconception-modal.component.html',
   styleUrls: ['./add-misconception-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AddMisconceptionModalComponent
   extends ConfirmOrCancelModal

@@ -56,9 +56,5 @@ import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
     BlogAuthorProfilePageComponent,
     BlogAuthorProfilePageRootComponent,
   ],
-  entryComponents: [
-    BlogAuthorProfilePageComponent,
-    BlogAuthorProfilePageRootComponent,
-  ],
 })
 export class BlogAuthorProfilePageModule {}

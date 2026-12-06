@@ -16,7 +16,7 @@
  * @fileoverview Component for create new subtopic modal controller.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -54,6 +54,8 @@ interface SubtopicPageFormSchema {
   selector: 'oppia-create-new-subtopic-modal',
   templateUrl: './create-new-subtopic-modal.component.html',
   styleUrls: ['./create-new-subtopic-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateNewSubtopicModalComponent
   extends ConfirmOrCancelModal

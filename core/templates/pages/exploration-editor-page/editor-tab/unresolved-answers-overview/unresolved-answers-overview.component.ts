@@ -16,7 +16,7 @@
  * @fileoverview Component for the state graph visualization.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import INTERACTION_SPECS from 'interactions/interaction_specs.json';
 import {AppConstants} from 'app.constants';
@@ -35,6 +35,8 @@ import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
   selector: 'oppia-unresolved-answers-overview',
   templateUrl: './unresolved-answers-overview.component.html',
   styleUrls: ['./unresolved-answers-overview.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UnresolvedAnswersOverviewComponent implements OnInit {
   // These properties below are initialized using Angular lifecycle hooks

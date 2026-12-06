@@ -26,7 +26,7 @@ import {
 } from '@angular/core/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {UserService} from 'services/user.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {UserInfo} from 'domain/user/user-info.model';
 import {ContributorStatsComponent} from './contributor-stats.component';
 import {ContributionAndReviewStatsService} from '../services/contribution-and-review-stats.service';
@@ -37,6 +37,11 @@ import {
   NgbModalRef,
 } from '@ng-bootstrap/ng-bootstrap';
 import {CertificateDownloadModalComponent} from '../modal-templates/certificate-download-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Contributor stats component', () => {
   let fetchAllContributionAndReviewStatsAsync: jasmine.Spy;
@@ -133,19 +138,21 @@ describe('Contributor stats component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         ContributorStatsComponent,
         CertificateDownloadModalComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ContributionAndReviewStatsService,
         LanguageUtilService,
         UserService,
         NgbModal,
         NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

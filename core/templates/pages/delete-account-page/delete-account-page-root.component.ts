@@ -16,7 +16,7 @@
  * @fileoverview Root component for delete account page.
  */
 
-import {Component, OnDestroy} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -28,6 +28,8 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-delete-account-page-root',
   templateUrl: './delete-account-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DeleteAccountPageRootComponent implements OnDestroy {
   directiveSubscriptions = new Subscription();

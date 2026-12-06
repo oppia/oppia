@@ -1,7 +1,8 @@
 <mat-card layout="row" class="list-view-item">
-  <table *ngIf="!isSerialChapterLaunchFeatureEnabled()"
-         class="dashboard-table e2e-test-topics-table">
-    <colgroup>
+  @if (!isSerialChapterLaunchFeatureEnabled()) {
+    <table
+      class="dashboard-table e2e-test-topics-table">
+      <colgroup>
       <col class="dashboard-table-index-column">
       <col class="dashboard-table-name-column">
       <col class="dashboard-table-story-column">
@@ -10,107 +11,156 @@
       <col class="dashboard-table-status-column">
     </colgroup>
     <tr>
-      <th *ngFor="let key of TOPIC_HEADINGS"
+      @for (key of TOPIC_HEADINGS; track key) {
+        <th
           class="dashboard-table-headings">
-        <p *ngIf="key === 'index'"></p>
-        <p *ngIf="key === 'name'" id="dashboard-table-headings-details">Details</p>
-        <p *ngIf="key === 'canonical_story_count'">Published Stories</p>
-        <p *ngIf="key === 'subtopic_count'">Subtopics</p>
-        <p *ngIf="key === 'skill_count'" class="text-center">Skills</p>
-        <p *ngIf="key === 'topic_status'" class="text-center">Topic Status</p>
-      </th>
+          @if (key === 'index') {
+            <p></p>
+          }
+          @if (key === 'name') {
+            <p id="dashboard-table-headings-details">Details</p>
+          }
+          @if (key === 'canonical_story_count') {
+            <p>Published Stories</p>
+          }
+          @if (key === 'subtopic_count') {
+            <p>Subtopics</p>
+          }
+          @if (key === 'skill_count') {
+            <p class="text-center">Skills</p>
+          }
+          @if (key === 'topic_status') {
+            <p class="text-center">Topic Status</p>
+          }
+        </th>
+      }
     </tr>
-    <tr *ngFor="let topic of topicSummaries; index as idx" class="list-item">
-      <td>
-        {{getSerialNumberForTopic(idx)}}.
-      </td>
-      <td>
-        <div class="topic-primary-information-container">
-          <div class="list-summary list-summary-name e2e-test-topics-list-item">
-            <div>
-              <a class="topic-name e2e-test-topic-name"
-                 [href]="getTopicEditorUrl(topic.id)">
-                {{topic.name}}
-              </a>
+    @for (topic of topicSummaries; track topic; let idx = $index) {
+      <tr class="list-item">
+        <td>
+          {{getSerialNumberForTopic(idx)}}.
+        </td>
+        <td>
+          <div class="topic-primary-information-container">
+            <div class="list-summary list-summary-name e2e-test-topics-list-item">
+              <div>
+                <a class="topic-name e2e-test-topic-name"
+                  [href]="getTopicEditorUrl(topic.id)">
+                  {{topic.name}}
+                </a>
+              </div>
+              <div>
+                <span class="topic-classroom e2e-test-topic-classroom">
+                  @if (topic.classroom) {
+                    <span>{{topic.classroom}}</span>
+                  }
+                  @if (!topic.classroom) {
+                    <span ngbTooltip="Assign this topic to a classroom from the classroom admin page." placement="bottom">No classroom assigned.</span>
+                  }
+                </span>
+              </div>
+              <div><span class="topic-description e2e-test-topic-description">{{topic.description}}</span></div>
             </div>
-            <div>
-              <span class="topic-classroom e2e-test-topic-classroom">
-                <span *ngIf="topic.classroom">{{topic.classroom}}</span>
-                <span ngbTooltip="Assign this topic to a classroom from the classroom admin page." placement="bottom" *ngIf="!topic.classroom">No classroom assigned.</span>
+          </div>
+        </td>
+        <td>
+          <p class="text-center list-summary">
+            <span> {{topic.canonicalStoryCount}} </span>
+          </p>
+        </td>
+        <td>
+          <p class="text-center list-summary">
+            <span> {{topic.subtopicCount}} </span>
+          </p>
+        </td>
+        <td>
+          <p class="list-summary text-center">
+            <span> {{topic.totalSkillCount}} </span>
+            <span [hidden]="!topic.uncategorizedSkillCount"
+              class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color tooltip"
+              ngbTooltip="This topic has {{ topic.uncategorizedSkillCount }} uncategorized skill{{topic.uncategorizedSkillCount > 1 ? 's' : ''}}."
+              placement="bottom">
+              <span class="oppia-editor-warnings-count">
+                &nbsp;!
               </span>
-            </div>
-            <div><span class="topic-description e2e-test-topic-description">{{topic.description}}</span></div>
-          </div>
-        </div>
-      </td>
-      <td>
-        <p class="text-center list-summary">
-          <span> {{topic.canonicalStoryCount}} </span>
-        </p>
-      </td>
-      <td>
-        <p class="text-center list-summary">
-          <span> {{topic.subtopicCount}} </span>
-        </p>
-      </td>
-      <td>
-        <p class="list-summary text-center">
-          <span> {{topic.totalSkillCount}} </span>
-          <span [hidden]="!topic.uncategorizedSkillCount"
-                class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color tooltip"
-                ngbTooltip="This topic has {{ topic.uncategorizedSkillCount }} uncategorized skill{{topic.uncategorizedSkillCount > 1 ? 's' : ''}}."
-                placement="bottom">
-            <span class="oppia-editor-warnings-count">
-              &nbsp;!
             </span>
-          </span>
-        </p>
-      </td>
-      <td class="text-center topic-list-status">
-        <span class="topic-list-status-text" *ngIf="topic.isPublished"> Published </span>
-        <span class="topic-list-status-text" *ngIf="!topic.isPublished"> Not Published </span>
-        <button class="fas fa-ellipsis-v  topic-edit-box-icon e2e-test-topic-edit-box" role="button" (click)="changeEditOptions(topic.id)" aria-label="Topic edit"></button>
-        <div *ngIf="showEditOptions(topic.id)" class="topic-edit-options">
-          <a class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
-            <i class="fa fa-pen"></i>
-            <span>Edit</span>
-          </a>
-          <div *ngIf="userCanDeleteTopic" (click)="deleteTopic(topic.id, topic.name)">
-            <a>
-              <i class="fas fa-trash-alt e2e-test-delete-topic-button"></i>
-              <span>Delete</span>
-            </a>
-          </div>
-        </div>
-      </td>
-    </tr>
+          </p>
+        </td>
+        <td class="text-center topic-list-status">
+          @if (topic.isPublished) {
+            <span class="topic-list-status-text"> Published </span>
+          }
+          @if (!topic.isPublished) {
+            <span class="topic-list-status-text"> Not Published </span>
+          }
+          <button class="fas fa-ellipsis-v  topic-edit-box-icon e2e-test-topic-edit-box" role="button" (click)="changeEditOptions(topic.id)" aria-label="Topic edit"></button>
+          @if (showEditOptions(topic.id)) {
+            <div class="topic-edit-options">
+              <a class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
+                <i class="fa fa-pen"></i>
+                <span>Edit</span>
+              </a>
+              @if (userCanDeleteTopic) {
+                <div (click)="deleteTopic(topic.id, topic.name)">
+                  <a>
+                    <i class="fas fa-trash-alt e2e-test-delete-topic-button"></i>
+                    <span>Delete</span>
+                  </a>
+                </div>
+              }
+            </div>
+          }
+        </td>
+      </tr>
+    }
   </table>
-  <table *ngIf="isSerialChapterLaunchFeatureEnabled()"
-         class="dashboard-table e2e-test-topics-table">
+}
+@if (isSerialChapterLaunchFeatureEnabled()) {
+  <table
+    class="dashboard-table e2e-test-topics-table">
     <colgroup>
-      <col class="dashboard-table-index-col">
-      <col class="dashboard-table-name-col">
-      <col class="dashboard-table-added-stories-col">
-      <col class="dashboard-table-published-stories-col">
-      <col class="dashboard-table-notifications-col">
-      <col class="dashboard-table-subtopic-col">
-      <col class="dashboard-table-skill-col">
-      <col class="dashboard-table-status-col">
-    </colgroup>
-    <tr>
-      <th *ngFor="let key of TOPIC_HEADINGS"
-          class="dashboard-table-headings">
-        <p *ngIf="key === 'index'"></p>
-        <p *ngIf="key === 'name'" id="dashboard-table-headings-details">Details</p>
-        <p *ngIf="key === 'added_stories_count'">Added Stories</p>
-        <p *ngIf="key === 'published_stories_count'">Published Stories (Partially/Fully)</p>
-        <p *ngIf="key === 'notifications'">Chapter Publication Notifications</p>
-        <p *ngIf="key === 'subtopic_count'">Subtopics</p>
-        <p *ngIf="key === 'skill_count'" class="text-center">Skills</p>
-        <p *ngIf="key === 'topic_status'" class="text-center">Topic Status</p>
+    <col class="dashboard-table-index-col">
+    <col class="dashboard-table-name-col">
+    <col class="dashboard-table-added-stories-col">
+    <col class="dashboard-table-published-stories-col">
+    <col class="dashboard-table-notifications-col">
+    <col class="dashboard-table-subtopic-col">
+    <col class="dashboard-table-skill-col">
+    <col class="dashboard-table-status-col">
+  </colgroup>
+  <tr>
+    @for (key of TOPIC_HEADINGS; track key) {
+      <th
+        class="dashboard-table-headings">
+        @if (key === 'index') {
+          <p></p>
+        }
+        @if (key === 'name') {
+          <p id="dashboard-table-headings-details">Details</p>
+        }
+        @if (key === 'added_stories_count') {
+          <p>Added Stories</p>
+        }
+        @if (key === 'published_stories_count') {
+          <p>Published Stories (Partially/Fully)</p>
+        }
+        @if (key === 'notifications') {
+          <p>Chapter Publication Notifications</p>
+        }
+        @if (key === 'subtopic_count') {
+          <p>Subtopics</p>
+        }
+        @if (key === 'skill_count') {
+          <p class="text-center">Skills</p>
+        }
+        @if (key === 'topic_status') {
+          <p class="text-center">Topic Status</p>
+        }
       </th>
-    </tr>
-    <tr *ngFor="let topic of topicSummaries; index as idx" class="list-item">
+    }
+  </tr>
+  @for (topic of topicSummaries; track topic; let idx = $index) {
+    <tr class="list-item">
       <td>
         {{ getSerialNumberForTopic(idx) }}.
       </td>
@@ -119,14 +169,18 @@
           <div class="list-summary list-summary-name e2e-test-topics-list-item">
             <div>
               <a class="topic-name e2e-test-topic-name"
-                 [href]="getTopicEditorUrl(topic.id)">
+                [href]="getTopicEditorUrl(topic.id)">
                 {{ topic.name }}
               </a>
             </div>
             <div>
               <span class="topic-classroom e2e-test-topic-classroom">
-                <span *ngIf="topic.classroom">{{ topic.classroom }}</span>
-                <span ngbTooltip="Assign this topic to a classroom from the admin page" placement="bottom" *ngIf="!topic.classroom">No classroom assigned.</span>
+                @if (topic.classroom) {
+                  <span>{{ topic.classroom }}</span>
+                }
+                @if (!topic.classroom) {
+                  <span ngbTooltip="Assign this topic to a classroom from the admin page" placement="bottom">No classroom assigned.</span>
+                }
               </span>
             </div>
             <div><span class="topic-description e2e-test-topic-description">{{ topic.description }}</span></div>
@@ -140,23 +194,35 @@
       </td>
       <td>
         <div class="list-summary" [ngClass]="partiallyPublishedStoriesCounts[idx] || fullyPublishedStoriesCounts[idx] ? 'text-start': 'text-center'">
-          <div *ngIf="partiallyPublishedStoriesCounts[idx]">
-            {{ partiallyPublishedStoriesCounts[idx] }} Partial ({{ publishedChaptersInPartiallyPublishedStories[idx] }}/{{ totalChaptersInPartiallyPublishedStories[idx] }} chapters)
-          </div>
-          <div *ngIf="fullyPublishedStoriesCounts[idx]">
-            {{ fullyPublishedStoriesCounts[idx] }} Full
-          </div>
-          <div *ngIf="!partiallyPublishedStoriesCounts[idx] && !fullyPublishedStoriesCounts[idx]"
-               class="text-center">
-            --
-          </div>
+          @if (partiallyPublishedStoriesCounts[idx]) {
+            <div>
+              {{ partiallyPublishedStoriesCounts[idx] }} Partial ({{ publishedChaptersInPartiallyPublishedStories[idx] }}/{{ totalChaptersInPartiallyPublishedStories[idx] }} chapters)
+            </div>
+          }
+          @if (fullyPublishedStoriesCounts[idx]) {
+            <div>
+              {{ fullyPublishedStoriesCounts[idx] }} Full
+            </div>
+          }
+          @if (!partiallyPublishedStoriesCounts[idx] && !fullyPublishedStoriesCounts[idx]) {
+            <div
+              class="text-center">
+              --
+            </div>
+          }
         </div>
       </td>
       <td>
         <p class="list-summary" [ngClass]="topic.getTotalUpcomingChaptersCount() || topic.getTotalOverdueChaptersCount() ? 'text-start': 'text-center'">
-          <span *ngIf="topic.getTotalUpcomingChaptersCount()"> {{ getUpcomingChapterNotificationsText(topic) }}</span>
-          <span *ngIf="topic.getTotalOverdueChaptersCount()"> {{ getOverdueChapterNotificationsText(topic) }}</span>
-          <span *ngIf="!topic.getTotalUpcomingChaptersCount() && !topic.getTotalOverdueChaptersCount()">--</span>
+          @if (topic.getTotalUpcomingChaptersCount()) {
+            <span> {{ getUpcomingChapterNotificationsText(topic) }}</span>
+          }
+          @if (topic.getTotalOverdueChaptersCount()) {
+            <span> {{ getOverdueChapterNotificationsText(topic) }}</span>
+          }
+          @if (!topic.getTotalUpcomingChaptersCount() && !topic.getTotalOverdueChaptersCount()) {
+            <span>--</span>
+          }
         </p>
       </td>
       <td>
@@ -168,9 +234,9 @@
         <p class="list-summary text-center">
           <span> {{ topic.totalSkillCount }} </span>
           <span [hidden]="!topic.uncategorizedSkillCount"
-                class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color tooltip"
-                ngbTooltip="This topic has {{ topic.uncategorizedSkillCount }} uncategorized skill{{ topic.uncategorizedSkillCount > 1 ? 's' : '' }}."
-                placement="bottom">
+            class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color tooltip"
+            ngbTooltip="This topic has {{ topic.uncategorizedSkillCount }} uncategorized skill{{ topic.uncategorizedSkillCount > 1 ? 's' : '' }}."
+            placement="bottom">
             <span class="oppia-editor-warnings-count">
               &nbsp;!
             </span>
@@ -178,181 +244,239 @@
         </p>
       </td>
       <td class="text-center topic-list-status topic-status">
-        <span class="topic-list-status-text" *ngIf="topic.isPublished && areTopicChaptersFullyPublished(topic, idx)">
-          Fully Published
-        </span>
-        <span class="topic-list-status-text" *ngIf="topic.isPublished && !areTopicChaptersFullyPublished(topic, idx)">
-          Partially Published
-        </span>
-        <span class="topic-list-status-text" *ngIf="!topic.isPublished">
-          Not Published
-        </span>
+        @if (topic.isPublished && areTopicChaptersFullyPublished(topic, idx)) {
+          <span class="topic-list-status-text">
+            Fully Published
+          </span>
+        }
+        @if (topic.isPublished && !areTopicChaptersFullyPublished(topic, idx)) {
+          <span class="topic-list-status-text">
+            Partially Published
+          </span>
+        }
+        @if (!topic.isPublished) {
+          <span class="topic-list-status-text">
+            Not Published
+          </span>
+        }
       </td>
       <td class="topic-action-cell">
         <button class="fas fa-ellipsis-v  topic-edit-box-icon e2e-test-topic-edit-box" role="button" (click)="changeEditOptions(topic.id)" aria-label="Topic edit"></button>
-        <div *ngIf="showEditOptions(topic.id)" class="topic-edit-options">
-          <a class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
-            <i class="fa fa-pen"></i>
-            <span>Edit</span>
-          </a>
-          <div *ngIf="userCanDeleteTopic" (click)="deleteTopic(topic.id, topic.name)">
-            <a>
-              <i class="fas fa-trash-alt e2e-test-delete-topic-button"></i>
-              <span>Delete</span>
+        @if (showEditOptions(topic.id)) {
+          <div class="topic-edit-options">
+            <a class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
+              <i class="fa fa-pen"></i>
+              <span>Edit</span>
             </a>
+            @if (userCanDeleteTopic) {
+              <div (click)="deleteTopic(topic.id, topic.name)">
+                <a>
+                  <i class="fas fa-trash-alt e2e-test-delete-topic-button"></i>
+                  <span>Delete</span>
+                </a>
+              </div>
+            }
           </div>
-        </div>
+        }
       </td>
     </tr>
-  </table>
-  <div *ngIf="!isSerialChapterLaunchFeatureEnabled()"
-       class="topics-list-mobile e2e-test-mobile-topic-table">
-    <div *ngFor="let topic of topicSummaries; index as idx">
-      <div class="topic-item">
-        <div class="topic-item-header">
-          <div class="topic-item-name-box">
-            <div class="topic-item-name e2e-test-mobile-topic-name">
-              <span>
-                {{getSerialNumberForTopic(idx)}}
-              </span>
-              <a [href]="getTopicEditorUrl(topic.id)">
-                {{topic.name}}
-              </a>
+  }
+</table>
+}
+@if (!isSerialChapterLaunchFeatureEnabled()) {
+  <div
+    class="topics-list-mobile e2e-test-mobile-topic-table">
+    @for (topic of topicSummaries; track topic; let idx = $index) {
+      <div>
+        <div class="topic-item">
+          <div class="topic-item-header">
+            <div class="topic-item-name-box">
+              <div class="topic-item-name e2e-test-mobile-topic-name">
+                <span>
+                  {{getSerialNumberForTopic(idx)}}
+                </span>
+                <a [href]="getTopicEditorUrl(topic.id)">
+                  {{topic.name}}
+                </a>
+              </div>
+              <div class="topic-item-classroom">
+                @if (topic.classroom) {
+                  <span>{{topic.classroom}}</span>
+                }
+                @if (!topic.classroom) {
+                  <span>Unassigned</span>
+                }
+              </div>
             </div>
-            <div class="topic-item-classroom">
-              <span *ngIf="topic.classroom">{{topic.classroom}}</span>
-              <span *ngIf="!topic.classroom">Unassigned</span>
-            </div>
-          </div>
-          <div class="topic-item-options">
-            <button class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-mobile-topic-edit-box" role="button" aria-label="Edit Options" (click)="changeEditOptions(topic.id)"></button>
-            <div *ngIf="showEditOptions(topic.id)" class="topic-edit-options">
-              <a class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
-                <i class="fa fa-pen"></i>
-                <span>Edit</span>
-              </a>
-              <a *ngIf="userCanDeleteTopic" (click)="deleteTopic(topic.id, topic.name)">
-                <i class="fas fa-trash-alt e2e-test-mobile-delete-topic-button"></i>
-                <span>Delete</span>
-              </a>
-            </div>
-          </div>
-        </div>
-        <div class="topic-item-description">
-          <span>{{topic.description}}</span>
-        </div>
-        <div class="topic-item-entities">
-          <div class="topic-item-entity">
-            <div class="topic-item-value">
-              <span>{{topic.canonicalStoryCount}}</span>
-            </div>
-            <div class="topic-item-type">
-              Published Stories
-            </div>
-          </div>
-          <div class="topic-item-entity">
-            <div class="topic-item-value">
-              <span>{{topic.subtopicCount}}</span>
-            </div>
-            <div class="topic-item-type">
-              Subtopics
+            <div class="topic-item-options">
+              <button class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-mobile-topic-edit-box" role="button" aria-label="Edit Options" (click)="changeEditOptions(topic.id)"></button>
+              @if (showEditOptions(topic.id)) {
+                <div class="topic-edit-options">
+                  <a class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
+                    <i class="fa fa-pen"></i>
+                    <span>Edit</span>
+                  </a>
+                  @if (userCanDeleteTopic) {
+                    <a (click)="deleteTopic(topic.id, topic.name)">
+                      <i class="fas fa-trash-alt e2e-test-mobile-delete-topic-button"></i>
+                      <span>Delete</span>
+                    </a>
+                  }
+                </div>
+              }
             </div>
           </div>
-          <div class="topic-item-entity">
-            <div class="topic-item-value">
-              <span>{{topic.totalSkillCount}}</span>
-            </div>
-            <div class="topic-item-type">
-              Skills
-            </div>
+          <div class="topic-item-description">
+            <span>{{topic.description}}</span>
           </div>
-          <div class="topic-item-entity topic-item-status">
-            <div class="topic-item-value" *ngIf="topic.isPublished">Published</div>
-            <div class="topic-item-value" *ngIf="!topic.isPublished">Not Published</div>
+          <div class="topic-item-entities">
+            <div class="topic-item-entity">
+              <div class="topic-item-value">
+                <span>{{topic.canonicalStoryCount}}</span>
+              </div>
+              <div class="topic-item-type">
+                Published Stories
+              </div>
+            </div>
+            <div class="topic-item-entity">
+              <div class="topic-item-value">
+                <span>{{topic.subtopicCount}}</span>
+              </div>
+              <div class="topic-item-type">
+                Subtopics
+              </div>
+            </div>
+            <div class="topic-item-entity">
+              <div class="topic-item-value">
+                <span>{{topic.totalSkillCount}}</span>
+              </div>
+              <div class="topic-item-type">
+                Skills
+              </div>
+            </div>
+            <div class="topic-item-entity topic-item-status">
+              @if (topic.isPublished) {
+                <div class="topic-item-value">Published</div>
+              }
+              @if (!topic.isPublished) {
+                <div class="topic-item-value">Not Published</div>
+              }
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    }
   </div>
-  <div *ngIf="isSerialChapterLaunchFeatureEnabled()"
-       class="topics-list-mobile e2e-test-mobile-topic-table">
-    <div *ngFor="let topic of topicSummaries; index as idx">
-      <div class="topic-item">
-        <div class="topic-item-header">
-          <div class="topic-item-name-box">
-            <div class="topic-item-name e2e-test-mobile-topic-name">
+}
+@if (isSerialChapterLaunchFeatureEnabled()) {
+  <div
+    class="topics-list-mobile e2e-test-mobile-topic-table">
+    @for (topic of topicSummaries; track topic; let idx = $index) {
+      <div>
+        <div class="topic-item">
+          <div class="topic-item-header">
+            <div class="topic-item-name-box">
+              <div class="topic-item-name e2e-test-mobile-topic-name">
+                <span>
+                  {{ getSerialNumberForTopic(idx) }}.
+                </span>
+                <a [href]="getTopicEditorUrl(topic.id)">
+                  {{ topic.name }}
+                </a>
+                <span>({{ topic.getTotalChaptersCounts().length }} stories, {{ topic.subtopicCount }} subtopics, {{ topic.totalSkillCount }} skills)</span>
+              </div>
+              <div class="topic-item-classroom">
+                <span class="topic-item-classroom-header">Classroom: </span>
+                @if (topic.classroom) {
+                  <span>{{ topic.classroom }}</span>
+                }
+                @if (!topic.classroom) {
+                  <span>Unassigned</span>
+                }
+              </div>
+            </div>
+            <div class="topic-item-options">
+              <button class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-mobile-topic-edit-box" role="button" aria-label="Edit Options" (click)="changeEditOptions(topic.id)"></button>
+              @if (showEditOptions(topic.id)) {
+                <div class="topic-edit-options">
+                  <a class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
+                    <i class="fa fa-pen"></i>
+                    <span>Edit</span>
+                  </a>
+                  @if (userCanDeleteTopic) {
+                    <a (click)="deleteTopic(topic.id, topic.name)">
+                      <i class="fas fa-trash-alt e2e-test-mobile-delete-topic-button"></i>
+                      <span>Delete</span>
+                    </a>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+          <div class="topic-item-topic-status">
+            <span class="topic-item-topic-status-header">Status</span>
+            @if (topic.isPublished && areTopicChaptersFullyPublished(topic, idx)) {
               <span>
-                {{ getSerialNumberForTopic(idx) }}.
+                Fully Published
               </span>
-              <a [href]="getTopicEditorUrl(topic.id)">
-                {{ topic.name }}
-              </a>
-              <span>({{ topic.getTotalChaptersCounts().length }} stories, {{ topic.subtopicCount }} subtopics, {{ topic.totalSkillCount }} skills)</span>
-            </div>
-            <div class="topic-item-classroom">
-              <span class="topic-item-classroom-header">Classroom: </span>
-              <span *ngIf="topic.classroom">{{ topic.classroom }}</span>
-              <span *ngIf="!topic.classroom">Unassigned</span>
-            </div>
+            }
+            @if (topic.isPublished && !areTopicChaptersFullyPublished(topic, idx)) {
+              <span>
+                Partially Published
+              </span>
+            }
+            @if (!topic.isPublished) {
+              <span>
+                Not Published
+              </span>
+            }
           </div>
-          <div class="topic-item-options">
-            <button class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-mobile-topic-edit-box" role="button" aria-label="Edit Options" (click)="changeEditOptions(topic.id)"></button>
-            <div *ngIf="showEditOptions(topic.id)" class="topic-edit-options">
-              <a class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
-                <i class="fa fa-pen"></i>
-                <span>Edit</span>
-              </a>
-              <a *ngIf="userCanDeleteTopic" (click)="deleteTopic(topic.id, topic.name)">
-                <i class="fas fa-trash-alt e2e-test-mobile-delete-topic-button"></i>
-                <span>Delete</span>
-              </a>
-            </div>
+          <div class="topic-item-topic-description">
+            <span class="topic-item-description-header">Description: </span>
+            <span>{{ topic.description }}</span>
           </div>
-        </div>
-        <div class="topic-item-topic-status">
-          <span class="topic-item-topic-status-header">Status</span>
-          <span *ngIf="topic.isPublished && areTopicChaptersFullyPublished(topic, idx)">
-            Fully Published
-          </span>
-          <span *ngIf="topic.isPublished && !areTopicChaptersFullyPublished(topic, idx)">
-            Partially Published
-          </span>
-          <span *ngIf="!topic.isPublished">
-            Not Published
-          </span>
-        </div>
-        <div class="topic-item-topic-description">
-          <span class="topic-item-description-header">Description: </span>
-          <span>{{ topic.description }}</span>
-        </div>
-        <div class="topic-item-entities">
-          <div class="topic-item-topic-entity published-stories-entity">
-            <div class="topic-item-topic-entity-header">
-              Published Stories
-            </div>
-            <span *ngIf="partiallyPublishedStoriesCounts[idx]">
-              {{ partiallyPublishedStoriesCounts[idx] }} Partial
-              <div>({{ publishedChaptersInPartiallyPublishedStories[idx] }} published</div>
-              <div>{{ totalChaptersInPartiallyPublishedStories[idx] }} total)</div>
-            </span>
-            <span *ngIf="fullyPublishedStoriesCounts[idx]">
-              {{ fullyPublishedStoriesCounts[idx] }} Full
-            </span>
-            <span *ngIf="!partiallyPublishedStoriesCounts[idx] && !fullyPublishedStoriesCounts[idx]"
+          <div class="topic-item-entities">
+            <div class="topic-item-topic-entity published-stories-entity">
+              <div class="topic-item-topic-entity-header">
+                Published Stories
+              </div>
+              @if (partiallyPublishedStoriesCounts[idx]) {
+                <span>
+                  {{ partiallyPublishedStoriesCounts[idx] }} Partial
+                  <div>({{ publishedChaptersInPartiallyPublishedStories[idx] }} published</div>
+                  <div>{{ totalChaptersInPartiallyPublishedStories[idx] }} total)</div>
+                </span>
+              }
+              @if (fullyPublishedStoriesCounts[idx]) {
+                <span>
+                  {{ fullyPublishedStoriesCounts[idx] }} Full
+                </span>
+              }
+              @if (!partiallyPublishedStoriesCounts[idx] && !fullyPublishedStoriesCounts[idx]) {
+                <span
                   class="text-center">
-              --
-            </span>
-          </div>
-          <div class="topic-item-topic-entity">
-            <div class="topic-item-topic-entity-header">
-              Chapter Publication Notifications
+                  --
+                </span>
+              }
             </div>
-            <span *ngIf="topic.getTotalUpcomingChaptersCount()"> {{ getUpcomingChapterNotificationsText(topic) }}</span>
-            <span *ngIf="topic.getTotalOverdueChaptersCount()"> {{ getOverdueChapterNotificationsText(topic) }}</span>
-            <span *ngIf="!topic.getTotalUpcomingChaptersCount() && !topic.getTotalOverdueChaptersCount()">--</span>
+            <div class="topic-item-topic-entity">
+              <div class="topic-item-topic-entity-header">
+                Chapter Publication Notifications
+              </div>
+              @if (topic.getTotalUpcomingChaptersCount()) {
+                <span> {{ getUpcomingChapterNotificationsText(topic) }}</span>
+              }
+              @if (topic.getTotalOverdueChaptersCount()) {
+                <span> {{ getOverdueChapterNotificationsText(topic) }}</span>
+              }
+              @if (!topic.getTotalUpcomingChaptersCount() && !topic.getTotalOverdueChaptersCount()) {
+                <span>--</span>
+              }
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    }
   </div>
+}
 </mat-card>

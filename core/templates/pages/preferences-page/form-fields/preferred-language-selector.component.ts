@@ -16,7 +16,12 @@
  * @fileoverview Component for the preferred language selector.
  */
 
-import {Component, forwardRef, Input} from '@angular/core';
+import {
+  Component,
+  forwardRef,
+  Input,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from '@angular/forms';
 interface Language {
   id: string;
@@ -34,6 +39,8 @@ interface Language {
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PreferredSiteLanguageSelectorComponent
   implements ControlValueAccessor

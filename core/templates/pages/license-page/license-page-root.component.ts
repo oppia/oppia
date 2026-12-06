@@ -16,7 +16,7 @@
  * @fileoverview Root component for License Page.
  */
 
-import {Component, OnDestroy} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -26,6 +26,8 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-license-page-root',
   templateUrl: './license-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LicensePageRootComponent implements OnDestroy {
   directiveSubscriptions = new Subscription();

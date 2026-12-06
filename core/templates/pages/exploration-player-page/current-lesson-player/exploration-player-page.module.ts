@@ -107,16 +107,6 @@ import {TranslateModule} from '@ngx-translate/core';
     LearnerViewInfoComponent,
     RefresherExplorationConfirmationModal,
   ],
-  entryComponents: [
-    ExplorationPlayerPageComponent,
-    ExplorationPlayerPageRootComponent,
-    ExplorationSuccessfullyFlaggedModalComponent,
-    ProgressReminderModalComponent,
-    FlagExplorationModalComponent,
-    LearnerLocalNavComponent,
-    LearnerViewInfoComponent,
-    RefresherExplorationConfirmationModal,
-  ],
   providers: [HintAndSolutionModalService, FatigueDetectionService],
   exports: [LearnerLocalNavComponent, LearnerViewInfoComponent],
 })

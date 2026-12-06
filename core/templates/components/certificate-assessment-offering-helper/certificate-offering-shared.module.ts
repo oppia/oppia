@@ -60,10 +60,5 @@ import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
     PostCertificateOfferingResultModalComponent,
     UnansweredQuestionModalComponent,
   ],
-  entryComponents: [
-    CertificateOfferingConfirmationModalComponent,
-    PostCertificateOfferingResultModalComponent,
-    UnansweredQuestionModalComponent,
-  ],
 })
 export class CertificateOfferingSharedModule {}

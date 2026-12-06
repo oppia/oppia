@@ -16,7 +16,7 @@
  * @fileoverview Component for tracking Checkpoint state.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ExplorationEngineService} from 'pages/exploration-player-page/services/exploration-engine.service';
 import {StateObjectsBackendDict} from 'domain/exploration/states.model';
 import {PlayerPositionService} from 'pages/exploration-player-page/services/player-position.service';
@@ -32,6 +32,8 @@ const CHECKPOINT_STATUS_IN_PROGRESS = 'in-progress';
   selector: 'oppia-checkpoint-bar',
   templateUrl: './checkpoint-bar.component.html',
   styleUrls: ['./checkpoint-bar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CheckpointBarComponent implements OnInit {
   @Input() isReadOnly: boolean = false;

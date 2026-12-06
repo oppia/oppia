@@ -17,13 +17,15 @@
  * permissions.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {CollectionRights} from 'domain/collection/collection-rights.model';
 import {CollectionEditorStateService} from '../services/collection-editor-state.service';
 
 @Component({
   selector: 'collection-permissions-card',
   templateUrl: './collection-permissions-card.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionPermissionsCardComponent {
   // This property is initialized using Angular lifecycle hooks

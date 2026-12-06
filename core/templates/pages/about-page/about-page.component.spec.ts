@@ -17,7 +17,7 @@
  */
 
 import {TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {AboutPageComponent} from './about-page.component';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -40,6 +40,11 @@ import {DonationBoxModalComponent} from '../donate-page/donation-box/donation-bo
 import {ThanksForDonatingModalComponent} from '../donate-page/thanks-for-donating-modal.component';
 import {of} from 'rxjs';
 import {AppConstants} from '../../app.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -72,12 +77,6 @@ describe('About Page', () => {
   beforeEach(async () => {
     windowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [
-        NgbAccordionModule,
-        NgbModule,
-        MatIconModule,
-        HttpClientTestingModule,
-      ],
       declarations: [
         AboutPageComponent,
         MockTranslatePipe,
@@ -85,6 +84,8 @@ describe('About Page', () => {
         PrimaryButtonComponent,
         BarChartComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbAccordionModule, NgbModule, MatIconModule],
       providers: [
         SiteAnalyticsService,
         UrlInterpolationService,
@@ -103,8 +104,9 @@ describe('About Page', () => {
             getWidth: () => 0,
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     const aboutPageComponent = TestBed.createComponent(AboutPageComponent);
     i18nLanguageCodeService = TestBed.inject(I18nLanguageCodeService);

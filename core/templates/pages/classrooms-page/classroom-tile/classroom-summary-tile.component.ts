@@ -16,7 +16,7 @@
  * @fileoverview Component for a classroom tile.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {ClassroomSummaryDict} from 'domain/classroom/classroom-backend-api.service';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
@@ -26,6 +26,8 @@ import {AppConstants} from 'app.constants';
   selector: 'oppia-classroom-summary-tile',
   templateUrl: './classroom-summary-tile.component.html',
   styleUrls: ['./classroom-summary-tile.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ClassroomSummaryTileComponent {
   // These properties are initialized using Angular lifecycle hooks

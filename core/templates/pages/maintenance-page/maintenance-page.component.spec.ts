@@ -13,48 +13,38 @@
 // limitations under the License.
 
 /**
- * @fileoverview Unit tests for maintenance page controller.
+ * @fileoverview Unit tests for the maintenance page component.
  */
 
 import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {MaintenancePageComponent} from 'pages/maintenance-page/maintenance-page.component';
-import {DocumentAttributeCustomizationService} from 'services/contextual/document-attribute-customization.service';
-
-let component: MaintenancePageComponent;
-let fixture: ComponentFixture<MaintenancePageComponent>;
 
 describe('Maintenance page', () => {
-  let documentAttributeCustomizationService: DocumentAttributeCustomizationService;
-
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [MaintenancePageComponent],
-      providers: [DocumentAttributeCustomizationService],
-      schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
-    documentAttributeCustomizationService = TestBed.inject(
-      DocumentAttributeCustomizationService
-    );
-  }));
+  let component: MaintenancePageComponent;
+  let fixture: ComponentFixture<MaintenancePageComponent>;
 
   beforeEach(() => {
+    TestBed.configureTestingModule({
+      declarations: [MaintenancePageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(MaintenancePageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('should set document lang when ngOnInit is called', () => {
-    spyOn(
-      documentAttributeCustomizationService,
-      'addAttribute'
-    ).and.callThrough();
-    component.ngOnInit();
+  it('should successfully instantiate the component', () => {
+    expect(component).toBeDefined();
+  });
 
-    expect(component.currentLang).toBe('en');
-    expect(
-      documentAttributeCustomizationService.addAttribute
-    ).toHaveBeenCalledWith('lang', 'en');
+  it('should render the maintenance message', () => {
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain(
+      'The Oppia site is temporarily unavailable.'
+    );
   });
 });

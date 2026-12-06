@@ -68,7 +68,7 @@ import {ExplorationWarningsService} from './services/exploration-warnings.servic
 import {GraphDataService} from './services/graph-data.service';
 import {RouterService} from './services/router.service';
 import {StateTutorialFirstTimeService} from './services/state-tutorial-first-time.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ExplorationPermissions} from 'domain/exploration/exploration-permissions.model';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {ExplorationPermissionsBackendApiService} from 'domain/exploration/exploration-permissions-backend-api.service';
@@ -80,6 +80,11 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 import {LostChange} from 'domain/exploration/lost-change.model';
 import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
 import {InsertScriptService} from 'services/insert-script.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance = {};
@@ -270,13 +275,14 @@ describe('Exploration editor page component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         ExplorationEditorPageComponent,
         LostChangesModalComponent,
         WelcomeModalComponent,
         HelpModalComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ThreadDataBackendApiService,
         AlertsService,
@@ -336,16 +342,9 @@ describe('Exploration editor page component', () => {
             },
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
-    }).overrideModule(BrowserDynamicTestingModule, {
-      set: {
-        entryComponents: [
-          LostChangesModalComponent,
-          WelcomeModalComponent,
-          HelpModalComponent,
-        ],
-      },
     });
   });
 

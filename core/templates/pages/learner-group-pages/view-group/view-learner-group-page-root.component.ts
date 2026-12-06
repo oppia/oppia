@@ -16,7 +16,7 @@
  * @fileoverview Root component for View Learner Group Page.
  */
 
-import {Component, OnDestroy} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -29,6 +29,8 @@ import {PageContextService} from 'services/page-context.service';
 @Component({
   selector: 'oppia-view-learner-group-page-root',
   templateUrl: './view-learner-group-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ViewLearnerGroupPageRootComponent implements OnDestroy {
   directiveSubscriptions = new Subscription();

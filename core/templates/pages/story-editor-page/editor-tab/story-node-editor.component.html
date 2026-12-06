@@ -4,182 +4,216 @@
       <mat-card class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card">
         <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterCard()">
           <span>Chapter Card</span>
-          <i class="fa fa-caret-down"
-             *ngIf="!mainChapterCardIsShown"
-             aria-hidden="true">
-          </i>
-          <i class="fa fa-caret-up"
-             *ngIf="mainChapterCardIsShown"
-             aria-hidden="true">
-          </i>
+          @if (!mainChapterCardIsShown) {
+            <i class="fa fa-caret-down"
+              aria-hidden="true">
+            </i>
+          }
+          @if (mainChapterCardIsShown) {
+            <i class="fa fa-caret-up"
+              aria-hidden="true">
+            </i>
+          }
         </div>
-        <div class="chapter-card-inputs oppia-mobile-collapsible-card-content" *ngIf="mainChapterCardIsShown">
-          <div class="story-node-title">
-            <label for="storyNodeTitle" class="form-heading">Title*</label>
-            <div>
+        @if (mainChapterCardIsShown) {
+          <div class="chapter-card-inputs oppia-mobile-collapsible-card-content">
+            <div class="story-node-title">
+              <label for="storyNodeTitle" class="form-heading">Title*</label>
+              <div>
+                <span class="oppia-input-box-subtitle">
+                  <i>
+                    This will be shown to the learner. It overrides the title of the linked exploration.
+                  </i>
+                </span>
+              </div>
+              <input id="storyNodeTitle" type="text" class="form-control e2e-test-chapter-title-field"
+                [(ngModel)]="editableTitle" [ngModelOptions]="{standalone: true}" (blur)="updateTitle(editableTitle)"
+                placeholder="Enter a title for the chapter." [maxlength]="MAX_CHARS_IN_EXPLORATION_TITLE">
               <span class="oppia-input-box-subtitle">
                 <i>
-                  This will be shown to the learner. It overrides the title of the linked exploration.
+                  Chapter title should be at most {{ MAX_CHARS_IN_EXPLORATION_TITLE }} characters.
                 </i>
               </span>
             </div>
-            <input id="storyNodeTitle" type="text" class="form-control e2e-test-chapter-title-field"
-                   [(ngModel)]="editableTitle" [ngModelOptions]="{standalone: true}" (blur)="updateTitle(editableTitle)"
-                   placeholder="Enter a title for the chapter." [maxlength]="MAX_CHARS_IN_EXPLORATION_TITLE">
-            <span class="oppia-input-box-subtitle">
-              <i>
-                Chapter title should be at most {{ MAX_CHARS_IN_EXPLORATION_TITLE }} characters.
-              </i>
-            </span>
-          </div>
-          <div class="story-node-description">
-            <label for="storyNodeDescription" class="form-heading">Chapter description*</label>
-            <textarea id="storyNodeDescription" type="text" class="form-control e2e-test-add-chapter-description"
-                      [(ngModel)]="editableDescription" [ngModelOptions]="{standalone: true}" (blur)="updateDescription(editableDescription)" [oppiaFocusOn]="'storyNodeDesc'"
-                      placeholder="Enter the description for the chapter." [maxlength]="MAX_CHARS_IN_CHAPTER_DESCRIPTION">
-            </textarea>
-            <span class="oppia-input-box-subtitle">
-              <i>
-                Chapter description should be at most {{ MAX_CHARS_IN_CHAPTER_DESCRIPTION }} characters.
-              </i>
-            </span>
-          </div>
-          <div class="story-node-exploration">
-            <!-- The input field only exists while editing, so the label points to it only then. In view mode, it names the group with the link and the edit button. -->
-            <label id="storyNodeExplorationIdLabel"
-                   class="form-heading e2e-test-exploration-id-label"
-                   [attr.for]="explorationIdEditorIsShown ? 'storyNodeExplorationId' : null">
-              Exploration ID*
-            </label>
-            <div class="form-control exploration-id-display e2e-test-exploration-id-display"
-                 *ngIf="!explorationIdEditorIsShown && currentExplorationId"
-                 role="group"
-                 aria-labelledby="storyNodeExplorationIdLabel">
-              <a class="e2e-test-exploration-id-link"
-                 [href]="getExplorationEditorUrl(currentExplorationId)"
-                 target="_blank"
-                 rel="noopener"
-                 title="Open the exploration editor in a new tab"
-                 [attr.aria-label]="currentExplorationId + ' (opens the exploration editor in a new tab)'">
-                {{ currentExplorationId }}
-                <i class="fas fa-external-link-alt exploration-id-link-icon" aria-hidden="true"></i>
-              </a>
-              <button type="button"
-                      class="btn exploration-id-edit-button e2e-test-edit-exploration-id-button"
-                      [oppiaFocusOn]="'storyNodeExplorationIdEditButton'"
-                      (click)="openExplorationIdEditor()"
-                      title="Edit exploration ID"
-                      aria-label="Edit exploration ID">
-                <i class="fas fa-pen" aria-hidden="true"></i>
-              </button>
+            <div class="story-node-description">
+              <label for="storyNodeDescription" class="form-heading">Chapter description*</label>
+              <textarea id="storyNodeDescription" type="text" class="form-control e2e-test-add-chapter-description"
+                [(ngModel)]="editableDescription" [ngModelOptions]="{standalone: true}" (blur)="updateDescription(editableDescription)" [oppiaFocusOn]="'storyNodeDesc'"
+                placeholder="Enter the description for the chapter." [maxlength]="MAX_CHARS_IN_CHAPTER_DESCRIPTION">
+              </textarea>
+              <span class="oppia-input-box-subtitle">
+                <i>
+                  Chapter description should be at most {{ MAX_CHARS_IN_CHAPTER_DESCRIPTION }} characters.
+                </i>
+              </span>
             </div>
-            <form class="form-horizontal" *ngIf="explorationIdEditorIsShown" (ngSubmit)="submitExplorationId()">
-              <input id="storyNodeExplorationId" class="form-control e2e-test-exploration-id-input" type="text" [(ngModel)]="explorationId" [ngModelOptions]="{standalone: true}" (change)="checkCanSaveExpId()"
-                     [oppiaFocusOn]="'storyNodeExplorationId'">
-              <div class="save-button-container">
-                <button type="button"
-                        *ngIf="!isStoryPublished() && currentExplorationId"
+            <div class="story-node-exploration">
+              <!-- The input field only exists while editing, so the label points to it only then. In view mode, it names the group with the link and the edit button. -->
+              <label id="storyNodeExplorationIdLabel"
+                class="form-heading e2e-test-exploration-id-label"
+                [attr.for]="explorationIdEditorIsShown ? 'storyNodeExplorationId' : null">
+                Exploration ID*
+              </label>
+              @if (!explorationIdEditorIsShown && currentExplorationId) {
+                <div class="form-control exploration-id-display e2e-test-exploration-id-display"
+                  role="group"
+                  aria-labelledby="storyNodeExplorationIdLabel">
+                  <a class="e2e-test-exploration-id-link"
+                    [href]="getExplorationEditorUrl(currentExplorationId)"
+                    target="_blank"
+                    rel="noopener"
+                    title="Open the exploration editor in a new tab"
+                    [attr.aria-label]="currentExplorationId + ' (opens the exploration editor in a new tab)'">
+                    {{ currentExplorationId }}
+                    <i class="fas fa-external-link-alt exploration-id-link-icon" aria-hidden="true"></i>
+                  </a>
+                  <button type="button"
+                    class="btn exploration-id-edit-button e2e-test-edit-exploration-id-button"
+                    [oppiaFocusOn]="'storyNodeExplorationIdEditButton'"
+                    (click)="openExplorationIdEditor()"
+                    title="Edit exploration ID"
+                    aria-label="Edit exploration ID">
+                    <i class="fas fa-pen" aria-hidden="true"></i>
+                  </button>
+                </div>
+              }
+              @if (explorationIdEditorIsShown) {
+                <form class="form-horizontal" (ngSubmit)="submitExplorationId()">
+                  <input id="storyNodeExplorationId" class="form-control e2e-test-exploration-id-input" type="text" [(ngModel)]="explorationId" [ngModelOptions]="{standalone: true}" (change)="checkCanSaveExpId()"
+                    [oppiaFocusOn]="'storyNodeExplorationId'">
+                  <div class="save-button-container">
+                    @if (!isStoryPublished() && currentExplorationId) {
+                      <button type="button"
                         class="btn btn-sm exploration-id-delete-button e2e-test-delete-exploration-id-button"
                         (click)="updateExplorationId(null)"
                         title="Remove the exploration from this chapter"
                         aria-label="Remove the exploration from this chapter">
-                  <i class="fas fa-trash-alt" aria-hidden="true"></i>
-                </button>
-                <button type="button" class="btn btn-secondary btn-sm e2e-test-cancel-exploration-id-edit-button" *ngIf="currentExplorationId" (click)="cancelExplorationIdEdit()">Cancel</button>
-                <button type="submit"
-                        class="e2e-test-exploration-id-save-button btn btn-success btn-sm"
-                        [disabled]="!expIdCanBeSaved || !isExplorationIdChanged()">
-                  Save
-                </button>
+                        <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                      </button>
+                    }
+                    @if (currentExplorationId) {
+                      <button type="button" class="btn btn-secondary btn-sm e2e-test-cancel-exploration-id-edit-button" (click)="cancelExplorationIdEdit()">Cancel</button>
+                    }
+                    <button type="submit"
+                      class="e2e-test-exploration-id-save-button btn btn-success btn-sm"
+                      [disabled]="!expIdCanBeSaved || !isExplorationIdChanged()">
+                      Save
+                    </button>
+                  </div>
+                  @if (invalidExpErrorIsShown) {
+                    <span class="form-text error-message">
+                      <em>Please enter a valid exploration id.</em>
+                    </span>
+                  }
+                </form>
+              }
+            </div>
+            @if (isSerialChapterFeatureFlagEnabled()) {
+              <div class="story-node-planned-publication-date">
+                <label for="storyNodePlannedPublicationDate" class="form-heading">Planned Publication Date*</label>
+                <input id="storyNodePlannedPublicationDate" type="date" class="form-control e2e-test-planned-publication-date-input"
+                  [ngModel]="editablePlannedPublicationDate | date:'yyyy-MM-dd'"
+                  (ngModelChange)="setEditablePlannedPublicationDate($event)"
+                  (blur)="updatePlannedPublicationDate(editablePlannedPublicationDate)">
+                @if (plannedPublicationDateIsInPast) {
+                  <div
+                    class="oppia-error-message-container">
+                    The planned publication date cannot be in the past.
+                  </div>
+                }
               </div>
-              <span class="form-text error-message" *ngIf="invalidExpErrorIsShown">
-                <em>Please enter a valid exploration id.</em>
-              </span>
-            </form>
-          </div>
-          <div class="story-node-planned-publication-date" *ngIf="isSerialChapterFeatureFlagEnabled()">
-            <label for="storyNodePlannedPublicationDate" class="form-heading">Planned Publication Date*</label>
-            <input id="storyNodePlannedPublicationDate" type="date" class="form-control e2e-test-planned-publication-date-input"
-                   [ngModel]="editablePlannedPublicationDate | date:'yyyy-MM-dd'"
-                   (ngModelChange)="setEditablePlannedPublicationDate($event)"
-                   (blur)="updatePlannedPublicationDate(editablePlannedPublicationDate)">
-            <div *ngIf="plannedPublicationDateIsInPast"
-                 class="oppia-error-message-container">
-                  The planned publication date cannot be in the past.
+            }
+            <div class="e2e-test-story-node-thumbnail">
+              <label class="form-heading">Thumbnail Image*</label>
+              <oppia-thumbnail-uploader [filename]="thumbnailFilename"
+                [useLocalStorage]="false"
+                (updateFilename)="updateThumbnailFilename($event)"
+                [bgColor]="thumbnailBgColor"
+                (updateBgColor)="updateThumbnailBgColor($event)"
+                [allowedBgColors]="allowedBgColors"
+                [aspectRatio]="'16:9'"
+                [previewTitle]="editableTitle"
+                [previewDescription]="editableDescription">
+              </oppia-thumbnail-uploader>
             </div>
           </div>
-          <div class="e2e-test-story-node-thumbnail">
-            <label class="form-heading">Thumbnail Image*</label>
-            <oppia-thumbnail-uploader [filename]="thumbnailFilename"
-                                      [useLocalStorage]="false"
-                                      (updateFilename)="updateThumbnailFilename($event)"
-                                      [bgColor]="thumbnailBgColor"
-                                      (updateBgColor)="updateThumbnailBgColor($event)"
-                                      [allowedBgColors]="allowedBgColors"
-                                      [aspectRatio]="'16:9'"
-                                      [previewTitle]="editableTitle"
-                                      [previewDescription]="editableDescription">
-            </oppia-thumbnail-uploader>
+        }
+        @if (mainChapterCardIsShown) {
+          <div>
+            @if (!chapterPreviewCardIsShown) {
+              <div>
+                <button class="btn btn-secondary show-chapter-preview-button" (click)="togglePreview()">
+                  Preview Chapter Card
+                  <i class="fa fa-angle-down"></i>
+                </button>
+              </div>
+            }
+            @if (chapterPreviewCardIsShown) {
+              <div>
+                <button class="btn btn-secondary show-chapter-preview-button" (click)="togglePreview()">
+                  Collapse Chapter Card
+                  <i class="fa fa-angle-up"></i>
+                </button>
+              </div>
+            }
+            @if (chapterPreviewCardIsShown) {
+              <div>
+                <oppia-preview-thumbnail [name]="editableTitle"
+                  [aspectRatio]="'16:9'"
+                  [filename]="thumbnailFilename"
+                  [description]="editableDescription"
+                  [thumbnailBgColor]="thumbnailBgColor"
+                  [bgColor]="thumbnailBgColor">
+                </oppia-preview-thumbnail>
+              </div>
+            }
           </div>
-        </div>
-        <div *ngIf="mainChapterCardIsShown">
-          <div *ngIf="!chapterPreviewCardIsShown">
-            <button class="btn btn-secondary show-chapter-preview-button" (click)="togglePreview()">
-              Preview Chapter Card
-              <i class="fa fa-angle-down"></i>
-            </button>
-          </div>
-          <div *ngIf="chapterPreviewCardIsShown">
-            <button class="btn btn-secondary show-chapter-preview-button" (click)="togglePreview()">
-              Collapse Chapter Card
-              <i class="fa fa-angle-up"></i>
-            </button>
-          </div>
-          <div *ngIf="chapterPreviewCardIsShown">
-            <oppia-preview-thumbnail [name]="editableTitle"
-                                     [aspectRatio]="'16:9'"
-                                     [filename]="thumbnailFilename"
-                                     [description]="editableDescription"
-                                     [thumbnailBgColor]="thumbnailBgColor"
-                                     [bgColor]="thumbnailBgColor">
-            </oppia-preview-thumbnail>
-          </div>
-        </div>
+        }
       </mat-card>
       <mat-card class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card">
         <div class="e2e-test-add-chapter-outline">
           <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterOutline()">
             <span>Chapter Outline</span>
-            <i class="fa fa-caret-down"
-               *ngIf="!chapterOutlineIsShown"
-               aria-hidden="true">
-            </i>
-            <i class="fa fa-caret-up"
-               *ngIf="chapterOutlineIsShown"
-               aria-hidden="true">
-            </i>
+            @if (!chapterOutlineIsShown) {
+              <i class="fa fa-caret-down"
+                aria-hidden="true">
+              </i>
+            }
+            @if (chapterOutlineIsShown) {
+              <i class="fa fa-caret-up"
+                aria-hidden="true">
+              </i>
+            }
           </div>
-          <div class="chapter-card-inputs oppia-mobile-collapsible-card-content" *ngIf="chapterOutlineIsShown">
-            Outline Finalized
-            <i *ngIf="!outlineIsFinalized" [class.disabled-icon]="!editableOutline || editableOutline.trim().length === 0" (click)="canFinalize() && finalizeOutline()" class="far fa-square md-18 e2e-test-finalize-outline" aria-label="Finalize outline"></i>
-            <i *ngIf="outlineIsFinalized" (click)="unfinalizeOutline()" class="fas fa-check-square md-18" aria-label="Unfinalize outline"></i>
-            <div class="e2e-test-chapter-outline-editor-container" tabindex="-1" (blur)="toggleChapterOutlineButtons()" (click)="toggleChapterOutlineButtons()">
-              <schema-based-editor id="storyNodeOutline"
-                                   [schema]="OUTLINE_SCHEMA"
-                                   [localValue]="editableOutline"
-                                   (localValueChange)="updateLocalEditableOutline($event)">
-              </schema-based-editor>
-              <div class="save-button-container" *ngIf="chapterOutlineButtonsAreShown">
-                <button class="btn btn-secondary">Cancel</button>
-                <button type="button"
-                        class="btn btn-success save-button e2e-test-node-outline-save-button"
-                        [disabled]="!isOutlineModified(editableOutline)"
-                        (click)="updateOutline(editableOutline)">
-                  Save
-                </button>
+          @if (chapterOutlineIsShown) {
+            <div class="chapter-card-inputs oppia-mobile-collapsible-card-content">
+              Outline Finalized
+              @if (!outlineIsFinalized) {
+                <i [class.disabled-icon]="!editableOutline || editableOutline.trim().length === 0" (click)="canFinalize() && finalizeOutline()" class="far fa-square md-18 e2e-test-finalize-outline" aria-label="Finalize outline"></i>
+              }
+              @if (outlineIsFinalized) {
+                <i (click)="unfinalizeOutline()" class="fas fa-check-square md-18" aria-label="Unfinalize outline"></i>
+              }
+              <div class="e2e-test-chapter-outline-editor-container" tabindex="-1" (blur)="toggleChapterOutlineButtons()" (click)="toggleChapterOutlineButtons()">
+                <schema-based-editor id="storyNodeOutline"
+                  [schema]="OUTLINE_SCHEMA"
+                  [localValue]="editableOutline"
+                  (localValueChange)="updateLocalEditableOutline($event)">
+                </schema-based-editor>
+                @if (chapterOutlineButtonsAreShown) {
+                  <div class="save-button-container">
+                    <button class="btn btn-secondary">Cancel</button>
+                    <button type="button"
+                      class="btn btn-success save-button e2e-test-node-outline-save-button"
+                      [disabled]="!isOutlineModified(editableOutline)"
+                      (click)="updateOutline(editableOutline)">
+                      Save
+                    </button>
+                  </div>
+                }
               </div>
             </div>
-          </div>
+          }
         </div>
       </mat-card>
       <mat-card class="oppia-page-card oppia-long-text story-node-card skill-requirements-card story-skill-desktop">
@@ -199,14 +233,16 @@
               <span>Prerequisite</span>
             </div>
             <div>
-              <div class="skills-card-item" *ngFor="let skillId of prerequisiteSkillIds">
-                <div class="skill-description-card e2e-test-prerequisite-skill-description-card">
-                  <a [href]="getSkillEditorUrl(skillId)" target="_blank" rel="noopener">{{ prerequisiteSkillIdToSummaryMap[skillId] }}</a>
-                  <span class="e2e-test-remove-prerequisite-skill" (click)="removePrerequisiteSkillId(skillId)" aria-hidden="true">
-                    <i class="fas fa-times md-18"></i>
-                  </span>
+              @for (skillId of prerequisiteSkillIds; track skillId) {
+                <div class="skills-card-item">
+                  <div class="skill-description-card e2e-test-prerequisite-skill-description-card">
+                    <a [href]="getSkillEditorUrl(skillId)" target="_blank" rel="noopener">{{ prerequisiteSkillIdToSummaryMap[skillId] }}</a>
+                    <span class="e2e-test-remove-prerequisite-skill" (click)="removePrerequisiteSkillId(skillId)" aria-hidden="true">
+                      <i class="fas fa-times md-18"></i>
+                    </span>
+                  </div>
                 </div>
-              </div>
+              }
               <button class="btn add-skill-btn e2e-test-add-prerequisite-skill" (click)="addPrerequisiteSkillId()" [disabled]="!skillInfoHasLoaded">+ ADD PREREQUISITE SKILL</button>
             </div>
           </div>
@@ -215,14 +251,16 @@
               <span>Acquired</span>
             </div>
             <div>
-              <div class="skills-card-item" *ngFor="let skillId of acquiredSkillIds">
-                <div class="skill-description-card e2e-test-acquired-skill-description-card">
-                  <a [href]="getSkillEditorUrl(skillId)" target="_blank" rel="noopener">{{ acquiredSkillIdToSummaryMap[skillId] }}</a>
-                  <span class="e2e-test-remove-acquired-skill" (click)="removeAcquiredSkillId(skillId)" aria-hidden="true">
-                    <i class="fas fa-times md-18"></i>
-                  </span>
+              @for (skillId of acquiredSkillIds; track skillId) {
+                <div class="skills-card-item">
+                  <div class="skill-description-card e2e-test-acquired-skill-description-card">
+                    <a [href]="getSkillEditorUrl(skillId)" target="_blank" rel="noopener">{{ acquiredSkillIdToSummaryMap[skillId] }}</a>
+                    <span class="e2e-test-remove-acquired-skill" (click)="removeAcquiredSkillId(skillId)" aria-hidden="true">
+                      <i class="fas fa-times md-18"></i>
+                    </span>
+                  </div>
                 </div>
-              </div>
+              }
               <button class="btn add-skill-btn e2e-test-add-acquired-skill" (click)="addAcquiredSkillId()" [disabled]="!skillInfoHasLoaded">+ ADD ACQUIRED SKILL</button>
             </div>
           </div>
@@ -232,178 +270,242 @@
       <div class="story-skill-mobile">
         <mat-card class="oppia-page-card oppia-long-text story-node-card skill-requirements-card oppia-mobile-collapsible-card">
           <div class="story-node-header skill-requirements-header oppia-mobile-collapsible-card-header e2e-test-section-header-prerequisite-skills"
-               (click)="togglePrerequisiteSkillsList()">
+            (click)="togglePrerequisiteSkillsList()">
             <span>Prerequisite Skills</span>
-            <i class="fa fa-caret-down"
-               *ngIf="!prerequisiteSkillIsShown"
-               aria-hidden="true">
-            </i>
-            <i class="fa fa-caret-up"
-               *ngIf="prerequisiteSkillIsShown"
-               aria-hidden="true">
-            </i>
+            @if (!prerequisiteSkillIsShown) {
+              <i class="fa fa-caret-down"
+                aria-hidden="true">
+              </i>
+            }
+            @if (prerequisiteSkillIsShown) {
+              <i class="fa fa-caret-up"
+                aria-hidden="true">
+              </i>
+            }
           </div>
-          <div class="story-skill-requirements oppia-mobile-collapsible-card-content e2e-test-section-body-prerequisite-skills" *ngIf="prerequisiteSkillIsShown">
-            <div>
-              <span class="oppia-input-box-subtitle">
-                <i>
-                  The skill should be one of the skills that are linked to this topic.
-                </i>
-              </span>
-            </div>
-            <div class="prerequisite-skills">
+          @if (prerequisiteSkillIsShown) {
+            <div class="story-skill-requirements oppia-mobile-collapsible-card-content e2e-test-section-body-prerequisite-skills">
               <div>
-                <div class="skills-card-item" *ngFor="let skillId of prerequisiteSkillIds">
-                  <div class="skill-description-card e2e-test-mobile-prerequisite-skill-description-card">
-                    <a [href]="getSkillEditorUrl(skillId)" target="_blank" rel="noopener">{{ prerequisiteSkillIdToSummaryMap[skillId] }}</a>
-                    <span class="e2e-test-remove-prerequisite-skill"
+                <span class="oppia-input-box-subtitle">
+                  <i>
+                    The skill should be one of the skills that are linked to this topic.
+                  </i>
+                </span>
+              </div>
+              <div class="prerequisite-skills">
+                <div>
+                  @for (skillId of prerequisiteSkillIds; track skillId) {
+                    <div class="skills-card-item">
+                      <div class="skill-description-card e2e-test-mobile-prerequisite-skill-description-card">
+                        <a [href]="getSkillEditorUrl(skillId)" target="_blank" rel="noopener">{{ prerequisiteSkillIdToSummaryMap[skillId] }}</a>
+                        <span class="e2e-test-remove-prerequisite-skill"
                           (click)="removePrerequisiteSkillId(skillId)"
                           aria-hidden="true">
-                      <i class="fas fa-times md-18"></i>
-                    </span>
-                  </div>
+                          <i class="fas fa-times md-18"></i>
+                        </span>
+                      </div>
+                    </div>
+                  }
+                  <button class="btn add-skill-btn e2e-test-add-prerequisite-skill e2e-test-mobile-add-prerequisite-skill" (click)="addPrerequisiteSkillId()" [disabled]="!skillInfoHasLoaded">+ ADD PREREQUISITE SKILL</button>
                 </div>
-                <button class="btn add-skill-btn e2e-test-add-prerequisite-skill e2e-test-mobile-add-prerequisite-skill" (click)="addPrerequisiteSkillId()" [disabled]="!skillInfoHasLoaded">+ ADD PREREQUISITE SKILL</button>
               </div>
             </div>
-          </div>
+          }
         </mat-card>
 
         <mat-card class="oppia-page-card oppia-long-text story-node-card skill-requirements-card oppia-mobile-collapsible-card">
           <div class="story-node-header skill-requirements-header oppia-mobile-collapsible-card-header e2e-test-section-header-acquired-skills"
-               (click)="toggleAcquiredSkillsList()">
+            (click)="toggleAcquiredSkillsList()">
             <span>Acquired Skills</span>
-            <i class="fa fa-caret-down"
-               *ngIf="!acquiredSkillIsShown"
-               aria-hidden="true">
-            </i>
-            <i class="fa fa-caret-up"
-               *ngIf="acquiredSkillIsShown"
-               aria-hidden="true">
-            </i>
+            @if (!acquiredSkillIsShown) {
+              <i class="fa fa-caret-down"
+                aria-hidden="true">
+              </i>
+            }
+            @if (acquiredSkillIsShown) {
+              <i class="fa fa-caret-up"
+                aria-hidden="true">
+              </i>
+            }
           </div>
-          <div class="story-skill-requirements oppia-mobile-collapsible-card-content e2e-test-section-body-acquired-skills"
-               *ngIf="acquiredSkillIsShown">
-            <div>
-              <span class="oppia-input-box-subtitle">
-                <i>
-                  The skill should be one of the skills that are linked to this topic.
-                </i>
-              </span>
-            </div>
-            <div class="acquired-skills">
+          @if (acquiredSkillIsShown) {
+            <div class="story-skill-requirements oppia-mobile-collapsible-card-content e2e-test-section-body-acquired-skills"
+              >
               <div>
-                <div class="skills-card-item" *ngFor="let skillId of acquiredSkillIds">
-                  <div class="skill-description-card e2e-test-mobile-acquired-skill-description-card">
-                    <a [href]="getSkillEditorUrl(skillId)" target="_blank" rel="noopener">{{ acquiredSkillIdToSummaryMap[skillId] }}</a>
-                    <span class="e2e-test-remove-acquired-skill" (click)="removeAcquiredSkillId(skillId)" aria-hidden="true">
-                      <i class="fas fa-times md-18"></i>
-                    </span>
-                  </div>
+                <span class="oppia-input-box-subtitle">
+                  <i>
+                    The skill should be one of the skills that are linked to this topic.
+                  </i>
+                </span>
+              </div>
+              <div class="acquired-skills">
+                <div>
+                  @for (skillId of acquiredSkillIds; track skillId) {
+                    <div class="skills-card-item">
+                      <div class="skill-description-card e2e-test-mobile-acquired-skill-description-card">
+                        <a [href]="getSkillEditorUrl(skillId)" target="_blank" rel="noopener">{{ acquiredSkillIdToSummaryMap[skillId] }}</a>
+                        <span class="e2e-test-remove-acquired-skill" (click)="removeAcquiredSkillId(skillId)" aria-hidden="true">
+                          <i class="fas fa-times md-18"></i>
+                        </span>
+                      </div>
+                    </div>
+                  }
+                  <button class="btn add-skill-btn e2e-test-add-acquired-skill" (click)="addAcquiredSkillId()" [disabled]="!skillInfoHasLoaded">+ ADD ACQUIRED SKILL</button>
                 </div>
-                <button class="btn add-skill-btn e2e-test-add-acquired-skill" (click)="addAcquiredSkillId()" [disabled]="!skillInfoHasLoaded">+ ADD ACQUIRED SKILL</button>
               </div>
             </div>
-          </div>
+          }
         </mat-card>
       </div>
     </div>
     <div class="story-node-content-info">
-      <mat-card class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card"
-                *ngIf="!isSerialChapterFeatureFlagEnabled()">
-        <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterTodoCard()">
-          <span>To-Do List</span>
-          <i class="fa fa-caret-down"
-             *ngIf="!chapterTodoCardIsShown"
-             aria-hidden="true">
-          </i>
-          <i class="fa fa-caret-up"
-             *ngIf="chapterTodoCardIsShown"
-             aria-hidden="true">
-          </i>
-        </div>
-        <div class="chapter-card-inputs oppia-mobile-collapsible-card-content" *ngIf="chapterTodoCardIsShown">
-          <div class="todo-item-container">
-            <i class="fa fa-minus" *ngIf="!outlineIsFinalized"></i>
-            <i class="fa fa-check todo-completed" *ngIf="outlineIsFinalized"></i>
-            <span>Complete Chapter Outline</span>
+      @if (!isSerialChapterFeatureFlagEnabled()) {
+        <mat-card class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card"
+          >
+          <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterTodoCard()">
+            <span>To-Do List</span>
+            @if (!chapterTodoCardIsShown) {
+              <i class="fa fa-caret-down"
+                aria-hidden="true">
+              </i>
+            }
+            @if (chapterTodoCardIsShown) {
+              <i class="fa fa-caret-up"
+                aria-hidden="true">
+              </i>
+            }
           </div>
-          <div class="todo-item-container">
-            <i class="fa fa-minus" *ngIf="!explorationId"></i>
-            <i class="fa fa-check todo-completed" *ngIf="explorationId"></i>
-            <span>Link Exploration ID</span>
-          </div>
-          <div class="todo-item-container">
-            <i class="fa fa-minus" *ngIf="!currentDescription"></i>
-            <i class="fa fa-check todo-completed" *ngIf="currentDescription"></i>
-            <span>Create a chapter description</span>
-          </div>
-        </div>
-      </mat-card>
+          @if (chapterTodoCardIsShown) {
+            <div class="chapter-card-inputs oppia-mobile-collapsible-card-content">
+              <div class="todo-item-container">
+                @if (!outlineIsFinalized) {
+                  <i class="fa fa-minus"></i>
+                }
+                @if (outlineIsFinalized) {
+                  <i class="fa fa-check todo-completed"></i>
+                }
+                <span>Complete Chapter Outline</span>
+              </div>
+              <div class="todo-item-container">
+                @if (!explorationId) {
+                  <i class="fa fa-minus"></i>
+                }
+                @if (explorationId) {
+                  <i class="fa fa-check todo-completed"></i>
+                }
+                <span>Link Exploration ID</span>
+              </div>
+              <div class="todo-item-container">
+                @if (!currentDescription) {
+                  <i class="fa fa-minus"></i>
+                }
+                @if (currentDescription) {
+                  <i class="fa fa-check todo-completed"></i>
+                }
+                <span>Create a chapter description</span>
+              </div>
+            </div>
+          }
+        </mat-card>
+      }
 
-      <mat-card class="oppia-page-card checklist-container oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card"
-                *ngIf="isSerialChapterFeatureFlagEnabled()">
-        <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterTodoCard()">
-          <span>Chapter Publication Checklist</span>
-          <i class="fa fa-caret-down"
-             *ngIf="!chapterTodoCardIsShown"
-             aria-hidden="true">
-          </i>
-          <i class="fa fa-caret-up"
-             *ngIf="chapterTodoCardIsShown"
-             aria-hidden="true">
-          </i>
-        </div>
-        <div class="chapter-card-inputs checklist-items oppia-mobile-collapsible-card-content" *ngIf="chapterTodoCardIsShown">
-          <div class="todo-item-container">
-            <div>
-              <i class="fa fa-exclamation-triangle" *ngIf="!currentTitle"></i>
-              <i class="fa fa-check todo-completed" *ngIf="currentTitle"></i>
-            </div>
-            <span class="checklist-item-name">Title</span>
-          </div>
-          <div class="todo-item-container">
-            <div>
-              <i class="fa fa-exclamation-triangle" *ngIf="!currentDescription"></i>
-              <i class="fa fa-check todo-completed" *ngIf="currentDescription"></i>
-            </div>
-            <span class="checklist-item-name">Chapter Description</span>
-          </div>
-          <div class="todo-item-container">
-            <div>
-              <i class="fa fa-exclamation-triangle" *ngIf="!explorationId"></i>
-              <i class="fa fa-check todo-completed" *ngIf="explorationId"></i>
-            </div>
-            <span class="checklist-item-name">Exploration ID</span>
-          </div>
-          <div class="todo-item-container">
-            <div>
-              <i class="fa fa-exclamation-triangle" *ngIf="!(editableThumbnailBgColor || editableThumbnailFilename)">
+      @if (isSerialChapterFeatureFlagEnabled()) {
+        <mat-card class="oppia-page-card checklist-container oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card"
+          >
+          <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterTodoCard()">
+            <span>Chapter Publication Checklist</span>
+            @if (!chapterTodoCardIsShown) {
+              <i class="fa fa-caret-down"
+                aria-hidden="true">
               </i>
-              <i class="fa fa-check todo-completed" *ngIf="editableThumbnailBgColor || editableThumbnailFilename">
+            }
+            @if (chapterTodoCardIsShown) {
+              <i class="fa fa-caret-up"
+                aria-hidden="true">
               </i>
+            }
+          </div>
+          @if (chapterTodoCardIsShown) {
+            <div class="chapter-card-inputs checklist-items oppia-mobile-collapsible-card-content">
+              <div class="todo-item-container">
+                <div>
+                  @if (!currentTitle) {
+                    <i class="fa fa-exclamation-triangle"></i>
+                  }
+                  @if (currentTitle) {
+                    <i class="fa fa-check todo-completed"></i>
+                  }
+                </div>
+                <span class="checklist-item-name">Title</span>
+              </div>
+              <div class="todo-item-container">
+                <div>
+                  @if (!currentDescription) {
+                    <i class="fa fa-exclamation-triangle"></i>
+                  }
+                  @if (currentDescription) {
+                    <i class="fa fa-check todo-completed"></i>
+                  }
+                </div>
+                <span class="checklist-item-name">Chapter Description</span>
+              </div>
+              <div class="todo-item-container">
+                <div>
+                  @if (!explorationId) {
+                    <i class="fa fa-exclamation-triangle"></i>
+                  }
+                  @if (explorationId) {
+                    <i class="fa fa-check todo-completed"></i>
+                  }
+                </div>
+                <span class="checklist-item-name">Exploration ID</span>
+              </div>
+              <div class="todo-item-container">
+                <div>
+                  @if (!(editableThumbnailBgColor || editableThumbnailFilename)) {
+                    <i class="fa fa-exclamation-triangle">
+                    </i>
+                  }
+                  @if (editableThumbnailBgColor || editableThumbnailFilename) {
+                    <i class="fa fa-check todo-completed">
+                    </i>
+                  }
+                </div>
+                <span class="checklist-item-name">Thumbnail Image</span>
+              </div>
+              <div class="todo-item-container">
+                <div>
+                  @if (!outlineIsFinalized) {
+                    <i class="fa fa-exclamation-triangle"></i>
+                  }
+                  @if (outlineIsFinalized) {
+                    <i class="fa fa-check todo-completed"></i>
+                  }
+                </div>
+                <span class="checklist-item-name">Chapter Outline</span>
+              </div>
+              <div class="todo-item-container">
+                @if (!plannedPublicationDate) {
+                  <i class="fa fa-exclamation-triangle"></i>
+                }
+                @if (plannedPublicationDate) {
+                  <i class="fa fa-check todo-completed"></i>
+                }
+                <span class="checklist-item-name">Planned Publication Date</span>
+              </div>
+              <div class="todo-item-container">
+                @if (!acquiredSkillIds || acquiredSkillIds.length === 0) {
+                  <i class="fa fa-exclamation-triangle"></i>
+                }
+                @if (acquiredSkillIds && acquiredSkillIds.length > 0) {
+                  <i class="fa fa-check todo-completed"></i>
+                }
+                <span class="checklist-item-name">Acquired Skill</span>
+              </div>
             </div>
-            <span class="checklist-item-name">Thumbnail Image</span>
-          </div>
-          <div class="todo-item-container">
-            <div>
-              <i class="fa fa-exclamation-triangle" *ngIf="!outlineIsFinalized"></i>
-              <i class="fa fa-check todo-completed" *ngIf="outlineIsFinalized"></i>
-            </div>
-            <span class="checklist-item-name">Chapter Outline</span>
-          </div>
-          <div class="todo-item-container">
-            <i class="fa fa-exclamation-triangle" *ngIf="!plannedPublicationDate"></i>
-            <i class="fa fa-check todo-completed" *ngIf="plannedPublicationDate"></i>
-            <span class="checklist-item-name">Planned Publication Date</span>
-          </div>
-          <div class="todo-item-container">
-            <i class="fa fa-exclamation-triangle" *ngIf="!acquiredSkillIds || acquiredSkillIds.length === 0"></i>
-            <i class="fa fa-check todo-completed" *ngIf="acquiredSkillIds && acquiredSkillIds.length > 0"></i>
-            <span class="checklist-item-name">Acquired Skill</span>
-          </div>
-        </div>
-      </mat-card>
+          }
+        </mat-card>
+      }
     </div>
   </div>
 </div>

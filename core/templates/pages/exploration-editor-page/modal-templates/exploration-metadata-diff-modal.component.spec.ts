@@ -25,13 +25,18 @@ import {
 } from '@angular/core/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {HistoryTabYamlConversionService} from '../services/history-tab-yaml-conversion.service';
 import {ExplorationMetadataDiffModalComponent} from './exploration-metadata-diff-modal.component';
 import {
   ExplorationMetadata,
   ExplorationMetadataBackendDict,
 } from 'domain/exploration/exploration-metadata.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Metadata Diff Modal Component', () => {
   let component: ExplorationMetadataDiffModalComponent;
@@ -49,10 +54,15 @@ describe('Exploration Metadata Diff Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ExplorationMetadataDiffModalComponent],
-      providers: [NgbActiveModal, HistoryTabYamlConversionService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        NgbActiveModal,
+        HistoryTabYamlConversionService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

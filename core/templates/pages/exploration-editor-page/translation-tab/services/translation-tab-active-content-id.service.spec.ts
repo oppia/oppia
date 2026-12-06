@@ -44,9 +44,6 @@ describe('Translation tab active content id service', () => {
   });
 
   it('should emit data format', () => {
-    let mockquestionSessionEventEmitter = new EventEmitter();
-    expect(ttacis.onActiveContentIdChanged).toEqual(
-      mockquestionSessionEventEmitter
-    );
+    expect(ttacis.onActiveContentIdChanged).toBeInstanceOf(EventEmitter);
   });
 });

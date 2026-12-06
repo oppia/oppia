@@ -43,11 +43,5 @@ import {TranslateModule} from '@ngx-translate/core';
     CertificateAssessmentResultCardComponent,
     AssessmentResultTopicWiseBreakdownComponent,
   ],
-  entryComponents: [
-    CertificateAssessmentResultPageRootComponent,
-    CertificateAssessmentResultPageComponent,
-    CertificateAssessmentResultCardComponent,
-    AssessmentResultTopicWiseBreakdownComponent,
-  ],
 })
 export class CertificateAssessmentResultPageModule {}

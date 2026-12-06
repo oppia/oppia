@@ -21,7 +21,6 @@ import {Location} from '@angular/common';
 import {Injectable} from '@angular/core';
 import {
   ActivatedRouteSnapshot,
-  CanActivate,
   Router,
   RouterStateSnapshot,
 } from '@angular/router';
@@ -37,9 +36,7 @@ interface ErrorResponse {
 @Injectable({
   providedIn: 'root',
 })
-export class TechnicalFeedbackDashboardPageComponentAuthGuard
-  implements CanActivate
-{
+export class TechnicalFeedbackDashboardPageComponentAuthGuard {
   constructor(
     private platformFeatureService: PlatformFeatureService,
     private accessValidationBackendApiService: AccessValidationBackendApiService,

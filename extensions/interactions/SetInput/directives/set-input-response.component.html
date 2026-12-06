@@ -1,12 +1,18 @@
 <div class="oppia-response-set-input">
-  <span *ngIf="escapedAnswer.length === 0"
-        [innerHTML]="'I18N_INTERACTIONS_SET_INPUT_NO_ANSWER' | translate">
-  </span>
-  <span *ngIf="escapedAnswer.length > 0">
-    <ul class="oppia-item-list">
-      <li *ngFor="let item of escapedAnswer">
-        {{ item }}
-      </li>
-    </ul>
-  </span>
+  @if (escapedAnswer.length === 0) {
+    <span
+      [innerHTML]="'I18N_INTERACTIONS_SET_INPUT_NO_ANSWER' | translate">
+    </span>
+  }
+  @if (escapedAnswer.length > 0) {
+    <span>
+      <ul class="oppia-item-list">
+        @for (item of escapedAnswer; track item) {
+          <li>
+            {{ item }}
+          </li>
+        }
+      </ul>
+    </span>
+  }
 </div>

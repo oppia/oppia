@@ -47,11 +47,5 @@ import {TranslateModule} from '@ngx-translate/core';
     LibraryPageRootComponent,
     ClassroomCardComponent,
   ],
-  entryComponents: [
-    LibraryFooterComponent,
-    LibraryPageComponent,
-    LibraryPageRootComponent,
-    ClassroomCardComponent,
-  ],
 })
 export class LibraryPageModule {}

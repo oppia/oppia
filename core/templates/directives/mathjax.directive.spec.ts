@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {MathJaxDirective} from './mathjax.directive';
 import {InsertScriptService} from 'services/insert-script.service';
@@ -31,6 +31,8 @@ import {By} from '@angular/platform-browser';
 @Component({
   selector: 'mock-comp-a',
   template: '  <span [oppiaMathJax]="expr"></span>',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class MockCompA {
   expr: string = '/frac{x}{y}';

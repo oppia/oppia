@@ -16,7 +16,7 @@
  * @fileoverview Tests for Learner Local Nav Component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -43,6 +43,11 @@ import {LearnerLocalNavComponent} from './learner-local-nav.component';
 import {FlagExplorationModalComponent} from '../modals/flag-exploration-modal.component';
 import {UserInfo} from '../../../../domain/user/user-info.model';
 import {FeedbackModalComponent} from '../../../../base-components/feedback-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -122,8 +127,9 @@ describe('Learner Local Nav Component ', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [LearnerLocalNavComponent, MockTranslatePipe, NgbPopover],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AlertsService,
         AttributionService,
@@ -144,8 +150,9 @@ describe('Learner Local Nav Component ', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(LearnerLocalNavComponent);

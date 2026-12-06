@@ -17,7 +17,7 @@
  */
 
 import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {SavePendingChangesModalComponent} from 'components/save-pending-changes/save-pending-changes-modal.component';
 import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
@@ -35,6 +35,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
   selector: 'oppia-topic-editor-stories-list',
   templateUrl: './topic-editor-stories-list.component.html',
   styleUrls: ['./topic-editor-stories-list.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicEditorStoriesListComponent implements OnInit {
   @Input() storySummaries!: StorySummary[];

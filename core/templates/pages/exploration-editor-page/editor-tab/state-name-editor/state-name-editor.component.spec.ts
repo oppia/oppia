@@ -27,7 +27,7 @@ import {
 import {EditabilityService} from 'services/editability.service';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {StateNameService} from 'components/state-editor/state-editor-properties-services/state-name.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ExplorationDataService} from 'pages/exploration-editor-page/services/exploration-data.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
@@ -35,6 +35,11 @@ import {RouterService} from 'pages/exploration-editor-page/services/router.servi
 import {ExternalSaveService} from 'services/external-save.service';
 import {StateNameEditorComponent} from './state-name-editor.component';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockExplorationDataService {
   explorationId!: 0;
@@ -76,8 +81,9 @@ describe('State Name Editor component', () => {
     explorationDataService = new MockExplorationDataService();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule, ReactiveFormsModule],
       declarations: [StateNameEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule, ReactiveFormsModule],
       providers: [
         EditabilityService,
         ExplorationStatesService,
@@ -96,8 +102,9 @@ describe('State Name Editor component', () => {
           provide: ExternalSaveService,
           useClass: MockExternalSaveService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

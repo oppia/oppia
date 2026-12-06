@@ -28,6 +28,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
@@ -57,6 +58,8 @@ export interface Region {
   selector: 'image-with-regions-editor',
   templateUrl: './image-with-regions-editor.component.html',
   styleUrls: ['./image-with-regions-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ImageWithRegionsEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

@@ -22,6 +22,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {MatBottomSheet} from '@angular/material/bottom-sheet';
 import {TranslateService} from '@ngx-translate/core';
@@ -76,6 +77,8 @@ interface ModuleNavigationGroupData {
   selector: 'topic-story-section',
   templateUrl: './topic-story-section.component.html',
   styleUrls: ['./topic-story-section.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicStorySectionComponent implements OnInit, OnChanges {
   @Input() storySummary!: StorySummary;

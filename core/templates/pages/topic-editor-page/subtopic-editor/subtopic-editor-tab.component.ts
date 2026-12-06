@@ -17,7 +17,12 @@
  */
 
 import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {QuestionBackendApiService} from 'domain/question/question-backend-api.service';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
@@ -45,6 +50,8 @@ import {AddStudyGuideSectionModalComponent} from 'pages/topic-editor-page/subtop
   selector: 'oppia-subtopic-editor-tab',
   templateUrl: './subtopic-editor-tab.component.html',
   styleUrls: ['./subtopic-editor-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SubtopicEditorTabComponent implements OnInit, OnDestroy {
   hostname!: string;

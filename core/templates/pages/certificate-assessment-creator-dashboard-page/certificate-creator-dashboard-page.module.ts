@@ -40,10 +40,5 @@ import {RouterModule} from '@angular/router';
     CertificateCreatorDashboardPageComponent,
     DeleteCertificateOfferingModalComponent,
   ],
-  entryComponents: [
-    CertificateCreatorDashboardPageRootComponent,
-    CertificateCreatorDashboardPageComponent,
-    DeleteCertificateOfferingModalComponent,
-  ],
 })
 export class CertificateCreatorDashboardPageModule {}

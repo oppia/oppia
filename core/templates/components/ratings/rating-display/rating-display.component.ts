@@ -16,7 +16,13 @@
  * @fileoverview Component for displaying summary rating information.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 interface StarDict {
   cssClass: string;
@@ -26,6 +32,8 @@ interface StarDict {
 @Component({
   selector: 'oppia-rating-display',
   templateUrl: './rating-display.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RatingDisplayComponent {
   // This will display a star-rating based on the given data. The attributes

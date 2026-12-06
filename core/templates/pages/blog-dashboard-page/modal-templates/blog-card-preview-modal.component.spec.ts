@@ -20,7 +20,7 @@ import {NgbActiveModal, NgbModalModule} from '@ng-bootstrap/ng-bootstrap';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {BlogCardPreviewModalComponent} from './blog-card-preview-modal.component';
 import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-dashboard-page.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TruncatePipe} from 'filters/string-utility-filters/truncate.pipe';
 // This throws "TS2307". We need to
 // suppress this error because rte-text-components are not strictly typed yet.
@@ -33,6 +33,11 @@ import {MatCardModule} from '@angular/material/card';
 import {MatIconModule} from '@angular/material/icon';
 import {BlogCardComponent} from '../blog-card/blog-card.component';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   dismiss(): void {
@@ -44,7 +49,10 @@ class MockActiveModal {
   }
 }
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: number): string {
     return value;
@@ -70,17 +78,16 @@ describe('Blog Card Preview Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        NgbModalModule,
-        MatCardModule,
-        MatIconModule,
-        RichTextComponentsModule,
-      ],
       declarations: [
         BlogCardPreviewModalComponent,
         BlogCardComponent,
         MockTranslatePipe,
+      ],
+      imports: [
+        NgbModalModule,
+        MatCardModule,
+        MatIconModule,
+        RichTextComponentsModule,
       ],
       providers: [
         BlogDashboardPageService,
@@ -92,6 +99,8 @@ describe('Blog Card Preview Modal Component', () => {
           provide: TruncatePipe,
           useClass: MockTruncatePipe,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(BlogCardPreviewModalComponent);

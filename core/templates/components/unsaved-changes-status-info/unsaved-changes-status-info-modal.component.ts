@@ -16,12 +16,14 @@
  * @fileoverview Component for unsaved changes status information modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-unsaved-changes-status-info-modal',
   templateUrl: './unsaved-changes-status-info-modal.component.html',
   styleUrls: ['./unsaved-changes-status-info-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UnsavedChangesStatusInfoModalComponent {
   // These properties are initialized using Angular lifecycle hooks

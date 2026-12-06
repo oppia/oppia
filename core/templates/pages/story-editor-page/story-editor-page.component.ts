@@ -20,7 +20,12 @@ import {Subscription} from 'rxjs';
 import {SavePendingChangesModalComponent} from 'components/save-pending-changes/save-pending-changes-modal.component';
 import {EntityEditorBrowserTabsInfo} from 'domain/entity_editor_browser_tabs_info/entity-editor-browser-tabs-info.model';
 import {EntityEditorBrowserTabsInfoDomainConstants} from 'domain/entity_editor_browser_tabs_info/entity-editor-browser-tabs-info-domain.constants';
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
@@ -43,6 +48,8 @@ import {Story} from 'domain/story/story.model';
   selector: 'oppia-story-editor-page',
   templateUrl: './story-editor-page.component.html',
   styleUrls: ['./story-editor-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryEditorPageComponent implements OnInit, OnDestroy {
   warningsAreShown!: boolean;

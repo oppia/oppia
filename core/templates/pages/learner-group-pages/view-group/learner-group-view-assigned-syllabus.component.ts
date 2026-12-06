@@ -16,7 +16,7 @@
  * @fileoverview Component for the learner group view of assigned syllabus.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {UrlService} from 'services/contextual/url.service';
 import {LearnerGroupSubtopicSummary} from 'domain/learner_group/learner-group-subtopic-summary.model';
@@ -33,6 +33,8 @@ import {PracticeSessionPageConstants} from 'pages/practice-session-page/practice
   selector: 'oppia-learner-group-view-assigned-syllabus',
   templateUrl: './learner-group-view-assigned-syllabus.component.html',
   styleUrls: ['./learner-group-view-assigned-syllabus.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerGroupViewAssignedSyllabusComponent implements OnInit {
   @Input() learnerGroup!: LearnerGroupData;

@@ -24,7 +24,7 @@ import {
 } from '@angular/core/testing';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {NoninteractiveImage} from './oppia-noninteractive-image.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PageContextService} from 'services/page-context.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {ImagePreloaderService} from 'pages/exploration-player-page/services/image-preloader.service';
@@ -32,6 +32,11 @@ import {AppConstants} from 'app.constants';
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {SimpleChanges} from '@angular/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('NoninteractiveImage', () => {
   let component: NoninteractiveImage;
@@ -84,8 +89,8 @@ describe('NoninteractiveImage', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [NoninteractiveImage],
+      imports: [],
       providers: [
         HtmlEscaperService,
         {
@@ -100,6 +105,8 @@ describe('NoninteractiveImage', () => {
           provide: SvgSanitizerService,
           useClass: MockSvgSanitizerService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

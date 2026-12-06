@@ -154,19 +154,17 @@ export class TopicRightsBackendApiService {
    */
   async loadTopicRightsAsync(
     topicId: string
-  ): Promise<TopicRightsBackendResponse> {
+  ): Promise<TopicRightsBackendDict | TopicRightsBackendResponse> {
     return new Promise((resolve, reject) => {
       if (this._isCached(topicId)) {
-        resolve(this.topicRightsCache[topicId] as TopicRightsBackendResponse);
+        resolve(this.topicRightsCache[topicId]);
       } else {
         this._fetchTopicRights(
           topicId,
           topicRights => {
             // Save the fetched topic rights to avoid future fetches.
             this.topicRightsCache[topicId] = topicRights;
-            resolve(
-              this.topicRightsCache[topicId] as TopicRightsBackendResponse
-            );
+            resolve(this.topicRightsCache[topicId]);
           },
           reject
         );

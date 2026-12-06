@@ -172,7 +172,7 @@ def install_node() -> None:
 
 
 def install_playwright_node() -> None:
-    """Download and install Node.js for Playwright (Node 20)."""
+    """Download and install the Node.js version used by frontend tooling."""
 
     if not os.path.exists(common.PLAYWRIGHT_NODE_PATH):
         print(
@@ -518,11 +518,9 @@ def main() -> None:
         'You can regenerate this folder by deleting it and then running '
         'the start.py script.\n',
     )
-    # The install runs under the same Node 20 installation that is used for
-    # the Lighthouse and Playwright acceptance tests (see
-    # LIGHTHOUSE_NODE_PATH in common.py). This satisfies the engines
-    # requirement of Lighthouse 12 (Node 18.20 or newer), so no
-    # --ignore-engines flag is needed.
+    # The install runs under the Node 22 installation used by Angular 22,
+    # Lighthouse, and Playwright acceptance tests (see LIGHTHOUSE_NODE_PATH in
+    # common.py), so no --ignore-engines flag is needed.
     # TODO(#26264): Simplify this install step by using the default Node
     # version once it is upgraded to 20.
     install_env = {

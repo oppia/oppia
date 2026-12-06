@@ -45,6 +45,5 @@ import {TranslateModule} from '@ngx-translate/core';
     NgbModalModule,
   ],
   declarations: [DonatePageComponent, DonatePageRootComponent],
-  entryComponents: [DonatePageComponent, DonatePageRootComponent],
 })
 export class DonatePageModule {}

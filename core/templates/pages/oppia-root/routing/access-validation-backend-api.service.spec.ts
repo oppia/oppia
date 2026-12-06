@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {
   TestBed,
@@ -28,6 +28,11 @@ import {
 } from '@angular/core/testing';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {AccessValidationBackendApiService} from './access-validation-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Access validation backend api service', () => {
   let avbas: AccessValidationBackendApiService;
@@ -38,8 +43,12 @@ describe('Access validation backend api service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [UrlInterpolationService],
+      imports: [],
+      providers: [
+        UrlInterpolationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

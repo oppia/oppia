@@ -1,21 +1,31 @@
-<div *ngIf="subtopicTitle" class="nav navbar-nav oppia-navbar-breadcrumb oppia-subtopic-viewer-nav-breadcrumb">
-  <div class="oppia-subtopic-viewer-nav-separator"></div>
-  <div class="oppia-subtopic-viewer-nav-labels-container">
-    <p class="oppia-subtopic-title-text">
-      <span *ngIf="!isHackySubtopicTitleTranslationDisplayed()" title="{{ subtopicTitle }}">
-        {{ subtopicTitle }}
-      </span>
-      <span *ngIf="isHackySubtopicTitleTranslationDisplayed()" title="{{ subtopicTitleTranslationKey | translate }}">
-        {{ subtopicTitleTranslationKey | translate }}
-      </span>
-    </p>
-    <a class="topic-name oppia-topic-name-text" [href]="getTopicUrl()">
-      <span *ngIf="!isHackyTopicNameTranslationDisplayed()">
-        {{ topicName }}
-      </span>
-      <span *ngIf="isHackyTopicNameTranslationDisplayed()">
-        {{ topicNameTranslationKey | translate }}
-      </span>
-    </a>
+@if (subtopicTitle) {
+  <div class="nav navbar-nav oppia-navbar-breadcrumb oppia-subtopic-viewer-nav-breadcrumb">
+    <div class="oppia-subtopic-viewer-nav-separator"></div>
+    <div class="oppia-subtopic-viewer-nav-labels-container">
+      <p class="oppia-subtopic-title-text">
+        @if (!isHackySubtopicTitleTranslationDisplayed()) {
+          <span title="{{ subtopicTitle }}">
+            {{ subtopicTitle }}
+          </span>
+        }
+        @if (isHackySubtopicTitleTranslationDisplayed()) {
+          <span title="{{ subtopicTitleTranslationKey | translate }}">
+            {{ subtopicTitleTranslationKey | translate }}
+          </span>
+        }
+      </p>
+      <a class="topic-name oppia-topic-name-text" [href]="getTopicUrl()">
+        @if (!isHackyTopicNameTranslationDisplayed()) {
+          <span>
+            {{ topicName }}
+          </span>
+        }
+        @if (isHackyTopicNameTranslationDisplayed()) {
+          <span>
+            {{ topicNameTranslationKey | translate }}
+          </span>
+        }
+      </a>
+    </div>
   </div>
-</div>
+}

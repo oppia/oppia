@@ -16,7 +16,13 @@
  * @fileoverview Component for the select topics viewer.
  */
 
-import {Component, Input, Output, EventEmitter} from '@angular/core';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 // Topics passed to this component are CreatorTopicSummary objects from the
 // topics-and-skills dashboard, augmented with the isSelected flag that tracks
@@ -35,6 +41,8 @@ export interface SelectableTopicSummary {
   selector: 'oppia-select-topics',
   templateUrl: './select-topics.component.html',
   styleUrls: ['./select-topics.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SelectTopicsComponent {
   // These properties are initialized using Angular lifecycle hooks

@@ -16,12 +16,20 @@
  * @fileoverview Component for the assessment instruction panel.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 @Component({
   selector: 'oppia-assessment-instruction-panel',
   templateUrl: './assessment-instruction-panel.component.html',
   styleUrls: ['./assessment-instruction-panel.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AssessmentInstructionPanelComponent {
   @Input() certificateTitle = '';

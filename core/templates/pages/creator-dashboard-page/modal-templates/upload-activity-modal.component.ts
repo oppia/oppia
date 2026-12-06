@@ -16,7 +16,7 @@
  * @fileoverview Controller for upload activity modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AlertsService} from 'services/alerts.service';
 
@@ -27,6 +27,8 @@ interface ExplorationObj {
 @Component({
   selector: 'upload-activity-modal',
   templateUrl: './upload-activity-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UploadActivityModalComponent {
   constructor(

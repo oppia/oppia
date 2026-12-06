@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the Opportunities List Component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter} from '@angular/core';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
@@ -32,6 +32,11 @@ import {ContributionOpportunitiesService} from '../services/contribution-opportu
 import {OpportunitiesListComponent} from './opportunities-list.component';
 import {MatIconModule} from '@angular/material/icon';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   get status() {
@@ -53,8 +58,9 @@ describe('Opportunities List Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, MatIconModule],
       declarations: [OpportunitiesListComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [MatIconModule],
       providers: [
         ContributionOpportunitiesService,
         TranslationLanguageService,
@@ -63,8 +69,9 @@ describe('Opportunities List Component', () => {
           provide: PlatformFeatureService,
           useClass: MockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

@@ -28,7 +28,7 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {Subscription} from 'rxjs';
 import {NgbModal, NgbModalRef, NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {RouterService} from '../services/router.service';
@@ -50,6 +50,11 @@ import {EditorNavigationComponent} from './editor-navigation.component';
 import {UserInfo} from 'domain/user/user-info.model';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {UserExplorationPermissionsService} from '../services/user-exploration-permissions.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -147,8 +152,9 @@ describe('Editor Navigation Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule],
       declarations: [EditorNavigationComponent, HelpModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule],
       providers: [
         ChangeListService,
         RouterService,
@@ -180,8 +186,9 @@ describe('Editor Navigation Component', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     });
   });
 

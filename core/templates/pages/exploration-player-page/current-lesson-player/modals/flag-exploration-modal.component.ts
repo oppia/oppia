@@ -16,7 +16,7 @@
  * @fileoverview Component for flag exploration modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
@@ -32,6 +32,8 @@ export interface FlagExplorationModalResult {
   selector: 'oppia-flag-exploration-modal',
   templateUrl: './flag-exploration-modal.component.html',
   styleUrls: ['./flag-exploration-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FlagExplorationModalComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

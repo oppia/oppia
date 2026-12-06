@@ -17,7 +17,7 @@
  * interactions.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {DeviceInfoService} from 'services/contextual/device-info.service';
@@ -27,6 +27,8 @@ import {GuppyInitializationService} from 'services/guppy-initialization.service'
   selector: 'oppia-on-screen-keyboard',
   templateUrl: './on-screen-keyboard.component.html',
   styleUrls: ['./on-screen-keyboard.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OnScreenKeyboardComponent {
   // These properties are initialized using Angular lifecycle hooks

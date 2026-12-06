@@ -17,7 +17,7 @@
  */
 
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {MatTabsModule} from '@angular/material/tabs';
 import {NgbAccordionModule, NgbModule} from '@ng-bootstrap/ng-bootstrap';
@@ -27,6 +27,11 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 import {PrimaryButtonComponent} from 'components/button-directives/primary-button.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {CtaSectionComponent} from './cta-section.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -42,17 +47,16 @@ describe('CtaSectionComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        NoopAnimationsModule,
-        MatTabsModule,
-        NgbAccordionModule,
-        NgbModule,
-      ],
       declarations: [
         CtaSectionComponent,
         MockTranslatePipe,
         PrimaryButtonComponent,
+      ],
+      imports: [
+        NoopAnimationsModule,
+        MatTabsModule,
+        NgbAccordionModule,
+        NgbModule,
       ],
       providers: [
         UrlInterpolationService,
@@ -60,6 +64,8 @@ describe('CtaSectionComponent', () => {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   });

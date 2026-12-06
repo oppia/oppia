@@ -31,6 +31,7 @@ import {
   Output,
   ElementRef,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -73,6 +74,8 @@ interface DestValidation {
   selector: 'oppia-add-answer-group-modal-component',
   templateUrl: './add-answer-group-modal.component.html',
   styleUrls: ['./add-answer-group-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AddAnswerGroupModalComponent
   extends ConfirmOrCancelModal

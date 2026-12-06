@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
 import {CurrentInteractionService} from 'pages/exploration-player-page/services/current-interaction.service';
 import {SetInputRulesService} from './set-input-rules.service';
@@ -35,6 +35,8 @@ import type {SetInputAnswer} from 'interactions/answer-defs';
 @Component({
   selector: 'oppia-interactive-set-input',
   templateUrl: './set-input-interaction.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveSetInputComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

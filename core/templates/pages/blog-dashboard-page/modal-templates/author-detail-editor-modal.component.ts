@@ -16,7 +16,7 @@
  * @fileoverview Component for editing blog author details.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -25,6 +25,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-blog-author-details-editor',
   templateUrl: './author-detail-editor-modal.component.html',
   styleUrls: ['./author-detail-editor-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogAuthorDetailsEditorComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

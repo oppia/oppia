@@ -25,7 +25,7 @@ require('interactions/GraphInput/directives/graph-detail.service.ts');
 require('services/html-escaper.service.ts');
 
 import 'interactions/interactions-extension.constants';
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {GraphAnswer} from 'interactions/answer-defs';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {EdgeCentre, GraphDetailService} from './graph-detail.service';
@@ -35,6 +35,8 @@ import {InteractionsExtensionsConstants} from 'interactions/interactions-extensi
   selector: 'oppia-response-graph-input',
   templateUrl: './graph-input-response.component.html',
   styleUrls: ['./graph-input-response.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ResponseGraphInput {
   // These properties are initialized using Angular lifecycle hooks

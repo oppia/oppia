@@ -60,7 +60,7 @@ import {ExplorationWarningsService} from '../services/exploration-warnings.servi
 import {RouterService} from '../services/router.service';
 import {SettingTabBackendApiService} from '../services/setting-tab-backend-api.service';
 import {UserEmailPreferencesService} from '../services/user-email-preferences.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {SettingsTabComponent} from './settings-tab.component';
 import {UserInfo} from 'domain/user/user-info.model';
@@ -78,6 +78,11 @@ import {ExplorationParamSpecsService} from '../services/exploration-param-specs.
 import {VersionHistoryBackendApiService} from '../services/version-history-backend-api.service';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {Interaction} from 'domain/exploration/interaction.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Settings Tab Component', () => {
   let component: SettingsTabComponent;
@@ -137,8 +142,9 @@ describe('Settings Tab Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SettingsTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: ChangeDetectorRef,
@@ -195,8 +201,9 @@ describe('Settings Tab Component', () => {
           provide: RouterService,
           useClass: MockRouterService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -241,7 +248,7 @@ describe('Settings Tab Component', () => {
       VersionHistoryBackendApiService
     );
 
-    spyOn(
+    spyOnProperty(
       explorationTagsService,
       'onExplorationPropertyChanged'
     ).and.returnValue(mockExplorationTagsServiceonPropertyChanged);

@@ -19,8 +19,8 @@
 // @ts-nocheck
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {
   waitForAsync,
@@ -37,6 +37,11 @@ import {CsrfTokenService} from 'services/csrf-token.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {StoryCreationBackendApiService} from './story-creation-backend-api.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Story Creation Backend Api Service', () => {
   let scbas: StoryCreationBackendApiService;
@@ -56,8 +61,12 @@ describe('Story Creation Backend Api Service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [StoryCreationBackendApiService],
+      imports: [],
+      providers: [
+        StoryCreationBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
   }));
 

@@ -1,12 +1,20 @@
-<div *ngIf="canShowExploreVersionHistoryButton();" class="explore-version-history-container">
-  <div tabindex="0">
-    This card was last edited by <strong>{{ getLastEditedCommitterUsername() }}</strong> at <strong>version {{ getLastEditedVersionNumber() + 1 }}</strong> of the exploration.
-    <a class="link-primary explore-version-history-button" tabindex="0" (keydown.enter)="onClickExploreVersionHistoryButton()" (click)="onClickExploreVersionHistoryButton()">See commit history</a>.
+@if (canShowExploreVersionHistoryButton();) {
+  <div class="explore-version-history-container">
+    <div tabindex="0">
+      This card was last edited by <strong>{{ getLastEditedCommitterUsername() }}</strong> at <strong>version {{ getLastEditedVersionNumber() + 1 }}</strong> of the exploration.
+      <a class="link-primary explore-version-history-button" tabindex="0" (keydown.enter)="onClickExploreVersionHistoryButton()" (click)="onClickExploreVersionHistoryButton()">See commit history</a>.
+    </div>
   </div>
-</div>
-<div *ngIf="!canShowExploreVersionHistoryButton()" class="explore-version-history-container">
-  <span *ngIf="!validationErrorIsShown" tabindex="0">No changes have been made after the initial commit to this state.</span>
-  <span *ngIf="validationErrorIsShown" class="error-message" tabindex="0">
-    Unable to display the version history due to an error loading the exploration data.
-  </span>
-</div>
+}
+@if (!canShowExploreVersionHistoryButton()) {
+  <div class="explore-version-history-container">
+    @if (!validationErrorIsShown) {
+      <span tabindex="0">No changes have been made after the initial commit to this state.</span>
+    }
+    @if (validationErrorIsShown) {
+      <span class="error-message" tabindex="0">
+        Unable to display the version history due to an error loading the exploration data.
+      </span>
+    }
+  </div>
+}

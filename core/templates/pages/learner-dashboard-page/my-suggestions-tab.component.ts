@@ -16,7 +16,13 @@
  * @fileoverview Component for the My Suggestions tab in learner dashboard.
  */
 
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {MatBottomSheet} from '@angular/material/bottom-sheet';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 
@@ -59,6 +65,8 @@ interface LearnerFeedbackListState<TSummary> {
   selector: 'oppia-my-suggestions-tab',
   templateUrl: './my-suggestions-tab.component.html',
   styleUrls: ['./my-suggestions-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MySuggestionsTabComponent implements OnInit {
   @Output() unreadCountChanged = new EventEmitter<number>();

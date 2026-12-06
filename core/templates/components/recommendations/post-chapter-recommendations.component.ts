@@ -16,7 +16,7 @@
  * @fileoverview Component for the post chapter recommendations component.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {UrlService} from 'services/contextual/url.service';
 import {PracticeSessionPageConstants} from 'pages/practice-session-page/practice-session-page.constants';
@@ -28,6 +28,8 @@ import {WindowRef} from 'services/contextual/window-ref.service';
   selector: 'oppia-post-chapter-recommendations',
   templateUrl: './post-chapter-recommendations.component.html',
   styleUrls: ['./post-chapter-recommendations.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PostChapterRecommendationsComponent {
   // The below property will be undefined when the current chapter

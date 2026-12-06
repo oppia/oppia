@@ -16,7 +16,12 @@
  * @fileoverview Component for the questions tab.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Rubric} from 'domain/skill/rubric.model';
 import {Skill} from 'domain/skill/skill.model';
 import {SkillSummary} from 'domain/skill/skill-summary.model';
@@ -32,6 +37,8 @@ import {SkillEditorStateService} from '../services/skill-editor-state.service';
   selector: 'oppia-questions-tab',
   templateUrl: './skill-questions-tab.component.html',
   styleUrls: ['./skill-questions-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillQuestionsTabComponent implements OnInit, OnDestroy {
   // These properties below are initialized using Angular lifecycle hooks

@@ -7,9 +7,9 @@
 
 <table class="table oppia-state-diff-table">
   <!--
-    Spacing on the left of table and in the middle of the table is to
-    ensure text above each pane is aligned to codemirror gutter.
-   -->
+  Spacing on the left of table and in the middle of the table is to
+  ensure text above each pane is aligned to codemirror gutter.
+  -->
   <td class="colgroup-1">
     <div>
       State name before commit: <i>{{ oldStateName }}</i>
@@ -24,32 +24,39 @@
 </table>
 
 <div class="modal-body">
-  <div *ngIf="yamlStrs.previousVersionStateYaml && yamlStrs.currentVersionStateYaml; else elseBlock">
-    <oppia-codemirror-mergeview [options]="CODEMIRROR_MERGEVIEW_OPTIONS"
-                                [leftValue]="yamlStrs.previousVersionStateYaml"
-                                [rightValue]="yamlStrs.currentVersionStateYaml">
-    </oppia-codemirror-mergeview>
-    <div align="center" class="oppia-click-arrows-text">
-      <strong>Click arrows to desynchronize scrolling</strong>
+  @if (yamlStrs.previousVersionStateYaml && yamlStrs.currentVersionStateYaml) {
+    <div>
+      <oppia-codemirror-mergeview [options]="CODEMIRROR_MERGEVIEW_OPTIONS"
+        [leftValue]="yamlStrs.previousVersionStateYaml"
+        [rightValue]="yamlStrs.currentVersionStateYaml">
+      </oppia-codemirror-mergeview>
+      <div align="center" class="oppia-click-arrows-text">
+        <strong>Click arrows to desynchronize scrolling</strong>
+      </div>
     </div>
-  </div>
-  <ng-template #elseBlock>
+  } @else {
     <div class="interstitial-loading">
       <div class="spinner-border"></div>
     </div>
-  </ng-template>
+  }
 </div>
 
 <div class="modal-footer">
-  <ng-template [ngIf]="yamlStrs.previousVersionStateYaml && yamlStrs.currentVersionStateYaml">
-    <button [disabled]="validationErrorIsShown" class="btn btn-outline-primary" *ngIf="canExploreBackwardVersionHistory() || validationErrorIsShown" (click)="onClickExploreBackwardVersionHistory()">
-      View previous commit by <strong>{{ getLastEditedCommitterUsername() }}</strong> at <strong>version {{ getLastEditedVersionNumber() + 1 || (validationErrorIsShown && getLastEditedVersionNumberInCaseOfError()) }}</strong>
-    </button>
-    <span *ngIf="validationErrorIsShown" class="error-message">
-      Unable to display version history for version {{ getLastEditedVersionNumberInCaseOfError() }}, due to an error loading that version of the exploration.
-    </span>
-    <button class="btn btn-outline-primary next-commit" *ngIf="canExploreForwardVersionHistory()" (click)="onClickExploreForwardVersionHistory()">
-      View next commit by <strong>{{ getNextEditedCommitterUsername() }}</strong> at <strong>version {{ getNextEditedVersionNumber() + 1 }}</strong>
-    </button>
-  </ng-template>
+  @if (yamlStrs.previousVersionStateYaml && yamlStrs.currentVersionStateYaml) {
+    @if (canExploreBackwardVersionHistory() || validationErrorIsShown) {
+      <button [disabled]="validationErrorIsShown" class="btn btn-outline-primary" (click)="onClickExploreBackwardVersionHistory()">
+        View previous commit by <strong>{{ getLastEditedCommitterUsername() }}</strong> at <strong>version {{ getLastEditedVersionNumber() + 1 || (validationErrorIsShown && getLastEditedVersionNumberInCaseOfError()) }}</strong>
+      </button>
+    }
+    @if (validationErrorIsShown) {
+      <span class="error-message">
+        Unable to display version history for version {{ getLastEditedVersionNumberInCaseOfError() }}, due to an error loading that version of the exploration.
+      </span>
+    }
+    @if (canExploreForwardVersionHistory()) {
+      <button class="btn btn-outline-primary next-commit" (click)="onClickExploreForwardVersionHistory()">
+        View next commit by <strong>{{ getNextEditedCommitterUsername() }}</strong> at <strong>version {{ getNextEditedVersionNumber() + 1 }}</strong>
+      </button>
+    }
+  }
 </div>

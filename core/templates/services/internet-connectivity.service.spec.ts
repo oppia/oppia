@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {InternetConnectivityService} from 'services/internet-connectivity.service';
@@ -30,6 +30,11 @@ import {
   flushMicrotasks,
   tick,
 } from '@angular/core/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -54,13 +59,15 @@ describe('Connection Service', () => {
   beforeEach(() => {
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         InternetConnectivityService,
         {
           provide: WindowRef,
           useValue: mockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     internetConnectivityService = TestBed.inject(InternetConnectivityService);

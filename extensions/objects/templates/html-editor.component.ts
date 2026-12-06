@@ -21,13 +21,21 @@
 // in via initArgs.
 //
 // This component is based on the UnicodeString directive.
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
 @Component({
   selector: 'html-editor',
   templateUrl: './html-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class HtmlEditorComponent {
   // These properties are initialized using Angular lifecycle hooks

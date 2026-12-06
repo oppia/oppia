@@ -16,7 +16,7 @@
  * @fileoverview Component for resetting image regions editor.
  */
 
-import {Component, Optional} from '@angular/core';
+import {Component, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -25,6 +25,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-image-with-regions-reset-confirmation-modal',
   templateUrl: './image-with-regions-reset-confirmation.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ImageWithRegionsResetConfirmationModalComponent extends ConfirmOrCancelModal {
   constructor(

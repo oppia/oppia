@@ -60,9 +60,5 @@ import {SharingLinksModule} from 'components/shared_parts/sharing-links.module';
     CreatorDashboardPageComponent,
     CreatorDashboardPageRootComponent,
   ],
-  entryComponents: [
-    CreatorDashboardPageComponent,
-    CreatorDashboardPageRootComponent,
-  ],
 })
 export class CreatorDashboardPageModule {}

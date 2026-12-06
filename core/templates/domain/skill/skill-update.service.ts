@@ -58,7 +58,10 @@ export class SkillUpdateService {
   private _applyChange = (
     skill: Skill,
     command: string,
-    params: Params | BackendChangeObject,
+    // Change params are loosely typed because the same helper is used for
+    // every command; the resulting dict is validated by the command type
+    // after `cmd` is attached below.
+    params: Params,
     apply: SkillUpdateApply,
     reverse: SkillUpdateReverse
   ) => {

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for add a follow up note modal.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
@@ -38,6 +38,11 @@ import {
   FeedbackStatus,
   LessonFeedbackDetailResponse,
 } from 'domain/feedback/feedback.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('AddAFollowUpNoteModalComponent', () => {
   let component: AddAFollowUpNoteModalComponent;
@@ -50,9 +55,15 @@ describe('AddAFollowUpNoteModalComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [AddAFollowUpNoteModalComponent, MockTranslatePipe],
-      providers: [AlertsService, FeedbackBackendApiService, NgbActiveModal],
+      imports: [FormsModule],
+      providers: [
+        AlertsService,
+        FeedbackBackendApiService,
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 
@@ -176,14 +187,16 @@ describe('AddAFollowUpNoteModalComponent opened as a bottom sheet', () => {
     const mockBottomSheetRef = {dismiss: () => {}};
     bottomSheetDismissSpy = spyOn(mockBottomSheetRef, 'dismiss');
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [AddAFollowUpNoteModalComponent, MockTranslatePipe],
+      imports: [FormsModule],
       providers: [
         AlertsService,
         FeedbackBackendApiService,
         NgbActiveModal,
         {provide: MatBottomSheetRef, useValue: mockBottomSheetRef},
         {provide: MAT_BOTTOM_SHEET_DATA, useValue: {detailFeedback}},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

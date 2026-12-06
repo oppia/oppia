@@ -17,12 +17,17 @@
  */
 
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {TranslateModule} from '@ngx-translate/core';
 import {AppConstants} from '../../../app.constants';
 import {PageHeadService} from '../../../services/page-head.service';
 import {ErrorIframedPageRootComponent} from './error-iframed-root.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('ErrorIframedPageRootComponent', () => {
   let fixture: ComponentFixture<ErrorIframedPageRootComponent>;
@@ -30,10 +35,14 @@ describe('ErrorIframedPageRootComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [TranslateModule.forRoot(), HttpClientTestingModule],
       declarations: [ErrorIframedPageRootComponent],
-      providers: [PageHeadService],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        PageHeadService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ErrorIframedPageRootComponent);

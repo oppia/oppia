@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for SkillMisconceptionsEditorComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ChangeDetectorRef, EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -35,6 +35,11 @@ import {DeleteMisconceptionModalComponent} from 'pages/skill-editor-page/modal-t
 import {SkillEditorStateService} from 'pages/skill-editor-page/services/skill-editor-state.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {SkillMisconceptionsEditorComponent} from './skill-misconceptions-editor.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Skill Misconceptions Editor Component', () => {
   let component: SkillMisconceptionsEditorComponent;
@@ -54,8 +59,9 @@ describe('Skill Misconceptions Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SkillMisconceptionsEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ChangeDetectorRef,
         SkillEditorStateService,
@@ -67,8 +73,9 @@ describe('Skill Misconceptions Editor Component', () => {
             getResizeEvent: () => of(resizeEvent),
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

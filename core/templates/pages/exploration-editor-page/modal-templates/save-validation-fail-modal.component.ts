@@ -16,7 +16,7 @@
  * @fileoverview Component for non strict validation fail modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -25,6 +25,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
 @Component({
   selector: 'oppia-save-validation-fail-modal',
   templateUrl: './save-validation-fail-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SaveValidationFailModalComponent extends ConfirmOrCancelModal {
   MSECS_TO_REFRESH: number = 20;

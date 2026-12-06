@@ -16,7 +16,12 @@
  * @fileoverview Component for the topic viewer.
  */
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -41,6 +46,8 @@ import {TopicViewerStorySectionData} from 'pages/topic-viewer-page/topic-viewer-
   selector: 'topic-viewer-page',
   templateUrl: './topic-viewer-page.component.html',
   styleUrls: ['./topic-viewer-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicViewerPageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

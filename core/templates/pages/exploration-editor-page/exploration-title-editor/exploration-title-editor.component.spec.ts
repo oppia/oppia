@@ -25,12 +25,17 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {ExplorationTitleEditorComponent} from './exploration-title-editor.component';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {RouterService} from '../services/router.service';
 import {ExplorationTitleService} from '../services/exploration-title.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Title Editor Component', () => {
   let component: ExplorationTitleEditorComponent;
@@ -45,8 +50,9 @@ describe('Exploration Title Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule, ReactiveFormsModule],
       declarations: [ExplorationTitleEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule, ReactiveFormsModule],
       providers: [
         {
           provide: RouterService,
@@ -54,8 +60,9 @@ describe('Exploration Title Editor Component', () => {
         },
         ExplorationTitleService,
         FocusManagerService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

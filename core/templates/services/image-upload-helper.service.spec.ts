@@ -16,15 +16,24 @@
  * @fileoverview Unit test for imageUploadHelperService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {ImageUploadHelperService} from './image-upload-helper.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('imageUploadHelperService', () => {
   let imageUploadHelperService: ImageUploadHelperService;
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     imageUploadHelperService = TestBed.inject(ImageUploadHelperService);
   });

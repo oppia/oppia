@@ -6,29 +6,31 @@
 </div>
 <div class="modal-body">
   <oppia-skill-selector [sortedSkillSummaries]="groupedSkillSummaries"
-                        [selectedSkillId]="selectedSkillId"
-                        [countOfSkillsToPrioritize]="skillsInSameTopicCount"
-                        [categorizedSkills]="categorizedSkills"
-                        [untriagedSkillSummaries]="untriagedSkillSummariesForSelector"
-                        [allowSkillsFromOtherTopics]="allowSkillsFromOtherTopics"
-                        [skillIdsToExclude]="skillIdsToExclude"
-                        (selectedSkillIdChange)="setSelectedSkillId($event)">
+    [selectedSkillId]="selectedSkillId"
+    [countOfSkillsToPrioritize]="skillsInSameTopicCount"
+    [categorizedSkills]="categorizedSkills"
+    [untriagedSkillSummaries]="untriagedSkillSummariesForSelector"
+    [allowSkillsFromOtherTopics]="allowSkillsFromOtherTopics"
+    [skillIdsToExclude]="skillIdsToExclude"
+    (selectedSkillIdChange)="setSelectedSkillId($event)">
   </oppia-skill-selector>
 </div>
 <div class="modal-footer">
   <div>
     <button class="btn btn-secondary" (click)="cancel()">Cancel</button>
     <span [matTooltip]="errorMessage"
-          matTooltipClass="oppia-mat-tooltip-list"
-          [matTooltipDisabled]="isDoneButtonDisabled()"
-          class="w-100">
+      matTooltipClass="oppia-mat-tooltip-list"
+      [matTooltipDisabled]="isDoneButtonDisabled()"
+      class="w-100">
       <button class="btn btn-success e2e-test-confirm-skill-selection-button"
-              (click)="confirm()"
-              [disabled]="isDoneButtonDisabled()">
+        (click)="confirm()"
+        [disabled]="isDoneButtonDisabled()">
         Done
-        <i class="fas fa-exclamation-triangle story-save-draft-warning"
-        *ngIf="!selectedSkillId">
-        </i>
+        @if (!selectedSkillId) {
+          <i class="fas fa-exclamation-triangle story-save-draft-warning"
+            >
+          </i>
+        }
       </button>
     </span>
   </div>

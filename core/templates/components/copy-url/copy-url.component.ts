@@ -16,7 +16,7 @@
  * @fileoverview Component for the copy message tooltip.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {Clipboard} from '@angular/cdk/clipboard';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 
@@ -24,6 +24,8 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
   selector: 'oppia-copy-url',
   templateUrl: './copy-url.component.html',
   styleUrls: ['./copy-url.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ComponentOverviewComponent {
   @Input() urlToCopy!: string;

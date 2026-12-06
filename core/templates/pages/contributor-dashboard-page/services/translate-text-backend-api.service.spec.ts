@@ -18,10 +18,15 @@
 
 // @ts-nocheck
 
-import {HttpErrorResponse} from '@angular/common/http';
 import {
-  HttpClientTestingModule,
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
+import {
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {TranslatableTexts} from 'domain/opportunity/translatable-texts.model';
@@ -62,12 +67,14 @@ describe('TranslateTextBackendApiService', () => {
   beforeEach(() => {
     mockPlatformFeatureService = new MockPlatformFeatureService();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);

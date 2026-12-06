@@ -3,21 +3,25 @@
     <div class="oppia-editor-card-section edit-rubrics-header">
       <div class="oppia-skill-rubrics-header oppia-mobile-collapsible-card-header e2e-test-toggle-rubrics-dropdown" (click)="toggleRubricsList()">
         <strong>Rubrics</strong>
-        <i class="fa fa-caret-down"
-           *ngIf="!rubricsListIsShown"
-           aria-hidden="true">
-        </i>
-        <i class="fa fa-caret-up"
-           *ngIf="rubricsListIsShown"
-           aria-hidden="true">
-        </i>
+        @if (!rubricsListIsShown) {
+          <i class="fa fa-caret-down"
+            aria-hidden="true">
+          </i>
+        }
+        @if (rubricsListIsShown) {
+          <i class="fa fa-caret-up"
+            aria-hidden="true">
+          </i>
+        }
       </div>
-      <div *ngIf="rubricsListIsShown" class="oppia-mobile-collapsible-card-content e2e-test-skill-editor-collapsible-card">
-        <oppia-rubrics-editor [rubrics]="skill.getRubrics()"
-                              (saveRubric)="onSaveRubric($event.difficulty, $event.data)"
-                              [newSkillBeingCreated]="false">
-        </oppia-rubrics-editor>
-      </div>
+      @if (rubricsListIsShown) {
+        <div class="oppia-mobile-collapsible-card-content e2e-test-skill-editor-collapsible-card">
+          <oppia-rubrics-editor [rubrics]="skill.getRubrics()"
+            (saveRubric)="onSaveRubric($event.difficulty, $event.data)"
+            [newSkillBeingCreated]="false">
+          </oppia-rubrics-editor>
+        </div>
+      }
     </div>
   </div>
 </div>

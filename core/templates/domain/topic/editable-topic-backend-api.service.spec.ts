@@ -17,14 +17,19 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {EditableTopicBackendApiService} from 'domain/topic/editable-topic-backend-api.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
 import {TopicBackendDict} from 'domain/topic/topic-object.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Editable topic backend API service', () => {
   let httpTestingController: HttpTestingController;
@@ -111,7 +116,11 @@ describe('Editable topic backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
     editableTopicBackendApiService = TestBed.inject(

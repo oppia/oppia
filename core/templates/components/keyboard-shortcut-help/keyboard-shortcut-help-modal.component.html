@@ -4,10 +4,12 @@
 
 <div class="modal-body">
   <table>
-    <tr *ngFor="let item of KEYBOARD_SHORTCUTS | keyvalue">
-      <th class="oppia-shortcut-key"> {{ item.key }} </th>
-      <td class="oppia-shortcut-description"> {{ item.value }} </td>
-    </tr>
+    @for (item of KEYBOARD_SHORTCUTS | keyvalue; track item) {
+      <tr>
+        <th class="oppia-shortcut-key"> {{ item.key }} </th>
+        <td class="oppia-shortcut-description"> {{ item.value }} </td>
+      </tr>
+    }
   </table>
 </div>
 

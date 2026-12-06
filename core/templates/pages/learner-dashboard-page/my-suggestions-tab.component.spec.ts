@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for My Suggestions tab in learner dashboard.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   TestBed,
@@ -48,6 +48,11 @@ import {
   ReportType,
   TechnicalTeamType,
 } from '../../domain/feedback/feedback.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const mockLessonFeedbackSummary: LessonFeedbackSummary = {
   id: 'lesson_feedback_1',
@@ -98,7 +103,6 @@ describe('My Suggestions Tab Component', () => {
         BaseModule,
         FeedbackSharedModule,
         MatBottomSheetModule,
-        HttpClientTestingModule,
         RouterTestingModule,
       ],
       providers: [
@@ -112,6 +116,8 @@ describe('My Suggestions Tab Component', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

@@ -3,6 +3,7 @@
         "scripts.check_unused_i18n_keys_test",
         "core.jobs.transforms.job_result_transforms_test",
         "scripts.linters.run_lint_checks_test",
+        "scripts.purge_css_after_build_test",
         "core.controllers.base_test",
         "core.controllers.collection_editor_test",
         "core.controllers.editor_test",

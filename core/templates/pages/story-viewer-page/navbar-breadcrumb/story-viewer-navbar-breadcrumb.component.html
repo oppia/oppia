@@ -1,27 +1,47 @@
-<div [attr.dir]="'auto'" *ngIf="storyTitle && !isLanguageRTL()" class="nav navbar-nav oppia-navbar-breadcrumb oppia-story-viewer-nav-breadcrumb">
-  <div class="oppia-story-viewer-nav-separator"></div>
-  <div class="oppia-story-viewer-nav-labels-container">
-    <p class="oppia-story-navbar-title">
-      <span *ngIf="!isHackyStoryTitleTranslationDisplayed()">{{ storyTitle }}</span>
-      <span *ngIf="isHackyStoryTitleTranslationDisplayed()">{{ storyTitleTranslationKey | translate }}</span>
-    </p>
-    <a class="oppia-story-navbar-topic" [href]="getTopicUrl()">
-      <span *ngIf="!isHackyTopicNameTranslationDisplayed()">{{ topicName }}</span>
-      <span *ngIf="isHackyTopicNameTranslationDisplayed()">{{ topicNameTranslationKey | translate }}</span>
-    </a>
+@if (storyTitle && !isLanguageRTL()) {
+  <div [attr.dir]="'auto'" class="nav navbar-nav oppia-navbar-breadcrumb oppia-story-viewer-nav-breadcrumb">
+    <div class="oppia-story-viewer-nav-separator"></div>
+    <div class="oppia-story-viewer-nav-labels-container">
+      <p class="oppia-story-navbar-title">
+        @if (!isHackyStoryTitleTranslationDisplayed()) {
+          <span>{{ storyTitle }}</span>
+        }
+        @if (isHackyStoryTitleTranslationDisplayed()) {
+          <span>{{ storyTitleTranslationKey | translate }}</span>
+        }
+      </p>
+      <a class="oppia-story-navbar-topic" [href]="getTopicUrl()">
+        @if (!isHackyTopicNameTranslationDisplayed()) {
+          <span>{{ topicName }}</span>
+        }
+        @if (isHackyTopicNameTranslationDisplayed()) {
+          <span>{{ topicNameTranslationKey | translate }}</span>
+        }
+      </a>
+    </div>
   </div>
-</div>
+}
 
-<div [attr.dir]="'auto'" *ngIf="storyTitle && isLanguageRTL()" class="nav navbar-nav oppia-navbar-breadcrumb oppia-story-viewer-nav-breadcrumb">
-  <div class="oppia-story-viewer-nav-labels-container">
-    <p class="oppia-story-navbar-title">
-      <span *ngIf="!isHackyStoryTitleTranslationDisplayed()">{{ storyTitle }}</span>
-      <span *ngIf="isHackyStoryTitleTranslationDisplayed()">{{ storyTitleTranslationKey | translate }}</span>
-    </p>
-    <a class="oppia-story-navbar-topic" [href]="getTopicUrl()">
-      <span *ngIf="!isHackyTopicNameTranslationDisplayed()">{{ topicName }}</span>
-      <span *ngIf="isHackyTopicNameTranslationDisplayed()">{{ topicNameTranslationKey | translate }}</span>
-    </a>
+@if (storyTitle && isLanguageRTL()) {
+  <div [attr.dir]="'auto'" class="nav navbar-nav oppia-navbar-breadcrumb oppia-story-viewer-nav-breadcrumb">
+    <div class="oppia-story-viewer-nav-labels-container">
+      <p class="oppia-story-navbar-title">
+        @if (!isHackyStoryTitleTranslationDisplayed()) {
+          <span>{{ storyTitle }}</span>
+        }
+        @if (isHackyStoryTitleTranslationDisplayed()) {
+          <span>{{ storyTitleTranslationKey | translate }}</span>
+        }
+      </p>
+      <a class="oppia-story-navbar-topic" [href]="getTopicUrl()">
+        @if (!isHackyTopicNameTranslationDisplayed()) {
+          <span>{{ topicName }}</span>
+        }
+        @if (isHackyTopicNameTranslationDisplayed()) {
+          <span>{{ topicNameTranslationKey | translate }}</span>
+        }
+      </a>
+    </div>
+    <div class="oppia-story-viewer-nav-separator"></div>
   </div>
-  <div class="oppia-story-viewer-nav-separator"></div>
-</div>
+}

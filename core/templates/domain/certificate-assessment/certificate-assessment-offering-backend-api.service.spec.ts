@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -28,6 +28,11 @@ import {
   CertificateAssessmentOfferingData,
 } from './certificate-assessment.model';
 import {CertificateAssessmentDomainConstants} from './certificate-assessment-domain.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Certificate Assessment Offering backend api service', () => {
   let caos: CertificateAssessmentOfferingBackendApiService;
@@ -39,7 +44,11 @@ describe('Certificate Assessment Offering backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     caos = TestBed.inject(CertificateAssessmentOfferingBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);

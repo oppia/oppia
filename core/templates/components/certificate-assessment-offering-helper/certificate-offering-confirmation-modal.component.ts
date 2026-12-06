@@ -17,7 +17,7 @@
  * flows.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {
   CERTIFICATE_OFFERING_ASYNC_STATUSES,
@@ -31,6 +31,8 @@ import {
   selector: 'oppia-certificate-offering-confirmation-modal',
   templateUrl: './certificate-offering-confirmation-modal.component.html',
   styleUrls: ['./certificate-offering-confirmation-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateOfferingConfirmationModalComponent {
   @Input() action: CertificateOfferingConfirmationAction =

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for DisplaySolutionModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {StateCard} from '../../../../domain/state_card/state-card.model';
@@ -32,6 +32,11 @@ import {InteractionDisplayComponent} from '../../../../components/interaction-di
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ResponsesService} from 'pages/exploration-editor-page/editor-tab/services/responses.service';
 import {ShortAnswerResponse} from 'domain/exploration/solution.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Display Solution Modal', () => {
   let fixture: ComponentFixture<DisplaySolutionModalComponent>;
@@ -64,12 +69,13 @@ describe('Display Solution Modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         DisplaySolutionModalComponent,
         MockTranslatePipe,
         InteractionDisplayComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         NgbActiveModal,
         AudioPlayerService,
@@ -81,8 +87,9 @@ describe('Display Solution Modal', () => {
         PlayerPositionService,
         PlayerTranscriptService,
         ResponsesService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

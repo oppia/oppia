@@ -16,7 +16,7 @@
  * @fileoverview Modify language accent settings for Oppia’s voiceover.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {AppConstants} from 'app.constants';
@@ -24,6 +24,8 @@ import {AppConstants} from 'app.constants';
 @Component({
   selector: 'oppia-edit-voiceover-regeneration-support-modal',
   templateUrl: './edit-voiceover-regeneration-support-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class EditVoiceoverRegenerationSupportModalComponent extends ConfirmOrCancelModal {
   languageAccentDescription: string = '';

@@ -17,7 +17,13 @@
  * tab of the exploration editor.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {FeedbackThread} from 'domain/feedback_thread/feedback-thread.model';
 import {SuggestionThread} from 'domain/suggestion/suggestion-thread-object.model';
 import {DateTimeFormatService} from 'services/date-time-format.service';
@@ -27,6 +33,8 @@ import {ThreadStatusDisplayService} from '../services/thread-status-display.serv
   selector: 'oppia-thread-table',
   templateUrl: './thread-table.component.html',
   styleUrls: ['./thread-table.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ThreadTableComponent {
   @Output() rowClick: EventEmitter<string> = new EventEmitter();

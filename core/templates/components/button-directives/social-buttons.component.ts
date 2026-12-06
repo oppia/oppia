@@ -16,12 +16,14 @@
  * @fileoverview Component for the social buttons displayed in the footer.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-social-buttons',
   templateUrl: './social-buttons.component.html',
   styleUrls: ['./social-buttons.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SocialButtonsComponent {
   constructor() {}

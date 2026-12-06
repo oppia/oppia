@@ -17,13 +17,18 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {TopicRightsBackendApiService} from 'domain/topic/topic-rights-backend-api.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Topic rights backend API service', () => {
   let topicRightsBackendApiService: TopicRightsBackendApiService;
@@ -36,7 +41,11 @@ describe('Topic rights backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     topicRightsBackendApiService = TestBed.inject(TopicRightsBackendApiService);

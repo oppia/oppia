@@ -23,6 +23,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subject, Subscription} from 'rxjs';
@@ -56,6 +57,8 @@ interface SearchDropDownItems {
   selector: 'oppia-add-syllabus-items',
   templateUrl: './add-syllabus-items.component.html',
   styleUrls: ['./add-syllabus-items.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AddSyllabusItemsComponent implements OnInit, OnDestroy {
   @Input() learnerGroupId: string = '';

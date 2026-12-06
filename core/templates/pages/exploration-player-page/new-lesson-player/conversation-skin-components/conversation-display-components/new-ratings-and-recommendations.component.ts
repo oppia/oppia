@@ -17,7 +17,14 @@
  * on conversation skin.
  */
 
-import {Component, Input, OnDestroy, OnInit, Optional} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {CollectionSummary} from 'domain/collection/collection-summary.model';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
@@ -68,6 +75,8 @@ export interface QuestionPlayerConfig {
   selector: 'oppia-new-ratings-and-recommendations',
   templateUrl: './new-ratings-and-recommendations.component.html',
   styleUrls: ['./new-ratings-and-recommendations.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NewRatingsAndRecommendationsComponent
   implements OnInit, OnDestroy

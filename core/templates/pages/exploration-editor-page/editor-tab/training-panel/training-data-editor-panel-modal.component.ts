@@ -16,7 +16,13 @@
  * @fileoverview Component for TrainingDataEditorPanelComponent modal.
  */
 import {Subscription} from 'rxjs';
-import {Component, Injector, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Injector,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {StateInteractionIdService} from 'components/state-editor/state-editor-properties-services/state-interaction-id.service';
@@ -79,6 +85,8 @@ interface TrainingData {
   selector: 'training-data-editor-panel',
   templateUrl: './training-data-editor-panel-modal.component.html',
   styleUrls: ['./training-data-editor-panel-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TrainingDataEditorPanelComponent
   extends ConfirmOrCancelModal

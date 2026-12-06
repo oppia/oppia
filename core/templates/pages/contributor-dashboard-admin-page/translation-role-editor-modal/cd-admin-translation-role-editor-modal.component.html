@@ -3,38 +3,55 @@
 </div>
 <div class="modal-body e2e-test-language-selector-modal-body">
   <div class="modal-body">
-    <p *ngIf="assignedLanguageIds.length">User has review rights in the following languages:</p>
-    <p *ngIf="!assignedLanguageIds.length">User does not have review rights in any languages.</p>
+    @if (assignedLanguageIds.length) {
+      <p>User has review rights in the following languages:</p>
+    }
+    @if (!assignedLanguageIds.length) {
+      <p>User does not have review rights in any languages.</p>
+    }
     <ul>
-      <li *ngFor="let languageId of assignedLanguageIds">
-        <div class="d-flex justify-content-between e2e-test-selected-language-container">
-          <span class="e2e-test-selected-language">{{ languageIdToName[languageId] }}</span>
-          <div class="mat-icon-button oppia-progress-spinner" *ngIf="languageIdInUpdate === languageId">
-            <mat-spinner [diameter]="24"></mat-spinner>
+      @for (languageId of assignedLanguageIds; track languageId) {
+        <li>
+          <div class="d-flex justify-content-between e2e-test-selected-language-container">
+            <span class="e2e-test-selected-language">{{ languageIdToName[languageId] }}</span>
+            @if (languageIdInUpdate === languageId) {
+              <div class="mat-icon-button oppia-progress-spinner">
+                <mat-spinner [diameter]="24"></mat-spinner>
+              </div>
+            }
+            @if (languageIdInUpdate !== languageId) {
+              <button matSuffix mat-icon-button
+                aria-label="Clear"
+                (click)="removeLanguageId(languageId)">
+                <mat-icon matListIcon>close</mat-icon>
+              </button>
+            }
           </div>
-          <button mat-button matSuffix mat-icon-button
-                  *ngIf="languageIdInUpdate !== languageId"
-                  aria-label="Clear"
-                  (click)="removeLanguageId(languageId)">
-            <mat-icon matListIcon>close</mat-icon>
-          </button>
-        </div>
-      </li>
+        </li>
+      }
     </ul>
     <div>Add Language:</div>
-    <div *ngIf="languageIdsForSelection.length">
-      <div class="d-inline-flex mt-3 w-100 language-dropdown">
-        <select class="w-50 e2e-test-language-selector" placeholder="Select new language to add" label="Language selector" ngbAutofocus [(ngModel)]="selectedLanguageId">
-          <option *ngFor="let languageId of languageIdsForSelection" [value]="languageId">{{ languageIdToName[languageId] }}</option>
-        </select>
-        <button mat-icon-button color="primary" (click)="addLanguage()" class="e2e-test-language-selector-add-button">
-          <mat-icon aria-label="Example icon-button with a heart icon">add</mat-icon>
-        </button>
+    @if (languageIdsForSelection.length) {
+      <div>
+        <div class="d-inline-flex mt-3 w-100 language-dropdown">
+          <select class="w-50 e2e-test-language-selector" placeholder="Select new language to add" label="Language selector" ngbAutofocus [(ngModel)]="selectedLanguageId">
+            @for (languageId of languageIdsForSelection; track languageId) {
+              <option [value]="languageId">{{ languageIdToName[languageId] }}</option>
+            }
+          </select>
+          <button mat-icon-button color="primary" (click)="addLanguage()" class="e2e-test-language-selector-add-button">
+            <mat-icon aria-label="Example icon-button with a heart icon">add</mat-icon>
+          </button>
+        </div>
       </div>
-    </div>
-    <div *ngIf="!languageIdsForSelection.length">
-      <i *ngIf="assignedLanguageIds.length">There are no languages remaining. User is assigned to all available languages.</i>
-    </div>
+    }
+    @if (!languageIdsForSelection.length) {
+      <div>
+        @if (assignedLanguageIds.length) {
+          <i>There are no languages remaining. User is assigned to all available languages.</i>
+        }
+      </div>
+    }
   </div>
 </div>
 <div class="modal-footer">

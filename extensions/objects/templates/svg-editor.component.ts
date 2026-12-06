@@ -23,6 +23,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SafeResourceUrl} from '@angular/platform-browser';
 import {AppConstants} from 'app.constants';
@@ -106,6 +107,8 @@ type FabricSvgLoadCallback = (
   selector: 'svg-editor',
   templateUrl: './svg-editor.component.html',
   styleUrls: ['./svg-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SvgEditorComponent implements OnInit {
   @Input() value!: string;

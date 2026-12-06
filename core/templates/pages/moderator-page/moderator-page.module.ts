@@ -44,6 +44,5 @@ import {SharedFormsModule} from 'components/forms/shared-forms.module';
     ]),
   ],
   declarations: [ModeratorPageComponent, ModeratorPageRootComponent],
-  entryComponents: [ModeratorPageComponent],
 })
 export class ModeratorPageModule {}

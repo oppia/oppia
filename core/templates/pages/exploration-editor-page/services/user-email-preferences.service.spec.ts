@@ -18,12 +18,17 @@
 
 import {UserEmailPreferencesService} from './user-email-preferences.service';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
 import {CsrfTokenService} from 'services/csrf-token.service';
 import {ExplorationDataService} from './exploration-data.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('User Email Preferences Service', () => {
   let expId = '12345';
@@ -43,9 +48,11 @@ describe('User Email Preferences Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {provide: ExplorationDataService, useClass: MockExplorationDataService},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     userEmailPreferencesService = TestBed.inject(UserEmailPreferencesService);

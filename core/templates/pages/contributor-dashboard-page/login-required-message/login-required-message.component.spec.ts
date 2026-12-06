@@ -28,12 +28,17 @@ import {LoginRequiredMessageComponent} from 'pages/contributor-dashboard-page/lo
 import {UserService} from 'services/user.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {EventEmitter} from '@angular/core';
 import {SignInEventService} from 'services/sign-in-event.service';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockUserService {
   isLoggedIn(): boolean {
@@ -60,8 +65,8 @@ describe('Login required message component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [LoginRequiredMessageComponent],
+      imports: [],
       providers: [
         {
           provide: SignInEventService,
@@ -73,6 +78,8 @@ describe('Login required message component', () => {
           provide: UserService,
           useClass: MockUserService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);

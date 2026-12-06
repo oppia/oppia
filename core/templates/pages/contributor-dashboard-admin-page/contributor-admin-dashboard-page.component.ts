@@ -24,6 +24,7 @@ import {
   ElementRef,
   HostListener,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {ContributorAdminStatsTable} from './contributor-dashboard-tables/contributor-admin-stats-table.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -89,6 +90,8 @@ export const PICK_FORMATS = {
     {provide: MAT_DATE_FORMATS, useValue: PICK_FORMATS},
   ],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ContributorAdminDashboardPageComponent implements OnInit {
   @ViewChild(ContributorAdminStatsTable, {static: false})

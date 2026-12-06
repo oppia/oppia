@@ -17,7 +17,11 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {HttpClientModule} from '@angular/common/http';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 import {NgModule} from '@angular/core';
 
 import {BaseModule} from 'base-components/base.module';
@@ -27,14 +31,13 @@ import {SplashPageRoutingModule} from './splash-page-routing.module';
 import {CampaignBannerModule} from 'components/campaign-banner/campaign-banner-module';
 
 @NgModule({
+  declarations: [SplashPageComponent, SplashPageRootComponent],
   imports: [
     BaseModule,
     CommonModule,
-    HttpClientModule,
     SplashPageRoutingModule,
     CampaignBannerModule,
   ],
-  declarations: [SplashPageComponent, SplashPageRootComponent],
-  entryComponents: [SplashPageComponent, SplashPageRootComponent],
+  providers: [provideHttpClient(withXhr(), withInterceptorsFromDi())],
 })
 export class SplashPageModule {}

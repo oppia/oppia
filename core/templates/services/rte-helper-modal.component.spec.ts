@@ -41,7 +41,7 @@ import {SharedFormsModule} from 'components/forms/shared-forms.module';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {DirectivesModule} from 'directives/directives.module';
 import {NgbActiveModal, NgbModalModule} from '@ng-bootstrap/ng-bootstrap';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter} from '@angular/core';
 import {
   TranslateFakeLoader,
@@ -54,6 +54,11 @@ import {
   MAT_BOTTOM_SHEET_DATA,
 } from '@angular/material/bottom-sheet';
 import {Subject} from 'rxjs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('RteHelperModalComponent', () => {
   let component: RteHelperModalComponent;
@@ -67,13 +72,13 @@ describe('RteHelperModalComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      declarations: [RteHelperModalComponent],
       imports: [
         SharedFormsModule,
         FormsModule,
         ReactiveFormsModule,
         DirectivesModule,
         NgbModalModule,
-        HttpClientTestingModule,
         TranslateModule.forRoot({
           loader: {
             provide: TranslateLoader,
@@ -81,7 +86,6 @@ describe('RteHelperModalComponent', () => {
           },
         }),
       ],
-      declarations: [RteHelperModalComponent],
       providers: [
         AlertsService,
         PageContextService,
@@ -97,6 +101,8 @@ describe('RteHelperModalComponent', () => {
           useValue: {onExternalRteSave: mockExternalRteSaveEventEmitter},
         },
         TranslateService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));
@@ -1228,13 +1234,13 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
+      declarations: [RteHelperModalComponent],
       imports: [
         SharedFormsModule,
         FormsModule,
         ReactiveFormsModule,
         DirectivesModule,
         NgbModalModule,
-        HttpClientTestingModule,
         TranslateModule.forRoot({
           loader: {
             provide: TranslateLoader,
@@ -1242,7 +1248,6 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
           },
         }),
       ],
-      declarations: [RteHelperModalComponent],
       providers: [
         AlertsService,
         PageContextService,
@@ -1260,6 +1265,8 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
         TranslateService,
         {provide: MatBottomSheetRef, useValue: bottomSheetRef},
         {provide: MAT_BOTTOM_SHEET_DATA, useValue: modalData},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

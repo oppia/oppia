@@ -16,7 +16,11 @@
  * @fileoverview Unit tests for SaveValidationFailModalComponent.
  */
 
-import {Component, NO_ERRORS_SCHEMA} from '@angular/core';
+import {
+  Component,
+  NO_ERRORS_SCHEMA,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -31,6 +35,8 @@ import {SaveValidationFailModalComponent} from './save-validation-fail-modal.com
 @Component({
   selector: 'oppia-changes-in-human-readable-form',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class ChangesInHumanReadableFormComponentStub {}
 

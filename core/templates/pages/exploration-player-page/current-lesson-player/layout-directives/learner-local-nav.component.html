@@ -4,16 +4,17 @@
 <ul class="nav navbar-nav oppia-navbar-nav float-end me-0">
   <li class="nav-item">
     <span tabindex="0"
-          class="nav-link e2e-test-share-exploration-button"
-          ngbTooltip="Share"
-          placement="bottom"
-          (click)="toggleAttributionModal()"
-          (keydown.enter)="toggleAttributionModal()">
+      class="nav-link e2e-test-share-exploration-button"
+      ngbTooltip="Share"
+      placement="bottom"
+      (click)="toggleAttributionModal()"
+      (keydown.enter)="toggleAttributionModal()">
       <i class="fas fa-share-alt exploration-player-navbar-icons"></i>
       <span class="oppia-icon-accessibility-label">Share</span>
     </span>
   </li>
-  <li *ngIf="feedbackOptionIsShown && !isWebFeedbackModalFeatureFlagEnabled()"
+  @if (feedbackOptionIsShown && !isWebFeedbackModalFeatureFlagEnabled()) {
+    <li
       placement="bottom-right"
       [ngbPopover]="popContent"
       triggers="manual"
@@ -23,51 +24,61 @@
       tabindex="0"
       #feedbackPopOver="ngbPopover"
       [autoClose]="false">
-    <div class="nav-link e2e-test-exploration-feedback-popup-link"
-       ngbTooltip="{{ 'I18N_PLAYER_FEEDBACK_TOOLTIP' | translate }}" placement="bottom">
-      <i class="fas fa-comment-alt exploration-player-navbar-icons"></i>
-      <span class="oppia-icon-accessibility-label">{{ 'I18N_PLAYER_FEEDBACK_TOOLTIP' | translate }}</span>
-    </div>
-  </li>
-  <li class="nav-item"
-      *ngIf="isWebFeedbackModalFeatureFlagEnabled()">
-    <div tabindex="0"
-         class="nav-link e2e-test-report-exploration-button"
-         ngbTooltip="{{ 'I18N_REPORT_LESSON_BUG_TITLE' | translate }}"
-         (click)="showReportAnIssueModal()"
-         (keydown.enter)="showReportAnIssueModal()"
-         placement="bottom">
-      <i class="fas fa-flag exploration-player-navbar-icons"></i>
-    </div>
-  </li>
-  <li *ngIf="isWebFeedbackModalFeatureFlagEnabled()"
+      <div class="nav-link e2e-test-exploration-feedback-popup-link"
+        ngbTooltip="{{ 'I18N_PLAYER_FEEDBACK_TOOLTIP' | translate }}" placement="bottom">
+        <i class="fas fa-comment-alt exploration-player-navbar-icons"></i>
+        <span class="oppia-icon-accessibility-label">{{ 'I18N_PLAYER_FEEDBACK_TOOLTIP' | translate }}</span>
+      </div>
+    </li>
+  }
+  @if (isWebFeedbackModalFeatureFlagEnabled()) {
+    <li class="nav-item"
+      >
+      <div tabindex="0"
+        class="nav-link e2e-test-report-exploration-button"
+        ngbTooltip="{{ 'I18N_REPORT_LESSON_BUG_TITLE' | translate }}"
+        (click)="showReportAnIssueModal()"
+        (keydown.enter)="showReportAnIssueModal()"
+        placement="bottom">
+        <i class="fas fa-flag exploration-player-navbar-icons"></i>
+      </div>
+    </li>
+  }
+  @if (isWebFeedbackModalFeatureFlagEnabled()) {
+    <li
       tabindex="0"
       class="nav-link e2e-test-report-exploration-button"
       ngbTooltip="{{'I18N_LESSON_FEEDBACK_MODAL_BUTTON' | translate}}"
       (click)="showSendLessonFeedbackModal()"
       (keydown.enter)="showSendLessonFeedbackModal()"
       placement="bottom">
-    <i class="fas fa-comment-alt exploration-player-navbar-icons"></i>
-  </li>
+      <i class="fas fa-comment-alt exploration-player-navbar-icons"></i>
+    </li>
+  }
   <li class="nav-item">
-    <a *ngIf="canEdit" href="/create/{{explorationId}}"
-       ngbTooltip="{{'I18N_PLAYER_EDIT_TOOLTIP' | translate}}" placement="bottom"
-       target="_blank" rel="noopener" class="nav-link">
-      <i class="fas fa-pen exploration-player-navbar-icons"></i>
-      <span class="oppia-icon-accessibility-label">{{ 'I18N_PLAYER_EDIT_TOOLTIP' | translate }}</span>
-    </a>
+    @if (canEdit) {
+      <a href="/create/{{explorationId}}"
+        ngbTooltip="{{'I18N_PLAYER_EDIT_TOOLTIP' | translate}}" placement="bottom"
+        target="_blank" rel="noopener" class="nav-link">
+        <i class="fas fa-pen exploration-player-navbar-icons"></i>
+        <span class="oppia-icon-accessibility-label">{{ 'I18N_PLAYER_EDIT_TOOLTIP' | translate }}</span>
+      </a>
+    }
   </li>
-  <li class="nav-item"
-      *ngIf="!isWebFeedbackModalFeatureFlagEnabled()">
-    <div tabindex="0"
-         *ngIf="username"
-         class="nav-link e2e-test-report-exploration-button"
-         ngbTooltip="{{ 'I18N_PLAYER_REPORT_TOOLTIP' | translate }}"
-         (click)="showFlagExplorationModal()"
-         (keydown.enter)="showFlagExplorationModal()"
-         placement="bottom">
-      <i class="fas fa-flag exploration-player-navbar-icons"></i>
-      <span class="oppia-icon-accessibility-label">{{ 'I18N_PLAYER_REPORT_TOOLTIP' | translate }}</span>
-    </div>
-  </li>
+  @if (!isWebFeedbackModalFeatureFlagEnabled()) {
+    <li class="nav-item"
+      >
+      @if (username) {
+        <div tabindex="0"
+          class="nav-link e2e-test-report-exploration-button"
+          ngbTooltip="{{ 'I18N_PLAYER_REPORT_TOOLTIP' | translate }}"
+          (click)="showFlagExplorationModal()"
+          (keydown.enter)="showFlagExplorationModal()"
+          placement="bottom">
+          <i class="fas fa-flag exploration-player-navbar-icons"></i>
+          <span class="oppia-icon-accessibility-label">{{ 'I18N_PLAYER_REPORT_TOOLTIP' | translate }}</span>
+        </div>
+      }
+    </li>
+  }
 </ul>

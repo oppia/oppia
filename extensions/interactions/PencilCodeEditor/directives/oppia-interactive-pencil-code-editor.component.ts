@@ -20,7 +20,14 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnDestroy, OnInit, ElementRef} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  ElementRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {CurrentInteractionService} from 'pages/exploration-player-page/services/current-interaction.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
@@ -39,6 +46,8 @@ import {Subscription} from 'rxjs';
   selector: 'oppia-interactive-pencil-code-editor',
   templateUrl: './pencil-code-editor-interaction.component.html',
   styleUrls: ['./pencil-code-editor-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PencilCodeEditor implements OnInit, OnDestroy {
   // `lastAnswer` stores the last submitted code and is always `{code: string} | null`. It is `null` if no previous answer exists.

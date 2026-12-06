@@ -27,6 +27,7 @@ import {
   OnInit,
   Output,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {AppConstants} from 'app.constants';
 import cloneDeep from 'lodash/cloneDeep';
@@ -92,6 +93,8 @@ interface OpacityMap {
   selector: 'state-graph-visualization',
   templateUrl: './state-graph-visualization.component.html',
   styleUrls: ['./state-graph-visualization.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateGraphVisualization implements OnInit, OnDestroy {
   // Function called when node is clicked. Should take a parameter

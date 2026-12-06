@@ -18,8 +18,7 @@
 
 // @ts-nocheck
 
-import {DOCUMENT} from '@angular/common';
-import {DebugElement, SimpleChanges} from '@angular/core';
+import {DebugElement, SimpleChanges, DOCUMENT} from '@angular/core';
 import {
   ComponentFixture,
   discardPeriodicTasks,
@@ -39,7 +38,7 @@ import {RichTextComponentsModule} from './rich-text-components.module';
 import {RteOutputDisplayComponent} from './rte-output-display.component';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {FeatureStatusChecker} from 'domain/feature-flag/feature-status-summary.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {AutomaticVoiceoverHighlightService} from '../../core/templates/services/automatic-voiceover-highlight-service';
 import {EntityVoiceoversService} from '../../core/templates/services/entity-voiceovers.services';
 import {PageContextService} from '../../core/templates/services/page-context.service';
@@ -51,6 +50,11 @@ import {
   EntityVoiceovers,
   EntityVoiceoversBackendDict,
 } from 'domain/voiceover/entity-voiceovers.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   get status(): object {
@@ -77,12 +81,14 @@ describe('RTE display component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [RichTextComponentsModule, HttpClientTestingModule],
+      imports: [RichTextComponentsModule],
       providers: [
         {
           provide: PlatformFeatureService,
           useClass: MockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
     rteParserService = TestBed.inject(OppiaRteParserService);

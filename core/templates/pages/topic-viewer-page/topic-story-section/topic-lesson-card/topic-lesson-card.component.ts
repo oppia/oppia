@@ -24,6 +24,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -42,6 +43,8 @@ export type LessonProgressStatus =
   selector: 'topic-lesson-card',
   templateUrl: './topic-lesson-card.component.html',
   styleUrls: ['./topic-lesson-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicLessonCardComponent implements OnInit, OnChanges {
   @Input() lessonNumber: number = 1;

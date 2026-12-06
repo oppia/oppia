@@ -16,7 +16,7 @@
  * @fileoverview Component for merge skill modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {AugmentedSkillSummary} from 'domain/skill/augmented-skill-summary.model';
@@ -28,6 +28,8 @@ import {CategorizedSkills} from 'domain/topics_and_skills_dashboard/topics-and-s
   selector: 'oppia-merge-skill',
   templateUrl: './merge-skill-modal.component.html',
   styleUrls: ['./merge-skill-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MergeSkillModalComponent extends ConfirmOrCancelModal {
   // These properties below are initialized using Angular lifecycle hooks

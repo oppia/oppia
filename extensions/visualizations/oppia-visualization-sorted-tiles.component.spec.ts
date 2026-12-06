@@ -17,7 +17,7 @@
  * visualization.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -31,6 +31,11 @@ import {AnswerContentModalComponent} from 'components/common-layout-directives/c
 import {AnswerStats} from 'domain/exploration/answer-stats.model';
 import {UtilsService} from 'services/utils.service';
 import {VisualizationSortedTilesComponent} from './oppia-visualization-sorted-tiles.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Oppia sorted tiles visualization', function () {
   let component: VisualizationSortedTilesComponent;
@@ -40,13 +45,16 @@ describe('Oppia sorted tiles visualization', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         VisualizationSortedTilesComponent,
         AnswerContentModalComponent,
       ],
-      providers: [],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

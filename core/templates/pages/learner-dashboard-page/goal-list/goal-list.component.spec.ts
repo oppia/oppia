@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for GoalListComponent
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
@@ -28,6 +28,11 @@ import {LearnerTopicSummary} from 'domain/topic/learner-topic-summary.model';
 import {StorySummary} from 'domain/story/story-summary.model';
 import {StoryNode} from 'domain/story/story-node.model';
 import {ChapterProgressLoaderService} from 'services/chapter-progress-loader.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('GoalListComponent', () => {
   let component: GoalListComponent;
@@ -189,13 +194,15 @@ describe('GoalListComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule],
+      declarations: [GoalListComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         {provide: PlatformFeatureService, useValue: mockPlatformFeatureService},
         AssetsBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      declarations: [GoalListComponent, MockTranslatePipe],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

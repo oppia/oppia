@@ -17,7 +17,7 @@
  */
 
 import {CdkDrag, CdkDragDrop, CdkDropList} from '@angular/cdk/drag-drop';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/compiler';
 import {EventEmitter} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
@@ -30,6 +30,11 @@ import {TopicEditorStateService} from '../services/topic-editor-state.service';
 import {RearrangeSkillsInSubtopicsModalComponent} from './rearrange-skills-in-subtopics-modal.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {SubtopicValidationService} from '../services/subtopic-validation.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -88,6 +93,8 @@ class DragAndDropEventClass<T> {
       previousContainer: null!,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
   }
 
@@ -110,8 +117,9 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [RearrangeSkillsInSubtopicsModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         TopicEditorStateService,
         TopicUpdateService,
@@ -121,8 +129,9 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
           provide: NgbActiveModal,
           useClass: MockActiveModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
@@ -258,6 +267,8 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: {data: previousData[1]} as CdkDrag<ShortSkillSummary>,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let moveSkillSpy = spyOn(topicUpdateService, 'moveSkillToSubtopic');
@@ -294,6 +305,8 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: {data: previousData[1]} as CdkDrag<ShortSkillSummary>,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -330,6 +343,8 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: {data: previousData[1]} as CdkDrag<ShortSkillSummary>,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -434,6 +449,8 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: {data: previousData[1]} as CdkDrag<ShortSkillSummary>,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -463,6 +480,8 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: null!,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let moveSkillSpy = spyOn(topicUpdateService, 'moveSkillToSubtopic');
@@ -558,6 +577,8 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       item: {data: previousData[0]} as CdkDrag<ShortSkillSummary>,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     spyOn(topicUpdateService, 'moveSkillToSubtopic');

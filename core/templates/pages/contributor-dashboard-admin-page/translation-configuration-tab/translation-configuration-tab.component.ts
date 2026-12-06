@@ -18,7 +18,7 @@
  * translation providers and toggle the master automatic translation flag.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ContributorDashboardAdminBackendApiService} from '../services/contributor-dashboard-admin-backend-api.service';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {TranslationProviderOption} from 'domain/contributor_dashboard/contributor-dashboard-admin-summary.model';
@@ -36,6 +36,8 @@ interface LanguageOption {
   selector: 'oppia-translation-configuration-tab',
   templateUrl: './translation-configuration-tab.component.html',
   styleUrls: ['./translation-configuration-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslationConfigurationTabComponent implements OnInit {
   providerMapping: Record<string, string> = {};

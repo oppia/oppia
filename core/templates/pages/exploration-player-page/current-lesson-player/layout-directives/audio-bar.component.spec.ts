@@ -17,7 +17,7 @@
  */
 
 import {EventEmitter, NO_ERRORS_SCHEMA, ElementRef} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   discardPeriodicTasks,
@@ -45,6 +45,11 @@ import {VoiceoverBackendDict} from '../../../../domain/exploration/voiceover.mod
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {ServicesConstants} from 'services/services.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -75,15 +80,17 @@ describe('Audio Bar Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [AudioBarComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -101,14 +108,6 @@ describe('Audio Bar Component', () => {
     entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
     stateEditorService = TestBed.inject(StateEditorService);
     fixture.detectChanges();
-
-    spyOn(voiceoverPlayerService, 'onActiveVoiceoverChanged').and.returnValue(
-      new EventEmitter<void>()
-    );
-    spyOn(
-      voiceoverPlayerService,
-      'onTranslationLanguageChanged'
-    ).and.returnValue(new EventEmitter<void>());
   });
   beforeEach(() => {
     spyOn(audioBarStatusService, 'markAudioBarExpanded').and.callThrough();

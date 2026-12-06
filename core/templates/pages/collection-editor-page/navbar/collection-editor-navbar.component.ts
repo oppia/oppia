@@ -16,7 +16,7 @@
  * @fileoverview Component for the navbar of the collection editor.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {CollectionRightsBackendApiService} from 'domain/collection/collection-rights-backend-api.service';
 import {CollectionRights} from 'domain/collection/collection-rights.model';
@@ -34,6 +34,8 @@ import {CollectionEditorSaveModalComponent} from '../modals/collection-editor-sa
   selector: 'collection-editor-navbar',
   templateUrl: './collection-editor-navbar.component.html',
   styleUrls: ['./collection-editor-navbar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionEditorNavbarComponent {
   directiveSubscriptions = new Subscription();

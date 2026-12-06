@@ -47,9 +47,5 @@ import {TranslateModule} from '@ngx-translate/core';
     FacilitatorDashboardPageRootComponent,
     FacilitatorDashboardPageComponent,
   ],
-  entryComponents: [
-    FacilitatorDashboardPageRootComponent,
-    FacilitatorDashboardPageComponent,
-  ],
 })
 export class FacilitatorDashboardPageModule {}

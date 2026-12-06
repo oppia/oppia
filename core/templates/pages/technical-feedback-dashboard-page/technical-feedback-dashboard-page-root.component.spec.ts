@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for TechnicalFeedbackDashboardPageRootComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {TranslateModule} from '@ngx-translate/core';
@@ -24,6 +24,11 @@ import {TranslateModule} from '@ngx-translate/core';
 import {AppConstants} from 'app.constants';
 import {TechnicalFeedbackDashboardPageRootComponent} from './technical-feedback-dashboard-page-root.component';
 import {PageHeadService} from 'services/page-head.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('TechnicalFeedbackDashboardPageRootComponent', () => {
   let component: TechnicalFeedbackDashboardPageRootComponent;
@@ -31,10 +36,14 @@ describe('TechnicalFeedbackDashboardPageRootComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [TranslateModule.forRoot(), HttpClientTestingModule],
       declarations: [TechnicalFeedbackDashboardPageRootComponent],
-      providers: [PageHeadService],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        PageHeadService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(

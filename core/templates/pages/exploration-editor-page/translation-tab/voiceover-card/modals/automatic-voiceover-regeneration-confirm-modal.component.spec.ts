@@ -27,10 +27,15 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {AutomaticVoiceoverRegenerationConfirmModalComponent} from './automatic-voiceover-regeneration-confirm-modal.component';
 import {LoadingDotsComponent} from 'components/common-layout-directives/common-elements/loading-dots.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api.service';
 import {AlertsService} from 'services/alerts.service';
 import {Voiceover} from 'domain/exploration/voiceover.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Automatic Voiceover Regeneration Confirmation Modal', () => {
   let fixture: ComponentFixture<AutomaticVoiceoverRegenerationConfirmModalComponent>;
@@ -42,12 +47,16 @@ describe('Automatic Voiceover Regeneration Confirmation Modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [MatTooltipModule, HttpClientTestingModule],
       declarations: [
         AutomaticVoiceoverRegenerationConfirmModalComponent,
         LoadingDotsComponent,
       ],
-      providers: [NgbActiveModal],
+      imports: [MatTooltipModule],
+      providers: [
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

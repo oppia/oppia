@@ -36,6 +36,5 @@ import {TranslateModule} from '@ngx-translate/core';
     TranslateModule,
   ],
   declarations: [ThanksPageComponent, ThanksPageRootComponent],
-  entryComponents: [ThanksPageComponent, ThanksPageRootComponent],
 })
 export class ThanksPageModule {}

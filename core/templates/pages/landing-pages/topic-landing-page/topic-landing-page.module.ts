@@ -26,6 +26,5 @@ import {BaseModule} from 'base-components/base.module';
 @NgModule({
   imports: [BaseModule, CommonModule, TopicLandingPageRoutingModule],
   declarations: [TopicLandingPageComponent, TopicLandingPageRootComponent],
-  entryComponents: [TopicLandingPageComponent, TopicLandingPageRootComponent],
 })
 export class TopicLandingPageModule {}

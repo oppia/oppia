@@ -23,12 +23,15 @@ import {
   HostListener,
   AfterContentInit,
   NgZone,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 @Component({
   selector: 'oppia-card-display',
   templateUrl: './card-display.component.html',
   styleUrls: ['./card-display.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CardDisplayComponent implements AfterContentInit {
   @Input() headingI18n!: string;
@@ -63,7 +66,9 @@ export class CardDisplayComponent implements AfterContentInit {
     });
   }
 
-  @HostListener('window:resize', ['$event'])
+  // The handler does not use the event, so no `args` are declared. Angular 21
+  // type-checks declared host-listener args against the handler signature.
+  @HostListener('window:resize')
   onResize(): void {
     this.toggleButtonVisibility = this.isToggleButtonVisible();
     this.arrowButtonVisibility = this.isArrowButtonVisible();

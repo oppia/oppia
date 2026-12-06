@@ -18,7 +18,7 @@
 
 import {Pipe, PipeTransform} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
@@ -39,8 +39,16 @@ import {RichTextComponentsModule} from 'rich_text_components/rich-text-component
 import {BlogPostBackendDict, BlogPostData} from 'domain/blog/blog-post.model';
 import {SharingLinksComponent} from 'components/common-layout-directives/common-elements/sharing-links.component';
 import {BlogPostPageService} from './services/blog-post-page.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
@@ -79,20 +87,19 @@ describe('Blog home page component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        FormsModule,
-        NgbModule,
-        ReactiveFormsModule,
-        MaterialModule,
-        RichTextComponentsModule,
-      ],
       declarations: [
         BlogPostPageComponent,
         BlogCardComponent,
         MockTranslatePipe,
         MockTruncatePipe,
         SharingLinksComponent,
+      ],
+      imports: [
+        FormsModule,
+        NgbModule,
+        ReactiveFormsModule,
+        MaterialModule,
+        RichTextComponentsModule,
       ],
       providers: [
         {
@@ -105,6 +112,8 @@ describe('Blog home page component', () => {
         },
         LoaderService,
         BlogPostPageService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

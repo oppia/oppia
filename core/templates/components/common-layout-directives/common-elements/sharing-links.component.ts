@@ -18,7 +18,7 @@
 
 import {AppConstants} from 'app.constants';
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -31,6 +31,8 @@ import {WindowRef} from 'services/contextual/window-ref.service';
   selector: 'sharing-links',
   templateUrl: './sharing-links.component.html',
   styleUrls: ['./sharing-links.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SharingLinksComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

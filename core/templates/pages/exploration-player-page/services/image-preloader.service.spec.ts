@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -33,12 +33,23 @@ import {UrlInterpolationService} from '../../../domain/utilities/url-interpolati
 import {EntityTranslationsService} from '../../../services/entity-translations.services';
 import {PageContextService} from '../../../services/page-context.service';
 import {SvgSanitizerService} from '../../../services/svg-sanitizer.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Image preloader service', () => {
   let httpTestingController: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({imports: [HttpClientTestingModule]});
+    TestBed.configureTestingModule({
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
+    });
     httpTestingController = TestBed.inject(HttpTestingController);
   });
 

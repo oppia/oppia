@@ -8,17 +8,19 @@
 
 <div class="modal-footer">
   <button class="btn btn-secondary e2e-test-close-concept-card"
-          (click)="cancel()">
+    (click)="cancel()">
     Close
   </button>
-  <button class="btn btn-success"
-          *ngIf="isInTestMode && !isLastConceptCard()"
-          (click)="goToNextConceptCard()">
-    Next
-  </button>
-  <button class="btn btn-success"
-          *ngIf="isInTestMode && isLastConceptCard()"
-          (click)="retryTest()">
-    Retry Test
-  </button>
+  @if (isInTestMode && !isLastConceptCard()) {
+    <button class="btn btn-success"
+      (click)="goToNextConceptCard()">
+      Next
+    </button>
+  }
+  @if (isInTestMode && isLastConceptCard()) {
+    <button class="btn btn-success"
+      (click)="retryTest()">
+      Retry Test
+    </button>
+  }
 </div>

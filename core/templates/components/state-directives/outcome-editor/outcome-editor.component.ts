@@ -23,6 +23,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import cloneDeep from 'lodash/cloneDeep';
 import {AppConstants} from 'app.constants';
@@ -45,6 +46,8 @@ interface AddOutcomeModalResponse {
   selector: 'oppia-outcome-editor',
   templateUrl: './outcome-editor.component.html',
   styleUrls: ['./outcome-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OutcomeEditorComponent implements OnInit {
   @Output() saveDest: EventEmitter<Outcome> = new EventEmitter();

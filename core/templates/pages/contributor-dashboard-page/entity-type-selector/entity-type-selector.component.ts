@@ -25,6 +25,7 @@ import {
   HostListener,
   ViewChild,
   ElementRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {ContributorDashboardConstants} from 'pages/contributor-dashboard-page/contributor-dashboard-page.constants';
@@ -46,6 +47,8 @@ const ENTITY_TYPE_ALL_OPTION: EntityTypeOption = {
   selector: 'entity-type-selector',
   templateUrl: './entity-type-selector.component.html',
   styleUrls: ['./entity-type-selector.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class EntityTypeSelectorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

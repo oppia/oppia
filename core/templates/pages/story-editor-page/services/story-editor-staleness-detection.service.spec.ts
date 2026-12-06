@@ -15,7 +15,7 @@
  * @fileoverview Unit tests for story editor staleness detection service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
@@ -27,6 +27,11 @@ import {LocalStorageService} from 'services/local-storage.service';
 import {StalenessDetectionService} from 'services/staleness-detection.service';
 import {StoryEditorStalenessDetectionService} from './story-editor-staleness-detection.service';
 import {StoryEditorStateService} from './story-editor-state.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -50,7 +55,7 @@ describe('Story editor staleness detection service', () => {
   beforeEach(() => {
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         StalenessDetectionService,
         StoryEditorStateService,
@@ -61,6 +66,8 @@ describe('Story editor staleness detection service', () => {
           provide: WindowRef,
           useValue: mockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

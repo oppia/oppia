@@ -40,6 +40,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SafeResourceUrl} from '@angular/platform-browser';
 import {AppConstants} from 'app.constants';
@@ -64,6 +65,8 @@ interface ImageContainerStyle {
   selector: 'oppia-noninteractive-math',
   templateUrl: './math.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NoninteractiveMath implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks

@@ -29,6 +29,7 @@ import {
   OnInit,
   Renderer2,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {InteractionAnswer, MusicNotesAnswer} from 'interactions/answer-defs';
 import {
@@ -80,6 +81,8 @@ interface DraggedNoteData {
   selector: 'oppia-interactive-music-notes-input',
   templateUrl: './music-notes-input-interaction.component.html',
   styleUrls: ['./music-notes-input-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MusicNotesInputComponent
   implements OnInit, OnDestroy, AfterViewInit

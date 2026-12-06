@@ -16,7 +16,13 @@
  * @fileoverview Component for teach oppia modal.
  */
 
-import {Component, Injector, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Injector,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {Subscription} from 'rxjs';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -54,6 +60,8 @@ export interface UnresolvedAnswer {
   selector: 'oppia-teach-oppia-modal',
   templateUrl: './teach-oppia-modal.component.html',
   styleUrls: ['./teach-oppia-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TeachOppiaModalComponent
   extends ConfirmOrCancelModal

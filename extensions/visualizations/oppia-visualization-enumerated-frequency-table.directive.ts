@@ -16,7 +16,7 @@
  * @fileoverview Directive for "enumerated frequency table" visualization.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AnswerStats} from 'domain/exploration/answer-stats.model';
 import {InteractionAnswer} from 'interactions/answer-defs';
 
@@ -25,6 +25,8 @@ import {InteractionAnswer} from 'interactions/answer-defs';
   templateUrl:
     './oppia-visualization-enumerated-frequency-table.directive.html',
   styleUrls: ['./oppia-visualization-enumerated-frequency-table.directive.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OppiaVisualizationEnumeratedFrequencyTableComponent
   implements OnInit

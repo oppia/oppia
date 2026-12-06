@@ -8,43 +8,59 @@
     as you save the pending changes to the exploration.
   </p>
   <p class="modify-translations-modal-text">Any translations that don't have a check mark will be sent for re-translation.</p>
-  <div *ngIf="translationsHaveLoaded && (contentTranslations | keyvalue).length > 0" class="content-translations-container">
-    <form #form="ngForm">
-      <div *ngFor="let item of contentTranslations | keyvalue">
-        <div *ngIf="item.value.needsUpdate === false" class="content-translation-block">
-          <div class="content-translation-language">
-            <span>
-              <input type="checkbox"
-                     name="checkbox-{{item.key}}"
-                     [(ngModel)]="languageIsCheckedStatusDict[item.key]"
-                     class="e2e-test-{{ item.key }}-translation-checkbox">
-              <p>{{ getLanguageName(item.key) }}</p>
-              <div  *ngIf="!languageIsCheckedStatusDict[item.key]" class="re-translation-indicator">
-                Will be sent for re-translation
+  @if (translationsHaveLoaded && (contentTranslations | keyvalue).length > 0) {
+    <div class="content-translations-container">
+      <form #form="ngForm">
+        @for (item of contentTranslations | keyvalue; track item) {
+          <div>
+            @if (item.value.needsUpdate === false) {
+              <div class="content-translation-block">
+                <div class="content-translation-language">
+                  <span>
+                    <input type="checkbox"
+                      name="checkbox-{{item.key}}"
+                      [(ngModel)]="languageIsCheckedStatusDict[item.key]"
+                      class="e2e-test-{{ item.key }}-translation-checkbox">
+                    <p>{{ getLanguageName(item.key) }}</p>
+                    @if (!languageIsCheckedStatusDict[item.key]) {
+                      <div  class="re-translation-indicator">
+                        Will be sent for re-translation
+                      </div>
+                    }
+                  </span>
+                  <i class="fas fa-pencil-alt e2e-test-{{ item.key }}-translation-edit" (click)="openTranslationEditor(item.key)"></i>
+                </div>
+                <div class="content-translation-value e2e-test-translation-{{ item.key }}">
+                  @if (item.value.dataFormat === 'html' || item.value.dataFormat === 'unicode') {
+                    <oppia-rte-output-display
+                      [rteString]="getTranslationString(item.value.translation)"
+                      class="translations-rte-output-display">
+                    </oppia-rte-output-display>
+                  }
+                  @if (isSetOfStringDataFormat()) {
+                    <div>
+                      <ul role="tablist">
+                        @for (ruleContent of item.value.translation; track ruleContent) {
+                          <li>
+                            {{ ruleContent }}
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                </div>
               </div>
-            </span>
-            <i class="fas fa-pencil-alt e2e-test-{{ item.key }}-translation-edit" (click)="openTranslationEditor(item.key)"></i>
+            }
           </div>
-          <div class="content-translation-value e2e-test-translation-{{ item.key }}">
-            <oppia-rte-output-display *ngIf="item.value.dataFormat === 'html' || item.value.dataFormat === 'unicode'"
-                                       [rteString]="getTranslationString(item.value.translation)"
-                                      class="translations-rte-output-display">
-            </oppia-rte-output-display>
-            <div *ngIf="isSetOfStringDataFormat()">
-              <ul role="tablist">
-                <li *ngFor="let ruleContent of item.value.translation">
-                  {{ ruleContent }}
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </form>
-  </div>
-  <div *ngIf="!translationsHaveLoaded">
-    <p class="translations-status-text">Please wait. Fetching translations...</p>
-  </div>
+        }
+      </form>
+    </div>
+  }
+  @if (!translationsHaveLoaded) {
+    <div>
+      <p class="translations-status-text">Please wait. Fetching translations...</p>
+    </div>
+  }
 </div>
 <div class="modal-footer">
   <button type="button" (click)="cancel()" class="btn modify-translations-cancel-button">Cancel</button>

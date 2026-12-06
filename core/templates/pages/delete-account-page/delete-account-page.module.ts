@@ -43,10 +43,5 @@ import {TranslateModule} from '@ngx-translate/core';
     DeleteAccountPageComponent,
     DeleteAccountPageRootComponent,
   ],
-  entryComponents: [
-    DeleteAccountModalComponent,
-    DeleteAccountPageComponent,
-    DeleteAccountPageRootComponent,
-  ],
 })
 export class DeleteAccountPageModule {}

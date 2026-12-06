@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for explorationGraph.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -34,6 +34,11 @@ import {LoggerService} from 'services/contextual/logger.service';
 import {EditabilityService} from 'services/editability.service';
 import {ExplorationGraphModalComponent} from '../templates/modal-templates/exploration-graph-modal.component';
 import {ExplorationGraphComponent} from './exploration-graph.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Graph Component', () => {
   let component: ExplorationGraphComponent;
@@ -58,8 +63,9 @@ describe('Exploration Graph Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule],
       declarations: [ExplorationGraphComponent, ExplorationGraphModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule],
       providers: [
         StateEditorService,
         RouterService,
@@ -72,8 +78,9 @@ describe('Exploration Graph Component', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     });
   });
 

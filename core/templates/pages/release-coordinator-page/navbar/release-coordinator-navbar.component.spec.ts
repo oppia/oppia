@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for release-coordinator navbar component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -30,6 +30,11 @@ import {UserService} from 'services/user.service';
 import {ReleaseCoordinatorPageConstants} from '../release-coordinator-page.constants';
 import {ReleaseCoordinatorNavbarComponent} from './release-coordinator-navbar.component';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Release coordinator navbar component', () => {
   let component: ReleaseCoordinatorNavbarComponent;
@@ -38,13 +43,15 @@ describe('Release coordinator navbar component', () => {
   let fixture: ComponentFixture<ReleaseCoordinatorNavbarComponent>;
   beforeEach(fakeAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterModule.forRoot([])],
       declarations: [ReleaseCoordinatorNavbarComponent],
+      imports: [RouterModule.forRoot([])],
       providers: [
         {
           provide: APP_BASE_HREF,
           useValue: '/',
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

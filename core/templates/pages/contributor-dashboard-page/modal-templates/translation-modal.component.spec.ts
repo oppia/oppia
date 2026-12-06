@@ -19,8 +19,8 @@
 // @ts-nocheck
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {ChangeDetectorRef, ElementRef, NO_ERRORS_SCHEMA} from '@angular/core';
 
@@ -65,6 +65,11 @@ import {UnicodeSchema} from 'services/schema-default-value.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
 import {ComputeGraphService} from 'services/compute-graph.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 enum ExpansionTabType {
   CONTENT,
@@ -213,7 +218,6 @@ describe('Translation Modal Component', () => {
     };
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         TranslationModalComponent,
         WrapTextWithEllipsisPipe,
@@ -222,6 +226,8 @@ describe('Translation Modal Component', () => {
         TranslationModalUneditedConfirmationModalComponent,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         NgbActiveModal,
         {
@@ -266,8 +272,9 @@ describe('Translation Modal Component', () => {
           provide: ComputeGraphService,
           useValue: computeGraphService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     pageContextService = TestBed.inject(PageContextService);
   }));
@@ -1457,7 +1464,6 @@ describe('Translation Modal Component', () => {
         );
 
         TestBed.configureTestingModule({
-          imports: [HttpClientTestingModule],
           declarations: [
             TranslationModalComponent,
             WrapTextWithEllipsisPipe,
@@ -1466,6 +1472,8 @@ describe('Translation Modal Component', () => {
             TranslationModalUneditedConfirmationModalComponent,
             MockTranslatePipe,
           ],
+          schemas: [NO_ERRORS_SCHEMA],
+          imports: [],
           providers: [
             NgbActiveModal,
             TranslationLanguageService,
@@ -1544,8 +1552,9 @@ describe('Translation Modal Component', () => {
               provide: PlatformFeatureService,
               useValue: mockPlatformFeatureService,
             },
+            provideHttpClient(withXhr(), withInterceptorsFromDi()),
+            provideHttpClientTesting(),
           ],
-          schemas: [NO_ERRORS_SCHEMA],
         });
 
         fixture = TestBed.createComponent(TranslationModalComponent);

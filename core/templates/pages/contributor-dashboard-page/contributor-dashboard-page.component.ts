@@ -17,7 +17,7 @@
  */
 
 import {AppConstants} from 'app.constants';
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {
@@ -37,6 +37,8 @@ import {UserService} from 'services/user.service';
   selector: 'contributor-dashboard-page',
   templateUrl: './contributor-dashboard-page.component.html',
   styleUrls: ['./contributor-dashboard-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ContributorDashboardPageComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

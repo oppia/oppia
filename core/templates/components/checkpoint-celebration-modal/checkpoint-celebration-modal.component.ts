@@ -22,6 +22,7 @@ import {
   OnDestroy,
   ViewChild,
   ElementRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {Subscription} from 'rxjs';
 
@@ -51,6 +52,8 @@ const SCREEN_WIDTH_FOR_STANDARD_SIZED_MESSAGE_MODAL_CUTOFF_PX = 1370;
   selector: 'oppia-checkpoint-celebration-modal',
   templateUrl: './checkpoint-celebration-modal.component.html',
   styleUrls: ['./checkpoint-celebration-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CheckpointCelebrationModalComponent implements OnInit, OnDestroy {
   @ViewChild('checkpointCelebrationModalTimer')

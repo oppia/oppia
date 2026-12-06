@@ -16,7 +16,7 @@
  * @fileoverview Create new classroom modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {ClassroomBackendApiService} from '../../../domain/classroom/classroom-backend-api.service';
@@ -27,6 +27,8 @@ import {ClassroomAdminDataService} from '../services/classroom-admin-data.servic
   selector: 'oppia-create-new-classroom-modal',
   templateUrl: './create-new-classroom-modal.component.html',
   styleUrls: ['./create-new-classroom-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateNewClassroomModalComponent extends ConfirmOrCancelModal {
   constructor(

@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {ChangeDetectorRef, NO_ERRORS_SCHEMA} from '@angular/core';
 
@@ -41,7 +41,12 @@ import {
   ContributorCertificateResponse,
   ContributorCertificateInfo,
 } from '../services/contribution-and-review-backend-api.service';
-import {HttpErrorResponse} from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 
 class MockChangeDetectorRef {
@@ -78,11 +83,12 @@ describe('Contributor Certificate Download Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         CertificateDownloadModalComponent,
         WrapTextWithEllipsisPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         NgbActiveModal,
         AlertsService,
@@ -94,8 +100,9 @@ describe('Contributor Certificate Download Modal Component', () => {
           provide: ChangeDetectorRef,
           useValue: changeDetectorRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     OppiaAngularRootComponent.pageContextService =
       TestBed.inject(PageContextService);

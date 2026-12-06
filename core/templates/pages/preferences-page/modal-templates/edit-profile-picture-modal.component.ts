@@ -21,6 +21,7 @@ import {
   Component,
   ElementRef,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SafeResourceUrl} from '@angular/platform-browser';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
@@ -38,6 +39,8 @@ import {
   selector: 'oppia-edit-profile-picture-modal',
   templateUrl: './edit-profile-picture-modal.component.html',
   styleUrls: ['./edit-profile-picture-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class EditProfilePictureModalComponent extends ConfirmOrCancelModal {
   // 'uploadedImage' will be null if the uploaded svg is invalid or not trusted.

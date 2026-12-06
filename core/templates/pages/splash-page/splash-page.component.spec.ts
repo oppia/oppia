@@ -17,7 +17,7 @@
  */
 
 import {EventEmitter} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {LoaderService} from 'services/loader.service';
@@ -31,6 +31,11 @@ import {SplashPageComponent} from './splash-page.component';
 import {of} from 'rxjs';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {PrimaryButtonComponent} from '../../components/button-directives/primary-button.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   _window = {
@@ -110,7 +115,11 @@ describe('Splash Page', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     loaderService = TestBed.inject(LoaderService);
     userService = TestBed.inject(UserService);

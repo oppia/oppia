@@ -16,7 +16,12 @@
  * @fileoverview Root component for blog home page.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 import {AppConstants} from 'app.constants';
@@ -36,6 +41,8 @@ import {UserService} from 'services/user.service';
 @Component({
   selector: 'oppia-blog-post-page-root',
   templateUrl: './blog-post-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogPostPageRootComponent implements OnDestroy, OnInit {
   directiveSubscriptions = new Subscription();

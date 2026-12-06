@@ -19,7 +19,7 @@
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ChangeDetectorRef} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormControl} from '@angular/forms';
+import {UntypedFormControl} from '@angular/forms';
 import {RealEditorComponent} from './real-editor.component';
 
 describe('RealEditorComponent', () => {
@@ -53,7 +53,7 @@ describe('RealEditorComponent', () => {
   });
 
   it('should get empty object on validating', () => {
-    expect(component.validate(new FormControl(2))).toEqual({});
+    expect(component.validate(new UntypedFormControl(2))).toEqual({});
   });
 
   it('should initialise with old value if present', () => {

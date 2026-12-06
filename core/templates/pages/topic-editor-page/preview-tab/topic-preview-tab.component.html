@@ -1,91 +1,103 @@
 <div class="topic-preview-parent e2e-test-topic-preview-container">
-  <topic-viewer-content
-    *ngIf="isRedesignedTopicViewerPageFeatureEnabled()"
-    [topicName]="topicName"
-    [topicDescription]="topic.getDescription()"
-    [topicId]="topic.getId()"
-    [classroomName]="classroomName"
-    [classroomUrlFragment]="classroomUrlFragment"
-    [topicUrlFragment]="topicUrlFragment"
-    [canonicalStorySectionData]="canonicalStorySectionData"
-    [isInTopicEditorPreview]="true">
-  </topic-viewer-content>
-  <div *ngIf="!isRedesignedTopicViewerPageFeatureEnabled()">
+  @if (isRedesignedTopicViewerPageFeatureEnabled()) {
+    <topic-viewer-content
+      [topicName]="topicName"
+      [topicDescription]="topic.getDescription()"
+      [topicId]="topic.getId()"
+      [classroomName]="classroomName"
+      [classroomUrlFragment]="classroomUrlFragment"
+      [topicUrlFragment]="topicUrlFragment"
+      [canonicalStorySectionData]="canonicalStorySectionData"
+      [isInTopicEditorPreview]="true">
+    </topic-viewer-content>
+  }
+  @if (!isRedesignedTopicViewerPageFeatureEnabled()) {
     <div>
-      <background-banner></background-banner>
-    </div>
-    <div class="topic-preview-nav">
-      <div class="topic-preview-navbar-tabs">
-        <div class="topic-preview-navbar-tab e2e-test-preview-subtab"
-             [ngClass]="{'topic-preview-nav-active e2e-test-active-tab': activeTab === 'story'}"
-             (click)="changePreviewTab('story')">
-          <div class="topic-preview-icon">
-            <img alt="" class="tab-icon"
-                 [src]="getStaticImageUrl('/icons/play_icon_24px.svg')">
+      <div>
+        <background-banner></background-banner>
+      </div>
+      <div class="topic-preview-nav">
+        <div class="topic-preview-navbar-tabs">
+          <div class="topic-preview-navbar-tab e2e-test-preview-subtab"
+            [ngClass]="{'topic-preview-nav-active e2e-test-active-tab': activeTab === 'story'}"
+            (click)="changePreviewTab('story')">
+            <div class="topic-preview-icon">
+              <img alt="" class="tab-icon"
+                [src]="getStaticImageUrl('/icons/play_icon_24px.svg')">
+              </div>
+              <div class="topic-preview-text">
+                Learn
+              </div>
+            </div>
+            <div class="topic-preview-navbar-tab e2e-test-preview-subtab"
+              [ngClass]="{'topic-preview-nav-active e2e-test-active-tab': activeTab === 'practice'}"
+              (click)="changePreviewTab('practice')">
+            <div class="topic-preview-icon">
+              <img alt="" class="tab-icon" [src]="getStaticImageUrl('/icons/train_icon_24px.svg')">
+            </div>
+            <div class="topic-preview-text">
+              Practice
+            </div>
           </div>
-          <div class="topic-preview-text">
-            Learn
+          <div class="topic-preview-navbar-tab e2e-test-preview-subtab"
+            [ngClass]="{'topic-preview-nav-active e2e-test-active-tab': activeTab === 'subtopic'}"
+            (click)="changePreviewTab('subtopic')">
+            <div class="topic-preview-icon">
+              <img alt="" class="tab-icon"
+                [src]="getStaticImageUrl('/icons/review_icon_24px.svg')">
+              </div>
+              <div class="topic-preview-text">
+                Study
+              </div>
+            </div>
           </div>
         </div>
-        <div class="topic-preview-navbar-tab e2e-test-preview-subtab"
-             [ngClass]="{'topic-preview-nav-active e2e-test-active-tab': activeTab === 'practice'}"
-             (click)="changePreviewTab('practice')">
-          <div class="topic-preview-icon">
-            <img alt="" class="tab-icon" [src]="getStaticImageUrl('/icons/train_icon_24px.svg')">
+        <div class="topic-preview-container">
+          @if (activeTab === 'story') {
+            <div class="topic-preview-tab-content">
+              <stories-list class="topic-preview-mode"
+                [topicName]="topic.getName()"
+                [topicId]="topic.getId()"
+                [topicDescription]="topic.getDescription()"
+                [canonicalStorySummaries]="canonicalStorySummaries"
+                [classroomUrlFragment]="classroomUrlFragment"
+                [classroomName]="classroomName"
+                [topicUrlFragment]="topicUrlFragment">
+            </stories-list>
           </div>
-          <div class="topic-preview-text">
-            Practice
+        }
+        @if (activeTab === 'subtopic') {
+          <div class="topic-preview-tab-content">
+            <subtopics-list class="topic-preview-mode"
+              [classroomUrlFragment]="''"
+              [subtopicsList]="subtopics"
+              [topicId]="topic.getId()"
+              [topicName]="topicName"
+              [topicUrlFragment]="''">
+            </subtopics-list>
           </div>
-        </div>
-        <div class="topic-preview-navbar-tab e2e-test-preview-subtab"
-             [ngClass]="{'topic-preview-nav-active e2e-test-active-tab': activeTab === 'subtopic'}"
-             (click)="changePreviewTab('subtopic')">
-          <div class="topic-preview-icon">
-            <img alt="" class="tab-icon"
-                 [src]="getStaticImageUrl('/icons/review_icon_24px.svg')">
+        }
+        @if (activeTab === 'practice') {
+          <div class="topic-preview-tab-content">
+            @if (isPracticeTabEnabled()) {
+              <practice-tab class="topic-preview-mode"
+                [subtopicsList]="subtopics"
+                [topicName]="topicName"
+                [topicUrlFragment]="topicUrlFragment"
+                [classroomUrlFragment]="classroomUrlFragment">
+              </practice-tab>
+            }
+            @if (!isPracticeTabEnabled()) {
+              <mat-card [attr.dir]="'auto'" class="oppia-page-card practice-tab-not-available-card">
+                <h2 class="coming-soon-title" [innerHTML]="'I18N_TOPIC_VIEWER_COMING_SOON' | translate">
+                </h2>
+                <div class="coming-soon-text" [innerHTML]="'I18N_TOPIC_VIEWER_COMING_SOON_PRACTICE' | translate">
+                </div>
+              </mat-card>
+            }
           </div>
-          <div class="topic-preview-text">
-            Study
-          </div>
-        </div>
+        }
       </div>
     </div>
-    <div class="topic-preview-container">
-      <div *ngIf="activeTab === 'story'" class="topic-preview-tab-content">
-        <stories-list class="topic-preview-mode"
-                      [topicName]="topic.getName()"
-                      [topicId]="topic.getId()"
-                      [topicDescription]="topic.getDescription()"
-                      [canonicalStorySummaries]="canonicalStorySummaries"
-                      [classroomUrlFragment]="classroomUrlFragment"
-                      [classroomName]="classroomName"
-                      [topicUrlFragment]="topicUrlFragment">
-        </stories-list>
-      </div>
-      <div *ngIf="activeTab === 'subtopic'" class="topic-preview-tab-content">
-        <subtopics-list class="topic-preview-mode"
-                        [classroomUrlFragment]="''"
-                        [subtopicsList]="subtopics"
-                        [topicId]="topic.getId()"
-                        [topicName]="topicName"
-                        [topicUrlFragment]="''">
-        </subtopics-list>
-      </div>
-      <div *ngIf="activeTab === 'practice'" class="topic-preview-tab-content">
-        <practice-tab class="topic-preview-mode"
-                      *ngIf="isPracticeTabEnabled()"
-                      [subtopicsList]="subtopics"
-                      [topicName]="topicName"
-                      [topicUrlFragment]="topicUrlFragment"
-                      [classroomUrlFragment]="classroomUrlFragment">
-        </practice-tab>
-        <mat-card [attr.dir]="'auto'" *ngIf="!isPracticeTabEnabled()" class="oppia-page-card practice-tab-not-available-card">
-          <h2 class="coming-soon-title" [innerHTML]="'I18N_TOPIC_VIEWER_COMING_SOON' | translate">
-          </h2>
-          <div class="coming-soon-text" [innerHTML]="'I18N_TOPIC_VIEWER_COMING_SOON_PRACTICE' | translate">
-          </div>
-        </mat-card>
-      </div>
-    </div>
-  </div>
+  }
 </div>

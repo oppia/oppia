@@ -16,13 +16,15 @@
  * @fileoverview Controller for the donation box modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
   selector: 'donation-box-modal',
   templateUrl: './donation-box-modal.component.html',
   styleUrls: ['./donation-box-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DonationBoxModalComponent {
   constructor(private activeModal: NgbActiveModal) {}

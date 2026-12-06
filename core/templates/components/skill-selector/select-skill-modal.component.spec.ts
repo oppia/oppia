@@ -28,7 +28,7 @@ import {
 } from './select-skill-modal.component';
 import {SkillSelectorComponent} from './skill-selector.component';
 import {SkillSummaryBackendDict} from 'domain/skill/skill-summary.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
 import {MaterialModule} from 'modules/material.module';
 import {
@@ -36,6 +36,11 @@ import {
   MAT_BOTTOM_SHEET_DATA,
 } from '@angular/material/bottom-sheet';
 import {Subject} from 'rxjs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Select Skill Modal', () => {
   let fixture: ComponentFixture<SelectSkillModalComponent>;
@@ -71,16 +76,19 @@ describe('Select Skill Modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      declarations: [SelectSkillModalComponent, SkillSelectorComponent],
       imports: [
         MatCardModule,
         MatRadioModule,
         MatCheckboxModule,
         MaterialModule,
         FormsModule,
-        HttpClientTestingModule,
       ],
-      declarations: [SelectSkillModalComponent, SkillSelectorComponent],
-      providers: [NgbActiveModal],
+      providers: [
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 
@@ -251,19 +259,20 @@ describe('Select Skill Modal in bottom sheet mode', () => {
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
+      declarations: [SelectSkillModalComponent, SkillSelectorComponent],
       imports: [
         MatCardModule,
         MatRadioModule,
         MatCheckboxModule,
         MaterialModule,
         FormsModule,
-        HttpClientTestingModule,
       ],
-      declarations: [SelectSkillModalComponent, SkillSelectorComponent],
       providers: [
         NgbActiveModal,
         {provide: MatBottomSheetRef, useValue: bottomSheetRef},
         {provide: MAT_BOTTOM_SHEET_DATA, useValue: data},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

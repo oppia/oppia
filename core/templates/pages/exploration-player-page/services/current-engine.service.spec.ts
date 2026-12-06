@@ -16,13 +16,18 @@
  * @fileoverview Unit tests for the CurrentEngineService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, waitForAsync} from '@angular/core/testing';
 import {CurrentEngineService} from './current-engine.service';
 import {ExplorationEngineService} from './exploration-engine.service';
 import {QuestionPlayerEngineService} from './question-player-engine.service';
 import {DiagnosticTestPlayerEngineService} from './diagnostic-test-player-engine.service';
 import {TranslateModule} from '@ngx-translate/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('CurrentEngineService', () => {
   let currentEngineService: CurrentEngineService;
@@ -32,12 +37,14 @@ describe('CurrentEngineService', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, TranslateModule.forRoot()],
+      imports: [TranslateModule.forRoot()],
       providers: [
         CurrentEngineService,
         ExplorationEngineService,
         QuestionPlayerEngineService,
         DiagnosticTestPlayerEngineService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

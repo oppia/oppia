@@ -22,7 +22,6 @@ import {Location} from '@angular/common';
 import {Injectable} from '@angular/core';
 import {
   ActivatedRouteSnapshot,
-  CanActivate,
   Router,
   RouterStateSnapshot,
 } from '@angular/router';
@@ -33,7 +32,7 @@ import {UserService} from 'services/user.service';
 @Injectable({
   providedIn: 'root',
 })
-export class ContributorDashboardAdminAuthGuard implements CanActivate {
+export class ContributorDashboardAdminAuthGuard {
   constructor(
     private userService: UserService,
     private router: Router,

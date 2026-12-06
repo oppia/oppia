@@ -20,7 +20,14 @@
 // may be additional customization options for the editor that should be passed
 // in via initArgs.
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
 interface ListOfUnicodeStringSchema {
@@ -34,6 +41,8 @@ interface ListOfUnicodeStringSchema {
   selector: 'list-of-unicode-string-editor',
   templateUrl: './list-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ListOfUnicodeStringEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

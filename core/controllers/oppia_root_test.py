@@ -17,9 +17,13 @@
 from __future__ import annotations
 
 import json
+import os
+import pathlib
+import tempfile
 
 from core import feature_flag_list, feconf
 from core.constants import constants
+from core.controllers import oppia_root
 from core.tests import test_utils
 
 
@@ -138,22 +142,103 @@ class OppiaRootPageTests(test_utils.GenericTestBase):
             False,
         )
 
-    def test_prerendered_content_is_injected_for_target_pages(self) -> None:
-        """Tests that the target pages ship their Angular markup in the shell."""
-        for path, expected_markup in (
-            ('/terms', '<terms-page>'),
-            ('/maintenance', '<oppia-maintenance-page>'),
-        ):
-            response = self.get_html_response(path, expected_status_int=200)
-            response.mustcontain(expected_markup)
-            self.assertNotIn(
-                '___OPPIA_PRERENDERED_CONTENT___', response.body.decode('utf-8')
+    def test_oppia_root_serves_prerendered_page_when_available(self) -> None:
+        """Tests that the handler serves a generated page for a static route."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            prerendered_dir = os.path.join(temp_dir, 'prerendered')
+            os.makedirs(prerendered_dir)
+            pathlib.Path(
+                os.path.join(prerendered_dir, 'terms.en.html')
+            ).write_text(
+                '<html><body><oppia-root>prerendered</oppia-root>'
+                '<script type="application/json" id="oppia-feature-flags">'
+                '___OPPIA_FEATURE_FLAGS___</script></body></html>',
+                encoding='utf-8',
             )
 
-    def test_prerendered_content_is_absent_for_other_pages(self) -> None:
-        """Tests that unrelated routes do not ship the prerendered markup."""
-        response = self.get_html_response('/', expected_status_int=200)
-        body = response.body.decode('utf-8')
+            filepath_swap = self.swap(
+                feconf, 'FRONTEND_TEMPLATES_DIR', temp_dir
+            )
+            with filepath_swap:
+                response = self.get_html_response(
+                    '/terms', expected_status_int=200
+                )
 
-        self.assertNotIn('<terms-page>', body)
-        self.assertNotIn('<oppia-maintenance-page>', body)
+            body = response.body.decode('utf-8')
+            self.assertIn('prerendered', body)
+            self.assertNotIn('___OPPIA_FEATURE_FLAGS___', body)
+
+    def test_prerendered_static_page_is_served_when_it_exists(self) -> None:
+        """Tests that a generated prerendered page is served as-is."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            prerendered_dir = os.path.join(temp_dir, 'prerendered')
+            os.makedirs(prerendered_dir)
+            pathlib.Path(
+                os.path.join(prerendered_dir, 'terms.fr.html')
+            ).write_text('prerendered terms', encoding='utf-8')
+
+            filepath_swap = self.swap(
+                feconf, 'FRONTEND_TEMPLATES_DIR', temp_dir
+            )
+            with filepath_swap:
+                self.assertEqual(
+                    oppia_root.get_prerendered_page_template('/terms', 'fr'),
+                    os.path.join('prerendered', 'terms.fr.html'),
+                )
+
+    def test_prerendered_static_page_falls_back_to_english(self) -> None:
+        """Tests that a missing language falls back to the English page."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            prerendered_dir = os.path.join(temp_dir, 'prerendered')
+            os.makedirs(prerendered_dir)
+            pathlib.Path(
+                os.path.join(prerendered_dir, 'terms.en.html')
+            ).write_text('prerendered terms', encoding='utf-8')
+
+            filepath_swap = self.swap(
+                feconf, 'FRONTEND_TEMPLATES_DIR', temp_dir
+            )
+            with filepath_swap:
+                self.assertEqual(
+                    oppia_root.get_prerendered_page_template('/terms', 'fr'),
+                    os.path.join('prerendered', 'terms.en.html'),
+                )
+                self.assertEqual(
+                    oppia_root.get_prerendered_page_template(
+                        '/terms', 'not-a-language'
+                    ),
+                    os.path.join('prerendered', 'terms.en.html'),
+                )
+
+    def test_prerendered_static_page_is_none_for_other_routes(self) -> None:
+        """Tests that only the registered static routes are prerendered."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            prerendered_dir = os.path.join(temp_dir, 'prerendered')
+            os.makedirs(prerendered_dir)
+            pathlib.Path(
+                os.path.join(prerendered_dir, 'terms.en.html')
+            ).write_text('prerendered terms', encoding='utf-8')
+
+            filepath_swap = self.swap(
+                feconf, 'FRONTEND_TEMPLATES_DIR', temp_dir
+            )
+            with filepath_swap:
+                self.assertIsNone(
+                    oppia_root.get_prerendered_page_template('/', 'en')
+                )
+                self.assertIsNone(
+                    oppia_root.get_prerendered_page_template('/explore/0', 'en')
+                )
+
+    def test_prerendered_static_page_is_none_when_not_generated(self) -> None:
+        """Tests that a route without a prerendered file is not served."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            filepath_swap = self.swap(
+                feconf, 'FRONTEND_TEMPLATES_DIR', temp_dir
+            )
+            with filepath_swap:
+                self.assertIsNone(
+                    oppia_root.get_prerendered_page_template(
+                        '/maintenance', 'en'
+                    )
+                )

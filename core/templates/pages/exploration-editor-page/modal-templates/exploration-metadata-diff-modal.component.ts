@@ -17,7 +17,7 @@
  * exploration versions.
  */
 
-import {Input, OnInit} from '@angular/core';
+import {Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Component} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -40,6 +40,8 @@ interface mergeviewOptions {
   selector: 'oppia-exploration-metadata-diff',
   templateUrl: './exploration-metadata-diff-modal.component.html',
   styleUrls: ['./exploration-metadata-diff-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationMetadataDiffModalComponent
   extends ConfirmOrCancelModal

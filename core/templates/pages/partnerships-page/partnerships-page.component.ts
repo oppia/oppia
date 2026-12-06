@@ -16,7 +16,12 @@
  * @fileoverview Component for the partnerships page.
  */
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -28,6 +33,8 @@ import {AppConstants} from 'app.constants';
   selector: 'partnerships-page',
   templateUrl: './partnerships-page.component.html',
   styleUrls: ['./partnerships-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PartnershipsPageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

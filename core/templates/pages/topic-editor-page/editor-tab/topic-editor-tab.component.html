@@ -13,495 +13,600 @@
     <mat-card class="oppia-long-text topic-item-card oppia-mobile-collapsible-card">
       <div class="topic-editor-main-container">
         <div class="item-list-card-header oppia-mobile-collapsible-card-header"
-             (click)="togglePreviewListCards()">
+          (click)="togglePreviewListCards()">
           <h3 class="topic-card-header">Details</h3>
-          <i class="fa fa-caret-down"
-             *ngIf="!mainTopicCardIsShown"
-             aria-hidden="true">
-          </i>
-          <i class="fa fa-caret-up"
-             *ngIf="mainTopicCardIsShown"
-             aria-hidden="true">
-          </i>
+          @if (!mainTopicCardIsShown) {
+            <i class="fa fa-caret-down"
+              aria-hidden="true">
+            </i>
+          }
+          @if (mainTopicCardIsShown) {
+            <i class="fa fa-caret-up"
+              aria-hidden="true">
+            </i>
+          }
         </div>
-        <div *ngIf="mainTopicCardIsShown">
-          <div class="oppia-mobile-collapsible-card-content">
-            <div class="topic-name" tabindex="0">
-              <label for="topicName"
-                     class="form-heading e2e-test-topic-name-heading">
-                Name
-              </label>
-              <input id="topicName"
-                     type="text"
-                     class="form-control e2e-test-topic-name-field"
-                     [disabled]="!topicRights.canEditTopic()"
-                     [(ngModel)]="editableName"
-                     (blur)="updateTopicName(editableName)"
-                     placeholder="Enter a name for the topic."
-                     [maxlength]="maxCharsInTopicName"
-                     [ngClass]="{'is-invalid': topicNameExists}">
-              <span class="oppia-input-box-subtitle">
-                <em>
-                  Topic name should be at most {{ maxCharsInTopicName }} characters.
-                </em>
-              </span>
-              <div *ngIf="topicNameExists" class="oppia-input-box-subtitle text-danger">
-                <em>
-                  A topic with this name already exists.
-                </em>
+        @if (mainTopicCardIsShown) {
+          <div>
+            <div class="oppia-mobile-collapsible-card-content">
+              <div class="topic-name" tabindex="0">
+                <label for="topicName"
+                  class="form-heading e2e-test-topic-name-heading">
+                  Name
+                </label>
+                <input id="topicName"
+                  type="text"
+                  class="form-control e2e-test-topic-name-field"
+                  [disabled]="!topicRights.canEditTopic()"
+                  [(ngModel)]="editableName"
+                  (blur)="updateTopicName(editableName)"
+                  placeholder="Enter a name for the topic."
+                  [maxlength]="maxCharsInTopicName"
+                  [ngClass]="{'is-invalid': topicNameExists}">
+                <span class="oppia-input-box-subtitle">
+                  <em>
+                    Topic name should be at most {{ maxCharsInTopicName }} characters.
+                  </em>
+                </span>
+                @if (topicNameExists) {
+                  <div class="oppia-input-box-subtitle text-danger">
+                    <em>
+                      A topic with this name already exists.
+                    </em>
+                  </div>
+                }
               </div>
-            </div>
-            <div class="topic-url-fragment e2e-test-topic-url-fragment-field">
-              <url-fragment-editor-component label="Topic URL Fragment"
-                                             placeholder="Enter the URL fragment for the topic."
-                                             [maxLength]="MAX_CHARS_IN_TOPIC_URL_FRAGMENT"
-                                             fragmentType="topic"
-                                             [generatedUrlPrefix]="generatedUrlPrefix"
-                                             [fragmentIsDuplicate]="topicUrlFragmentExists"
-                                             [disabled]="!topicRights.canEditTopic()"
-                                             [(urlFragment)]="editableTopicUrlFragment"
-                                             (urlFragmentChange)="onChangeTopicEditorUrlFragment($event)"
-                                             (blur)="updateTopicUrlFragment(editableTopicUrlFragment)">
-              </url-fragment-editor-component>
-            </div>
-            <div class="topic-description" [ngClass]="{'has-error': editableDescriptionIsEmpty && topicDescriptionChanged}" tabindex="0">
-              <label for="topicDescription"
-                     class="form-heading e2e-test-topic-description-heading">
-                Description
-              </label>
-              <textarea type="text"
-                        class="form-control topic-description e2e-test-topic-description-field"
-                        [(ngModel)]="editableDescription"
-                        [maxlength]="maxCharsInTopicDescription"
-                        (change)="updateTopicDescriptionStatus(editableDescription)"
-                        (blur)="updateTopicDescription(editableDescription)"
-                        [disabled]="!topicRights.canEditTopic()"
-                        aria-label="Topic Description"
-                        placeholder="Enter the description of the topic">
-              </textarea>
-              <span class="oppia-input-box-subtitle">
-                <em>
-                  Topic description should be at most {{ maxCharsInTopicDescription }} characters.
-                </em>
-              </span>
-              <span *ngIf="editableDescriptionIsEmpty && topicDescriptionChanged" class="form-text">
-                What does this topic contain?
-              </span>
-            </div>
-            <div class="topic-page-title"
-                 tabindex="0"
-                 [ngClass]="{'has-error': editablePageTitleFragmentForWeb.length === 0}">
-              <label for="topicPageTitleFragmentForWeb"
-                     class="form-heading e2e-test-topic-page-title-fragment-label">
-                Page Title Fragment For Web
-              </label>
-              <textarea type="text"
-                        class="form-control topic-description e2e-test-topic-page-title-fragment-field"
-                        [(ngModel)]="editablePageTitleFragmentForWeb"
-                        [maxlength]="maxCharsInPageTitleFragmentForWeb"
-                        (blur)="updateTopicPageTitleFragmentForWeb(editablePageTitleFragmentForWeb)"
-                        [disabled]="!topicRights.canEditTopic()"
-                        aria-label="Page Title Fragment"
-                        placeholder="Enter the page title for the topic">
-              </textarea>
-              <span class="oppia-input-box-subtitle">
-                <em>
-                  Enter the middle component of the page title. For example, if you enter "Add, Subtract, Multiply and Divide" it will show up in the browser tab as "Learn {{ editableName }} | Add, Subtract, Multiply and Divide | Oppia".
-                  It should be at least {{ minCharsInPageTitleFragmentForWeb }} and at most {{ maxCharsInPageTitleFragmentForWeb }} characters.
-                </em>
-              </span>
-            </div>
-            <div class="topic-meta-tag-content"
-                 tabindex="0"
-                 [ngClass]="{'has-error': editableMetaTagContent.length === 0}">
-              <label for="topicMetaTagContent"
-                     class="form-heading e2e-test-topic-meta-tag-content-label">Meta Tag Content
-              </label>
-              <textarea type="text"
-                        class="form-control topic-description e2e-test-topic-meta-tag-content-field"
-                        [(ngModel)]="editableMetaTagContent"
-                        [maxlength]="maxCharsInMetaTagContent"
-                        (blur)="updateTopicMetaTagContent(editableMetaTagContent)"
-                        [disabled]="!topicRights.canEditTopic()"
-                        placeholder="Enter the meta tag content for the topic"
-                        aria-label="Meta Tag Content">
-              </textarea>
-              <span class="oppia-input-box-subtitle">
-                <em>
-                  Meta tags provide information about the webpage. This information will not displayed on the page but it can be read by search engines and web crawlers. This text will be shown to users in seach engine results.
-                  Topic meta tag content should be at most {{ maxCharsInMetaTagContent }} characters.
-                </em>
-              </span>
-            </div>
-            <label class="form-heading">Thumbnail</label>
-            <oppia-thumbnail-uploader [disabled]="!topicRights.canEditTopic()"
-                                      [useLocalStorage]="false"
-                                      [filename]="topic.getThumbnailFilename()"
-                                      (updateFilename)="updateTopicThumbnailFilename($event)"
-                                      [bgColor]="topic.getThumbnailBgColor()"
-                                      (updateBgColor)="updateTopicThumbnailBgColor($event)"
-                                      [allowedBgColors]="allowedBgColors"
-                                      [aspectRatio]="'4:3'"
-                                      [previewTitle]="editableName"
-                                      previewDescriptionBgColor="#2F6687"
-                                      [previewFooter]="topic.getCanonicalStoryIds().length + ' Lessons'">
-            </oppia-thumbnail-uploader>
-            <div class="topic-classroom-container">
-              <label>Classroom</label>
-              <span *ngIf="isAssignedToAClassroom()">
-                <a rel="noopener" [href]="'/learn/' + classroomUrlFragment" target="_blank">{{ classroomName }}</a>
-              </span>
-              <em *ngIf="!isAssignedToAClassroom()">No classroom assigned</em>
-              <div *ngIf="isAssignedToAClassroom()" class="oppia-input-box-subtitle">
-                <em>To change the assigned classroom, please contact one of the curriculum admins:</em>
-                <em *ngFor="let username of curriculumAdminUsernames; let last = last">
-                  {{ username }}<ng-container *ngIf="!last">, </ng-container>
-                </em>
+              <div class="topic-url-fragment e2e-test-topic-url-fragment-field">
+                <url-fragment-editor-component label="Topic URL Fragment"
+                  placeholder="Enter the URL fragment for the topic."
+                  [maxLength]="MAX_CHARS_IN_TOPIC_URL_FRAGMENT"
+                  fragmentType="topic"
+                  [generatedUrlPrefix]="generatedUrlPrefix"
+                  [fragmentIsDuplicate]="topicUrlFragmentExists"
+                  [disabled]="!topicRights.canEditTopic()"
+                  [(urlFragment)]="editableTopicUrlFragment"
+                  (urlFragmentChange)="onChangeTopicEditorUrlFragment($event)"
+                  (blur)="updateTopicUrlFragment(editableTopicUrlFragment)">
+                </url-fragment-editor-component>
               </div>
+              <div class="topic-description" [ngClass]="{'has-error': editableDescriptionIsEmpty && topicDescriptionChanged}" tabindex="0">
+                <label for="topicDescription"
+                  class="form-heading e2e-test-topic-description-heading">
+                  Description
+                </label>
+                <textarea type="text"
+                  class="form-control topic-description e2e-test-topic-description-field"
+                  [(ngModel)]="editableDescription"
+                  [maxlength]="maxCharsInTopicDescription"
+                  (change)="updateTopicDescriptionStatus(editableDescription)"
+                  (blur)="updateTopicDescription(editableDescription)"
+                  [disabled]="!topicRights.canEditTopic()"
+                  aria-label="Topic Description"
+                  placeholder="Enter the description of the topic">
+                </textarea>
+                <span class="oppia-input-box-subtitle">
+                  <em>
+                    Topic description should be at most {{ maxCharsInTopicDescription }} characters.
+                  </em>
+                </span>
+                @if (editableDescriptionIsEmpty && topicDescriptionChanged) {
+                  <span class="form-text">
+                    What does this topic contain?
+                  </span>
+                }
+              </div>
+              <div class="topic-page-title"
+                tabindex="0"
+                [ngClass]="{'has-error': editablePageTitleFragmentForWeb.length === 0}">
+                <label for="topicPageTitleFragmentForWeb"
+                  class="form-heading e2e-test-topic-page-title-fragment-label">
+                  Page Title Fragment For Web
+                </label>
+                <textarea type="text"
+                  class="form-control topic-description e2e-test-topic-page-title-fragment-field"
+                  [(ngModel)]="editablePageTitleFragmentForWeb"
+                  [maxlength]="maxCharsInPageTitleFragmentForWeb"
+                  (blur)="updateTopicPageTitleFragmentForWeb(editablePageTitleFragmentForWeb)"
+                  [disabled]="!topicRights.canEditTopic()"
+                  aria-label="Page Title Fragment"
+                  placeholder="Enter the page title for the topic">
+                </textarea>
+                <span class="oppia-input-box-subtitle">
+                  <em>
+                    Enter the middle component of the page title. For example, if you enter "Add, Subtract, Multiply and Divide" it will show up in the browser tab as "Learn {{ editableName }} | Add, Subtract, Multiply and Divide | Oppia".
+                    It should be at least {{ minCharsInPageTitleFragmentForWeb }} and at most {{ maxCharsInPageTitleFragmentForWeb }} characters.
+                  </em>
+                </span>
+              </div>
+              <div class="topic-meta-tag-content"
+                tabindex="0"
+                [ngClass]="{'has-error': editableMetaTagContent.length === 0}">
+                <label for="topicMetaTagContent"
+                  class="form-heading e2e-test-topic-meta-tag-content-label">Meta Tag Content
+                </label>
+                <textarea type="text"
+                  class="form-control topic-description e2e-test-topic-meta-tag-content-field"
+                  [(ngModel)]="editableMetaTagContent"
+                  [maxlength]="maxCharsInMetaTagContent"
+                  (blur)="updateTopicMetaTagContent(editableMetaTagContent)"
+                  [disabled]="!topicRights.canEditTopic()"
+                  placeholder="Enter the meta tag content for the topic"
+                  aria-label="Meta Tag Content">
+                </textarea>
+                <span class="oppia-input-box-subtitle">
+                  <em>
+                    Meta tags provide information about the webpage. This information will not displayed on the page but it can be read by search engines and web crawlers. This text will be shown to users in seach engine results.
+                    Topic meta tag content should be at most {{ maxCharsInMetaTagContent }} characters.
+                  </em>
+                </span>
+              </div>
+              <label class="form-heading">Thumbnail</label>
+              <oppia-thumbnail-uploader [disabled]="!topicRights.canEditTopic()"
+                [useLocalStorage]="false"
+                [filename]="topic.getThumbnailFilename()"
+                (updateFilename)="updateTopicThumbnailFilename($event)"
+                [bgColor]="topic.getThumbnailBgColor()"
+                (updateBgColor)="updateTopicThumbnailBgColor($event)"
+                [allowedBgColors]="allowedBgColors"
+                [aspectRatio]="'4:3'"
+                [previewTitle]="editableName"
+                previewDescriptionBgColor="#2F6687"
+                [previewFooter]="topic.getCanonicalStoryIds().length + ' Lessons'">
+              </oppia-thumbnail-uploader>
+              <div class="topic-classroom-container">
+                <label>Classroom</label>
+                @if (isAssignedToAClassroom()) {
+                  <span>
+                    <a rel="noopener" [href]="'/learn/' + classroomUrlFragment" target="_blank">{{ classroomName }}</a>
+                  </span>
+                }
+                @if (!isAssignedToAClassroom()) {
+                  <em>No classroom assigned</em>
+                }
+                @if (isAssignedToAClassroom()) {
+                  <div class="oppia-input-box-subtitle">
+                    <em>To change the assigned classroom, please contact one of the curriculum admins:</em>
+                    @for (username of curriculumAdminUsernames; track username; let last = $last) {
+                      <em>
+                        {{ username }}@if (!last) {
+                        ,
+                      }
+                    </em>
+                  }
+                </div>
+              }
             </div>
           </div>
         </div>
+      }
+    </div>
+    @if (topic.getThumbnailFilename() && mainTopicCardIsShown) {
+      <div>
+        @if (!topicPreviewCardIsShown) {
+          <div >
+            <button class="btn btn-secondary show-topic-preview-button"
+              (click)="togglePreview()">
+              Expand Preview
+              <i class="fa fa-angle-down"></i>
+            </button>
+          </div>
+        }
+        @if (topicPreviewCardIsShown) {
+          <div>
+            <button class="btn btn-secondary show-topic-preview-button"
+              (click)="togglePreview()">
+              Collapse Preview
+              <i class="fa fa-angle-up"></i>
+            </button>
+          </div>
+        }
+        @if (topic.getId() && topicPreviewCardIsShown) {
+          <div>
+            <oppia-preview-thumbnail [name]="editableName"
+              [aspectRatio]="'4:3'"
+              [previewFooter]="getPreviewFooter()"
+              [filename]="topic.getThumbnailFilename()"
+              [thumbnailBgColor]="topic.getThumbnailBgColor()"
+              [bgColor]="'#2F6687'">
+            </oppia-preview-thumbnail>
+          </div>
+        }
       </div>
-      <div *ngIf="topic.getThumbnailFilename() && mainTopicCardIsShown">
-        <div *ngIf="!topicPreviewCardIsShown" >
-          <button class="btn btn-secondary show-topic-preview-button"
-                  (click)="togglePreview()">
-            Expand Preview
-            <i class="fa fa-angle-down"></i>
-          </button>
-        </div>
-        <div *ngIf="topicPreviewCardIsShown">
-          <button class="btn btn-secondary show-topic-preview-button"
-                  (click)="togglePreview()">
-            Collapse Preview
-            <i class="fa fa-angle-up"></i>
-          </button>
-        </div>
-        <div *ngIf="topic.getId() && topicPreviewCardIsShown">
-          <oppia-preview-thumbnail [name]="editableName"
-                                   [aspectRatio]="'4:3'"
-                                   [previewFooter]="getPreviewFooter()"
-                                   [filename]="topic.getThumbnailFilename()"
-                                   [thumbnailBgColor]="topic.getThumbnailBgColor()"
-                                   [bgColor]="'#2F6687'">
-          </oppia-preview-thumbnail>
-        </div>
-      </div>
-    </mat-card>
-    <mat-card class="item-list-card subtopic-skill-card-container topic-bottom-card oppia-mobile-collapsible-card">
-      <div class="item-list-card-header e2e-test-show-subtopics-list oppia-mobile-collapsible-card-header"
-           (click)="togglePreviewListCards(SUBTOPIC_LIST)">
-        <div class="subtopic-reassign-header">
-          <h3>Subtopics</h3>
+    }
+  </mat-card>
+  <mat-card class="item-list-card subtopic-skill-card-container topic-bottom-card oppia-mobile-collapsible-card">
+    <div class="item-list-card-header e2e-test-show-subtopics-list oppia-mobile-collapsible-card-header"
+      (click)="togglePreviewListCards(SUBTOPIC_LIST)">
+      <div class="subtopic-reassign-header">
+        <h3>Subtopics</h3>
+        @if (topicRights.canEditTopic()) {
           <button class="reassign-button e2e-test-reassign-skill-button"
-                  (click)="reassignSkillsInSubtopics()"
-                  *ngIf="topicRights.canEditTopic()">
+            (click)="reassignSkillsInSubtopics()"
+            >
             REASSIGN
           </button>
+        }
+        @if (!subtopicsListIsShown) {
           <i class="fa fa-caret-down"
-             *ngIf="!subtopicsListIsShown"
-             aria-hidden="true">
+            aria-hidden="true">
           </i>
+        }
+        @if (subtopicsListIsShown) {
           <i class="fa fa-caret-up"
-             *ngIf="subtopicsListIsShown"
-             aria-hidden="true">
+            aria-hidden="true">
           </i>
-        </div>
+        }
       </div>
-      <div *ngIf="subtopicsListIsShown" class="oppia-mobile-collapsible-card-content e2e-test-mobile-subtopic-content">
+    </div>
+    @if (subtopicsListIsShown) {
+      <div class="oppia-mobile-collapsible-card-content e2e-test-mobile-subtopic-content">
         <div>
           <label>
             <input class="practice-tab-checkbox e2e-test-toggle-practice-tab"
-                   type="checkbox"
-                   tabindex="0"
-                   [(ngModel)]="editablePracticeIsDisplayed"
-                   aria-label="Show Practice Tab to learners"
-                   role="checkbox"
-                   aria-labelled="Show practice tab to learners"
-                   (change)="updatePracticeTabIsDisplayed(editablePracticeIsDisplayed)"
-                   [disabled]="!topicRights.canEditTopic() || (!editablePracticeIsDisplayed && !doesTopicHaveMinimumPracticeQuestions())">
+              type="checkbox"
+              tabindex="0"
+              [(ngModel)]="editablePracticeIsDisplayed"
+              aria-label="Show Practice Tab to learners"
+              role="checkbox"
+              aria-labelled="Show practice tab to learners"
+              (change)="updatePracticeTabIsDisplayed(editablePracticeIsDisplayed)"
+              [disabled]="!topicRights.canEditTopic() || (!editablePracticeIsDisplayed && !doesTopicHaveMinimumPracticeQuestions())">
             <span class="practice-tab-text"> Show Practice Tab to learners.</span>
           </label>
           <i class="fas fa-info-circle practice-tab-info-circle"
-             title="This setting show/hides the practice tab in the topic viewer page. This can only be enabled if there are at least 10 questions attached to the topic.">
+            title="This setting show/hides the practice tab in the topic viewer page. This can only be enabled if there are at least 10 questions attached to the topic.">
           </i>
         </div>
-        <button class="btn add-subtopic-btn e2e-test-add-subtopic-button puppeteer-test-add-subtopic-button"
-                (click)="createSubtopic()"
-                *ngIf="topicRights.canEditTopic()">
-          + ADD SUBTOPIC
-        </button>
-        <button *ngIf="skillCreationIsAllowed"
-                class="btn add-skill-btn e2e-test-add-skill-button puppeteer-test-add-skill-button"
-                (click)="createSkill()">
-          + ADD SKILL
-        </button>
-        <div *ngIf="(subtopics.length || uncategorizedSkillSummaries.length) && subtopicsListIsShown" tabindex="0">
-          <div class="list-header">
-            <span>Name</span>
-            <span class="number-skills-header"># of Questions</span>
-          </div>
-          <div class="subtopic-name-header skills-invalid"
-               *ngIf="uncategorizedSkillSummaries.length" tabindex="0">
-            <span>Uncategorized Skills</span>
-          </div>
-          <div *ngFor="let skillSummary of uncategorizedSkillSummaries; index as $index"
-               class="subtopic-skill skills-list-item e2e-test-skill-item">
-            <a [href]="getSkillEditorUrl(skillSummary.getId())"
-               target="_blank"
-               rel="noopener">
-              <span class="clickable-item">{{ skillSummary.getDescription() }}</span>
-            </a>
-            <div class="edit-options-container">
-              <i class="fa fa-ellipsis-v e2e-test-skill-item-edit-btn"
-                 (click)="toggleUncategorizedSkillOptions($index)"
-                 tabindex="0"
-                 role="button"
-                 aria-label="More options"
-                 (keydown.enter)="toggleUncategorizedSkillOptions($index)"
-                 *ngIf="topicRights.canEditTopic()">
-              </i>
+        @if (topicRights.canEditTopic()) {
+          <button class="btn add-subtopic-btn e2e-test-add-subtopic-button puppeteer-test-add-subtopic-button"
+            (click)="createSubtopic()"
+            >
+            + ADD SUBTOPIC
+          </button>
+        }
+        @if (skillCreationIsAllowed) {
+          <button
+            class="btn add-skill-btn e2e-test-add-skill-button puppeteer-test-add-skill-button"
+            (click)="createSkill()">
+            + ADD SKILL
+          </button>
+        }
+        @if ((subtopics.length || uncategorizedSkillSummaries.length) && subtopicsListIsShown) {
+          <div tabindex="0">
+            <div class="list-header">
+              <span>Name</span>
+              <span class="number-skills-header"># of Questions</span>
             </div>
-            <div class="uncategorized-skill-option-box"
-                 *ngIf="uncategorizedEditOptionsIndex === $index"
-                 (mouseleave)="toggleUncategorizedSkillOptions(null)"
-                 (click)="toggleUncategorizedSkillOptions(null)">
-              <div class="uncategorized-skill-edit-option" tabindex="0" role="button" (keydown.enter)="deleteUncategorizedSkillFromTopic(skillSummary)" (click)="deleteUncategorizedSkillFromTopic(skillSummary)">
-                <i class="fa fa-trash" *ngIf="topicRights.canEditTopic()"></i>
-                <span>Remove from topic</span>
+            @if (uncategorizedSkillSummaries.length) {
+              <div class="subtopic-name-header skills-invalid"
+                tabindex="0">
+                <span>Uncategorized Skills</span>
               </div>
-              <div class="uncategorized-skill-edit-option edit-option-assign e2e-test-assign-subtopic"
-                   tabindex="0"
-                   role="button"
-                   (keydown.enter)="changeSubtopicAssignment(null, skillSummary)"
-                   (click)="changeSubtopicAssignment(null, skillSummary)"
-                   (blur)="toggleUncategorizedSkillOptions(null)">
-                <i class="fa fa-plus" *ngIf="topicRights.canEditTopic()"></i>
-                <span>Assign to Subtopic</span>
-              </div>
-            </div>
-          </div>
-          <div cdkDropList
-               (cdkDropListDropped)="drop($event)">
-            <div *ngFor="let subtopic of subtopics;index as subtopicIndex"
-                cdkDrag>
-              <div class="subtopics-list-item">
-                <div class="subtopic-name-header subtopic-name-card-header" tabindex="0" (click)="toggleSubtopicCard(subtopicIndex)" (focus)="toggleSubtopicCard(subtopicIndex)">
-                  <div class="subtopic-drag-and-title-container">
-                    <span class="fas fa-grip-vertical draggable-icon-indicator"></span>
-                    <span class="clickable-item" (click)="navigateToSubtopic(subtopic.getId(), subtopic.getTitle())">
-                      <span class="e2e-test-subtopic">{{ subtopic.getTitle() }}</span>
-                    </span>
-                  </div>
-                  <div class="subtopic-edit-options-container edit-options-container" [attr.aria-label]="'Number of questions: ' + subtopicQuestionCountDict[subtopic.getId()]">
-                    <span>{{ subtopicQuestionCountDict[subtopic.getId()] }}</span>
-                    <i class="fa fa-ellipsis-v e2e-test-show-subtopic-options"
-                       (click)="showSubtopicEditOptions(subtopicIndex);$event.stopPropagation()"
-                       tabindex="0"
-                       aria-label="More options"
-                       role="button"
-                       (keydown.enter)="showSubtopicEditOptions(subtopicIndex);$event.stopPropagation()"
-                       *ngIf="topicRights.canEditTopic()">
+            }
+            @for (skillSummary of uncategorizedSkillSummaries; track skillSummary) {
+              <div
+                class="subtopic-skill skills-list-item e2e-test-skill-item">
+                <a [href]="getSkillEditorUrl(skillSummary.getId())"
+                  target="_blank"
+                  rel="noopener">
+                  <span class="clickable-item">{{ skillSummary.getDescription() }}</span>
+                </a>
+                <div class="edit-options-container">
+                  @if (topicRights.canEditTopic()) {
+                    <i class="fa fa-ellipsis-v e2e-test-skill-item-edit-btn"
+                      (click)="toggleUncategorizedSkillOptions($index)"
+                      tabindex="0"
+                      role="button"
+                      aria-label="More options"
+                      (keydown.enter)="toggleUncategorizedSkillOptions($index)"
+                      >
                     </i>
-                    <div *ngIf="subtopicEditOptionsAreShown === subtopicIndex"
-                         class="subtopic-edit-options"
-                         (click)="deleteSubtopic(subtopic.getId())"
-                         tabindex="0"
-                         (blur)="showSubtopicEditOptions(null)"
-                         (keydown.enter)="deleteSubtopic(subtopic.getId())"
-                         (mouseleave)="showSubtopicEditOptions(null)">
-                      <i class="fa fa-trash e2e-test-delete-subtopic-button"></i>
-                      <span>Delete</span>
+                  }
+                </div>
+                @if (uncategorizedEditOptionsIndex === $index) {
+                  <div class="uncategorized-skill-option-box"
+                    (mouseleave)="toggleUncategorizedSkillOptions(null)"
+                    (click)="toggleUncategorizedSkillOptions(null)">
+                    <div class="uncategorized-skill-edit-option" tabindex="0" role="button" (keydown.enter)="deleteUncategorizedSkillFromTopic(skillSummary)" (click)="deleteUncategorizedSkillFromTopic(skillSummary)">
+                      @if (topicRights.canEditTopic()) {
+                        <i class="fa fa-trash"></i>
+                      }
+                      <span>Remove from topic</span>
+                    </div>
+                    <div class="uncategorized-skill-edit-option edit-option-assign e2e-test-assign-subtopic"
+                      tabindex="0"
+                      role="button"
+                      (keydown.enter)="changeSubtopicAssignment(null, skillSummary)"
+                      (click)="changeSubtopicAssignment(null, skillSummary)"
+                      (blur)="toggleUncategorizedSkillOptions(null)">
+                      @if (topicRights.canEditTopic()) {
+                        <i class="fa fa-plus"></i>
+                      }
+                      <span>Assign to Subtopic</span>
                     </div>
                   </div>
-                </div>
-                <div *ngIf="subtopicCardSelectedIndexes[subtopicIndex]">
-                  <div *ngIf="subtopic.getSkillSummaries().length">
-                    <div *ngFor="let skillSummary of subtopic.getSkillSummaries(); index as idx"
-                         class="subtopic-skill skills-list-item skill-description-container">
-                      <a [href]="getSkillEditorUrl(skillSummary.getId())"
-                         target="_blank"
-                         rel="noopener">
-                        <span class="clickable-item">{{ skillSummary.getDescription() }}</span>
-                      </a>
-                      <div class="edit-options-container" tabindex="0" [attr.aria-label]="'Number of questions: ' + skillQuestionCountDict[skillSummary.getId()]">
-                        <span>{{ skillQuestionCountDict[skillSummary.getId()]  }}</span>
-                        <i class="fa fa-ellipsis-v"
-                           tabindex="0"
-                           aria-label="More options"
-                           (keydown.enter)="showSkillEditOptions(subtopicIndex, idx); $event.stopPropagation()"
-                           (click)="showSkillEditOptions(subtopicIndex, idx); $event.stopPropagation()"
-                           *ngIf="topicRights.canEditTopic()">
-                        </i>
-                      </div>
-                      <div class="skill-option-box"
-                           *ngIf="!skillOptionDialogueBox && selectedSkillEditOptionsIndex && selectedSkillEditOptionsIndex[subtopicIndex] && selectedSkillEditOptionsIndex[subtopicIndex][idx]"
-                           (mouseleave)="showSkillEditOptions()"
-                           (click)="showSkillEditOptions()">
-                        <div class="skill-edit-option"
-                             tabindex="0"
-                             (keydown.enter)="removeSkillFromSubtopic(subtopic.getId(), skillSummary)"
-                             (click)="removeSkillFromSubtopic(subtopic.getId(), skillSummary)">
-                          <i class="fa fa-trash"></i>
-                          <span>Remove from subtopic</span>
-                        </div>
-                        <div class="skill-edit-option"
-                             tabindex="0"
-                             (keydown.enter)="changeSubtopicAssignment(subtopic.getId(), skillSummary)"
-                             (click)="changeSubtopicAssignment(subtopic.getId(), skillSummary)">
-                          <i class="fa fa-plus"></i>
-                          <span>Change Subtopic</span>
-                        </div>
-                        <div class="skill-edit-option remove-from-topic-option"
-                             tabindex="0"
-                             (keydown.enter)="removeSkillFromTopic(subtopic.getId(), skillSummary)"
-                             (click)="removeSkillFromTopic(subtopic.getId(), skillSummary)"
-                             (blur)="showSkillEditOptions()">
-                          <i class="fa fa-trash"></i>
-                          <span>Remove from topic</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div *ngIf="!subtopic.getSkillSummaries().length">
-                    <span class="subtopic-skill">There are no skills associated to this subtopic.</span>
-                  </div>
-                </div>
+                }
               </div>
+            }
+            <div cdkDropList
+              (cdkDropListDropped)="drop($event)">
+              @for (subtopic of subtopics; track subtopic; let subtopicIndex = $index) {
+                <div
+                  cdkDrag>
+                  <div class="subtopics-list-item">
+                    <div class="subtopic-name-header subtopic-name-card-header" tabindex="0" (click)="toggleSubtopicCard(subtopicIndex)" (focus)="toggleSubtopicCard(subtopicIndex)">
+                      <div class="subtopic-drag-and-title-container">
+                        <span class="fas fa-grip-vertical draggable-icon-indicator"></span>
+                        <span class="clickable-item" (click)="navigateToSubtopic(subtopic.getId(), subtopic.getTitle())">
+                          <span class="e2e-test-subtopic">{{ subtopic.getTitle() }}</span>
+                        </span>
+                      </div>
+                      <div class="subtopic-edit-options-container edit-options-container" [attr.aria-label]="'Number of questions: ' + subtopicQuestionCountDict[subtopic.getId()]">
+                        <span>{{ subtopicQuestionCountDict[subtopic.getId()] }}</span>
+                        @if (topicRights.canEditTopic()) {
+                          <i class="fa fa-ellipsis-v e2e-test-show-subtopic-options"
+                            (click)="showSubtopicEditOptions(subtopicIndex);$event.stopPropagation()"
+                            tabindex="0"
+                            aria-label="More options"
+                            role="button"
+                            (keydown.enter)="showSubtopicEditOptions(subtopicIndex);$event.stopPropagation()"
+                            >
+                          </i>
+                        }
+                        @if (subtopicEditOptionsAreShown === subtopicIndex) {
+                          <div
+                            class="subtopic-edit-options"
+                            (click)="deleteSubtopic(subtopic.getId())"
+                            tabindex="0"
+                            (blur)="showSubtopicEditOptions(null)"
+                            (keydown.enter)="deleteSubtopic(subtopic.getId())"
+                            (mouseleave)="showSubtopicEditOptions(null)">
+                            <i class="fa fa-trash e2e-test-delete-subtopic-button"></i>
+                            <span>Delete</span>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                    @if (subtopicCardSelectedIndexes[subtopicIndex]) {
+                      <div>
+                        @if (subtopic.getSkillSummaries().length) {
+                          <div>
+                            @for (skillSummary of subtopic.getSkillSummaries(); track skillSummary; let idx = $index) {
+                              <div
+                                class="subtopic-skill skills-list-item skill-description-container">
+                                <a [href]="getSkillEditorUrl(skillSummary.getId())"
+                                  target="_blank"
+                                  rel="noopener">
+                                  <span class="clickable-item">{{ skillSummary.getDescription() }}</span>
+                                </a>
+                                <div class="edit-options-container" tabindex="0" [attr.aria-label]="'Number of questions: ' + skillQuestionCountDict[skillSummary.getId()]">
+                                  <span>{{ skillQuestionCountDict[skillSummary.getId()]  }}</span>
+                                  @if (topicRights.canEditTopic()) {
+                                    <i class="fa fa-ellipsis-v"
+                                      tabindex="0"
+                                      aria-label="More options"
+                                      (keydown.enter)="showSkillEditOptions(subtopicIndex, idx); $event.stopPropagation()"
+                                      (click)="showSkillEditOptions(subtopicIndex, idx); $event.stopPropagation()"
+                                      >
+                                    </i>
+                                  }
+                                </div>
+                                @if (!skillOptionDialogueBox && selectedSkillEditOptionsIndex && selectedSkillEditOptionsIndex[subtopicIndex] && selectedSkillEditOptionsIndex[subtopicIndex][idx]) {
+                                  <div class="skill-option-box"
+                                    (mouseleave)="showSkillEditOptions()"
+                                    (click)="showSkillEditOptions()">
+                                    <div class="skill-edit-option"
+                                      tabindex="0"
+                                      (keydown.enter)="removeSkillFromSubtopic(subtopic.getId(), skillSummary)"
+                                      (click)="removeSkillFromSubtopic(subtopic.getId(), skillSummary)">
+                                      <i class="fa fa-trash"></i>
+                                      <span>Remove from subtopic</span>
+                                    </div>
+                                    <div class="skill-edit-option"
+                                      tabindex="0"
+                                      (keydown.enter)="changeSubtopicAssignment(subtopic.getId(), skillSummary)"
+                                      (click)="changeSubtopicAssignment(subtopic.getId(), skillSummary)">
+                                      <i class="fa fa-plus"></i>
+                                      <span>Change Subtopic</span>
+                                    </div>
+                                    <div class="skill-edit-option remove-from-topic-option"
+                                      tabindex="0"
+                                      (keydown.enter)="removeSkillFromTopic(subtopic.getId(), skillSummary)"
+                                      (click)="removeSkillFromTopic(subtopic.getId(), skillSummary)"
+                                      (blur)="showSkillEditOptions()">
+                                      <i class="fa fa-trash"></i>
+                                      <span>Remove from topic</span>
+                                    </div>
+                                  </div>
+                                }
+                              </div>
+                            }
+                          </div>
+                        }
+                        @if (!subtopic.getSkillSummaries().length) {
+                          <div>
+                            <span class="subtopic-skill">There are no skills associated to this subtopic.</span>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
             </div>
           </div>
-        </div>
+        }
       </div>
-    </mat-card>
-    <mat-card class="item-list-card diagnostic-test-card-container oppia-mobile-collapsible-card" tabindex="0">
-      <div class="item-list-card-header oppia-mobile-collapsible-card-header"
-           (click)="togglePreviewListCards()">
-        <h3>Diagnostic test</h3>
-      </div>
-      <div>
-        <p>
-          Add up to 3 key skills (the order doesn't matter) that a learner who
-          has completed this topic should have mastered. These skills will be
-          used to generate the diagnostic test that determines whether to
-          recommend this topic to new learners.
-        </p>
-        <p>Note that skills with fewer than three questions are not eligible for
-          getting assigned to the diagnostic test.
-        </p>
-      </div>
+    }
+  </mat-card>
+  <mat-card class="item-list-card diagnostic-test-card-container oppia-mobile-collapsible-card" tabindex="0">
+    <div class="item-list-card-header oppia-mobile-collapsible-card-header"
+      (click)="togglePreviewListCards()">
+      <h3>Diagnostic test</h3>
+    </div>
+    <div>
+      <p>
+        Add up to 3 key skills (the order doesn't matter) that a learner who
+        has completed this topic should have mastered. These skills will be
+        used to generate the diagnostic test that determines whether to
+        recommend this topic to new learners.
+      </p>
+      <p>Note that skills with fewer than three questions are not eligible for
+        getting assigned to the diagnostic test.
+      </p>
+    </div>
+    @if (selectedSkillSummariesForDiagnosticTest.length) {
       <div class="oppia-diagnostic-test-skill-list-header"
-           *ngIf="selectedSkillSummariesForDiagnosticTest.length">
+        >
         <strong>Diagnostic test skills</strong>
       </div>
-      <mat-list>
+    }
+    <mat-list>
+      @for (skill of selectedSkillSummariesForDiagnosticTest; track skill) {
         <mat-list-item class="oppia-diagnostic-test-skill_items-container"
-                       *ngFor="let skill of selectedSkillSummariesForDiagnosticTest">
+          >
           <div class="oppia-diagnostic-test-skill-items">
             <span>
               {{skill.getDescription()}}
             </span>
-            <button class="oppia-remove-diagnostic-test-skill-button e2e-test-remove-skill-from-diagnostic-test"
-                    (click)="removeSkillFromDiagnosticTest(skill)"
-                    mat-button
-                    mat-icon-button
-                    aria-label="Clear"
-                    *ngIf="topicRights.canEditTopic()">
-              <mat-icon>close</mat-icon>
-            </button>
+            @if (topicRights.canEditTopic()) {
+              <button class="oppia-remove-diagnostic-test-skill-button e2e-test-remove-skill-from-diagnostic-test"
+                (click)="removeSkillFromDiagnosticTest(skill)"
+                mat-icon-button
+                aria-label="Clear"
+                >
+                <mat-icon>close</mat-icon>
+              </button>
+            }
           </div>
         </mat-list-item>
-        <mat-list-item [hidden]="!diagnosticTestSkillsDropdownIsShown">
-          <select [formControl]="skillForDiagnosticTestFormControl"
-                  class="form-select oppia-diagnostic-test-skill-items oppia-diagnostic-test-dropdown e2e-test-diagnostic-test-skill-selector"
-                  (change)="addSkillForDiagnosticTest()"
-                  aria-label="selection dropdown">
-            <option [ngValue]="null">Please select a skill...</option>
-            <option *ngFor="let skillSummary of availableSkillSummariesForDiagnosticTest"
-                    class="e2e-test-diagnostic-test-skill-option"
-                    [ngValue]="skillSummary">
-                    {{ skillSummary.getDescription()  }}
+      }
+      <mat-list-item [hidden]="!diagnosticTestSkillsDropdownIsShown">
+        <select [formControl]="skillForDiagnosticTestFormControl"
+          class="form-select oppia-diagnostic-test-skill-items oppia-diagnostic-test-dropdown e2e-test-diagnostic-test-skill-selector"
+          (change)="addSkillForDiagnosticTest()"
+          aria-label="selection dropdown">
+          <option [ngValue]="null">Please select a skill...</option>
+          @for (skillSummary of availableSkillSummariesForDiagnosticTest; track skillSummary) {
+            <option
+              class="e2e-test-diagnostic-test-skill-option"
+              [ngValue]="skillSummary">
+              {{ skillSummary.getDescription()  }}
             </option>
-          </select>
+          }
+        </select>
 
+        @if (topicRights.canEditTopic()) {
           <button class="oppia-remove-diagnostic-test-skill-button"
-                  mat-button mat-icon-button
-                  aria-label="Clear"
-                  (click)="removeDiagnosticTestSkillDropdown()"
-                  *ngIf="topicRights.canEditTopic()">
+            mat-icon-button
+            aria-label="Clear"
+            (click)="removeDiagnosticTestSkillDropdown()"
+            >
             <mat-icon>close</mat-icon>
           </button>
-        </mat-list-item>
-      </mat-list>
-      <button class="oppia-add-diagnostic-test-skills-button e2e-test-add-diagnostic-test-skill"
-              mat-button
-              (click)="presentDiagnosticTestSkillDropdown()"
-              [hidden]="diagnosticTestSkillsDropdownIsShown"
-              [disabled]="availableSkillSummariesForDiagnosticTest.length === 0 || selectedSkillSummariesForDiagnosticTest.length === 3">
-        <div class="oppia-flex">
-          <mat-icon aria-label="icon-button with a plus icon" *ngIf="topicRights.canEditTopic()">add_circle</mat-icon>
-          <h4 class="oppia-button-text" *ngIf="topicRights.canEditTopic()">Add diagnostic test skill</h4>
-        </div>
-      </button>
-      <div class="oppia-diagnostic-test-card-note">
-        <span *ngIf="!availableSkillSummariesForDiagnosticTest.length && selectedSkillSummariesForDiagnosticTest.length < 3">
+        }
+      </mat-list-item>
+    </mat-list>
+    <button class="oppia-add-diagnostic-test-skills-button e2e-test-add-diagnostic-test-skill"
+      mat-button
+      (click)="presentDiagnosticTestSkillDropdown()"
+      [hidden]="diagnosticTestSkillsDropdownIsShown"
+      [disabled]="availableSkillSummariesForDiagnosticTest.length === 0 || selectedSkillSummariesForDiagnosticTest.length === 3">
+      <div class="oppia-flex">
+        @if (topicRights.canEditTopic()) {
+          <mat-icon aria-label="icon-button with a plus icon">add_circle</mat-icon>
+        }
+        @if (topicRights.canEditTopic()) {
+          <h4 class="oppia-button-text">Add diagnostic test skill</h4>
+        }
+      </div>
+    </button>
+    <div class="oppia-diagnostic-test-card-note">
+      @if (!availableSkillSummariesForDiagnosticTest.length && selectedSkillSummariesForDiagnosticTest.length < 3) {
+        <span>
           <em>No more skills left for assignment.</em>
         </span>
-        <span *ngIf="selectedSkillSummariesForDiagnosticTest.length === 3">
+      }
+      @if (selectedSkillSummariesForDiagnosticTest.length === 3) {
+        <span>
           <em>The maximum limit was reached for adding skills to the diagnostic test.</em>
         </span>
-        <span *ngIf="selectedSkillSummariesForDiagnosticTest.length === 0 && availableSkillSummariesForDiagnosticTest.length > 0">
+      }
+      @if (selectedSkillSummariesForDiagnosticTest.length === 0 && availableSkillSummariesForDiagnosticTest.length > 0) {
+        <span>
           <em>Please add at least 1 skill for the diagnostic test.</em>
         </span>
-      </div>
-    </mat-card>
-  </div>
-  <div class="topic-info-container">
-    <mat-card class="item-list-card topic-item-card topic-bottom-card oppia-mobile-collapsible-card">
-      <div class="item-list-card-header oppia-mobile-collapsible-card-header e2e-test-mobile-stories-collapsible-card-header"
-           (click)="togglePreviewListCards(STORY_LIST)">
-        <h3 tabindex="0">Canonical Stories</h3>
+      }
+    </div>
+  </mat-card>
+</div>
+<div class="topic-info-container">
+  <mat-card class="item-list-card topic-item-card topic-bottom-card oppia-mobile-collapsible-card">
+    <div class="item-list-card-header oppia-mobile-collapsible-card-header e2e-test-mobile-stories-collapsible-card-header"
+      (click)="togglePreviewListCards(STORY_LIST)">
+      <h3 tabindex="0">Canonical Stories</h3>
+      @if (!storiesListIsShown) {
         <i class="fa fa-caret-down e2e-test-story-dropdown"
-           *ngIf="!storiesListIsShown"
-           aria-hidden="true">
+          aria-hidden="true">
         </i>
+      }
+      @if (storiesListIsShown) {
         <i class="fa fa-caret-up e2e-test-story-dropdown"
-           *ngIf="storiesListIsShown"
-           aria-hidden="true">
+          aria-hidden="true">
         </i>
-      </div>
-      <div *ngIf="storiesListIsShown" class="oppia-mobile-collapsible-card-content stories-list-container">
-        <button class="btn add-story-btn e2e-test-create-story-button oppia-autofocus"
-                (click)="createCanonicalStory()"
-                [oppiaFocusOn]="'addStoryBtn'"
-                *ngIf="topicRights.canEditTopic()">
-          + ADD STORY
-        </button>
+      }
+    </div>
+    @if (storiesListIsShown) {
+      <div class="oppia-mobile-collapsible-card-content stories-list-container">
+        @if (topicRights.canEditTopic()) {
+          <button class="btn add-story-btn e2e-test-create-story-button oppia-autofocus"
+            (click)="createCanonicalStory()"
+            [oppiaFocusOn]="'addStoryBtn'"
+            >
+            + ADD STORY
+          </button>
+        }
         <div class="canonical-stories">
-          <oppia-topic-editor-stories-list *ngIf="topic.getCanonicalStoryIds().length > 0"
-                                           [storySummaries]="canonicalStorySummaries"
-                                           [topic]="topic">
-          </oppia-topic-editor-stories-list>
+          @if (topic.getCanonicalStoryIds().length > 0) {
+            <oppia-topic-editor-stories-list
+              [storySummaries]="canonicalStorySummaries"
+              [topic]="topic">
+            </oppia-topic-editor-stories-list>
+          }
         </div>
       </div>
-    </mat-card>
-    <mat-card class="entity-count" tabindex="0">
-      <div class="subtopic-count">
-        <span class="subtopic-count-value" *ngIf="!topicDataHasLoaded"><loading-dots></loading-dots></span>
-        <span class="subtopic-count-value" *ngIf="topicDataHasLoaded">{{ topic.getSubtopics().length }}</span>
-        <span class="subtopic-count-text">Subtopics</span>
-      </div>
-      <div class="skill-count">
-        <span class="skill-count-value" *ngIf="!topicDataHasLoaded"><loading-dots></loading-dots></span>
-        <span class="skill-count-value" *ngIf="topicDataHasLoaded">{{ topic.getSkillIds().length }}</span>
-        <span class="skill-count-text">Skills</span>
-      </div>
-      <div class="story-count">
-        <span class="story-count-value" *ngIf="!topicDataHasLoaded"><loading-dots></loading-dots></span>
-        <span class="story-count-value" *ngIf="topicDataHasLoaded">{{ topic.getCanonicalStoryIds().length }}</span>
-        <span class="story-count-text">Stories</span>
-      </div>
-    </mat-card>
-  </div>
-  <div>
-  </div>
+    }
+  </mat-card>
+  <mat-card class="entity-count" tabindex="0">
+    <div class="subtopic-count">
+      @if (!topicDataHasLoaded) {
+        <span class="subtopic-count-value"><loading-dots></loading-dots></span>
+      }
+      @if (topicDataHasLoaded) {
+        <span class="subtopic-count-value">{{ topic.getSubtopics().length }}</span>
+      }
+      <span class="subtopic-count-text">Subtopics</span>
+    </div>
+    <div class="skill-count">
+      @if (!topicDataHasLoaded) {
+        <span class="skill-count-value"><loading-dots></loading-dots></span>
+      }
+      @if (topicDataHasLoaded) {
+        <span class="skill-count-value">{{ topic.getSkillIds().length }}</span>
+      }
+      <span class="skill-count-text">Skills</span>
+    </div>
+    <div class="story-count">
+      @if (!topicDataHasLoaded) {
+        <span class="story-count-value"><loading-dots></loading-dots></span>
+      }
+      @if (topicDataHasLoaded) {
+        <span class="story-count-value">{{ topic.getCanonicalStoryIds().length }}</span>
+      }
+      <span class="story-count-text">Stories</span>
+    </div>
+  </mat-card>
+</div>
+<div>
+</div>
 </div>

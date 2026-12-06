@@ -53,10 +53,5 @@ import {TranslateModule} from '@ngx-translate/core';
     ClassroomsPageComponent,
     ClassroomSummaryTileComponent,
   ],
-  entryComponents: [
-    ClassroomsPageRootComponent,
-    ClassroomsPageComponent,
-    ClassroomSummaryTileComponent,
-  ],
 })
 export class ClassroomsPageModule {}

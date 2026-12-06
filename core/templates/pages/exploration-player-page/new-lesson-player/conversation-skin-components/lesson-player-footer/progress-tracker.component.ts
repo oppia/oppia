@@ -16,7 +16,13 @@
  * @fileoverview Component for an input/response pair in the learner view.
  */
 
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {SaveProgressModalComponent} from './save-progress-modal.component';
 import {ProgressUrlService} from 'pages/exploration-player-page/services/progress-url.service';
@@ -36,6 +42,8 @@ import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only
   selector: 'oppia-progress-tracker',
   templateUrl: './progress-tracker.component.html',
   styleUrls: ['./progress-tracker.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ProgressTrackerComponent implements OnInit, OnDestroy {
   @Input() userIsLoggedIn: boolean = false;

@@ -16,7 +16,7 @@
  * @fileoverview Root component for Profile Page.
  */
 
-import {Component, OnDestroy} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -29,6 +29,8 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-profile-page-root',
   templateUrl: './profile-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ProfilePageRootComponent implements OnDestroy {
   directiveSubscriptions = new Subscription();

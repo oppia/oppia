@@ -29,10 +29,15 @@ import {PostChapterRecommendationsComponent} from './post-chapter-recommendation
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {UrlService} from 'services/contextual/url.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PlatformFeatureService} from '../../services/platform-feature.service';
 import {UserService} from '../../services/user.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -67,8 +72,8 @@ describe('End chapter check mark component', function () {
     mockWindowRef = new MockWindowRef();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [PostChapterRecommendationsComponent, MockTranslatePipe],
+      imports: [],
       providers: [
         UrlInterpolationService,
         UrlService,
@@ -80,6 +85,8 @@ describe('End chapter check mark component', function () {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

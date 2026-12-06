@@ -16,7 +16,7 @@
  * @fileoverview Unit Test for create new topic modal.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
@@ -30,6 +30,11 @@ import {UrlFragmentEditorComponent} from '../../../components/url-fragment-edito
 import {By} from '@angular/platform-browser';
 import {fakeAsync, tick} from '@angular/core/testing';
 import {ImageUploaderData} from 'components/forms/custom-forms-directives/image-uploader.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Create new topic modal', () => {
   let fixture: ComponentFixture<CreateNewTopicModalComponent>;
@@ -49,8 +54,9 @@ describe('Create new topic modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [CreateNewTopicModalComponent, UrlFragmentEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         NgbActiveModal,
         ImageLocalStorageService,
@@ -59,8 +65,9 @@ describe('Create new topic modal', () => {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -22,7 +22,7 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SkillEditorStateService} from '../services/skill-editor-state.service';
 import {Skill} from 'domain/skill/skill.model';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
@@ -38,6 +38,11 @@ import {SkillEditorNavabarComponent} from './skill-editor-navbar.component';
 import {SkillEditorRoutingService} from '../services/skill-editor-routing.service';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -75,8 +80,9 @@ describe('Skill Editor Navbar Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule],
       declarations: [SkillEditorNavabarComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule],
       providers: [
         SkillEditorStateService,
         UndoRedoService,
@@ -85,8 +91,9 @@ describe('Skill Editor Navbar Component', () => {
         SkillUpdateService,
         QuestionUndoRedoService,
         {provide: WindowRef, useClass: MockWindowRef},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

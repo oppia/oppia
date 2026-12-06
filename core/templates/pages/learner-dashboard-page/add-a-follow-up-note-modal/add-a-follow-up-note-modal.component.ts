@@ -15,7 +15,14 @@
 /**
  * @fileoverview Component for add a follow up note modal.
  */
-import {Component, Inject, Input, OnInit, Optional} from '@angular/core';
+import {
+  Component,
+  Inject,
+  Input,
+  OnInit,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   MAT_BOTTOM_SHEET_DATA,
   MatBottomSheetRef,
@@ -29,6 +36,8 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
   selector: 'oppia-add-a-follow-up-note-modal',
   templateUrl: './add-a-follow-up-note-modal.component.html',
   styleUrls: ['./add-a-follow-up-note-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AddAFollowUpNoteModalComponent implements OnInit {
   @Input() detailFeedback!: LessonFeedbackDetailResponse;

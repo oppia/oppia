@@ -36,7 +36,7 @@ import {
 } from '../layout-directives/content-language-selector.component';
 import {ContentTranslationLanguageService} from '../../services/content-translation-language.service';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PlayerTranscriptService} from '../../services/player-transcript.service';
 import {StateCard} from '../../../../domain/state_card/state-card.model';
 import {
@@ -60,6 +60,11 @@ import {StateEditorService} from 'components/state-editor/state-editor-propertie
 import {LoggerService} from '../../../../services/contextual/logger.service';
 import {UrlInterpolationService} from '../../../../domain/utilities/url-interpolation.service';
 import {ContentTranslationManagerService} from '../../services/content-translation-manager.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockContentTranslationLanguageService {
   currentLanguageCode!: string;
@@ -130,12 +135,12 @@ describe('Content language selector component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule, NgbModule],
       declarations: [
         ContentLanguageSelectorComponent,
         MockTranslatePipe,
         SwitchContentLanguageRefreshRequiredModalComponent,
       ],
+      imports: [FormsModule, NgbModule],
       providers: [
         {
           provide: WindowRef,
@@ -153,14 +158,10 @@ describe('Content language selector component', () => {
           provide: EntityTranslationsService,
           useClass: MockEntityTranslationsService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-    })
-      .overrideModule(BrowserDynamicTestingModule, {
-        set: {
-          entryComponents: [SwitchContentLanguageRefreshRequiredModalComponent],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
     contentTranslationLanguageService = TestBed.inject(
       ContentTranslationLanguageService
     );

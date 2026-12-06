@@ -23,9 +23,12 @@ import os
 import shutil
 import subprocess
 import tempfile
+import types
 
 from core.tests import test_utils
 from scripts import purge_css_after_build
+
+from typing import IO
 
 
 class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
@@ -36,46 +39,50 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
             os.path,
             'exists',
             lambda path: False,
-            expected_args=[('build',)],
+            expected_args=[(os.path.join('build', 'browser'),)],
         )
-        glob_swap = self.swap(
-            glob,
-            'glob',
-            lambda pattern: self.fail(
+
+        def _mock_glob_unexpected(pattern: str) -> list[str]:
+            raise AssertionError(
                 'glob should not be called when build dir is missing.'
-            ),
-        )
+            )
+
+        glob_swap = self.swap(glob, 'glob', _mock_glob_unexpected)
         with exists_swap, glob_swap:
             purge_css_after_build.main()
 
     def test_main_returns_when_no_css_files_found(self) -> None:
         exists_swap = self.swap(os.path, 'exists', lambda path: True)
         glob_swap = self.swap(glob, 'glob', lambda pattern: [])
-        temp_dir_swap = self.swap(
-            tempfile,
-            'TemporaryDirectory',
-            lambda: self.fail(
+
+        def _mock_temp_dir_unexpected() -> None:
+            raise AssertionError(
                 'TemporaryDirectory should not be used when there are no '
                 'CSS files.'
-            ),
+            )
+
+        temp_dir_swap = self.swap(
+            tempfile, 'TemporaryDirectory', _mock_temp_dir_unexpected
         )
         with exists_swap, glob_swap, temp_dir_swap:
             purge_css_after_build.main()
 
     def test_main_runs_purgecss_and_copies_output(self) -> None:
-        build_dir = 'build'
+        build_dir = os.path.join('build', 'browser')
         css_files = [
             os.path.join(build_dir, 'vendor-styles.abc.css'),
             os.path.join(build_dir, 'styles.def.css'),
         ]
         glob_results = {
-            os.path.join(build_dir, 'vendor-styles.*.css'): [css_files[0]],
-            os.path.join(build_dir, 'styles.*.css'): [css_files[1]],
+            os.path.join(build_dir, 'vendor-styles*.css'): [css_files[0]],
+            os.path.join(build_dir, 'styles*.css'): [css_files[1]],
         }
 
         def mock_glob(pattern: str) -> list[str]:
             return glob_results[pattern]
 
+        # Here we use object because config values are JSON-serializable
+        # values with mixed types (lists and strings).
         captured_config: dict[str, object] = {}
         copied: list[tuple[str, str]] = []
 
@@ -85,9 +92,9 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
 
             def __exit__(
                 self,
-                exc_type: object,
-                exc_val: object,
-                exc_tb: object,
+                exc_type: type[BaseException] | None,
+                exc_val: BaseException | None,
+                exc_tb: types.TracebackType | None,
             ) -> None:
                 return None
 
@@ -124,7 +131,7 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
                 os.path.join('/tmp/purge/out', 'styles.def.css'),
             }
 
-        def mock_copyfile(src: str, dst: str) -> None:
+        def _mock_copyfile(src: str, dst: str) -> None:
             copied.append((src, dst))
 
         makedirs_calls: list[str] = []
@@ -134,13 +141,15 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
 
         exists_swap = self.swap(os.path, 'exists', mock_exists)
         glob_swap = self.swap(glob, 'glob', mock_glob)
-        tempdir_swap = self.swap(
-            tempfile, 'TemporaryDirectory', lambda: MockTempDir()
-        )
+        tempdir_swap = self.swap(tempfile, 'TemporaryDirectory', MockTempDir)
         makedirs_swap = self.swap(os, 'makedirs', mock_makedirs)
         run_swap = self.swap(subprocess, 'run', mock_run)
-        copy_swap = self.swap(shutil, 'copyfile', mock_copyfile)
-        abspath_swap = self.swap(os.path, 'abspath', lambda p: '/abs/' + p)
+        copy_swap = self.swap(shutil, 'copyfile', _mock_copyfile)
+
+        def _mock_abspath(path: str) -> str:
+            return '/abs/' + path
+
+        abspath_swap = self.swap(os.path, 'abspath', _mock_abspath)
 
         # Use a real temp file for config writing/reading.
         real_tmp = (
@@ -154,7 +163,7 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
 
         def mock_open_real(
             path: str, mode: str = 'r', encoding: str | None = None
-        ):
+        ) -> IO[str]:
             if path == '/tmp/purge/purgecss.config.json':
                 return real_open(real_config_path, mode, encoding=encoding)
             return real_open(path, mode, encoding=encoding)
@@ -200,7 +209,7 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
         )
 
     def test_main_prints_error_when_purgecss_fails(self) -> None:
-        build_dir = 'build'
+        build_dir = os.path.join('build', 'browser')
         css_file = os.path.join(build_dir, 'styles.abc.css')
 
         class MockTempDir:
@@ -209,17 +218,15 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
 
             def __exit__(
                 self,
-                exc_type: object,
-                exc_val: object,
-                exc_tb: object,
+                exc_type: type[BaseException] | None,
+                exc_val: BaseException | None,
+                exc_tb: types.TracebackType | None,
             ) -> None:
                 return None
 
         def mock_run(
             cmd: list[str],
-            check: bool,
-            stdout: int,
-            stderr: int,
+            **unused_kwargs: bool | int,
         ) -> subprocess.CompletedProcess[bytes]:
             return subprocess.CompletedProcess(cmd, 1, b'', b'boom')
 
@@ -235,7 +242,7 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
 
         def mock_open_real(
             path: str, mode: str = 'r', encoding: str | None = None
-        ):
+        ) -> IO[str]:
             if path == '/tmp/purge/purgecss.config.json':
                 return real_open(real_config_path, mode, encoding=encoding)
             return real_open(path, mode, encoding=encoding)
@@ -246,26 +253,26 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
         glob_swap = self.swap(
             glob,
             'glob',
-            lambda pattern: [css_file] if 'styles.*.css' in pattern else [],
+            lambda pattern: [css_file] if 'styles*.css' in pattern else [],
         )
-        tempdir_swap = self.swap(
-            tempfile, 'TemporaryDirectory', lambda: MockTempDir()
-        )
-        makedirs_swap = self.swap(os, 'makedirs', lambda path: None)
+        tempdir_swap = self.swap(tempfile, 'TemporaryDirectory', MockTempDir)
+
+        def _mock_makedirs(unused_path: str) -> None:
+            return None
+
+        makedirs_swap = self.swap(os, 'makedirs', _mock_makedirs)
         run_swap = self.swap(subprocess, 'run', mock_run)
-        copy_swap = self.swap(
-            shutil,
-            'copyfile',
-            lambda src, dst: self.fail(
-                'copyfile should not be called on failure.'
-            ),
-        )
+
+        def _mock_copyfile_unexpected(src: str, dst: str) -> None:
+            raise AssertionError('copyfile should not be called on failure.')
+
+        copy_swap = self.swap(shutil, 'copyfile', _mock_copyfile_unexpected)
         open_swap = self.swap(builtins, 'open', mock_open_real)
-        abspath_swap = self.swap(os.path, 'abspath', lambda p: p)
+        abspath_swap = self.swap(os.path, 'abspath', os.path.abspath)
         print_swap = self.swap_with_checks(
             builtins,
             'print',
-            lambda msg: printed.append(msg),
+            printed.append,
             expected_args=[('PurgeCSS failed: boom',)],
         )
 
@@ -280,7 +287,7 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
         self.assertEqual(printed, ['PurgeCSS failed: boom'])
 
     def test_main_prints_error_when_subprocess_raises(self) -> None:
-        build_dir = 'build'
+        build_dir = os.path.join('build', 'browser')
         css_file = os.path.join(build_dir, 'styles.abc.css')
 
         class MockTempDir:
@@ -289,17 +296,15 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
 
             def __exit__(
                 self,
-                exc_type: object,
-                exc_val: object,
-                exc_tb: object,
+                exc_type: type[BaseException] | None,
+                exc_val: BaseException | None,
+                exc_tb: types.TracebackType | None,
             ) -> None:
                 return None
 
         def mock_run(
             cmd: list[str],
-            check: bool,
-            stdout: int,
-            stderr: int,
+            **unused_kwargs: bool | int,
         ) -> subprocess.CompletedProcess[bytes]:
             raise OSError('no npx')
 
@@ -315,7 +320,7 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
 
         def mock_open_real(
             path: str, mode: str = 'r', encoding: str | None = None
-        ):
+        ) -> IO[str]:
             if path == '/tmp/purge/purgecss.config.json':
                 return real_open(real_config_path, mode, encoding=encoding)
             return real_open(path, mode, encoding=encoding)
@@ -326,26 +331,26 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
         glob_swap = self.swap(
             glob,
             'glob',
-            lambda pattern: [css_file] if 'styles.*.css' in pattern else [],
+            lambda pattern: [css_file] if 'styles*.css' in pattern else [],
         )
-        tempdir_swap = self.swap(
-            tempfile, 'TemporaryDirectory', lambda: MockTempDir()
-        )
-        makedirs_swap = self.swap(os, 'makedirs', lambda path: None)
+        tempdir_swap = self.swap(tempfile, 'TemporaryDirectory', MockTempDir)
+
+        def _mock_makedirs(unused_path: str) -> None:
+            return None
+
+        makedirs_swap = self.swap(os, 'makedirs', _mock_makedirs)
         run_swap = self.swap(subprocess, 'run', mock_run)
-        copy_swap = self.swap(
-            shutil,
-            'copyfile',
-            lambda src, dst: self.fail(
-                'copyfile should not be called on exception.'
-            ),
-        )
+
+        def _mock_copyfile_unexpected(src: str, dst: str) -> None:
+            raise AssertionError('copyfile should not be called on exception.')
+
+        copy_swap = self.swap(shutil, 'copyfile', _mock_copyfile_unexpected)
         open_swap = self.swap(builtins, 'open', mock_open_real)
-        abspath_swap = self.swap(os.path, 'abspath', lambda p: p)
+        abspath_swap = self.swap(os.path, 'abspath', os.path.abspath)
         print_swap = self.swap_with_checks(
             builtins,
             'print',
-            lambda msg: printed.append(msg),
+            printed.append,
             expected_args=[('Error running purgecss: no npx',)],
         )
 
@@ -360,7 +365,7 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
         self.assertEqual(printed, ['Error running purgecss: no npx'])
 
     def test_main_skips_copy_when_purged_file_missing(self) -> None:
-        build_dir = 'build'
+        build_dir = os.path.join('build', 'browser')
         css_file = os.path.join(build_dir, 'styles.abc.css')
 
         class MockTempDir:
@@ -369,17 +374,15 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
 
             def __exit__(
                 self,
-                exc_type: object,
-                exc_val: object,
-                exc_tb: object,
+                exc_type: type[BaseException] | None,
+                exc_val: BaseException | None,
+                exc_tb: types.TracebackType | None,
             ) -> None:
                 return None
 
         def mock_run(
             cmd: list[str],
-            check: bool,
-            stdout: int,
-            stderr: int,
+            **unused_kwargs: bool | int,
         ) -> subprocess.CompletedProcess[bytes]:
             return subprocess.CompletedProcess(cmd, 0, b'ok', b'')
 
@@ -394,7 +397,7 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
 
         def mock_open_real(
             path: str, mode: str = 'r', encoding: str | None = None
-        ):
+        ) -> IO[str]:
             if path == '/tmp/purge/purgecss.config.json':
                 return real_open(real_config_path, mode, encoding=encoding)
             return real_open(path, mode, encoding=encoding)
@@ -411,18 +414,22 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
         glob_swap = self.swap(
             glob,
             'glob',
-            lambda pattern: [css_file] if 'styles.*.css' in pattern else [],
+            lambda pattern: [css_file] if 'styles*.css' in pattern else [],
         )
-        tempdir_swap = self.swap(
-            tempfile, 'TemporaryDirectory', lambda: MockTempDir()
-        )
-        makedirs_swap = self.swap(os, 'makedirs', lambda path: None)
+        tempdir_swap = self.swap(tempfile, 'TemporaryDirectory', MockTempDir)
+
+        def _mock_makedirs(unused_path: str) -> None:
+            return None
+
+        makedirs_swap = self.swap(os, 'makedirs', _mock_makedirs)
         run_swap = self.swap(subprocess, 'run', mock_run)
-        copy_swap = self.swap(
-            shutil, 'copyfile', lambda src, dst: copied.append((src, dst))
-        )
+
+        def _mock_copyfile(src: str, dst: str) -> None:
+            copied.append((src, dst))
+
+        copy_swap = self.swap(shutil, 'copyfile', _mock_copyfile)
         open_swap = self.swap(builtins, 'open', mock_open_real)
-        abspath_swap = self.swap(os.path, 'abspath', lambda p: p)
+        abspath_swap = self.swap(os.path, 'abspath', os.path.abspath)
 
         try:
             with exists_swap, glob_swap, tempdir_swap, makedirs_swap:

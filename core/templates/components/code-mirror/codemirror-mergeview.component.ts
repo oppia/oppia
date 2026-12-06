@@ -28,6 +28,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {MergeView} from 'codemirror/addon/merge/merge';
 import {
   LazyCssLoaderService,
   KNOWN_CSS,
@@ -41,6 +42,7 @@ import * as dmpModule from 'diff_match_patch/lib/diff_match_patch';
   selector: 'oppia-codemirror-mergeview',
   template: '',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
 export class CodemirrorMergeviewComponent
   implements AfterViewInit, OnInit, OnChanges
@@ -51,7 +53,7 @@ export class CodemirrorMergeviewComponent
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @Input() leftValue!: string | undefined;
   @Input() rightValue!: string | undefined;
-  codeMirrorInstance!: CodeMirror.MergeView.MergeViewEditor;
+  codeMirrorInstance!: MergeView;
 
   constructor(
     private elementRef: ElementRef,

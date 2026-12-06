@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for state version history component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
@@ -27,6 +27,11 @@ import {
   VersionHistoryService,
 } from 'pages/exploration-editor-page/services/version-history.service';
 import {StateVersionHistoryComponent} from './state-version-history.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('State version history component', () => {
   let component: StateVersionHistoryComponent;
@@ -46,8 +51,9 @@ describe('State version history component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StateVersionHistoryComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         VersionHistoryBackendApiService,
         VersionHistoryService,
@@ -55,8 +61,9 @@ describe('State version history component', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

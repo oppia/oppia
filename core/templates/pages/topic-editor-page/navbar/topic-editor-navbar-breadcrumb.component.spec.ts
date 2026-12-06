@@ -23,7 +23,12 @@ import {Topic} from 'domain/topic/topic-object.model';
 import {TopicEditorRoutingService} from '../services/topic-editor-routing.service';
 import {TopicEditorStateService} from '../services/topic-editor-state.service';
 import {TopicEditorNavbarBreadcrumbComponent} from './topic-editor-navbar-breadcrumb.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('TopicEditorNavbarBreadcrumbComponent', () => {
   let component: TopicEditorNavbarBreadcrumbComponent;
@@ -36,8 +41,12 @@ describe('TopicEditorNavbarBreadcrumbComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [TopicEditorNavbarBreadcrumbComponent],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

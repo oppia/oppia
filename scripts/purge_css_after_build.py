@@ -58,7 +58,10 @@ SAFELIST = [
 
 def main() -> None:
     """Run purgecss on built CSS files."""
-    build_dir = 'build'
+    # Angular's application builder writes the browser bundle into
+    # `build/browser`, including the hashed `styles-*.css` and
+    # `vendor-styles-*.css` files.
+    build_dir = os.path.join('build', 'browser')
     if not os.path.exists(build_dir):
         return
 
@@ -69,8 +72,8 @@ def main() -> None:
 
     css_files = []
     for pattern in [
-        os.path.join(build_dir, 'vendor-styles.*.css'),
-        os.path.join(build_dir, 'styles.*.css'),
+        os.path.join(build_dir, 'vendor-styles*.css'),
+        os.path.join(build_dir, 'styles*.css'),
     ]:
         css_files.extend(glob.glob(pattern))
 

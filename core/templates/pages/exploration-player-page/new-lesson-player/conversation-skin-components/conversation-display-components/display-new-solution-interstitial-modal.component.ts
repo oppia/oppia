@@ -16,7 +16,7 @@
  * @fileoverview Component for display solution interstitial modal.
  */
 
-import {Component, Optional} from '@angular/core';
+import {Component, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 
@@ -24,6 +24,8 @@ import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
   selector: 'oppia-display-new-interstitial-modal',
   templateUrl: './display-new-solution-interstitial-modal.component.html',
   styleUrls: ['./display-new-solution-interstitial-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DisplayNewSolutionInterstititalModalComponent {
   constructor(

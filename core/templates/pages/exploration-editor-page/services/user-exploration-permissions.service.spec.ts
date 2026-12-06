@@ -18,14 +18,19 @@
 import {EventEmitter} from '@angular/core';
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {PageContextService} from 'services/page-context.service';
 import {UserExplorationPermissionsService} from 'pages/exploration-editor-page/services/user-exploration-permissions.service';
 import {ExplorationPermissions} from 'domain/exploration/exploration-permissions.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('User Exploration Permissions Service', () => {
   let ueps: UserExplorationPermissionsService;
@@ -47,7 +52,11 @@ describe('User Exploration Permissions Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     httpTestingController = TestBed.inject(HttpTestingController);
@@ -119,7 +128,6 @@ describe('User Exploration Permissions Service', () => {
   it(
     'should emit when the user exploration' + 'permissions are fetched',
     fakeAsync(() => {
-      let mockuserExplorationPermissionsFetched = new EventEmitter();
       ueps.fetchPermissionsAsync();
       let req = httpTestingController.expectOne(
         '/createhandler/permissions/' + sampleExplorationId
@@ -128,8 +136,8 @@ describe('User Exploration Permissions Service', () => {
       expect(req.request.method).toEqual('GET');
       req.flush(samplePermissionsData);
       flushMicrotasks();
-      expect(ueps.onUserExplorationPermissionsFetched).toEqual(
-        mockuserExplorationPermissionsFetched
+      expect(ueps.onUserExplorationPermissionsFetched).toBeInstanceOf(
+        EventEmitter
       );
     })
   );

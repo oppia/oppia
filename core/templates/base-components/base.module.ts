@@ -80,7 +80,6 @@ import {RouterModule} from '@angular/router';
     MatIconModule,
     ImageReceiverModule,
   ],
-
   declarations: [
     AlertMessageComponent,
     BaseContentComponent,
@@ -105,26 +104,6 @@ import {RouterModule} from '@angular/router';
     FeedbackModalComponent,
     ErrorModalComponent,
   ],
-
-  entryComponents: [
-    AlertMessageComponent,
-    BaseContentComponent,
-    PrimaryButtonComponent,
-    CreateActivityButtonComponent,
-    LoadingMessageComponent,
-    OppiaAngularRootComponent,
-    OppiaFooterComponent,
-    PromoBarComponent,
-    SideNavigationBarComponent,
-    SocialButtonsComponent,
-    TopNavigationBarComponent,
-    ThanksForSubscribingModalComponent,
-    WarningsAndAlertsComponent,
-    ClassroomNavigationLinksComponent,
-    FeedbackModalComponent,
-    ErrorModalComponent,
-  ],
-
   exports: [
     // Modules.
     CookieModule,
@@ -132,7 +111,6 @@ import {RouterModule} from '@angular/router';
     I18nModule,
     SharedPipesModule,
     MatIconModule,
-
     // Components and Directives.
     AlertMessageComponent,
     BaseContentComponent,

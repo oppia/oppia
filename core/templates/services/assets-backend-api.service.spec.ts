@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -27,6 +27,11 @@ import {AudioFile} from 'domain/utilities/audio-file.model';
 import {ImageFile} from 'domain/utilities/image-file.model';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Assets Backend API Service', () => {
   describe('on dev mode', () => {
@@ -44,7 +49,11 @@ describe('Assets Backend API Service', () => {
 
     beforeEach(() => {
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule],
+        imports: [],
+        providers: [
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+        ],
       });
       assetsBackendApiService = TestBed.inject(AssetsBackendApiService);
       csrfTokenService = TestBed.inject(CsrfTokenService);
@@ -492,8 +501,12 @@ describe('Assets Backend API Service', () => {
         'get'
       ).and.returnValue(false);
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule],
-        providers: [AssetsBackendApiService],
+        imports: [],
+        providers: [
+          AssetsBackendApiService,
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+        ],
       });
       httpTestingController = TestBed.inject(HttpTestingController);
       assetsBackendApiService = TestBed.inject(AssetsBackendApiService);

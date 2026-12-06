@@ -16,7 +16,7 @@
  * @fileoverview Component for the certificate assessment result card.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {CertificateAssessmentOfferingBackendApiService} from 'domain/certificate-assessment/certificate-assessment-offering-backend-api.service';
 import {AssessmentResult} from 'domain/certificate-assessment/certificate-assessment.model';
@@ -29,6 +29,8 @@ const PASSING_SCORE_THRESHOLD = 80;
   selector: 'oppia-certificate-assessment-result-card-page',
   templateUrl: './certificate-assessment-result-card.component.html',
   styleUrls: ['./certificate-assessment-result-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateAssessmentResultCardComponent implements OnInit {
   @Input() attemptId = '';

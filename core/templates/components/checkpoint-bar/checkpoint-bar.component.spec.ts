@@ -17,7 +17,7 @@
  */
 
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {Subscription, Subject} from 'rxjs';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 
@@ -28,6 +28,11 @@ import {PlayerPositionService} from 'pages/exploration-player-page/services/play
 import {PageContextService} from 'services/page-context.service';
 import {CheckpointProgressService} from 'pages/exploration-player-page/services/checkpoint-progress.service';
 import {TranslateService} from '@ngx-translate/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   get(key: string): string {
@@ -100,8 +105,9 @@ describe('CheckpointBarComponent', () => {
     mockCheckpointProgressService = new MockCheckpointProgressService();
 
     await TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CheckpointBarComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: ExplorationEngineService,
@@ -123,8 +129,9 @@ describe('CheckpointBarComponent', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

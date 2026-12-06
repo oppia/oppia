@@ -39,9 +39,5 @@ import {TranslateModule} from '@ngx-translate/core';
     AvailableCertificateOfferingPageRootComponent,
     AvailableCertificateOfferingPageComponent,
   ],
-  entryComponents: [
-    AvailableCertificateOfferingPageRootComponent,
-    AvailableCertificateOfferingPageComponent,
-  ],
 })
 export class CertificateOfferingAvailablePageModule {}

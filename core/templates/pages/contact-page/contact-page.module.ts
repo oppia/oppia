@@ -37,6 +37,5 @@ import {TranslateModule} from '@ngx-translate/core';
     CampaignBannerModule,
   ],
   declarations: [ContactPageComponent, ContactPageRootComponent],
-  entryComponents: [ContactPageComponent, ContactPageRootComponent],
 })
 export class ContactPageModule {}

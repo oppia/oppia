@@ -16,7 +16,7 @@
  * @fileoverview Tests for the voiceover admin component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -38,6 +38,11 @@ import {MatTableModule} from '@angular/material/table';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {CloudTaskRun} from 'domain/cloud-task/cloud-task-run.model';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -65,8 +70,9 @@ describe('Voiceover Admin Page component ', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
+      declarations: [VoiceoverAdminPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
       imports: [
-        HttpClientTestingModule,
         BrowserAnimationsModule,
         MaterialModule,
         FormsModule,
@@ -74,7 +80,6 @@ describe('Voiceover Admin Page component ', () => {
         ReactiveFormsModule,
         MatTableModule,
       ],
-      declarations: [VoiceoverAdminPageComponent, MockTranslatePipe],
       providers: [
         VoiceoverBackendApiService,
         {
@@ -85,8 +90,9 @@ describe('Voiceover Admin Page component ', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     fixture = TestBed.createComponent(VoiceoverAdminPageComponent);
     component = fixture.componentInstance;

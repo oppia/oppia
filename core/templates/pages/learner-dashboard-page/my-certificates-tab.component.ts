@@ -16,7 +16,7 @@
  * @fileoverview Component for my certificates tab in the Learner Dashboard page.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {
   CERTIFICATE_ATTEMPT_STATUSES,
   CertificateAttemptStatus,
@@ -29,6 +29,8 @@ import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api
   selector: 'oppia-my-certificates-tab',
   templateUrl: './my-certificates-tab.component.html',
   styleUrls: ['./my-certificates-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MyCertificatesTabComponent implements OnInit {
   PASSING_SCORE_THRESHOLD = 80;

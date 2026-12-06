@@ -22,6 +22,7 @@ import {
   ElementRef,
   Input,
   OnInit,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 interface DataPoint {
@@ -39,6 +40,8 @@ interface ChartTick {
   selector: 'oppia-bar-chart',
   templateUrl: './bar-chart.component.html',
   styleUrls: ['./bar-chart.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BarChartComponent implements OnInit, AfterViewInit {
   @Input() chartId!: string;

@@ -16,8 +16,7 @@
  * @fileoverview Tests for the Base Transclusion Component.
  */
 
-import {DOCUMENT} from '@angular/common';
-import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
+import {EventEmitter, NO_ERRORS_SCHEMA, DOCUMENT} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -273,9 +272,9 @@ describe('Base Content Component', () => {
   it('should throw error when there is no main content', () => {
     let document = TestBed.inject(DOCUMENT);
     spyOn(document, 'getElementById').and.returnValue(null);
-    expect(componentInstance.skipToMainContent).toThrowError(
-      'Variable mainContentElement is null.'
-    );
+    expect(
+      componentInstance.skipToMainContent.bind(componentInstance)
+    ).toThrowError('Variable mainContentElement is null.');
   });
 
   it('should show the cookie banner if there is no cookie set', () => {

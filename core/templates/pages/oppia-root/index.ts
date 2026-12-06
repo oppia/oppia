@@ -20,7 +20,6 @@ import 'pages/common-imports';
 import {AppConstants} from 'app.constants';
 import {enableProdMode} from '@angular/core';
 import {LoggerService} from 'services/contextual/logger.service';
-import {shouldUseLiteAppModule} from './bootstrap-module';
 
 if (!AppConstants.DEV_MODE) {
   enableProdMode();
@@ -28,17 +27,13 @@ if (!AppConstants.DEV_MODE) {
 
 const loggerService = new LoggerService();
 
-// Match the production entry point: the two target pages use the lightweight
-// Angular module, while every other page uses the full application module.
+// Every page, including the prerendered static pages, uses the full
+// application module. Pre-rendering only changes the initial HTML; the browser
+// then boots the same application so navigation and behaviour are unchanged.
 import('@angular/platform-browser-dynamic')
-  .then(({platformBrowserDynamic}) => {
-    if (shouldUseLiteAppModule(window.location.pathname)) {
-      return import('./lite-app.module').then(({LiteAppModule}) =>
-        platformBrowserDynamic().bootstrapModule(LiteAppModule)
-      );
-    }
-    return import('./app.module').then(({AppModule}) =>
+  .then(({platformBrowserDynamic}) =>
+    import('./app.module').then(({AppModule}) =>
       platformBrowserDynamic().bootstrapModule(AppModule)
-    );
-  })
+    )
+  )
   .catch(err => loggerService.error(err));

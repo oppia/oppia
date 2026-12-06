@@ -28,6 +28,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {Subscription} from 'rxjs';
@@ -46,6 +47,8 @@ import {CodeReplRulesService} from './code-repl-rules.service';
   selector: 'oppia-interactive-code-repl',
   templateUrl: './code-repl-interaction.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveCodeReplComponent
   implements OnInit, AfterViewInit, OnDestroy

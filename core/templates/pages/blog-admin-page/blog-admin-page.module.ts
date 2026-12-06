@@ -56,6 +56,5 @@ import {SharedFormsModule} from 'components/forms/shared-forms.module';
     BlogAdminPageComponent,
     BlogAdminPageRootComponent,
   ],
-  entryComponents: [BlogAdminNavbarComponent, BlogAdminPageComponent],
 })
 export class BlogAdminPageModule {}

@@ -23,7 +23,7 @@ import {
   TestBed,
   waitForAsync,
 } from '@angular/core/testing';
-import {FormControl, FormsModule} from '@angular/forms';
+import {UntypedFormControl, FormsModule} from '@angular/forms';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {IdGenerationService} from 'services/id-generation.service';
 import {SchemaBasedDictEditorComponent} from './schema-based-dict-editor.component';
@@ -60,7 +60,7 @@ describe('Schema Based Dict Editor Component', () => {
     component.registerOnTouched();
 
     expect(component).toBeDefined();
-    expect(component.validate(new FormControl(1))).toEqual({});
+    expect(component.validate(new UntypedFormControl(1))).toEqual({});
     expect(component.onChange).toEqual(mockFunction);
     const expectedDict: Record<string, SchemaDefaultValue> = {first: 'true'};
     expect<Record<string, SchemaDefaultValue> | void>(
@@ -134,7 +134,7 @@ describe('Schema Based Dict Editor Component', () => {
   });
 
   it('should get empty object on validating', () => {
-    expect(component.validate(new FormControl(1))).toEqual({});
+    expect(component.validate(new UntypedFormControl(1))).toEqual({});
   });
 
   it('should get schema', () => {

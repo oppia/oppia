@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for content toggle button
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
@@ -24,6 +24,11 @@ import {TranslateService} from '@ngx-translate/core';
 import {ContentToggleButtonComponent} from './content-toggle-button.component';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {By} from '@angular/platform-browser';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -39,15 +44,17 @@ describe('ContentToggleButtonComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule],
+      declarations: [ContentToggleButtonComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      declarations: [ContentToggleButtonComponent, MockTranslatePipe],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

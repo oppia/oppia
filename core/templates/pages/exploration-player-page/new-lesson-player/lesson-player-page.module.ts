@@ -111,17 +111,6 @@ import {TranslateModule} from '@ngx-translate/core';
     LessonFeedbackModalComponent,
     NewProgressReminderModalComponent,
   ],
-  entryComponents: [
-    NewFlagExplorationModalComponent,
-    CustomizableThankYouModalComponent,
-    NewLessonPlayerPageComponent,
-    NewLessonPlayerPageRootComponent,
-    LessonPlayerSidebarComponent,
-    NewAudioBarComponent,
-    LessonFeedbackModalComponent,
-    NewSwitchContentLanguageRefreshRequiredModalComponent,
-    NewProgressReminderModalComponent,
-  ],
   providers: [
     HintAndSolutionModalService,
     FatigueDetectionService,

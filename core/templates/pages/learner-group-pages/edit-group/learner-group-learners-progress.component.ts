@@ -16,7 +16,7 @@
  * @fileoverview Component for the learner group all learners progress.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ChapterProgressSummary} from 'domain/exploration/chapter-progress-summary.model';
 import {LearnerGroupSyllabusBackendApiService} from 'domain/learner_group/learner-group-syllabus-backend-api.service';
 import {LearnerGroupUserProgress} from 'domain/learner_group/learner-group-user-progress.model';
@@ -29,6 +29,8 @@ import {UserService} from 'services/user.service';
   selector: 'oppia-learner-group-learners-progress',
   templateUrl: './learner-group-learners-progress.component.html',
   styleUrls: ['./learner-group-learners-progress.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerGroupLearnersProgressComponent implements OnInit {
   @Input() learnerGroup!: LearnerGroupData;

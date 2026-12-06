@@ -41,6 +41,5 @@ import {TranslateModule} from '@ngx-translate/core';
     CampaignBannerModule,
   ],
   declarations: [TeachPageComponent, TeachPageRootComponent],
-  entryComponents: [TeachPageComponent, TeachPageRootComponent],
 })
 export class TeachPageModule {}

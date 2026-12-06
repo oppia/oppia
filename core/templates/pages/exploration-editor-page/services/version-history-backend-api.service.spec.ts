@@ -17,14 +17,19 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
 import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
 import {State} from 'domain/state/state.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {VersionHistoryBackendApiService} from './version-history-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Version history backend api service', () => {
   let versionHistoryBackendApiService: VersionHistoryBackendApiService;
@@ -32,8 +37,12 @@ describe('Version history backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [UrlInterpolationService],
+      imports: [],
+      providers: [
+        UrlInterpolationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     versionHistoryBackendApiService = TestBed.inject(

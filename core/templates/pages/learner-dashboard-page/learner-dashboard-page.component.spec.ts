@@ -39,13 +39,14 @@ import {
 } from '@angular/core/testing';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   Component,
   EventEmitter,
   NO_ERRORS_SCHEMA,
   Pipe,
   PipeTransform,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 
@@ -73,15 +74,26 @@ import {
   FeedbackStatus,
   LessonFeedbackSummary,
 } from '../../domain/feedback/feedback.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'slice'})
+@Pipe({
+  name: 'slice',
+  standalone: false,
+})
 class MockSlicePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
   }
 }
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
@@ -119,13 +131,28 @@ class MockPlatformFeatureService {
   }
 }
 
-@Component({selector: 'exploration-summary-tile', template: ''})
+@Component({
+  selector: 'exploration-summary-tile',
+  template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
+})
 class ExplorationSummaryTileComponentStub {}
 
-@Component({selector: 'collection-summary-tile', template: ''})
+@Component({
+  selector: 'collection-summary-tile',
+  template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
+})
 class CollectionSummaryTileComponentStub {}
 
-@Component({selector: 'loading-dots', template: ''})
+@Component({
+  selector: 'loading-dots',
+  template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
+})
 class LoadingDotsComponentStub {}
 
 describe('Learner dashboard page', () => {
@@ -258,12 +285,6 @@ describe('Learner dashboard page', () => {
     beforeEach(waitForAsync(() => {
       mockResizeEmitter = new EventEmitter();
       TestBed.configureTestingModule({
-        imports: [
-          BrowserAnimationsModule,
-          MaterialModule,
-          FormsModule,
-          HttpClientTestingModule,
-        ],
         declarations: [
           LearnerDashboardPageComponent,
           MockTranslatePipe,
@@ -274,6 +295,8 @@ describe('Learner dashboard page', () => {
           CollectionSummaryTileComponentStub,
           LoadingDotsComponentStub,
         ],
+        schemas: [NO_ERRORS_SCHEMA],
+        imports: [BrowserAnimationsModule, MaterialModule, FormsModule],
         providers: [
           AlertsService,
           LearnerDashboardBackendApiService,
@@ -303,8 +326,9 @@ describe('Learner dashboard page', () => {
             provide: TranslateService,
             useClass: MockTranslateService,
           },
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
         ],
-        schemas: [NO_ERRORS_SCHEMA],
       }).compileComponents();
     }));
 
@@ -1013,12 +1037,6 @@ describe('Learner dashboard page', () => {
   describe('when fetching dashboard data fails', () => {
     beforeEach(waitForAsync(() => {
       TestBed.configureTestingModule({
-        imports: [
-          BrowserAnimationsModule,
-          MaterialModule,
-          FormsModule,
-          HttpClientTestingModule,
-        ],
         declarations: [
           LearnerDashboardPageComponent,
           MockTranslatePipe,
@@ -1029,6 +1047,8 @@ describe('Learner dashboard page', () => {
           CollectionSummaryTileComponentStub,
           LoadingDotsComponentStub,
         ],
+        schemas: [NO_ERRORS_SCHEMA],
+        imports: [BrowserAnimationsModule, MaterialModule, FormsModule],
         providers: [
           AlertsService,
           CsrfTokenService,
@@ -1043,8 +1063,9 @@ describe('Learner dashboard page', () => {
             provide: PlatformFeatureService,
             useClass: MockPlatformFeatureService,
           },
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
         ],
-        schemas: [NO_ERRORS_SCHEMA],
       }).compileComponents();
     }));
 

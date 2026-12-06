@@ -23,6 +23,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   NG_VALUE_ACCESSOR,
@@ -54,6 +55,8 @@ import {Validator as OppiaValidator} from 'interactions/TextInput/directives/tex
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SchemaBasedIntEditorComponent
   implements ControlValueAccessor, OnInit, Validator

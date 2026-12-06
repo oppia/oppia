@@ -48,10 +48,6 @@ import {TranslateModule} from '@ngx-translate/core';
     SwitchContentLanguageRefreshRequiredModalComponent,
     LessonInformationCardModalComponent,
   ],
-  entryComponents: [
-    SwitchContentLanguageRefreshRequiredModalComponent,
-    LessonInformationCardModalComponent,
-  ],
   exports: [
     SwitchContentLanguageRefreshRequiredModalComponent,
     LessonInformationCardModalComponent,

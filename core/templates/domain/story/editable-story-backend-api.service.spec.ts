@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {
@@ -26,6 +26,11 @@ import {
   FetchStoryBackendResponse,
 } from 'domain/story/editable-story-backend-api.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Editable story backend API service', () => {
   let editableStoryBackendApiService: EditableStoryBackendApiService;
@@ -36,8 +41,12 @@ describe('Editable story backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [EditableStoryBackendApiService],
+      imports: [],
+      providers: [
+        EditableStoryBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
     editableStoryBackendApiService = TestBed.inject(

@@ -17,8 +17,14 @@
  * release-coordinator panel.
  */
 
-import {Component, NgZone, OnDestroy, OnInit} from '@angular/core';
-import {FormControl} from '@angular/forms';
+import {
+  Component,
+  NgZone,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import {UntypedFormControl} from '@angular/forms';
 import {MatDialog} from '@angular/material/dialog';
 import {
   BehaviorSubject,
@@ -52,6 +58,8 @@ import {AlertsService} from 'services/alerts.service';
   selector: 'oppia-beam-jobs-tab',
   templateUrl: './beam-jobs-tab.component.html',
   styleUrls: ['./beam-jobs-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BeamJobsTabComponent implements OnInit, OnDestroy {
   static readonly BEAM_JOB_RUNS_REFRESH_INTERVAL_MSECS = 15000;
@@ -65,7 +73,7 @@ export class BeamJobsTabComponent implements OnInit, OnDestroy {
     'action',
   ];
 
-  jobNameControl = new FormControl('');
+  jobNameControl = new UntypedFormControl('');
 
   dataIsReady = false;
   // This property is initialized using Angular lifecycle hooks

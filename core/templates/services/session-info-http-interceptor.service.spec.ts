@@ -44,7 +44,7 @@ class MockFeedbackSessionInfoService {
 
 class SuccessHttpHandler implements HttpHandler {
   handle(): Observable<HttpResponse<object>> {
-    return of(new HttpResponse({status: 200}));
+    return of(new HttpResponse<object>({status: 200}));
   }
 }
 

@@ -16,7 +16,7 @@
  * @fileoverview Component for the new lesson player page.
  */
 
-import {Component, OnDestroy} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -50,6 +50,8 @@ require('interactions/interactionsRequires.ts');
   selector: 'oppia-new-lesson-player-page',
   templateUrl: './lesson-player-page.component.html',
   styleUrls: ['./lesson-player-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NewLessonPlayerPageComponent implements OnDestroy {
   directiveSubscriptions = new Subscription();

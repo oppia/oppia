@@ -118,8 +118,7 @@ describe('Player position service', () => {
   );
 
   it('should get onNewCardOpened EventEmitter', () => {
-    let mockNewCardOpenedEventEmitter = new EventEmitter();
-    expect(pps.onNewCardOpened).toEqual(mockNewCardOpenedEventEmitter);
+    expect(pps.onNewCardOpened).toBeInstanceOf(EventEmitter);
   });
 
   it('should emit the index of the question change', () => {
@@ -128,13 +127,11 @@ describe('Player position service', () => {
   });
 
   it('should fetch EventEmitter for changing active card', () => {
-    let mockActiveCardChangedEvent = new EventEmitter();
-    expect(pps.onActiveCardChanged).toEqual(mockActiveCardChangedEvent);
+    expect(pps.onActiveCardChanged).toBeInstanceOf(EventEmitter);
   });
 
   it('should fetch EventEmitter when help card is available', () => {
-    let mockHelpCardAvailableEvent = new EventEmitter();
-    expect(pps.onHelpCardAvailable).toEqual(mockHelpCardAvailableEvent);
+    expect(pps.onHelpCardAvailable).toBeInstanceOf(EventEmitter);
   });
 
   it('should fetch EventEmitter for loading most recent checkpoint', () => {

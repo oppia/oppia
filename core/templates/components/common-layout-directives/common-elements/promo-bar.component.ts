@@ -18,7 +18,7 @@
  * dismissible.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {PromoBarBackendApiService} from 'services/promo-bar-backend-api.service';
@@ -27,6 +27,8 @@ import {PromoBarBackendApiService} from 'services/promo-bar-backend-api.service'
   selector: 'oppia-promo-bar',
   templateUrl: './promo-bar.component.html',
   styleUrls: ['./promo-bar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PromoBarComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

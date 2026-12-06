@@ -67,12 +67,5 @@ import {SharingLinksModule} from 'components/shared_parts/sharing-links.module';
     CollectionPlayerPageComponent,
     CollectionPlayerPageRootComponent,
   ],
-  entryComponents: [
-    CollectionFooterComponent,
-    CollectionLocalNavComponent,
-    CollectionNodeListComponent,
-    CollectionNavbarComponent,
-    CollectionPlayerPageComponent,
-  ],
 })
 export class CollectionPlayerPageModule {}

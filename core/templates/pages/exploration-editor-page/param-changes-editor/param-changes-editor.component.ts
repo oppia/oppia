@@ -17,7 +17,14 @@
  * both the exploration settings tab and the state editor page).
  */
 
-import {Component, Injector, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Injector,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {Subscription} from 'rxjs';
 import {ExplorationParamSpecsService} from '../services/exploration-param-specs.service';
@@ -64,6 +71,8 @@ const PARAM_GENERATOR_IDS = {
   selector: 'param-changes-editor',
   templateUrl: './param-changes-editor.component.html',
   styleUrls: ['./param-changes-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ParamChangesEditorComponent implements OnInit, OnDestroy {
   @Input() paramChangesServiceName!:
@@ -363,9 +372,9 @@ export class ParamChangesEditorComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.paramChangesService = this.injector.get(
-      this.SERVICE_MAPPING[this.paramChangesServiceName]
-    );
+    this.paramChangesService = this.injector.get<
+      ExplorationParamChangesService | StateParamChangesService
+    >(this.SERVICE_MAPPING[this.paramChangesServiceName]);
 
     this.isParamChangesEditorOpen = false;
     this.warningText = '';

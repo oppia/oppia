@@ -16,13 +16,22 @@
  * @fileoverview Component for primary buttons displayed on static pages.
  */
 
-import {Component, Input, Output, EventEmitter, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
 
 @Component({
   selector: 'oppia-primary-button',
   templateUrl: './primary-button.component.html',
   styleUrls: ['./primary-button.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PrimaryButtonComponent implements OnInit {
   /**

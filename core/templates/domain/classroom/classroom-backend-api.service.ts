@@ -17,7 +17,8 @@
  */
 
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
-import {EventEmitter, Injectable} from '@angular/core';
+import {EventEmitter, Inject, Injectable, PLATFORM_ID} from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 
 import {ClassroomDomainConstants} from 'domain/classroom/classroom-domain.constants';
 import {ClassroomData} from 'domain/classroom/classroom-data.model';
@@ -147,7 +148,8 @@ export class ClassroomBackendApiService {
 
   constructor(
     private urlInterpolationService: UrlInterpolationService,
-    private http: HttpClient
+    private http: HttpClient,
+    @Inject(PLATFORM_ID) private platformId: string
   ) {}
 
   private _initializeTranslationEventEmitter = new EventEmitter<void>();
@@ -480,6 +482,12 @@ export class ClassroomBackendApiService {
   }
 
   async getAllClassroomsSummaryAsync(): Promise<ClassroomSummaryDict[]> {
+    // Classroom summaries are only used by the navigation dropdown, and the
+    // server cannot issue XHR requests. Returning an empty list keeps the
+    // initial server-rendered navigation stable.
+    if (!isPlatformBrowser(this.platformId)) {
+      return [];
+    }
     return new Promise((resolve, reject) => {
       const topicsClassroomInfoUrl =
         ClassroomDomainConstants.ALL_CLASSROOMS_SUMMARY_HANDLER_URL;

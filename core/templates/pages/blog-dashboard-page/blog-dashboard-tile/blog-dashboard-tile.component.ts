@@ -16,7 +16,14 @@
  * @fileoverview Component for a blog dashboard card.
  */
 
-import {Component, Input, OnInit, Output, EventEmitter} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {BlogPostSummary} from 'domain/blog/blog-post-summary.model';
 import dayjs from 'dayjs';
 import {BlogDashboardPageService} from '../services/blog-dashboard-page.service';
@@ -30,6 +37,8 @@ import {TruncatePipe} from 'filters/string-utility-filters/truncate.pipe';
   selector: 'oppia-blog-dashboard-tile',
   templateUrl: './blog-dashboard-tile.component.html',
   styleUrls: ['./blog-dashboard-tile.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogDashboardTileComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

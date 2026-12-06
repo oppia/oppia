@@ -16,7 +16,12 @@
  * @fileoverview Component for the topic editor page.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
 import {Topic} from 'domain/topic/topic-object.model';
 import {TopicRights} from 'domain/topic/topic-rights.model';
@@ -38,6 +43,8 @@ import {TopicEditorStateService} from './services/topic-editor-state.service';
   selector: 'oppia-topic-editor-page',
   templateUrl: './topic-editor-page.component.html',
   styleUrls: ['./topic-editor-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicEditorPageComponent implements OnInit, OnDestroy {
   topic: Topic | null = null;

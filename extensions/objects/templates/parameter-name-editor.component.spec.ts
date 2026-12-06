@@ -19,9 +19,14 @@
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ParameterNameEditorComponent} from './parameter-name-editor.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ExplorationParamSpecsService} from 'pages/exploration-editor-page/services/exploration-param-specs.service';
 import {ParamSpecs} from '../../../core/templates/domain/exploration/param-specs.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('StateHintsEditorComponent', () => {
   let component: ParameterNameEditorComponent;
@@ -30,10 +35,14 @@ describe('StateHintsEditorComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ParameterNameEditorComponent],
-      providers: [ExplorationParamSpecsService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        ExplorationParamSpecsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

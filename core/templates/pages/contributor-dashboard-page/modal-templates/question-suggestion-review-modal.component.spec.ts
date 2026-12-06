@@ -34,7 +34,7 @@ import {
   SkillBackendApiService,
 } from 'domain/skill/skill-backend-api.service';
 import {Skill} from 'domain/skill/skill.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {SuggestionModalService} from 'services/suggestion-modal.service';
 import {QuestionSuggestionReviewModalComponent} from './question-suggestion-review-modal.component';
@@ -46,6 +46,11 @@ import {PageContextService} from 'services/page-context.service';
 import {Question} from 'domain/question/question.model';
 import {MisconceptionSkillMap} from 'domain/skill/misconception.model';
 import cloneDeep from 'lodash/cloneDeep';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -320,8 +325,9 @@ describe('Question Suggestion Review Modal component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [QuestionSuggestionReviewModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
@@ -333,8 +339,9 @@ describe('Question Suggestion Review Modal component', () => {
           useClass: MockActiveModal,
         },
         PageContextService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

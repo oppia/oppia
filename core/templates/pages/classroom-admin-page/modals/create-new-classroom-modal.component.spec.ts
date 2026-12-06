@@ -16,7 +16,7 @@
  * @fileoverview Tests for new classroom creation modal.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -32,6 +32,11 @@ import {CreateNewClassroomModalComponent} from './create-new-classroom-modal.com
 import {ClassroomBackendApiService} from '../../../domain/classroom/classroom-backend-api.service';
 import {ClassroomAdminDataService} from '../services/classroom-admin-data.service';
 import {NewClassroomData} from '../new-classroom.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Create new classroom modal', () => {
   let fixture: ComponentFixture<CreateNewClassroomModalComponent>;
@@ -68,8 +73,9 @@ describe('Create new classroom modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [CreateNewClassroomModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         NgbActiveModal,
         {
@@ -81,8 +87,9 @@ describe('Create new classroom modal', () => {
           useClass: MockClassroomBackendApiService,
         },
         ClassroomBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -16,10 +16,15 @@
  * @fileoverview Unit test for SVGSanitizationService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {DomSanitizer} from '@angular/platform-browser';
 import {SvgSanitizerService} from './svg-sanitizer.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('SvgSanitizerService', () => {
   let svgSanitizerService: SvgSanitizerService;
@@ -35,12 +40,14 @@ describe('SvgSanitizerService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: DomSanitizer,
           useClass: MockDomSanitizer,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     svgSanitizerService = TestBed.inject(SvgSanitizerService);

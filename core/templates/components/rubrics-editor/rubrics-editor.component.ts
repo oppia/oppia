@@ -22,6 +22,7 @@ import {
   EventEmitter,
   Input,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {SkillCreationService} from 'components/entity-creation-services/skill-creation.service';
@@ -54,6 +55,8 @@ interface SkillDescriptionStatusValuesInterface {
   selector: 'oppia-rubrics-editor',
   templateUrl: './rubrics-editor.component.html',
   styleUrls: ['./rubrics-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RubricsEditorComponent {
   @Output() saveRubric: EventEmitter<RubricData> = new EventEmitter();

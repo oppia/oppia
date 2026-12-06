@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {
   fakeAsync,
@@ -35,6 +35,11 @@ import {ConceptCard} from 'domain/skill/concept-card.model';
 import {Skill} from 'domain/skill/skill.model';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {QuestionSuggestionBackendApiService} from './question-suggestion-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const fakeImage = (): File => {
   const blob = new Blob([''], {type: 'image/jpeg'});
@@ -48,8 +53,12 @@ describe('Question Suggestion Backend Api Service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [QuestionSuggestionBackendApiService],
+      imports: [],
+      providers: [
+        QuestionSuggestionBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

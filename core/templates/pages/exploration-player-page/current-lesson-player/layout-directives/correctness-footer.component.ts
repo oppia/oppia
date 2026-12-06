@@ -16,11 +16,13 @@
  * @fileoverview Component for the correctness footer in the exploration player.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-correctness-footer',
   templateUrl: './correctness-footer.component.html',
   styleUrls: ['./correctness-footer.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CorrectnessFooterComponent {}

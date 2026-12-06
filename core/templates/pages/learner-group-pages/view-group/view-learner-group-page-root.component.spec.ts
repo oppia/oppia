@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the view learner group page root component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {
   ComponentFixture,
@@ -36,6 +36,11 @@ import {PageHeadService} from 'services/page-head.service';
 
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {ViewLearnerGroupPageRootComponent} from './view-learner-group-page-root.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -55,8 +60,9 @@ describe('View Learner Group Page Root', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ViewLearnerGroupPageRootComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageHeadService,
         MetaTagCustomizationService,
@@ -64,8 +70,9 @@ describe('View Learner Group Page Root', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

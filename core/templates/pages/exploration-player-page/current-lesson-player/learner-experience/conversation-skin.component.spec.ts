@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -94,6 +94,11 @@ import {PreventPageUnloadEventService} from 'services/prevent-page-unload-event.
 import {AuthService} from 'services/auth.service';
 import {InteractionRulesService} from 'pages/exploration-player-page/services/answer-classification.service';
 import {CollectionPlaythrough} from '../../../../domain/collection/collection-playthrough.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -453,8 +458,9 @@ describe('Conversation skin component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ConversationSkinComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: WindowRef,
@@ -469,8 +475,9 @@ describe('Conversation skin component', () => {
           useClass: MockAuthService,
         },
         PreventPageUnloadEventService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ConversationSkinComponent);

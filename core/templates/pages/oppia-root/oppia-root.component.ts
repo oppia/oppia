@@ -16,10 +16,12 @@
  * @fileoverview Oppia root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-root',
   templateUrl: './oppia-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OppiaRootComponent {}

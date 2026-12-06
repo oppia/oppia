@@ -24,12 +24,17 @@ import {
   fakeAsync,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {ExplorationTitleService} from '../services/exploration-title.service';
 import {RouterService} from '../services/router.service';
 import {EditorNavbarBreadcrumbComponent} from './editor-navbar-breadcrumb.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open(): {result: Promise<void>} {
@@ -49,8 +54,9 @@ describe('Editor Navbar Breadcrumb component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [EditorNavbarBreadcrumbComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
@@ -59,8 +65,9 @@ describe('Editor Navbar Breadcrumb component', () => {
         ExplorationTitleService,
         FocusManagerService,
         RouterService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

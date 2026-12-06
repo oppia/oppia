@@ -8,12 +8,12 @@
     <hr class="oppia-certificate-review-divider">
     <p class="oppia-certificate-review-cert-title">
       {{ certificateAssessmentOffering.title ||
-         'Everyday Arithmetic & Number Confidence' }}
+      'Everyday Arithmetic & Number Confidence' }}
     </p>
     <p class="oppia-certificate-review-cert-description">
       {{ certificateAssessmentOffering.description ||
-         'Demonstrates ability to reason with whole numbers
-          in everyday situations.' }}
+      'Demonstrates ability to reason with whole numbers
+      in everyday situations.' }}
     </p>
   </section>
 
@@ -22,74 +22,80 @@
       Topic Readiness
     </h3>
     <button type="button" class="btn btn-sm btn-outline-secondary mb-3"
-            [disabled]="isLoadingValidation" (click)="refreshValidationState()">
+      [disabled]="isLoadingValidation" (click)="refreshValidationState()">
       Refresh
     </button>
 
-    <div *ngIf="isLoadingValidation" class="text-center py-3 text-muted">
-      <mat-spinner class="mx-auto mb-2" diameter="24"></mat-spinner>
-      Loading readiness data...
-    </div>
+    @if (isLoadingValidation) {
+      <div class="text-center py-3 text-muted">
+        <mat-spinner class="mx-auto mb-2" diameter="24"></mat-spinner>
+        Loading readiness data...
+      </div>
+    }
 
-    <table *ngIf="!isLoadingValidation" class="oppia-certificate-review-table">
-      <caption class="oppia-visually-hidden">
-        Topic readiness breakdown for certificate assessment
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Topic Name</th>
-          <th scope="col">Easy Available / Required</th>
-          <th scope="col">Medium Available / Required</th>
-          <th scope="col">Hard Available / Required</th>
-          <th scope="col">Total Questions / Total Required</th>
-          <th scope="col">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let row of topicReadinessRows"
-            [class.oppia-certificate-review-row--fail]="!row.isReady">
-
-          <td>{{ row.topicName }}</td>
-
-          <td [class.oppia-certificate-review-cell--fail]="!row.easySufficient">
-            {{ row.easyAvailable }} / {{ row.easyRequired }}
-          </td>
-
-          <td [class.oppia-certificate-review-cell--fail]="!row.mediumSufficient">
-            {{ row.mediumAvailable }} / {{ row.mediumRequired }}
-          </td>
-
-          <td [class.oppia-certificate-review-cell--fail]="!row.hardSufficient">
-            {{ row.hardAvailable }} / {{ row.hardRequired }}
-          </td>
-
-          <td>{{ row.totalQuestions }} / {{ row.totalRequiredQuestions }}</td>
-
-          <td>
-            <span *ngIf="row.isReady" class="oppia-certificate-review-badge--pass"
-                  aria-label="Ready">
-              <mat-icon>check_circle</mat-icon>
-              Ready
-            </span>
-            <span *ngIf="!row.isReady" class="oppia-certificate-review-badge--fail"
-                  aria-label="Not Ready">
-              <mat-icon>cancel</mat-icon>
-              Not Ready
-            </span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    @if (!isLoadingValidation) {
+      <table class="oppia-certificate-review-table">
+        <caption class="oppia-visually-hidden">
+          Topic readiness breakdown for certificate assessment
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Topic Name</th>
+            <th scope="col">Easy Available / Required</th>
+            <th scope="col">Medium Available / Required</th>
+            <th scope="col">Hard Available / Required</th>
+            <th scope="col">Total Questions / Total Required</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of topicReadinessRows; track row) {
+            <tr
+              [class.oppia-certificate-review-row--fail]="!row.isReady">
+              <td>{{ row.topicName }}</td>
+              <td [class.oppia-certificate-review-cell--fail]="!row.easySufficient">
+                {{ row.easyAvailable }} / {{ row.easyRequired }}
+              </td>
+              <td [class.oppia-certificate-review-cell--fail]="!row.mediumSufficient">
+                {{ row.mediumAvailable }} / {{ row.mediumRequired }}
+              </td>
+              <td [class.oppia-certificate-review-cell--fail]="!row.hardSufficient">
+                {{ row.hardAvailable }} / {{ row.hardRequired }}
+              </td>
+              <td>{{ row.totalQuestions }} / {{ row.totalRequiredQuestions }}</td>
+              <td>
+                @if (row.isReady) {
+                  <span class="oppia-certificate-review-badge--pass"
+                    aria-label="Ready">
+                    <mat-icon>check_circle</mat-icon>
+                    Ready
+                  </span>
+                }
+                @if (!row.isReady) {
+                  <span class="oppia-certificate-review-badge--fail"
+                    aria-label="Not Ready">
+                    <mat-icon>cancel</mat-icon>
+                    Not Ready
+                  </span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
   </section>
 
   <section class="oppia-certificate-review-card">
     <h3 class="oppia-certificate-review-section-heading">
       Overall Status
     </h3>
-    <p *ngIf="validationMessage" class="oppia-certificate-review-overall-desc">
-      {{ validationMessage }}
-    </p>
-    <ng-container *ngIf="!isValid">
+    @if (validationMessage) {
+      <p class="oppia-certificate-review-overall-desc">
+        {{ validationMessage }}
+      </p>
+    }
+    @if (!isValid) {
       <p class="oppia-certificate-review-overall-status
                 oppia-certificate-review-overall-status--fail">
         <mat-icon class="oppia-certificate-review-status-icon
@@ -102,16 +108,16 @@
         One or more topics do not have enough eligible questions
         for certificate assessment.
       </p>
-
       <p class="oppia-certificate-review-fix-label">
         <strong>What still needs to be fixed:</strong>
       </p>
       <ul class="oppia-certificate-review-errors-list">
-        <li *ngFor="let error of errorMessages" class="oppia-certificate-review-error-item">
-          {{ getErrorText(error) }}
-        </li>
+        @for (error of errorMessages; track error) {
+          <li class="oppia-certificate-review-error-item">
+            {{ getErrorText(error) }}
+          </li>
+        }
       </ul>
-
       <div class="oppia-certificate-review-info-box">
         <span aria-hidden="true" class="oppia-certificate-review-info-icon">
           <mat-icon>info_outline</mat-icon>
@@ -131,20 +137,19 @@
           </p>
         </div>
       </div>
-
       <div class="oppia-certificate-review-actions">
         <button type="button" class="oppia-certificate-review-btn--back e2e-test-certificate-review-back-btn"
-                (click)="onBackClicked()">
+          (click)="onBackClicked()">
           ‹ Back
         </button>
         <button type="button" class="oppia-certificate-review-btn--save e2e-test-certificate-review-save-btn"
-                (click)="onSaveClicked()">
+          (click)="onSaveClicked()">
           Save Certificate
         </button>
       </div>
-    </ng-container>
+    }
 
-    <ng-container *ngIf="isValid">
+    @if (isValid) {
       <p class="oppia-certificate-review-overall-status oppia-certificate-review-overall-status--pass">
         <mat-icon class="oppia-certificate-review-status-icon oppia-certificate-review-status-icon--pass">
           check_circle
@@ -155,18 +160,17 @@
         All topics have sufficient questions for the certificate
         assessment.
       </p>
-
       <div class="oppia-certificate-review-actions">
         <button type="button" class="oppia-certificate-review-btn--back e2e-test-certificate-review-back-btn"
-                (click)="onBackClicked()">
+          (click)="onBackClicked()">
           ‹ Back
         </button>
         <button type="button" class="oppia-certificate-review-btn--save e2e-test-certificate-review-save-btn"
-                (click)="onSaveClicked()">
+          (click)="onSaveClicked()">
           Save Certificate
         </button>
       </div>
-    </ng-container>
+    }
 
   </section>
 

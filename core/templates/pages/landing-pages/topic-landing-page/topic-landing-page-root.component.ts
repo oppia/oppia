@@ -16,11 +16,13 @@
  * @fileoverview Root component for topic landing psage.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-topic-landing-page-root',
   templateUrl: './topic-landing-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicLandingPageRootComponent {
   // Page title and meta tags are not required to be updated here

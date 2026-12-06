@@ -16,13 +16,15 @@
  * @fileoverview Component for the end chapter celebration confetti component.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 
 @Component({
   selector: 'oppia-end-chapter-confetti',
   templateUrl: './end-chapter-confetti.component.html',
   styleUrls: ['./end-chapter-confetti.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class EndChapterConfettiComponent implements OnInit {
   confettiIsShown: boolean = false;

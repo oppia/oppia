@@ -16,7 +16,7 @@
  * @fileoverview Component for the progress reminder modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
@@ -29,6 +29,8 @@ const CHECKPOINT_STATUS_IN_PROGRESS = 'in-progress';
   selector: 'oppia-new-progress-reminder-modal',
   templateUrl: './new-progress-reminder-modal.component.html',
   styleUrls: ['./new-progress-reminder-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NewProgressReminderModalComponent extends ConfirmOrCancelModal {
   // These properties below are initialized using Angular lifecycle hooks,

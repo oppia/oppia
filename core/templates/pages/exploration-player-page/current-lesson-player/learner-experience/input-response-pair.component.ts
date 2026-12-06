@@ -16,7 +16,14 @@
  * @fileoverview Component for an input/response pair in the learner view.
  */
 
-import {Component, EventEmitter, Input, Output, ViewChild} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbPopover} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {InputResponsePair} from 'domain/state_card/state-card.model';
@@ -40,6 +47,8 @@ import {VoiceoverPlayerService} from '../../services/voiceover-player.service';
   selector: 'oppia-input-response-pair',
   templateUrl: './input-response-pair.component.html',
   styleUrls: ['./input-response-pair.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InputResponsePairComponent {
   // This property is initialized using component interactions

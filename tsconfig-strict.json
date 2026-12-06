@@ -106,6 +106,9 @@
       ],
       "zlib": [
         "./node_modules/browserify-zlib"
+      ],
+      "gif-frames": [
+        "./node_modules/gif-frames/dist/gif-frames.js"
       ]
     },
     "resolveJsonModule": true,

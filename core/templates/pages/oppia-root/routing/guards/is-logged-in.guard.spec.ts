@@ -16,7 +16,7 @@
  * @fileoverview Tests for IsLoggedInGuard.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {
   ActivatedRouteSnapshot,
@@ -29,6 +29,11 @@ import {AppConstants} from 'app.constants';
 import {UserInfo} from 'domain/user/user-info.model';
 import {UserService} from 'services/user.service';
 import {IsLoggedInGuard} from './is-logged-in.guard';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockRouter {
   navigate(commands: string[], extras?: NavigationExtras): Promise<boolean> {
@@ -43,8 +48,13 @@ describe('IsLoggedInGuard', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [UserService, {provide: Router, useClass: MockRouter}],
+      imports: [],
+      providers: [
+        UserService,
+        {provide: Router, useClass: MockRouter},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     guard = TestBed.inject(IsLoggedInGuard);

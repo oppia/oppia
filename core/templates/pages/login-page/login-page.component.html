@@ -1,44 +1,47 @@
 <div class="login-page">
-  <mat-card class="login-card" *ngIf="emulatorModeIsEnabled">
-    <mat-card-header>
-      <mat-card-title>Emulator Mode Sign in</mat-card-title>
-    </mat-card-header>
-
-    <form [formGroup]="formGroup" (ngSubmit)="onClickSignInButtonAsync(email.value)">
-      <mat-card-content>
-        <mat-form-field appearance="fill">
-          <mat-label>Enter an email</mat-label>
-
-          <input class="e2e-test-sign-in-email-input"
-                 matInput [formControl]="email" [matAutocomplete]="auto">
-
-          <mat-autocomplete #auto="matAutocomplete">
-            <mat-option value="testadmin@example.com"
-                        *ngIf="'testadmin@example.com'.startsWith(email.value)">
-              testadmin@example.com
-            </mat-option>
-          </mat-autocomplete>
-
-          <mat-error *ngIf="email.invalid">
-            Invalid email address
-          </mat-error>
-
-          <mat-hint *ngIf="email.value !== 'testadmin@example.com'">
-            To grant super-admin privileges to an account, please refer to the <a href="https://github.com/oppia/oppia/wiki/Firebase-authentication#2-add-custom-claims-to-a-firebase-account" rel="noopener" target="_blank">Oppia Wiki</a>.
-          </mat-hint>
-
-          <mat-hint *ngIf="email.value === 'testadmin@example.com'">
-            This email address has implicit super-admin privileges!
-          </mat-hint>
-        </mat-form-field>
-      </mat-card-content>
-
-      <mat-card-actions align="end">
-        <button color="primary" type="submit" class="e2e-test-sign-in-button"
-                mat-raised-button [disabled]="email.invalid || email.value === ''">
-          Sign In
-        </button>
-      </mat-card-actions>
-    </form>
-  </mat-card>
+  @if (emulatorModeIsEnabled) {
+    <mat-card class="login-card">
+      <mat-card-header>
+        <mat-card-title>Emulator Mode Sign in</mat-card-title>
+      </mat-card-header>
+      <form [formGroup]="formGroup" (ngSubmit)="onClickSignInButtonAsync(email.value)">
+        <mat-card-content>
+          <mat-form-field appearance="fill">
+            <mat-label>Enter an email</mat-label>
+            <input class="e2e-test-sign-in-email-input"
+              matInput [formControl]="email" [matAutocomplete]="auto">
+            <mat-autocomplete #auto="matAutocomplete">
+              @if ('testadmin@example.com'.startsWith(email.value)) {
+                <mat-option value="testadmin@example.com"
+                  >
+                  testadmin&#64;example.com
+                </mat-option>
+              }
+            </mat-autocomplete>
+            @if (email.invalid) {
+              <mat-error>
+                Invalid email address
+              </mat-error>
+            }
+            @if (email.value !== 'testadmin@example.com') {
+              <mat-hint>
+                To grant super-admin privileges to an account, please refer to the <a href="https://github.com/oppia/oppia/wiki/Firebase-authentication#2-add-custom-claims-to-a-firebase-account" rel="noopener" target="_blank">Oppia Wiki</a>.
+              </mat-hint>
+            }
+            @if (email.value === 'testadmin@example.com') {
+              <mat-hint>
+                This email address has implicit super-admin privileges!
+              </mat-hint>
+            }
+          </mat-form-field>
+        </mat-card-content>
+        <mat-card-actions align="end">
+          <button color="primary" type="submit" class="e2e-test-sign-in-button"
+            mat-raised-button [disabled]="email.invalid || email.value === ''">
+            Sign In
+          </button>
+        </mat-card-actions>
+      </form>
+    </mat-card>
+  }
 </div>

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for Focus on directive.
  */
 
-import {Component, EventEmitter} from '@angular/core';
+import {Component, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -31,6 +31,8 @@ import {FocusOnDirective} from './focus-on.directive';
 @Component({
   selector: 'mock-comp-a',
   template: '<div [oppiaFocusOn]="label" class="focus-label"></div>',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class MockCompA {
   label!: 'label';

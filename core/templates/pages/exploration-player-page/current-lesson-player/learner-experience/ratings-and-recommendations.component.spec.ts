@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for ratings and recommendations component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -48,6 +48,11 @@ import {LearnerExplorationSummary} from '../../../../domain/summary/learner-expl
 import {SiteAnalyticsService} from '../../../../services/site-analytics.service';
 import {ConversationFlowService} from '../../services/conversation-flow.service';
 import {PageContextService} from '../../../../services/page-context.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Ratings and recommendations component', () => {
   let fixture: ComponentFixture<RatingsAndRecommendationsComponent>;
@@ -103,8 +108,9 @@ describe('Ratings and recommendations component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbPopoverModule],
       declarations: [RatingsAndRecommendationsComponent, MockLimitToPipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbPopoverModule],
       providers: [
         AlertsService,
         LearnerViewRatingService,
@@ -126,8 +132,9 @@ describe('Ratings and recommendations component', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

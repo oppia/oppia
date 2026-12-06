@@ -16,7 +16,7 @@
  * @fileoverview Component for add study guide section modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -35,6 +35,8 @@ interface HtmlFormSchema {
   selector: 'oppia-add-study-guide-section-modal',
   templateUrl: './add-study-guide-section.component.html',
   styleUrls: ['./add-study-guide-section.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AddStudyGuideSectionModalComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

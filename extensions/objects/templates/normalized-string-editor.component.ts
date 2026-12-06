@@ -27,6 +27,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {Subscription} from 'rxjs';
 import {ExternalSaveService} from 'services/external-save.service';
@@ -41,6 +42,8 @@ interface NormalizedStringEditorComponentArgs {
 @Component({
   selector: 'normalized-string-editor',
   templateUrl: './unicode-string-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NormalizedStringEditorComponent
   implements OnInit, OnChanges, OnDestroy

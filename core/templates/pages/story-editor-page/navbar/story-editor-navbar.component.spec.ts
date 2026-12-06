@@ -18,7 +18,7 @@
 
 import {Story, StoryBackendDict} from 'domain/story/story.model';
 import {StoryNode} from 'domain/story/story-node.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -40,6 +40,11 @@ import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/tes
 import {NgbModal, NgbModalRef, NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {PlatformFeatureService} from '../../../services/platform-feature.service';
 import {StoryUpdateService} from 'domain/story/story-update.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -71,11 +76,12 @@ describe('Story editor navbar component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule],
       declarations: [
         StoryEditorNavbarComponent,
         StoryEditorUnpublishModalComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule],
       providers: [
         StoryEditorStateService,
         StoryEditorNavigationService,
@@ -87,15 +93,10 @@ describe('Story editor navbar component', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
-    })
-      .overrideModule(BrowserDynamicTestingModule, {
-        set: {
-          entryComponents: [StoryEditorUnpublishModalComponent],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
   });
 
   beforeEach(() => {

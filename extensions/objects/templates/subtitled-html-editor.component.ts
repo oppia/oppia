@@ -23,6 +23,7 @@ import {
   OnInit,
   Output,
   ChangeDetectorRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {
@@ -38,6 +39,8 @@ interface SubtitledHtmlEditorSchema {
 @Component({
   selector: 'subtitled-html-editor',
   templateUrl: './subtitled-html-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SubtitledHtmlEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

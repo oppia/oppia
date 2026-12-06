@@ -17,7 +17,7 @@
  * refresh the exploration when changing languages.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {WindowRef} from 'services/contextual/window-ref.service';
 
@@ -29,6 +29,8 @@ export const INITIAL_CONTENT_LANGUAGE_CODE_URL_PARAM =
   templateUrl:
     './switch-content-language-refresh-required-modal.component.html',
   styleUrls: ['./switch-content-language-refresh-required-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SwitchContentLanguageRefreshRequiredModalComponent {
   @Input() languageCode!: string;

@@ -16,12 +16,14 @@
  * @fileoverview Component for stale tab information component editor.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
   selector: 'oppia-stale-tab-info-modal',
   templateUrl: './stale-tab-info-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StaleTabInfoModalComponent {
   // These properties are initialized using Angular lifecycle hooks

@@ -1,44 +1,51 @@
 <div class="schema-based-list-editor">
   <form #listEditorForm="ngForm">
     <table class="w-100">
-      <tr *ngFor="let item of localValue; let idx = index; trackBy: trackByIndex" [id]="'e2e-test-schema-based-list-editor-table-row-'+idx" class="e2e-test-schema-based-list-editor-table-row">
-        <td class="e2e-test-schema-based-list-editor-table-data">
-          <schema-based-editor [schema]="itemSchema"
-                               [disabled]="disabled"
-                               [ngModel]="localValue[idx]"
-                               [ngModelOptions]="{standalone: true}"
-                               (localValueChange)="setValue($event, idx)"
-                               [name]="idx.toString()"
-                               [labelForFocusTarget]="getFocusLabel(idx)"
-                               (inputBlur)="(idx === localValue.length - 1 ? lastElementOnBlur() : showAddItemButton())"
-                               (inputFocus)="(idx === localValue.length - 1 ? hideAddItemButton() : showAddItemButton())">
-          </schema-based-editor>
-        </td>
-        <div *ngIf="!len && (!minListLength || localValue.length > minListLength) && localValue.length > 0" class="align-top">
-          <button class="oppia-delete-list-entry-button oppia-transition-200 e2e-test-delete-list-entry" type="button"
-                  (click)="deleteElement(idx)"
-                  [disabled]="disabled"
-                  aria-label="Delete this list entry">
-            <i class="fas fa-times"></i>
-            <span class="oppia-icon-accessibility-label">Delete this list entry</span>
-          </button>
-        </div>
-      </tr>
+      @for (item of localValue; track trackByIndex($index); let idx = $index) {
+        <tr [id]="'e2e-test-schema-based-list-editor-table-row-'+idx" class="e2e-test-schema-based-list-editor-table-row">
+          <td class="e2e-test-schema-based-list-editor-table-data">
+            <schema-based-editor [schema]="itemSchema"
+              [disabled]="disabled"
+              [ngModel]="localValue[idx]"
+              [ngModelOptions]="{standalone: true}"
+              (localValueChange)="setValue($event, idx)"
+              [name]="idx.toString()"
+              [labelForFocusTarget]="getFocusLabel(idx)"
+              (inputBlur)="(idx === localValue.length - 1 ? lastElementOnBlur() : showAddItemButton())"
+              (inputFocus)="(idx === localValue.length - 1 ? hideAddItemButton() : showAddItemButton())">
+            </schema-based-editor>
+          </td>
+          @if (!len && (!minListLength || localValue.length > minListLength) && localValue.length > 0) {
+            <div class="align-top">
+              <button class="oppia-delete-list-entry-button oppia-transition-200 e2e-test-delete-list-entry" type="button"
+                (click)="deleteElement(idx)"
+                [disabled]="disabled"
+                aria-label="Delete this list entry">
+                <i class="fas fa-times"></i>
+                <span class="oppia-icon-accessibility-label">Delete this list entry</span>
+              </button>
+            </div>
+          }
+        </tr>
+      }
     </table>
 
-    <div *ngIf="localValue && showDuplicatesWarning && hasDuplicates()" class="oppia-form-error" aria-live="assertive">
-      Please ensure that the list has no duplicates.
-    </div>
+    @if (localValue && showDuplicatesWarning && hasDuplicates()) {
+      <div class="oppia-form-error" aria-live="assertive">
+        Please ensure that the list has no duplicates.
+      </div>
+    }
 
     <!-- The margin-left is added here to left-align the button with the previous list items. -->
     <div class="oppia-new-tab-button-container">
-      <button [style.opacity]="(!isOneLineInput || isAddItemButtonPresent || hasLastElementNonZeroLength()) ? 1 : 0"
-              *ngIf="!len && (maxListLength === null || localValue && localValue.length < maxListLength)"
-              type="button" class="btn btn-secondary btn-sm ms-0 e2e-test-add-list-entry" (click)="addElement()"
-              [disabled]="disabled"
-              [attr.aria-label]="addElementText | translate">
-         {{ addElementText | translate }}
-      </button>
+      @if (!len && (maxListLength === null || localValue && localValue.length < maxListLength)) {
+        <button [style.opacity]="(!isOneLineInput || isAddItemButtonPresent || hasLastElementNonZeroLength()) ? 1 : 0"
+          type="button" class="btn btn-secondary btn-sm ms-0 e2e-test-add-list-entry" (click)="addElement()"
+          [disabled]="disabled"
+          [attr.aria-label]="addElementText | translate">
+          {{ addElementText | translate }}
+        </button>
+      }
     </div>
   </form>
 </div>

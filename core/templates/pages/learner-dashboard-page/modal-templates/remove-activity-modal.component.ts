@@ -16,7 +16,7 @@
  * @fileoverview Component for removeActivityModal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {AppConstants} from 'app.constants';
@@ -26,6 +26,8 @@ import {LearnerDashboardPageConstants} from 'pages/learner-dashboard-page/learne
 @Component({
   selector: 'oppia-remove-activity-modal',
   templateUrl: './remove-activity-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RemoveActivityModalComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

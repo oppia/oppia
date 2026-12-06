@@ -16,7 +16,14 @@
  * @fileoverview Controller for the skill-selector component.
  */
 
-import {Component, OnInit, Input, Output, EventEmitter} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ShortSkillSummary} from 'core/templates/domain/skill/short-skill-summary.model';
 import {SkillSummary} from 'core/templates/domain/skill/skill-summary.model';
 import {CategorizedSkills} from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
@@ -33,6 +40,8 @@ interface SubTopicFilterDict {
   selector: 'oppia-skill-selector',
   templateUrl: './skill-selector.component.html',
   styleUrls: ['./skill-selector.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillSelectorComponent implements OnInit {
   // If countOfSkillsToPrioritize > 0, then sortedSkillSummaries should

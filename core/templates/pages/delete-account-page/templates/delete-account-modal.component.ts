@@ -16,7 +16,7 @@
  * @fileoverview Component for delete account modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {OnInit} from '@angular/core';
 import {UserService} from 'services/user.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
@@ -24,6 +24,8 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 @Component({
   selector: 'oppia-delete-account-modal',
   templateUrl: './delete-account-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DeleteAccountModalComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

@@ -25,6 +25,7 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {TopicEditorStateService} from '../services/topic-editor-state.service';
 import {ConfirmQuestionExitModalComponent} from 'components/question-directives/modal-templates/confirm-question-exit-modal.component';
@@ -46,6 +47,8 @@ import {PreventPageUnloadEventService} from 'services/prevent-page-unload-event.
   selector: 'oppia-topic-editor-navbar',
   templateUrl: './topic-editor-navbar.component.html',
   styleUrls: ['./topic-editor-navbar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicEditorNavbarComponent
   implements OnInit, OnDestroy, AfterContentChecked

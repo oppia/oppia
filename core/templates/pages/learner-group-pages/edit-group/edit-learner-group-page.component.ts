@@ -16,7 +16,12 @@
  * @fileoverview Component for the edit learner group page.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -31,6 +36,8 @@ import {PageContextService} from 'services/page-context.service';
   selector: 'oppia-edit-learner-group-page',
   templateUrl: './edit-learner-group-page.component.html',
   styleUrls: ['./edit-learner-group-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class EditLearnerGroupPageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

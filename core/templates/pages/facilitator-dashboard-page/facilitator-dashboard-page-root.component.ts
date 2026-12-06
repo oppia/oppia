@@ -16,13 +16,15 @@
  * @fileoverview Facilitator Dashboard page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 
 @Component({
   selector: 'oppia-facilitator-dashboard-page-root',
   templateUrl: './facilitator-dashboard-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FacilitatorDashboardPageRootComponent extends BaseRootComponent {
   title: string =

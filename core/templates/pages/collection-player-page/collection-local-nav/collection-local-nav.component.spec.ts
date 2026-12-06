@@ -17,12 +17,17 @@
  */
 
 import {EventEmitter} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {CollectionLocalNavComponent} from './collection-local-nav.component';
 import {ReadOnlyCollectionBackendApiService} from 'domain/collection/read-only-collection-backend-api.service';
 import {UrlService} from 'services/contextual/url.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('CollectionLocalNavComponent', () => {
   let component: CollectionLocalNavComponent;
@@ -40,7 +45,11 @@ describe('CollectionLocalNavComponent', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [CollectionLocalNavComponent],
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     rocbs = TestBed.inject(ReadOnlyCollectionBackendApiService);

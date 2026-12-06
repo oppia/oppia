@@ -27,6 +27,7 @@ import {
   ElementRef,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {AlertsService} from 'services/alerts.service';
 import {
@@ -58,6 +59,8 @@ type EditorSchema = Schema & {
   selector: 'oppia-blog-post-editor',
   templateUrl: './blog-post-editor.component.html',
   styleUrls: ['./blog-post-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogPostEditorComponent implements OnInit {
   @ViewChild('titleInput') titleInput!: ElementRef;

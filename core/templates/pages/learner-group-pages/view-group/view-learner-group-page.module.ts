@@ -51,12 +51,5 @@ import {TranslateModule} from '@ngx-translate/core';
     ExitLearnerGroupModalComponent,
     LearnerGroupPreferencesModalComponent,
   ],
-  entryComponents: [
-    ViewLearnerGroupPageComponent,
-    ViewLearnerGroupPageRootComponent,
-    LearnerGroupViewAssignedSyllabusComponent,
-    ExitLearnerGroupModalComponent,
-    LearnerGroupPreferencesModalComponent,
-  ],
 })
 export class ViewLearnerGroupPageModule {}

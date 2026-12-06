@@ -51,10 +51,5 @@ import {TranslateModule} from '@ngx-translate/core';
     ProfilePageComponent,
     ProfilePageRootComponent,
   ],
-  entryComponents: [
-    ProfilePageNavbarComponent,
-    ProfilePageComponent,
-    ProfilePageRootComponent,
-  ],
 })
 export class ProfilePageModule {}

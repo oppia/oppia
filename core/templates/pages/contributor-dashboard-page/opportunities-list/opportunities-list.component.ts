@@ -16,7 +16,14 @@
  * @fileoverview Component for the list view of opportunities.
  */
 
-import {Component, Input, Output, EventEmitter, NgZone} from '@angular/core';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  NgZone,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
 import {TranslationTopicService} from 'pages/exploration-editor-page/translation-tab/services/translation-topic.service';
@@ -38,6 +45,8 @@ type ExplorationOpportunitiesFetcherFunction = (
   selector: 'oppia-opportunities-list',
   templateUrl: './opportunities-list.component.html',
   styleUrls: ['./opportunities-list.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OpportunitiesListComponent {
   // These properties are initialized using Angular lifecycle hooks

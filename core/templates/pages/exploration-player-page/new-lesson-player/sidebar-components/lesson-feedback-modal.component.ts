@@ -16,7 +16,7 @@
  * @fileoverview Component for flag exploration modal.
  */
 
-import {Component, Optional} from '@angular/core';
+import {Component, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {FeedbackPopupBackendApiService} from 'pages/exploration-player-page/services/feedback-popup-backend-api.service';
 import {UserService} from 'services/user.service';
@@ -29,6 +29,8 @@ import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
   selector: 'oppia-lesson-feedback-modal',
   templateUrl: './lesson-feedback-modal.component.html',
   styleUrls: ['./lesson-feedback-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LessonFeedbackModalComponent {
   feedbackModalId!: string;

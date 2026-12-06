@@ -20,6 +20,7 @@ import {Pipe, PipeTransform} from '@angular/core';
 
 @Pipe({
   name: 'limitTo',
+  standalone: false,
 })
 export class LimitToPipe implements PipeTransform {
   transform<T>(value: T[], limit: number): T[] {

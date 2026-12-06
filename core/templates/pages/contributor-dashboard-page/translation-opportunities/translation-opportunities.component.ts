@@ -23,6 +23,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -47,6 +48,8 @@ import {TranslateTextService} from '../services/translate-text.service';
   selector: 'oppia-translation-opportunities',
   templateUrl: './translation-opportunities.component.html',
   styleUrls: ['./translation-opportunities.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslationOpportunitiesComponent implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks

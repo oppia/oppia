@@ -1,14 +1,16 @@
 <div class="modal-body oppia-preview-set-params-modal">
   <p>Please enter values for the following parameters:</p>
   <table class="oppia-preview-set-params-modal-table">
-    <tr *ngFor="let paramChange of manualParamChanges">
-      <td class="oppia-preview-set-params-modal-td">
-        {{ paramChange.name }}
-      </td>
-      <td class="oppia-preview-set-params-modal-td">
-        <input type="text" [(ngModel)]="paramChange.customizationArgs.value">
-      </td>
-    </tr>
+    @for (paramChange of manualParamChanges; track paramChange) {
+      <tr>
+        <td class="oppia-preview-set-params-modal-td">
+          {{ paramChange.name }}
+        </td>
+        <td class="oppia-preview-set-params-modal-td">
+          <input type="text" [(ngModel)]="paramChange.customizationArgs.value">
+        </td>
+      </tr>
+    }
   </table>
   <div class="modal-footer">
     <button class="btn btn-success" (click)="confirm()">

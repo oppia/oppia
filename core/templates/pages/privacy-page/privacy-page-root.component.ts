@@ -16,7 +16,7 @@
  * @fileoverview Root component for Privacy Page.
  */
 
-import {Component, OnDestroy} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -26,6 +26,8 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-privacy-page-root',
   templateUrl: './privacy-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PrivacyPageRootComponent implements OnDestroy {
   directiveSubscriptions = new Subscription();

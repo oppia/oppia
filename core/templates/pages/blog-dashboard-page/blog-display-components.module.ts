@@ -41,11 +41,6 @@ import {TranslateModule} from '@ngx-translate/core';
     BlogCardComponent,
     BlogPostEditorNavbarPreLogoActionComponent,
   ],
-  entryComponents: [
-    BlogDashboardNavbarBreadcrumbComponent,
-    BlogCardComponent,
-    BlogPostEditorNavbarPreLogoActionComponent,
-  ],
   exports: [
     BlogDashboardNavbarBreadcrumbComponent,
     BlogCardComponent,

@@ -16,13 +16,20 @@
  * @fileoverview Component for confirm leave modal.
  */
 
-import {Component, ViewChild, ElementRef} from '@angular/core';
+import {
+  Component,
+  ViewChild,
+  ElementRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
 @Component({
   selector: 'oppia-confirm-leave-modal',
   templateUrl: './confirm-leave-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ConfirmLeaveModalComponent extends ConfirmOrCancelModal {
   @ViewChild('confirmHeader') confirmHeaderRef!: ElementRef;

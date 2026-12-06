@@ -17,12 +17,17 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {ExplorationFeaturesBackendApiService} from 'services/exploration-features-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('exploration features backend api service', () => {
   let explorationFeaturesBackendApiService: ExplorationFeaturesBackendApiService;
@@ -37,8 +42,12 @@ describe('exploration features backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ExplorationFeaturesBackendApiService],
+      imports: [],
+      providers: [
+        ExplorationFeaturesBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     explorationFeaturesBackendApiService = TestBed.inject(
       ExplorationFeaturesBackendApiService

@@ -22,6 +22,7 @@ import {
   EventEmitter,
   Input,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SubtitledUnicode} from 'domain/exploration/subtitled-unicode.model';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
@@ -29,6 +30,8 @@ import {SchemaDefaultValue} from 'services/schema-default-value.service';
 @Component({
   selector: 'subtitled-unicode-editor',
   templateUrl: './subtitled-unicode-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SubtitledUnicodeEditorComponent {
   // These property is initialized using Angular lifecycle hooks

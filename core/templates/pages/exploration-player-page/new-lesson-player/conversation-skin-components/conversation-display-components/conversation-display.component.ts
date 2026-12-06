@@ -22,6 +22,7 @@ import {
   SimpleChanges,
   ViewChild,
   Renderer2,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {AppConstants} from 'app.constants';
@@ -106,6 +107,8 @@ const MILESTONE_SPECIFIC_COMPLETED_CHAPTER_COUNTS = [1, 5, 10, 25, 50];
       ]),
     ]),
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ConversationDisplayComponent {
   // These properties are initialized using Angular lifecycle hooks

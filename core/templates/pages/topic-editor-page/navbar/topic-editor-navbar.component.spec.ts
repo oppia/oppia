@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -47,6 +47,11 @@ import {TopicEditorRoutingService} from '../services/topic-editor-routing.servic
 import {TopicEditorStateService} from '../services/topic-editor-state.service';
 import {TopicEditorNavbarComponent} from './topic-editor-navbar.component';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   _window = {
@@ -90,12 +95,13 @@ describe('Topic Editor Navbar', () => {
   beforeEach(waitForAsync(() => {
     windowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         TopicEditorNavbarComponent,
         TopicEditorSaveModalComponent,
         TopicEditorSendMailComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         TopicEditorStateService,
         UrlService,
@@ -106,8 +112,9 @@ describe('Topic Editor Navbar', () => {
           provide: WindowRef,
           useValue: windowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

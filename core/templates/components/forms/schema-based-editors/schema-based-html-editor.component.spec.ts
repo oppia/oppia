@@ -17,7 +17,7 @@
  */
 
 import {
-  FormControl,
+  UntypedFormControl,
   FormsModule,
   NG_VALIDATORS,
   NG_VALUE_ACCESSOR,
@@ -59,12 +59,12 @@ describe('Schema Based Html Editor Component', () => {
     component.registerOnTouched();
 
     expect(component).toBeDefined();
-    expect(component.validate(new FormControl(1))).toEqual({});
+    expect(component.validate(new UntypedFormControl(1))).toEqual({});
     expect(component.onChange).toEqual(mockFunction);
   }));
 
   it("should test the case when the input isn't valid", () => {
-    expect(component.validate(new FormControl(1))).toEqual({});
+    expect(component.validate(new UntypedFormControl(1))).toEqual({});
   });
 
   it('should write value', () => {

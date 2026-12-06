@@ -43,8 +43,7 @@ describe('Audio Slider Component', () => {
 
   it('should emit value when slider value changes', fakeAsync(() => {
     const valueChangeSpy = spyOn(component.valueChange, 'emit');
-    const eventPayload = {value: 5};
-    component.setDuration(eventPayload);
-    expect(valueChangeSpy).toHaveBeenCalledWith(eventPayload);
+    component.setDuration(5);
+    expect(valueChangeSpy).toHaveBeenCalledWith({value: 5});
   }));
 });

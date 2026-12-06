@@ -39,18 +39,29 @@ import {
   Pipe,
   PipeTransform,
 } from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {Rule, RuleInputs, RuleInputTypes} from 'domain/exploration/rule.model';
 import {InteractionRuleInputs} from 'interactions/rule-input-defs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: number): string {
     return value;
   }
 }
 
-@Pipe({name: 'convertToPlainText'})
+@Pipe({
+  name: 'convertToPlainText',
+  standalone: false,
+})
 class MockConvertToPlainTextPipe implements PipeTransform {
   transform(value: string): string {
     return value;
@@ -71,12 +82,13 @@ describe('Rule Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         RuleEditorComponent,
         MockTruncatePipe,
         MockConvertToPlainTextPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         EventBusService,
         StateInteractionIdService,
@@ -86,8 +98,9 @@ describe('Rule Editor Component', () => {
           useClass: MockChangeDetectorRef,
         },
         PopulateRuleContentIdsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

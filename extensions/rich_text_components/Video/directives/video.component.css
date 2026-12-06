@@ -7,7 +7,7 @@
   position: relative;
 }
 
-.oppia-noninteractive-video-iframe /deep/ iframe {
+.oppia-noninteractive-video-iframe ::ng-deep iframe {
   height: 100%;
   left: 0;
   position: absolute;

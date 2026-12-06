@@ -21,6 +21,7 @@ import {
   ChangeDetectorRef,
   Component,
   OnInit,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {SavePendingChangesModalComponent} from 'components/save-pending-changes/save-pending-changes-modal.component';
@@ -39,6 +40,8 @@ import {
   selector: 'oppia-skill-editor-main-tab',
   templateUrl: './skill-editor-main-tab.component.html',
   styleUrls: ['./skill-editor-main-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillEditorMainTabComponent
   implements OnInit, AfterContentChecked

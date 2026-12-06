@@ -25,7 +25,7 @@ import {
 } from '@angular/core/testing';
 import {NO_ERRORS_SCHEMA, SimpleChanges} from '@angular/core';
 import {CdAdminTranslationRoleEditorModal} from '../translation-role-editor-modal/cd-admin-translation-role-editor-modal.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ContributorAdminStatsTable} from './contributor-admin-stats-table.component';
 import {
   ContributorDashboardAdminStatsBackendApiService,
@@ -51,6 +51,11 @@ import {
   TranslationSubmitterStats,
 } from '../../../domain/contributor_dashboard/contributor-dashboard-admin-summary.model';
 import {AppConstants} from 'app.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Contributor stats component', () => {
   const createQuestionReviewerStats = function createQuestionReviewerStats(
@@ -129,23 +134,19 @@ describe('Contributor stats component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, MatTableModule, MatTooltipModule],
       declarations: [
         CdAdminTranslationRoleEditorModal,
         ContributorAdminStatsTable,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [MatTableModule, MatTooltipModule],
       providers: [
         ContributorDashboardAdminStatsBackendApiService,
         ContributorDashboardAdminBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
-    })
-      .overrideModule(BrowserDynamicTestingModule, {
-        set: {
-          entryComponents: [CdAdminTranslationRoleEditorModal],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
   }));
 
   beforeEach(waitForAsync(() => {

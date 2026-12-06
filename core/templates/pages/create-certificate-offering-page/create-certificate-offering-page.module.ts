@@ -37,9 +37,5 @@ import {RouterModule} from '@angular/router';
     CreateCertificateOfferingPageRootComponent,
     CreateCertificateOfferingPageComponent,
   ],
-  entryComponents: [
-    CreateCertificateOfferingPageRootComponent,
-    CreateCertificateOfferingPageComponent,
-  ],
 })
 export class CreateCertificateOfferingPageModule {}

@@ -27,6 +27,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
@@ -42,6 +43,8 @@ interface StringValidatorSchema {
   selector: 'set-of-unicode-string-editor',
   templateUrl: './list-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SetOfUnicodeStringEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

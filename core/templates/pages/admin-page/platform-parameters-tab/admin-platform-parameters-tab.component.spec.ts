@@ -16,7 +16,7 @@
  * @fileoverview Tests for Admin Platform Parameters tab component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -41,7 +41,12 @@ import {
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {PlatformParameterFilterType} from 'domain/platform-parameter/platform-parameter-filter.model';
 import {PlatformParameter} from 'domain/platform-parameter/platform-parameter.model';
-import {HttpErrorResponse} from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -70,16 +75,18 @@ describe('Admin page platform parameters tab', () => {
   beforeEach(waitForAsync(() => {
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule],
       declarations: [AdminPlatformParametersTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         AdminTaskManagerService,
         {
           provide: WindowRef,
           useValue: mockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdminPlatformParametersTabComponent);

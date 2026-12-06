@@ -23,6 +23,7 @@ import {
   ElementRef,
   QueryList,
   ViewChildren,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   CdkDragDrop,
@@ -46,6 +47,8 @@ import {Subscription} from 'rxjs';
   selector: 'oppia-interactive-drag-and-drop-sort-input',
   templateUrl: './drag-and-drop-sort-input-interaction.component.html',
   styleUrls: ['./drag-and-drop-sort-input-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveDragAndDropSortInputComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

@@ -16,7 +16,7 @@
  * @fileoverview Component for the footer.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 
@@ -36,6 +36,8 @@ import {FeedbackModalType} from 'domain/feedback/feedback.model';
   selector: 'oppia-footer',
   templateUrl: './oppia-footer.component.html',
   styleUrls: ['./oppia-footer.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OppiaFooterComponent {
   emailAddress: string | null = null;

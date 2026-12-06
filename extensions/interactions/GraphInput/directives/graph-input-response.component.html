@@ -2,36 +2,46 @@
 <div class="oppia-graph-response-container">
   <svg [attr.height]="HEIGHT" [attr.width]="WIDTH">
     <rect x="0" y="0" width="100%" height="100%" fill="none" stroke="black" stroke-width="2"/>
-    <g *ngFor="let edge of graph.edges; let idx = index">
-      <line [attr.x1]="graph.vertices[edge.src].x"
-            [attr.y1]="graph.vertices[edge.src].y"
-            [attr.x2]="graph.vertices[edge.dst].x"
-            [attr.y2]="graph.vertices[edge.dst].y"
-            [style.stroke]="'black'" [style.strokeWidth]="EDGE_WIDTH_PX">
-      </line>
-      <polygon *ngIf="graph.isDirected"
-               [attr.points]="getDirectedEdgeArrowPoints(idx)"
-               [style.fill]="'black'">
-      </polygon>
-      <text *ngIf="graph.isWeighted"
+    @for (edge of graph.edges; track edge; let idx = $index) {
+      <g>
+        <line [attr.x1]="graph.vertices[edge.src].x"
+          [attr.y1]="graph.vertices[edge.src].y"
+          [attr.x2]="graph.vertices[edge.dst].x"
+          [attr.y2]="graph.vertices[edge.dst].y"
+          [style.stroke]="'black'" [style.strokeWidth]="EDGE_WIDTH_PX">
+        </line>
+        @if (graph.isDirected) {
+          <polygon
+            [attr.points]="getDirectedEdgeArrowPoints(idx)"
+            [style.fill]="'black'">
+          </polygon>
+        }
+        @if (graph.isWeighted) {
+          <text
             [attr.x]="getEdgeCenter(idx).x"
             [attr.y]="getEdgeCenter(idx).y - 12"
             class="unselectable-text">
-        {{edge.weight}}
-      </text>
-    </g>
-    <g *ngFor="let vertex of graph.vertices"
-       attr.transform="translate({{vertex.x}}, {{vertex.y}})">
-      <text *ngIf="graph.isLabeled"
+            {{edge.weight}}
+          </text>
+        }
+      </g>
+    }
+    @for (vertex of graph.vertices; track vertex) {
+      <g
+        attr.transform="translate({{vertex.x}}, {{vertex.y}})">
+        @if (graph.isLabeled) {
+          <text
             x="0"
             y="-10"
             class="unselectable-text">
-        {{vertex.label}}
-      </text>
-      <circle cx="0"
-              cy="0"
-              [attr.r]="VERTEX_RADIUS_PX">
-      </circle>
-    </g>
+            {{vertex.label}}
+          </text>
+        }
+        <circle cx="0"
+          cy="0"
+          [attr.r]="VERTEX_RADIUS_PX">
+        </circle>
+      </g>
+    }
   </svg>
 </div>

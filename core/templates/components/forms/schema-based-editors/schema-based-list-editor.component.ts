@@ -16,7 +16,12 @@
  * @fileoverview Component for a schema-based editor for lists.
  */
 
-import {Component, forwardRef, Input} from '@angular/core';
+import {
+  Component,
+  forwardRef,
+  Input,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   AbstractControl,
   ControlValueAccessor,
@@ -52,6 +57,8 @@ import {FocusManagerService} from 'services/stateful/focus-manager.service';
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SchemaBasedListEditorComponent
   implements ControlValueAccessor, Validator

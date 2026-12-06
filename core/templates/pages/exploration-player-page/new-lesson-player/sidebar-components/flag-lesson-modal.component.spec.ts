@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   TestBed,
@@ -38,6 +38,11 @@ import {PageContextService} from '../../../../services/page-context.service';
 import {LearnerLocalNavBackendApiService} from '../../services/learner-local-nav-backend-api.service';
 import {AlertsService} from '../../../../services/alerts.service';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Flag lesson modal', () => {
   let component: NewFlagExplorationModalComponent;
@@ -78,8 +83,9 @@ describe('Flag lesson modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, SharedPipesModule, FormsModule],
       declarations: [NewFlagExplorationModalComponent, MockTranslatePipe],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [SharedPipesModule, FormsModule],
       providers: [
         NgbActiveModal,
         FocusManagerService,
@@ -103,8 +109,9 @@ describe('Flag lesson modal', () => {
           provide: MatBottomSheetRef,
           useClass: MockMatBottomSheetRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
   }));
 

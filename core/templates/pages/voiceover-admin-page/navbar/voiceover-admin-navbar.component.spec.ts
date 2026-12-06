@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for voiceover admin navbar component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -29,6 +29,11 @@ import {APP_BASE_HREF} from '@angular/common';
 import {UserService} from 'services/user.service';
 import {VoiceoverAdminNavbarComponent} from './voiceover-admin-navbar.component';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Voiceover Admin navbar component', () => {
   let component: VoiceoverAdminNavbarComponent;
@@ -41,13 +46,15 @@ describe('Voiceover Admin navbar component', () => {
   let fixture: ComponentFixture<VoiceoverAdminNavbarComponent>;
   beforeEach(fakeAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterModule.forRoot([])],
       declarations: [VoiceoverAdminNavbarComponent],
+      imports: [RouterModule.forRoot([])],
       providers: [
         {
           provide: APP_BASE_HREF,
           useValue: '/',
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

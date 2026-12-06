@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for classrooms page component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -33,6 +33,11 @@ import {ClassroomsPageComponent} from './classrooms-page.component';
 import {CapitalizePipe} from 'filters/string-utility-filters/capitalize.pipe';
 import {Router} from '@angular/router';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockCapitalizePipe {
   transform(input: string): string {
@@ -63,8 +68,9 @@ describe('Classrooms Page Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ClassroomsPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AlertsService,
         {
@@ -77,8 +83,9 @@ describe('Classrooms Page Component', () => {
           provide: I18nLanguageCodeService,
           useClass: MockI18nLanguageCodeService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     router = TestBed.inject(Router);
     i18nLanguageCodeService = TestBed.inject(I18nLanguageCodeService);

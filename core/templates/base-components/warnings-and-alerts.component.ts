@@ -16,7 +16,12 @@
  * @fileoverview Component for warning and alerts.
  */
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {Subscription} from 'rxjs';
 import {AlertsService, Message, Warning} from 'services/alerts.service';
@@ -26,6 +31,8 @@ import {ErrorModalComponent} from 'components/common-layout-directives/common-el
   selector: 'oppia-warnings-and-alerts',
   templateUrl: './warnings-and-alerts.component.html',
   styleUrls: ['./warnings-and-alerts.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class WarningsAndAlertsComponent implements OnInit, OnDestroy {
   private directiveSubscriptions = new Subscription();

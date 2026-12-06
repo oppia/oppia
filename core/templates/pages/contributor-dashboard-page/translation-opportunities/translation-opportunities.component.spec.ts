@@ -23,8 +23,8 @@ import {
   tick,
 } from '@angular/core/testing';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {
   NgbActiveModal,
@@ -49,6 +49,11 @@ import {LazyLoadingComponent} from 'components/common-layout-directives/common-e
 import {CkEditorCopyToolbarComponent} from 'components/ck-editor-helpers/ck-editor-copy-toolbar/ck-editor-copy-toolbar.component';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {EventEmitter} from '@angular/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockUserService {
   isLoggedIn(): boolean {
@@ -117,7 +122,6 @@ describe('Translation opportunities component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbTooltipModule],
       declarations: [
         CkEditorCopyToolbarComponent,
         LazyLoadingComponent,
@@ -127,6 +131,8 @@ describe('Translation opportunities component', () => {
         TranslationOpportunitiesComponent,
         WrapTextWithEllipsisPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbTooltipModule],
       providers: [
         NgbModal,
         NgbActiveModal,
@@ -138,8 +144,9 @@ describe('Translation opportunities component', () => {
           provide: PlatformFeatureService,
           useClass: MockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     translationModal = TestBed.createComponent(
       TranslationModalComponent

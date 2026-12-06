@@ -28,7 +28,7 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PageContextService} from 'services/page-context.service';
 import {ExplorationImprovementsService} from 'services/exploration-improvements.service';
 import {ExplorationStatesService} from './exploration-states.service';
@@ -36,6 +36,11 @@ import {StateEditorService} from 'components/state-editor/state-editor-propertie
 import {ExplorationInitStateNameService} from './exploration-init-state-name.service';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPageContextService {
   getExplorationId() {
@@ -66,7 +71,7 @@ describe('Router Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         RouterService,
         WindowRef,
@@ -86,6 +91,8 @@ describe('Router Service', () => {
           provide: ExplorationInitStateNameService,
           useClass: MockExplorationInitStateNameService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

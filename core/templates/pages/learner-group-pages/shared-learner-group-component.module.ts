@@ -45,13 +45,6 @@ import {TranslateModule} from '@ngx-translate/core';
     AddSyllabusItemsComponent,
     InviteLearnersComponent,
   ],
-  entryComponents: [
-    LearnerGroupDetailsComponent,
-    LearnerGroupOverviewComponent,
-    LearnerGroupLearnerSpecificProgressComponent,
-    AddSyllabusItemsComponent,
-    InviteLearnersComponent,
-  ],
   exports: [
     LearnerGroupDetailsComponent,
     LearnerGroupOverviewComponent,

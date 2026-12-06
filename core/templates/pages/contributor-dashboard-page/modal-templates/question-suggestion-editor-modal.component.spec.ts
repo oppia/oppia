@@ -26,7 +26,7 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {PageContextService} from 'services/page-context.service';
 import {QuestionSuggestionEditorModalComponent} from './question-suggestion-editor-modal.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ContributionAndReviewService} from '../services/contribution-and-review.service';
 import {QuestionSuggestionBackendApiService} from '../services/question-suggestion-backend-api.service';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
@@ -38,6 +38,11 @@ import {CsrfTokenService} from 'services/csrf-token.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {State, StateBackendDict} from 'domain/state/state.model';
 import {ImagesData} from 'services/image-local-storage.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -121,8 +126,9 @@ describe('Question Suggestion Editor Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [QuestionSuggestionEditorModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageContextService,
         UrlInterpolationService,
@@ -150,8 +156,9 @@ describe('Question Suggestion Editor Modal Component', () => {
         QuestionUndoRedoService,
         SiteAnalyticsService,
         StateEditorService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

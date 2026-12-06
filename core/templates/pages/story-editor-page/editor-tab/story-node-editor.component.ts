@@ -22,6 +22,7 @@ import {
   Input,
   OnDestroy,
   OnInit,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
@@ -54,6 +55,8 @@ interface StoryNodeEditorFormSchema {
   selector: 'oppia-story-node-editor',
   templateUrl: './story-node-editor.component.html',
   styleUrls: ['./story-node-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryNodeEditorComponent implements OnInit, OnDestroy {
   @Input() nodeId!: string;

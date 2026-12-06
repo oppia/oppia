@@ -32,11 +32,6 @@ import {TranslateModule} from '@ngx-translate/core';
     ResponseFractionInput,
     ShortResponseFractionInput,
   ],
-  entryComponents: [
-    InteractiveFractionInputComponent,
-    ResponseFractionInput,
-    ShortResponseFractionInput,
-  ],
   exports: [
     InteractiveFractionInputComponent,
     ResponseFractionInput,

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the checkpoint celebration modal component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   waitForAsync,
@@ -43,6 +43,11 @@ import {StateCard} from 'domain/state_card/state-card.model';
 import {Interaction} from 'domain/exploration/interaction.model';
 import {StateObjectsBackendDict} from 'domain/exploration/states.model';
 import {ExplorationModeService} from 'pages/exploration-player-page/services/exploration-mode.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockCheckpointCelebrationUtilityService {
   isOnCheckpointedState = false;
@@ -206,8 +211,8 @@ describe('Checkpoint celebration modal component', function () {
   beforeEach(waitForAsync(() => {
     mockResizeEmitter = new EventEmitter();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CheckpointCelebrationModalComponent],
+      imports: [],
       providers: [
         ReadOnlyExplorationBackendApiService,
         PageContextService,
@@ -230,6 +235,8 @@ describe('Checkpoint celebration modal component', function () {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

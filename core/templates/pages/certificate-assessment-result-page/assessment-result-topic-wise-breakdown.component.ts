@@ -17,13 +17,15 @@
  * certificate assessment result.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {AssessmentResultTopicWiseBreakdown} from 'domain/certificate-assessment/certificate-assessment.model';
 
 @Component({
   selector: 'oppia-assessment-result-topic-wise-breakdown',
   templateUrl: './assessment-result-topic-wise-breakdown.component.html',
   styleUrls: ['./assessment-result-topic-wise-breakdown.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AssessmentResultTopicWiseBreakdownComponent {
   @Input() topicBreakdown: AssessmentResultTopicWiseBreakdown[] = [];

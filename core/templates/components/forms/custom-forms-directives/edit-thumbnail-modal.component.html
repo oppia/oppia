@@ -16,29 +16,37 @@
           </ul>
         </div>
         <oppia-image-receiver (fileChanged)="onFileChanged($event)"
-                              [allowedImageFormats]="allowedImageFormats"
-                              [maxImageSizeInKB]="100"
-                              >
+          [allowedImageFormats]="allowedImageFormats"
+          [maxImageSizeInKB]="100"
+          >
         </oppia-image-receiver>
       </div>
-      <div class="oppia-form-error" *ngIf="invalidImageWarningIsShown">
-        Please upload a valid SVG image.
-      </div>
-      <div class="oppia-form-error" *ngIf="invalidFilenameWarningIsShown">
-        Please upload a valid filename image i.e; The svg file must not start with a dot or have '/' or 2 consecutive dots.
-      </div>
-      <div *ngIf="invalidTagsAndAttributes.tags.length || invalidTagsAndAttributes.attrs.length"
-           class="oppia-form-error oppia-unsupported-svg-tag-attribute-error"
-           [innerHTML]="'I18N_INVALID_TAGS_AND_ATTRIBUTES_ALERT' | translate: { issueURL: getIssueURL(invalidTagsAndAttributes) }">
-      </div>
+      @if (invalidImageWarningIsShown) {
+        <div class="oppia-form-error">
+          Please upload a valid SVG image.
+        </div>
+      }
+      @if (invalidFilenameWarningIsShown) {
+        <div class="oppia-form-error">
+          Please upload a valid filename image i.e; The svg file must not start with a dot or have '/' or 2 consecutive dots.
+        </div>
+      }
+      @if (invalidTagsAndAttributes.tags.length || invalidTagsAndAttributes.attrs.length) {
+        <div
+          class="oppia-form-error oppia-unsupported-svg-tag-attribute-error"
+          [innerHTML]="'I18N_INVALID_TAGS_AND_ATTRIBUTES_ALERT' | translate: { issueURL: getIssueURL(invalidTagsAndAttributes) }">
+        </div>
+      }
       <div [hidden]="!uploadedImage">
         <div [hidden]="!allowedBgColors">
           <div [hidden]="!(allowedBgColors.length > 1)">Choose background color:</div>
           <div [hidden]="!(allowedBgColors.length > 1)" class="oppia-thumbnail-colour-select">
-            <div *ngFor="let color of allowedBgColors"
-                 [ngStyle]="{'background': color}"
-                 (click)="updateBackgroundColor(color)">
-            </div>
+            @for (color of allowedBgColors; track color) {
+              <div
+                [ngStyle]="{'background': color}"
+                (click)="updateBackgroundColor(color)">
+              </div>
+            }
           </div>
           <div [hidden]="!(allowedBgColors.length === 1)" class="alert alert-warning">
             <span>
@@ -48,29 +56,35 @@
             </span>
           </div>
         </div>
-        <div @fade class="oppia-thumbnail-container e2e-test-thumbnail-container" *ngIf="uploadedImage"
-             [ngStyle]="{'background': previewDescriptionBgColor, 'color': previewDescriptionBgColor ? '#FFFFFF' : '', 'width': aspectRatio === '4:3' ? '248px' : '320px' }">
-          <button class="btn btn-secondary oppia-thumbnail-reset-button e2e-thumbnail-reset-button e2e-test-thumbnail-reset-button" (click)="reset()">
-            <i class="fas fa-times oppia-vcenter"></i>
-          </button>
-          <div>
-            <oppia-thumbnail-display *ngIf="uploadedImage"
-                                     [classes]="['oppia-thumbnail-image']"
-                                     [imgSrc]="uploadedImage"
-                                     [aspectRatio]="'16:9'"
-                                     [background]="bgColor">
-            </oppia-thumbnail-display>
-            <div class="oppia-thumbnail-preview-title">
-              {{ previewTitle }}
-            </div>
-            <div class="oppia-thumbnail-preview-description">
-              {{ previewDescription }}
-            </div>
-            <div *ngIf="previewFooter" class="oppia-thumbnail-preview-footer">
-              {{ previewFooter }}
+        @if (uploadedImage) {
+          <div @fade class="oppia-thumbnail-container e2e-test-thumbnail-container"
+            [ngStyle]="{'background': previewDescriptionBgColor, 'color': previewDescriptionBgColor ? '#FFFFFF' : '', 'width': aspectRatio === '4:3' ? '248px' : '320px' }">
+            <button class="btn btn-secondary oppia-thumbnail-reset-button e2e-thumbnail-reset-button e2e-test-thumbnail-reset-button" (click)="reset()">
+              <i class="fas fa-times oppia-vcenter"></i>
+            </button>
+            <div>
+              @if (uploadedImage) {
+                <oppia-thumbnail-display
+                  [classes]="['oppia-thumbnail-image']"
+                  [imgSrc]="uploadedImage"
+                  [aspectRatio]="'16:9'"
+                  [background]="bgColor">
+                </oppia-thumbnail-display>
+              }
+              <div class="oppia-thumbnail-preview-title">
+                {{ previewTitle }}
+              </div>
+              <div class="oppia-thumbnail-preview-description">
+                {{ previewDescription }}
+              </div>
+              @if (previewFooter) {
+                <div class="oppia-thumbnail-preview-footer">
+                  {{ previewFooter }}
+                </div>
+              }
             </div>
           </div>
-        </div>
+        }
       </div>
     </div>
   </div>
@@ -78,8 +92,8 @@
   <div class="modal-footer">
     <button class="btn btn-secondary" (click)="cancel()" [innerHTML]="'I18N_MODAL_CANCEL_BUTTON' | translate"></button>
     <button class="btn btn-success e2e-test-photo-upload-submit"
-            (click)="confirm()"
-            [disabled]="!uploadedImage || !thumbnailHasChanged">
+      (click)="confirm()"
+      [disabled]="!uploadedImage || !thumbnailHasChanged">
       Add Thumbnail
     </button>
   </div>

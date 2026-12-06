@@ -22,8 +22,13 @@ import {SavePendingChangesModalComponent} from 'components/save-pending-changes/
 import {Subscription} from 'rxjs';
 import {AppConstants} from 'app.constants';
 import cloneDeep from 'lodash/cloneDeep';
-import {Component, OnDestroy, OnInit} from '@angular/core';
-import {FormControl} from '@angular/forms';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import {UntypedFormControl} from '@angular/forms';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {TopicEditorStateService} from '../services/topic-editor-state.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
@@ -50,6 +55,8 @@ import {RearrangeSkillsInSubtopicsModalComponent} from '../modal-templates/rearr
   selector: 'oppia-topic-editor-tab',
   templateUrl: './topic-editor-tab.component.html',
   styleUrls: ['./topic-editor-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicEditorTabComponent implements OnInit, OnDestroy {
   skillCreationIsAllowed!: boolean;
@@ -101,7 +108,7 @@ export class TopicEditorTabComponent implements OnInit, OnDestroy {
   maxCharsInPageTitleFragmentForWeb!: number;
   maxCharsInMetaTagContent!: number;
   minCharsInPageTitleFragmentForWeb!: number;
-  skillForDiagnosticTestFormControl = new FormControl(null);
+  skillForDiagnosticTestFormControl = new UntypedFormControl(null);
   classroomUrlFragment: string | null = null;
   classroomName: string | null = null;
   curriculumAdminUsernames: string[] = [];

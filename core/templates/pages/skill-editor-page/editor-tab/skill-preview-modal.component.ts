@@ -16,7 +16,7 @@
  * @fileoverview Component for skill preview modal.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
@@ -24,6 +24,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'skill-preview-modal',
   templateUrl: './skill-preview-modal.component.html',
   styleUrls: ['./skill-preview-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillPreviewModalComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

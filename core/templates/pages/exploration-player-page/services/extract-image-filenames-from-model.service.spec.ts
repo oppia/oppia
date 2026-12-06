@@ -32,7 +32,12 @@ import {
 } from './extract-image-filenames-from-model.service';
 
 import {SkillBackendDict, Skill} from 'domain/skill/skill.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Extracting Image file names in the state service', () => {
   let eifms: ExtractImageFilenamesFromModelService;
@@ -45,8 +50,12 @@ describe('Extracting Image file names in the state service', () => {
   let expectedImageFilenamesInSkill: string[];
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [CamelCaseToHyphensPipe],
+      imports: [],
+      providers: [
+        CamelCaseToHyphensPipe,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     ecs = TestBed.inject(PageContextService);
     eifms = TestBed.inject(ExtractImageFilenamesFromModelService);

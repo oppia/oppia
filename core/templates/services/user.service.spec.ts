@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {fakeAsync, flushMicrotasks, TestBed, tick} from '@angular/core/testing';
 
@@ -36,6 +36,11 @@ import {
 } from './user-backend-api.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   imageData: Record<string, string> = {};
@@ -78,8 +83,12 @@ describe('User Api Service', () => {
     beforeEach(() => {
       windowRef = new MockWindowRef();
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule],
-        providers: [{provide: WindowRef, useValue: windowRef}],
+        imports: [],
+        providers: [
+          {provide: WindowRef, useValue: windowRef},
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+        ],
       });
       httpTestingController = TestBed.inject(HttpTestingController);
       userService = TestBed.inject(UserService);
@@ -505,8 +514,12 @@ describe('User Api Service', () => {
         'get'
       ).and.returnValue(false);
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule],
-        providers: [AssetsBackendApiService],
+        imports: [],
+        providers: [
+          AssetsBackendApiService,
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+        ],
       });
       userService = TestBed.inject(UserService);
       httpTestingController = TestBed.inject(HttpTestingController);

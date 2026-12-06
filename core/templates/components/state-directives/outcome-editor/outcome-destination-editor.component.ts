@@ -16,7 +16,14 @@
  * @fileoverview Component for the outcome destination editor.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import cloneDeep from 'lodash/cloneDeep';
 import {StateGraphLayoutService} from 'components/graph-services/graph-layout.service';
@@ -40,6 +47,8 @@ interface DestValidation {
   selector: 'oppia-outcome-destination-editor',
   templateUrl: './outcome-destination-editor.component.html',
   styleUrls: ['./outcome-destination-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OutcomeDestinationEditorComponent implements OnInit {
   @Output() addState: EventEmitter<string> = new EventEmitter<string>();

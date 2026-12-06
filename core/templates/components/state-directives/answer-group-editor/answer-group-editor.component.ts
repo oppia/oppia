@@ -23,6 +23,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   AnswerChoice,
@@ -60,6 +61,8 @@ interface TaggedMisconception {
   selector: 'oppia-answer-group-editor',
   templateUrl: './answer-group-editor.component.html',
   styleUrls: ['./answer-group-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AnswerGroupEditor implements OnInit, OnDestroy {
   @Input() displayFeedback!: boolean;

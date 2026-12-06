@@ -5,25 +5,27 @@
 
 <div class="modal-body">
   <form role="form"
-        class="d-flex align-items-center e2e-test-edit-outcome-feedback"
-        name="editOutcomeForm.editFeedbackForm">
+    class="d-flex align-items-center e2e-test-edit-outcome-feedback"
+    name="editOutcomeForm.editFeedbackForm">
     <oppia-outcome-feedback-editor [outcome]="outcome">
     </oppia-outcome-feedback-editor>
   </form>
-  <div *ngIf="isFeedbackLengthExceeded()"
-       class="oppia-length-validation-error">
-    The feedback length is too long. Please use at most 500 characters.
-  </div>
+  @if (isFeedbackLengthExceeded()) {
+    <div
+      class="oppia-length-validation-error">
+      The feedback length is too long. Please use at most 500 characters.
+    </div>
+  }
 </div>
 
 <div class="modal-footer">
   <button class="btn btn-secondary e2e-test-cancel-outcome"
-          (click)="cancel()">
+    (click)="cancel()">
     Cancel
   </button>
   <button class="btn btn-success e2e-test-save-outcome-feedback"
-          (click)="save()"
-          [disabled]="!this.outcome || this.isFeedbackLengthExceeded()">
+    (click)="save()"
+    [disabled]="!this.outcome || this.isFeedbackLengthExceeded()">
     Save Response
   </button>
 </div>

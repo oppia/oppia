@@ -39,6 +39,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
@@ -50,6 +51,8 @@ import {OppiaNoninteractiveSkillreviewConceptCardModalComponent} from './oppia-n
 @Component({
   selector: 'oppia-noninteractive-skillreview',
   templateUrl: './skillreview.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NoninteractiveSkillreview implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks

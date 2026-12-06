@@ -27,6 +27,7 @@ import {
   ViewChild,
   Optional,
   Inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {
@@ -83,6 +84,8 @@ interface FeedbackModalData {
   selector: 'oppia-feedback-modal',
   templateUrl: './feedback-modal.component.html',
   styleUrls: ['./feedback-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FeedbackModalComponent implements OnInit {
   readonly ReportAnIssueCategory = ReportAnIssueCategory;

@@ -69,6 +69,8 @@ describe('UpdateClassroomsOrderModalComponent', () => {
       previousContainer: null!,
       isPointerOverContainer: false,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
     component.drop(dropEvent);
 

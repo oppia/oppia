@@ -29,9 +29,8 @@ describe('Schema Submitted Service', () => {
   });
 
   it('should fetch submittedSchemaBasedForm event emitter', () => {
-    let sampleSubmittedSchemaBasedFormEventEmitter = new EventEmitter();
-    expect(schemaFormSubmittedService.onSubmittedSchemaBasedForm).toEqual(
-      sampleSubmittedSchemaBasedFormEventEmitter
-    );
+    expect(
+      schemaFormSubmittedService.onSubmittedSchemaBasedForm
+    ).toBeInstanceOf(EventEmitter);
   });
 });

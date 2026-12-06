@@ -16,47 +16,59 @@
  * @fileoverview Root component for Terms Page.
  */
 
-import {AfterViewInit, Component, OnInit} from '@angular/core';
-import {markAngularContentReady} from 'pages/oppia-root/bootstrap-module';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import {TranslateService} from '@ngx-translate/core';
+import {Subscription} from 'rxjs';
+
+import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
 
-const DESCRIPTION =
-  'Oppia is a non-profit open-source learning platform. ' +
-  'Read our terms for creating and sharing lessons.';
+// The terms body is still authored in English, but the document title is
+// translated so the page metadata matches the selected site language.
+const TERMS_PAGE = AppConstants.PAGES_REGISTERED_WITH_FRONTEND.TERMS;
 
-export const TERMS_PAGE_TITLE = 'Terms of Use | Oppia';
-export const TERMS_PAGE_META = [
-  {
-    PROPERTY_TYPE: 'itemprop',
-    PROPERTY_VALUE: 'description',
-    CONTENT: DESCRIPTION,
-  },
-  {
-    PROPERTY_TYPE: 'property',
-    PROPERTY_VALUE: 'og:description',
-    CONTENT: DESCRIPTION,
-  },
-] as const;
+export const TERMS_PAGE_TITLE = TERMS_PAGE.TITLE;
+export const TERMS_PAGE_META = TERMS_PAGE.META;
 
 @Component({
   selector: 'oppia-terms-page-root',
   templateUrl: './terms-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
-export class TermsPageRootComponent implements OnInit, AfterViewInit {
-  constructor(private pageHeadService: PageHeadService) {}
+export class TermsPageRootComponent implements OnInit, OnDestroy {
+  private langChangeSubscription: Subscription = new Subscription();
+
+  constructor(
+    private pageHeadService: PageHeadService,
+    private translateService: TranslateService
+  ) {}
 
   ngOnInit(): void {
-    // These values are static for this page. Setting them directly keeps the
-    // lightweight bootstrap independent of the translation loader.
-    this.pageHeadService.updateTitleAndMetaTags(
-      TERMS_PAGE_TITLE,
-      TERMS_PAGE_META
+    this.updateTitleAndMetaTags();
+    // The server renders with the requested language already active. On the
+    // browser, the language can still change afterwards (for example when the
+    // user picks a new site language), so keep the metadata in sync.
+    this.langChangeSubscription = this.translateService.onLangChange.subscribe(
+      () => {
+        this.updateTitleAndMetaTags();
+      }
     );
   }
 
-  ngAfterViewInit(): void {
-    // The child page view is laid out by this point, so revealing it cannot
-    // create a layout shift against the prerendered markup.
-    markAngularContentReady();
+  ngOnDestroy(): void {
+    this.langChangeSubscription.unsubscribe();
+  }
+
+  private updateTitleAndMetaTags(): void {
+    this.pageHeadService.updateTitleAndMetaTags(
+      this.translateService.instant(TERMS_PAGE.TITLE),
+      TERMS_PAGE.META
+    );
   }
 }

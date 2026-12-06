@@ -16,7 +16,7 @@
  * @fileoverview Component for collection editor pre publish modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -28,6 +28,8 @@ import {CollectionEditorStateService} from '../services/collection-editor-state.
 @Component({
   selector: 'oppia-collection-editor-pre-publish-modal',
   templateUrl: './collection-editor-pre-publish-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionEditorPrePublishModalComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

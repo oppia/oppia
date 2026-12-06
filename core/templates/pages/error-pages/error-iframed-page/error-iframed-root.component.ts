@@ -16,7 +16,7 @@
  * @fileoverview Root component for error iframed page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {MetaTagData} from 'pages/base-root.component';
 
@@ -24,6 +24,8 @@ import {MetaTagData} from 'pages/base-root.component';
   selector: 'oppia-error-iframed-page-root',
   templateUrl: './error-iframed-root.component.html',
   styleUrls: ['./error-iframed-root.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ErrorIframedPageRootComponent {
   title: string =

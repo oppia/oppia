@@ -26,10 +26,15 @@ import {ExplorationCreationService} from 'components/entity-creation-services/ex
 import {CollectionCreationService} from 'components/entity-creation-services/collection-creation.service';
 import {CreateActivityModalComponent} from './create-activity-modal.component';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {UserService} from 'services/user.service';
 import {UserInfo} from 'domain/user/user-info.model';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   dismiss(): void {}
@@ -53,8 +58,8 @@ describe('Create Activity Modal Component', () => {
 
   beforeEach(fakeAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CreateActivityModalComponent, MockTranslatePipe],
+      imports: [],
       providers: [
         {
           provide: NgbActiveModal,
@@ -68,6 +73,8 @@ describe('Create Activity Modal Component', () => {
           provide: CollectionCreationService,
           useClass: MockCollectionCreationService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     })
       .compileComponents()

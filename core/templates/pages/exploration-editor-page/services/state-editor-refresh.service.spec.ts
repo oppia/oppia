@@ -29,9 +29,8 @@ describe('State Editor Refresh Service', () => {
   });
 
   it('should fetch refreshStateEditor event emitter', () => {
-    let sampleRefreshStateEditorEventEmitter = new EventEmitter();
-    expect(stateEditorRefreshService.onRefreshStateEditor).toEqual(
-      sampleRefreshStateEditorEventEmitter
+    expect(stateEditorRefreshService.onRefreshStateEditor).toBeInstanceOf(
+      EventEmitter
     );
   });
 });

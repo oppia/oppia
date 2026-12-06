@@ -16,13 +16,21 @@
  * @fileoverview Component for the learner group details.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 
 @Component({
   selector: 'oppia-learner-group-details',
   templateUrl: './learner-group-details.component.html',
   styleUrls: ['./learner-group-details.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerGroupDetailsComponent {
   @Input() learnerGroupTitle!: string;

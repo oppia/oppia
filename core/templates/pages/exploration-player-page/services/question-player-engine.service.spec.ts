@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the question player engine service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {AnswerClassificationResult} from '../../../domain/classifier/answer-classification-result.model';
 import {Outcome} from '../../../domain/exploration/outcome.model';
@@ -37,6 +37,11 @@ import {
 import {QuestionBackendApiService} from '../../../domain/question/question-backend-api.service';
 import {QuestionPlayerEngineService} from './question-player-engine.service';
 import {State} from '../../../domain/state/state.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Question player engine service', () => {
   let alertsService: AlertsService;
@@ -380,7 +385,7 @@ describe('Question player engine service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         QuestionPlayerEngineService,
         QuestionBackendApiService,
@@ -390,6 +395,8 @@ describe('Question player engine service', () => {
         AnswerClassificationService,
         PageContextService,
         TextInputRulesService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

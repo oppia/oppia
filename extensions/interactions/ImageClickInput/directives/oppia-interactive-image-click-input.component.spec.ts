@@ -28,7 +28,7 @@ import {
 import {InteractiveImageClickInput} from './oppia-interactive-image-click-input.component';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
 import {ImageClickAnswer} from 'interactions/answer-defs';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PageContextService} from 'services/page-context.service';
 import {ImagePreloaderService} from 'pages/exploration-player-page/services/image-preloader.service';
 import {EventEmitter} from '@angular/core';
@@ -38,6 +38,11 @@ import {AppConstants} from 'app.constants';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('InteractiveImageClickInput', () => {
   let fixture: ComponentFixture<InteractiveImageClickInput>;
@@ -84,8 +89,8 @@ describe('InteractiveImageClickInput', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [InteractiveImageClickInput],
+      imports: [],
       providers: [
         {
           provide: InteractionAttributesExtractorService,
@@ -95,6 +100,8 @@ describe('InteractiveImageClickInput', () => {
           provide: CurrentInteractionService,
           useValue: mockCurrentInteractionService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for CertificateCreatorDashboardPageRootComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {TranslateModule} from '@ngx-translate/core';
@@ -26,6 +26,11 @@ import {CertificateCreatorDashboardPageRootComponent} from './certificate-creato
 import {PageHeadService} from 'services/page-head.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {RouterTestingModule} from '@angular/router/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('CertificateCreatorDashboardPageRootComponent', () => {
   let component: CertificateCreatorDashboardPageRootComponent;
@@ -33,12 +38,9 @@ describe('CertificateCreatorDashboardPageRootComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [
-        TranslateModule.forRoot(),
-        HttpClientTestingModule,
-        RouterTestingModule,
-      ],
       declarations: [CertificateCreatorDashboardPageRootComponent],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [TranslateModule.forRoot(), RouterTestingModule],
       providers: [
         PageHeadService,
         {
@@ -51,8 +53,9 @@ describe('CertificateCreatorDashboardPageRootComponent', () => {
             },
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(

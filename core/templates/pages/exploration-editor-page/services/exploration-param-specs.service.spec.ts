@@ -19,15 +19,24 @@
 import {TestBed} from '@angular/core/testing';
 import {ExplorationParamSpecsService} from './exploration-param-specs.service';
 import {ExplorationPropertyService} from './exploration-property.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Param Specs Service', () => {
   let epcs: ExplorationParamSpecsService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ExplorationPropertyService],
+      imports: [],
+      providers: [
+        ExplorationPropertyService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     epcs = TestBed.inject(ExplorationParamSpecsService);

@@ -1,23 +1,34 @@
 <mat-card class="list-view-item">
   <table class="dashboard-table e2e-test-skills-table">
     <colgroup>
-      <col class="dashboard-table-index-column">
-      <col class="dashboard-table-description-column">
-      <col class="dashboard-table-misconception-column">
-      <col class="dashboard-table-status-column">
-      <col class="dashboard-table-options-column">
-    </colgroup>
-    <tr>
-      <th *ngFor="let key of SKILL_HEADINGS"
-          class="dashboard-table-headings">
-        <p *ngIf="key === 'index'" class="text-center"></p>
-        <p *ngIf="key === 'description'" class="text-start">Skill Description</p>
-        <p *ngIf="key === 'misconception_count'" class="text-center">Misconceptions</p>
-        <p *ngIf="key === 'status'" class="text-end skill-status-heading">Status</p>
+    <col class="dashboard-table-index-column">
+    <col class="dashboard-table-description-column">
+    <col class="dashboard-table-misconception-column">
+    <col class="dashboard-table-status-column">
+    <col class="dashboard-table-options-column">
+  </colgroup>
+  <tr>
+    @for (key of SKILL_HEADINGS; track key) {
+      <th
+        class="dashboard-table-headings">
+        @if (key === 'index') {
+          <p class="text-center"></p>
+        }
+        @if (key === 'description') {
+          <p class="text-start">Skill Description</p>
+        }
+        @if (key === 'misconception_count') {
+          <p class="text-center">Misconceptions</p>
+        }
+        @if (key === 'status') {
+          <p class="text-end skill-status-heading">Status</p>
+        }
       </th>
-    </tr>
-    <tr *ngFor="let skill of skillSummaries; index as idx"
-        class="list-item e2e-test-skill-item">
+    }
+  </tr>
+  @for (skill of skillSummaries; track skill; let idx = $index) {
+    <tr
+      class="list-item e2e-test-skill-item">
       <td>
         {{ getSerialNumberForSkill(idx) }}.
       </td>
@@ -25,13 +36,17 @@
         <a [href]="getSkillEditorUrl(skill.id)" class="list-summary e2e-test-open-skill-editor">
           <div class="skill-description e2e-test-skill-description">{{ skill.description }}</div>
           <div class="skill-topic e2e-test-skill-assignments">
-            <span *ngIf="!skill.topicNames.length">
-              Unassigned
-              <i class="fa fa-exclamation-triangle"></i>
-            </span>
-            <span *ngIf="skill.topicNames.length">
-              {{ skill.topicNames.join(', ') }}
-            </span>
+            @if (!skill.topicNames.length) {
+              <span>
+                Unassigned
+                <i class="fa fa-exclamation-triangle"></i>
+              </span>
+            }
+            @if (skill.topicNames.length) {
+              <span>
+                {{ skill.topicNames.join(', ') }}
+              </span>
+            }
           </div>
         </a>
       </td>
@@ -42,47 +57,63 @@
       </td>
       <td class="text-end">
         <span>
-          <span *ngIf="skill.topicNames.length">
-            Assigned
-          </span>
-          <span *ngIf="!skill.topicNames.length" class="skill-topic-unassigned e2e-test-assign-skill-to-topic-button" (click)="assignSkillToTopic(skill)">
-            UNASSIGNED
-          </span>
+          @if (skill.topicNames.length) {
+            <span>
+              Assigned
+            </span>
+          }
+          @if (!skill.topicNames.length) {
+            <span class="skill-topic-unassigned e2e-test-assign-skill-to-topic-button" (click)="assignSkillToTopic(skill)">
+              UNASSIGNED
+            </span>
+          }
         </span>
         <div class="skill-list-options-container e2e-test-skill-edit-box">
           <p class="fas fa-ellipsis-v skill-edit-box-icon" attr.aria-label="Edit option for skill, {{ skill.description }}" (click)="changeEditOptions(skill.id)"></p>
-          <div *ngIf="showEditOptions(skill.id)" class="skill-edit-options" (mouseleave)="changeEditOptions(null)">
-            <div class="assign-skill-box" *ngIf="editableTopicSummaries.length > 0" (click)="assignSkillToTopic(skill)">
-              <span class="skills-list-action-button e2e-test-assign-skill-to-topic-button">
-                <i class="fa fa-wrench"></i>
-                <span> Assign to Topic </span>
-              </span>
+          @if (showEditOptions(skill.id)) {
+            <div class="skill-edit-options" (mouseleave)="changeEditOptions(null)">
+              @if (editableTopicSummaries.length > 0) {
+                <div class="assign-skill-box" (click)="assignSkillToTopic(skill)">
+                  <span class="skills-list-action-button e2e-test-assign-skill-to-topic-button">
+                    <i class="fa fa-wrench"></i>
+                    <span> Assign to Topic </span>
+                  </span>
+                </div>
+              }
+              @if (mergeableSkillSummaries.length > 0) {
+                <div class="merge-skill-box" (click)="mergeSkill(skill)">
+                  <div class="e2e-test-merge-skills-button">
+                    <i class="fa fa-plus"></i>
+                    <span> Merge Skill </span>
+                  </div>
+                </div>
+              }
+              @if (skill.topicNames.length) {
+                <div class="unassign-skill-box e2e-test-unassign-skill-button" (click)="unassignSkill(skill.id)">
+                  <div>
+                    <i class="fa fa-minus"></i>
+                    <span> Unassign Skill </span>
+                  </div>
+                </div>
+              }
+              @if (userCanDeleteSkill) {
+                <div class="delete-icon-box e2e-test-delete-skill-button" (click)="deleteSkill(skill.id)">
+                  <a>
+                    <span class="fa fa-trash-alt"></span>
+                    <span> Delete </span>
+                  </a>
+                </div>
+              }
             </div>
-            <div class="merge-skill-box" *ngIf="mergeableSkillSummaries.length > 0" (click)="mergeSkill(skill)">
-              <div class="e2e-test-merge-skills-button">
-                <i class="fa fa-plus"></i>
-                <span> Merge Skill </span>
-              </div>
-            </div>
-            <div class="unassign-skill-box e2e-test-unassign-skill-button" *ngIf="skill.topicNames.length" (click)="unassignSkill(skill.id)">
-              <div>
-                <i class="fa fa-minus"></i>
-                <span> Unassign Skill </span>
-              </div>
-            </div>
-            <div *ngIf="userCanDeleteSkill" class="delete-icon-box e2e-test-delete-skill-button" (click)="deleteSkill(skill.id)">
-              <a>
-                <span class="fa fa-trash-alt"></span>
-                <span> Delete </span>
-              </a>
-            </div>
-          </div>
+          }
         </div>
       </td>
     </tr>
-  </table>
-  <div class="skills-list-mobile e2e-test-mobile-skills-table">
-    <div *ngFor="let skill of skillSummaries; index as idx" class="skill-item e2e-test-mobile-skill-item">
+  }
+</table>
+<div class="skills-list-mobile e2e-test-mobile-skills-table">
+  @for (skill of skillSummaries; track skill; let idx = $index) {
+    <div class="skill-item e2e-test-mobile-skill-item">
       <div class="skill-item-header">
         <div class="skill-item-description-box">
           <div class="skill-item-description-name">
@@ -94,41 +125,55 @@
             </div>
             <div class="skill-list-options-container e2e-test-mobile-skills-option">
               <p class="fas fa-ellipsis-v skill-edit-box-icon" (click)="changeEditOptions(skill.id)"></p>
-              <div *ngIf="showEditOptions(skill.id)" class="skill-edit-options" attr.aria-label="Edit Option For Skill {{ skill.description }} " (mouseleave)="changeEditOptions(null)">
-                <div class="assign-skill-box" *ngIf="editableTopicSummaries.length > 0">
-                  <span class="skills-list-action-button" (click)="assignSkillToTopic(skill)">
-                    <i class="fa fa-wrench"></i>
-                    <span class="e2e-test-mobile-assign-skill-to-topic-button"> Assign to Topic </span>
-                  </span>
+              @if (showEditOptions(skill.id)) {
+                <div class="skill-edit-options" attr.aria-label="Edit Option For Skill {{ skill.description }} " (mouseleave)="changeEditOptions(null)">
+                  @if (editableTopicSummaries.length > 0) {
+                    <div class="assign-skill-box">
+                      <span class="skills-list-action-button" (click)="assignSkillToTopic(skill)">
+                        <i class="fa fa-wrench"></i>
+                        <span class="e2e-test-mobile-assign-skill-to-topic-button"> Assign to Topic </span>
+                      </span>
+                    </div>
+                  }
+                  @if (mergeableSkillSummaries.length > 0) {
+                    <div class="merge-skill-box" (click)="mergeSkill(skill)">
+                      <div class="e2e-test-mobile-merge-skills-button">
+                        <i class="fa fa-plus"></i>
+                        <span> Merge Skill </span>
+                      </div>
+                    </div>
+                  }
+                  @if (skill.topicNames.length) {
+                    <div class="unassign-skill-box e2e-test-mobile-unassign-skill-button" (click)="unassignSkill(skill.id)">
+                      <div>
+                        <i class="fa fa-minus"></i>
+                        <span> Unassign Skill </span>
+                      </div>
+                    </div>
+                  }
+                  @if (userCanDeleteSkill) {
+                    <div class="delete-icon-box" (click)="deleteSkill(skill.id)">
+                      <span>
+                        <i class="fa fa-trash-alt e2e-test-mobile-delete-skill-button"></i>
+                        <span> Delete </span>
+                      </span>
+                    </div>
+                  }
                 </div>
-                <div class="merge-skill-box" *ngIf="mergeableSkillSummaries.length > 0" (click)="mergeSkill(skill)">
-                  <div class="e2e-test-mobile-merge-skills-button">
-                    <i class="fa fa-plus"></i>
-                    <span> Merge Skill </span>
-                  </div>
-                </div>
-                <div class="unassign-skill-box e2e-test-mobile-unassign-skill-button" *ngIf="skill.topicNames.length" (click)="unassignSkill(skill.id)">
-                  <div>
-                    <i class="fa fa-minus"></i>
-                    <span> Unassign Skill </span>
-                  </div>
-                </div>
-                <div *ngIf="userCanDeleteSkill" class="delete-icon-box" (click)="deleteSkill(skill.id)">
-                  <span>
-                    <i class="fa fa-trash-alt e2e-test-mobile-delete-skill-button"></i>
-                    <span> Delete </span>
-                  </span>
-                </div>
-              </div>
+              }
             </div>
             <div class="skill-topic e2e-test-skill-assignments">
-              <span *ngIf="!skill.topicNames.length">
-                Unassigned
-                <i class="fa fa-exclamation-triangle"></i>
-              </span>
-              <span *ngIf="skill.topicNames.length">
-                {{ skill.topicNames.join(', ') }}
-              </span>
+              @if (!skill.topicNames.length) {
+                <span>
+                  Unassigned
+                  <i class="fa fa-exclamation-triangle"></i>
+                </span>
+              }
+              @if (skill.topicNames.length) {
+                <span>
+                  {{ skill.topicNames.join(', ') }}
+                </span>
+              }
             </div>
           </div>
         </div>
@@ -140,13 +185,20 @@
         </div>
         <div class="skill-item-entity">
           <div class="skill-item-key"><span>Status</span></div>
-          <div *ngIf="skill.topicNames.length" class="skill-item-value"><span> {{ skill.topicNames.join(', ') }}</span></div>
-          <div *ngIf="!skill.topicNames.length" class="skill-item-value"><span>Not Assigned</span></div>
+          @if (skill.topicNames.length) {
+            <div class="skill-item-value"><span> {{ skill.topicNames.join(', ') }}</span></div>
+          }
+          @if (!skill.topicNames.length) {
+            <div class="skill-item-value"><span>Not Assigned</span></div>
+          }
         </div>
       </div>
     </div>
-  </div>
+  }
+</div>
 </mat-card>
-<span *ngIf="!userCanCreateSkill">
-  <em>To create new skills, please talk to one of the lesson creation admins.</em>
-</span>
+@if (!userCanCreateSkill) {
+  <span>
+    <em>To create new skills, please talk to one of the lesson creation admins.</em>
+  </span>
+}

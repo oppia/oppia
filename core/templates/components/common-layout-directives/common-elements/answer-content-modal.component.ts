@@ -16,13 +16,15 @@
  * @fileoverview Component for answer content modal.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from './confirm-or-cancel-modal.component';
 
 @Component({
   selector: 'oppia-answer-content-modal',
   templateUrl: './answer-content-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AnswerContentModalComponent extends ConfirmOrCancelModal {
   @Input() answerHtml: string = '';

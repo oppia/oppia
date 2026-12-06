@@ -17,7 +17,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {MatCardModule} from '@angular/material/card';
 import {
@@ -34,6 +34,11 @@ import {TopicsListComponent} from './topics-list.component';
 import {PlatformFeatureService} from '../../../services/platform-feature.service';
 import {CreatorTopicSummary} from 'domain/topic/creator-topic-summary.model';
 import constants from 'assets/constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -100,14 +105,8 @@ describe('Topics List Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        NgbModalModule,
-        NgbTooltipModule,
-        HttpClientTestingModule,
-        CommonModule,
-        MatCardModule,
-      ],
       declarations: [TopicsListComponent, DeleteTopicModalComponent],
+      imports: [NgbModalModule, NgbTooltipModule, CommonModule, MatCardModule],
       providers: [
         AlertsService,
         {
@@ -124,6 +123,8 @@ describe('Topics List Component', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

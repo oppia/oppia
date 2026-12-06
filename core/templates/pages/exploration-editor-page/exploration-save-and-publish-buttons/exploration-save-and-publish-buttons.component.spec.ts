@@ -27,7 +27,7 @@ import {
   tick,
 } from '@angular/core/testing';
 import {EventEmitter} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {MatCardModule} from '@angular/material/card';
 import {MatMenuModule} from '@angular/material/menu';
@@ -46,6 +46,11 @@ import {ExplorationSavePromptModalComponent} from '../modal-templates/exploratio
 import {ExplorationPermissions} from 'domain/exploration/exploration-permissions.model';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {PageContextService} from 'services/page-context.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration save and publish buttons component', () => {
   let component: ExplorationSaveAndPublishButtonsComponent;
@@ -123,16 +128,12 @@ describe('Exploration save and publish buttons component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        FormsModule,
-        MatCardModule,
-        MatMenuModule,
-      ],
       declarations: [
         ExplorationSaveAndPublishButtonsComponent,
         ExplorationSavePromptModalComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule, MatCardModule, MatMenuModule],
       providers: [
         ChangeListService,
         {
@@ -147,8 +148,9 @@ describe('Exploration save and publish buttons component', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

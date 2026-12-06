@@ -1,22 +1,32 @@
-<div *ngIf="!active && !alwaysEditable">
-  <textarea disabled="true">
-    {{localValue.label}}
-  </textarea>
-  (<a href="#" (click)="openEditor()">Edit</a>)
-</div>
-
-<div *ngIf="active || alwaysEditable">
+@if (!active && !alwaysEditable) {
   <div>
-    <textarea [ngModel]="localValue.label" (ngModelChange)="debouncedUpdate$.next($event)" placeholder="Enter a math expression using LaTeX, e.g. '\frac{x}{y}'"></textarea>
+    <textarea disabled="true">
+      {{localValue.label}}
+    </textarea>
+    (<a href="#" (click)="openEditor()">Edit</a>)
   </div>
-  <span tabindex="0">
-    Preview:
-    <span *ngIf="localValue.label" [oppiaMathJax]="localValue.label" [attr.aria-label]="localValue.label">
+}
+
+@if (active || alwaysEditable) {
+  <div>
+    <div>
+      <textarea [ngModel]="localValue.label" (ngModelChange)="debouncedUpdate$.next($event)" placeholder="Enter a math expression using LaTeX, e.g. '\frac{x}{y}'"></textarea>
+    </div>
+    <span tabindex="0">
+      Preview:
+      @if (localValue.label) {
+        <span [oppiaMathJax]="localValue.label" [attr.aria-label]="localValue.label">
+        </span>
+      }
     </span>
-  </span>
-  <span *ngIf="!localValue.label" [oppiaMathJax]="placeholderText" class="text-secondary">
-  </span>
-  <button type="button" class="btn btn-secondary"  *ngIf="!alwaysEditable" (click)="replaceValue(localValue.label)">
-    Close
-  </button>
-</div>
+    @if (!localValue.label) {
+      <span [oppiaMathJax]="placeholderText" class="text-secondary">
+      </span>
+    }
+    @if (!alwaysEditable) {
+      <button type="button" class="btn btn-secondary"  (click)="replaceValue(localValue.label)">
+        Close
+      </button>
+    }
+  </div>
+}

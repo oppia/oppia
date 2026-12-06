@@ -16,7 +16,11 @@
  * @fileoverview Module for the Android page.
  */
 
-import {HttpClientModule} from '@angular/common/http';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 import {NgModule} from '@angular/core';
 import {AndroidPageComponent} from './android-page.component';
 import {AndroidPageRootComponent} from './android-page-root.component';
@@ -31,18 +35,17 @@ import {BackgroundBannerModule} from 'components/common-layout-directives/common
 import {TranslateModule} from '@ngx-translate/core';
 
 @NgModule({
+  declarations: [AndroidPageComponent, AndroidPageRootComponent],
   imports: [
     BaseModule,
     BackgroundBannerModule,
     TranslateModule,
     CommonModule,
     FormsModule,
-    HttpClientModule,
     AndroidPageRoutingModule,
     Error404PageModule,
     I18nModule,
   ],
-  declarations: [AndroidPageComponent, AndroidPageRootComponent],
-  entryComponents: [AndroidPageComponent, AndroidPageRootComponent],
+  providers: [provideHttpClient(withXhr(), withInterceptorsFromDi())],
 })
 export class AndroidPageModule {}

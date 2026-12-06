@@ -23,7 +23,7 @@ import {
   TestBed,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {EditabilityService} from 'services/editability.service';
 import {StateInteractionIdService} from 'components/state-editor/state-editor-properties-services/state-interaction-id.service';
@@ -34,6 +34,11 @@ import {StateTopAnswersStatsService} from 'services/state-top-answers-stats.serv
 import {UnresolvedAnswersOverviewComponent} from './unresolved-answers-overview.component';
 import {ExternalSaveService} from 'services/external-save.service';
 import {State} from 'domain/state/state.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Unresolved Answers Overview Component', () => {
   let component: UnresolvedAnswersOverviewComponent;
@@ -64,8 +69,9 @@ describe('Unresolved Answers Overview Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [UnresolvedAnswersOverviewComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         EditabilityService,
         ExplorationStatesService,
@@ -81,8 +87,9 @@ describe('Unresolved Answers Overview Component', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

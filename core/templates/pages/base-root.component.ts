@@ -16,7 +16,12 @@
  * @fileoverview Base root component for all pages.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -30,6 +35,8 @@ export interface MetaTagData {
 
 @Component({
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export abstract class BaseRootComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

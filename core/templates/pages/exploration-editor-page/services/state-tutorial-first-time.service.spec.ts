@@ -20,49 +20,56 @@ import {EventEmitter} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 
 import {EditorFirstTimeEventsService} from 'pages/exploration-editor-page/services/editor-first-time-events.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {StateTutorialFirstTimeService} from 'pages/exploration-editor-page/services/state-tutorial-first-time.service';
 import {TutorialEventsBackendApiService} from 'pages/exploration-editor-page/services/tutorial-events-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('State Tutorial First Time Service', () => {
   let stft: StateTutorialFirstTimeService;
   let eftes: EditorFirstTimeEventsService;
   let tebas: TutorialEventsBackendApiService;
-  let mockEmitter: EventEmitter<void>;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
-    mockEmitter = new EventEmitter();
     stft = TestBed.inject(StateTutorialFirstTimeService);
     eftes = TestBed.inject(EditorFirstTimeEventsService);
     tebas = TestBed.inject(TutorialEventsBackendApiService);
   });
 
   it('should check the initialisation of the EventEmitters', () => {
-    expect(stft.onEnterEditorForTheFirstTime).toEqual(mockEmitter);
-    expect(stft.onEnterTranslationForTheFirstTime).toEqual(mockEmitter);
+    expect(stft.onEnterEditorForTheFirstTime).toBeInstanceOf(EventEmitter);
+    expect(stft.onEnterTranslationForTheFirstTime).toBeInstanceOf(EventEmitter);
   });
 
   it('should fetch enterEditorForTheFirstTime EventEmitter', () => {
-    expect(stft.onEnterEditorForTheFirstTime).toEqual(mockEmitter);
+    expect(stft.onEnterEditorForTheFirstTime).toBeInstanceOf(EventEmitter);
   });
 
   it('should fetch enterTranslationForTheFirstTime EventEmitter', () => {
-    expect(stft.onEnterTranslationForTheFirstTime).toEqual(mockEmitter);
+    expect(stft.onEnterTranslationForTheFirstTime).toBeInstanceOf(EventEmitter);
   });
 
   it('should fetch openEditorTutorial EventEmitter', () => {
-    expect(stft.onOpenEditorTutorial).toEqual(mockEmitter);
+    expect(stft.onOpenEditorTutorial).toBeInstanceOf(EventEmitter);
   });
 
   it('should fetch openPostTutorialHelpPopover EventEmitter', () => {
-    expect(stft.onOpenPostTutorialHelpPopover).toEqual(mockEmitter);
+    expect(stft.onOpenPostTutorialHelpPopover).toBeInstanceOf(EventEmitter);
   });
 
   it('should fetch openTranslationTutorial EventEmitter', () => {
-    expect(stft.onOpenTranslationTutorial).toEqual(mockEmitter);
+    expect(stft.onOpenTranslationTutorial).toBeInstanceOf(EventEmitter);
   });
 
   it('should initialise the Editor', () => {

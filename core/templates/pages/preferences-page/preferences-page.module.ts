@@ -75,13 +75,5 @@ import {TranslateModule} from '@ngx-translate/core';
     PreferredSiteLanguageSelectorComponent,
     SubjectInterestsComponent,
   ],
-  entryComponents: [
-    EditProfilePictureModalComponent,
-    PreferencesPageComponent,
-    PreferencesPageRootComponent,
-    PreferredLanguagesComponent,
-    PreferredSiteLanguageSelectorComponent,
-    SubjectInterestsComponent,
-  ],
 })
 export class PreferencesPageModule {}

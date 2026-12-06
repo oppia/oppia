@@ -15,7 +15,14 @@
 /**
  * @fileoverview Component for welcome modal.
  */
-import {Component, Input, OnInit, ViewChild, ElementRef} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  ViewChild,
+  ElementRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {PageContextService} from 'services/page-context.service';
@@ -25,6 +32,8 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 @Component({
   selector: 'oppia-welcome-modal',
   templateUrl: './welcome-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class WelcomeModalComponent
   extends ConfirmOrCancelModal

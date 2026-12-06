@@ -27,7 +27,7 @@
  * https://cran.r-project.org/web/packages/hexbin/vignettes/hexagon_binning.pdf
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {hexbin, HexbinBin} from 'd3-hexbin';
 import {max, sum} from 'd3-array';
 import {RGBColor, rgb} from 'd3-color';
@@ -61,6 +61,8 @@ export type Hexbin = HexbinBin<ClickOnImageAnswer>;
   selector: 'oppia-visualization-click-hexbins',
   templateUrl: './oppia-visualization-click-hexbins.directive.html',
   styleUrls: ['./oppia-visualization-click-hexbins.directive.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OppiaVisualizationClickHexbinsComponent implements OnInit {
   @Input() data!: ClickOnImageAnswer[];

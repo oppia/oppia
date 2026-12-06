@@ -16,13 +16,15 @@
  * @fileoverview Unit tests for oppia ng init directive.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgInitDirective} from './ng-init.directive';
 
 @Component({
   selector: 'mock-comp-a',
   template: '<div (oppiaNgInit)="divInitialized()"></div>',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class MockCompA {
   divInitialized(): void {

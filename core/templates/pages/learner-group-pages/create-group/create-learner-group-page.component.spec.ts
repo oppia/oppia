@@ -25,7 +25,7 @@ import {
   tick,
 } from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {LearnerGroupBackendApiService} from 'domain/learner_group/learner-group-backend-api.service';
 import {CreateLearnerGroupPageComponent} from './create-learner-group-page.component';
 import {LearnerGroupPagesConstants} from '../learner-group-pages.constants';
@@ -36,6 +36,11 @@ import {LearnerGroupData} from 'domain/learner_group/learner-group.model';
 import {TranslateService} from '@ngx-translate/core';
 import {PageTitleService} from 'services/page-title.service';
 import {LearnerGroupUserInfo} from 'domain/learner_group/learner-group-user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -94,15 +99,17 @@ describe('CreateLearnerGroupPageComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CreateLearnerGroupPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

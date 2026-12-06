@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for SkillEditorStateService.js
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, TestBed, tick} from '@angular/core/testing';
 
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
@@ -29,6 +29,11 @@ import {SkillUpdateService} from 'domain/skill/skill-update.service';
 import {Skill, SkillBackendDict} from 'domain/skill/skill.model';
 import {SkillEditorStateService} from 'pages/skill-editor-page/services/skill-editor-state.service';
 import {BackendChangeObject} from 'domain/editor/undo_redo/change.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const skillContentsDict = {
   explanation: {
@@ -224,7 +229,7 @@ describe('Skill editor state service', () => {
     fakeSkillRightsBackendApiService = new FakeSkillRightsBackendApiService();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: SkillBackendApiService,
@@ -234,6 +239,8 @@ describe('Skill editor state service', () => {
           provide: SkillRightsBackendApiService,
           useValue: fakeSkillRightsBackendApiService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

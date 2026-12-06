@@ -1,37 +1,31 @@
-<ng-container *ngIf="selectedReportId === null; else detailView">
+@if (selectedReportId === null) {
   <background-banner></background-banner>
-
   <div class="oppia-technical-feedback-dashboard-page e2e-test-technical-feedback-dashboard-page-content">
     <div class="oppia-technical-feedback-dashboard-page-header e2e-test-technical-feedback-dashboard-page-header">
       <h2>
         {{ 'I18N_TOPNAV_TECHNICAL_FEEDBACK_DASHBOARD' | translate }}
       </h2>
     </div>
-
     <oppia-feedback-filter-bar [config]="filterConfig"
-                               (filterChange)="onFilterChange($event)">
+      (filterChange)="onFilterChange($event)">
     </oppia-feedback-filter-bar>
-
     <oppia-feedback-table class="oppia-feedback-table"
-                          [feedbackCardConfig]="cardConfig"
-                          [feedbackSummaries]="displayedFeedbackSummaries"
-                          [currentPage]="currentPage"
-                          [moreFeedbackAvailable]="moreFeedbackAvailable"
-                          (rowClick)="onRowClick($event)"
-                          (nextPage)="onNextPage()"
-                          (previousPage)="onPreviousPage()">
+      [feedbackCardConfig]="cardConfig"
+      [feedbackSummaries]="displayedFeedbackSummaries"
+      [currentPage]="currentPage"
+      [moreFeedbackAvailable]="moreFeedbackAvailable"
+      (rowClick)="onRowClick($event)"
+      (nextPage)="onNextPage()"
+      (previousPage)="onPreviousPage()">
     </oppia-feedback-table>
-
   </div>
-</ng-container>
-
-<ng-template #detailView>
+} @else {
   <oppia-feedback-detail-page [feedbackDetailResponse]="feedbackDetailResponse"
-                              [feedbackDetailPageConfig]="cardConfig"
-                              [screenshotDataUrl]="screenshotDataUrl"
-                              [statusOptions]="statusOptions"
-                              (statusChange)="onStatusChange($event)"
-                              (githubTransfer)="onGithubTransfer($event)"
-                              (goBack)="navigateBackToDashboard()">
+    [feedbackDetailPageConfig]="cardConfig"
+    [screenshotDataUrl]="screenshotDataUrl"
+    [statusOptions]="statusOptions"
+    (statusChange)="onStatusChange($event)"
+    (githubTransfer)="onGithubTransfer($event)"
+    (goBack)="navigateBackToDashboard()">
   </oppia-feedback-detail-page>
-</ng-template>
+}

@@ -24,6 +24,7 @@ import {
   ViewChild,
   EventEmitter,
   OnInit,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SafeResourceUrl} from '@angular/platform-browser';
 import {AppConstants} from 'app.constants';
@@ -40,6 +41,8 @@ import {
   selector: 'oppia-upload-blog-post-thumbnail',
   templateUrl: './upload-blog-post-thumbnail.component.html',
   styleUrls: ['./upload-blog-post-thumbnail.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UploadBlogPostThumbnailComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

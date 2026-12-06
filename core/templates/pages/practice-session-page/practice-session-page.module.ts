@@ -53,6 +53,5 @@ import {TranslateModule} from '@ngx-translate/core';
     PracticeSessionPageRootComponent,
     PracticeSessionPageComponent,
   ],
-  entryComponents: [PracticeSessionPageComponent],
 })
 export class PracticeSessionPageModule {}

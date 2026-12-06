@@ -14,15 +14,17 @@
     <div class="oppia-rule-details-header">
       <strong tabindex="0">Hint #{{ hintIndex }} is...</strong>
       <schema-based-editor class="e2e-test-hint-text"
-                           [schema]="getSchema()"
-                           [localValue]="this.tmpHint"
-                           (localValueChange)="this.updateLocalHint($event)">
+        [schema]="getSchema()"
+        [localValue]="this.tmpHint"
+        (localValueChange)="this.updateLocalHint($event)">
       </schema-based-editor>
     </div>
   </form>
-  <div *ngIf="isHintLengthExceeded(tmpHint)" class="oppia-length-validation-error" tabindex="0">
-    The hint length is too long. Please use at most 500 characters.
-  </div>
+  @if (isHintLengthExceeded(tmpHint)) {
+    <div class="oppia-length-validation-error" tabindex="0">
+      The hint length is too long. Please use at most 500 characters.
+    </div>
+  }
 </div>
 
 <div class="modal-footer">

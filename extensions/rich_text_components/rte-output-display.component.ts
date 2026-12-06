@@ -29,6 +29,7 @@ import {
   TemplateRef,
   ViewChild,
   ViewContainerRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {TranslationTabActiveContentIdService} from 'pages/exploration-editor-page/translation-tab/services/translation-tab-active-content-id.service';
@@ -76,6 +77,8 @@ type TemplatePortalName =
   selector: 'oppia-rte-output-display',
   templateUrl: './rte-output-display.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RteOutputDisplayComponent implements OnInit, AfterViewInit {
   // Native HTML elements.
@@ -896,7 +899,10 @@ export class RteOutputDisplayComponent implements OnInit, AfterViewInit {
  * operation because of TextNodes. It should prevent all HTML injection attacks
  * including XSS attacks.
  */
-@Directive({selector: '[oppiaRteTextNode]'})
+@Directive({
+  selector: '[oppiaRteTextNode]',
+  standalone: false,
+})
 export class OppiaRteTextNodeDirective implements AfterViewInit {
   constructor(private elementRef: ElementRef) {}
 

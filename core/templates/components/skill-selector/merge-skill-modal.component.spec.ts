@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for Merge Skill Modal.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {MatCardModule} from '@angular/material/card';
@@ -25,6 +25,11 @@ import {MatRadioModule} from '@angular/material/radio';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MergeSkillModalComponent} from './merge-skill-modal.component';
 import {SkillSelectorComponent} from './skill-selector.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Merge Skill Modal', () => {
   let fixture: ComponentFixture<MergeSkillModalComponent>;
@@ -33,15 +38,13 @@ describe('Merge Skill Modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        MatCardModule,
-        MatRadioModule,
-        MatCheckboxModule,
-        FormsModule,
-        HttpClientTestingModule,
-      ],
       declarations: [MergeSkillModalComponent, SkillSelectorComponent],
-      providers: [NgbActiveModal],
+      imports: [MatCardModule, MatRadioModule, MatCheckboxModule, FormsModule],
+      providers: [
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

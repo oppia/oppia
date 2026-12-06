@@ -17,7 +17,9 @@
  */
 
 import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {EventEmitter} from '@angular/core';
+import {LangChangeEvent, TranslateService} from '@ngx-translate/core';
 import {PageHeadService} from 'services/page-head.service';
 
 import {
@@ -26,49 +28,87 @@ import {
   TermsPageRootComponent,
 } from './terms-page-root.component';
 
+class MockTranslateService {
+  onLangChange: EventEmitter<LangChangeEvent> =
+    new EventEmitter<LangChangeEvent>();
+
+  instant(key: string): string {
+    return key;
+  }
+}
+
 describe('Terms Page Root', () => {
   let fixture: ComponentFixture<TermsPageRootComponent>;
   let component: TermsPageRootComponent;
   let pageHeadService: PageHeadService;
-
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [TermsPageRootComponent],
-      providers: [PageHeadService],
-      schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
-  }));
+  let translateService: TranslateService;
 
   beforeEach(() => {
+    TestBed.configureTestingModule({
+      declarations: [TermsPageRootComponent],
+      providers: [
+        PageHeadService,
+        {
+          provide: TranslateService,
+          useClass: MockTranslateService,
+        },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(TermsPageRootComponent);
     component = fixture.componentInstance;
     pageHeadService = TestBed.inject(PageHeadService);
+    translateService = TestBed.inject(TranslateService);
   });
 
   it('should successfully instantiate the component', () => {
     expect(component).toBeDefined();
   });
 
-  afterEach(() => {
-    document.documentElement.classList.remove('oppia-angular-ready');
-  });
-
-  it('should set the static title and meta tags', () => {
+  it('should set the translated title and meta tags', () => {
     spyOn(pageHeadService, 'updateTitleAndMetaTags');
+    spyOn(translateService, 'instant').and.returnValue('Terms of Use | Oppia');
 
     component.ngOnInit();
 
+    expect(translateService.instant).toHaveBeenCalledWith(TERMS_PAGE_TITLE);
     expect(pageHeadService.updateTitleAndMetaTags).toHaveBeenCalledWith(
-      TERMS_PAGE_TITLE,
+      'Terms of Use | Oppia',
       TERMS_PAGE_META
     );
   });
 
-  it('should reveal the live page after the view is initialized', () => {
-    component.ngAfterViewInit();
+  it('should refresh the metadata when the language changes', () => {
+    spyOn(pageHeadService, 'updateTitleAndMetaTags');
+    const instantSpy = spyOn(translateService, 'instant').and.returnValue(
+      'Terms of Use | Oppia'
+    );
 
-    expect(
-      document.documentElement.classList.contains('oppia-angular-ready')
-    ).toBeTrue();
+    component.ngOnInit();
+
+    instantSpy.and.returnValue('Conditions d’utilisation | Oppia');
+    translateService.onLangChange.emit({
+      lang: 'fr',
+      translations: {},
+    });
+
+    expect(pageHeadService.updateTitleAndMetaTags).toHaveBeenCalledWith(
+      'Conditions d’utilisation | Oppia',
+      TERMS_PAGE_META
+    );
+  });
+
+  it('should stop listening for language changes on destroy', () => {
+    spyOn(pageHeadService, 'updateTitleAndMetaTags');
+
+    component.ngOnInit();
+    component.ngOnDestroy();
+    translateService.onLangChange.emit({
+      lang: 'fr',
+      translations: {},
+    });
+
+    expect(pageHeadService.updateTitleAndMetaTags).toHaveBeenCalledTimes(1);
   });
 });

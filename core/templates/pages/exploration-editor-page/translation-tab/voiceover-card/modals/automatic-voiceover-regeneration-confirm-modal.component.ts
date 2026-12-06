@@ -16,7 +16,7 @@
  * @fileoverview Automatic voiceover regeneration confirmation modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {Voiceover} from 'domain/exploration/voiceover.model';
@@ -27,6 +27,8 @@ import {AlertsService} from 'services/alerts.service';
   selector: 'oppia-automatic-voiceover-regeneration-confirm-modal',
   templateUrl:
     './automatic-voiceover-regeneration-confirm-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AutomaticVoiceoverRegenerationConfirmModalComponent extends ConfirmOrCancelModal {
   explorationId!: string;

@@ -16,9 +16,10 @@
  * @fileoverview Karma configuration for frontend unit tests.
  *
  * This configuration uses the Angular CLI's karma builder for compilation
- * and preprocessing. The Angular CLI handles TypeScript compilation, HTML
- * template processing, and CSS processing internally via its own webpack
- * configuration.
+ * and preprocessing. The `@angular/build:karma` builder handles TypeScript
+ * compilation, HTML template processing, and CSS processing internally, so
+ * the retired `@angular-devkit/build-angular` webpack plugin must not be
+ * registered here.
  */
 
 var karma = require('karma');
@@ -32,12 +33,11 @@ console.log(`Seed for Frontend Test Execution Order ${jasmineSeed}`);
 module.exports = function (config: InstanceType<typeof karma.Config>) {
   config.set({
     basePath: '../../',
-    frameworks: ['jasmine', '@angular-devkit/build-angular'],
+    frameworks: ['jasmine'],
     plugins: [
       'karma-coverage-istanbul-reporter',
       'karma-jasmine',
       'karma-chrome-launcher',
-      require('@angular-devkit/build-angular/plugins/karma'),
     ],
     client: {
       jasmine: {
@@ -47,9 +47,9 @@ module.exports = function (config: InstanceType<typeof karma.Config>) {
     },
     crossOriginAttribute: true,
     reporters: ['progress', 'coverage-istanbul'],
-    // Angular 12 natively uses `karma-coverage-istanbul-reporter` for code coverage
-    // via the `@angular-devkit/build-angular` plugin. This configuration explicitly directs the output
-    // to the parent directory to maintain compatibility with existing CI scripts.
+    // The repository uses `karma-coverage-istanbul-reporter` for code coverage.
+    // This configuration explicitly directs the output to the parent directory
+    // to maintain compatibility with existing CI scripts.
     // Also note: In angular.json, `"sourceRoot": ""` allows the Angular CLI to discover files in `core/`
     // and `extensions/` for instrumentation, since they sit outside a standard `src/` folder.
     coverageIstanbulReporter: {

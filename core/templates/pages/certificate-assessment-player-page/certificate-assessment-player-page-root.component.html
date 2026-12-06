@@ -10,31 +10,41 @@
     </navbar-breadcrumb>
     <content>
       <div class="certificate-assessment-page-container position-relative">
-        <oppia-assessment-unavailable-modal *ngIf="showAssessmentUnavailableModal"
-                                            (goToAvailableCertificates)="onGoToAvailableCertificates()">
-        </oppia-assessment-unavailable-modal>
-        <div *ngIf="isLoading" class="text-center py-3 text-muted">
-          <mat-spinner class="mx-auto mb-2" diameter="32"></mat-spinner>
-        </div>
-        <div *ngIf="!isLoading && !hasError">
-          <oppia-assessment-introduction-card *ngIf="currentStage === certificateAssessmentPlayerPageConstants.STAGE_INTRO"
-                                              [certificateOffering]="certificateOffering"
-                                              (continue)="showInstructions()">
-          </oppia-assessment-introduction-card>
-
-          <oppia-assessment-instruction-panel *ngIf="currentStage === certificateAssessmentPlayerPageConstants.STAGE_INSTRUCTIONS"
-                                              [certificateTitle]="certificateOffering.title"
-                                              [totalQuestions]="certificateOffering.totalQuestions"
-                                              (back)="showIntro()"
-                                              (startAssessment)="startAssessment()">
-          </oppia-assessment-instruction-panel>
-
-          <certificate-assessment-player-page *ngIf="currentStage === certificateAssessmentPlayerPageConstants.STAGE_QUESTIONS"
-                                              [attempt]="attempt"
-                                              [classroomUrlFragment]="classroomUrlFragment"
-                                              (assessmentSubmitted)="onAssessmentSubmitted($event)">
-          </certificate-assessment-player-page>
-        </div>
+        @if (showAssessmentUnavailableModal) {
+          <oppia-assessment-unavailable-modal
+            (goToAvailableCertificates)="onGoToAvailableCertificates()">
+          </oppia-assessment-unavailable-modal>
+        }
+        @if (isLoading) {
+          <div class="text-center py-3 text-muted">
+            <mat-spinner class="mx-auto mb-2" diameter="32"></mat-spinner>
+          </div>
+        }
+        @if (!isLoading && !hasError) {
+          <div>
+            @if (currentStage === certificateAssessmentPlayerPageConstants.STAGE_INTRO) {
+              <oppia-assessment-introduction-card
+                [certificateOffering]="certificateOffering"
+                (continue)="showInstructions()">
+              </oppia-assessment-introduction-card>
+            }
+            @if (currentStage === certificateAssessmentPlayerPageConstants.STAGE_INSTRUCTIONS) {
+              <oppia-assessment-instruction-panel
+                [certificateTitle]="certificateOffering.title"
+                [totalQuestions]="certificateOffering.totalQuestions"
+                (back)="showIntro()"
+                (startAssessment)="startAssessment()">
+              </oppia-assessment-instruction-panel>
+            }
+            @if (currentStage === certificateAssessmentPlayerPageConstants.STAGE_QUESTIONS) {
+              <certificate-assessment-player-page
+                [attempt]="attempt"
+                [classroomUrlFragment]="classroomUrlFragment"
+                (assessmentSubmitted)="onAssessmentSubmitted($event)">
+              </certificate-assessment-player-page>
+            }
+          </div>
+        }
       </div>
     </content>
     <page-footer></page-footer>

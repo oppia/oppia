@@ -1,11 +1,15 @@
-<div *ngIf="shouldDisplaySelector()" class="oppia-content-language-selector-container">
-  <i class="oppia-content-language-selector-icon fas fa-book-open"></i>
-  <span class="oppia-exploration-language" [innerHTML]="'I18N_PLAYER_AUDIO_LANGUAGE' | translate"></span>
-  <select #select
-          class="oppia-content-language-selector"
-          [ngModel]="selectedLanguageCode"
-          (ngModelChange)="onSelectLanguage($event)"
-          aria-label="Website Language Select Menu">
-    <option *ngFor="let language of languageOptions" [value]="language.value">{{language.displayed}}</option>
-  </select>
-</div>
+@if (shouldDisplaySelector()) {
+  <div class="oppia-content-language-selector-container">
+    <i class="oppia-content-language-selector-icon fas fa-book-open"></i>
+    <span class="oppia-exploration-language" [innerHTML]="'I18N_PLAYER_AUDIO_LANGUAGE' | translate"></span>
+    <select #select
+      class="oppia-content-language-selector"
+      [ngModel]="selectedLanguageCode"
+      (ngModelChange)="onSelectLanguage($event)"
+      aria-label="Website Language Select Menu">
+      @for (language of languageOptions; track language) {
+        <option [value]="language.value">{{language.displayed}}</option>
+      }
+    </select>
+  </div>
+}

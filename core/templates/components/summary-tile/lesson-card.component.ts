@@ -16,7 +16,14 @@
  * @fileoverview Component for a lesson
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {UrlService} from 'services/contextual/url.service';
@@ -33,6 +40,8 @@ import {ChapterProgressLoaderService} from 'services/chapter-progress-loader.ser
   selector: 'lesson-card',
   templateUrl: './lesson-card.component.html',
   styleUrls: ['./lesson-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LessonCardComponent implements OnInit {
   @Input() story!: StorySummary | LearnerExplorationSummary | CollectionSummary;

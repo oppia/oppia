@@ -6,28 +6,33 @@
         <th scope="row"></th>
         <td class="oppia-chart-scale-element">
           <span class="oppia-scale-container">
-            <div class="oppia-bar-chart-scale-tick"
-              *ngFor="let tick of ticks"
-              [ngStyle]="{'width': tick.width}">
-              <p class="oppia-scale-number">{{ tick.value }}</p>
-              <p class="oppia-scale-line">|</p>
-            </div>
+            @for (tick of ticks; track tick) {
+              <div class="oppia-bar-chart-scale-tick"
+                [ngStyle]="{'width': tick.width}">
+                <p class="oppia-scale-number">{{ tick.value }}</p>
+                <p class="oppia-scale-line">|</p>
+              </div>
+            }
           </span>
         </td>
       </tr>
 
-      <tr *ngFor="let dataPoint of normalizedData">
-        <th scope="row">
-          <span [ngStyle]="{'border-color': labelsColor}">
-            {{ dataPoint.country | translate }}
-          </span>
-        </th>
-        <td class="oppia-chart-bar-element">
-          <span class="data" *ngIf="dataPoint.annotationText" [ngStyle]="{'color': annotationTextColor}">
-            {{ dataPoint.annotationText | translate }}
-          </span>
-        </td>
-      </tr>
+      @for (dataPoint of normalizedData; track dataPoint) {
+        <tr>
+          <th scope="row">
+            <span [ngStyle]="{'border-color': labelsColor}">
+              {{ dataPoint.country | translate }}
+            </span>
+          </th>
+          <td class="oppia-chart-bar-element">
+            @if (dataPoint.annotationText) {
+              <span class="data" [ngStyle]="{'color': annotationTextColor}">
+                {{ dataPoint.annotationText | translate }}
+              </span>
+            }
+          </td>
+        </tr>
+      }
 
     </tbody>
   </table>

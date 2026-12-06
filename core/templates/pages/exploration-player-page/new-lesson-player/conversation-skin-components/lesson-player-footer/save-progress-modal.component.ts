@@ -16,7 +16,7 @@
  * @fileoverview Component for display hint modal.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UserService} from 'services/user.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -29,6 +29,8 @@ import {SignInEventService} from 'services/sign-in-event.service';
   selector: 'oppia-save-progress-modal',
   templateUrl: './save-progress-modal.component.html',
   styleUrls: ['./save-progress-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SaveProgressModalComponent {
   @Input() loggedOutProgressUniqueUrlId!: string | null;

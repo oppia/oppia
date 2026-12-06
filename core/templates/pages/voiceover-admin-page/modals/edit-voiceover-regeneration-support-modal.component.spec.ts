@@ -27,7 +27,12 @@ import {EditVoiceoverRegenerationSupportModalComponent} from './edit-voiceover-r
 import {MatTableModule} from '@angular/material/table';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Edit voiceover regeneration support confirmation modal', () => {
   let fixture: ComponentFixture<EditVoiceoverRegenerationSupportModalComponent>;
@@ -39,14 +44,13 @@ describe('Edit voiceover regeneration support confirmation modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        MatTableModule,
-        MaterialModule,
-        FormsModule,
-        HttpClientTestingModule,
-      ],
       declarations: [EditVoiceoverRegenerationSupportModalComponent],
-      providers: [NgbActiveModal],
+      imports: [MatTableModule, MaterialModule, FormsModule],
+      providers: [
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

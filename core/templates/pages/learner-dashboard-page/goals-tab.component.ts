@@ -17,7 +17,13 @@
  */
 
 import {AppConstants} from 'app.constants';
-import {Component, Input, OnInit, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {LearnerTopicSummary} from 'domain/topic/learner-topic-summary.model';
 import {LearnerDashboardActivityBackendApiService} from 'domain/learner_dashboard/learner-dashboard-activity-backend-api.service';
 import {LearnerDashboardPageConstants} from './learner-dashboard-page.constants';
@@ -29,6 +35,8 @@ import {AddGoalsModalComponent} from './add-goals-modal/add-goals-modal.componen
   templateUrl: './goals-tab.component.html',
   styleUrls: ['./goals-tab.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class GoalsTabComponent implements OnInit {
   constructor(

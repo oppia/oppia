@@ -4,23 +4,27 @@
   <div class="control-container">
     <div class="row-item row-item-previous-card">
       <!-- *ngIf on this second wrapping div because *ngIf lags on buttons. -->
-      <ng-container *ngIf="hasPrevious && !helpCardHasContinueButton && navigationThroughCardHistoryIsEnabled">
+      @if (hasPrevious && !helpCardHasContinueButton && navigationThroughCardHistoryIsEnabled) {
         <button mat-raised-button
-                aria-label="Previous Card"
-                (click)="moveBackByOneCard()"
-                class="oppia-back-button oppia-nav-button oppia-nav-left-button">
+          aria-label="Previous Card"
+          (click)="moveBackByOneCard()"
+          class="oppia-back-button oppia-nav-button oppia-nav-left-button">
           <i class="material-icons oppia-vcenter" aria-hidden="true">&#xE5C4;</i>
         </button>
-      </ng-container>
+      }
     </div>
-    <oppia-progress-tracker *ngIf="progressTrackerIsVisible" [userIsLoggedIn]="userIsLoggedIn" [ngClass]="{ 'hide-save-btn': userIsLoggedIn }"></oppia-progress-tracker>
-    <div *ngIf="hasNext && navigationThroughCardHistoryIsEnabled" class="row-item row-item-next-card">
-      <button mat-raised-button
-              (click)="moveForwardByOneCard()"
-              aria-label="Next Card"
-              class="oppia-nav-right-button oppia-next-button oppia-nav-button">
-        <i class="material-icons oppia-vcenter" aria-hidden="true">&#xE5C8;</i>
-      </button>
-    </div>
+    @if (progressTrackerIsVisible) {
+      <oppia-progress-tracker [userIsLoggedIn]="userIsLoggedIn" [ngClass]="{ 'hide-save-btn': userIsLoggedIn }"></oppia-progress-tracker>
+    }
+    @if (hasNext && navigationThroughCardHistoryIsEnabled) {
+      <div class="row-item row-item-next-card">
+        <button mat-raised-button
+          (click)="moveForwardByOneCard()"
+          aria-label="Next Card"
+          class="oppia-nav-right-button oppia-next-button oppia-nav-button">
+          <i class="material-icons oppia-vcenter" aria-hidden="true">&#xE5C8;</i>
+        </button>
+      </div>
+    }
   </div>
 </div>

@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, fakeAsync, tick, waitForAsync} from '@angular/core/testing';
 import {ExplorationInitializationService} from './exploration-initialization.service';
 import {PageContextService} from '../../../services/page-context.service';
@@ -36,6 +36,11 @@ import {ReadOnlyExplorationBackendApiService} from '../../../domain/exploration/
 import {CurrentEngineService} from './current-engine.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('ExplorationInitializationService', () => {
   let service: ExplorationInitializationService;
@@ -55,7 +60,7 @@ describe('ExplorationInitializationService', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         ExplorationInitializationService,
         EntityTranslationsService,
@@ -108,6 +113,8 @@ describe('ExplorationInitializationService', () => {
           provide: PlayerTranscriptService,
           useValue: jasmine.createSpyObj('PlayerTranscriptService', ['init']),
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

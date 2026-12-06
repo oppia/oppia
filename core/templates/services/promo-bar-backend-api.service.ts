@@ -17,7 +17,8 @@
  */
 
 import {HttpClient} from '@angular/common/http';
-import {Injectable} from '@angular/core';
+import {Inject, Injectable, PLATFORM_ID} from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 import {PromoBar, PromoBarBackendDict} from 'domain/promo_bar/promo-bar.model';
 
 import {ServicesConstants} from 'services/services.constants';
@@ -26,9 +27,18 @@ import {ServicesConstants} from 'services/services.constants';
   providedIn: 'root',
 })
 export class PromoBarBackendApiService {
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    @Inject(PLATFORM_ID) private platformId: string
+  ) {}
 
   async getPromoBarDataAsync(): Promise<PromoBar> {
+    // The promo bar is not part of the server-rendered page, and the server
+    // cannot issue XHR requests. Returning the empty promo bar keeps the
+    // template's initial render deterministic.
+    if (!isPlatformBrowser(this.platformId)) {
+      return PromoBar.createEmpty();
+    }
     if (!ServicesConstants.ENABLE_PROMO_BAR) {
       return new Promise((resolve, reject) => {
         resolve(PromoBar.createEmpty());

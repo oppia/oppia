@@ -90,15 +90,5 @@ import {
     AdminPageRootComponent,
     TranslationCoordinatorRoleEditorModalComponent,
   ],
-  entryComponents: [
-    OppiaAdminProdModeActivitiesTabComponent,
-    AdminMiscTabComponent,
-    AdminNavbarComponent,
-    AdminPageComponent,
-    AdminRolesTabComponent,
-    AdminDevModeActivitiesTabComponent,
-    TopicManagerRoleEditorModalComponent,
-    TranslationCoordinatorRoleEditorModalComponent,
-  ],
 })
 export class AdminPageModule {}

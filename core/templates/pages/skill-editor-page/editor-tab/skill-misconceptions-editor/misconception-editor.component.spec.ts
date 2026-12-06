@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for MisconceptionEditorComponent
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ChangeDetectorRef, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {ConceptCard} from 'domain/skill/concept-card.model';
@@ -25,6 +25,11 @@ import {SkillUpdateService} from 'domain/skill/skill-update.service';
 import {Skill} from 'domain/skill/skill.model';
 import {SkillEditorStateService} from 'pages/skill-editor-page/services/skill-editor-state.service';
 import {MisconceptionEditorComponent} from './misconception-editor.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Misconception Editor Component', () => {
   let component: MisconceptionEditorComponent;
@@ -35,14 +40,16 @@ describe('Misconception Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [MisconceptionEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ChangeDetectorRef,
         SkillEditorStateService,
         SkillUpdateService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

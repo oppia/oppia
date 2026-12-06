@@ -17,7 +17,13 @@
  * is in developer mode.
  */
 
-import {Component, Output, OnInit, EventEmitter} from '@angular/core';
+import {
+  Component,
+  Output,
+  OnInit,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
 import {ClassroomSummary} from 'domain/admin/admin-backend-api.service';
@@ -32,6 +38,8 @@ import {Story} from 'domain/story/story.model';
   selector: 'oppia-admin-dev-mode-activities-tab',
   templateUrl: './admin-dev-mode-activities-tab.component.html',
   styleUrls: ['./admin-dev-mode-activities-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AdminDevModeActivitiesTabComponent implements OnInit {
   @Output() setStatusMessage = new EventEmitter<string>();

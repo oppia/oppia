@@ -4,37 +4,56 @@
   </button>
 </div>
 <div class="modal-body">
-  <p *ngIf="managedTopicIds.length">User has rights in the following topics:</p>
-  <p *ngIf="!managedTopicIds.length">Please assign users to required topics:</p>
+  @if (managedTopicIds.length) {
+    <p>User has rights in the following topics:</p>
+  }
+  @if (!managedTopicIds.length) {
+    <p>Please assign users to required topics:</p>
+  }
   <ul>
-    <li *ngFor="let topicId of managedTopicIds">
-      <div class="d-flex justify-content-between">
-        <span class="e2e-test-assigned-topic">{{ topicIdToName[topicId] }}</span>
-        <div class="mat-icon-button oppia-progress-spinner" *ngIf="topicIdInUpdate === topicId">
-          <mat-spinner [diameter]="24"></mat-spinner>
+    @for (topicId of managedTopicIds; track topicId) {
+      <li>
+        <div class="d-flex justify-content-between">
+          <span class="e2e-test-assigned-topic">{{ topicIdToName[topicId] }}</span>
+          @if (topicIdInUpdate === topicId) {
+            <div class="mat-icon-button oppia-progress-spinner">
+              <mat-spinner [diameter]="24"></mat-spinner>
+            </div>
+          }
+          @if (topicIdInUpdate !== topicId && managedTopicIds.length > 1) {
+            <button matSuffix mat-icon-button
+              aria-label="Clear"
+              (click)="removeTopicId(topicId)">
+              <mat-icon matListIcon>close</mat-icon>
+            </button>
+          }
         </div>
-        <button mat-button matSuffix mat-icon-button
-                *ngIf="topicIdInUpdate !== topicId && managedTopicIds.length > 1"
-                aria-label="Clear"
-                (click)="removeTopicId(topicId)">
-          <mat-icon matListIcon>close</mat-icon>
-        </button>
-      </div>
-    </li>
-    <li *ngIf="topicIdsForSelection.length">
-      <div class="d-inline-flex mt-3 w-100">
-        <select class="w-50 e2e-test-select-topic" placeholder="Select new topic to add" label="Topic selector" ngbAutofocus [(ngModel)]="newTopicId">
-          <option *ngFor="let topicId of topicIdsForSelection" [value]="topicId">{{ topicIdToName[topicId] }}</option>
-        </select>
-        <button mat-icon-button color="primary" (click)="addTopic()" class="e2e-test-add-topic-button">
-          <mat-icon aria-label="Example icon-button with a heart icon">add</mat-icon>
-        </button>
-      </div>
-    </li>
-    <li *ngIf="!topicIdsForSelection.length">
-      <i *ngIf="managedTopicIds.length">There are no topics remaining, looks like user is assigned to all the topics.</i>
-      <i *ngIf="!managedTopicIds.length">There are no topics for which you can assign a manager.</i>
-    </li>
+      </li>
+    }
+    @if (topicIdsForSelection.length) {
+      <li>
+        <div class="d-inline-flex mt-3 w-100">
+          <select class="w-50 e2e-test-select-topic" placeholder="Select new topic to add" label="Topic selector" ngbAutofocus [(ngModel)]="newTopicId">
+            @for (topicId of topicIdsForSelection; track topicId) {
+              <option [value]="topicId">{{ topicIdToName[topicId] }}</option>
+            }
+          </select>
+          <button mat-icon-button color="primary" (click)="addTopic()" class="e2e-test-add-topic-button">
+            <mat-icon aria-label="Example icon-button with a heart icon">add</mat-icon>
+          </button>
+        </div>
+      </li>
+    }
+    @if (!topicIdsForSelection.length) {
+      <li>
+        @if (managedTopicIds.length) {
+          <i>There are no topics remaining, looks like user is assigned to all the topics.</i>
+        }
+        @if (!managedTopicIds.length) {
+          <i>There are no topics for which you can assign a manager.</i>
+        }
+      </li>
+    }
   </ul>
 </div>
 <div class="modal-footer">

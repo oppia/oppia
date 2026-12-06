@@ -20,7 +20,13 @@
  * page rather than centered in the remaining space next to the button.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 @Component({
   selector: 'oppia-titled-background-banner',
@@ -29,6 +35,8 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
   styleUrls: [
     './certificate-assessment-titled-shared-background-banner.component.css',
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateAssessmentTitledBackgroundBannerComponent {
   @Input() title: string = '';

@@ -17,8 +17,8 @@
  * the learner and editor views.
  */
 
-import {Inject, Injectable} from '@angular/core';
-import {DOCUMENT} from '@angular/common';
+import {Inject, Injectable, DOCUMENT, PLATFORM_ID} from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {initializeGoogleAnalytics} from 'google-analytics.initializer';
@@ -45,8 +45,19 @@ export class SiteAnalyticsService {
     private windowRef: WindowRef,
     private localStorageService: LocalStorageService,
     private userService: UserService,
-    @Inject(DOCUMENT) private document: Document
+    @Inject(DOCUMENT) private document: Document,
+    // The default keeps `new SiteAnalyticsService(...)` usable in unit tests,
+    // which run on the browser platform.
+    @Inject(PLATFORM_ID) private platformId: string = 'browser'
   ) {
+    // Google Analytics relies on global `window` and a logged-in backend
+    // session, neither of which exists during server-side rendering. Skipping
+    // both here keeps the shared shell components renderable on the server.
+    if (!isPlatformBrowser(this.platformId)) {
+      this.userInfoInitializationPromise = Promise.resolve();
+      return;
+    }
+
     if (!SiteAnalyticsService.googleAnalyticsIsInitialized) {
       // This ensures that google analytics is initialized whenever this
       // service is used.

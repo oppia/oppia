@@ -16,7 +16,12 @@
  * @fileoverview Root component for get started page.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -26,6 +31,8 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-get-started-page-root',
   templateUrl: './get-started-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class GetStartedPageRootComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

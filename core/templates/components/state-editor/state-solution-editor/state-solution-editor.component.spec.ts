@@ -16,7 +16,7 @@
  * @fileoverview Unit test for state solution editor component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -43,6 +43,11 @@ import {StateInteractionIdService} from '../state-editor-properties-services/sta
 import {StateSolutionService} from '../state-editor-properties-services/state-solution.service';
 import {StateSolutionEditorComponent} from './state-solution-editor.component';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('State Solution Editor Component', () => {
   let component: StateSolutionEditorComponent;
@@ -65,8 +70,9 @@ describe('State Solution Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StateSolutionEditorComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AlertsService,
         EditabilityService,
@@ -79,8 +85,9 @@ describe('State Solution Editor Component', () => {
         ConvertToPlainTextPipe,
         StateInteractionIdService,
         WindowDimensionsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

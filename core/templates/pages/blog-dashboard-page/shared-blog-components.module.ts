@@ -70,14 +70,6 @@ import {TranslateModule} from '@ngx-translate/core';
     BlogCardPreviewModalComponent,
     UploadBlogPostThumbnailComponent,
   ],
-  entryComponents: [
-    BlogDashboardTileComponent,
-    BlogPostEditorComponent,
-    BlogPostActionConfirmationModalComponent,
-    UploadBlogPostThumbnailModalComponent,
-    BlogCardPreviewModalComponent,
-    UploadBlogPostThumbnailComponent,
-  ],
   exports: [
     BlogDashboardTileComponent,
     BlogPostEditorComponent,

@@ -17,7 +17,7 @@
  */
 
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {StoryViewerNavbarBreadcrumbComponent} from './story-viewer-navbar-breadcrumb.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
@@ -30,6 +30,11 @@ import {
   ReadOnlyTopic,
 } from 'domain/topic_viewer/read-only-topic.model';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockUrlService {
   getTopicUrlFragmentFromLearnerUrl() {
@@ -55,7 +60,7 @@ describe('Subtopic viewer navbar breadcrumb component', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [StoryViewerNavbarBreadcrumbComponent, MockTranslatePipe],
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: StoryViewerBackendApiService,
@@ -77,6 +82,8 @@ describe('Subtopic viewer navbar breadcrumb component', () => {
         },
         {provide: UrlService, useClass: MockUrlService},
         UrlInterpolationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

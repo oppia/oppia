@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -26,6 +26,11 @@ import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api
 import {ClassroomData} from 'domain/classroom/classroom-data.model';
 import {CreatorTopicSummaryBackendDict} from 'domain/topic/creator-topic-summary.model';
 import {ClassroomDomainConstants} from 'domain/classroom/classroom-domain.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Classroom backend API service', function () {
   let classroomBackendApiService: ClassroomBackendApiService;
@@ -130,7 +135,11 @@ describe('Classroom backend API service', function () {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     classroomBackendApiService = TestBed.inject(ClassroomBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);

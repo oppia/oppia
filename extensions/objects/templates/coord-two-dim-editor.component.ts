@@ -16,7 +16,14 @@
  * @fileoverview Component for coord two dim editor.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {
   icon,
@@ -33,6 +40,8 @@ import {
   selector: 'coord-two-dim-editor',
   templateUrl: './coord-two-dim-editor.component.html',
   styleUrls: ['./coord-two-dim-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CoordTwoDimEditorComponent implements OnInit {
   private _attribution =
@@ -52,6 +61,10 @@ export class CoordTwoDimEditorComponent implements OnInit {
 
   options!: MapOptions;
 
+  // Kept as an instance property so unit tests can replace the Leaflet marker
+  // factory. ES module namespace exports are read-only and cannot be spied on.
+  markerFactory = marker;
+
   constructor(private urlInterpolationService: UrlInterpolationService) {}
 
   leafletClick(e: LeafletMouseEvent): void {
@@ -68,7 +81,7 @@ export class CoordTwoDimEditorComponent implements OnInit {
   }
 
   private updateMarker(lat: number, lng: number) {
-    const newMarker = marker([lat, lng], {
+    const newMarker = this.markerFactory([lat, lng], {
       icon: icon({
         iconUrl: this.urlInterpolationService.getExtensionResourceUrl(
           '/interactions/InteractiveMap/static/marker-icon.png'

@@ -17,7 +17,7 @@
  * translation languages shown on the Contributor Dashboard.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {AlertsService} from 'services/alerts.service';
 import {ContributorDashboardAdminBackendApiService} from '../services/contributor-dashboard-admin-backend-api.service';
@@ -38,6 +38,8 @@ export const FEATURED_TRANSLATION_LANGUAGE_MESSAGES = {
 @Component({
   selector: 'oppia-featured-translation-languages-editor',
   templateUrl: './featured-translation-languages-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FeaturedTranslationLanguagesEditorComponent implements OnInit {
   featuredLanguages: FeaturedTranslationLanguage[] = [];

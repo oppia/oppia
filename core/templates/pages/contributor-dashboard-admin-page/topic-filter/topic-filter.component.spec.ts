@@ -20,12 +20,17 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {MaterialModule} from 'modules/material.module';
 import {TopicFilterComponent} from './topic-filter.component';
 import {MatAutocompleteTrigger} from '@angular/material/autocomplete';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 /**
  * @fileoverview Unit tests for Topic Filter Component.
  */
@@ -36,15 +41,17 @@ describe('Topic Filter component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      declarations: [TopicFilterComponent, MockTranslatePipe],
       imports: [
-        HttpClientTestingModule,
         FormsModule,
         ReactiveFormsModule,
         MaterialModule,
         BrowserAnimationsModule,
       ],
-      declarations: [TopicFilterComponent, MockTranslatePipe],
-      providers: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

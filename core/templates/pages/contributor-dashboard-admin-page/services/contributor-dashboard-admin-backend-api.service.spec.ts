@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -26,6 +26,11 @@ import {ContributorDashboardAdminBackendApiService} from './contributor-dashboar
 import {FeaturedTranslationLanguage} from 'domain/opportunity/featured-translation-language.model';
 import {CsrfTokenService} from 'services/csrf-token.service';
 import {TranslationAdminConfig} from 'domain/contributor_dashboard/contributor-dashboard-admin-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Contributor dashboard admin backend api service', () => {
   let contributorDashboardAdminBackendApiService: ContributorDashboardAdminBackendApiService;
@@ -36,7 +41,11 @@ describe('Contributor dashboard admin backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     contributorDashboardAdminBackendApiService = TestBed.inject(

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for Score Ring Component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, SimpleChanges} from '@angular/core';
 import {
   ComponentFixture,
@@ -26,6 +26,11 @@ import {
 } from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {ScoreRingComponent} from './score-ring.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Score Ring Component', () => {
   let fixture: ComponentFixture<ScoreRingComponent>;
@@ -33,10 +38,13 @@ describe('Score Ring Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ScoreRingComponent, MockTranslatePipe],
-      providers: [],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 

@@ -1,4 +1,4 @@
-// Copyright 2026 The Oppia Authors. All Rights Reserved.
+// Copyright 2021 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -13,16 +13,22 @@
 // limitations under the License.
 
 /**
- * @fileoverview Production entry point for the lightweight static pages.
+ * @fileoverview Routing module for the maintenance page.
  */
 
-import 'pages/common-imports';
-import {enableProdMode} from '@angular/core';
-import {platformBrowser} from '@angular/platform-browser';
-import {LiteStaticAppModule} from 'pages/oppia-root/lite-app.module';
+import {NgModule} from '@angular/core';
+import {Route, RouterModule} from '@angular/router';
+import {MaintenancePageRootComponent} from './maintenance-page-root.component';
 
-enableProdMode();
+const routes: Route[] = [
+  {
+    path: '',
+    component: MaintenancePageRootComponent,
+  },
+];
 
-platformBrowser()
-  .bootstrapModule(LiteStaticAppModule)
-  .catch(err => console.error(err));
+@NgModule({
+  imports: [RouterModule.forChild(routes)],
+  exports: [RouterModule],
+})
+export class MaintenancePageRoutingModule {}

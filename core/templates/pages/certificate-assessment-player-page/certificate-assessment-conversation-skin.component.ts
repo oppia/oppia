@@ -18,7 +18,14 @@
  * and navigation actions).
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {AssessmentQuestion} from 'domain/certificate-assessment/certificate-assessment.model';
 import {CurrentInteractionService} from 'pages/exploration-player-page/services/current-interaction.service';
@@ -27,6 +34,8 @@ import {CurrentInteractionService} from 'pages/exploration-player-page/services/
   selector: 'oppia-certificate-assessment-conversation-skin',
   templateUrl: './certificate-assessment-conversation-skin.component.html',
   styleUrls: ['./certificate-assessment-conversation-skin.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateAssessmentConversationSkinComponent implements OnInit {
   @Input() currentQuestion!: AssessmentQuestion;

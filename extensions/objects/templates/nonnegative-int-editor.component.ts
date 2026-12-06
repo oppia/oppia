@@ -26,6 +26,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
@@ -39,6 +40,8 @@ interface NonnegativeIntSchema {
 @Component({
   selector: 'nonnegative-int-editor',
   templateUrl: './nonnegative-int-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NonnegativeIntEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

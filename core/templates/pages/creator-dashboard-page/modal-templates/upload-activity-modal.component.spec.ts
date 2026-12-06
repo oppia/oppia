@@ -27,7 +27,12 @@ import {
 } from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UploadActivityModalComponent} from './upload-activity-modal.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   dismiss(): void {
@@ -53,8 +58,8 @@ describe('Upload Activity Modal Component', () => {
 
   beforeEach(fakeAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [UploadActivityModalComponent],
+      imports: [],
       providers: [
         {
           provide: NgbActiveModal,
@@ -64,6 +69,8 @@ describe('Upload Activity Modal Component', () => {
           provide: AlertsService,
           useClass: MockAlertsService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     })
       .compileComponents()

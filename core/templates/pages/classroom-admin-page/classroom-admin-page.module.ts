@@ -88,15 +88,5 @@ import {NgbDropdownModule, NgbModalModule} from '@ng-bootstrap/ng-bootstrap';
     TopicsDependencyGraphModalComponent,
     UpdateClassroomsOrderModalComponent,
   ],
-  entryComponents: [
-    ClassroomAdminNavbarComponent,
-    ClassroomAdminPageComponent,
-    ClassroomEditorConfirmModalComponent,
-    DeleteClassroomConfirmModalComponent,
-    CreateNewClassroomModalComponent,
-    DeleteTopicFromClassroomModalComponent,
-    TopicsDependencyGraphModalComponent,
-    UpdateClassroomsOrderModalComponent,
-  ],
 })
 export class ClassroomAdminPageModule {}

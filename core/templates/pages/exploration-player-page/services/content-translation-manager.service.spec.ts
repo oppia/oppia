@@ -24,7 +24,7 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {
   Interaction,
@@ -51,6 +51,11 @@ import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {ConceptCardBackendApiService} from 'domain/skill/concept-card-backend-api.service';
 import {Exploration} from 'domain/exploration/exploration.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Content translation manager service', () => {
   let ctms: ContentTranslationManagerService;
@@ -74,7 +79,11 @@ describe('Content translation manager service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     ctms = TestBed.inject(ContentTranslationManagerService);

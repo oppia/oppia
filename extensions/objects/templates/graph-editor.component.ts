@@ -26,6 +26,7 @@ import {
   EventEmitter,
   Input,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {GraphAnswer} from 'interactions/answer-defs';
 
@@ -33,6 +34,8 @@ import {GraphAnswer} from 'interactions/answer-defs';
   selector: 'graph-editor',
   templateUrl: './graph-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class GraphEditorComponent implements AfterViewInit {
   @Input() modalId!: symbol;

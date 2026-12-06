@@ -26,6 +26,7 @@ import {
   HostListener,
   Input,
   OnInit,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {RecordedVoiceovers} from 'domain/exploration/recorded-voiceovers.model';
 import {StateCard} from 'domain/state_card/state-card.model';
@@ -43,6 +44,8 @@ import {
   selector: 'oppia-interactive-multiple-choice-input',
   templateUrl: './multiple-choice-input-interaction.component.html',
   styleUrls: ['../static/multiple_choice_input.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveMultipleChoiceInputComponent implements OnInit {
   COMPONENT_NAME_RULE_INPUT!: string;

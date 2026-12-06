@@ -18,12 +18,17 @@
 
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {StoryEditorStateService} from '../services/story-editor-state.service';
 import {StoryBackendDict, Story} from 'domain/story/story.model';
 import {StoryEditorNavigationService} from '../services/story-editor-navigation.service';
 import {EditableStoryBackendApiService} from '../../../domain/story/editable-story-backend-api.service';
 import {ChapterEditorTabComponent} from './chapter-editor-tab.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Chapter Editor Tab Component', () => {
   let component: ChapterEditorTabComponent;
@@ -47,8 +52,9 @@ describe('Chapter Editor Tab Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ChapterEditorTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         StoryEditorNavigationService,
         EditableStoryBackendApiService,
@@ -56,8 +62,9 @@ describe('Chapter Editor Tab Component', () => {
           provide: StoryEditorNavigationService,
           useClass: MockStoryEditorNavigationService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
