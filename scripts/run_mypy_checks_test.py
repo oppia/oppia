@@ -23,7 +23,7 @@ import subprocess
 from core.tests import test_utils
 from scripts import run_mypy_checks
 
-from typing import Final, List, Optional, Tuple
+from typing import Final, Iterator, List, Optional, Tuple
 
 PYTHON_CMD: Final = 'python3'
 MYPY_SCRIPT_MODULE: Final = 'scripts.run_mypy_checks'
@@ -148,6 +148,9 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             '--config-file',
             './mypy.ini',
             '--warn-unreachable',
+            # Targeted runs suppress errors from imported modules so that
+            # only the files passed on the command line are reported.
+            '--follow-imports=silent',
             'file1.py',
             'file2.py',
         ]
@@ -277,3 +280,53 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         self.assertTrue(suppressed_something)
         self.assertEqual(remaining_error_count, 1)
         self.assertNotIn('Success: no issues found', filtered)
+
+    def test_filter_and_format_delivers_kept_lines_before_exhaustion(
+        self,
+    ) -> None:
+        received_lines: List[str] = []
+        # Snapshots the callback's contents each time the generator
+        # below resumes, so delivery timing can be asserted after the
+        # run instead of relying on exceptions raised mid-iteration.
+        snapshots: List[List[str]] = []
+
+        def mypy_output_stream() -> Iterator[str]:
+            # A suppressed allowlisted unreachable error must never
+            # reach the callback.
+            yield 'dir1/foo.py:12: error: Statement is unreachable  [unreachable]'
+            snapshots.append(list(received_lines))
+            # This retained error must already have reached the
+            # callback before the caller asks for the next line.
+            # Buffered delivery (emitting everything only once the
+            # iterator is exhausted) would leave this snapshot empty.
+            yield 'dir2/bar.py:7: error: Incompatible types  [assignment]'
+            snapshots.append(list(received_lines))
+            # MyPy's own summary is dropped; the regenerated summary
+            # is only emitted after the iterator is exhausted, so the
+            # callback must still hold just the retained error here.
+            yield 'Found 2 errors in 2 files (checked 5 source files)'
+            snapshots.append(list(received_lines))
+
+        with self.allowlist_swap:
+            filtered, remaining_error_count, suppressed_something = (
+                run_mypy_checks._filter_and_format_mypy_output(  # pylint: disable=protected-access
+                    mypy_output_stream(),
+                    check_stale_entries=False,
+                    on_kept_line=received_lines.append,
+                )
+            )
+        # The suppressed line wasn't delivered before the next yield.
+        self.assertEqual(snapshots[0], [])
+        # The retained line was delivered before the next yield.
+        self.assertEqual(len(snapshots[1]), 1)
+        self.assertIn('dir2/bar.py', snapshots[1][0])
+        # MyPy's dropped summary wasn't delivered either.
+        self.assertEqual(snapshots[2], snapshots[1])
+        # The regenerated summary arrives last, after exhaustion.
+        self.assertEqual(
+            received_lines[-1],
+            'Found 1 error(s) after filtering allowlisted unreachable code.',
+        )
+        self.assertEqual(filtered, '\n'.join(received_lines))
+        self.assertEqual(remaining_error_count, 1)
+        self.assertTrue(suppressed_something)
