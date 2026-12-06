@@ -44,6 +44,7 @@ import {
   TranslationOpportunity,
 } from 'pages/contributor-dashboard-page/modal-templates/translation-modal.component';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
+import {AlertsService} from 'services/alerts.service';
 import {PageContextService} from 'services/page-context.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {
@@ -148,6 +149,7 @@ describe('Translation Modal Component', () => {
   let imageLocalStorageService: ImageLocalStorageService;
   let getUserContributionRightsDataAsyncSpy: jasmine.Spy;
   let userService: UserService;
+  let alertsService: AlertsService;
   let activeModal: NgbActiveModal;
   let httpTestingController: HttpTestingController;
   let fixture: ComponentFixture<TranslationModalComponent>;
@@ -295,6 +297,7 @@ describe('Translation Modal Component', () => {
     translationLanguageService = TestBed.inject(TranslationLanguageService);
     translationLanguageService.setActiveLanguageCode('es');
     userService = TestBed.inject(UserService);
+    alertsService = TestBed.inject(AlertsService);
     wds = TestBed.inject(WindowDimensionsService);
     ngbModal = TestBed.inject(NgbModal);
     component.contentContainer = new ElementRef({offsetHeight: 150});
@@ -320,6 +323,7 @@ describe('Translation Modal Component', () => {
     getUserContributionRightsDataAsyncSpy.and.returnValue(
       Promise.resolve({
         can_suggest_questions: false,
+        can_submit_translation_for_language_codes: [],
         can_review_translation_for_language_codes: ['ar'],
         can_review_voiceover_for_language_codes: [],
         can_review_questions: false,
@@ -1663,6 +1667,7 @@ describe('Translation Modal Component', () => {
               useValue: {
                 getUserContributionRightsDataAsync: () =>
                   Promise.resolve({
+                    can_submit_translation_for_language_codes: [],
                     can_review_translation_for_language_codes: ['ar'],
                   }),
                 getUserInfoAsync: () =>
@@ -2445,6 +2450,7 @@ describe('Translation Modal Component', () => {
 
   describe('generateTranslation', () => {
     it('should handle error when generating translation', fakeAsync(() => {
+      const alertsSpy = spyOn(alertsService, 'addWarning');
       component.activeDataFormat = 'html';
       component.textToTranslate = 'hello';
       component.activeLanguageCode = 'es';
@@ -2462,6 +2468,38 @@ describe('Translation Modal Component', () => {
         translateTextBackendApiService.getMachineTranslationAsync
       ).toHaveBeenCalledWith('hello', 'en', 'es');
       expect(component.isGeneratingTranslation).toBeFalse();
+      expect(alertsSpy).toHaveBeenCalledWith('Failed to generate translation.');
+    }));
+
+    it('should handle specific error message from backend when generating translation', fakeAsync(() => {
+      const alertsSpy = spyOn(alertsService, 'addWarning');
+      component.activeDataFormat = 'html';
+      component.textToTranslate = 'hello';
+      component.activeLanguageCode = 'es';
+      spyOn(
+        translateTextBackendApiService,
+        'getMachineTranslationAsync'
+      ).and.returnValue(
+        Promise.reject({
+          error: {
+            error:
+              'You do not have permission to submit translations for this language.',
+          },
+        })
+      );
+
+      component.generateTranslation();
+
+      expect(component.isGeneratingTranslation).toBeTrue();
+      flushMicrotasks();
+
+      expect(
+        translateTextBackendApiService.getMachineTranslationAsync
+      ).toHaveBeenCalledWith('hello', 'en', 'es');
+      expect(component.isGeneratingTranslation).toBeFalse();
+      expect(alertsSpy).toHaveBeenCalledWith(
+        'You do not have permission to submit translations for this language.'
+      );
     }));
 
     it('should not generate translation if already generating', () => {

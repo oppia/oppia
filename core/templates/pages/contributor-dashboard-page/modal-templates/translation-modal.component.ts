@@ -517,7 +517,9 @@ export class TranslationModalComponent {
       })
       .catch(_error => {
         this.isGeneratingTranslation = false;
-        this.alertsService.addWarning('Failed to generate translation.');
+        const errorMessage =
+          error?.error?.error || 'Failed to generate translation.';
+        this.alertsService.addWarning(errorMessage);
       });
   }
 
