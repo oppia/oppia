@@ -47,17 +47,17 @@ describe('Player position service', () => {
   });
 
   it('should record answer submission as true', () => {
-    expect(pps.hasLearnerJustSubmittedAnAnswer()).toBeFalse();
+    expect(pps.hasLearnerJustSubmittedAnAnswer()).toBe(false);
     pps.recordAnswerSubmission();
-    expect(pps.hasLearnerJustSubmittedAnAnswer()).toBeTrue();
+    expect(pps.hasLearnerJustSubmittedAnAnswer()).toBe(true);
   });
 
   it('should record answer submission by the learner as false', () => {
-    expect(pps.hasLearnerJustSubmittedAnAnswer()).toBeFalse();
+    expect(pps.hasLearnerJustSubmittedAnAnswer()).toBe(false);
     pps.recordAnswerSubmission();
-    expect(pps.hasLearnerJustSubmittedAnAnswer()).toBeTrue();
+    expect(pps.hasLearnerJustSubmittedAnAnswer()).toBe(true);
     pps.recordNavigationButtonClick();
-    expect(pps.hasLearnerJustSubmittedAnAnswer()).toBeFalse();
+    expect(pps.hasLearnerJustSubmittedAnAnswer()).toBe(false);
   });
 
   it('should set displayed index card to given value', () => {
