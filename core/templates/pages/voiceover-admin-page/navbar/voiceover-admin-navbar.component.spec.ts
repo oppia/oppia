@@ -61,6 +61,17 @@ describe('Voiceover Admin navbar component', () => {
     ]);
   }));
 
+  it('should render an accessible profile dropdown button', () => {
+    const dropdownButton: HTMLButtonElement =
+      fixture.nativeElement.querySelector(
+        'button.e2e-test-navbar-dropdown-toggle'
+      );
+
+    expect(dropdownButton).toBeTruthy();
+    expect(dropdownButton.type).toBe('button');
+    expect(dropdownButton.getAttribute('aria-label')).toBe('User profile menu');
+  });
+
   it('should initialize component properties correctly', fakeAsync(() => {
     spyOn(userService, 'getUserInfoAsync').and.resolveTo(userInfo as UserInfo);
 

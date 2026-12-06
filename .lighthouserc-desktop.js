@@ -168,7 +168,6 @@ module.exports = {
             tbt: 400,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.91,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
           },
@@ -208,7 +207,6 @@ module.exports = {
             tbt: 300,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.88,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
           },
@@ -530,7 +528,6 @@ module.exports = {
             tbt: 800,
             cls: 1.5,
           },
-          accessibilityMinScore: 0.88,
         },
         {
           matchingUrlPattern: '^http://localhost:8181/learn$',
@@ -541,7 +538,6 @@ module.exports = {
             tbt: 800,
             cls: 1.5,
           },
-          accessibilityMinScore: 0.9,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
           },
@@ -555,7 +551,6 @@ module.exports = {
             tbt: 300,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.95,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             // Classroom pages use JPEG images that are not next-gen formats.
@@ -574,7 +569,6 @@ module.exports = {
             tbt: 915,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.95,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             'inspector-issues': ['error', {minScore: 0}],
@@ -602,7 +596,6 @@ module.exports = {
             tbt: 810,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.91,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             // Explore page uses deprecated APIs from third-party scripts.
@@ -750,7 +743,6 @@ module.exports = {
             tbt: 975,
             cls: 1.0,
           },
-          accessibilityMinScore: 0.9,
         },
         {
           matchingUrlPattern: '^http://[^/]+/pending-account-deletion$',
@@ -761,7 +753,6 @@ module.exports = {
             tbt: 975,
             cls: 1.0,
           },
-          accessibilityMinScore: 0.9,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
           },
@@ -797,7 +788,6 @@ module.exports = {
             tbt: 975,
             cls: 1.0,
           },
-          accessibilityMinScore: 0.9,
         },
         {
           matchingUrlPattern: '^http://localhost:8181/blog/author/.+$',
@@ -927,7 +917,6 @@ module.exports = {
             tbt: 915,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.91,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             deprecations: ['error', {minScore: 0}],
@@ -947,7 +936,6 @@ module.exports = {
             tbt: 915,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.91,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             deprecations: ['error', {minScore: 0}],
@@ -967,7 +955,6 @@ module.exports = {
             tbt: 915,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.91,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             deprecations: ['error', {minScore: 0}],
@@ -987,7 +974,6 @@ module.exports = {
             tbt: 915,
             cls: 0.2,
           },
-          accessibilityMinScore: 0.93,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             deprecations: ['error', {minScore: 0}],
@@ -1003,7 +989,6 @@ module.exports = {
             tbt: 915,
             cls: 0.35,
           },
-          accessibilityMinScore: 0.89,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             deprecations: ['error', {minScore: 0}],

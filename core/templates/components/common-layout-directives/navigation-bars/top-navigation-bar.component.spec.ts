@@ -504,6 +504,25 @@ describe('TopNavigationBarComponent', () => {
       By.css('.oppia-language-dropdown-button')
     );
     expect(languageChangeElement).toBeTruthy();
+    expect(
+      languageChangeElement.nativeElement.getAttribute('aria-label')
+    ).toContain('I18N_TOPNAV_LANGUAGE_SELECTOR_ARIA_LABEL');
+
+    component.windowIsNarrow = false;
+    component.currentLanguageText = 'English';
+    fixture.detectChanges();
+
+    expect(
+      languageChangeElement.nativeElement.getAttribute('aria-label')
+    ).toContain('English:');
+
+    component.windowIsNarrow = true;
+    component.currentLanguageCode = 'EN';
+    fixture.detectChanges();
+
+    expect(
+      languageChangeElement.nativeElement.getAttribute('aria-label')
+    ).toContain('EN:');
   });
 
   it('should emit language change event when URL contains lesson', () => {
