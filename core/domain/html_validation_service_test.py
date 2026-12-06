@@ -76,12 +76,14 @@ class ContentMigrationTests(test_utils.GenericTestBase):
         ]
         for index, test_case in enumerate(test_cases):
             soup = bs4.BeautifulSoup(test_case['html_content'], 'html.parser')
+            tag = None
             if index == 0:
                 tag = soup.findAll(name='i')[1]
             elif index == 1:
                 tag = soup.find(name='br')
             elif index == 2:
                 tag = soup.find(name='b')
+            assert tag is not None
             html_validation_service.wrap_with_siblings(tag, soup.new_tag('p'))
             self.assertEqual(str(soup), test_case['expected_output'])
 
@@ -1350,13 +1352,6 @@ class ContentMigrationTests(test_utils.GenericTestBase):
             html_validation_service.is_parsable_as_xml(invalid_xml), False
         )
         invalid_xml = b'123'
-        self.assertEqual(
-            html_validation_service.is_parsable_as_xml(invalid_xml), False
-        )
-        # TODO(#13059): Here we use MyPy ignore because after we fully type the
-        # codebase we plan to get rid of the tests that intentionally test wrong
-        # inputs that we can normally catch by typing.
-        invalid_xml = False  # type: ignore[assignment]
         self.assertEqual(
             html_validation_service.is_parsable_as_xml(invalid_xml), False
         )

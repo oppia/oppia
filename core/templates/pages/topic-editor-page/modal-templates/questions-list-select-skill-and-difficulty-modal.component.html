@@ -44,7 +44,7 @@
     <div *ngIf="skillSummaries.length > 0" class="modal-footer" >
       <button class="btn btn-secondary" (click)="cancel()"> Cancel </button>
       <button class="btn btn-success e2e-test-confirm-skill-button"
-              [disabled]="selectedSkillIds.length === 0"
+              [disabled]="selectedSkills.length === 0"
               (click)="goToNextStep()"> Next
       </button>
     </div>
@@ -90,13 +90,3 @@
     </div>
   </div>
 </div>
-<style>
-  .select-skill-modal .skill-summary-container {
-    max-height: 50vh;
-    overflow-y: auto;
-  }
-  .select-skill-modal .skill-description {
-    display: block;
-    font-size: 1em;
-  }
-</style>

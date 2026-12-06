@@ -16,7 +16,7 @@
  * @fileoverview Root wrapper for the certificate assessment player page.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {AppConstants} from 'app.constants';
 import {SubmitCertificateAssessmentAnswerBackendDict} from 'domain/certificate-assessment/certificate-assessment-offering-backend-api.service';
@@ -31,17 +31,18 @@ import {AlertsService} from 'services/alerts.service';
 import {PageHeadService} from 'services/page-head.service';
 import {TranslateService} from '@ngx-translate/core';
 import {CertificateAssessmentPlayerPageConstants} from './certificate-assessment-player-page.constants';
-
-type CertificateAssessmentStage =
-  (typeof CertificateAssessmentPlayerPageConstants)[keyof typeof CertificateAssessmentPlayerPageConstants];
+import {CertificateAssessmentPlayerStateService} from './certificate-assessment-player-state.service';
 
 @Component({
   selector: 'oppia-certificate-assessment-player-page-root',
   templateUrl: './certificate-assessment-player-page-root.component.html',
+  // The state service is scoped to this component so that its state is
+  // torn down together with the page it belongs to.
+  providers: [CertificateAssessmentPlayerStateService],
 })
 export class CertificateAssessmentPlayerPageRootComponent
   extends BaseRootComponent
-  implements OnInit
+  implements OnInit, OnDestroy
 {
   title: string =
     AppConstants.PAGES_REGISTERED_WITH_FRONTEND.CERTIFICATE_ASSESSMENT_PLAYER
@@ -58,21 +59,20 @@ export class CertificateAssessmentPlayerPageRootComponent
   certificateId = '';
   certificateOffering: CertificateAssessmentOfferingData =
     CertificateAssessmentOfferingData.createEmpty();
-  attempt: CertificateAssessmentAttemptData | null = null;
   classroomUrlFragment = '';
-  currentStage: CertificateAssessmentStage =
-    CertificateAssessmentPlayerPageConstants.STAGE_INTRO;
-  // TODO(#24717-M2.20): This flag value is by default set as false so the
-  // interrupt card does not render. In the future, this flag will change its
-  // value based on whether an in-progress attempt is detected on page load.
-  showAssessmentInterruptCard = false;
+  showAssessmentUnavailableModal = false;
   isLoading = true;
   hasError = false;
+  isSubmissionInProgress = false;
+  // Tracks the most recent submission so that result navigation can wait
+  // until the final answers have actually been persisted.
+  private pendingSubmission: Promise<void> = Promise.resolve();
 
   constructor(
     private activatedRoute: ActivatedRoute,
     private alertsService: AlertsService,
     private certificateAssessmentOfferingBackendApiService: CertificateAssessmentOfferingBackendApiService,
+    private certificateAssessmentPlayerStateService: CertificateAssessmentPlayerStateService,
     private classroomBackendApiService: ClassroomBackendApiService,
     protected pageHeadService: PageHeadService,
     private router: Router,
@@ -81,14 +81,22 @@ export class CertificateAssessmentPlayerPageRootComponent
     super(pageHeadService, translateService);
   }
 
+  get currentStage(): string {
+    return this.certificateAssessmentPlayerStateService.currentStage;
+  }
+
+  get attempt(): CertificateAssessmentAttemptData | null {
+    return this.certificateAssessmentPlayerStateService.getAttempt();
+  }
+
   async ngOnInit(): Promise<void> {
     this.certificateId =
       this.activatedRoute.snapshot.paramMap.get('certificate_id') || '';
     const currentRoute = this.activatedRoute.snapshot.url[0]?.path || '';
-    if (currentRoute === 'session') {
+    await this.loadCertificateOffering();
+    if (currentRoute === 'session' && !this.hasError) {
       await this.startAssessment();
     }
-    await this.loadCertificateOffering();
   }
 
   private async loadCertificateOffering(): Promise<void> {
@@ -106,6 +114,7 @@ export class CertificateAssessmentPlayerPageRootComponent
     }
   }
 
+  /** Sends the learner to the 404 page when the offering can't be loaded. */
   private async redirectToNotFound(): Promise<void> {
     try {
       await this.router.navigate([
@@ -126,63 +135,110 @@ export class CertificateAssessmentPlayerPageRootComponent
   }
 
   showInstructions(): void {
-    this.currentStage =
-      CertificateAssessmentPlayerPageConstants.STAGE_INSTRUCTIONS;
+    this.certificateAssessmentPlayerStateService.showInstructions();
   }
 
   showIntro(): void {
-    this.currentStage = CertificateAssessmentPlayerPageConstants.STAGE_INTRO;
+    this.certificateAssessmentPlayerStateService.showIntro();
   }
 
+  /**
+   * Starts a new attempt on the server. The learner only moves to the
+   * questions once the server confirms the attempt, so a failed start
+   * request leaves any existing state untouched.
+   */
   async startAssessment(): Promise<void> {
     try {
-      this.attempt =
+      const attempt =
         await this.certificateAssessmentOfferingBackendApiService.attemptCertificateAssessmentAsync(
           this.certificateId
         );
-      this.currentStage =
-        CertificateAssessmentPlayerPageConstants.STAGE_QUESTIONS;
-    } catch {
-      this.alertsService.addWarning(
-        this.translateService.instant(
-          'I18N_CERTIFICATE_ASSESSMENT_START_WARNING'
-        )
-      );
+      this.certificateAssessmentPlayerStateService.beginNewAttempt(attempt);
+    } catch (error) {
+      // The backend returns a structured error for cooldowns (with an I18N
+      // key and remaining_minutes) and a generic error otherwise; both are
+      // translated client-side so the user sees a localized string.
+      const errorBody = (
+        typeof error === 'object' && error !== null ? error : {}
+      ) as {error_type?: string; remaining_minutes?: number};
+      if (errorBody.error_type === 'cooldown') {
+        this.alertsService.addWarning(
+          this.translateService.instant(
+            'I18N_CERTIFICATE_ASSESSMENT_COOLDOWN_ERROR',
+            {remainingMinutes: errorBody.remaining_minutes}
+          )
+        );
+      } else {
+        this.alertsService.addWarning(
+          this.translateService.instant(
+            'I18N_CERTIFICATE_ASSESSMENT_START_WARNING'
+          )
+        );
+        this.showAssessmentUnavailableModal = true;
+      }
     }
   }
 
+  onGoToAvailableCertificates(): void {
+    this.showAssessmentUnavailableModal = false;
+    this.router.navigate([
+      `/${AppConstants.PAGES_REGISTERED_WITH_FRONTEND.CERTIFICATE_OFFERING_AVAILABLE.ROUTE.replace(
+        ':classroomUrlFragment',
+        this.classroomUrlFragment
+      )}`,
+    ]);
+  }
+
+  /**
+   * Submits the learner's final answers exactly once and navigates to the
+   * result page.
+   */
   async onAssessmentSubmitted(
     answers: SubmitCertificateAssessmentAnswerBackendDict[]
   ): Promise<void> {
-    if (this.attempt === null) {
+    const attempt = this.attempt;
+    if (attempt === null || this.isSubmissionInProgress) {
       return;
     }
-    try {
-      await this.certificateAssessmentOfferingBackendApiService.submitCertificateAssessmentAttemptAsync(
-        this.attempt.attemptId,
-        answers
-      );
-      await this.router.navigate([
-        `/${AppConstants.PAGES_REGISTERED_WITH_FRONTEND.CERTIFICATE_ASSESSMENT_RESULT.ROUTE.split('/')[0]}`,
-        this.attempt.attemptId,
-      ]);
-    } catch {
-      this.alertsService.addWarning(
-        this.translateService.instant(
-          'I18N_CERTIFICATE_ASSESSMENT_SUBMIT_WARNING'
-        )
-      );
+    const attemptId = attempt.attemptId;
+    this.isSubmissionInProgress = true;
+    this.pendingSubmission = (async () => {
+      try {
+        await this.certificateAssessmentOfferingBackendApiService.submitCertificateAssessmentAttemptAsync(
+          attemptId,
+          answers
+        );
+        await this.navigateToResultPage();
+      } catch {
+        this.alertsService.addWarning(
+          this.translateService.instant(
+            'I18N_CERTIFICATE_ASSESSMENT_SUBMIT_WARNING'
+          )
+        );
+      } finally {
+        this.isSubmissionInProgress = false;
+      }
+    })();
+    await this.pendingSubmission;
+  }
+
+  async onViewResults(): Promise<boolean> {
+    await this.pendingSubmission;
+    return this.navigateToResultPage();
+  }
+
+  ngOnDestroy(): void {
+    super.ngOnDestroy();
+  }
+
+  private async navigateToResultPage(): Promise<boolean> {
+    const attempt = this.attempt;
+    if (attempt === null) {
+      return false;
     }
-  }
-
-  onRetryAssessment(): void {
-    this.showAssessmentInterruptCard = false;
-    this.currentStage = CertificateAssessmentPlayerPageConstants.STAGE_INTRO;
-  }
-
-  onResumeAssessment(): void {
-    this.showAssessmentInterruptCard = false;
-    this.currentStage =
-      CertificateAssessmentPlayerPageConstants.STAGE_QUESTIONS;
+    return this.router.navigate([
+      `/${AppConstants.PAGES_REGISTERED_WITH_FRONTEND.CERTIFICATE_ASSESSMENT_RESULT.ROUTE.split('/')[0]}`,
+      attempt.attemptId,
+    ]);
   }
 }

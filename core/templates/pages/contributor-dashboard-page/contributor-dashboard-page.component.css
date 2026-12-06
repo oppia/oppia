@@ -1,19 +1,9 @@
-/* stylelint-disable-next-line no-descending-specificity */
-.oppia-active-opportunities-tab a {
-  color: #00645d;
-  text-decoration: none;
-}
-/* stylelint-disable-next-line no-descending-specificity */
-.oppia-active-opportunities-tab a:hover {
-  color: #00645d;
-}
-
 .oppia-tabs-container {
   padding-top: 5px;
   text-align: center;
 }
-.oppia-tabs-container a:focus-visible {
-  border: 3px dotted black;
+.oppia-tabs-container button:focus-visible {
+  outline: 3px dotted black;
 }
 .oppia-language-container {
   display: flex;
@@ -45,11 +35,12 @@
 .oppia-dropdown-container {
   display: flex;
   margin-bottom: 20px;
-  width: 50%;
+  width: 75%;
 }
 .oppia-dropdown-row {
   display: flex;
   flex-direction: row;
+  justify-content: flex-end;
   width: 100%;
 }
 button.oppia-autofocus:focus {
@@ -67,8 +58,8 @@ button.oppia-autofocus:focus {
   align-items: flex-start;
   display: flex;
   flex-direction: column;
-  margin-left: 10%;
-  width: 100%;
+  margin-left: 2%;
+  width: 250px;
 }
 .oppia-opportunity-language-selector {
   background: white;
@@ -96,11 +87,13 @@ button.oppia-autofocus:focus {
 .oppia-short-contributor-username-container,
 .oppia-long-contributor-username-container {
   color: #009688;
+  flex-shrink: 0;
   font-family: "Capriola", "Roboto", Arial, sans-serif;
   font-size: 24px;
   height: 30%;
   min-width: 0;
   padding-top: 10px;
+  white-space: nowrap;
 }
 .oppia-short-contributor-username-container {
   min-width: 100px;
@@ -193,7 +186,16 @@ button.oppia-autofocus:focus {
   width: -o-calc(100% / 3);
   width: calc(100% / 3);
 }
+.oppia-opportunities-tabs-button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  padding: 0;
+}
 .oppia-opportunities-tabs-text {
+  /* Keep the label inline so wrapped text retains the previous link layout. */
   color: #4a4a4a;
   font-size: 18px;
   font-weight: bold;
@@ -224,6 +226,13 @@ button.oppia-autofocus:focus {
   color: #00645d;
   text-decoration: none;
 }
+.oppia-active-opportunities-tab .oppia-opportunities-tabs-text {
+  color: #00645d;
+  text-decoration: none;
+}
+.oppia-active-opportunities-tab .oppia-opportunities-tabs-text:hover {
+  color: #00645d;
+}
 .oppia-review-item-detail-container {
   background-color: #00645d;
   border-radius: 10%;
@@ -252,7 +261,7 @@ button.oppia-autofocus:focus {
   display: flex;
   flex-direction: column;
   margin-left: 10px;
-  width: 100%;
+  width: 250px;
 }
 @media (max-width:700px) {
   .oppia-opportunities-tabs-explanation h1,
@@ -266,14 +275,22 @@ button.oppia-autofocus:focus {
   }
 }
 @media only screen and (max-width: 700px) {
+  .oppia-contributor-home {
+    position: static;
+  }
+  .oppia-opportunities-tabs {
+    background-color: #fff;
+    padding-bottom: 10px;
+    position: -webkit-sticky;
+    position: sticky;
+    top: 56px;
+    z-index: 3;
+  }
   .oppia-opportunities-tabs-explanation {
     font-size: 18px;
   }
   .oppia-opportunities-tabs-explanation-before {
     font-size: 20px;
-  }
-  .oppia-opportunities-tabs {
-    padding-bottom: 10px;
   }
   .oppia-user-and-rights {
     border-bottom: 1px solid rgba(151, 151, 151, 0.5);

@@ -25,11 +25,12 @@ import {SkillEditorStateService} from 'pages/skill-editor-page/services/skill-ed
 import {SkillUpdateService} from 'domain/skill/skill-update.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {Misconception} from 'domain/skill/misconception.model';
-import {Skill} from 'domain/skill/skill.model.ts';
+import {Skill} from 'domain/skill/skill.model';
 
 @Component({
   selector: 'oppia-skill-misconceptions-editor',
   templateUrl: './skill-misconceptions-editor.component.html',
+  styleUrls: ['./skill-misconceptions-editor.component.css'],
 })
 export class SkillMisconceptionsEditorComponent implements OnInit {
   @Output() getMisconceptionsChange = new EventEmitter();
@@ -93,7 +94,7 @@ export class SkillMisconceptionsEditorComponent implements OnInit {
     return misconception.getName();
   }
 
-  openDeleteMisconceptionModal(index: number, evt: string): void {
+  openDeleteMisconceptionModal(index: number, evt: Event): void {
     const modalInstance: NgbModalRef = this.ngbModal.open(
       DeleteMisconceptionModalComponent,
       {

@@ -10,7 +10,7 @@
     <mat-label>Select a skill to view question list or create a new question</mat-label>
     <mat-select [(value)]="selectedSkillId"
                 (selectionChange)="reinitializeQuestionsList(selectedSkillId)"
-                [oppiaFocusOn]="selectSkillField">
+                [oppiaFocusOn]="'selectSkillField'">
       <mat-option *ngFor="let summary of allSkillSummaries"
                   [value]="summary.getId()">
         {{ summary.getDescription() }}
@@ -26,44 +26,7 @@
                         [canEditQuestion]="canEditQuestion"
                         [skillIdToRubricsObject]="skillIdToRubricsObject"
                         [groupedSkillSummaries]="groupedSkillSummaries"
-                        [skillsCategorizedByTopics]="getSkillsCategorizedByTopics"
-                        [untriagedSkillSummaries]="getUntriagedSkillSummaries">
+                        [skillsCategorizedByTopics]="skillsCategorizedByTopics"
+                        [untriagedSkillSummaries]="untriagedSkillSummaries">
   </oppia-questions-list>
 </div>
-
-<style>
-  .form-field {
-    width: 50%;
-  }
-  .oppia-page-card {
-    margin: 0;
-    padding: 30px 20px;
-    width: 100%;
-  }
-  .questions {
-    padding-bottom: 10px;
-  }
-  .select-skill-card {
-    margin: 0 auto;
-    width: 70%;
-  }
-  .question-editor-header-container,
-  .select-skill-dropdown-container {
-    margin: 0 auto;
-    width: 70%;
-  }
-  .select-skill-dropdown-container select {
-    width: 60%;
-  }
-  .question-list-container {
-    margin-top: -30px;
-  }
-  @media screen and (max-width: 768px) {
-    .question-editor-header-container {
-      width: 100%;
-    }
-    .question-editor-header {
-      margin-bottom: 45px;
-    }
-  }
-</style>

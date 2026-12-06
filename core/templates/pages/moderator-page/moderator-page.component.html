@@ -72,7 +72,7 @@
           <br>
 
           <schema-based-editor [schema]="getSchema()"
-                               [localValue]="displayedFeaturedActivityReferences"
+                               [localValue]="displayedFeaturedActivityReferencesAsSchemaDefault"
                                (localValueChange)="updateDisplayedFeaturedActivityReferences($event)">
           </schema-based-editor>
           <br>
@@ -89,13 +89,3 @@
     <div [ngbNavOutlet]="nav"></div>
   </div>
 </div>
-<style>
-  table.oppia-padded-table {
-    border: 1px solid black;
-    padding: 5px;
-  }
-  table.oppia-padded-table th, table.oppia-padded-table td {
-    border: 1px solid black;
-    padding: 5px;
-  }
-</style>

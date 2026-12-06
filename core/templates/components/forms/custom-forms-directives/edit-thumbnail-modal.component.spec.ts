@@ -48,10 +48,10 @@ describe('Edit Thumbnail Modal Component', () => {
   let closeSpy: jasmine.Spy;
   let dismissSpy: jasmine.Spy;
 
-  class MockReaderObject {
-    result = null;
+  class MockReaderObject extends FileReader {
     onload: () => string;
     constructor() {
+      super();
       this.onload = () => {
         return 'Fake onload executed';
       };
@@ -63,13 +63,18 @@ describe('Edit Thumbnail Modal Component', () => {
     }
   }
 
-  class MockImageObject {
+  class MockImageObject extends Image {
     source = null;
     onload: () => string;
     constructor() {
+      super();
       this.onload = () => {
         return 'Fake onload executed';
       };
+    }
+
+    get src(): string {
+      return '';
     }
 
     set src(url: string) {

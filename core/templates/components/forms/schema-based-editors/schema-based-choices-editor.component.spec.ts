@@ -16,7 +16,12 @@
  * @fileoverview Unit tests for Schema Based Choices Editor Component
  */
 
-import {FormControl, FormsModule} from '@angular/forms';
+import {
+  FormControl,
+  FormsModule,
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+} from '@angular/forms';
 import {
   ComponentFixture,
   fakeAsync,
@@ -53,7 +58,7 @@ describe('Schema Based Choices Editor Component', () => {
     expect(component).toBeDefined();
     expect(component.validate(new FormControl(1))).toEqual({});
     expect(component.onChange).toEqual(mockFunction);
-    expect(component.onChange('true')).toEqual('true');
+    expect<string | void>(component.onChange('true')).toEqual('true');
   }));
 
   it('should get empty object on validating', () => {
@@ -86,5 +91,14 @@ describe('Schema Based Choices Editor Component', () => {
     component.updateValue(value);
 
     expect(component.localValue).toEqual(value);
+  });
+
+  it('should expose itself as a control value accessor and validator', () => {
+    expect(fixture.debugElement.injector.get(NG_VALUE_ACCESSOR)).toEqual([
+      component,
+    ]);
+    expect(fixture.debugElement.injector.get(NG_VALIDATORS)).toEqual([
+      component,
+    ]);
   });
 });

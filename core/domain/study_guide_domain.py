@@ -355,8 +355,8 @@ class StudyGuide:
             section_dict = section.to_dict()
             heading_html = (
                 '<p><strong>'
-                + f'{section_dict["heading"]["unicode_str"]}'
-                + '</strong></p>'
+                f'{section_dict['heading']['unicode_str']}'
+                '</strong></p>'
             )
             concatenated_html_parts.append(heading_html)
             concatenated_html_parts.append(section_dict['content']['html'])
@@ -517,7 +517,7 @@ class StudyGuide:
             feconf.CURRENT_STUDY_GUIDE_SECTIONS_SCHEMA_VERSION,
             content_id_generator.next_content_id_index,
             constants.DEFAULT_LANGUAGE_CODE,
-            0,
+            feconf.INITIAL_ENTITY_VERSION,
         )
 
     def get_subtopic_id_from_study_guide_id(self) -> int:

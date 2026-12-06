@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 
 from core import feconf
+from core.constants import constants
 from core.domain import exp_domain, translation_domain, translation_fetchers
 from core.platform import models
 
@@ -485,3 +486,149 @@ def save_machine_translation_provider_mapping(
         model.language_to_provider_mapping = language_to_provider_mapping
     model.update_timestamps()
     model.put()
+
+
+def update_machine_translation_policy(
+    language_to_provider_mapping: Optional[Dict[str, str]] = None,
+    automatic_translation_is_enabled: Optional[bool] = None,
+) -> None:
+    """Updates the machine translation policy settings.
+
+    Args:
+        language_to_provider_mapping: dict|None, optional. The new
+            mapping from language codes to provider identifiers.
+        automatic_translation_is_enabled: bool|None, optional. The new
+            toggle status for automatic translation suggestions.
+    """
+    if language_to_provider_mapping is not None:
+        mapping_domain_object = (
+            translation_domain.MachineTranslationProviderMapping(
+                language_to_provider_mapping
+            )
+        )
+        mapping_domain_object.validate()
+
+    model = translation_models.MachineTranslationPolicyModel.get(
+        translation_models.MACHINE_TRANSLATION_POLICY_ID, strict=False
+    )
+    if model is None:
+        model = translation_models.MachineTranslationPolicyModel(
+            id=translation_models.MACHINE_TRANSLATION_POLICY_ID,
+            automatic_translation_is_enabled=(
+                automatic_translation_is_enabled
+                if automatic_translation_is_enabled is not None
+                else False
+            ),
+            language_to_provider_mapping=(
+                language_to_provider_mapping
+                if language_to_provider_mapping is not None
+                else {}
+            ),
+        )
+    else:
+        if language_to_provider_mapping is not None:
+            model.language_to_provider_mapping = language_to_provider_mapping
+        if automatic_translation_is_enabled is not None:
+            model.automatic_translation_is_enabled = (
+                automatic_translation_is_enabled
+            )
+
+    model.update_timestamps()
+    model.put()
+
+
+def get_up_to_date_translation(
+    entity_translation: translation_domain.EntityTranslation,
+    content_id: str,
+) -> Optional[str]:
+    """Returns the translation of the given content ID, if it is usable.
+
+    Args:
+        entity_translation: EntityTranslation. The entity's translations.
+        content_id: str. The content ID to look up.
+
+    Returns:
+        str or None. The translated value, or None when there is no translation
+        or the translation is stale.
+    """
+    translated_content = entity_translation.translations.get(content_id)
+    # A translation that needs an update is stale because the English content
+    # changed after it was accepted, so it is not shown.
+    if (
+        translated_content is not None
+        and not translated_content.needs_update
+        and isinstance(translated_content.content_value, str)
+    ):
+        return translated_content.content_value
+    return None
+
+
+def get_featured_translation_languages() -> (
+    List[translation_domain.FeaturedTranslationLanguageDict]
+):
+    """Returns the configured featured ('Most needed') translation languages.
+
+    Falls back to the initial default configuration defined in
+    constants.FEATURED_TRANSLATION_LANGUAGES when no configuration row exists
+    yet (e.g. fresh installations, or environments where an admin has not yet
+    saved a configuration). Once an admin saves, the datastore row is the
+    source of truth and this default is no longer consulted.
+
+    Returns:
+        list(FeaturedTranslationLanguageDict). The ordered list of featured
+        translation languages.
+    """
+    model = translation_models.FeaturedTranslationLanguagesModel.get(
+        strict=False,
+    )
+    if model is None:
+        # TODO(#27937): Remove this fallback to the
+        # FEATURED_TRANSLATION_LANGUAGES constant (and the constant itself) once
+        # every server has run the transition step and the datastore row is the
+        # sole source of truth.
+        return [
+            {
+                'language_code': language['language_code'],
+                'explanation': language['explanation'],
+            }
+            for language in constants.FEATURED_TRANSLATION_LANGUAGES
+        ]
+    # Here we use cast because JsonProperty returns Any at the type-checking
+    # level, but we know the stored value is always a list of
+    # FeaturedTranslationLanguageDict. Returned as-is (no defensive copy) to
+    # match get_machine_translation_provider_mapping.
+    return cast(
+        List[translation_domain.FeaturedTranslationLanguageDict],
+        model.featured_translation_languages,
+    )
+
+
+def save_featured_translation_languages(
+    featured_translation_languages: List[
+        translation_domain.FeaturedTranslationLanguageDict
+    ],
+) -> None:
+    """Validates and saves the featured translation languages configuration.
+
+    Args:
+        featured_translation_languages: list(FeaturedTranslationLanguageDict).
+            The new ordered list of featured translation languages.
+
+    Raises:
+        utils.ValidationError. The provided configuration is invalid (e.g.
+            unsupported language code, duplicate language, or empty
+            explanation).
+    """
+    featured_languages_domain_object = (
+        translation_domain.FeaturedTranslationLanguages(
+            featured_translation_languages
+        )
+    )
+    featured_languages_domain_object.validate()
+
+    # Here we use cast because the stored dicts have the same shape as
+    # FeaturedTranslationLanguageDict, but the model's upsert() takes the
+    # generic List[Dict[str, str]] type to avoid a storage->domain import.
+    translation_models.FeaturedTranslationLanguagesModel.upsert(
+        cast(List[Dict[str, str]], featured_translation_languages)
+    )

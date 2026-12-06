@@ -24,7 +24,12 @@ import {
 } from '@angular/core/testing';
 import {SchemaBasedListEditorComponent} from './schema-based-list-editor.component';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
-import {FormControl, FormsModule} from '@angular/forms';
+import {
+  FormControl,
+  FormsModule,
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+} from '@angular/forms';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 
 import {Validator as OppiaValidator} from 'interactions/TextInput/directives/text-input-validation.service';
@@ -379,7 +384,8 @@ describe('Schema Based List Editor Component', () => {
 
     component.lastElementOnBlur();
 
-    expect(component.localValue).toEqual(['item1', '']);
+    const expectedValue = ['item1', ''];
+    expect(component.localValue).toEqual(expectedValue);
   });
 
   it('should not add element on child form submission when max length is reached', () => {
@@ -389,7 +395,8 @@ describe('Schema Based List Editor Component', () => {
 
     component._onChildFormSubmit();
 
-    expect(component.localValue).toEqual(['item1']);
+    const expectedValue = ['item1'];
+    expect(component.localValue).toEqual(expectedValue);
   });
 
   it('should keep one line input false for non-unicode schema and use default add text', () => {
@@ -407,5 +414,14 @@ describe('Schema Based List Editor Component', () => {
 
     expect(component.isOneLineInput).toBe(false);
     expect(component.addElementText).toBe('Add element');
+  });
+
+  it('should expose itself as a control value accessor and validator', () => {
+    expect(fixture.debugElement.injector.get(NG_VALUE_ACCESSOR)).toEqual([
+      component,
+    ]);
+    expect(fixture.debugElement.injector.get(NG_VALIDATORS)).toEqual([
+      component,
+    ]);
   });
 });

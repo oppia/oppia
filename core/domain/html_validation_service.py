@@ -622,10 +622,7 @@ def validate_customization_args_in_tag(tag: bs4.element.Tag) -> Iterator[str]:
                 for component_tag in soup_for_collapsible.findAll(
                     name=component_name
                 ):
-                    for err_msg in validate_customization_args_in_tag(
-                        component_tag
-                    ):
-                        yield err_msg
+                    yield from validate_customization_args_in_tag(component_tag)
 
         elif tag_name == 'oppia-noninteractive-tabs':
             tab_content_list = value_dict['tab_contents-with-value']
@@ -636,10 +633,9 @@ def validate_customization_args_in_tag(tag: bs4.element.Tag) -> Iterator[str]:
                     for component_tag in soup_for_tabs.findAll(
                         name=component_name
                     ):
-                        for err_msg in validate_customization_args_in_tag(
+                        yield from validate_customization_args_in_tag(
                             component_tag
-                        ):
-                            yield err_msg
+                        )
 
         elif tag_name == 'oppia-noninteractive-workedexample':
             question_html = value_dict['question-with-value']
@@ -650,10 +646,7 @@ def validate_customization_args_in_tag(tag: bs4.element.Tag) -> Iterator[str]:
                 for component_tag in soup_for_workedexample.findAll(
                     name=component_name
                 ):
-                    for err_msg in validate_customization_args_in_tag(
-                        component_tag
-                    ):
-                        yield err_msg
+                    yield from validate_customization_args_in_tag(component_tag)
             answer_html = value_dict['answer-with-value']
             soup_for_workedexample = bs4.BeautifulSoup(
                 answer_html, 'html.parser'
@@ -662,10 +655,7 @@ def validate_customization_args_in_tag(tag: bs4.element.Tag) -> Iterator[str]:
                 for component_tag in soup_for_workedexample.findAll(
                     name=component_name
                 ):
-                    for err_msg in validate_customization_args_in_tag(
-                        component_tag
-                    ):
-                        yield err_msg
+                    yield from validate_customization_args_in_tag(component_tag)
     except Exception as e:
         yield str(e)
 
@@ -992,8 +982,6 @@ def is_parsable_as_xml(xml_string: bytes) -> bool:
     Returns:
         bool. Whether xml_string is parsable as XML or not.
     """
-    if not isinstance(xml_string, bytes):
-        return False
     try:
         defusedxml.ElementTree.fromstring(xml_string)
         return True

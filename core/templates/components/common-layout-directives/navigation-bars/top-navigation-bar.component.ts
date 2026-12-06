@@ -33,10 +33,7 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {UserService} from 'services/user.service';
 import {DeviceInfoService} from 'services/contextual/device-info.service';
-import debounce from 'lodash/debounce';
-import {AlertsService} from 'services/alerts.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
-import {SearchService} from 'services/search.service';
 import {EventToCodes, NavigationService} from 'services/navigation.service';
 import {AppConstants} from 'app.constants';
 import {NavbarAndFooterGATrackingPages} from 'app.constants';
@@ -47,13 +44,9 @@ import {I18nService} from 'i18n/i18n.service';
 import {CreatorTopicSummary} from 'domain/topic/creator-topic-summary.model';
 import {UrlService} from 'services/contextual/url.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
-import {LearnerGroupBackendApiService} from 'domain/learner_group/learner-group-backend-api.service';
-import {FeedbackUpdatesBackendApiService} from 'domain/feedback_updates/feedback-updates-backend-api.service';
-import {FeedbackThreadSummaryBackendDict} from 'domain/feedback_thread/feedback-thread-summary.model';
 import {LanguageBannerService} from 'components/language-banner/language-banner.service';
 import {SignInEventService} from 'services/sign-in-event.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
-
 import {ContentTranslationManagerService} from 'pages/exploration-player-page/services/content-translation-manager.service';
 import {FeedbackModalComponent} from 'base-components/feedback-modal.component';
 import {FeedbackModalType} from 'domain/feedback/feedback.model';
@@ -78,6 +71,10 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
   @Input() subheaderText!: string;
 
   impactReports = [
+    {
+      link: AppConstants.IMPACT_REPORT_LINK_2025,
+      year: '2025',
+    },
     {
       link: AppConstants.IMPACT_REPORT_LINK_2024,
       year: '2024',
@@ -150,8 +147,6 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
   windowIsNarrow: boolean = false;
   profilePicturePngDataUrl!: string;
   profilePictureWebpDataUrl!: string;
-  unreadThreadsCount: number = 0;
-  paginatedThreadsList: FeedbackThreadSummaryBackendDict[][] = [];
   isWebFeedbackModalEnabled: boolean = false;
 
   // The 'username', 'profilePageUrl' properties
@@ -182,24 +177,11 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
     'blog-dashboard',
   ];
 
-  currentWindowWidth = this.windowDimensionsService.getWidth();
-  // The order of the elements in this array specifies the order in
-  // which they will be hidden. Earlier elements will be hidden first.
-  NAV_ELEMENTS_ORDER = [
-    'I18N_TOPNAV_DONATE',
-    'I18N_TOPNAV_LEARN',
-    'I18N_TOPNAV_ABOUT',
-    'I18N_TOPNAV_LIBRARY',
-    'I18N_TOPNAV_HOME',
-  ];
-
   LEARNER_GROUPS_FEATURE_IS_ENABLED = false;
-  FEEDBACK_UPDATES_IN_PROFILE_PIC_DROP_DOWN_IS_ENABLED = false;
   googleSignInIconUrl = this.urlInterpolationService.getStaticImageUrl(
     '/google_signin_buttons/google_signin.svg'
   );
 
-  navElementsVisibilityStatus: Record<string, boolean> = {};
   PAGES_REGISTERED_WITH_FRONTEND = AppConstants.PAGES_REGISTERED_WITH_FRONTEND;
 
   constructor(
@@ -207,8 +189,6 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
     private pageContextService: PageContextService,
     private i18nLanguageCodeService: I18nLanguageCodeService,
     private i18nService: I18nService,
-    private alertsService: AlertsService,
-    private feedbackUpdatesBackendApiService: FeedbackUpdatesBackendApiService,
     private sidebarStatusService: SidebarStatusService,
     private urlInterpolationService: UrlInterpolationService,
     private navigationService: NavigationService,
@@ -217,12 +197,10 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
     private userService: UserService,
     private deviceInfoService: DeviceInfoService,
     private windowDimensionsService: WindowDimensionsService,
-    private searchService: SearchService,
     private windowRef: WindowRef,
     private urlService: UrlService,
     private focusManagerService: FocusManagerService,
     private platformFeatureService: PlatformFeatureService,
-    private learnerGroupBackendApiService: LearnerGroupBackendApiService,
     private languageBannerService: LanguageBannerService,
     private signInEventService: SignInEventService,
     private contentTranslationManagerService: ContentTranslationManagerService
@@ -257,37 +235,15 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
       this.navigationService.KEYBOARD_EVENT_TO_KEY_CODES;
     this.windowIsNarrow = this.windowDimensionsService.isWindowNarrow();
 
-    if (this.currentUrl !== 'signup') {
-      this.learnerGroupBackendApiService
-        .isLearnerGroupFeatureEnabledAsync()
-        .then(featureIsEnabled => {
-          this.LEARNER_GROUPS_FEATURE_IS_ENABLED = featureIsEnabled;
-        });
-    }
+    this.LEARNER_GROUPS_FEATURE_IS_ENABLED =
+      this.platformFeatureService.status.LearnerGroupsAreEnabled.isEnabled;
 
     this.menuIconIsShown = !this.PAGES_WITH_BACK_STATE.some(path =>
       this.urlService.getPathname().includes(path)
     );
 
-    this.FEEDBACK_UPDATES_IN_PROFILE_PIC_DROP_DOWN_IS_ENABLED =
-      this.isShowFeedbackUpdatesInProfilepicDropdownFeatureFlagEnable();
-
     this.isWebFeedbackModalEnabled =
       this.isWebFeedbackModalFeatureFlagEnabled();
-
-    // Inside a setTimeout function call, 'this' points to the global object.
-    // To access the context in which the setTimeout call is made, we need to
-    // first save a reference to that context in a variable, and then use that
-    // variable in place of the 'this' keyword.
-    let that = this;
-
-    this.directiveSubscriptions.add(
-      this.searchService.onSearchBarLoaded.subscribe(() => {
-        setTimeout(function () {
-          that.truncateNavbar();
-        }, 100);
-      })
-    );
 
     this.i18nService.updateViewToUserPreferredSiteLanguage();
 
@@ -308,27 +264,6 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
         this.isBlogPostEditor = userInfo.isBlogPostEditor();
         this.userIsLoggedIn = userInfo.isLoggedIn();
         let usernameFromUserInfo = userInfo.getUsername();
-        if (this.userIsLoggedIn) {
-          let feedbackUpdatesDataPromise =
-            this.feedbackUpdatesBackendApiService.fetchFeedbackUpdatesDataAsync(
-              this.paginatedThreadsList
-            );
-          feedbackUpdatesDataPromise.then(
-            responseData => {
-              this.unreadThreadsCount = responseData.numberOfUnreadThreads;
-            },
-            errorResponseStatus => {
-              if (
-                AppConstants.FATAL_ERROR_CODES.indexOf(errorResponseStatus) !==
-                -1
-              ) {
-                this.alertsService.addWarning(
-                  'Failed to get number of unread thread of feedback updates'
-                );
-              }
-            }
-          );
-        }
         if (usernameFromUserInfo) {
           this.username = usernameFromUserInfo;
           this.profilePageUrl = this.urlInterpolationService.interpolateUrl(
@@ -356,30 +291,18 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
         this.authStatusResolved = true;
       });
 
-    for (var i = 0; i < this.NAV_ELEMENTS_ORDER.length; i++) {
-      this.navElementsVisibilityStatus[this.NAV_ELEMENTS_ORDER[i]] = true;
-    }
-
     this.directiveSubscriptions.add(
-      this.windowDimensionsService.getResizeEvent().subscribe(evt => {
+      this.windowDimensionsService.getResizeEvent().subscribe(() => {
         this.windowIsNarrow = this.windowDimensionsService.isWindowNarrow();
-        // If window is resized larger, try displaying the hidden
-        // elements.
-        if (this.currentWindowWidth < this.windowDimensionsService.getWidth()) {
-          for (var i = 0; i < this.NAV_ELEMENTS_ORDER.length; i++) {
-            if (!this.navElementsVisibilityStatus[this.NAV_ELEMENTS_ORDER[i]]) {
-              this.navElementsVisibilityStatus[this.NAV_ELEMENTS_ORDER[i]] =
-                true;
-            }
-          }
+        // Keep the sidebar open when mobile browser controls resize the viewport.
+        if (!this.windowIsNarrow) {
+          this.sidebarStatusService.closeSidebar();
         }
-
-        // Close the sidebar, if necessary.
-        this.sidebarStatusService.closeSidebar();
         this.sidebarIsShown = this.sidebarStatusService.isSidebarShown();
-        this.currentWindowWidth = this.windowDimensionsService.getWidth();
-        this.windowRef.nativeWindow.document.body.style.overflowY = 'auto';
-        debounce(this.truncateNavbar, 500);
+        // The available space on the right of the dropdowns changes when the
+        // window is resized, so recompute the offsets explicitly.
+        this.updateGetInvolvedMenuOffset();
+        this.updateLearnDropdownOffset();
       })
     );
 
@@ -408,31 +331,47 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
       });
       this.changeDetectorRef.detectChanges();
     }
-
-    // The function needs to be run after i18n. A timeout of 0 appears
-    // to run after i18n in Chrome, but not other browsers. The
-    // will check if i18n is complete and set a new timeout if it is
-    // not. Since a timeout of 0 works for at least one browser,
-    // it is used here.
-    setTimeout(function () {
-      that.truncateNavbar();
-    }, 0);
   }
 
-  ngAfterViewChecked(): void {
-    this.getInvolvedMenuOffset = this.getDropdownOffset(
-      '.get-involved',
-      '.get-involved-dropdown'
-    );
-    // The '.donate-tab' no longer has a dropdown, so
-    // offset calculation has been removed.
+  /**
+   * Recomputes the offset needed to keep the learn dropdown within the right
+   * edge of the page. This used to run on every change detection cycle via
+   * ngAfterViewChecked, but is now only called when the dropdown is opened, the
+   * window is resized, or the classroom count is loaded.
+   */
+  updateLearnDropdownOffset(): void {
+    // The number of classrooms changes the dropdown's width (via the
+    // 'two-columns'/'three-columns' classes), so the layout changes must be
+    // applied before measuring the space available on the right.
+    this.changeDetectorRef.detectChanges();
     this.learnDropdownOffset = this.getDropdownOffset(
       '.learn-tab',
       '.classroom-enabled'
     );
-    // https://stackoverflow.com/questions/34364880/expression-has-changed-after-it-was-checked
-    this.changeDetectorRef.detectChanges();
-    this.setClassroomSummariesLength();
+  }
+
+  /**
+   * Stores the number of classrooms reported by the classroom navigation links
+   * component and recomputes the learn dropdown offset. This is called when the
+   * async classroom data finishes loading, which may happen after the dropdown
+   * has already been opened and measured at its default width.
+   */
+  onClassroomCountChange(count: number): void {
+    this.classroomSummariesLength = count;
+    this.updateLearnDropdownOffset();
+  }
+
+  /**
+   * Recomputes the offset needed to keep the 'Get Involved' dropdown within
+   * the right edge of the page. This used to run on every change detection
+   * cycle via ngAfterViewChecked, but is now only called when the dropdown is
+   * opened or the window is resized.
+   */
+  updateGetInvolvedMenuOffset(): void {
+    this.getInvolvedMenuOffset = this.getDropdownOffset(
+      '.get-involved',
+      '.get-involved-dropdown'
+    );
   }
 
   // This function is required to shift the dropdown towards left if
@@ -460,15 +399,6 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
 
   getStaticImageUrl(imagePath: string): string {
     return this.urlInterpolationService.getStaticImageUrl(imagePath);
-  }
-
-  setClassroomSummariesLength(): void {
-    const classroomGrid = document.querySelector('.classroom-grid');
-    if (classroomGrid) {
-      const countAttr = classroomGrid.getAttribute('data-classroom-count');
-      const parsed = parseInt(countAttr ?? '0', 10);
-      this.classroomSummariesLength = isNaN(parsed) ? 0 : parsed;
-    }
   }
 
   isTechnicalFeedbackDashboardEnabled(): boolean {
@@ -518,12 +448,18 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
    * open/close action to be performed (aboutMenu,profileMenu).
    */
   openSubmenu(evt: Event, menuName: string): void {
-    // Focus on the current target before opening its submenu.
-    this.navigationService.openSubmenu(evt as KeyboardEvent, menuName);
+    // The navigation service only needs the event to set the active menu
+    // name, so the generic Event type is sufficient.
+    this.navigationService.openSubmenu(evt, menuName);
+    if (menuName === 'learnMenu') {
+      this.updateLearnDropdownOffset();
+    } else if (menuName === 'getInvolvedMenu') {
+      this.updateGetInvolvedMenuOffset();
+    }
   }
 
   closeSubmenu(evt: Event): void {
-    this.navigationService.closeSubmenu(evt as KeyboardEvent);
+    this.navigationService.closeSubmenu(evt);
   }
 
   closeSubmenuIfNotMobile(evt: Event): void {
@@ -547,13 +483,9 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
   onMenuKeypress(
     evt: KeyboardEvent,
     menuName: string,
-    eventsTobeHandled: Record<string, string>
+    eventsTobeHandled: EventToCodes
   ): void {
-    this.navigationService.onMenuKeypress(
-      evt,
-      menuName,
-      eventsTobeHandled as unknown as EventToCodes
-    );
+    this.navigationService.onMenuKeypress(evt, menuName, eventsTobeHandled);
     this.activeMenuName = this.navigationService.activeMenuName;
   }
 
@@ -575,68 +507,6 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
     this.directiveSubscriptions.unsubscribe();
 
     this.windowRef.nativeWindow.document.body.style.overflowY = 'auto';
-  }
-
-  /**
-   * Checks if i18n has been run.
-   * If i18n has not yet run, the <a> and <span> tags will have
-   * no text content, so their innerText.length value will be 0.
-   * @returns {boolean}
-   */
-  checkIfI18NCompleted(): boolean {
-    var i18nCompleted = true;
-    var tabs = document.querySelectorAll('.oppia-navbar-tab-content');
-    for (var i = 0; i < tabs.length; i++) {
-      if ((tabs[i] as HTMLElement).innerText.length === 0) {
-        i18nCompleted = false;
-        break;
-      }
-    }
-    return i18nCompleted;
-  }
-
-  /**
-   * Checks if window is >768px and i18n is completed, then checks
-   * for overflow. If overflow is detected, hides the least important
-   * tab and then calls itself again after a 50ms delay.
-   */
-  truncateNavbar(): void {
-    // If the window is narrow, the standard nav tabs are not shown.
-    if (this.windowDimensionsService?.isWindowNarrow()) {
-      return;
-    }
-
-    let that = this;
-    // If i18n hasn't completed, retry after 100ms.
-    if (!this.checkIfI18NCompleted()) {
-      setTimeout(function () {
-        that.truncateNavbar();
-      }, 100);
-      return;
-    }
-
-    // The value of 60px used here comes from measuring the normal
-    // height of the navbar (56px) in Chrome's inspector and rounding
-    // up. If the height of the navbar is changed in the future this
-    // will need to be updated.
-    let navbar = document.querySelector('div.collapse.navbar-collapse');
-    if (navbar && navbar.clientHeight > 60) {
-      for (var i = 0; i < this.NAV_ELEMENTS_ORDER.length; i++) {
-        if (this.navElementsVisibilityStatus[this.NAV_ELEMENTS_ORDER[i]]) {
-          // Hide one element, then check again after 50ms.
-          // This gives the browser time to render the visibility
-          // change.
-          this.navElementsVisibilityStatus[this.NAV_ELEMENTS_ORDER[i]] = false;
-          // Force a digest cycle to hide element immediately.
-          // Otherwise it would be hidden after the next call.
-          // This is due to setTimeout use in debounce.
-          setTimeout(function () {
-            that.truncateNavbar();
-          }, 50);
-          return;
-        }
-      }
-    }
   }
 
   isHackyTopicTitleTranslationDisplayed(index: number): boolean {
@@ -673,11 +543,6 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
       NavbarAndFooterGATrackingPages.BLOG
     );
     this.windowRef.nativeWindow.location.href = '/blog';
-  }
-
-  isShowFeedbackUpdatesInProfilepicDropdownFeatureFlagEnable(): boolean {
-    return this.platformFeatureService.status
-      .ShowFeedbackUpdatesInProfilePicDropdownMenu.isEnabled;
   }
 
   isWebFeedbackModalFeatureFlagEnabled(): boolean {

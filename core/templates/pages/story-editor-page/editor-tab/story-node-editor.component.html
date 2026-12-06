@@ -35,7 +35,7 @@
           <div class="story-node-description">
             <label for="storyNodeDescription" class="form-heading">Chapter description*</label>
             <textarea id="storyNodeDescription" type="text" class="form-control e2e-test-add-chapter-description"
-                      [(ngModel)]="editableDescription" [ngModelOptions]="{standalone: true}" (blur)="updateDescription(editableDescription)" [oppiaFocusOn]="storyNodeDesc"
+                      [(ngModel)]="editableDescription" [ngModelOptions]="{standalone: true}" (blur)="updateDescription(editableDescription)" [oppiaFocusOn]="'storyNodeDesc'"
                       placeholder="Enter the description for the chapter." [maxlength]="MAX_CHARS_IN_CHAPTER_DESCRIPTION">
             </textarea>
             <span class="oppia-input-box-subtitle">
@@ -45,17 +45,50 @@
             </span>
           </div>
           <div class="story-node-exploration">
-            <label class="form-heading"> Exploration ID*</label>
-            <form class="form-horizontal">
-              <input class="form-control e2e-test-exploration-id-input" type="text" [(ngModel)]="explorationId" [ngModelOptions]="{standalone: true}" (change)="checkCanSaveExpId()"
-                     (focus)="toggleExplorationInputButtons()">
-              <div class="save-button-container" *ngIf="explorationInputButtonsAreShown">
-                <span *ngIf="!isStoryPublished()" (click)="updateExplorationId(null)" class="fas fa-trash-alt list-summary"></span>
-                <button class="btn btn-secondary" (click)="toggleExplorationInputButtons()">Cancel</button>
+            <!-- The input field only exists while editing, so the label points to it only then. In view mode, it names the group with the link and the edit button. -->
+            <label id="storyNodeExplorationIdLabel"
+                   class="form-heading e2e-test-exploration-id-label"
+                   [attr.for]="explorationIdEditorIsShown ? 'storyNodeExplorationId' : null">
+              Exploration ID*
+            </label>
+            <div class="form-control exploration-id-display e2e-test-exploration-id-display"
+                 *ngIf="!explorationIdEditorIsShown && currentExplorationId"
+                 role="group"
+                 aria-labelledby="storyNodeExplorationIdLabel">
+              <a class="e2e-test-exploration-id-link"
+                 [href]="getExplorationEditorUrl(currentExplorationId)"
+                 target="_blank"
+                 rel="noopener"
+                 title="Open the exploration editor in a new tab"
+                 [attr.aria-label]="currentExplorationId + ' (opens the exploration editor in a new tab)'">
+                {{ currentExplorationId }}
+                <i class="fas fa-external-link-alt exploration-id-link-icon" aria-hidden="true"></i>
+              </a>
+              <button type="button"
+                      class="btn exploration-id-edit-button e2e-test-edit-exploration-id-button"
+                      [oppiaFocusOn]="'storyNodeExplorationIdEditButton'"
+                      (click)="openExplorationIdEditor()"
+                      title="Edit exploration ID"
+                      aria-label="Edit exploration ID">
+                <i class="fas fa-pen" aria-hidden="true"></i>
+              </button>
+            </div>
+            <form class="form-horizontal" *ngIf="explorationIdEditorIsShown" (ngSubmit)="submitExplorationId()">
+              <input id="storyNodeExplorationId" class="form-control e2e-test-exploration-id-input" type="text" [(ngModel)]="explorationId" [ngModelOptions]="{standalone: true}" (change)="checkCanSaveExpId()"
+                     [oppiaFocusOn]="'storyNodeExplorationId'">
+              <div class="save-button-container">
+                <button type="button"
+                        *ngIf="!isStoryPublished() && currentExplorationId"
+                        class="btn btn-sm exploration-id-delete-button e2e-test-delete-exploration-id-button"
+                        (click)="updateExplorationId(null)"
+                        title="Remove the exploration from this chapter"
+                        aria-label="Remove the exploration from this chapter">
+                  <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm e2e-test-cancel-exploration-id-edit-button" *ngIf="currentExplorationId" (click)="cancelExplorationIdEdit()">Cancel</button>
                 <button type="submit"
                         class="e2e-test-exploration-id-save-button btn btn-success btn-sm"
-                        (click)="updateExplorationId(explorationId)"
-                        [disabled]="!expIdCanBeSaved || (explorationId === currentExplorationId)">
+                        [disabled]="!expIdCanBeSaved || !isExplorationIdChanged()">
                   Save
                 </button>
               </div>
@@ -68,7 +101,7 @@
             <label for="storyNodePlannedPublicationDate" class="form-heading">Planned Publication Date*</label>
             <input id="storyNodePlannedPublicationDate" type="date" class="form-control e2e-test-planned-publication-date-input"
                    [ngModel]="editablePlannedPublicationDate | date:'yyyy-MM-dd'"
-                   (ngModelChange)="editablePlannedPublicationDate = $event"
+                   (ngModelChange)="setEditablePlannedPublicationDate($event)"
                    (blur)="updatePlannedPublicationDate(editablePlannedPublicationDate)">
             <div *ngIf="plannedPublicationDateIsInPast"
                  class="oppia-error-message-container">
@@ -374,190 +407,3 @@
     </div>
   </div>
 </div>
-
-<style>
-  .story-node-content-container {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin: 0 auto;
-    width: 85%;
-  }
-  .story-node-content {
-    margin-right: 3%;
-    width: 50%;
-  }
-  .story-node-content-info {
-    margin-right: 5%;
-    width: 30%;
-  }
-  .story-node-card {
-    margin-bottom: 25px;
-    margin-top: 0;
-  }
-  .story-node-input-card {
-    margin-bottom: 20px;
-    margin-top: 0;
-    padding: 0;
-  }
-  .checklist-container {
-    padding: 10px;
-  }
-  .chapter-card-inputs {
-    padding: 30px 55px 30px 45px;
-  }
-  .checklist-items .todo-item-container {
-    display: flex;
-    margin-bottom: 10%;
-  }
-  .checklist-items .todo-item-container .checklist-item-name {
-    margin-left: 10%;
-  }
-  .story-node-header {
-    margin-bottom: 0;
-    margin-left: 25px;
-    padding-top: 35px;
-  }
-  .story-node-header span {
-    font-size: 20px;
-    font-weight: bold;
-  }
-  .story-node-header i {
-    display: none;
-  }
-  .show-chapter-preview-button {
-    border-top: 1px solid #c1c1c1;
-    color: #419889;
-    font-size: 15px;
-    padding: 10px 0;
-    width: 100%;
-  }
-  .skill-requirements-card {
-    padding: 35px 25px;
-  }
-  .story-skill-requirements {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    margin-top: 10px;
-  }
-  .skill-requirements-header {
-    margin-left: 0;
-    margin-top: 0;
-  }
-  .story-node-header.skill-requirements-header {
-    padding-top: 0;
-  }
-  .prerequisite-skills,
-  .acquired-skills {
-    display: inline-block;
-    width: 48%;
-  }
-  .add-skill-btn {
-    background-color: #008098;
-    color: #fff;
-    font-weight: bold;
-    margin-top: 12px;
-    text-align: left;
-  }
-  .disabled-icon {
-    cursor: not-allowed;
-    opacity: 0.4;
-    pointer-events: none;
-  }
-  .skill-header {
-    border-bottom: 2px solid #000;
-    margin: 8px 0;
-  }
-  .skill-description-card {
-    border-bottom: 1px solid #e6e6e6;
-    display: flex;
-    justify-content: space-between;
-    padding: 10px 0;
-  }
-  .skill-description-card a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .skill-description-card a:hover {
-    font-weight: bold;
-  }
-  .todo-completed {
-    color: #00ff7f;
-  }
-  .story-node-title,
-  .story-node-description,
-  .story-node-exploration,
-  .story-node-planned-publication-date {
-    margin-bottom: 25px;
-  }
-  .todo-item-container {
-    margin-bottom: 5px;
-  }
-  .save-button-container {
-    text-align: right;
-  }
-  .save-button-container button {
-    margin-top: 2px;
-  }
-  .story-skill-mobile {
-    display: none;
-  }
-  .oppia-error-message-container {
-    color: red;
-    font-size: 14px;
-    margin-top: 10px;
-  }
-  @media screen and (max-width: 768px) {
-    .story-node-content-container {
-      width: 100%;
-    }
-    .story-node-content {
-      margin-right: 0;
-      order: 10;
-      width: 100%;
-    }
-    .story-node-header i {
-      display: block;
-    }
-    .chapter-card-inputs {
-      padding: 20px 26px 15px;
-    }
-    .checklist-items .todo-item-container {
-      margin-bottom: 5%;
-    }
-    .story-node-content-info {
-      margin-right: 0;
-      order: 1;
-      width: 100%;
-    }
-    .story-skill-desktop {
-      display: none;
-    }
-    .story-skill-mobile {
-      display: block;
-      margin-bottom: 115px;
-    }
-    .prerequisite-skills,
-    .acquired-skills {
-      width: 100%;
-    }
-    .skill-requirements-header {
-      margin-left: 0;
-      margin-top: 0;
-    }
-    .story-node-header {
-      align-items: center;
-      display: flex;
-      justify-content: space-between;
-      margin-left: 0;
-      margin-top: 0;
-    }
-    .skill-requirements-card {
-      padding: 0;
-    }
-    .story-skill-requirements {
-      margin-top: 0;
-    }
-  }
-</style>

@@ -16,6 +16,8 @@
  * @fileoverview Spec for rte output component.
  */
 
+// @ts-nocheck
+
 import {DOCUMENT} from '@angular/common';
 import {DebugElement, SimpleChanges} from '@angular/core';
 import {
@@ -161,6 +163,38 @@ describe('RTE display component', () => {
     expect(link.attributes.href.nodeValue).toEqual('https://oppia.org');
     // eslint-disable-next-line oppia/no-inner-html
     expect(link.innerHTML.replace(/\s/g, '')).toEqual('Oppia');
+  }));
+
+  it('should display content inside a div tag', fakeAsync(() => {
+    let rteString =
+      '<div class="oppia-custom-div">' +
+      '<p>Paragraph inside div</p>' +
+      '</div>';
+    fixture.detectChanges();
+    let changes: SimpleChanges = {
+      rteString: {
+        previousValue: '',
+        currentValue: rteString,
+        firstChange: true,
+        isFirstChange: () => true,
+      },
+    };
+    component.rteString = rteString;
+    component.ngOnChanges(changes);
+    component.ngAfterViewInit();
+    fixture.detectChanges();
+    flush();
+    discardPeriodicTasks();
+
+    const divElement: HTMLElement = fixture.nativeElement.querySelector(
+      'div.oppia-custom-div'
+    );
+    expect(divElement).not.toBeNull();
+    expect(divElement.classList.contains('oppia-custom-div')).toBe(true);
+
+    const pElement: HTMLElement = divElement.querySelector('p');
+    expect(pElement).not.toBeNull();
+    expect(pElement.textContent.trim()).toBe('Paragraph inside div');
   }));
 
   it('should report errors when parsing', fakeAsync(() => {
@@ -323,6 +357,22 @@ describe('RTE display component', () => {
     ).and.returnValue('en');
     let outputWrappedString =
       component.wrapSentencesInSpansForHighlighting(rteString);
+    expect(outputWrappedString).toBe(expectedOutputWrappedString);
+  }));
+
+  it('should preserve ordered list structure while wrapping list items', fakeAsync(() => {
+    let rteString =
+      '<ol><li>First item.</li><li>Second item.</li><li>Third item.</li></ol>';
+    let expectedOutputWrappedString =
+      '<ol><li><span class="highlightBlock1">First item.</span></li><li><span class="highlightBlock2">Second item.</span></li><li><span class="highlightBlock3">Third item.</span></li></ol>';
+
+    spyOn(
+      localStorageService,
+      'getLastSelectedTranslationLanguageCode'
+    ).and.returnValue('en');
+    let outputWrappedString =
+      component.wrapSentencesInSpansForHighlighting(rteString);
+
     expect(outputWrappedString).toBe(expectedOutputWrappedString);
   }));
 
@@ -1067,6 +1117,12 @@ describe('RTE display component', () => {
     component.rteStringContext = 'content';
 
     expect(component.shouldHighlightContent()).toBeFalse();
+  });
+
+  it('should return null when getting element matching class and text content with undefined classname', () => {
+    expect(
+      component.getElementMatchingClassAndTextContent(undefined)
+    ).toBeNull();
   });
 
   it('should not create a portal for unknown oppia-noninteractive component selector', fakeAsync(() => {

@@ -32,10 +32,10 @@ import string
 
 from core import feature_flag_list, feconf, schema_utils, utils
 from core.constants import constants
-from core.domain import html_cleaner  # pylint: disable=invalid-import-from
 from core.domain import (  # pylint: disable=invalid-import-from
     change_domain,
     feature_flag_services,
+    html_cleaner,  # pylint: disable=invalid-import-from
     html_validation_service,
     interaction_registry,
     param_domain,
@@ -431,7 +431,26 @@ class ExplorationChange(change_domain.BaseChange):
                 'translation_html',
                 'data_format',
             ],
-            'optional_attribute_names': [],
+            'optional_attribute_names': [
+                # Auto-generation metadata fields. When a translation
+                # suggestion is created manually (without AI), BaseChange
+                # sets each of these to None upon initialization (since
+                # change_dict.get() returns None for absent keys). As a
+                # result, manual suggestions serialize all three keys with
+                # None values rather than omitting them entirely.
+                #
+                # Contract for downstream consumers
+                # (suggestion_services, backend handlers, frontend models):
+                #   - was_auto_generated is None  → manual suggestion
+                #   - was_auto_generated is True   → AI-generated suggestion
+                #   - was_auto_generated is False  → should not occur;
+                #     treat the same as None (manual) for safety.
+                # auto_generation_provider and was_edited are only
+                # meaningful when was_auto_generated is True.
+                'was_auto_generated',
+                'auto_generation_provider',
+                'was_edited',
+            ],
             'user_id_attribute_names': [],
             'allowed_values': {},
             'deprecated_values': {},
@@ -1611,13 +1630,6 @@ class Exploration(translation_domain.BaseTranslatableObject):
                     translation_domain.TranslatableContentFormat.UNICODE_STRING,
                     self.objective,
                 )
-            if self.category:
-                translatable_contents_collection.add_translatable_field(
-                    feconf.EXPLORATION_CATEGORY_CONTENT_ID,
-                    translation_domain.ContentType.METADATA,
-                    translation_domain.TranslatableContentFormat.UNICODE_STRING,
-                    self.category,
-                )
             for idx, tag in enumerate(self.tags):
                 translatable_contents_collection.add_translatable_field(
                     f'{feconf.EXPLORATION_TAG_CONTENT_ID_PREFIX}_{idx}',
@@ -1645,7 +1657,7 @@ class Exploration(translation_domain.BaseTranslatableObject):
         empty list; 'states_schema_version' is taken from feconf; 'states_dict'
         is derived from feconf; 'param_specs_dict' is an empty dict; 'blurb' and
         'author_notes' are initialized to empty string; 'version' is
-        initializated to 0.
+        initialized to feconf.INITIAL_ENTITY_VERSION.
 
         Args:
             exploration_id: str. The id of the exploration.
@@ -1687,7 +1699,7 @@ class Exploration(translation_domain.BaseTranslatableObject):
             states_dict,
             {},
             [],
-            0,
+            feconf.INITIAL_ENTITY_VERSION,
             feconf.DEFAULT_AUTO_TTS_ENABLED,
             content_id_generator.next_content_id_index,
             True,
@@ -1697,7 +1709,7 @@ class Exploration(translation_domain.BaseTranslatableObject):
     def from_dict(
         cls,
         exploration_dict: ExplorationDict,
-        exploration_version: int = 0,
+        exploration_version: int = feconf.INITIAL_ENTITY_VERSION,
         exploration_created_on: Optional[datetime.datetime] = None,
         exploration_last_updated: Optional[datetime.datetime] = None,
     ) -> Exploration:
@@ -6280,15 +6292,19 @@ class Exploration(translation_domain.BaseTranslatableObject):
         exploration_dict = json.loads(json_string)
         exploration_dict = cls.migrate_state_schema(exploration_dict)
         created_on = (
-            utils.convert_string_to_naive_datetime_object(
-                exploration_dict['created_on']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    exploration_dict['created_on']
+                )
             )
             if 'created_on' in exploration_dict
             else None
         )
         last_updated = (
-            utils.convert_string_to_naive_datetime_object(
-                exploration_dict['last_updated']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    exploration_dict['last_updated']
+                )
             )
             if 'last_updated' in exploration_dict
             else None

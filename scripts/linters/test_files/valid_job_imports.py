@@ -22,7 +22,6 @@ from __future__ import annotations
 
 from core.jobs.batch_jobs import (  # pylint: disable=unused-import  # isort: skip
     blog_author_details_migration_jobs,
-    blog_post_search_indexing_jobs,
     blog_validation_jobs,
     classroom_migration_jobs,
     collection_info_jobs,
@@ -31,9 +30,10 @@ from core.jobs.batch_jobs import (  # pylint: disable=unused-import  # isort: sk
     dummy_jobs,
     email_deletion_jobs,
     exp_migration_jobs,
-    exp_search_indexing_jobs,
+    exp_end_state_normalization_jobs,
     exploration_voiceover_sync_jobs,
     firebase_server_sync_jobs,
+    legacy_feedback_migration_jobs,
     math_interactions_audit_jobs,
     model_validation_jobs,
     number_with_units_audit_jobs,
@@ -51,6 +51,7 @@ from core.jobs.batch_jobs import (  # pylint: disable=unused-import  # isort: sk
     translation_audit_jobs,
     translation_migration_jobs,
     translation_opportunity_backfill_jobs,
+    user_activities_stale_exploration_cleanup_jobs,
     user_bios_change_jobs,
     user_stats_computation_jobs,
     user_validation_jobs,

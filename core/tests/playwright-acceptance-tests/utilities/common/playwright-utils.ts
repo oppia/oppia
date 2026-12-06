@@ -32,10 +32,17 @@ const VIEWPORT_WIDTH_BREAKPOINTS = testConstants.ViewportWidthBreakpoints;
 
 const pagesWithDialogHandler = new WeakSet<Page>();
 
+const commonModalTitleSelector = '.e2e-test-modal-header';
+const commonModalConfirmBtnSelector = '.e2e-test-confirm-action-button';
+const commonModalCancelBtnSelector = '.e2e-test-cancel-action-button';
+const errorModalToggleDetailsSelector = '.e2e-test-error-details-toggle-link';
+const errorModalDetailsContentSelector = '.e2e-test-error-details-content';
+const errorModalCloseButtonSelector = '.e2e-test-close-button';
 const usernameInputSelector = 'input.e2e-test-username-input';
 const agreeToTermsCheckboxSelector = 'input.e2e-test-agree-to-terms-checkbox';
 const registerButtonSelector = 'button.e2e-test-register-user:not([disabled])';
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
+const errorModalSelector = '.oppia-error-modal-window';
 
 export class BaseUser {
   readonly page: Page;
@@ -160,6 +167,16 @@ export class BaseUser {
   }
 
   /**
+   * Scrolls to the top of the page.
+   */
+  async scrollToTopOfPage(): Promise<void> {
+    await this.page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await this.waitForPageToFullyLoad();
+  }
+
+  /**
    * Function to sign in the user with the given email to the Oppia website.
    * @param {string} email - The email to sign in with.
    */
@@ -182,6 +199,9 @@ export class BaseUser {
   async signUpNewUser(username: string, email: string): Promise<void> {
     await this.signInWithEmail(email);
     await this.typeInInputField(usernameInputSelector, username);
+    await this.clickOnElementWithSelector(
+      '.e2e-test-email-preferences-radio-no'
+    );
     await this.clickOnElementWithSelector(agreeToTermsCheckboxSelector);
     await this.expectElementToBeVisible(registerButtonSelector);
     await this.clickAndWaitForNavigation(LABEL_FOR_SUBMIT_BUTTON);
@@ -637,6 +657,61 @@ export class BaseUser {
   }
 
   /**
+   * Checks if the error modal is visible on the screen.
+   */
+  async expectErrorModalToBeVisible(): Promise<void> {
+    await this.expectElementToBeVisible(errorModalSelector, true);
+  }
+
+  /**
+   * Toggles the details on the warning modal and checks if the warning message matches expected message.
+   * @param expectedMessage The expected warning message.
+   */
+  async expectErrorModalMessageToBe(expectedMessage: string): Promise<void> {
+    await this.clickOnElementWithSelector(errorModalToggleDetailsSelector);
+    await this.expectElementToBeVisible(errorModalDetailsContentSelector);
+    await this.expectTextContentToContain(
+      errorModalDetailsContentSelector,
+      expectedMessage
+    );
+  }
+
+  /**
+   * Closes the error modal.
+   */
+  async closeErrorModal(): Promise<void> {
+    await this.clickOnElementWithSelector(errorModalCloseButtonSelector);
+    await this.expectElementToBeVisible(errorModalSelector, false);
+  }
+
+  /**
+   * Clicks on the button in the modal with the given title and action.
+   * @param title - The title of the modal.
+   * @param action - The action to click on the button in the modal.
+   * @param expectModalToClose - Whether to expect the modal to close after clicking the button.
+   */
+  async clickButtonInModal(
+    title: string,
+    action: 'confirm' | 'cancel',
+    expectModalToClose: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(commonModalTitleSelector);
+    await this.expectTextContentToBe(commonModalTitleSelector, title);
+
+    const currentActionBtnSelector =
+      action === 'confirm'
+        ? commonModalConfirmBtnSelector
+        : commonModalCancelBtnSelector;
+    await this.expectElementToBeVisible(currentActionBtnSelector);
+    await this.clickOnElementWithSelector(currentActionBtnSelector);
+
+    await this.expectElementToBeVisible(
+      currentActionBtnSelector,
+      !expectModalToClose
+    );
+  }
+
+  /**
    * Function to expect the page to have no translation ids.
    */
   async expectPageHasNoTranslationIds(): Promise<void> {
@@ -684,6 +759,8 @@ export class BaseUser {
     await currentPage.mouse.move(-1, -1);
     await currentPage.waitForTimeout(5000);
 
+    const runningInCI = !!process.env.CI;
+
     const snapshotPath = test
       .info()
       .snapshotPath(`${imageName}.png`, {kind: 'screenshot'});
@@ -692,10 +769,18 @@ export class BaseUser {
       !fs.existsSync(snapshotPath) &&
       process.env.UPDATE_SNAPSHOTS !== 'true'
     ) {
-      throw new Error(
-        `Missing baseline snapshot: ${imageName}.png at ${snapshotPath}. ` +
-          'Run with --update_snapshots to generate it.'
-      );
+      let errorMessage = `Missing baseline snapshot: ${imageName}.png at ${snapshotPath}.`;
+      if (runningInCI) {
+        errorMessage +=
+          '\r\nWithout a baseline snapshot, the CI run cannot complete.' +
+          ' Run the update-snapshots workflow to generate baselines for both dev and prod.' +
+          ' See https://github.com/oppia/oppia/wiki/Acceptance-Tests#screenshots-testing-functionality-in-acceptance-tests-playwright for details.';
+      } else {
+        errorMessage +=
+          '\r\nRun with --update_snapshots to generate it locally, then commit the new screenshot.' +
+          ' See https://github.com/oppia/oppia/wiki/Acceptance-Tests#screenshots-testing-functionality-in-acceptance-tests-playwright for details.';
+      }
+      throw new Error(errorMessage);
     }
 
     let failureTrigger = 0;
@@ -716,10 +801,20 @@ export class BaseUser {
       }
     }
 
-    await expect(currentPage).toHaveScreenshot(`${imageName}.png`, {
-      maxDiffPixelRatio: failureTrigger,
-      ...options,
-    });
+    try {
+      await expect(currentPage).toHaveScreenshot(`${imageName}.png`, {
+        maxDiffPixelRatio: failureTrigger,
+        ...options,
+      });
+    } catch (error) {
+      let errorMessage = (error as Error).message;
+      errorMessage +=
+        '\r\nIf the changes to the UI are expected, please update the baseline screenshot(s).' +
+        '\r\nTo update the screenshot(s), either run the update-snapshots workflow in CI (covers both dev and prod),' +
+        ' or run locally with --update_snapshots for dev-only baselines.' +
+        ' See https://github.com/oppia/oppia/wiki/Acceptance-Tests#screenshots-testing-functionality-in-acceptance-tests-playwright for details.';
+      throw new Error(errorMessage);
+    }
   }
 
   /**
@@ -853,14 +948,20 @@ export class BaseUser {
    * @param {string} selector - The selector of button to click.
    * @param {boolean} useSelector - Whether to use the selector or the text.
    * @param {number} timeout - The maximum time to wait for navigation in milliseconds. Defaults to 60000.
+   * @param {'load' | 'domcontentloaded' | 'networkidle' | 'commit'} waitUntil - When to consider the navigation finished. Defaults to 'networkidle'.
    */
   async clickAndWaitForNavigation(
     selector: string,
     useSelector: boolean = false,
-    timeout: number = 60000
+    timeout: number = 60000,
+    waitUntil:
+      | 'load'
+      | 'domcontentloaded'
+      | 'networkidle'
+      | 'commit' = 'networkidle'
   ): Promise<void> {
     const navigationPromise = this.page.waitForNavigation({
-      waitUntil: 'networkidle',
+      waitUntil,
       timeout,
     });
 
@@ -1036,6 +1137,16 @@ export class BaseUser {
       }
       throw error;
     }
+  }
+
+  /**
+   * Scrolls to the bottom of the page.
+   */
+  async scrollToBottomOfPage(): Promise<void> {
+    await this.page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+    await this.waitForPageToFullyLoad();
   }
 
   /**
@@ -1218,9 +1329,24 @@ export class BaseUser {
   /**
    * Selects the mat-option with the given value.
    * @param value The value of the mat-option to select.
+   * @param exactMatch Whether the option text must match the value exactly
+   *     instead of just containing it (e.g. so that "1" doesn't select "18").
    */
-  async selectMatOption(value: string): Promise<void> {
-    await this.clickOnElementWithSelectorAndText('mat-option', value);
+  async selectMatOption(
+    value: string,
+    exactMatch: boolean = false
+  ): Promise<void> {
+    if (exactMatch) {
+      const escapedValue = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const option = this.page
+        .locator('mat-option')
+        .filter({hasText: new RegExp(`^\\s*${escapedValue}\\s*$`)})
+        .first();
+      await option.waitFor({state: 'visible'});
+      await option.click();
+    } else {
+      await this.clickOnElementWithSelectorAndText('mat-option', value);
+    }
     await this.expectElementToBeVisible('mat-option', false);
   }
 

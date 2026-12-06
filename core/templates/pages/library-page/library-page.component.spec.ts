@@ -46,7 +46,6 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {KeyboardShortcutService} from 'services/keyboard-shortcut.service';
 import {LoaderService} from 'services/loader.service';
 import {PageTitleService} from 'services/page-title.service';
-import {SearchService} from 'services/search.service';
 import {UserService} from 'services/user.service';
 import {MockTranslateModule} from 'tests/unit-test-utils';
 import {LibraryPageComponent} from './library-page.component';
@@ -62,7 +61,7 @@ class MockWindowRef {
   nativeWindow = {
     innerWidth: 0,
     location: {
-      pathname: '/community-library/top-rated',
+      pathname: '/community-library',
       href: '',
     },
     gtag: jasmine.createSpy('gtag'),
@@ -101,12 +100,10 @@ describe('Library Page Component', () => {
   let pageTitleService: PageTitleService;
   let libraryPageBackendApiService: LibraryPageBackendApiService;
   let i18nLanguageCodeService: I18nLanguageCodeService;
-  let windowDimensionsService: WindowDimensionsService;
   let windowRef: MockWindowRef;
   let userService: UserService;
   let keyboardShortcutService: KeyboardShortcutService;
   let loggerService: LoggerService;
-  let searchService: SearchService;
   let translateService: TranslateService;
   let classroomBackendApiService: ClassroomBackendApiService;
   let siteAnalyticsService: SiteAnalyticsService;
@@ -177,8 +174,17 @@ describe('Library Page Component', () => {
             community_owned: true,
             id: 'id1',
             language_code: '',
+            last_updated_msec: 0,
+            node_count: 0,
             num_views: 5,
             objective: '',
+            ratings: {
+              1: 0,
+              2: 0,
+              3: 0,
+              4: 0,
+              5: 0,
+            },
             status: '',
             tags: [],
             thumbnail_bg_color: '',
@@ -191,8 +197,17 @@ describe('Library Page Component', () => {
             community_owned: true,
             id: 'id2',
             language_code: '',
+            last_updated_msec: 0,
+            node_count: 2,
             num_views: 5,
             objective: '',
+            ratings: {
+              1: 0,
+              2: 0,
+              3: 0,
+              4: 0,
+              5: 0,
+            },
             status: '',
             tags: [],
             thumbnail_bg_color: '',
@@ -205,8 +220,17 @@ describe('Library Page Component', () => {
             community_owned: true,
             id: 'id1',
             language_code: '',
+            last_updated_msec: 0,
+            node_count: 0,
             num_views: 5,
             objective: '',
+            ratings: {
+              1: 0,
+              2: 0,
+              3: 0,
+              4: 0,
+              5: 0,
+            },
             status: '',
             tags: [],
             thumbnail_bg_color: '',
@@ -239,7 +263,6 @@ describe('Library Page Component', () => {
         KeyboardShortcutService,
         LibraryPageBackendApiService,
         LoaderService,
-        SearchService,
         UrlInterpolationService,
         UserService,
         {
@@ -274,11 +297,9 @@ describe('Library Page Component', () => {
     translateService = TestBed.inject(TranslateService);
     libraryPageBackendApiService = TestBed.inject(LibraryPageBackendApiService);
     i18nLanguageCodeService = TestBed.inject(I18nLanguageCodeService);
-    windowDimensionsService = TestBed.inject(WindowDimensionsService);
     userService = TestBed.inject(UserService);
     keyboardShortcutService = TestBed.inject(KeyboardShortcutService);
     loggerService = TestBed.inject(LoggerService);
-    searchService = TestBed.inject(SearchService);
     classroomBackendApiService = TestBed.inject(ClassroomBackendApiService);
     siteAnalyticsService = TestBed.inject(SiteAnalyticsService);
   });
@@ -292,41 +313,6 @@ describe('Library Page Component', () => {
   });
 
   it('should initialize', fakeAsync(() => {
-    spyOn(loaderService, 'showLoadingScreen');
-    spyOn(urlInterpolationService, 'getStaticImageUrl');
-    spyOn(translateService.onLangChange, 'subscribe');
-    spyOn(
-      libraryPageBackendApiService,
-      'fetchLibraryGroupDataAsync'
-    ).and.returnValue(
-      Promise.resolve({
-        activity_list: [],
-        header_i18n_id: '',
-        preferred_language_codes: [],
-      })
-    );
-    spyOn(i18nLanguageCodeService.onPreferredLanguageCodesLoaded, 'emit');
-    spyOn(loaderService, 'hideLoadingScreen');
-    spyOn(windowDimensionsService, 'getWidth').and.returnValue(900);
-    componentInstance.ngOnInit();
-    spyOn(componentInstance, 'initCarousels');
-    tick();
-    tick();
-    expect(loaderService.showLoadingScreen).toHaveBeenCalledWith(
-      'I18N_LIBRARY_LOADING'
-    );
-    expect(translateService.onLangChange.subscribe).toHaveBeenCalled();
-    expect(
-      libraryPageBackendApiService.fetchLibraryGroupDataAsync
-    ).toHaveBeenCalled();
-    expect(
-      i18nLanguageCodeService.onPreferredLanguageCodesLoaded.emit
-    ).toHaveBeenCalled();
-    expect(loaderService.hideLoadingScreen).toHaveBeenCalled();
-    expect(windowDimensionsService.getWidth).toHaveBeenCalled();
-  }));
-
-  it('should initialize for non group pages', fakeAsync(() => {
     spyOn(loaderService, 'showLoadingScreen');
     spyOn(urlInterpolationService, 'getStaticImageUrl');
     spyOn(translateService.onLangChange, 'subscribe');
@@ -432,7 +418,7 @@ describe('Library Page Component', () => {
   it('should set appropriate new page title when not in browse mode', () => {
     spyOn(translateService, 'instant').and.callThrough();
     spyOn(pageTitleService, 'setDocumentTitle');
-    componentInstance.pageMode = 'not_search';
+    componentInstance.pageMode = 'index';
     componentInstance.setPageTitle();
 
     expect(translateService.instant).toHaveBeenCalledWith(
@@ -440,20 +426,6 @@ describe('Library Page Component', () => {
     );
     expect(pageTitleService.setDocumentTitle).toHaveBeenCalledWith(
       'I18N_LIBRARY_PAGE_TITLE'
-    );
-  });
-
-  it('should set appropriate new page title when in browse mode', () => {
-    spyOn(translateService, 'instant').and.callThrough();
-    spyOn(pageTitleService, 'setDocumentTitle');
-    componentInstance.pageMode = 'search';
-    componentInstance.setPageTitle();
-
-    expect(translateService.instant).toHaveBeenCalledWith(
-      'I18N_LIBRARY_PAGE_BROWSE_MODE_TITLE'
-    );
-    expect(pageTitleService.setDocumentTitle).toHaveBeenCalledWith(
-      'I18N_LIBRARY_PAGE_BROWSE_MODE_TITLE'
     );
   });
 
@@ -531,17 +503,6 @@ describe('Library Page Component', () => {
     expect(windowRef.nativeWindow.location.href).toEqual(fullResultsUrl);
   });
 
-  it('should show full results page when results url is not available', () => {
-    let urlQueryString = 'urlQueryString';
-    spyOn(searchService, 'getSearchUrlQueryString').and.returnValue(
-      urlQueryString
-    );
-    componentInstance.showFullResultsPage(['id'], '');
-    expect(windowRef.nativeWindow.location.href).toEqual(
-      '/search/find?q=' + urlQueryString
-    );
-  });
-
   it('should increment and decrement carousel', () => {
     componentInstance.libraryGroups = [
       {
@@ -552,8 +513,17 @@ describe('Library Page Component', () => {
             community_owned: true,
             id: '',
             language_code: '',
+            last_updated_msec: 0,
+            node_count: 0,
             num_views: 2,
             objective: '',
+            ratings: {
+              1: 0,
+              2: 0,
+              3: 0,
+              4: 0,
+              5: 0,
+            },
             status: '',
             tags: [],
             thumbnail_bg_color: '',
@@ -616,7 +586,7 @@ describe('Library Page Component', () => {
 
     const tile = document.createElement('div');
     tile.classList.add('oppia-library-carousel-tiles');
-    componentInstance.el.nativeElement.appendChild(tile);
+    fixture.nativeElement.appendChild(tile);
     componentInstance.initCarousels();
     expect(componentInstance.leftmostCardIndices.length).toEqual(1);
   });
@@ -637,8 +607,17 @@ describe('Library Page Component', () => {
         community_owned: true,
         id: '',
         language_code: '',
+        last_updated_msec: 0,
+        node_count: 0,
         num_views: 10,
         objective: '',
+        ratings: {
+          1: 0,
+          2: 0,
+          3: 0,
+          4: 0,
+          5: 0,
+        },
         status: '',
         tags: [],
         thumbnail_bg_color: '',
@@ -661,8 +640,11 @@ describe('Library Page Component', () => {
     spyOnProperty(HTMLElement.prototype, 'scrollLeft', 'get').and.returnValue(
       0
     );
-    spyOn(window, 'requestAnimationFrame').and.callFake(callback =>
-      callback(0)
+    spyOn(window, 'requestAnimationFrame').and.callFake(
+      (callback: FrameRequestCallback) => {
+        callback(0);
+        return 0;
+      }
     );
 
     componentInstance.scroll(3, false);
@@ -689,8 +671,17 @@ describe('Library Page Component', () => {
         community_owned: true,
         id: '',
         language_code: '',
+        last_updated_msec: 0,
+        node_count: 0,
         num_views: 10,
         objective: '',
+        ratings: {
+          1: 0,
+          2: 0,
+          3: 0,
+          4: 0,
+          5: 0,
+        },
         status: '',
         tags: [],
         thumbnail_bg_color: '',
@@ -713,8 +704,11 @@ describe('Library Page Component', () => {
     spyOnProperty(HTMLElement.prototype, 'scrollLeft', 'get').and.returnValue(
       0
     );
-    spyOn(window, 'requestAnimationFrame').and.callFake(callback =>
-      callback(0)
+    spyOn(window, 'requestAnimationFrame').and.callFake(
+      (callback: FrameRequestCallback) => {
+        callback(0);
+        return 0;
+      }
     );
 
     componentInstance.tileDisplayCount = 5;
@@ -725,14 +719,19 @@ describe('Library Page Component', () => {
   it('should unsubscribe on component destruction', () => {
     componentInstance.translateSubscription = new Subscription();
     componentInstance.resizeSubscription = new Subscription();
+    componentInstance.i18nLanguageCodeSubscription = new Subscription();
     spyOn(componentInstance.translateSubscription, 'unsubscribe');
     spyOn(componentInstance.resizeSubscription, 'unsubscribe');
+    spyOn(componentInstance.i18nLanguageCodeSubscription, 'unsubscribe');
     componentInstance.ngOnDestroy();
 
     expect(
       componentInstance.translateSubscription.unsubscribe
     ).toHaveBeenCalled();
     expect(componentInstance.resizeSubscription.unsubscribe).toHaveBeenCalled();
+    expect(
+      componentInstance.i18nLanguageCodeSubscription.unsubscribe
+    ).toHaveBeenCalled();
   });
 
   it('should get all classrooms data', fakeAsync(() => {
@@ -791,16 +790,16 @@ describe('Library Page Component', () => {
     expect(componentInstance.dots).toEqual([0, 0, 1]);
 
     componentInstance.currentCardIndex = 0;
-    expect(
-      componentInstance.shouldShowPreviousClassroomChunkButton()
-    ).toBeFalse();
-    expect(componentInstance.shouldShowNextClassroomChunkButton()).toBeTrue();
+    expect(componentInstance.shouldShowPreviousClassroomChunkButton()).toBe(
+      false
+    );
+    expect(componentInstance.shouldShowNextClassroomChunkButton()).toBe(true);
 
     componentInstance.currentCardIndex = 2;
-    expect(
-      componentInstance.shouldShowPreviousClassroomChunkButton()
-    ).toBeTrue();
-    expect(componentInstance.shouldShowNextClassroomChunkButton()).toBeFalse();
+    expect(componentInstance.shouldShowPreviousClassroomChunkButton()).toBe(
+      true
+    );
+    expect(componentInstance.shouldShowNextClassroomChunkButton()).toBe(false);
   });
 
   it('should record analytics when classroom card is clicked', () => {
@@ -815,7 +814,10 @@ describe('Library Page Component', () => {
   });
   it('should set max-width style on carousel element when it exists', fakeAsync(() => {
     const originalLibraryTileWidth = AppConstants.LIBRARY_TILE_WIDTH_PX;
-    AppConstants.LIBRARY_TILE_WIDTH_PX = 200;
+    Object.defineProperty(AppConstants, 'LIBRARY_TILE_WIDTH_PX', {
+      value: 200,
+      writable: true,
+    });
 
     componentInstance.tileDisplayCount = 3;
     componentInstance.libraryWindowIsNarrow = false;
@@ -840,14 +842,14 @@ describe('Library Page Component', () => {
 
     let carouselElement = document.createElement('div');
     carouselElement.setAttribute('class', 'oppia-library-carousel');
-    componentInstance.el.nativeElement.appendChild(carouselElement);
+    fixture.nativeElement.appendChild(carouselElement);
 
-    spyOn(componentInstance.el.nativeElement, 'querySelector').and.returnValue(
+    spyOn(fixture.nativeElement, 'querySelector').and.returnValue(
       carouselElement
     );
 
     let rendererSetStyleSpy = spyOn(
-      componentInstance.renderer,
+      fixture.debugElement.injector.get(Renderer2),
       'setStyle'
     ).and.callThrough();
 
@@ -874,7 +876,10 @@ describe('Library Page Component', () => {
     );
     expect(rendererSetStyleSpy).toHaveBeenCalledTimes(1);
 
-    AppConstants.LIBRARY_TILE_WIDTH_PX = originalLibraryTileWidth;
+    Object.defineProperty(AppConstants, 'LIBRARY_TILE_WIDTH_PX', {
+      value: originalLibraryTileWidth,
+      writable: true,
+    });
   }));
 
   it('should scroll the carousel to the right smoothly', fakeAsync(() => {
@@ -907,14 +912,14 @@ describe('Library Page Component', () => {
 
     componentInstance.scroll(ind, isLeftScroll);
 
-    expect(componentInstance.isAnyCarouselCurrentlyScrolling).toBeTrue();
+    expect(componentInstance.isAnyCarouselCurrentlyScrolling).toBe(true);
 
     for (let i = 0; i <= 5; i++) {
       currentTime += 160;
       tick(160);
     }
 
-    expect(componentInstance.isAnyCarouselCurrentlyScrolling).toBeFalse();
+    expect(componentInstance.isAnyCarouselCurrentlyScrolling).toBe(false);
 
     expect(componentInstance.leftmostCardIndices[ind]).toBe(2);
 
@@ -978,4 +983,18 @@ describe('Library Page Component', () => {
 
     expect(componentInstance.leftmostCardIndices[ind]).toBe(2);
   });
+
+  it('should reload library data on site language change', fakeAsync(() => {
+    spyOn(componentInstance, 'loadLibraryData');
+    componentInstance.ngOnInit();
+    tick();
+    // The initial load in ngOnInit is discounted so that the assertion below
+    // only passes if the language change itself triggered a reload.
+    (componentInstance.loadLibraryData as jasmine.Spy).calls.reset();
+
+    i18nLanguageCodeService.onI18nLanguageCodeChange.emit();
+    tick();
+
+    expect(componentInstance.loadLibraryData).toHaveBeenCalled();
+  }));
 });

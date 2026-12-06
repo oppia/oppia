@@ -1,17 +1,25 @@
 <div class="navbar-header e2e-test-navbar-header oppia-top-navigation-bar">
   <a *ngIf="windowIsNarrow && !pageIsIframed && menuIconIsShown"
      (click)="toggleSidebar($event)"
-     class="navbar-brand oppia-navbar-menu oppia-transition-200 e2e-mobile-test-navbar-button ms-0"
+     (keydown.enter)="toggleSidebar($event)"
+     (keydown.space)="$event.preventDefault()"
+     (keyup.space)="toggleSidebar($event)"
+     role="button"
+     [attr.aria-label]="(isSidebarShown() ? 'I18N_TOPNAV_CLOSE_MENU' : 'I18N_TOPNAV_OPEN_MENU') | translate"
+     [attr.aria-expanded]="isSidebarShown()"
+     class="navbar-brand oppia-navbar-menu oppia-transition-200 e2e-mobile-test-navbar-button"
      tabindex="0">
     <i class="fas fa-bars oppia-navbar-menu-icon"
        *ngIf="!isSidebarShown()"
+       aria-hidden="true"
        [ngClass]="{ 'oppia-stop-scroll': !isSidebarShown() }" >
     </i>
-    <i class="fas fa-x-mark oppia-navbar-close-icon"
-       *ngIf="isSidebarShown()"
-       [ngClass]="{ 'oppia-stop-scroll': isSidebarShown() }" >
-       &#10005;
-    </i>
+    <span class="oppia-navbar-close-icon"
+          *ngIf="isSidebarShown()"
+          [ngClass]="{ 'oppia-stop-scroll': isSidebarShown() }"
+          aria-hidden="true">
+      &#10005;
+    </span>
   </a>
   <div class="oppia-navbar-brand-name oppia-transition-200 e2e-test-oppia-main-logo d-sm-block">
     <ng-container *ngIf="pageIsIframed; else anchorTemplate">
@@ -63,7 +71,6 @@
           class="nav oppia-navbar-tabs">
         <li [ngClass]="{'show' : activeMenuName === 'homeMenu'}"
             *ngIf="!userIsLoggedIn"
-            [hidden]="!navElementsVisibilityStatus.I18N_TOPNAV_HOME"
             aria-hidden="false"
             class="nav-item  oppia-navbar-clickable-dropdown e2e-test-home-oppia-list-item">
           <a (keydown)="onMenuKeypress($event, 'homeMenu', {shiftTab: ACTION_CLOSE, enter: ACTION_OPEN})"
@@ -80,11 +87,10 @@
         <li [ngClass]="{'show' : activeMenuName === 'learnMenu'}"
             ngbDropdown
             #learnDropdown="ngbDropdown"
-            [hidden]="!navElementsVisibilityStatus.I18N_TOPNAV_LEARN"
+            (openChange)="updateLearnDropdownOffset()"
             aria-hidden="false"
             class="nav-item  dropdown oppia-navbar-clickable-dropdown e2e-test-classroom-oppia-list-item">
-          <a ngbDropdownAnchor
-             (click)="learnDropdown.toggle()"
+          <a ngbDropdownToggle
              (keydown.enter)="learnDropdown.toggle()"
              class="nav-link oppia-navbar-tab dropdown-toggle learn-tab e2e-test-navbar-learn-menu"
              aria-hidden="false"
@@ -110,7 +116,7 @@
             <li class="nav-item">
               <div class="nav-item-main d-flex">
                 <div class="nav-item-left d-flex flex-column justify-content-between">
-                  <oppia-classroom-navigation-links></oppia-classroom-navigation-links>
+                  <oppia-classroom-navigation-links (classroomCountChange)="onClassroomCountChange($event)"></oppia-classroom-navigation-links>
                 </div>
                 <span class="nav-item-right d-flex flex-column">
                   <a class="nav-content mb-5 e2e-test-topnb-go-to-community-library-link"
@@ -159,13 +165,10 @@
         <li [ngClass]="{'show': activeMenuName === 'aboutMenu'}"
             ngbDropdown
             #aboutDropdown="ngbDropdown"
-            [hidden]="!navElementsVisibilityStatus.I18N_TOPNAV_ABOUT"
             class="nav-item dropdown oppia-navbar-clickable-dropdown e2e-test-about-oppia-list-item">
-          <a ngbDropdownAnchor
-             (click)="aboutDropdown.toggle()"
+          <a ngbDropdownToggle
              (keydown.enter)="aboutDropdown.toggle()"
              class="nav-link oppia-navbar-tab dropdown-toggle e2e-test-navbar-about-menu"
-             aria-expanded="true"
              role="button"
              tabindex="0"
              (mouseover)="openSubmenu($event, 'aboutMenu')"
@@ -231,12 +234,10 @@
         <li [ngClass]="{'show': activeMenuName === 'getInvolvedMenu'}"
             ngbDropdown
             #getInvolvedDropdown="ngbDropdown"
-            [hidden]="navElementsVisibilityStatus.I18N_TOPNAV_GET_INVOLVED"
+            (openChange)="updateGetInvolvedMenuOffset()"
             class="nav-item oppia-navbar-clickable-dropdown e2e-test-about-oppia-list-item">
-          <a ngbDropdownAnchor
+          <a ngbDropdownToggle
              class="nav-link oppia-navbar-tab dropdown-toggle get-involved e2e-test-navbar-get-involved-menu"
-             aria-expanded="true"
-             (click)="getInvolvedDropdown.toggle()"
              (keydown.enter)="getInvolvedDropdown.toggle()"
              tabindex="0"
              role="button"
@@ -317,7 +318,6 @@
         </li>
         <li [ngClass]="{'show': activeMenuName === 'donateMenu'}"
             ngbDropdown
-            [hidden]="!navElementsVisibilityStatus.I18N_TOPNAV_DONATE"
             class="nav-item e2e-test-about-oppia-list-item">
           <a class="nav-link oppia-navbar-tab donate-tab e2e-test-navbar-donate-desktop-button"
              tabindex="0"
@@ -355,7 +355,7 @@
           (mouseover)="openSubmenu($event, 'languageMenu')"
           (mouseleave)="closeSubmenuIfNotMobile($event)">
         <li class="nav-item" [ngClass]="'e2e-test-i18n-language-' + language.id" *ngFor="let language of supportedSiteLanguages; let last = last">
-          <a (click)="changeLanguage(language.id)" tabindex="0" [attr.aria-label]="language.ariaLabelInEnglish" (keydown.enter)="changeLanguage(language.id)"
+          <a (click)="changeLanguage(language.id)" tabindex="0"  [attr.aria-label]="language.text"   [attr.lang]="language.id"  (keydown.enter)="changeLanguage(language.id)"
              (blur)="last ? languageDropdown.close() : null">
             <div class="language-element oppia-nav-right-dropdown" [ngClass]="{'language-element-selected': currentLanguageCode === language.id}">
               <span *ngIf="currentLanguageCode === language.id">
@@ -377,6 +377,7 @@
       <a [attr.aria-expanded]="profileDropdown.isOpen() ? 'true' : 'false'"
          (click)="profileDropdown.isOpen() ? profileDropdown.close() : profileDropdown.open();"
          (keydown.enter)="profileDropdown.isOpen() ? profileDropdown.close() : profileDropdown.open();"
+         (keydown.shift.tab)="profileDropdown.close()"
          class="nav-link oppia-navbar-dropdown-toggle e2e-test-navbar-dropdown-toggle"
          aria-label="User Menu"
          tabindex="0"
@@ -414,11 +415,6 @@
                   M
             </span>
           </div>
-          <div *ngIf="unreadThreadsCount !== 0" class="oppia-unread-feedback-indicator">
-            <span class="oppia-unread-feedback-number">
-              {{ unreadThreadsCount }}
-            </span>
-          </div>
         </div>
       </a>
       <ul ngbDropdownMenu
@@ -430,12 +426,12 @@
              [href]="profilePageUrl"
              class="dropdown-item nav-link e2e-test-profile-link"
              (keydown)="onMenuKeypress($event, 'profileMenu', {shiftTab: ACTION_CLOSE})">
-            <strong>
+            <strong class="oppia-navbar-username">
               {{ username }}
             </strong>
           </a>
         </li>
-        <hr class="oppia-top-right-menu-item-separator">
+        <hr class="oppia-top-right-menu-item-separator" aria-hidden="true">
         <li class="nav-item">
           <a (click)="closeSubmenuIfNotMobile($event)"
              href="/creator-dashboard"
@@ -521,7 +517,7 @@
         </li>
         <li class="nav-item"
             *ngIf="isTechnicalFeedbackDashboardEnabled() && isTechTeamLead">
-          <a class="dropdown-item nav-link"
+          <a class="dropdown-item nav-link e2e-test-technical-feedback-dashboard-link"
              (click)="closeSubmenuIfNotMobile($event)"
              href="/technical-feedback-dashboard"
              rel="noopener">
@@ -537,14 +533,7 @@
             <span [innerHTML]="'I18N_TOPNAV_ADMIN_PAGE' | translate"></span>
           </a>
         </li>
-        <li class="nav-item" *ngIf="FEEDBACK_UPDATES_IN_PROFILE_PIC_DROP_DOWN_IS_ENABLED">
-          <a (click)="closeSubmenuIfNotMobile($event)"
-             class="dropdown-item nav-link e2e-test-learner-dashboard-menu-link">
-            <span [innerHTML]="'I18N_TOPNAV_FEEDBACK_UPDATES' | translate"></span>
-            <span *ngIf="unreadThreadsCount !== 0">({{ unreadThreadsCount }})</span>
-          </a>
-        </li>
-        <hr class="oppia-top-right-menu-item-separator" *ngIf="isWebFeedbackModalEnabled">
+        <hr class="oppia-top-right-menu-item-separator" aria-hidden="true" *ngIf="isWebFeedbackModalEnabled">
         <li class="nav-item"
             *ngIf="isWebFeedbackModalEnabled">
           <a (click)="openSiteFeedbackModal()"
@@ -552,7 +541,7 @@
               {{'I18N_FOOTER_REPORT_WEBSITE_ISSUE' | translate}}
           </a>
         </li>
-        <hr class="oppia-top-right-menu-item-separator">
+        <hr class="oppia-top-right-menu-item-separator" aria-hidden="true">
         <li class="nav-item">
           <a (click)="closeSubmenuIfNotMobile($event);onLogoutButtonClicked()"
              (blur)="profileDropdown.close()"

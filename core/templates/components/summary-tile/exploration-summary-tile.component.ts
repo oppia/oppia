@@ -20,7 +20,10 @@ import {Component, Input, OnDestroy, OnInit} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {RatingComputationService} from 'components/ratings/rating-computation/rating-computation.service';
-import {ExplorationRatings} from 'domain/summary/learner-exploration-summary.model';
+import {
+  ExplorationRatings,
+  TranslatableExplorationMetadataField,
+} from 'domain/summary/learner-exploration-summary.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {UrlService} from 'services/contextual/url.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -34,8 +37,18 @@ import {
   TranslationKeyType,
 } from 'services/i18n-language-code.service';
 
-import './exploration-summary-tile.component.css';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+
+// This is what the backend sends for an exploration that nobody has rated yet.
+// 'RatingComputationService.areRatingsShown()' treats it as "no rating", so
+// using it as the default keeps the tile from having to handle 'undefined'.
+const NO_RATINGS: ExplorationRatings = {
+  1: 0,
+  2: 0,
+  3: 0,
+  4: 0,
+  5: 0,
+};
 
 @Component({
   selector: 'oppia-exploration-summary-tile',
@@ -53,14 +66,19 @@ export class ExplorationSummaryTileComponent implements OnInit, OnDestroy {
   @Input() numViews!: number;
   @Input() objective!: string;
   @Input() category!: string;
-  @Input() ratings!: ExplorationRatings;
+  // An exploration that nobody has rated yet has all-zero rating counts,
+  // which is what the backend sends in that case. Callers that have no
+  // ratings at all (for example collections) pass null instead, so this
+  // input accepts null and 'getAverageRating()' falls back to the all-zero
+  // map.
+  @Input() ratings: ExplorationRatings | null = {...NO_RATINGS};
   @Input() contributorsSummary!: HumanReadableContributorsSummary;
   @Input() thumbnailIconUrl!: string;
   @Input() thumbnailBgColor!: string;
   // If this is not null, the new exploration opens in a new window when
   // the summary tile is clicked.
   @Input() openInNewWindow!: string;
-  @Input() parentExplorationIds!: string;
+  @Input() parentExplorationIds!: string[];
   // If the screen width is below the threshold defined here, the mobile
   // version of the summary tile is displayed. This attribute is optional:
   // if it is not specified, it is treated as 0, which means that the
@@ -71,10 +89,14 @@ export class ExplorationSummaryTileComponent implements OnInit, OnDestroy {
   // will be displayed.
   @Input() isCollectionPreviewTile: boolean = false;
   @Input() isPlaylistTile: boolean = false;
-  @Input() showLearnerDashboardIconsIfPossible!: string;
   @Input() isContainerNarrow: boolean = false;
   @Input() isOwnedByCurrentUser: boolean = false;
   @Input() tags: string[] = [];
+  // The metadata fields that the backend already returned translated into the
+  // learner's site language. Fields that are absent are still in English, so
+  // the hardcoded translation bundle is used for them instead.
+  @Input() translatedMetadataFields: TranslatableExplorationMetadataField[] =
+    [];
 
   activityType!: string;
   resizeSubscription!: Subscription;
@@ -182,12 +204,11 @@ export class ExplorationSummaryTileComponent implements OnInit, OnDestroy {
     this.windowRef.nativeWindow.location.href = this.getExplorationLink();
   }
 
-  // Function will return null when Exploration Ratings are not present.
+  // Function will return null when the exploration has no ratings.
   getAverageRating(): number | null {
-    if (this.ratings) {
-      return this.ratingComputationService.computeAverageRating(this.ratings);
-    }
-    return null;
+    return this.ratingComputationService.computeAverageRating(
+      this.ratings ?? NO_RATINGS
+    );
   }
 
   // Function will return null when the property 'lastUpdatedMsecs' is null
@@ -252,18 +273,20 @@ export class ExplorationSummaryTileComponent implements OnInit, OnDestroy {
   }
 
   isHackyExpTitleTranslationDisplayed(): boolean {
-    return (
-      this.i18nLanguageCodeService.isHackyTranslationAvailable(
-        this.expTitleTranslationKey
-      ) && !this.i18nLanguageCodeService.isCurrentLanguageEnglish()
+    return this.i18nLanguageCodeService.isHackyTranslationDisplayed(
+      this.expTitleTranslationKey,
+      this.translatedMetadataFields.includes(
+        TranslatableExplorationMetadataField.TITLE
+      )
     );
   }
 
   isHackyExpObjectiveTranslationDisplayed(): boolean {
-    return (
-      this.i18nLanguageCodeService.isHackyTranslationAvailable(
-        this.expObjectiveTranslationKey
-      ) && !this.i18nLanguageCodeService.isCurrentLanguageEnglish()
+    return this.i18nLanguageCodeService.isHackyTranslationDisplayed(
+      this.expObjectiveTranslationKey,
+      this.translatedMetadataFields.includes(
+        TranslatableExplorationMetadataField.OBJECTIVE
+      )
     );
   }
 

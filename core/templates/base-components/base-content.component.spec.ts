@@ -18,7 +18,12 @@
 
 import {DOCUMENT} from '@angular/common';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {
+  ComponentFixture,
+  fakeAsync,
+  TestBed,
+  waitForAsync,
+} from '@angular/core/testing';
 import {NavigationEnd, Router} from '@angular/router';
 import {AppConstants} from 'app.constants';
 import {LimitToPipe} from 'filters/limit-to.pipe';
@@ -31,6 +36,7 @@ import {KeyboardShortcutService} from 'services/keyboard-shortcut.service';
 import {LoaderService} from 'services/loader.service';
 import {PageTitleService} from 'services/page-title.service';
 import {SidebarStatusService} from 'services/sidebar-status.service';
+import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {BackgroundMaskService} from 'services/stateful/background-mask.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {BaseContentComponent} from './base-content.component';
@@ -67,7 +73,6 @@ describe('Base Content Component', () => {
   let sidebarStatusService: SidebarStatusService;
   let cookieService: CookieService;
   let i18nLanguageCodeService: I18nLanguageCodeService;
-  let oldDate = Date;
 
   class MockUrlService {
     isIframed(): boolean {
@@ -101,6 +106,11 @@ describe('Base Content Component', () => {
         hash: hash,
       },
       document: {
+        body: {
+          style: {
+            overflowY: 'auto',
+          },
+        },
         addEventListener(event: string, callback: () => void) {
           callback();
         },
@@ -224,10 +234,20 @@ describe('Base Content Component', () => {
     expect(bottomNavbarStatusService.isBottomNavbarEnabled).toHaveBeenCalled();
   });
 
-  it('should close sidebar on swipe', () => {
-    spyOn(sidebarStatusService, 'closeSidebar');
+  it('should close sidebar on swipe and restore body scrolling', () => {
+    spyOn(
+      TestBed.inject(WindowDimensionsService),
+      'isWindowNarrow'
+    ).and.returnValue(true);
+    sidebarStatusService.openSidebar();
+    windowRef.nativeWindow.document.body.style.overflowY = 'hidden';
+    spyOn(sidebarStatusService, 'closeSidebar').and.callThrough();
+
     componentInstance.closeSidebarOnSwipe();
+
     expect(sidebarStatusService.closeSidebar).toHaveBeenCalled();
+    expect(sidebarStatusService.isSidebarShown()).toBeFalse();
+    expect(windowRef.nativeWindow.document.body.style.overflowY).toBe('auto');
   });
 
   it('should toggle mobile nav options', () => {
@@ -281,24 +301,20 @@ describe('Base Content Component', () => {
     expect(componentInstance.hasAcknowledgedCookies()).toBe(true);
   });
 
-  it('should be able to acknowledge cookies', () => {
-    spyOn(window, 'Date')
-      .withArgs()
-      .and.returnValue(new oldDate(NOW_MILLIS))
-      .withArgs(ONE_YEAR_FROM_NOW_MILLIS)
-      .and.callThrough();
+  it('should be able to acknowledge cookies', fakeAsync(() => {
+    jasmine.clock().mockDate(new Date(NOW_MILLIS));
     spyOn(cookieService, 'put');
     componentInstance.acknowledgeCookies();
     expect(cookieService.put).toHaveBeenCalledWith(
       'OPPIA_COOKIES_ACKNOWLEDGED',
       String(NOW_MILLIS),
       {
-        expires: new oldDate(ONE_YEAR_FROM_NOW_MILLIS),
+        expires: new Date(ONE_YEAR_FROM_NOW_MILLIS),
         secure: true,
         sameSite: 'none',
       }
     );
-  });
+  }));
 
   it('should initialize isRtl and update it when language direction changes', () => {
     spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValues(

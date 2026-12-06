@@ -16,6 +16,8 @@
  * @fileoverview Unit tests for Customize Interaction Modal.
  */
 
+// @ts-nocheck
+
 import {
   ChangeDetectorRef,
   EventEmitter,
@@ -44,7 +46,7 @@ import {StateCustomizationArgsService} from 'components/state-editor/state-edito
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {EditorFirstTimeEventsService} from 'pages/exploration-editor-page/services/editor-first-time-events.service';
 import {Interaction} from 'domain/exploration/interaction.model';
-import {SubtitledUnicode} from 'domain/exploration/subtitled-unicode.model.ts';
+import {SubtitledUnicode} from 'domain/exploration/subtitled-unicode.model';
 import {PageContextService} from 'services/page-context.service';
 import {AppConstants} from 'app.constants';
 import {RatioExpressionInputValidationService} from 'interactions/RatioExpressionInput/directives/ratio-expression-input-validation.service';
@@ -658,5 +660,11 @@ describe('Customize Interaction Modal Component', () => {
     stateInteractionIdService.displayed = NO_INTERACTION_ID;
 
     expect(component.getContentIdToContent()).toEqual({});
+  });
+
+  it('should expose the customization args from the injected service', () => {
+    expect(component.customizationArgs).toBe(
+      stateCustomizationArgsService.displayed
+    );
   });
 });

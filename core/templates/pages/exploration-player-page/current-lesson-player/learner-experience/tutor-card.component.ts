@@ -22,7 +22,6 @@ import {
   SimpleChanges,
   ViewChild,
   Renderer2,
-  ViewEncapsulation,
 } from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {AppConstants} from 'app.constants';
@@ -53,7 +52,7 @@ import {
   transition,
   trigger,
 } from '@angular/animations';
-import {CollectionSummary} from 'domain/collection/collection-summary.model';
+import {CollectionSummaryBackendDict} from 'domain/collection/collection-summary.model';
 import {ConversationFlowService} from '../../services/conversation-flow.service';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
 import {EndChapterCheckMarkComponent} from './end-chapter-check-mark.component';
@@ -75,7 +74,6 @@ import {VoiceoverPlayerService} from '../../services/voiceover-player.service';
   selector: 'oppia-tutor-card',
   templateUrl: './tutor-card.component.html',
   styleUrls: ['./tutor-card.component.css'],
-  encapsulation: ViewEncapsulation.None,
   animations: [
     trigger('expandInOut', [
       state(
@@ -124,7 +122,7 @@ export class TutorCardComponent {
   @Input() userIsLoggedIn!: boolean;
   @Input() explorationIsInPreviewMode!: boolean;
   @Input() questionPlayerConfig!: QuestionPlayerConfig;
-  @Input() collectionSummary!: CollectionSummary;
+  @Input() collectionSummary!: CollectionSummaryBackendDict | string | null;
   @Input() recommendedExplorationSummaries!: LearnerExplorationSummary[];
   @Input() nextLessonLink!: string;
 

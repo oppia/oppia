@@ -110,12 +110,6 @@ FRONTEND_TEMPLATES_DIR = (
     if constants.DEV_MODE
     else os.path.join('build')
 )
-# To know more about AOT visit https://angular.io/guide/glossary#aot
-FRONTEND_AOT_DIR = (
-    os.path.join('dist', 'oppia-angular')
-    if constants.DEV_MODE
-    else os.path.join('build')
-)
 DEPENDENCIES_TEMPLATES_DIR = os.path.join(
     EXTENSIONS_DIR_PREFIX, 'extensions', 'dependencies'
 )
@@ -234,20 +228,6 @@ ALLOWED_SESSION_INFO_TOP_LEVEL_KEYS = (
     'environment',
 )
 
-# Allowed formats of how HTML is present in rule specs.
-HTML_RULE_VARIABLE_FORMAT_SET = 'set'
-HTML_RULE_VARIABLE_FORMAT_STRING = 'string'
-HTML_RULE_VARIABLE_FORMAT_LIST_OF_SETS = 'listOfSets'
-
-ALLOWED_HTML_RULE_VARIABLE_FORMATS = [
-    HTML_RULE_VARIABLE_FORMAT_SET,
-    HTML_RULE_VARIABLE_FORMAT_STRING,
-    HTML_RULE_VARIABLE_FORMAT_LIST_OF_SETS,
-]
-
-ANSWER_TYPE_LIST_OF_SETS_OF_HTML = 'ListOfSetsOfHtmlStrings'
-ANSWER_TYPE_SET_OF_HTML = 'SetOfHtmlString'
-
 ENTITY_TYPE_BLOG_POST = 'blog_post'
 ENTITY_TYPE_EXPLORATION = 'exploration'
 ENTITY_TYPE_TOPIC = 'topic'
@@ -287,14 +267,6 @@ NUMBER_OF_TOP_RATED_EXPLORATIONS_FOR_LIBRARY_PAGE = 8
 # for recently published explorations in /library page.
 RECENTLY_PUBLISHED_QUERY_LIMIT_FOR_LIBRARY_PAGE = 8
 
-# The maximum number of results to retrieve in a datastore query
-# for top rated published explorations in /library/top_rated page.
-NUMBER_OF_TOP_RATED_EXPLORATIONS_FULL_PAGE = 20
-
-# The maximum number of results to retrieve in a datastore query
-# for recently published explorations in /library/recently_published page.
-RECENTLY_PUBLISHED_QUERY_LIMIT_FULL_PAGE = 20
-
 # The maximum number of days a feedback report can be saved in storage before it
 # must be scrubbed.
 APP_FEEDBACK_REPORT_MAXIMUM_LIFESPAN = datetime.timedelta(days=90)
@@ -324,6 +296,11 @@ CURRENT_DASHBOARD_STATS_SCHEMA_VERSION = 1
 
 # The earliest supported version of the exploration states blob schema.
 EARLIEST_SUPPORTED_STATE_SCHEMA_VERSION = 41
+
+# The version number of a newly created versioned entity (such as an
+# exploration, collection, skill, story, topic, subtopic page, study guide
+# or question) before it is saved to the datastore for the first time.
+INITIAL_ENTITY_VERSION = 0
 
 # The current version of the exploration states blob schema. If any backward-
 # incompatible changes are made to the states blob schema in the data store,
@@ -373,6 +350,10 @@ CURRENT_LEARNER_ANSWER_INFO_SCHEMA_VERSION = 1
 # schema changes.
 CURRENT_PLATFORM_PARAMETER_RULE_SCHEMA_VERSION = 1
 
+# This value should be updated if the schema of AndroidPlatformParameterRule dict
+# schema changes.
+CURRENT_ANDROID_PLATFORM_PARAMETER_RULE_SCHEMA_VERSION = 1
+
 # This value should be updated if the schema of FeedbackSessionLogModel
 # schema changes.
 CURRENT_SESSION_INFO_SCHEMA_VERSION = 1
@@ -387,10 +368,6 @@ CURRENT_LESSON_METADATA_SCHEMA_VERSION = 1
 # This value should be updated if the schema Of Response List
 # schema changes.
 CURRENT_RESPONSE_LIST_SCHEMA_VERSION = 1
-
-# The default number of exploration tiles to load at a time in the search
-# results page.
-SEARCH_RESULTS_PAGE_SIZE = 20
 
 # The default number of commits to show on a page in the exploration history
 # tab.
@@ -429,7 +406,6 @@ DEFAULT_STATE_CONTENT_STR = ''
 EXPLORATION_METADATA_CONTENT_ID_PREFIX = 'exploration_'
 EXPLORATION_TITLE_CONTENT_ID = 'exploration_title'
 EXPLORATION_OBJECTIVE_CONTENT_ID = 'exploration_objective'
-EXPLORATION_CATEGORY_CONTENT_ID = 'exploration_category'
 EXPLORATION_TAG_CONTENT_ID_PREFIX = 'exploration_tag'
 
 # Character limit for exploration title translation.
@@ -551,16 +527,6 @@ EMAIL_FOOTER_PREFERENCES_LINK_PLACEHOLDER = 'LINK_TO_PREFERENCES_PAGE'
 GAE_DEVELOPMENT_SERVER_PORT = 8181
 GAE_ADMIN_SERVER_PORT = 8000
 
-ES_HOST = os.environ.get('ES_HOST', 'localhost')
-ES_LOCALHOST_PORT = 9200
-# NOTE TO RELEASE COORDINATORS: Replace this with the correct ElasticSearch
-# auth information during deployment.
-ES_CLOUD_ID = None
-ES_USERNAME = None
-
-ES_DISK_WATERMARK_LOW = 85
-ES_DISK_WATERMARK_HIGH = 95
-
 # NOTE TO RELEASE COORDINATORS: Replace this with the correct Redis Host and
 # Port when switching to prod server. Keep this in sync with redis.conf in the
 # root folder. Specifically, REDISPORT should always be the same as the port in
@@ -588,6 +554,7 @@ OPPIA_CONTENT_TAG_DELIMITER = '; '
 # Azure Translator API configuration for automatic translation suggestions.
 AZURE_TRANSLATOR_API_KEY = os.environ.get('AZURE_TRANSLATOR_API_KEY')
 AZURE_TRANSLATOR_REGION = os.environ.get('AZURE_TRANSLATOR_REGION')
+GCP_TRANSLATOR_API_KEY = os.environ.get('GCP_TRANSLATOR_API_KEY')
 
 OPPIA_AUTOMATIC_VOICEOVER_PROVIDER = 'azure'
 
@@ -613,7 +580,7 @@ CLOUD_SERVICE_ACCOUNT_EMAIL_TEMPLATE = (
     '{service_account_id}@{app_id}.iam.gserviceaccount.com'
 )
 
-OPPIA_VERSION = '3.5.2'
+OPPIA_VERSION = '3.5.4'
 OPPIA_PYTHON_PACKAGE_PATH = './build/oppia_beam_job-%s.tar.gz' % OPPIA_VERSION
 
 # Committer id for system actions. The username for the system committer
@@ -624,6 +591,16 @@ SYSTEM_EMAIL_ADDRESS = 'system@example.com'
 SYSTEM_EMAIL_NAME = '.'
 ADMIN_EMAIL_ADDRESS = 'testadmin@example.com'
 NOREPLY_EMAIL_ADDRESS = 'noreply@example.com'
+# The email address for the translation technical support group.
+TRANSLATION_TECH_SUPPORT_EMAIL = 'translations-tech-support@oppia.org'
+# Human-readable display names for machine translation providers, keyed by the
+# provider ID used in the language-to-provider mapping (e.g. 'azure', 'gcp').
+# To add a new provider: add an entry here with the provider's display name.
+# To remove a provider: delete its entry here.
+MACHINE_TRANSLATION_PROVIDER_DISPLAY_NAMES = {
+    'azure': 'Azure Translator',
+    'gcp': 'Google Cloud Translate',
+}
 CAN_SEND_TRANSACTIONAL_EMAILS = True
 # Time to wait before sending feedback message emails (currently set to 1
 # hour).
@@ -674,9 +651,6 @@ SEND_SUGGESTION_REVIEW_RELATED_EMAILS = False
 # users for only curated lessons is confirmed.
 ENABLE_RECORDING_OF_SCORES = False
 
-# No. of pretest questions to display.
-NUM_PRETEST_QUESTIONS = 0
-
 EMAIL_INTENT_SIGNUP = 'signup'
 EMAIL_INTENT_DAILY_BATCH = 'daily_batch'
 EMAIL_INTENT_EDITOR_ROLE_NOTIFICATION = 'editor_role_notification'
@@ -717,30 +691,39 @@ MESSAGE_TYPE_FEEDBACK = 'feedback'
 MESSAGE_TYPE_SUGGESTION = 'suggestion'
 
 MODERATOR_ACTION_UNPUBLISH_EXPLORATION = 'unpublish_exploration'
-DEFAULT_SALUTATION_HTML_FN: Callable[[str], str] = (
-    lambda recipient_username: 'Hi %s,' % recipient_username
-)
-DEFAULT_SIGNOFF_HTML_FN: Callable[[str], str] = lambda sender_username: (
-    'Thanks!<br>%s (Oppia moderator)' % sender_username
-)
-DEFAULT_EMAIL_SUBJECT_FN: Callable[[str], str] = lambda exp_title: (
-    'Your Oppia exploration "%s" has been unpublished' % exp_title
-)
+
+
+def get_default_salutation_html(recipient_username: str) -> str:
+    """Returns the default HTML salutation for the given email recipient."""
+    return f'Hi {recipient_username},'
+
+
+def get_default_signoff_html(sender_username: str) -> str:
+    """Returns the default HTML signoff for the given email sender."""
+    return f'Thanks!<br>{sender_username} (Oppia moderator)'
+
+
+def get_default_email_subject(exp_title: str) -> str:
+    """Returns the default email subject for the given exploration title."""
+    return f'Your Oppia exploration "{exp_title}" has been unpublished'
+
 
 VALID_MODERATOR_ACTIONS: Dict[
     str, Dict[str, Union[str, Callable[[str], str]]]
 ] = {
     MODERATOR_ACTION_UNPUBLISH_EXPLORATION: {
         'email_config': 'unpublish_exploration_email_html_body',
-        'email_subject_fn': DEFAULT_EMAIL_SUBJECT_FN,
+        'email_subject_fn': get_default_email_subject,
         'email_intent': 'unpublish_exploration',
-        'email_salutation_html_fn': DEFAULT_SALUTATION_HTML_FN,
-        'email_signoff_html_fn': DEFAULT_SIGNOFF_HTML_FN,
+        'email_salutation_html_fn': get_default_salutation_html,
+        'email_signoff_html_fn': get_default_signoff_html,
     },
 }
 
 # When the site terms were last updated, in UTC.
-TERMS_PAGE_LAST_UPDATED_UTC = datetime.datetime(2020, 10, 19)
+TERMS_PAGE_LAST_UPDATED_UTC = datetime.datetime(
+    2020, 10, 19, tzinfo=datetime.timezone.utc
+)
 
 # Format of string for dashboard statistics logs.
 # NOTE TO DEVELOPERS: This format should not be changed, since it is used in
@@ -750,7 +733,7 @@ DASHBOARD_STATS_DATETIME_STRING_FORMAT = '%Y-%m-%d'
 # Timestamp in sec since epoch for Mar 1 2021 12:00:00 UTC for the earliest
 # datetime that a report could be received.
 EARLIEST_APP_FEEDBACK_REPORT_DATETIME = datetime.datetime.fromtimestamp(
-    1614556800
+    1614556800, datetime.timezone.utc
 )
 
 # The minimum and maximum package version codes for Oppia Android.
@@ -784,10 +767,6 @@ MAX_NUMBER_OF_SKILL_IDS = 20
 # The maximum number of blog post cards to be visible on each page in blog
 # homepage.
 MAX_NUM_CARDS_TO_DISPLAY_ON_BLOG_HOMEPAGE = 10
-
-# The maximum number of blog post cards to be visible on each page in blog
-# search results homepage.
-MAX_NUM_CARDS_TO_DISPLAY_ON_BLOG_SEARCH_RESULTS_PAGE = 10
 
 # The maximum number of blog post cards to be visible on each page in author
 # specific blog post page.
@@ -941,7 +920,6 @@ BLOG_EDITOR_DATA_URL_PREFIX = '/blogeditorhandler/data'
 BULK_EMAIL_WEBHOOK_ENDPOINT = '/bulk_email_webhook_endpoint'
 BLOG_HOMEPAGE_DATA_URL = '/blogdatahandler/data'
 BLOG_HOMEPAGE_URL = '/blog'
-BLOG_SEARCH_DATA_URL = '/blog/searchhandler/data'
 BLOG_TITLE_HANDLER = '/blogtitlehandler/data'
 BLOG_AUTHOR_PROFILE_PAGE_URL_PREFIX = '/blog/author'
 BLOG_AUTHOR_PROFILE_PAGE_DATA_URL_PREFIX = '/blog/author/data'
@@ -984,8 +962,6 @@ EXPLORATION_INIT_URL_PREFIX = '/explorehandler/init'
 EXPLORATION_LEARNER_ANSWER_DETAILS = (
     '/learneranswerinfohandler/learner_answer_details'
 )
-EXPLORATION_METADATA_SEARCH_URL = '/exploration/metadata_search'
-EXPLORATION_PRETESTS_URL_PREFIX = '/pretest_handler'
 EXPLORATION_RIGHTS_PREFIX = '/createhandler/rights'
 EXPLORATION_STATE_ANSWER_STATS_PREFIX = '/createhandler/state_answer_stats'
 EXPLORATION_STATUS_PREFIX = '/createhandler/status'
@@ -994,13 +970,11 @@ EXPLORATION_URL_PREFIX = '/explore'
 EXPLORATION_URL_EMBED_PREFIX = '/embed/exploration'
 FEATURE_FLAGS_URL = '/feature_flags'
 FEEDBACK_STATS_URL_PREFIX = '/feedbackstatshandler'
+FEEDBACK_STATUS_COUNTS_URL = '/feedbackstatuscounts'
 FEEDBACK_THREAD_URL_PREFIX = '/threadhandler'
 FEEDBACK_THREADLIST_URL_PREFIX = '/threadlisthandler'
 FEEDBACK_THREADLIST_URL_PREFIX_FOR_TOPICS = '/threadlisthandlerfortopic'
 FEEDBACK_THREAD_VIEW_EVENT_URL = '/feedbackhandler/thread_view_event'
-FEEDBACK_UPDATES_DATA_URL = '/feedbackupdateshandler/data'
-FEEDBACK_UPDATES_URL = '/feedbackupdates'
-FEEDBACK_UPDATES_THREAD_DATA_URL = '/feedbackupdatesthreadhandler'
 FETCH_SKILLS_URL_PREFIX = '/fetch_skills'
 FLAG_EXPLORATION_URL_PREFIX = '/flagexplorationhandler'
 FRACTIONS_LANDING_PAGE_URL = '/fractions'
@@ -1029,16 +1003,14 @@ LEARNER_DASHBOARD_IDS_DATA_URL = '/learnerdashboardidshandler/data'
 LEARNER_GOALS_DATA_URL = '/learnergoalshandler'
 LEARNER_INCOMPLETE_ACTIVITY_DATA_URL = '/learnerincompleteactivityhandler'
 LESSON_FEEDBACK_URL = '/feedback'
-LIBRARY_GROUP_DATA_URL = '/librarygrouphandler'
 LIBRARY_INDEX_URL = '/community-library'
 LIBRARY_INDEX_DATA_URL = '/libraryindexhandler'
-LIBRARY_RECENTLY_PUBLISHED_URL = '/community-library/recently-published'
-LIBRARY_SEARCH_URL = '/search/find'
-LIBRARY_SEARCH_DATA_URL = '/searchhandler/data'
-LIBRARY_TOP_RATED_URL = '/community-library/top-rated'
+LESSON_URL_PREFIX = '/lesson'
+LESSON_URL_EMBED_PREFIX = '/embed/lesson'
 MACHINE_TRANSLATION_DATA_URL = '/machine_translated_state_texts_handler'
 MERGE_SKILLS_URL = '/merge_skills_handler'
 METADATA_VERSION_HISTORY_URL_PREFIX = '/version_history_handler/metadata'
+MY_FEEDBACK_UNREAD_COUNT_URL = '/my_feedback/unread_count'
 MY_FEEDBACK_URL = '/my_feedback'
 NEW_COLLECTION_URL = '/collection_editor_handler/create_new'
 NEW_EXPLORATION_URL = '/contributehandler/create_new'
@@ -1067,10 +1039,9 @@ DELETE_ACCOUNT_URL = '/delete-account'
 DELETE_ACCOUNT_HANDLER_URL = '/delete-account-handler'
 EXPORT_ACCOUNT_HANDLER_URL = '/export-account-handler'
 PENDING_ACCOUNT_DELETION_URL = '/pending-account-deletion'
-REVIEW_TEST_DATA_URL_PREFIX = '/review_test_handler/data'
-REVIEW_TEST_URL_PREFIX = '/review_test'
 REVIEWABLE_OPPORTUNITIES_URL = '/getreviewableopportunitieshandler'
 REVIEWABLE_OPPORTUNITIES_V2_URL = '/getreviewableopportunitieshandlerv2'
+OPPORTUNITIES_COUNT_URL = '/opportunitiescounthandler/<opportunity_type>'
 TRANSLATABLE_CONTENTS_V2_URL = '/gettranslatablecontentshandlerv2'
 ROBOTS_TXT_URL = '/robots.txt'
 SITE_LANGUAGE_DATA_URL = '/save_site_language'
@@ -1186,9 +1157,6 @@ CERTIFICATE_ASSESSMENT_RESULT_HANDLER = (
 CERTIFICATE_ASSESSMENT_ATTEMPTS_HANDLER = (
     '/certificate_assessment_attempts_handler'
 )
-CERTIFICATE_QUESTION_HANDLER = (
-    '/certificate_question_handler/<attempt_id>/<question_id>'
-)
 
 # Event types.
 EVENT_TYPE_ALL_STATS = 'all_stats'
@@ -1278,20 +1246,6 @@ PROXIMAL_TIMEDELTA_SECS = 12 * 60 * 60
 # The i18n id for the header of the "Featured Activities" category in the
 # library index page.
 LIBRARY_CATEGORY_FEATURED_ACTIVITIES = 'I18N_LIBRARY_GROUPS_FEATURED_ACTIVITIES'
-# The i18n id for the header of the "Top Rated Explorations" category in the
-# library index page.
-LIBRARY_CATEGORY_TOP_RATED_EXPLORATIONS = (
-    'I18N_LIBRARY_GROUPS_TOP_RATED_EXPLORATIONS'
-)
-# The i18n id for the header of the "Recently Published" category in the
-# library index page.
-LIBRARY_CATEGORY_RECENTLY_PUBLISHED = 'I18N_LIBRARY_GROUPS_RECENTLY_PUBLISHED'
-
-# The group name that appears at the end of the url for the recently published
-# page.
-LIBRARY_GROUP_RECENTLY_PUBLISHED = 'recently-published'
-# The group name that appears at the end of the url for the top rated page.
-LIBRARY_GROUP_TOP_RATED = 'top-rated'
 
 # Defaults for topic similarities.
 DEFAULT_TOPIC_SIMILARITY = 0.5

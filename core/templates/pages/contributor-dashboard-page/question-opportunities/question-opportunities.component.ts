@@ -21,7 +21,7 @@ import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {Question} from 'domain/question/question.model';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
-import {Skill} from 'domain/skill/skill.model.ts';
+import {Skill} from 'domain/skill/skill.model';
 import {SkillOpportunity} from 'domain/opportunity/skill-opportunity.model';
 import {QuestionsOpportunitiesSelectDifficultyModalComponent} from 'pages/topic-editor-page/modal-templates/questions-opportunities-select-difficulty-modal.component';
 import {QuestionSuggestionEditorModalComponent} from '../modal-templates/question-suggestion-editor-modal.component';
@@ -37,6 +37,9 @@ interface Opportunity {
   subheading: string;
   progressPercentage: string;
   actionButtonTitle: string;
+  inReviewCount: number;
+  totalCount: number;
+  translationsCount: number;
 }
 
 interface GetSkillOpportunitiesResponse {
@@ -56,6 +59,7 @@ interface GetPresentableOpportunitiesResponse {
 export class QuestionOpportunitiesComponent implements OnInit {
   userIsLoggedIn: boolean = false;
   allOpportunities: Record<string, Opportunity> = {};
+  opportunityType: string = AppConstants.OPPORTUNITY_TYPE_SKILL;
 
   constructor(
     private alertsService: AlertsService,
@@ -88,6 +92,9 @@ export class QuestionOpportunitiesComponent implements OnInit {
         subheading: subheading,
         progressPercentage: progressPercentage,
         actionButtonTitle: 'Suggest Question',
+        inReviewCount: opportunity.getQuestionsInReviewCount(),
+        totalCount: maxQuestionsPerSkill,
+        translationsCount: opportunity.getQuestionCount(),
       };
 
       this.allOpportunities[opportunityDict.id] = opportunityDict;
@@ -135,6 +142,12 @@ export class QuestionOpportunitiesComponent implements OnInit {
     return this.contributionOpportunitiesService
       .getMoreSkillOpportunitiesAsync(searchQuery)
       .then(this.getPresentableOpportunitiesData.bind(this));
+  }
+
+  loadOpportunitiesCount(searchQuery: string = ''): Promise<number> {
+    return this.contributionOpportunitiesService.getSkillOpportunitiesCountAsync(
+      searchQuery
+    );
   }
 
   loadOpportunities(searchQuery: string = ''): Promise<{

@@ -32,7 +32,7 @@ from core.domain import (
     user_services,
 )
 
-from typing import Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, Optional, TypedDict
 
 # TODO(#13605): Refactor access validation handlers to follow a single handler
 # pattern.
@@ -137,7 +137,7 @@ class SubtopicViewerPageRevisionRedirectHandler(
     HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
 
     @acl_decorators.can_access_subtopic_viewer_page
-    def get(self, *args: str) -> None:
+    def get(self, *_args: str) -> None:
         """Handles GET requests and redirects to study guide URL."""
         classroom_url_fragment = self.request.route_kwargs.get(
             'classroom_url_fragment'
@@ -218,7 +218,7 @@ class TopicViewerPageRevisionRedirectHandler(
     HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
 
     @acl_decorators.can_access_topic_viewer_page
-    def get(self, *args: str) -> None:
+    def get(self, *_args: str) -> None:
         """Handles GET requests and redirects to study guide URL."""
         classroom_url_fragment = self.request.route_kwargs.get(
             'classroom_url_fragment'
@@ -310,8 +310,11 @@ class ManageOwnAccountValidationHandler(
         pass
 
 
+# Here we use type Any because the decoded JSON payload contains a list of
+# strings, which BaseHandler's typed dictionary requires 'Any' to represent
+# accurately since other fields are strings.
 class PracticeSessionAccessValidationPage(
-    base.BaseHandler[Dict[str, str], Dict[str, str]]
+    base.BaseHandler[Dict[str, str], Dict[str, Any]]
 ):
     """Validates access to practice session page."""
 
@@ -340,7 +343,7 @@ class PracticeSessionAccessValidationPage(
     }
 
     @acl_decorators.can_access_topic_viewer_page
-    def get(self, _: str, **kwargs: str) -> None:
+    def get(self, _: str, **_kwargs: str) -> None:
         """Handles GET requests."""
 
         assert self.normalized_request is not None
@@ -421,19 +424,19 @@ class PracticeSessionAccessValidationPage(
     ) -> None:
         """Validates that the given node ID exists in the first story.
 
-        The node_id parameter is a 1-based index that maps to the nth node
-        in the first published story of the topic.
+        The node_id parameter maps to a node by its ID suffix (e.g., '1'
+        maps to the node whose id is 'node_1').
 
         Args:
             topic: Topic. The topic object.
-            node_id: str. The node ID (1-based index) to validate.
+            node_id: str. The node ID suffix (e.g., '1') to validate.
 
         Raises:
             NotFoundException. The node ID was not found.
         """
         all_nodes = self._get_all_nodes_for_topic(topic)
-        valid_indices = {node.id.replace('node_', '') for node in all_nodes}
-        if node_id not in valid_indices:
+        target_node_id = 'node_%s' % node_id
+        if not any(node.id == target_node_id for node in all_nodes):
             raise self.NotFoundException(
                 'Node with id %s is not part of this topic.' % node_id
             )
@@ -441,19 +444,23 @@ class PracticeSessionAccessValidationPage(
     def _validate_arc_id(self, topic: topic_domain.Topic, arc_id: str) -> None:
         """Validates that the given arc ID exists in the first story.
 
-        The arc_id parameter is a 1-based index that maps to the nth arc
-        in the first published story of the topic.
+        The arc_id parameter is a 1-based index that maps to the nth arc in
+        the first published story of the topic (e.g., '1' maps to the first
+        arc).
 
         Args:
             topic: Topic. The topic object.
-            arc_id: str. The arc index (e.g., '1') to validate.
+            arc_id: str. The arc ID (1-based index) to validate.
 
         Raises:
             NotFoundException. The arc ID was not found.
         """
         all_arcs = self._get_all_arcs_for_topic(topic)
-        valid_indices = {arc.id.replace('arc_', '') for arc in all_arcs}
-        if arc_id not in valid_indices:
+        if (
+            not arc_id.isascii()
+            or not arc_id.isdigit()
+            or not 1 <= int(arc_id) <= len(all_arcs)
+        ):
             raise self.NotFoundException(
                 'Arc with id %s is not part of this topic.' % arc_id
             )
@@ -967,26 +974,6 @@ class StoryEditorAccessValidationHandlerPage(
         Args:
             unused_story_id: str. The unused story ID.
         """
-        pass
-
-
-class ReviewTestsPageAccessValidationHandler(
-    base.BaseHandler[Dict[str, str], Dict[str, str]]
-):
-    """Validates access to review tests page."""
-
-    GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
-
-    URL_PATH_ARGS_SCHEMAS = {
-        'classroom_url_fragment': constants.SCHEMA_FOR_CLASSROOM_URL_FRAGMENTS,
-        'topic_url_fragment': constants.SCHEMA_FOR_TOPIC_URL_FRAGMENTS,
-        'story_url_fragment': constants.SCHEMA_FOR_STORY_URL_FRAGMENTS,
-    }
-    HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
-
-    @acl_decorators.can_access_story_viewer_page
-    def get(self, _: str) -> None:
-        """Handles GET requests."""
         pass
 
 

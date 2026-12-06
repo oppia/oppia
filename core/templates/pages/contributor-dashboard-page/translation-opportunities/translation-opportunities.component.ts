@@ -46,6 +46,7 @@ import {TranslateTextService} from '../services/translate-text.service';
 @Component({
   selector: 'oppia-translation-opportunities',
   templateUrl: './translation-opportunities.component.html',
+  styleUrls: ['./translation-opportunities.component.css'],
 })
 export class TranslationOpportunitiesComponent implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks
@@ -98,10 +99,6 @@ export class TranslationOpportunitiesComponent implements OnInit, OnChanges {
       const inReviewCount =
         opportunity.getTranslationsInReviewCount(languageCode);
 
-      if (!this.userIsReviewer) {
-        totalCount -= reviewerOnlyContentCount;
-      }
-
       let progressPercentage = 0;
       if (totalCount > 0) {
         progressPercentage = Math.min(
@@ -120,6 +117,7 @@ export class TranslationOpportunitiesComponent implements OnInit, OnChanges {
         totalCount: totalCount,
         translationsCount: translationsCount,
         reviewerOnlyContentCount: reviewerOnlyContentCount,
+        userIsReviewer: this.userIsReviewer,
         // An opportunity's entity type comes from the opportunity itself, not
         // from the dashboard filter, since the filter can be set to "all".
         // Legacy opportunities carry no entity type and are always
@@ -162,6 +160,15 @@ export class TranslationOpportunitiesComponent implements OnInit, OnChanges {
       windowClass: 'forced-modal-stack',
     });
     modalRef.componentInstance.opportunity = opportunity;
+
+    modalRef.result.then(
+      () => {
+        this.contributionOpportunitiesService.reloadOpportunitiesEventEmitter.emit();
+      },
+      () => {
+        this.contributionOpportunitiesService.reloadOpportunitiesEventEmitter.emit();
+      }
+    );
   }
 
   ngOnInit(): void {
@@ -218,6 +225,14 @@ export class TranslationOpportunitiesComponent implements OnInit, OnChanges {
         this.activeEntityType
       )
       .then(this.getPresentableOpportunitiesData.bind(this));
+  }
+
+  async loadOpportunitiesCountAsync(): Promise<number> {
+    return this.contributionOpportunitiesService.getTranslationOpportunitiesCountAsync(
+      this.translationLanguageService.getActiveLanguageCode(),
+      this.translationTopicService.getActiveTopicName(),
+      this.activeEntityType
+    );
   }
 
   async loadOpportunitiesAsync(): Promise<{

@@ -1,8 +1,3 @@
-/*
-  NOTE to developers: We generate RTL CSS from this file in the webpack
-  compilation, here are sme additional rules that can be added to the CSS files:
-  https://rtlcss.com/learn/usage-guide/control-directives .
-*/
 oppia-library-page .oppia-classroom-text {
   float: left;
   width: 62%;
@@ -28,11 +23,6 @@ oppia-library-page .oppia-classroom-text > a {
 oppia-library-page .classroom-promo-image {
   display: flex;
   padding-top: 40px;
-}
-oppia-library-page .oppia-group-page-header {
-  color: #2c4841;
-  font-family: "Capriola", "Roboto", Arial, sans-serif;
-  font-size: 2em;
 }
 .oppia-library-h1 {
   color: #033e39;
@@ -240,20 +230,6 @@ oppia-library-page .button-alignment-div {
 .right-carousel-btn {
   left: 2px;
   position: relative;
-}
-
-oppia-library-page .oppia-exp-summary-tiles-container-extra-info {
-  margin-bottom: 20px;
-}
-.oppia-library-no-explorations-text-container {
-  font-size: 1.2em;
-  padding-bottom: 40px;
-  padding-top: 40px;
-}
-oppia-library-page .oppia-exploration-summary-header {
-  margin-left: auto;
-  margin-right: auto;
-  max-width: 856px;
 }
 oppia-library-page .oppia-search-bar-container {
   display: flex;

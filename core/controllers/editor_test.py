@@ -41,6 +41,7 @@ from core.domain import (
     state_domain,
     stats_services,
     translation_domain,
+    translation_services,
     user_services,
     wipeout_service,
 )
@@ -2943,7 +2944,6 @@ class ModeratorEmailsTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, False),
             (
                 platform_parameter_list.ParamName.ADMIN_EMAIL_ADDRESS,
                 'testadmin@example.com',
@@ -2954,7 +2954,7 @@ class ModeratorEmailsTests(test_utils.EmailTestBase):
             ),
         ]
     )
-    def test_error_cases_when_can_send_emails_param_is_false(self) -> None:
+    def test_error_cases_when_unpublishing_exploration(self) -> None:
         # Log in as a moderator.
         self.login(self.MODERATOR_EMAIL)
 
@@ -2996,7 +2996,6 @@ class ModeratorEmailsTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, 'footer'),
             (
                 platform_parameter_list.ParamName.EMAIL_SENDER_NAME,
@@ -3012,7 +3011,7 @@ class ModeratorEmailsTests(test_utils.EmailTestBase):
             ),
         ]
     )
-    def test_error_cases_when_can_send_emails_param_is_true(self) -> None:
+    def test_success_case_when_unpublishing_exploration(self) -> None:
         # Log in as a moderator.
         self.login(self.MODERATOR_EMAIL)
 
@@ -3038,7 +3037,6 @@ class ModeratorEmailsTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.EMAIL_FOOTER,
                 'You can change your email preferences via the '
@@ -3130,7 +3128,6 @@ class ModeratorEmailsTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.EMAIL_FOOTER,
                 'You can change your email preferences via the '
@@ -3514,7 +3511,9 @@ class EditorAutosaveTest(BaseEditorControllerTests):
         utils.get_current_utc_datetime() + datetime.timedelta(30)
     )
     # A date in the past.
-    OLDER_DATETIME: Final = datetime.datetime.strptime('2015-03-16', '%Y-%m-%d')
+    OLDER_DATETIME: Final = datetime.datetime(
+        2015, 3, 16, tzinfo=datetime.timezone.utc
+    )
     DRAFT_CHANGELIST: Final = [
         {
             'cmd': 'edit_exploration_property',
@@ -3596,8 +3595,73 @@ class EditorAutosaveTest(BaseEditorControllerTests):
         self.assertEqual(response['title'], 'Updated title')
         self.assertTrue(response['is_version_of_draft_valid'])
         self.assertEqual(response['draft_change_list_id'], 1)
+        self.assertEqual(response['displayable_language_codes'], [])
+        self.assertEqual(response['preferred_language_codes'], ['en'])
         # Draft changes passed to UI.
         self.assertEqual(response['draft_changes'], self.DRAFT_CHANGELIST)
+
+    def test_exploration_loaded_with_displayable_and_preferred_language_codes(
+        self,
+    ) -> None:
+        user_settings = user_services.get_user_settings(self.owner_id)
+        user_settings.preferred_language_codes = ['hi', 'es']
+        user_services.save_user_settings(user_settings)
+        with self.swap_to_always_return(
+            exp_services,
+            'get_story_id_linked_to_exploration',
+            value='story_id',
+        ), self.swap_to_always_return(
+            translation_services,
+            'get_displayable_translation_languages',
+            value=['hi'],
+        ):
+            response = self.get_json(
+                '/createhandler/data/%s' % self.EXP_ID2,
+                params={'apply_draft': True},
+            )
+            self.assertEqual(response['displayable_language_codes'], ['hi'])
+            self.assertEqual(response['preferred_language_codes'], ['hi', 'es'])
+
+    def test_exploration_loaded_with_translation_languages_fetch_failure(
+        self,
+    ) -> None:
+        with self.swap_to_always_return(
+            exp_services,
+            'get_story_id_linked_to_exploration',
+            value='story_id',
+        ), self.swap_to_always_raise(
+            translation_services,
+            'get_displayable_translation_languages',
+            error=Exception('Translation fetch failure'),
+        ):
+            response = self.get_json(
+                '/createhandler/data/%s' % self.EXP_ID2,
+                params={'apply_draft': True},
+            )
+            self.assertEqual(response['displayable_language_codes'], [])
+
+    def test_exploration_loaded_when_exploration_is_none(self) -> None:
+        real_data = exp_services.get_user_exploration_data(
+            self.owner_id, self.EXP_ID2, apply_draft=True
+        )
+        with self.swap_to_always_return(
+            exp_services,
+            'get_user_exploration_data',
+            value=real_data,
+        ), self.swap_to_always_return(
+            exp_services,
+            'get_story_id_linked_to_exploration',
+            value='story_id',
+        ), self.swap_to_always_return(
+            exp_fetchers,
+            'get_exploration_by_id',
+            value=None,
+        ):
+            response = self.get_json(
+                '/createhandler/data/%s' % self.EXP_ID2,
+                params={'apply_draft': True},
+            )
+            self.assertEqual(response['displayable_language_codes'], [])
 
     def test_exploration_loaded_without_draft_when_draft_version_invalid(
         self,

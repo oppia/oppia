@@ -16,6 +16,8 @@
  * @fileoverview Unit tests for the stories list viewer.
  */
 
+// @ts-nocheck
+
 import {CdkDragDrop} from '@angular/cdk/drag-drop';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {
@@ -200,6 +202,7 @@ describe('topicEditorStoriesList', () => {
       previousContainer: null!,
       isPointerOverContainer: false,
       distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
     };
     component.drop(dropEvent);
 

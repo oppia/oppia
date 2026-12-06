@@ -31,7 +31,12 @@ import urllib
 
 from core import feconf, handler_schema_constants, utils
 from core.controllers import payload_validator
-from core.domain import auth_domain, auth_services, user_services
+from core.domain import (
+    auth_domain,
+    auth_services,
+    feature_flag_services,
+    user_services,
+)
 
 import webapp2
 from typing import (
@@ -84,27 +89,93 @@ class ResponseValueDict(TypedDict):
 
 
 @functools.lru_cache(maxsize=128)
-def load_template(filename: str, *, template_is_aot_compiled: bool) -> str:
+def load_template(filename: str) -> str:
     """Return the HTML file contents at filepath.
 
     Args:
         filename: str. Name of the requested HTML file.
-        template_is_aot_compiled: bool. Used to determine which bundle to use.
 
     Returns:
         str. The HTML file content.
     """
-    filepath = os.path.join(
-        (
-            feconf.FRONTEND_AOT_DIR
-            if template_is_aot_compiled
-            else feconf.FRONTEND_TEMPLATES_DIR
-        ),
-        filename,
-    )
+    filepath = os.path.join(feconf.FRONTEND_TEMPLATES_DIR, filename)
     with open(filepath, 'r', encoding='utf-8') as f:
         html_text = f.read()
     return html_text
+
+
+# Here we use type Any because the values argument is a dict of template
+# variables whose values can be of any JSON-serializable type (bools,
+# strings, nested containers etc.), which are substituted into the template.
+def render_html_response(
+    response: webapp2.Response,
+    filename: str,
+    iframe_restriction: Optional[str] = 'DENY',
+    *,
+    values: Optional[Dict[str, Any]] = None,
+) -> None:
+    """Writes the HTML file contents to the response with the Oppia security
+    and caching headers.
+
+    Template variable substitution is supported via the ``values``
+    argument. Each key in ``values`` is substituted for the corresponding
+    ``___KEY___`` marker within the template (e.g. a key of
+    ``OPPIA_FEATURE_FLAGS`` replaces every ``___OPPIA_FEATURE_FLAGS___``
+    occurrence). Non-string values are JSON-encoded before substitution, so
+    containers can be injected into ``<script type="application/json">`` tags.
+    This allows server-side data (such as feature flag evaluations) to be
+    delivered with the initial page load instead of as a separate request.
+
+    Args:
+        response: webapp2.Response. The response object to write to.
+        filename: str. The template filepath.
+        iframe_restriction: str or None. Possible values are 'DENY' and
+            'SAMEORIGIN':
+
+            DENY: Strictly prevents the template to load in an iframe.
+            SAMEORIGIN: The template can only be displayed in a frame
+                on the same origin as the page itself.
+        values: dict|None. A dict of template variables to substitute into
+            the template. Keys are matched against ``___KEY___`` markers.
+            Defaults to None (no substitution).
+
+    Raises:
+        Exception. Invalid iframe restriction value.
+    """
+
+    # The 'no-store' must be used to properly invalidate the cache when we
+    # deploy a new version, using only 'no-cache' doesn't work properly.
+    response.cache_control.no_store = True
+    response.cache_control.must_revalidate = True
+    response.headers['Strict-Transport-Security'] = (
+        'max-age=31536000; includeSubDomains'
+    )
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Xss-Protection'] = '1; mode=block'
+    if iframe_restriction is not None:
+        if iframe_restriction == 'SAMEORIGIN':
+            response.headers['Content-Security-Policy'] = (
+                'frame-ancestors \'self\''
+            )
+        elif iframe_restriction == 'DENY':
+            response.headers['Content-Security-Policy'] = (
+                'frame-ancestors \'none\''
+            )
+        else:
+            raise Exception(
+                'Invalid iframe restriction value: %s' % iframe_restriction
+            )
+
+    response.expires = 'Mon, 01 Jan 1990 00:00:00 GMT'
+    response.pragma = 'no-cache'
+    html = load_template(filename)
+    if values:
+        for key, value in values.items():
+            rendered_value = (
+                value if isinstance(value, str) else json.dumps(value)
+            )
+            html = html.replace('___%s___' % key, rendered_value)
+    response.write(html)
 
 
 class SessionBeginHandler(webapp2.RequestHandler):
@@ -407,7 +478,8 @@ class BaseHandler(
         if not schema_validation_succeeded:
             return
 
-        super().dispatch()
+        if not self._handled_as_unsupported_method():
+            super().dispatch()
 
     def validate_and_normalize_args(self) -> None:
         """Validates schema for controller layer handler class arguments.
@@ -492,9 +564,8 @@ class BaseHandler(
         # This check ensures that if a request method is not defined
         # in the handler class then schema validation will not raise
         # NotImplementedError for that corresponding request method.
-        if request_method in ['GET', 'POST', 'PUT', 'DELETE'] and (
-            getattr(self.__class__, request_method.lower())
-            == getattr(BaseHandler, request_method.lower())
+        if request_method in ['GET', 'POST', 'PUT', 'DELETE'] and not hasattr(
+            self.__class__, request_method.lower()
         ):
             return
 
@@ -600,57 +671,62 @@ class BaseHandler(
             or self.current_user_is_site_maintainer
         )
 
-    # Here we use type Any because the sub-classes of 'Basehandler' can have
-    # 'get' method with different number of arguments and types.
-    def get(
-        self, *args: Any, **kwargs: Any  # pylint: disable=unused-argument
-    ) -> None:
-        """Base method to handle GET requests."""
-        logging.warning('Invalid URL requested: %s', self.request.uri)
-        self.error(404)
-        values: ResponseValueDict = {
-            'error': 'Could not find the resource %s.' % self.request.uri,
-            'status_code': 404,
-        }
-        self._render_exception(values)
+    def _handled_as_unsupported_method(self) -> bool:
+        """Responds with Oppia's 404 if this handler lacks the requested
+        HTTP method.
 
-    # Here we use type Any because the sub-classes of 'Basehandler' can have
-    # 'post' method with different number of arguments and types.
-    def post(self, *args: Any) -> None:  # pylint: disable=unused-argument
-        """Base method to handle POST requests.
-
-        Raises:
-            NotFoundException. Resource not found error (error code 404).
+        Returns:
+            bool. Whether the request was handled as an unsupported method.
         """
-        raise self.NotFoundException
+        http_method = self.request.method.lower()
+        if http_method in ('get', 'post', 'put', 'delete') and not hasattr(
+            self.__class__, http_method
+        ):
+            self._handle_unsupported_method(http_method)
+            return True
+        return False
 
-    # Here we use type Any because the sub-classes of 'Basehandler' can have
-    # 'put' method with different number of arguments and types.
-    def put(self, *args: Any) -> None:  # pylint: disable=unused-argument
-        """Base method to handle PUT requests.
+    def _handle_unsupported_method(self, method_name: str) -> None:
+        """Responds with Oppia's 404 for an HTTP method this handler lacks.
 
-        Raises:
-            NotFoundException. Resource not found error (error code 404).
+        Args:
+            method_name: str. Lowercase HTTP method name.
         """
-        raise self.NotFoundException
-
-    # Here we use type Any because the sub-classes of 'Basehandler' can have
-    # 'delete' method with different number of arguments and types.
-    def delete(self, *args: Any) -> None:  # pylint: disable=unused-argument
-        """Base method to handle DELETE requests.
-
-        Raises:
-            NotFoundException. Resource not found error (error code 404).
-        """
-        raise self.NotFoundException
+        if method_name == 'get':
+            logging.warning('Invalid URL requested: %s', self.request.uri)
+            self.error(404)
+            values: ResponseValueDict = {
+                'error': 'Could not find the resource %s.' % self.request.uri,
+                'status_code': 404,
+            }
+            self._render_exception(values)
+        else:
+            self.handle_exception(self.NotFoundException(), self.app.debug)
 
     # Here we use type Any because the sub-classes of 'Basehandler' can have
     # 'head' method with different number of arguments and types.
     def head(self, *args: Any, **kwargs: Any) -> None:
-        """Method to handle HEAD requests. The webapp library automatically
-        makes sure that HEAD only returns the headers of GET request.
+        """Handles HEAD requests as GET, minus the body (RFC 9110 9.3.2).
+        If GET is not supported, responds with 405 and an accurate Allow
+        header.
         """
-        return self.get(*args, **kwargs)
+        if not hasattr(self.__class__, 'get'):
+            allowed = [
+                method.upper()
+                for method in ('get', 'post', 'put', 'delete')
+                if hasattr(self.__class__, method)
+            ]
+            self.error(405)
+            self._render_exception(
+                {
+                    'error': 'Invalid method HEAD for %s'
+                    % self.__class__.__name__,
+                    'status_code': 405,
+                }
+            )
+            self.response.headers['Allow'] = ', '.join(allowed)
+            return
+        getattr(self, 'get')(*args, **kwargs)
 
     # TODO(#16539): Once all the places are fixed with the type of value
     # that is rendered to JSON, then please remove Sequence[Mapping[str, Any]]
@@ -707,14 +783,27 @@ class BaseHandler(
         # writing bytes.
         super(webapp2.Response, self.response).write(file.getvalue())  # type: ignore[misc] # pylint: disable=bad-super-call
 
+    # Here we use type Any because the values dict is a generic substitution
+    # map for template variables, and its values can be either plain strings
+    # or arbitrary serializable objects (e.g. evaluated feature flags), which
+    # are JSON-encoded before substitution.
     def render_template(
         self,
         filepath: str,
         iframe_restriction: Optional[str] = 'DENY',
         *,
-        template_is_aot_compiled: bool = False,
+        values: Optional[Dict[str, Any]] = None,
     ) -> None:
         """Prepares an HTML response to be sent to the client.
+
+        Template variable substitution is supported via the ``values``
+        argument. Each key in ``values`` is substituted for the corresponding
+        ``___KEY___`` marker within the template (e.g. a key of
+        ``feature_flags`` replaces every ``___feature_flags___`` occurrence).
+        Non-string values are JSON-encoded before substitution, so containers
+        can be injected into ``<script type="application/json">`` tags. This
+        allows server-side data (such as feature flag evaluations) to be
+        delivered with the initial page load instead of as a separate request.
 
         Args:
             filepath: str. The template filepath.
@@ -724,42 +813,19 @@ class BaseHandler(
                 DENY: Strictly prevents the template to load in an iframe.
                 SAMEORIGIN: The template can only be displayed in a frame
                     on the same origin as the page itself.
-            template_is_aot_compiled: bool. False by default. Use
-                True when the template is compiled by angular AoT compiler.
+            values: dict|None. A dict of template variables to substitute into
+                the template. Keys are matched against ``___KEY___`` markers.
+                Defaults to None (no substitution).
 
         Raises:
             Exception. Invalid iframe restriction value.
         """
 
-        # The 'no-store' must be used to properly invalidate the cache when we
-        # deploy a new version, using only 'no-cache' doesn't work properly.
-        self.response.cache_control.no_store = True
-        self.response.cache_control.must_revalidate = True
-        self.response.headers['Strict-Transport-Security'] = (
-            'max-age=31536000; includeSubDomains'
-        )
-        self.response.headers['X-Content-Type-Options'] = 'nosniff'
-        self.response.headers['X-Xss-Protection'] = '1; mode=block'
-        if iframe_restriction is not None:
-            if iframe_restriction == 'SAMEORIGIN':
-                self.response.headers['Content-Security-Policy'] = (
-                    'frame-ancestors \'self\''
-                )
-            elif iframe_restriction == 'DENY':
-                self.response.headers['Content-Security-Policy'] = (
-                    'frame-ancestors \'none\''
-                )
-            else:
-                raise Exception(
-                    'Invalid iframe restriction value: %s' % iframe_restriction
-                )
-
-        self.response.expires = 'Mon, 01 Jan 1990 00:00:00 GMT'
-        self.response.pragma = 'no-cache'
-        self.response.write(
-            load_template(
-                filepath, template_is_aot_compiled=template_is_aot_compiled
-            )
+        render_html_response(
+            self.response,
+            filepath,
+            iframe_restriction,
+            values=values,
         )
 
     def _render_exception_json_or_html(
@@ -780,7 +846,15 @@ class BaseHandler(
                 # Only 404 routes can be handled with angular router as it only
                 # has access to the path, not to the status code.
                 # That's why 404 status code is treated differently.
-                self.render_template('oppia-root.mainpage.html')
+                feature_flags = (
+                    feature_flag_services.evaluate_all_feature_flag_configs(
+                        self.user_id
+                    )
+                )
+                self.render_template(
+                    'oppia-root.mainpage.html',
+                    values={'OPPIA_FEATURE_FLAGS': feature_flags},
+                )
         else:
             if return_type not in (
                 feconf.HANDLER_TYPE_JSON,
@@ -1134,6 +1208,7 @@ class CsrfTokenHandler(BaseHandler[Dict[str, str], Dict[str, str]]):
     HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
 
     def get(self) -> None:
+        """Handles GET requests."""
         csrf_token = CsrfTokenManager.create_csrf_token(self.user_id)
         self.render_json(
             {

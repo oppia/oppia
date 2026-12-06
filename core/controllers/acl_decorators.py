@@ -1315,6 +1315,56 @@ def can_manage_contributors_role(
     return test_can_manage_contributors_role
 
 
+def can_manage_featured_translation_languages(
+    handler: Callable[..., _GenericHandlerFunctionReturnType],
+) -> Callable[..., _GenericHandlerFunctionReturnType]:
+    """Decorator that checks if the current user can manage the featured
+    translation languages configuration shown on the Contributor Dashboard.
+
+    Args:
+        handler: function. The function to be decorated.
+
+    Returns:
+        function. The newly decorated function that now also checks if the user
+        can manage featured translation languages.
+    """
+
+    # Here we use type Any because this method can accept arbitrary number of
+    # arguments with different types.
+    @functools.wraps(handler)
+    def test_can_manage_featured_translation_languages(
+        self: _SelfBaseHandlerType, **kwargs: Any
+    ) -> _GenericHandlerFunctionReturnType:
+        """Checks if the user can manage featured translation languages.
+
+        Args:
+            **kwargs: *. Keyword arguments.
+
+        Returns:
+            *. The return value of the decorated function.
+
+        Raises:
+            NotLoggedInException. The user is not logged in.
+            UnauthorizedUserException. The user cannot manage featured
+                translation languages.
+        """
+        if not self.user_id:
+            raise self.NotLoggedInException
+
+        if (
+            role_services.ACTION_MANAGE_FEATURED_TRANSLATION_LANGUAGES
+            in self.user.actions
+        ):
+            return handler(self, **kwargs)
+
+        raise self.UnauthorizedUserException(
+            'You do not have credentials to manage featured translation '
+            'languages.'
+        )
+
+    return test_can_manage_featured_translation_languages
+
+
 def can_delete_any_user(
     handler: Callable[..., _GenericHandlerFunctionReturnType],
 ) -> Callable[..., _GenericHandlerFunctionReturnType]:
@@ -2696,51 +2746,6 @@ def can_access_learner_dashboard(
             raise base.UserFacingExceptions.NotLoggedInException
 
         if role_services.ACTION_ACCESS_LEARNER_DASHBOARD in self.user.actions:
-            return handler(self, **kwargs)
-        else:
-            raise self.UnauthorizedUserException(
-                'You do not have the credentials to access this page.'
-            )
-
-    return test_can_access
-
-
-def can_access_feedback_updates(
-    handler: Callable[..., _GenericHandlerFunctionReturnType],
-) -> Callable[..., _GenericHandlerFunctionReturnType]:
-    """Decorator to check access to feedback updates.
-
-    Args:
-        handler: function. The function to be decorated.
-
-    Returns:
-        function. The newly decorated function that now also checks if
-        one can access the feedback updates.
-    """
-
-    # Here we use type Any because this method can accept arbitrary number of
-    # arguments with different types.
-    @functools.wraps(handler)
-    def test_can_access(
-        self: _SelfBaseHandlerType, **kwargs: Any
-    ) -> _GenericHandlerFunctionReturnType:
-        """Checks if the user can access the feedback updates.
-
-        Args:
-            **kwargs: *. Keyword arguments.
-
-        Returns:
-            *. The return value of the decorated function.
-
-        Raises:
-            NotLoggedInException. The user is not logged in.
-            UnauthorizedUserException. The user does not have
-                credentials to access the page.
-        """
-        if not self.user_id:
-            raise base.UserFacingExceptions.NotLoggedInException
-
-        if role_services.ACTION_ACCESS_FEEDBACK_UPDATES in self.user.actions:
             return handler(self, **kwargs)
         else:
             raise self.UnauthorizedUserException(
@@ -5258,86 +5263,6 @@ def can_submit_assessment_response(
         return handler(self, attempt_id, **kwargs)
 
     return test_can_submit
-
-
-def can_access_certificate_assessment_attempt(
-    handler: Callable[..., _GenericHandlerFunctionReturnType],
-) -> Callable[..., _GenericHandlerFunctionReturnType]:
-    """Decorator to check access to a learner's certificate assessment attempt.
-
-    Args:
-        handler: function. The function to be decorated.
-
-    Returns:
-        function. The newly decorated function that checks whether the current
-        learner can access a question from the certificate assessment attempt.
-
-    Raises:
-        base.UserFacingExceptions.NotLoggedInException. If the learner is not
-            logged in.
-        base.UserFacingExceptions.NotFoundException. If the attempt cannot be
-            found.
-        base.UserFacingExceptions.UnauthorizedUserException. If the attempt
-            does not belong to the learner.
-        base.UserFacingExceptions.InvalidInputException. If the attempt has
-            already been submitted or the question does not belong to the
-            attempt.
-    """
-
-    # Here we use type Any because this method can accept arbitrary number of
-    # arguments with different types.
-    @functools.wraps(handler)
-    def test_can_access(
-        self: _SelfBaseHandlerType,
-        attempt_id: str,
-        question_id: str,
-        **kwargs: Any,
-    ) -> _GenericHandlerFunctionReturnType:
-        """Checks whether the current learner can access a question from the
-        certificate assessment attempt.
-
-        Args:
-            attempt_id: str. The ID of the assessment attempt.
-            question_id: str. The ID of the question.
-            **kwargs: *. Keyword arguments.
-
-        Returns:
-            *. The return value of the decorated function.
-
-        Raises:
-            base.UserFacingExceptions.NotLoggedInException. If the learner is
-                not logged in.
-            base.UserFacingExceptions.NotFoundException. If the attempt cannot
-                be found.
-            base.UserFacingExceptions.UnauthorizedUserException. If the attempt
-                does not belong to the learner.
-            base.UserFacingExceptions.InvalidInputException. If the attempt has
-                already been submitted or the question does not belong to the
-                attempt.
-        """
-        if not self.user_id:
-            raise base.UserFacingExceptions.NotLoggedInException
-        try:
-            attempt = certificate_assessment_services.get_certificate_assessment_attempt(
-                attempt_id
-            )
-        except utils.ValidationError as e:
-            raise self.NotFoundException(str(e)) from e
-        if attempt.learner_id != self.user_id:
-            raise base.UserFacingExceptions.UnauthorizedUserException(
-                'You do not have permission to access this assessment.'
-            )
-        if attempt.is_submitted:
-            raise self.InvalidInputException(
-                'This assessment has already been submitted.'
-            )
-        if question_id not in attempt.version_data['question_versions']:
-            raise self.InvalidInputException(
-                'Question is not part of this assessment.'
-            )
-        return handler(self, attempt_id, question_id, **kwargs)
-
-    return test_can_access
 
 
 def can_access_technical_feedback_dashboard(

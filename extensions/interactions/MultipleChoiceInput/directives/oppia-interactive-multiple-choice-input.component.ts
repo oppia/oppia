@@ -20,7 +20,13 @@
  * followed by the name of the arg.
  */
 
-import {Component, HostListener, Input, OnInit} from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  Input,
+  OnInit,
+} from '@angular/core';
 import {RecordedVoiceovers} from 'domain/exploration/recorded-voiceovers.model';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {MultipleChoiceInputCustomizationArgs} from 'interactions/customization-args-defs';
@@ -33,11 +39,10 @@ import {
   ChoiceWithIndex,
 } from './multiple-choice-input-ordered-choices-service';
 
-import '../static/multiple_choice_input.css';
-
 @Component({
   selector: 'oppia-interactive-multiple-choice-input',
   templateUrl: './multiple-choice-input-interaction.component.html',
+  styleUrls: ['../static/multiple_choice_input.css'],
 })
 export class InteractiveMultipleChoiceInputComponent implements OnInit {
   COMPONENT_NAME_RULE_INPUT!: string;
@@ -55,7 +60,8 @@ export class InteractiveMultipleChoiceInputComponent implements OnInit {
     private interactionAttributesExtractorService: InteractionAttributesExtractorService,
     private multipleChoiceInputRulesService: MultipleChoiceInputRulesService,
     private playerTranscriptService: PlayerTranscriptService,
-    private multipleChoiceInputOrderedChoicesService: MultipleChoiceInputOrderedChoicesService
+    private multipleChoiceInputOrderedChoicesService: MultipleChoiceInputOrderedChoicesService,
+    private elementRef: ElementRef
   ) {}
 
   private getAttrs() {
@@ -120,13 +126,14 @@ export class InteractiveMultipleChoiceInputComponent implements OnInit {
     );
   }
 
-  selectAnswer(event: MouseEvent, answer: string | null): void {
+  selectAnswer(event: MouseEvent, answer: number | null): void {
     event.preventDefault();
     if (answer === null) {
       return;
     }
     this.errorMessageI18nKey = '';
-    this.answer = parseInt(answer, 10);
+    // The choice's originalIndex is already a number, so no parsing is needed.
+    this.answer = answer;
     this.currentInteractionService.updateCurrentAnswer(this.answer);
   }
 
@@ -136,6 +143,17 @@ export class InteractiveMultipleChoiceInputComponent implements OnInit {
 
   @HostListener('document:keydown.enter', ['$event'])
   handleEnterKey(event: KeyboardEvent): void {
+    // Only handle Enter presses meant for this interaction. Enter presses on
+    // other elements (e.g. buttons in the exploration editor's modals) must
+    // keep their native behaviour.
+    const target = event.target as Node | null;
+    if (
+      target &&
+      target !== document.body &&
+      !this.elementRef.nativeElement.contains(target)
+    ) {
+      return;
+    }
     event.preventDefault();
     this.submitAnswer();
   }

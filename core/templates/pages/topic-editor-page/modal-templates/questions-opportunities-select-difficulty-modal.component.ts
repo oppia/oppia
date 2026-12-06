@@ -23,7 +23,7 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
 import {Rubric} from 'domain/skill/rubric.model';
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
 import {SkillDifficulty} from 'domain/skill/skill-difficulty.model';
-import {Skill} from 'domain/skill/skill.model.ts';
+import {Skill} from 'domain/skill/skill.model';
 import {ImageFile} from 'domain/utilities/image-file.model';
 import {ExtractImageFilenamesFromModelService} from 'pages/exploration-player-page/services/extract-image-filenames-from-model.service';
 import {AlertsService} from 'services/alerts.service';
@@ -34,6 +34,9 @@ import {ImageLocalStorageService} from 'services/image-local-storage.service';
   selector: 'oppia-questions-opportunities-select-difficulty-modal',
   templateUrl:
     './questions-opportunities-select-difficulty-modal.component.html',
+  styleUrls: [
+    './questions-opportunities-select-difficulty-modal.component.css',
+  ],
 })
 export class QuestionsOpportunitiesSelectDifficultyModalComponent
   extends ConfirmOrCancelModal

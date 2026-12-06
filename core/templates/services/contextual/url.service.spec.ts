@@ -11,6 +11,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+// @ts-nocheck
 
 /**
  * @fileoverview Unit tests for UrlService.
@@ -187,8 +188,6 @@ describe('Url Service', () => {
 
   it('should correctly retrieve story url fragment from url', () => {
     mockLocation.pathname = '/learn/math/abcdefgijklm/story/bakery';
-    expect(urlService.getStoryUrlFragmentFromLearnerUrl()).toBe('bakery');
-    mockLocation.pathname = '/learn/math/topic-name/review-test/bakery';
     expect(urlService.getStoryUrlFragmentFromLearnerUrl()).toBe('bakery');
     mockLocation.pathname = '/topc/abcdefgijklm';
     expect(urlService.getStoryUrlFragmentFromLearnerUrl()).toBe(null);

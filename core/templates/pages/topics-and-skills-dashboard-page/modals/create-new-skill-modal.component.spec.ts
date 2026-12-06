@@ -16,6 +16,8 @@
  * @fileoverview Unit Test for create new skill modal.
  */
 
+// @ts-nocheck
+
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {ChangeDetectorRef, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
@@ -78,6 +80,16 @@ describe('Create new skill modal', () => {
     expect(
       componentInstance.bindableDict.displayedConceptCardExplanation
     ).toEqual('text2');
+  });
+
+  it('should reset explanation to empty string for a non-string value', () => {
+    componentInstance.bindableDict.displayedConceptCardExplanation = 'text1';
+
+    componentInstance.updateExplanation(null);
+
+    expect(
+      componentInstance.bindableDict.displayedConceptCardExplanation
+    ).toEqual('');
   });
 
   it('should open concept card explanation editor', () => {

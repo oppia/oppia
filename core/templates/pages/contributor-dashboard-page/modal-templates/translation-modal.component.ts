@@ -24,7 +24,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
-
+import {MathFormulaDetectionService} from 'services/math-formula-detection.service';
 import {AlertsService} from 'services/alerts.service';
 import {CkEditorCopyContentService} from 'components/ck-editor-helpers/ck-editor-copy-content.service';
 import {PageContextService} from 'services/page-context.service';
@@ -39,6 +39,9 @@ import {TranslationLanguageService} from 'pages/exploration-editor-page/translat
 import {UserService} from 'services/user.service';
 import {TranslationValidationService} from 'services/translation-validation.service';
 import {AppConstants} from 'app.constants';
+import {HtmlEscaperService} from 'services/html-escaper.service';
+import {PlatformFeatureService} from 'services/platform-feature.service';
+import {TranslateTextBackendApiService} from 'pages/contributor-dashboard-page/services/translate-text-backend-api.service';
 import {
   ListSchema,
   SchemaDefaultValue,
@@ -55,8 +58,18 @@ import {RteOutputDisplayComponent} from 'rich_text_components/rte-output-display
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {TranslatedContent} from 'domain/exploration/translated-content.model';
 import {ConfirmTranslationExitModalComponent} from 'components/translation-suggestion-page/confirm-translation-exit-modal/confirm-translation-exit-modal.component';
+import {ConfirmFormulaAsTextModalComponent} from 'pages/contributor-dashboard-page/modal-templates/confirm-formula-as-text-modal.component';
+import {TranslationModalUneditedConfirmationModalComponent} from 'pages/contributor-dashboard-page/modal-templates/translation-modal-unedited-confirmation-modal.component';
+import {AutoTranslationConfirmationModalComponent} from 'pages/contributor-dashboard-page/modal-templates/auto-translation-confirmation-modal.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+import {
+  RteComponentId,
+  CustomizationArgsForRteType,
+  CustomizationArgsSpecsType,
+} from 'services/rte-helper-modal.component';
+import {RteHelperService} from 'services/rte-helper.service';
+
 import './translation-modal.component.css';
 
 const INTERACTION_SPECS = require('interactions/interaction_specs.json');
@@ -65,7 +78,8 @@ const EXPLORATION_TITLE_CONTENT_ID = 'exploration_title';
 const EXPLORATION_TITLE_CHAR_LIMIT = 36;
 const CONTENT_TYPE_METADATA = 'metadata';
 const EXPLORATION_OBJECTIVE_CONTENT_ID = 'exploration_objective';
-const EXPLORATION_CATEGORY_CONTENT_ID = 'exploration_category';
+const TOPIC_NAME_CONTENT_ID = 'topic_name';
+const TOPIC_DESCRIPTION_CONTENT_ID = 'topic_description';
 const EXPLORATION_TAG_CONTENT_ID_PREFIX = 'exploration_tag_';
 const CONTENT_TYPE_SKILL_DESCRIPTION = 'skill_description';
 const CONTENT_TYPE_SKILL_EXPLANATION = 'skill_explanation';
@@ -84,6 +98,33 @@ enum ExpansionTabType {
   TRANSLATION,
 }
 
+// An RTE component whose text was translated automatically, and which the
+// submitter still has to open and confirm.
+export interface RteComponentNeedingConfirmation {
+  componentId: string;
+  // Identifies the component instance by its translated text, so that two
+  // components of the same type (e.g. two images) are confirmed separately.
+  key: string;
+}
+
+// The customization args of each RTE component that contain text to
+// translate.
+const RTE_COMPONENT_TRANSLATABLE_ARGS: Record<string, string[]> = {
+  image: ['alt', 'caption'],
+  link: ['text'],
+  skillreview: ['text'],
+  workedexample: ['question', 'answer'],
+  collapsible: ['heading', 'content'],
+};
+
+const RTE_COMPONENT_LABELS: Record<string, string> = {
+  image: 'image',
+  link: 'link',
+  skillreview: 'concept card',
+  workedexample: 'worked example',
+  collapsible: 'collapsible block',
+};
+
 export interface TranslationOpportunity {
   id: string;
   heading: string;
@@ -94,6 +135,7 @@ export interface TranslationOpportunity {
   totalCount: number;
   translationsCount: number;
   reviewerOnlyContentCount: number;
+  userIsReviewer?: boolean;
   entityType: string;
 }
 export interface ModifyTranslationOpportunity {
@@ -128,8 +170,11 @@ export class TranslationModalComponent {
   @Input() modifyTranslationOpportunity!: ModifyTranslationOpportunity;
   activeDataFormat!: string;
   activeWrittenTranslation: string | string[] = '';
+  mathWarningIsMinimized: boolean = false;
   activeContentType!: string;
   activeRuleDescription!: string;
+  // eslint-disable-next-line @typescript-eslint/ban-types
+  originalOpenCustomizationModal!: Function;
   uploadingTranslation: boolean = false;
   subheading!: string;
   heading!: string;
@@ -137,8 +182,25 @@ export class TranslationModalComponent {
   moreAvailable: boolean = false;
   hasDataFormatListContent: boolean = false;
   textToTranslate: string | string[] = '';
+  autoGeneratedTranslation: string | string[] = '';
   activeStatus!: Status;
   activeLanguageCode!: string;
+  isGeneratingTranslation: boolean = false;
+  isTranslationAutoGenerated: boolean = false;
+  // The ID of the provider that generated the automatic translation (e.g.
+  // 'gcp'). It is sent with the suggestion so that reviewers know where the
+  // translation came from.
+  autoGenerationProvider: string = '';
+  hasImageInAutoTranslation: boolean = false;
+  rteComponentsNeedingConfirmation: RteComponentNeedingConfirmation[] = [];
+  // The keys of the components that the submitter has already confirmed,
+  // both before and after their edits, so that opening one of them again
+  // does not confirm a different component.
+  confirmedRteComponentKeys: Set<string> = new Set();
+  // The cursor position in the translation editor when Auto-translate was
+  // clicked, so that it can be restored if the submitter keeps their text.
+  private translationEditorSelection: Range | null = null;
+
   HTML_SCHEMA!: {
     type: 'html';
     ui_config: UiConfig;
@@ -201,11 +263,16 @@ export class TranslationModalComponent {
     private readonly siteAnalyticsService: SiteAnalyticsService,
     private readonly translateTextService: TranslateTextService,
     private readonly translationLanguageService: TranslationLanguageService,
+    private mathFormulaDetectionService: MathFormulaDetectionService,
     private readonly userService: UserService,
     private readonly changeDetectorRef: ChangeDetectorRef,
     private readonly wds: WindowDimensionsService,
     private readonly translationValidationService: TranslationValidationService,
-    private readonly windowRef: WindowRef
+    private readonly windowRef: WindowRef,
+    private readonly platformFeatureService: PlatformFeatureService,
+    private readonly translateTextBackendApiService: TranslateTextBackendApiService,
+    private readonly rteHelperService: RteHelperService,
+    private readonly htmlEscaperService: HtmlEscaperService
   ) {}
 
   public get expansionTabType(): typeof ExpansionTabType {
@@ -234,6 +301,48 @@ export class TranslationModalComponent {
     this.pageContextService.setImageSaveDestinationToLocalStorage();
     this.languageDescription =
       this.translationLanguageService.getActiveLanguageDescription();
+
+    this.originalOpenCustomizationModal =
+      this.rteHelperService.openCustomizationModal.bind(this.rteHelperService);
+    this.rteHelperService.openCustomizationModal = (
+      componentIsNewlyCreated: boolean,
+      componentId: RteComponentId,
+      customizationArgSpecs: CustomizationArgsSpecsType,
+      attrsCustomizationArgsDict: CustomizationArgsForRteType,
+      onSubmitCallback?: (arg0: unknown) => void,
+      onDismissCallback?: (widgetShouldBeRemoved: boolean) => void
+    ) => {
+      // A component only counts as confirmed once the submitter saves its
+      // customization modal, not when the modal is just opened. Components
+      // that the submitter adds themselves do not need confirmation.
+      const openedComponentKey = this.getRteComponentKey(
+        componentId,
+        attrsCustomizationArgsDict
+      );
+      const wrappedOnSubmit =
+        onSubmitCallback && !componentIsNewlyCreated
+          ? (arg: unknown) => {
+              this.confirmRteComponent(
+                componentId,
+                openedComponentKey,
+                this.getRteComponentKey(
+                  componentId,
+                  arg as Partial<CustomizationArgsForRteType>
+                )
+              );
+              this.changeDetectorRef.detectChanges();
+              onSubmitCallback(arg);
+            }
+          : onSubmitCallback;
+      return this.originalOpenCustomizationModal(
+        componentIsNewlyCreated,
+        componentId,
+        customizationArgSpecs,
+        attrsCustomizationArgsDict,
+        wrappedOnSubmit,
+        onDismissCallback
+      );
+    };
 
     if (!this.modifyTranslationOpportunity) {
       // We need to set the context here so that the rte fetches
@@ -296,12 +405,29 @@ export class TranslationModalComponent {
         // properly since contributors will not be able to view and translate
         // complex extensions.
         hide_complex_extensions: false,
-        rte_component_config_id: 'CURATED_LESSON_COMPONENTS',
+        rte_component_config_id: this.getRteComponentConfigId(),
         language: this.translationLanguageService.getActiveLanguageCode(),
         languageDirection:
           this.translationLanguageService.getActiveLanguageDirection(),
       },
     };
+
+    const activeLanguageDirection =
+      this.translationLanguageService.getActiveLanguageDirection();
+
+    const unicodeSchema = this.UNICODE_SCHEMA;
+    if (!unicodeSchema.ui_config) {
+      unicodeSchema.ui_config = {};
+    }
+    unicodeSchema.ui_config.languageDirection = activeLanguageDirection;
+
+    const setOfStringsSchemaItems = this.SET_OF_STRINGS_SCHEMA
+      .items as UnicodeSchema;
+    if (!setOfStringsSchemaItems.ui_config) {
+      setOfStringsSchemaItems.ui_config = {};
+    }
+    setOfStringsSchemaItems.ui_config.languageDirection =
+      activeLanguageDirection;
 
     this.beforeUnloadHandler = (e: BeforeUnloadEvent) => {
       if (
@@ -321,6 +447,382 @@ export class TranslationModalComponent {
 
   ngAfterViewInit(): void {
     this.computePanelOverflowState();
+  }
+
+  isAutomaticTranslationSuggestionsEnabled(): boolean {
+    return this.platformFeatureService.status
+      .EnableAutomaticTranslationSuggestions.isEnabled;
+  }
+
+  generateTranslation(): void {
+    if (this.isGeneratingTranslation) {
+      return;
+    }
+    this.isGeneratingTranslation = true;
+
+    // We only support html data format currently.
+    if (
+      this.activeDataFormat !== 'html' ||
+      typeof this.textToTranslate !== 'string'
+    ) {
+      this.isGeneratingTranslation = false;
+      return;
+    }
+
+    // Default target language code is the active language code.
+    // Source language code is typically English.
+    const sourceLanguageCode = 'en';
+    const targetLanguageCode = this.activeLanguageCode;
+
+    // Call the backend service.
+    this.translateTextBackendApiService
+      .getMachineTranslationAsync(
+        this.textToTranslate,
+        sourceLanguageCode,
+        targetLanguageCode
+      )
+      .then(async response => {
+        // These are restored if the submitter keeps their own translation.
+        const previousRteComponentsNeedingConfirmation =
+          this.rteComponentsNeedingConfirmation;
+        const previousConfirmedRteComponentKeys =
+          this.confirmedRteComponentKeys;
+
+        // Also translate the text inside RTE components, such as image alt
+        // text and worked examples. The submitter has to confirm each of them.
+        const translatedText = await this.translateRteComponentFields(
+          response.translated_text,
+          sourceLanguageCode,
+          targetLanguageCode
+        );
+        this.isGeneratingTranslation = false;
+
+        if (
+          typeof this.activeWrittenTranslation === 'string' &&
+          this.activeWrittenTranslation.trim().length > 0
+        ) {
+          this.openAutoTranslationConfirmationModal(
+            this.activeWrittenTranslation,
+            translatedText,
+            response.translation_provider,
+            previousRteComponentsNeedingConfirmation,
+            previousConfirmedRteComponentKeys
+          );
+        } else {
+          this.applyAutoGeneratedTranslation(
+            translatedText,
+            response.translation_provider
+          );
+        }
+      })
+      .catch(_error => {
+        this.isGeneratingTranslation = false;
+        this.alertsService.addWarning('Failed to generate translation.');
+      });
+  }
+
+  private applyAutoGeneratedTranslation(
+    translatedText: string,
+    translationProvider: string
+  ): void {
+    this.autoGeneratedTranslation = translatedText;
+    this.isTranslationAutoGenerated = true;
+    this.autoGenerationProvider = translationProvider;
+    this.hasImageInAutoTranslation = translatedText.includes(
+      '<oppia-noninteractive-image'
+    );
+    this.translationEditorSelection = null;
+    this.updateHtml(translatedText);
+    this.resetEditor();
+  }
+
+  /**
+   * Asks the submitter whether to replace the translation they have already
+   * typed with the automatic translation.
+   *
+   * @param currentTranslation - The translation the submitter has typed.
+   * @param autoGeneratedTranslation - The automatic translation.
+   * @param translationProvider - The ID of the provider that generated the
+   *   automatic translation.
+   * @param previousRteComponentsNeedingConfirmation - The components that
+   *   needed confirmation before Auto-translate was clicked.
+   * @param previousConfirmedRteComponentKeys - The components that were
+   *   confirmed before Auto-translate was clicked.
+   */
+  private openAutoTranslationConfirmationModal(
+    currentTranslation: string,
+    autoGeneratedTranslation: string,
+    translationProvider: string,
+    previousRteComponentsNeedingConfirmation: RteComponentNeedingConfirmation[],
+    previousConfirmedRteComponentKeys: Set<string>
+  ): void {
+    const keepCurrentTranslation = (): void => {
+      this.rteComponentsNeedingConfirmation =
+        previousRteComponentsNeedingConfirmation;
+      this.confirmedRteComponentKeys = previousConfirmedRteComponentKeys;
+      this.restoreTranslationEditorFocus();
+    };
+    const modalRef = this.ngbModal.open(
+      AutoTranslationConfirmationModalComponent,
+      {size: 'xl', centered: true}
+    );
+    modalRef.componentInstance.currentTranslation = currentTranslation;
+    modalRef.componentInstance.autoGeneratedTranslation =
+      autoGeneratedTranslation;
+    modalRef.result.then((result: string) => {
+      if (result === 'replace') {
+        this.applyAutoGeneratedTranslation(
+          autoGeneratedTranslation,
+          translationProvider
+        );
+      } else {
+        keepCurrentTranslation();
+      }
+    }, keepCurrentTranslation);
+  }
+
+  saveTranslationEditorSelection(): void {
+    const selection = this.windowRef.nativeWindow.getSelection();
+    this.translationEditorSelection =
+      selection && selection.rangeCount > 0
+        ? selection.getRangeAt(0).cloneRange()
+        : null;
+  }
+
+  private restoreTranslationEditorFocus(): void {
+    const editor = this.windowRef.nativeWindow.document.querySelector(
+      '.e2e-test-state-translation-editor .oppia-rte-resizer'
+    ) as HTMLElement | null;
+    if (!editor) {
+      this.translationEditorSelection = null;
+      return;
+    }
+
+    editor.focus();
+    const selection = this.windowRef.nativeWindow.getSelection();
+    if (
+      selection &&
+      this.translationEditorSelection &&
+      editor.contains(this.translationEditorSelection.commonAncestorContainer)
+    ) {
+      selection.removeAllRanges();
+      selection.addRange(this.translationEditorSelection);
+    }
+    this.translationEditorSelection = null;
+  }
+
+  /**
+   * Returns the set of RTE components the translation editor should allow.
+   *
+   * The editor removes any component that is not in its set when HTML is
+   * loaded into it. Skill content can contain worked examples, so skills use
+   * the same set as the skill editor. Otherwise a worked example in the
+   * source text (or in an auto-generated translation) would be silently
+   * dropped from the translation.
+   *
+   * @returns The id of the RTE component config.
+   */
+  getRteComponentConfigId(): string {
+    if (
+      !this.modifyTranslationOpportunity &&
+      this.opportunity.entityType === AppConstants.ENTITY_TYPE.SKILL
+    ) {
+      return 'SKILL_AND_STUDY_GUIDE_EDITOR_COMPONENTS';
+    }
+    return 'CURATED_LESSON_COMPONENTS';
+  }
+
+  /**
+   * Returns a key that identifies an RTE component instance by its type and
+   * the text of its translatable customization args.
+   *
+   * @param componentId - The type of the RTE component, e.g. 'image'.
+   * @param customizationArgs - The customization args of the component.
+   * @returns The key of the component.
+   */
+  getRteComponentKey(
+    componentId: string,
+    customizationArgs: Partial<CustomizationArgsForRteType>
+  ): string {
+    const argValues = (RTE_COMPONENT_TRANSLATABLE_ARGS[componentId] || []).map(
+      argName => {
+        const value = (
+          customizationArgs as Record<
+            string,
+            string | number | boolean | object | undefined
+          >
+        )[argName];
+        return typeof value === 'string' ? value.trim() : '';
+      }
+    );
+    return componentId + ':' + JSON.stringify(argValues);
+  }
+
+  /**
+   * Marks the RTE component that was opened as confirmed.
+   *
+   * @param componentId - The type of the RTE component.
+   * @param openedKey - The key of the component when its modal was opened.
+   * @param savedKey - The key of the component after the modal was saved.
+   */
+  confirmRteComponent(
+    componentId: string,
+    openedKey: string,
+    savedKey: string
+  ): void {
+    if (!this.confirmedRteComponentKeys.has(openedKey)) {
+      let index = this.rteComponentsNeedingConfirmation.findIndex(
+        component => component.key === openedKey
+      );
+      // If the text of the component no longer matches (e.g. because the
+      // editor changed its formatting), confirm another component of the
+      // same type, so that the submitter is never blocked.
+      if (index === -1) {
+        index = this.rteComponentsNeedingConfirmation.findIndex(
+          component => component.componentId === componentId
+        );
+      }
+      if (index !== -1) {
+        this.rteComponentsNeedingConfirmation =
+          this.rteComponentsNeedingConfirmation.filter((_, i) => i !== index);
+      }
+    }
+    this.confirmedRteComponentKeys.add(openedKey);
+    this.confirmedRteComponentKeys.add(savedKey);
+  }
+
+  /**
+   * Translates the text stored in the customization args of the RTE
+   * components in the given HTML (for example, image alt text and worked
+   * example questions), and records each component whose text changed, so
+   * that the submitter has to confirm it.
+   *
+   * @param html - The HTML whose RTE components should be translated.
+   * @param sourceLang - The language code of the original text.
+   * @param targetLang - The language code to translate into.
+   * @returns The HTML with the translated RTE component text.
+   */
+  async translateRteComponentFields(
+    html: string,
+    sourceLang: string,
+    targetLang: string
+  ): Promise<string> {
+    // RTE attribute values are escaped JSON strings. They are decoded in the
+    // same way as in the rich text editor, so that HTML inside a field (e.g.
+    // the answer of a worked example) is kept.
+    const decodeRteAttr = (encoded: string): string => {
+      try {
+        const decodedValue = this.htmlEscaperService.escapedJsonToObj(encoded);
+        return typeof decodedValue === 'string' ? decodedValue : '';
+      } catch {
+        return '';
+      }
+    };
+
+    interface TranslationTask {
+      argName: string;
+      raw: string;
+    }
+    interface RteComponentToTranslate {
+      el: Element;
+      componentId: string;
+      argValues: Record<string, string>;
+      tasks: TranslationTask[];
+    }
+
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const components: RteComponentToTranslate[] = [];
+    for (const [componentId, argNames] of Object.entries(
+      RTE_COMPONENT_TRANSLATABLE_ARGS
+    )) {
+      const elements = Array.from(
+        doc.querySelectorAll(`oppia-noninteractive-${componentId}`)
+      );
+      for (const el of elements) {
+        const component: RteComponentToTranslate = {
+          el,
+          componentId,
+          argValues: {},
+          tasks: [],
+        };
+        for (const argName of argNames) {
+          const encoded = el.getAttribute(`${argName}-with-value`);
+          const raw = encoded ? decodeRteAttr(encoded) : '';
+          component.argValues[argName] = raw;
+          if (raw.trim() !== '') {
+            component.tasks.push({argName, raw});
+          }
+        }
+        if (component.tasks.length > 0) {
+          components.push(component);
+        }
+      }
+    }
+
+    this.rteComponentsNeedingConfirmation = [];
+    this.confirmedRteComponentKeys = new Set();
+    if (components.length === 0) {
+      return html;
+    }
+
+    await Promise.all(
+      components.map(async component => {
+        const translations = await Promise.all(
+          component.tasks.map(task =>
+            this.translateTextBackendApiService
+              .getMachineTranslationAsync(task.raw, sourceLang, targetLang)
+              .then(response => response.translated_text)
+              // If a translation fails, the original text is kept.
+              .catch(() => task.raw)
+          )
+        );
+        let isTranslated = false;
+        component.tasks.forEach((task, index) => {
+          if (translations[index] !== task.raw) {
+            component.el.setAttribute(
+              `${task.argName}-with-value`,
+              this.htmlEscaperService.objToEscapedJson(translations[index])
+            );
+            component.argValues[task.argName] = translations[index];
+            isTranslated = true;
+          }
+        });
+        if (isTranslated) {
+          this.rteComponentsNeedingConfirmation.push({
+            componentId: component.componentId,
+            key: this.getRteComponentKey(
+              component.componentId,
+              component.argValues as Partial<CustomizationArgsForRteType>
+            ),
+          });
+        }
+      })
+    );
+
+    // Reading innerHTML is safe here: it only serializes the detached
+    // document parsed above back to a string and never writes to the page.
+    // eslint-disable-next-line oppia/no-inner-html
+    return doc.body.innerHTML;
+  }
+
+  /**
+   * Returns the names of the RTE components that the submitter still has to
+   * confirm, with a count when there is more than one of a type.
+   *
+   * @returns The names of the unconfirmed components.
+   */
+  getUnconfirmedRteComponentLabels(): string[] {
+    const componentCounts = new Map<string, number>();
+    for (const component of this.rteComponentsNeedingConfirmation) {
+      componentCounts.set(
+        component.componentId,
+        (componentCounts.get(component.componentId) || 0) + 1
+      );
+    }
+    return Array.from(componentCounts.entries()).map(([componentId, count]) => {
+      const label = RTE_COMPONENT_LABELS[componentId] || componentId;
+      return count > 1 ? `${label} (${count})` : label;
+    });
   }
 
   ngAfterContentChecked(): void {
@@ -425,13 +927,21 @@ export class TranslationModalComponent {
     const {contentType, ruleType, interactionId} = translatableItem;
     this.activeContentType = this.getFormattedContentType(
       contentType,
-      interactionId,
+      interactionId as InteractionSpecsKey,
       this.translateTextService.activeContentId
     );
     this.activeRuleDescription = this.getRuleDescription(
       ruleType,
-      interactionId
+      interactionId as InteractionSpecsKey
     );
+    // The automatic translation belongs to the previous content, so it is
+    // cleared. Otherwise a translation typed by hand for this content would
+    // be submitted as an automatic one.
+    this.isTranslationAutoGenerated = false;
+    this.autoGeneratedTranslation = '';
+    this.autoGenerationProvider = '';
+    this.rteComponentsNeedingConfirmation = [];
+    this.confirmedRteComponentKeys = new Set();
     this.updateTranslationErrors();
   }
 
@@ -465,6 +975,19 @@ export class TranslationModalComponent {
       child => child.localName === 'oppia-noninteractive-math'
     );
     return target.localName === 'p' && !mathElementsIncluded;
+  }
+
+  isFormulaAsText(htmlString: string | string[]): boolean {
+    if (
+      this.translationLanguageService.getActiveLanguageDirection() !== 'rtl'
+    ) {
+      return false;
+    }
+    return this.mathFormulaDetectionService.isFormulaAsText(htmlString);
+  }
+
+  toggleMathWarning(): void {
+    this.mathWarningIsMinimized = !this.mathWarningIsMinimized;
   }
 
   isCopyModeActive(): boolean {
@@ -505,6 +1028,52 @@ export class TranslationModalComponent {
     return this.activeStatus === 'submitted';
   }
 
+  isTranslationEdited(): boolean {
+    if (!this.isTranslationAutoGenerated) {
+      return false;
+    }
+
+    // Auto-translation is only supported for the html format (string values).
+    // For set-of-strings formats the values are arrays; we cannot meaningfully
+    // compare them with HTML normalisation, so we treat them as edited.
+    if (
+      typeof this.activeWrittenTranslation !== 'string' ||
+      typeof this.autoGeneratedTranslation !== 'string'
+    ) {
+      return true;
+    }
+
+    const html1: string = this.activeWrittenTranslation;
+    const html2: string = this.autoGeneratedTranslation;
+
+    if (html1 === html2) {
+      return false;
+    }
+
+    const normalize = (html: string): string => {
+      // Remove zero-width spaces and trim.
+      let str = html.replace(/\u200B/g, '').trim();
+
+      // CKEditor often wraps raw text in <p> tags — strip them for comparison.
+      if (str.startsWith('<p>') && str.endsWith('</p>')) {
+        str = str.substring(3, str.length - 4).trim();
+      }
+
+      // Use DOMParser to decode HTML entities and extract plain text.
+      const parsed = new DOMParser().parseFromString(str, 'text/html');
+      const text = parsed.body.textContent ?? '';
+
+      // Normalise all whitespace sequences to a single space.
+      return text.replace(/\s+/g, ' ').trim();
+    };
+
+    if (normalize(html1) === normalize(html2)) {
+      return false;
+    }
+
+    return true;
+  }
+
   returnToPreviousTranslation(): void {
     this.checkForUnsavedChanges(() => {
       this.clearTranslation();
@@ -526,7 +1095,7 @@ export class TranslationModalComponent {
 
   getFormattedContentType(
     contentType?: string,
-    interactionId?: string | null,
+    interactionId?: InteractionSpecsKey | null,
     contentId?: string | null
   ): string {
     if (!contentType) {
@@ -539,8 +1108,11 @@ export class TranslationModalComponent {
       if (contentId === EXPLORATION_OBJECTIVE_CONTENT_ID) {
         return 'objective';
       }
-      if (contentId === EXPLORATION_CATEGORY_CONTENT_ID) {
-        return 'category';
+      if (contentId === TOPIC_NAME_CONTENT_ID) {
+        return 'topic name';
+      }
+      if (contentId === TOPIC_DESCRIPTION_CONTENT_ID) {
+        return 'topic description';
       }
       if (contentId.startsWith(EXPLORATION_TAG_CONTENT_ID_PREFIX)) {
         return 'tag';
@@ -570,7 +1142,7 @@ export class TranslationModalComponent {
 
   getRuleDescription(
     ruleType?: string | null,
-    interactionId?: string | null
+    interactionId?: InteractionSpecsKey | null
   ): string {
     if (!ruleType || !interactionId) {
       return '';
@@ -605,6 +1177,11 @@ export class TranslationModalComponent {
   }
 
   hasSubmitValidationErrors(): boolean {
+    // The submitter has to confirm every RTE component whose text was
+    // translated automatically before submitting.
+    if (this.rteComponentsNeedingConfirmation.length > 0) {
+      return true;
+    }
     return (
       this.hasImgTextError ||
       this.hasIncompleteTranslationError ||
@@ -617,44 +1194,76 @@ export class TranslationModalComponent {
       return;
     }
 
-    if (!this.uploadingTranslation && !this.loadingData) {
-      this.siteAnalyticsService.registerContributorDashboardSubmitSuggestionEvent(
-        'Translation'
-      );
-      this.uploadingTranslation = true;
-      const imagesData = this.imageLocalStorageService.getStoredImagesData();
-      this.imageLocalStorageService.flushStoredImagesData();
-      this.translateTextService.suggestTranslatedText(
-        this.activeWrittenTranslation,
-        this.translationLanguageService.getActiveLanguageCode(),
-        imagesData,
-        this.activeDataFormat,
-        () => {
-          this.alertsService.addSuccessMessage(
-            'Submitted translation for review.'
-          );
-          this.clearTranslation();
-          this.uploadingTranslation = false;
+    const proceedWithSubmit = () => {
+      if (!this.uploadingTranslation && !this.loadingData) {
+        this.siteAnalyticsService.registerContributorDashboardSubmitSuggestionEvent(
+          'Translation'
+        );
+        this.uploadingTranslation = true;
+        const imagesData = this.imageLocalStorageService.getStoredImagesData();
+        this.imageLocalStorageService.flushStoredImagesData();
+        this.translateTextService.suggestTranslatedText(
+          this.activeWrittenTranslation,
+          this.translationLanguageService.getActiveLanguageCode(),
+          imagesData,
+          this.activeDataFormat,
+          () => {
+            this.alertsService.addSuccessMessage(
+              'Submitted translation for review.'
+            );
+            this.clearTranslation();
+            this.uploadingTranslation = false;
 
-          if (this.moreAvailable) {
-            this.skipActiveTranslation();
-            this.resetEditor();
-          } else {
+            if (this.moreAvailable) {
+              this.skipActiveTranslation();
+              this.resetEditor();
+            } else {
+              this.closeWithoutUnsavedCheck();
+            }
+          },
+          (errorReason: string) => {
+            this.uploadingTranslation = false;
+            this.pageContextService.resetImageSaveDestination();
+            this.alertsService.clearWarnings();
+            this.alertsService.addWarning(errorReason);
             this.closeWithoutUnsavedCheck();
+          },
+          {
+            wasAutoGenerated: this.isTranslationAutoGenerated,
+            provider: this.autoGenerationProvider,
+            wasEdited: this.isTranslationEdited(),
           }
-        },
-        (errorReason: string) => {
-          this.uploadingTranslation = false;
-          this.pageContextService.resetImageSaveDestination();
-          this.alertsService.clearWarnings();
-          this.alertsService.addWarning(errorReason);
-          this.closeWithoutUnsavedCheck();
-        }
+        );
+      }
+    };
+
+    const confirmUneditedThenProceed = () => {
+      if (this.isTranslationAutoGenerated && !this.isTranslationEdited()) {
+        const modalRef = this.ngbModal.open(
+          TranslationModalUneditedConfirmationModalComponent,
+          {
+            backdrop: 'static',
+          }
+        );
+        modalRef.result.then(
+          () => proceedWithSubmit(),
+          () => {}
+        );
+      } else {
+        proceedWithSubmit();
+      }
+    };
+
+    if (this.isFormulaAsText(this.activeWrittenTranslation)) {
+      const modalRef = this.ngbModal.open(ConfirmFormulaAsTextModalComponent, {
+        backdrop: 'static',
+      });
+      modalRef.result.then(
+        () => confirmUneditedThenProceed(),
+        () => {}
       );
-    }
-    if (!this.moreAvailable) {
-      this.pageContextService.resetImageSaveDestination();
-      this.closeWithoutUnsavedCheck();
+    } else {
+      confirmUneditedThenProceed();
     }
   }
 
@@ -691,13 +1300,20 @@ export class TranslationModalComponent {
     this.hasLengthValidationError = false;
     this.lengthValidationErrorMessage = '';
     const activeContentId = this.translateTextService.activeContentId;
-    if (activeContentId === EXPLORATION_TITLE_CONTENT_ID) {
-      if (this.activeWrittenTranslation.length > EXPLORATION_TITLE_CHAR_LIMIT) {
-        this.hasLengthValidationError = true;
-        this.lengthValidationErrorMessage =
-          'Translation exceeds the allowed character limit. The translation ' +
-          `for the above content must be ${EXPLORATION_TITLE_CHAR_LIMIT} characters or fewer.`;
-      }
+    const metadataLengthLimits: {[contentId: string]: number} = {
+      [EXPLORATION_TITLE_CONTENT_ID]: EXPLORATION_TITLE_CHAR_LIMIT,
+      [TOPIC_NAME_CONTENT_ID]: AppConstants.MAX_CHARS_IN_TOPIC_NAME,
+      [TOPIC_DESCRIPTION_CONTENT_ID]:
+        AppConstants.MAX_CHARS_IN_TOPIC_DESCRIPTION,
+    };
+    const limit = activeContentId
+      ? metadataLengthLimits[activeContentId]
+      : null;
+    if (limit && this.activeWrittenTranslationAsString.length > limit) {
+      this.hasLengthValidationError = true;
+      this.lengthValidationErrorMessage =
+        'Translation exceeds the allowed character limit. The translation ' +
+        `for the above content must be ${limit} characters or fewer.`;
     }
   }
 
@@ -710,10 +1326,55 @@ export class TranslationModalComponent {
     if (!this.canTranslatedTextBeSubmitted()) {
       return;
     }
-    this.activeModal.close(this.activeWrittenTranslation);
+
+    const confirmUneditedThenProceed = () => {
+      if (
+        this.isTranslationAutoGenerated &&
+        this.activeWrittenTranslation === this.autoGeneratedTranslation
+      ) {
+        const modalRef = this.ngbModal.open(
+          TranslationModalUneditedConfirmationModalComponent,
+          {
+            backdrop: 'static',
+          }
+        );
+        modalRef.result.then(
+          () => {
+            this.activeModal.close(this.activeWrittenTranslation);
+          },
+          () => {}
+        );
+      } else {
+        this.activeModal.close(this.activeWrittenTranslation);
+      }
+    };
+
+    if (this.isFormulaAsText(this.activeWrittenTranslation)) {
+      const modalRef = this.ngbModal.open(ConfirmFormulaAsTextModalComponent, {
+        backdrop: 'static',
+      });
+      modalRef.result.then(
+        () => confirmUneditedThenProceed(),
+        () => {}
+      );
+    } else {
+      confirmUneditedThenProceed();
+    }
   }
 
   ngOnDestroy(): void {
+    // Restore the globally mocked openCustomizationModal function to avoid leaking it to other tests or sessions.
+    if (this.originalOpenCustomizationModal) {
+      this.rteHelperService.openCustomizationModal = this
+        .originalOpenCustomizationModal as (
+        componentIsNewlyCreated: boolean,
+        componentId: RteComponentId,
+        customizationArgSpecs: CustomizationArgsSpecsType,
+        attrsCustomizationArgsDict: CustomizationArgsForRteType,
+        onSubmitCallback?: (arg0: unknown) => void,
+        onDismissCallback?: (widgetShouldBeRemoved: boolean) => void
+      ) => void;
+    }
     this.pageContextService.resetImageSaveDestination();
     this.windowRef.nativeWindow.removeEventListener(
       'beforeunload',

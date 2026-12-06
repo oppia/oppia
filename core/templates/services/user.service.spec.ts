@@ -32,6 +32,7 @@ import {UrlService} from './contextual/url.service';
 import {
   PreferencesBackendDict,
   UserBackendApiService,
+  UserContributionRightsDataBackendDict,
 } from './user-backend-api.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
@@ -190,6 +191,83 @@ describe('User Api Service', () => {
       flushMicrotasks();
     }));
 
+    it('should share a single HTTP request when called concurrently', fakeAsync(() => {
+      const sampleUserInfoBackendObject = {
+        roles: ['USER_ROLE'],
+        is_moderator: false,
+        is_curriculum_admin: false,
+        is_super_admin: false,
+        is_topic_manager: false,
+        can_create_collections: true,
+        preferred_site_language_code: null,
+        username: 'tester',
+        email: 'test@test.com',
+        user_is_logged_in: true,
+      };
+      const sampleUserInfo = UserInfo.createFromBackendDict(
+        sampleUserInfoBackendObject
+      );
+
+      const firstCallPromise = userService.getUserInfoAsync();
+      const secondCallPromise = userService.getUserInfoAsync();
+
+      firstCallPromise.then(userInfo => {
+        expect(userInfo).toEqual(sampleUserInfo);
+      });
+      secondCallPromise.then(userInfo => {
+        expect(userInfo).toEqual(sampleUserInfo);
+      });
+
+      // Both calls must be served by a single shared request.
+      const req = httpTestingController.expectOne('/userinfohandler');
+      expect(req.request.method).toEqual('GET');
+      req.flush(sampleUserInfoBackendObject);
+
+      flushMicrotasks();
+    }));
+
+    it('should retry the request after it fails', fakeAsync(() => {
+      const sampleUserInfoBackendObject = {
+        roles: ['USER_ROLE'],
+        is_moderator: false,
+        is_curriculum_admin: false,
+        is_super_admin: false,
+        is_topic_manager: false,
+        can_create_collections: true,
+        preferred_site_language_code: null,
+        username: 'tester',
+        email: 'test@test.com',
+        user_is_logged_in: true,
+      };
+      const sampleUserInfo = UserInfo.createFromBackendDict(
+        sampleUserInfoBackendObject
+      );
+
+      let firstCallSucceeded = false;
+      userService.getUserInfoAsync().then(
+        () => {
+          firstCallSucceeded = true;
+        },
+        () => {}
+      );
+      const req = httpTestingController.expectOne('/userinfohandler');
+      req.flush('Server Error', {status: 500, statusText: 'Error'});
+
+      flushMicrotasks();
+      expect(firstCallSucceeded).toBeFalse();
+
+      // A later call should fire a brand new request instead of reusing the
+      // rejected promise.
+      userService.getUserInfoAsync().then(userInfo => {
+        expect(userInfo).toEqual(sampleUserInfo);
+      });
+      const newReq = httpTestingController.expectOne('/userinfohandler');
+      expect(newReq.request.method).toEqual('GET');
+      newReq.flush(sampleUserInfoBackendObject);
+
+      flushMicrotasks();
+    }));
+
     it('should return new userInfo data if user is not logged', fakeAsync(() => {
       const sampleUserInfoBackendObject = {
         role: 'USER_ROLE',
@@ -299,11 +377,13 @@ describe('User Api Service', () => {
     }));
 
     it('should return user contribution rights data', fakeAsync(() => {
-      const sampleUserContributionRightsDict = {
-        translation: ['hi'],
-        voiceover: [],
-        question: true,
-      };
+      const sampleUserContributionRightsDict: UserContributionRightsDataBackendDict =
+        {
+          can_review_translation_for_language_codes: ['hi'],
+          can_review_voiceover_for_language_codes: [],
+          can_review_questions: true,
+          can_suggest_questions: true,
+        };
 
       userService
         .getUserContributionRightsDataAsync()
@@ -322,11 +402,13 @@ describe('User Api Service', () => {
     }));
 
     it('should not fetch user contribution rights if it is was fetched before', fakeAsync(() => {
-      const sampleUserContributionRightsDict = {
-        translation: ['hi'],
-        voiceover: [],
-        question: true,
-      };
+      const sampleUserContributionRightsDict: UserContributionRightsDataBackendDict =
+        {
+          can_review_translation_for_language_codes: ['hi'],
+          can_review_voiceover_for_language_codes: [],
+          can_review_questions: true,
+          can_suggest_questions: true,
+        };
 
       userService
         .getUserContributionRightsDataAsync()

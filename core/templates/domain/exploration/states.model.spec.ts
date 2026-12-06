@@ -73,6 +73,8 @@ describe('States', () => {
       linked_skill_id: null,
       param_changes: [],
       solicit_answer_details: false,
+      card_is_checkpoint: false,
+      inapplicable_skill_misconception_ids: null,
     });
 
     newState = {

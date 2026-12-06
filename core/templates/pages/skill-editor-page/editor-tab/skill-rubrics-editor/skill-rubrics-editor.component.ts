@@ -20,13 +20,14 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {Rubric} from 'domain/skill/rubric.model';
 import {SkillUpdateService} from 'domain/skill/skill-update.service';
-import {Skill} from 'domain/skill/skill.model.ts';
+import {Skill} from 'domain/skill/skill.model';
 import {SkillEditorStateService} from 'pages/skill-editor-page/services/skill-editor-state.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 
 @Component({
   selector: 'oppia-skill-rubrics-editor',
   templateUrl: './skill-rubrics-editor.component.html',
+  styleUrls: ['./skill-rubrics-editor.component.css'],
 })
 export class SkillRubricsEditorComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

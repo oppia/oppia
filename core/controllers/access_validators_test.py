@@ -27,7 +27,6 @@ from core.domain import (
     fs_services,
     learner_group_fetchers,
     learner_group_services,
-    question_services,
     rights_manager,
     skill_services,
     story_domain,
@@ -668,6 +667,97 @@ class PracticeSessionAccessValidationPageTests(test_utils.GenericTestBase):
             expected_status_int=200,
         )
 
+    def test_any_user_can_access_end_of_arc_page_with_arc_position(
+        self,
+    ) -> None:
+        story_id = 'story_id_2'
+        exp_id = 'exp_2'
+        self.save_new_valid_exploration(exp_id, self.admin_id)
+        self.publish_exploration(self.admin_id, exp_id)
+        self.save_new_story(story_id, self.admin_id, self.topic_id)
+        topic_services.add_canonical_story(
+            self.admin_id, self.topic_id, story_id
+        )
+        story_services.update_story(
+            self.admin_id,
+            story_id,
+            [
+                story_domain.StoryChange(
+                    {
+                        'cmd': story_domain.CMD_ADD_STORY_NODE,
+                        'node_id': 'node_1',
+                        'title': 'Chapter 1',
+                    }
+                ),
+                story_domain.StoryChange(
+                    {
+                        'cmd': story_domain.CMD_UPDATE_STORY_NODE_PROPERTY,
+                        'property_name': (
+                            story_domain.STORY_NODE_PROPERTY_EXPLORATION_ID
+                        ),
+                        'node_id': 'node_1',
+                        'old_value': None,
+                        'new_value': exp_id,
+                    }
+                ),
+            ],
+            'Added node.',
+        )
+        topic_services.publish_story(self.topic_id, story_id, self.admin_id)
+        story_services.update_story(
+            self.admin_id,
+            story_id,
+            [
+                story_domain.StoryChange(
+                    {
+                        'cmd': story_domain.CMD_UPDATE_STORY_NODE_PROPERTY,
+                        'property_name': (
+                            story_domain.STORY_NODE_PROPERTY_ACQUIRED_SKILL_IDS
+                        ),
+                        'node_id': 'node_1',
+                        # Here we use cast because the empty list's type cannot
+                        # be inferred, and List[str] is needed to match
+                        # AcceptableChangeDictTypes.
+                        'old_value': cast(List[str], []),
+                        'new_value': [self.skill_id1],
+                    }
+                ),
+                story_domain.StoryChange(
+                    {
+                        'cmd': story_domain.CMD_CREATE_ARC,
+                        'arc_id': 'default_arc',
+                        'title': 'Default Arc',
+                        'description': 'Default arc',
+                        'node_ids': ['node_1'],
+                    }
+                ),
+            ],
+            'Added acquired skill IDs and arc.',
+        )
+
+        self.get_html_response(
+            '%s/can_access_practice_session_page/%s/%s/test/arc/%s'
+            % (
+                ACCESS_VALIDATION_HANDLER_PREFIX,
+                'math',
+                'public-topic-name',
+                '1',
+            ),
+            expected_status_int=200,
+        )
+
+    def test_end_of_arc_page_with_out_of_range_arc_position(self) -> None:
+        self.get_html_response(
+            '%s/can_access_practice_session_page/%s/%s/test/arc/%s'
+            % (
+                ACCESS_VALIDATION_HANDLER_PREFIX,
+                'math',
+                'public-topic-name',
+                '999',
+            ),
+            expected_status_int=404,
+        )
+
     def test_lesson_practice_with_invalid_node_id(self) -> None:
         self.get_html_response(
             '%s/can_access_practice_session_page/%s/%s/practice/%s'
@@ -688,6 +778,30 @@ class PracticeSessionAccessValidationPageTests(test_utils.GenericTestBase):
                 'math',
                 'public-topic-name',
                 'nonexistent_arc',
+            ),
+            expected_status_int=404,
+        )
+
+    def test_end_of_arc_page_with_non_ascii_arc_id(self) -> None:
+        self.get_html_response(
+            '%s/can_access_practice_session_page/%s/%s/test/arc/%s'
+            % (
+                ACCESS_VALIDATION_HANDLER_PREFIX,
+                'math',
+                'public-topic-name',
+                '%D9%A1',
+            ),
+            expected_status_int=404,
+        )
+
+    def test_end_of_arc_page_with_emoji_arc_id(self) -> None:
+        self.get_html_response(
+            '%s/can_access_practice_session_page/%s/%s/test/arc/%s'
+            % (
+                ACCESS_VALIDATION_HANDLER_PREFIX,
+                'math',
+                'public-topic-name',
+                '%F0%9F%98%80',
             ),
             expected_status_int=404,
         )
@@ -2167,134 +2281,6 @@ class StoryEditorPageAccessValidationHandlerTests(test_utils.GenericTestBase):
             expected_status_int=200,
         )
         self.logout()
-
-
-class ReviewTestsPageAccessValidationTests(test_utils.GenericTestBase):
-
-    def setUp(self) -> None:
-        """Completes the sign-up process for the various users."""
-        super().setUp()
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
-        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
-
-        self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
-        self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
-        self.viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
-
-        self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
-        self.admin = user_services.get_user_actions_info(self.admin_id)
-
-        self.topic_id = 'topic_id'
-        self.story_id_1 = 'story_id_1'
-        self.story_id_2 = 'story_id_2'
-        self.story_id_3 = 'story_id_3'
-        self.node_id = 'node_1'
-        self.node_id_2 = 'node_2'
-        self.exp_id = 'exp_id'
-        self.story_url_fragment_1 = 'public-story-title'
-        self.story_url_fragment_2 = 'private-story-title'
-
-        self.save_new_valid_exploration(self.exp_id, self.owner_id)
-        self.publish_exploration(self.owner_id, self.exp_id)
-
-        self.node_1: story_domain.StoryNodeDict = {
-            'id': self.node_id,
-            'title': 'Title 1',
-            'description': 'Description 1',
-            'thumbnail_filename': 'image.svg',
-            'thumbnail_bg_color': constants.ALLOWED_THUMBNAIL_BG_COLORS[
-                'chapter'
-            ][0],
-            'thumbnail_size_in_bytes': 21131,
-            'destination_node_ids': [],
-            'acquired_skill_ids': ['skill_id_1', 'skill_id_2'],
-            'prerequisite_skill_ids': [],
-            'outline': '',
-            'outline_is_finalized': False,
-            'exploration_id': self.exp_id,
-            'status': 'Draft',
-            'planned_publication_date_msecs': 100,
-            'last_modified_msecs': 100,
-            'first_publication_date_msecs': None,
-            'unpublishing_reason': None,
-        }
-
-        self.save_new_skill('skill_id_1', self.admin_id, description='Skill 1')
-        self.save_new_skill('skill_id_2', self.admin_id, description='Skill 2')
-
-        self.story = story_domain.Story.create_default_story(
-            self.story_id_1,
-            'Public Story Title',
-            'Description',
-            self.topic_id,
-            self.story_url_fragment_1,
-        )
-        self.story.story_contents.nodes = [
-            story_domain.StoryNode.from_dict(self.node_1)
-        ]
-        self.story.story_contents.initial_node_id = self.node_id
-        self.story.story_contents.next_node_id = self.node_id_2
-        story_services.save_new_story(self.admin_id, self.story)
-
-        self.story_2 = story_domain.Story.create_default_story(
-            self.story_id_2,
-            'Private Story Title',
-            'Description',
-            self.topic_id,
-            self.story_url_fragment_2,
-        )
-        story_services.save_new_story(self.admin_id, self.story_2)
-        subtopic_1 = topic_domain.Subtopic.create_default_subtopic(
-            1, 'Subtopic Title 1', 'url-frag-one'
-        )
-        subtopic_1.skill_ids = ['skill_id_1']
-        subtopic_1.url_fragment = 'sub-one-frag'
-        self.save_new_topic(
-            self.topic_id,
-            'user',
-            name='Topic',
-            description='A new topic',
-            canonical_story_ids=[self.story_id_1, self.story_id_3],
-            additional_story_ids=[],
-            uncategorized_skill_ids=[],
-            subtopics=[subtopic_1],
-            next_subtopic_id=2,
-        )
-        topic_services.publish_topic(self.topic_id, self.admin_id)
-        with self.swap_to_always_return(
-            question_services,
-            'get_total_question_count_for_skill_ids',
-            10,
-        ):
-            topic_services.publish_story(
-                self.topic_id, self.story_id_1, self.admin_id
-            )
-
-        self.login(self.VIEWER_EMAIL)
-
-    def test_any_user_can_access_review_tests_page(self) -> None:
-        self.get_html_response(
-            '%s/can_access_review_tests_page/staging/topic/%s'
-            % (ACCESS_VALIDATION_HANDLER_PREFIX, self.story_url_fragment_1),
-            expected_status_int=200,
-        )
-
-    def test_no_user_can_access_unpublished_story_review_sessions_page(
-        self,
-    ) -> None:
-        self.get_json(
-            '%s/can_access_review_tests_page/staging/topic/%s'
-            % (ACCESS_VALIDATION_HANDLER_PREFIX, self.story_url_fragment_2),
-            expected_status_int=404,
-        )
-
-    def test_get_fails_when_story_doesnt_exist(self) -> None:
-        self.get_json(
-            '%s/can_access_review_tests_page/staging/topic/%s'
-            % (ACCESS_VALIDATION_HANDLER_PREFIX, 'non-existent-story'),
-            expected_status_int=404,
-        )
 
 
 class TechnicalFeedbackDashboardAccessValidationHandlerTests(

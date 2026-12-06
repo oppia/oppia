@@ -76,7 +76,6 @@ class MyFeedbackListHandler(
             'status': {
                 'schema': {
                     'type': 'basestring',
-                    'choices': feconf.STATUS_CHOICES,
                 },
                 'default_value': None,
             },
@@ -111,15 +110,33 @@ class MyFeedbackListHandler(
 
         assert self.normalized_request is not None
         req = self.normalized_request
+
+        status_filter = req.get('status')
+        status_filters = status_filter.split(',') if status_filter else None
+
+        if status_filters:
+            invalid_status_filters = [
+                status
+                for status in status_filters
+                if status not in feconf.STATUS_CHOICES
+            ]
+            if invalid_status_filters:
+                raise self.InvalidInputException(
+                    'Invalid status filter values: %s. Expected statuses '
+                    'to be chosen from feconf.STATUS_CHOICES: %s.'
+                    % (invalid_status_filters, feconf.STATUS_CHOICES)
+                )
+
         summaries, next_cursor, more = (
             general_feedback_services.get_learner_feedback_summaries(
                 author_id=self.user_id,
-                status_filter=req.get('status'),
+                status_filter=status_filters,
                 cursor=req.get('cursor'),
                 date_from_msecs=req.get('date_from_msecs'),
                 date_to_msecs=req.get('date_to_msecs'),
             )
         )
+
         self.render_json(
             {
                 'summaries': summaries,
@@ -212,6 +229,42 @@ class MyFeedbackDetailHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
             lesson_metadata=lesson_metadata,
         )
         self.render_json({'success': True})
+
+
+class MyFeedbackUnreadCountHandler(
+    base.BaseHandler[Dict[str, str], Dict[str, str]]
+):
+    """Handler for the learner's global unread feedback response count.
+
+    GET /my_feedback/unread_count
+
+    Returns the total number of unread creator responses across all of the
+    learner's lesson feedback entries, independent of list pagination.
+
+    Access:
+        - Requires a logged-in learner.
+    """
+
+    GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
+    URL_PATH_ARGS_SCHEMAS = {}
+    HANDLER_ARGS_SCHEMAS = {'GET': {}}
+
+    @acl_decorators.open_access
+    def get(self) -> None:
+        """Returns the learner's global unread response count."""
+        if self.user_id is None:
+            raise self.UnauthorizedUserException(
+                'You must be logged in to view feedback.'
+            )
+        self.render_json(
+            {
+                'unread_count': (
+                    general_feedback_services.get_learner_unread_feedback_count(
+                        author_id=self.user_id
+                    )
+                )
+            }
+        )
 
 
 class LessonFeedbackSubmitHandler(
@@ -342,6 +395,7 @@ class LessonFeedbackDetailHandler(
         exploration_id: str,
         feedback_id: str,
     ) -> None:
+        """Handles GET requests."""
         feedback = general_feedback_services.get_lesson_feedback(feedback_id)
         if feedback is None:
             raise self.NotFoundException(
@@ -360,6 +414,7 @@ class LessonFeedbackDetailHandler(
         exploration_id: str,
         feedback_id: str,
     ) -> None:
+        """Handles POST requests."""
         assert self.normalized_payload is not None
         assert self.user_id is not None
         payload = self.normalized_payload
@@ -450,6 +505,7 @@ class LessonFeedbackListHandler(
         self,
         exploration_id: str,
     ) -> None:
+        """Handles GET requests."""
         assert self.normalized_request is not None
         req = self.normalized_request
         status = req.get('status')
@@ -471,6 +527,49 @@ class LessonFeedbackListHandler(
                 'next_cursor': next_cursor,
                 'more': more,
             }
+        )
+
+
+class FeedbackStatusCountsHandler(
+    base.BaseHandler[Dict[str, str], Dict[str, str]]
+):
+    """Handles retrieval of per-status counts of lesson feedback and issue
+    reports for an exploration.
+
+    GET /feedbackstatuscounts/<exploration_id>
+
+    URL path args:
+        exploration_id: str. The exploration ID to retrieve counts for.
+
+    Response:
+        lesson_feedback_counts: dict. Maps each status in feconf.STATUS_CHOICES
+            to the number of lesson feedback entries with that status, plus a
+            'total' key.
+        platform_report_counts: dict. Maps each status in feconf.STATUS_CHOICES
+            to the number of issue reports with that status, plus a 'total'
+            key.
+
+    Access:
+        - Creator Dashboard: Requires edit access to the exploration.
+    """
+
+    GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
+    URL_PATH_ARGS_SCHEMAS = {
+        'exploration_id': {
+            'schema': {
+                'type': 'basestring',
+            },
+        },
+    }
+    HANDLER_ARGS_SCHEMAS = {'GET': {}}
+
+    @acl_decorators.can_edit_exploration
+    def get(self, exploration_id: str) -> None:
+        """Returns per-status counts of feedback and reports."""
+        self.render_json(
+            general_feedback_services.get_feedback_and_report_status_counts(
+                exploration_id
+            )
         )
 
 
@@ -710,6 +809,7 @@ class PlatformFeedbackListHandler(
         dashboard: str,
         dashboard_id: str,
     ) -> None:
+        """Handles GET requests."""
         assert self.normalized_request is not None
         req = self.normalized_request
         status = req.get('status')
@@ -802,6 +902,7 @@ class PlatformFeedbackDetailHandler(
         dashboard_id: str,
         report_id: str,
     ) -> None:
+        """Handles GET requests."""
         feedback = general_feedback_services.get_platform_feedback(
             report_id=report_id,
         )
@@ -828,6 +929,7 @@ class PlatformFeedbackDetailHandler(
         dashboard_id: str,
         report_id: str,
     ) -> None:
+        """Handles POST requests."""
         assert self.normalized_payload is not None
         payload = self.normalized_payload
         status = payload['status']
@@ -860,5 +962,6 @@ class GeneralFeedbackCaptchaConfigHandler(
 
     @acl_decorators.open_access
     def get(self) -> None:
+        """Handles GET requests."""
         site_key = captcha_services.get_turnstile_site_key()
         self.render_json({'site_key': site_key})

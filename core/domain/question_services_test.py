@@ -305,6 +305,60 @@ class QuestionServicesUnitTest(test_utils.GenericTestBase):
                 25, ['skill_1', 'skill_2'], False
             )
 
+    def test_get_paginated_questions_by_skill_id(self) -> None:
+        """Test retrieving questions across pages without skips or repeats."""
+        question_services.create_new_question_skill_link(
+            self.editor_id, self.question_id, 'skill_1', 0.3
+        )
+        question_services.create_new_question_skill_link(
+            self.editor_id, self.question_id_1, 'skill_1', 0.8
+        )
+        question_services.create_new_question_skill_link(
+            self.editor_id, self.question_id_2, 'skill_1', 0.5
+        )
+
+        first_page = question_services.get_paginated_questions_by_skill_id(
+            2, 'skill_1', 0
+        )
+        second_page = question_services.get_paginated_questions_by_skill_id(
+            2, 'skill_1', 2
+        )
+
+        self.assertEqual(len(first_page), 2)
+        self.assertEqual(len(second_page), 1)
+        first_page_ids = [question.id for question in first_page]
+        second_page_ids = [question.id for question in second_page]
+        # Paging must not skip or repeat any question linked to the skill.
+        self.assertEqual(len(set(first_page_ids) & set(second_page_ids)), 0)
+        self.assertItemsEqual(
+            first_page_ids + second_page_ids,
+            [self.question_id, self.question_id_1, self.question_id_2],
+        )
+
+    def test_get_paginated_questions_by_skill_id_without_links(
+        self,
+    ) -> None:
+        """Test that a skill without linked questions returns none."""
+        self.assertEqual(
+            question_services.get_paginated_questions_by_skill_id(
+                2, 'skill_3', 0
+            ),
+            [],
+        )
+
+    def test_get_paginated_questions_by_skill_id_raises_error_with_high_count(
+        self,
+    ) -> None:
+        """Test that a question count over the limit raises an error."""
+        with self.assertRaisesRegex(
+            Exception,
+            'Question count is too high, please limit the question '
+            'count to %d.' % feconf.MAX_QUESTIONS_FETCHABLE_AT_ONE_TIME,
+        ):
+            question_services.get_paginated_questions_by_skill_id(
+                25, 'skill_1', 0
+            )
+
     def test_create_multi_question_skill_links_for_question(self) -> None:
         content_id_generator = translation_domain.ContentIdGenerator()
         self.question = self.save_new_question(
@@ -1019,6 +1073,103 @@ class QuestionServicesUnitTest(test_utils.GenericTestBase):
             else:
                 self.assertItemsEqual(question.linked_skill_ids, ['skill_2'])
 
+    def test_replace_skill_id_for_all_questions_with_existing_destination_link(
+        self,
+    ) -> None:
+        question_id_a = question_services.get_new_question_id()
+        content_id_generator_a = translation_domain.ContentIdGenerator()
+        self.save_new_question(
+            question_id_a,
+            self.editor_id,
+            self._create_valid_question_data('ABC', content_id_generator_a),
+            ['skill_1', 'skill_2'],
+            content_id_generator_a.next_content_id_index,
+        )
+        question_services.create_new_question_skill_link(
+            self.editor_id, question_id_a, 'skill_1', 0.3
+        )
+        question_services.create_new_question_skill_link(
+            self.editor_id, question_id_a, 'skill_2', 0.8
+        )
+
+        question_id_b = question_services.get_new_question_id()
+        content_id_generator_b = translation_domain.ContentIdGenerator()
+        self.save_new_question(
+            question_id_b,
+            self.editor_id,
+            self._create_valid_question_data('ABC', content_id_generator_b),
+            ['skill_1'],
+            content_id_generator_b.next_content_id_index,
+        )
+        question_services.create_new_question_skill_link(
+            self.editor_id, question_id_b, 'skill_1', 0.5
+        )
+
+        question_id_c = question_services.get_new_question_id()
+        content_id_generator_c = translation_domain.ContentIdGenerator()
+        self.save_new_question(
+            question_id_c,
+            self.editor_id,
+            self._create_valid_question_data('ABC', content_id_generator_c),
+            ['skill_2'],
+            content_id_generator_c.next_content_id_index,
+        )
+        question_services.create_new_question_skill_link(
+            self.editor_id, question_id_c, 'skill_2', 0.9
+        )
+
+        question_services.replace_skill_id_for_all_questions(
+            'skill_1', 'Skill Description 1', 'skill_2'
+        )
+
+        old_links = question_services.get_question_skill_links_of_skill(
+            'skill_1', 'Skill Description 1'
+        )
+        self.assertEqual(len(old_links), 0)
+
+        dest_links = question_services.get_question_skill_links_of_skill(
+            'skill_2', 'Skill Description 2'
+        )
+        self.assertEqual(len(dest_links), 3)
+
+        dest_link_by_qid = {
+            link.question_id: link.skill_difficulty for link in dest_links
+        }
+        # Question A: destination link preserved with original difficulty.
+        self.assertEqual(dest_link_by_qid[question_id_a], 0.8)
+        # Question B: destination link created using source difficulty.
+        self.assertEqual(dest_link_by_qid[question_id_b], 0.5)
+        # Question C: destination link preserved with original difficulty.
+        self.assertEqual(dest_link_by_qid[question_id_c], 0.9)
+
+        questions = question_fetchers.get_questions_by_ids(
+            [question_id_a, question_id_b, question_id_c]
+        )
+        question_by_id = {q.id: q for q in questions if q is not None}
+        # Question A: linked_skill_ids has no duplicates and contains skill_2.
+        self.assertEqual(
+            question_by_id[question_id_a].linked_skill_ids, ['skill_2']
+        )
+        # Question B: linked_skill_ids updated to skill_2.
+        self.assertEqual(
+            question_by_id[question_id_b].linked_skill_ids, ['skill_2']
+        )
+        # Question C: linked_skill_ids unchanged.
+        self.assertEqual(
+            question_by_id[question_id_c].linked_skill_ids, ['skill_2']
+        )
+
+    def test_replace_skill_id_for_all_questions_fails_when_skill_ids_are_same(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(
+            Exception,
+            'Current skill ID and new skill ID should not be the same.',
+        ):
+            question_services.replace_skill_id_for_all_questions(
+                'skill_1', 'Skill Description 1', 'skill_1'
+            )
+
     def test_compute_summary_of_question(self) -> None:
         question = question_services.get_question_by_id(self.question_id)
         question_summary = question_services.compute_summary_of_question(
@@ -1130,6 +1281,35 @@ class QuestionServicesUnitTest(test_utils.GenericTestBase):
         ):
             question_services.get_question_by_id_and_version(
                 self.question_id, 2
+            )
+
+    def test_get_questions_by_ids_and_versions_returns_all_questions(
+        self,
+    ) -> None:
+        questions = question_services.get_questions_by_ids_and_versions(
+            [
+                (self.question_id, 1),
+                (self.question_id_1, 1),
+            ]
+        )
+        self.assertEqual(len(questions), 2)
+        self.assertEqual(questions[0].id, self.question_id)
+        self.assertEqual(questions[0].version, 1)
+        self.assertEqual(questions[1].id, self.question_id_1)
+        self.assertEqual(questions[1].version, 1)
+
+    def test_get_questions_by_ids_and_versions_raises_for_missing_snapshot(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(
+            question_services.QuestionSnapshotNotFoundError,
+            'Question snapshot for question %s version 2 was not found.'
+            % self.question_id,
+        ):
+            question_services.get_questions_by_ids_and_versions(
+                [
+                    (self.question_id, 2),
+                ]
             )
 
     def test_untag_deleted_misconceptions_on_no_change_to_skill(self) -> None:
@@ -1651,11 +1831,10 @@ class QuestionServicesUnitTest(test_utils.GenericTestBase):
             question
         )
         question_services.save_question_summary(question_summary)
-        # Here we use MyPy ignore because we need to test
-        # populate_question_summary_model_fields when the there is no
-        # input QuestionSummaryModel.
-        populated_model = question_services.populate_question_summary_model_fields(
-            None, question_summary  # type: ignore[arg-type]
+        populated_model = (
+            question_services.populate_question_summary_model_fields(
+                None, question_summary
+            )
         )
         self.assertEqual(
             populated_model.question_model_last_updated,

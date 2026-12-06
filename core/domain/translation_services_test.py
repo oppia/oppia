@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 
 from core import feconf, utils
+from core.constants import constants
 from core.domain import (
     exp_domain,
     exp_fetchers,
@@ -31,7 +32,7 @@ from core.domain import (
 from core.platform import models
 from core.tests import test_utils
 
-from typing import Sequence
+from typing import List, Sequence
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -928,17 +929,19 @@ class MachineTranslationPolicyServicesTests(test_utils.GenericTestBase):
     def test_save_machine_translation_provider_mapping_creates_new_model(
         self,
     ) -> None:
-        new_mapping = {'es': 'gcp'}
+        new_translation_provider_mapping = {'es': 'gcp'}
         with self.swap_get_file_contents:
             translation_services.save_machine_translation_provider_mapping(
-                new_mapping
+                new_translation_provider_mapping
             )
 
         model = translation_models.MachineTranslationPolicyModel.get(
             self.POLICY_ID
         )
         self.assertFalse(model.automatic_translation_is_enabled)
-        self.assertEqual(model.language_to_provider_mapping, new_mapping)
+        self.assertEqual(
+            model.language_to_provider_mapping, new_translation_provider_mapping
+        )
 
     def test_save_machine_translation_provider_mapping_updates_existing(
         self,
@@ -949,17 +952,19 @@ class MachineTranslationPolicyServicesTests(test_utils.GenericTestBase):
             language_to_provider_mapping={'hi': 'azure'},
         ).put()
 
-        new_mapping = {'hi': 'azure', 'es': 'gcp'}
+        new_translation_provider_mapping = {'hi': 'azure', 'es': 'gcp'}
         with self.swap_get_file_contents:
             translation_services.save_machine_translation_provider_mapping(
-                new_mapping
+                new_translation_provider_mapping
             )
 
         model = translation_models.MachineTranslationPolicyModel.get(
             self.POLICY_ID
         )
         self.assertTrue(model.automatic_translation_is_enabled)
-        self.assertEqual(model.language_to_provider_mapping, new_mapping)
+        self.assertEqual(
+            model.language_to_provider_mapping, new_translation_provider_mapping
+        )
 
     def test_save_machine_translation_provider_mapping_raises_error(
         self,
@@ -970,3 +975,232 @@ class MachineTranslationPolicyServicesTests(test_utils.GenericTestBase):
                 translation_services.save_machine_translation_provider_mapping(
                     invalid_mapping
                 )
+
+    def test_update_machine_translation_policy_creates_new_model_with_both_params(
+        self,
+    ) -> None:
+        new_mapping = {'es': 'gcp'}
+        with self.swap_get_file_contents:
+            translation_services.update_machine_translation_policy(
+                language_to_provider_mapping=new_mapping,
+                automatic_translation_is_enabled=True,
+            )
+        model = translation_models.MachineTranslationPolicyModel.get(
+            self.POLICY_ID
+        )
+        self.assertTrue(model.automatic_translation_is_enabled)
+        self.assertEqual(model.language_to_provider_mapping, new_mapping)
+
+    def test_update_machine_translation_policy_creates_new_model_with_defaults(
+        self,
+    ) -> None:
+        translation_services.update_machine_translation_policy()
+        model = translation_models.MachineTranslationPolicyModel.get(
+            self.POLICY_ID
+        )
+        self.assertFalse(model.automatic_translation_is_enabled)
+        self.assertEqual(model.language_to_provider_mapping, {})
+
+    def test_update_machine_translation_policy_updates_existing_mapping_only(
+        self,
+    ) -> None:
+        translation_models.MachineTranslationPolicyModel(
+            id=self.POLICY_ID,
+            automatic_translation_is_enabled=True,
+            language_to_provider_mapping={'hi': 'azure'},
+        ).put()
+        new_mapping = {'hi': 'azure', 'es': 'gcp'}
+        with self.swap_get_file_contents:
+            translation_services.update_machine_translation_policy(
+                language_to_provider_mapping=new_mapping
+            )
+        model = translation_models.MachineTranslationPolicyModel.get(
+            self.POLICY_ID
+        )
+        self.assertTrue(model.automatic_translation_is_enabled)
+        self.assertEqual(model.language_to_provider_mapping, new_mapping)
+
+    def test_update_machine_translation_policy_updates_enabled_status_only(
+        self,
+    ) -> None:
+        translation_models.MachineTranslationPolicyModel(
+            id=self.POLICY_ID,
+            automatic_translation_is_enabled=False,
+            language_to_provider_mapping={'hi': 'azure'},
+        ).put()
+        translation_services.update_machine_translation_policy(
+            automatic_translation_is_enabled=True
+        )
+        model = translation_models.MachineTranslationPolicyModel.get(
+            self.POLICY_ID
+        )
+        self.assertTrue(model.automatic_translation_is_enabled)
+        self.assertEqual(model.language_to_provider_mapping, {'hi': 'azure'})
+
+    def test_update_machine_translation_policy_with_invalid_mapping_raises(
+        self,
+    ) -> None:
+        invalid_mapping = {'invalid_lang': 'invalid_provider'}
+        with self.swap_get_file_contents:
+            with self.assertRaisesRegex(utils.ValidationError, 'Invalid'):
+                translation_services.update_machine_translation_policy(
+                    language_to_provider_mapping=invalid_mapping
+                )
+
+    def test_get_up_to_date_translation_returns_translation_successfully(
+        self,
+    ) -> None:
+        translation_dict = {
+            'content_id_1': translation_domain.TranslatedContent(
+                'Valid translation',
+                translation_domain.TranslatableContentFormat.HTML,
+                False,
+            )
+        }
+        entity_translation = translation_domain.EntityTranslation(
+            'exp_id',
+            feconf.TranslatableEntityType.EXPLORATION,
+            1,
+            'hi',
+            translation_dict,
+        )
+        self.assertEqual(
+            translation_services.get_up_to_date_translation(
+                entity_translation, 'content_id_1'
+            ),
+            'Valid translation',
+        )
+
+    def test_get_up_to_date_translation_missing_id_returns_none(self) -> None:
+        translation_dict = {
+            'content_id_1': translation_domain.TranslatedContent(
+                'Valid translation',
+                translation_domain.TranslatableContentFormat.HTML,
+                False,
+            )
+        }
+        entity_translation = translation_domain.EntityTranslation(
+            'exp_id',
+            feconf.TranslatableEntityType.EXPLORATION,
+            1,
+            'hi',
+            translation_dict,
+        )
+        self.assertIsNone(
+            translation_services.get_up_to_date_translation(
+                entity_translation, 'content_id_2'
+            )
+        )
+
+    def test_get_up_to_date_translation_stale_returns_none(self) -> None:
+        translation_dict = {
+            'content_id_1': translation_domain.TranslatedContent(
+                'Stale translation',
+                translation_domain.TranslatableContentFormat.HTML,
+                True,
+            )
+        }
+        entity_translation = translation_domain.EntityTranslation(
+            'exp_id',
+            feconf.TranslatableEntityType.EXPLORATION,
+            1,
+            'hi',
+            translation_dict,
+        )
+        self.assertIsNone(
+            translation_services.get_up_to_date_translation(
+                entity_translation, 'content_id_1'
+            )
+        )
+
+    def test_get_up_to_date_translation_non_string_returns_none(self) -> None:
+        translation_dict = {
+            'content_id_1': translation_domain.TranslatedContent(
+                ['List translation'],
+                translation_domain.TranslatableContentFormat.SET_OF_UNICODE_STRING,
+                False,
+            )
+        }
+        entity_translation = translation_domain.EntityTranslation(
+            'exp_id',
+            feconf.TranslatableEntityType.EXPLORATION,
+            1,
+            'hi',
+            translation_dict,
+        )
+        self.assertIsNone(
+            translation_services.get_up_to_date_translation(
+                entity_translation, 'content_id_1'
+            )
+        )
+
+
+class FeaturedTranslationLanguagesServicesTests(test_utils.GenericTestBase):
+    """Tests for the featured translation languages services."""
+
+    def test_get_returns_saved_datastore_value(self) -> None:
+        # Create the model via the model's own create() method, to test the
+        # read path independently of save_featured_translation_languages().
+        translation_models.FeaturedTranslationLanguagesModel.create(
+            [{'language_code': 'hi', 'explanation': 'High demand'}]
+        )
+
+        self.assertEqual(
+            translation_services.get_featured_translation_languages(),
+            [{'language_code': 'hi', 'explanation': 'High demand'}],
+        )
+
+    def test_get_returns_seed_default_when_no_model_exists(self) -> None:
+        # No setup/cleanup needed: GenericTestBase isolates the datastore per
+        # test, so no model exists here. Mirrors
+        # test_get_machine_translation_provider_mapping_returns_empty_by_default.
+        expected_default = [
+            {
+                'language_code': language['language_code'],
+                'explanation': language['explanation'],
+            }
+            for language in constants.FEATURED_TRANSLATION_LANGUAGES
+        ]
+        self.assertEqual(
+            translation_services.get_featured_translation_languages(),
+            expected_default,
+        )
+
+    def test_save_creates_model_and_get_returns_saved_value(self) -> None:
+        new_config: List[translation_domain.FeaturedTranslationLanguageDict] = [
+            {
+                'language_code': 'hi',
+                'explanation': 'High demand',
+            }
+        ]
+        translation_services.save_featured_translation_languages(new_config)
+        self.assertEqual(
+            translation_services.get_featured_translation_languages(),
+            new_config,
+        )
+
+    def test_save_overwrites_existing_configuration(self) -> None:
+        translation_services.save_featured_translation_languages(
+            [{'language_code': 'hi', 'explanation': 'a'}]
+        )
+        translation_services.save_featured_translation_languages(
+            [{'language_code': 'es', 'explanation': 'b'}]
+        )
+        self.assertEqual(
+            translation_services.get_featured_translation_languages(),
+            [{'language_code': 'es', 'explanation': 'b'}],
+        )
+
+    def test_save_with_invalid_language_raises_and_does_not_persist(
+        self,
+    ) -> None:
+        state_before = translation_services.get_featured_translation_languages()
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Invalid language code: xx'
+        ):
+            translation_services.save_featured_translation_languages(
+                [{'language_code': 'xx', 'explanation': 'a'}]
+            )
+        # Assert nothing at all was written (validate() runs before put()).
+        state_after = translation_services.get_featured_translation_languages()
+        self.assertEqual(state_after, state_before)

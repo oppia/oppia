@@ -35,11 +35,11 @@ from core.domain import (
     question_services,
     rights_domain,
     rights_manager,
-    search_services,
     state_domain,
     stats_domain,
     stats_services,
     translation_fetchers,
+    translation_services,
     user_services,
 )
 
@@ -194,12 +194,41 @@ class ExplorationHandler(
             exploration_data['show_state_translation_tutorial_on_load'] = bool(
                 self.user_id and not has_seen_translation_tutorial
             )
-            # Here we use MyPy ignore because here we are defining a new
-            # 'exploration_is_linked_to_story' key on a well defined TypedDict
-            # dictionary.
-            exploration_data['exploration_is_linked_to_story'] = (  # type: ignore[typeddict-item]
-                exp_services.get_story_id_linked_to_exploration(exploration_id)
-                is not None
+            story_id = exp_services.get_story_id_linked_to_exploration(
+                exploration_id
+            )
+            exploration_data['exploration_is_linked_to_story'] = (
+                story_id is not None
+            )
+
+            displayable_language_codes = []
+            if story_id is not None and version is None and apply_draft:
+                try:
+                    exploration = exp_fetchers.get_exploration_by_id(
+                        exploration_id, strict=False, version=version
+                    )
+                    if exploration is not None:
+                        displayable_language_codes = translation_services.get_displayable_translation_languages(
+                            feconf.TranslatableEntityType.EXPLORATION,
+                            exploration,
+                        )
+                except Exception:
+                    logging.exception(
+                        'Failed to fetch displayable translation languages for '
+                        'exploration %s' % exploration_id
+                    )
+                    displayable_language_codes = []
+
+            preferred_language_codes = (
+                user_settings.preferred_language_codes
+                if user_settings is not None
+                else []
+            )
+            exploration_data['displayable_language_codes'] = (
+                displayable_language_codes
+            )
+            exploration_data['preferred_language_codes'] = (
+                preferred_language_codes
             )
         except Exception as e:
             raise self.NotFoundException from e
@@ -279,10 +308,7 @@ class ExplorationHandler(
         exploration_data = exp_services.get_user_exploration_data(
             self.user_id, exploration_id
         )
-        # Here we use MyPy ignore because here we are defining a new
-        # 'exploration_is_linked_to_story' key on a well defined TypedDict
-        # dictionary.
-        exploration_data['exploration_is_linked_to_story'] = (  # type: ignore[typeddict-item]
+        exploration_data['exploration_is_linked_to_story'] = (
             exp_services.get_story_id_linked_to_exploration(exploration_id)
             is not None
         )
@@ -371,6 +397,7 @@ class EntityTranslationsBulkHandler(
         entity_id: str,
         entity_version: int,
     ) -> None:
+        """Handles GET requests."""
         exploration_editor_can_modify_translations = feature_flag_services.is_feature_flag_enabled(
             feature_flag_list.FeatureNames.EXPLORATION_EDITOR_CAN_MODIFY_TRANSLATIONS.value,
             self.user_id,
@@ -673,7 +700,6 @@ class ExplorationStatusHandler(
         exp_services.publish_exploration_and_update_user_profiles(
             self.user, exploration_id
         )
-        exp_services.index_explorations_given_ids([exploration_id])
 
     @acl_decorators.can_publish_exploration
     def put(self, exploration_id: str) -> None:
@@ -747,11 +773,9 @@ class ExplorationModeratorRightsHandler(
             raise self.InvalidInputException(
                 'Moderator actions should include an email to the recipient.'
             )
-        email_manager.require_moderator_email_prereqs_are_satisfied()
 
         # Unpublish exploration.
         rights_manager.unpublish_exploration(self.user, exploration_id)
-        search_services.delete_explorations_from_search_index([exploration_id])
         exp_rights = rights_manager.get_exploration_rights(exploration_id)
 
         # Send an email to the all owners of the exploration notifying them
@@ -1783,6 +1807,7 @@ class LearnerAnswerInfoHandler(
         if not constants.ENABLE_SOLICIT_ANSWER_DETAILS_FEATURE:
             raise self.NotFoundException
 
+        state_reference = None
         if entity_type == feconf.ENTITY_TYPE_EXPLORATION:
             state_name = self.normalized_request.get('state_name')
             if not state_name:
@@ -1796,6 +1821,11 @@ class LearnerAnswerInfoHandler(
             state_reference = stats_services.get_state_reference_for_question(
                 entity_id
             )
+        # NOTE: URL_PATH_ARGS_SCHEMAS handles entity_type validation via raising
+        # exceptions, so this assertion is purely for satisfying mypy; adding an
+        # else branch here would only introduce unreachable code.
+        assert state_reference is not None
+
         learner_answer_info_id = self.normalized_request[
             'learner_answer_info_id'
         ]

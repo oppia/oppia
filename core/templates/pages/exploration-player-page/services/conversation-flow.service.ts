@@ -57,7 +57,6 @@ import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summ
 import {UserService} from 'services/user.service';
 import {ExplorationRecommendationsService} from './exploration-recommendations.service';
 import {StoryViewerDomainConstants} from 'domain/story_viewer/story-viewer-domain.constants';
-import {TopicViewerDomainConstants} from 'domain/topic_viewer/topic-viewer-domain.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
@@ -504,12 +503,18 @@ export class ConversationFlowService {
 
     // We do not store checkpoints progress for iframes hence we do not
     // need to consider redirecting the user to the most recently
-    // reached checkpoint on exploration initial load in that case.
+    // reached checkpoint on exploration initial load in that case. We
+    // also skip the redirect when the lesson is explicitly restarted
+    // from the beginning via the "restart" URL parameter, so that the
+    // learner always starts from the first card.
+    const isRestartingFromBeginning =
+      this.urlService.getUrlParams().restart === '1';
     if (
       !isIframed &&
       !isInEditorPreviewMode &&
       !this.explorationModeService.isInQuestionPlayerMode() &&
-      !this.explorationModeService.isInDiagnosticTestPlayerMode()
+      !this.explorationModeService.isInDiagnosticTestPlayerMode() &&
+      !isRestartingFromBeginning
     ) {
       // Navigate the learner to the most recently reached checkpoint state.
       this._navigateToMostRecentlyReachedCheckpoint();
@@ -519,9 +524,10 @@ export class ConversationFlowService {
     this.focusManagerService.setFocusIfOnDesktop(focusLabel);
     this.loaderService.hideLoadingScreen();
 
-    // If the exploration is embedded, use the url language code
-    // as site language. If the url language code is not supported
-    // as site language, English is used as default.
+    // If the exploration is embedded and a supported language is specified
+    // in the URL, use that language code. Otherwise, retain the language
+    // resolved by the i18n service so user preferences or cached language
+    // are not inadvertently overridden.
     let langCodes = AppConstants.SUPPORTED_SITE_LANGUAGES.map(language => {
       return language.id;
     }) as string[];
@@ -529,8 +535,6 @@ export class ConversationFlowService {
       let urlLanguageCode = this.urlService.getUrlParams().lang;
       if (urlLanguageCode && langCodes.indexOf(urlLanguageCode) !== -1) {
         this.i18nLanguageCodeService.setI18nLanguageCode(urlLanguageCode);
-      } else {
-        this.i18nLanguageCodeService.setI18nLanguageCode('en');
       }
     }
     this.cardAnimationService.adjustPageHeight();
@@ -1132,19 +1136,7 @@ export class ConversationFlowService {
           storyUrlFragment,
           nodeId
         )
-        .then(returnObject => {
-          if (returnObject.readyForReviewTest) {
-            (
-              this.windowRef.nativeWindow as {location: string | Location}
-            ).location = this.urlInterpolationService.interpolateUrl(
-              TopicViewerDomainConstants.REVIEW_TESTS_URL_TEMPLATE,
-              {
-                topic_url_fragment: topicUrlFragment,
-                classroom_url_fragment: classroomUrlFragment,
-                story_url_fragment: storyUrlFragment,
-              }
-            );
-          }
+        .then(() => {
           this.chapterProgressService.updateCompletedChaptersCount(true);
         });
     } else {
@@ -1284,6 +1276,15 @@ export class ConversationFlowService {
             refreshInteraction,
             refresherExplorationId
           );
+          if (refreshInteraction) {
+            this._nextFocusLabel =
+              this.focusManagerService.generateFocusLabel();
+          } else {
+            this._nextFocusLabel = this._getContentFocusLabel(
+              this.playerPositionService.getDisplayedCardIndex()
+            );
+          }
+          this.focusManagerService.setFocusIfOnDesktop(this._nextFocusLabel);
         }
       }
       return;
@@ -1357,6 +1358,10 @@ export class ConversationFlowService {
         );
         if (refreshInteraction) {
           this._nextFocusLabel = this.focusManagerService.generateFocusLabel();
+        } else {
+          this._nextFocusLabel = this._getContentFocusLabel(
+            this.playerPositionService.getDisplayedCardIndex()
+          );
         }
         this.focusManagerService.setFocusIfOnDesktop(this._nextFocusLabel);
         this.cardAnimationService.scrollToBottom();

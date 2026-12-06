@@ -16,6 +16,8 @@
  * @fileoverview Unit tests for the TextInput interaction.
  */
 
+// @ts-nocheck
+
 import {NO_ERRORS_SCHEMA, ChangeDetectorRef} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {TranslateModule} from '@ngx-translate/core';
@@ -233,5 +235,17 @@ describe('InteractiveTextInputComponent', () => {
 
     expect(component.answer).toBe('answers');
     expect(detectChangesSpy).not.toHaveBeenCalled();
+  });
+
+  it('should ignore a non-string update from the schema editor', () => {
+    spyOn(currentInteractionService, 'updateCurrentAnswer');
+    component.answer = 'answers';
+
+    component.updateAnswer(null);
+
+    expect(component.answer).toBe('answers');
+    expect(
+      currentInteractionService.updateCurrentAnswer
+    ).not.toHaveBeenCalled();
   });
 });

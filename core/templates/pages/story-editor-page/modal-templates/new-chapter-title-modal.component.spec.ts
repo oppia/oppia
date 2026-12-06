@@ -325,7 +325,7 @@ describe('Create New Chapter Modal Component', () => {
       spyOn(
         curatedExplorationValidationService,
         'isExpPublishedAsync'
-      ).and.returnValue(false);
+      ).and.resolveTo(false);
       const categorySpy = spyOn(
         curatedExplorationValidationService,
         'isDefaultCategoryAsync'

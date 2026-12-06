@@ -41,6 +41,7 @@ import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {UserInfo} from 'domain/user/user-info.model';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
+import {TranslatableExplorationMetadataField} from 'domain/summary/learner-exploration-summary.model';
 
 @Pipe({name: 'truncateAndCapitalize'})
 class MockTruncateAndCapitalizePipe implements PipeTransform {
@@ -228,8 +229,7 @@ describe('Exploration Summary Tile Component', () => {
     component.isCommunityOwned = true;
     component.isCollectionPreviewTile = true;
     component.isPlaylistTile = true;
-    component.parentExplorationIds = '123';
-    component.showLearnerDashboardIconsIfPossible = 'true';
+    component.parentExplorationIds = ['1', '2', '3'];
     component.isContainerNarrow = true;
     component.isOwnedByCurrentUser = true;
     fixture.detectChanges();
@@ -312,6 +312,23 @@ describe('Exploration Summary Tile Component', () => {
       component.isHackyExpObjectiveTranslationDisplayed();
     expect(hackyTranslationIsDisplayed).toBe(true);
   }));
+
+  it('should not display hacky translation when backend translated the field', () => {
+    component.translatedMetadataFields = [
+      TranslatableExplorationMetadataField.TITLE,
+      TranslatableExplorationMetadataField.OBJECTIVE,
+    ];
+    spyOn(
+      i18nLanguageCodeService,
+      'isHackyTranslationAvailable'
+    ).and.returnValue(true);
+    spyOn(i18nLanguageCodeService, 'isCurrentLanguageEnglish').and.returnValue(
+      false
+    );
+
+    expect(component.isHackyExpTitleTranslationDisplayed()).toBe(false);
+    expect(component.isHackyExpObjectiveTranslationDisplayed()).toBe(false);
+  });
 
   it(
     'should intialize the component and set mobileCutoffPx to 0' +
@@ -449,9 +466,11 @@ describe('Exploration Summary Tile Component', () => {
   }));
 
   it(
-    'should fail to get the average ratings of the exploration' +
-      ' if rating are undefined',
+    'should return a null average rating when the exploration has no' +
+      ' ratings',
     fakeAsync(() => {
+      // An exploration that nobody has rated yet has all-zero rating counts,
+      // which is what the tile falls back to when 'ratings' is not supplied.
       const ratingsSpy = spyOn(
         ratingComputationService,
         'computeAverageRating'
@@ -461,7 +480,13 @@ describe('Exploration Summary Tile Component', () => {
       tick();
       fixture.detectChanges();
 
-      expect(ratingsSpy).not.toHaveBeenCalled();
+      expect(ratingsSpy).toHaveBeenCalledWith({
+        1: 0,
+        2: 0,
+        3: 0,
+        4: 0,
+        5: 0,
+      });
       expect(averageRatings).toBeNull();
     })
   );

@@ -49,7 +49,6 @@ import {PreventPageUnloadEventService} from 'services/prevent-page-unload-event.
 import {UserService} from 'services/user.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {DateTimeFormatService} from 'services/date-time-format.service';
-import './blog-post-editor.component.css';
 
 type EditorSchema = Schema & {
   ui_config: object;
@@ -230,7 +229,10 @@ export class BlogPostEditorComponent implements OnInit {
     const millisSinceEpoch = new Date(
       `${year}-${month}-${day}T${hours}:${minutes}:${seconds}.${millis}Z`
     ).getTime();
-    return this.dateTimeFormatService.getDateTimeInWords(millisSinceEpoch);
+    return this.dateTimeFormatService.getDateTimeInWords(
+      millisSinceEpoch,
+      false
+    );
   }
 
   updateLocalTitleValue(): void {
@@ -471,6 +473,7 @@ export class BlogPostEditorComponent implements OnInit {
     this.blogDashboardPageService.blogPostData = this.blogPostData;
     this.ngbModal.open(BlogCardPreviewModalComponent, {
       backdrop: 'static',
+      size: 'lg',
     });
   }
 

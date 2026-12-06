@@ -62,7 +62,7 @@ describe('LanguageBannerService', () => {
 
   it('should return false if cookie timestamp is outdated', () => {
     cookieService.get.and.returnValue(
-      AppConstants.COOKIE_POLICY_LAST_UPDATED_MSECS - 10000
+      String(AppConstants.COOKIE_POLICY_LAST_UPDATED_MSECS - 10000)
     );
 
     const result = service.hasAcceptedCookies();
@@ -72,7 +72,7 @@ describe('LanguageBannerService', () => {
 
   it('should return true if cookies are acknowledged and up-to-date', () => {
     cookieService.get.and.returnValue(
-      AppConstants.COOKIE_POLICY_LAST_UPDATED_MSECS + 10000
+      String(AppConstants.COOKIE_POLICY_LAST_UPDATED_MSECS + 10000)
     );
 
     const result = service.hasAcceptedCookies();

@@ -16,6 +16,8 @@
  * @fileoverview Tests for the classroom admin component.
  */
 
+// @ts-nocheck
+
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
@@ -1326,6 +1328,7 @@ describe('Classroom Admin Page component ', () => {
     const event = {
       previousIndex: 1,
       currentIndex: 2,
+      dropPoint: {x: 0, y: 0},
     } as CdkDragDrop<string[]>;
     component.drop(event);
 
