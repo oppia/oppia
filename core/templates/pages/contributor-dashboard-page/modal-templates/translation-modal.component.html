@@ -15,266 +15,205 @@
       </div>
     </div>
     <button type="button"
-      class="btn-close oppia-close-button-position e2e-test-close-modal-button"
-      (click)="close()"
-      aria-label="Close">
+            class="btn-close oppia-close-button-position e2e-test-close-modal-button"
+            (click)="close()"
+            aria-label="Close">
     </button>
   </div>
 </div>
 <div class="modal-body">
-  @if (loadingData || uploadingTranslation) {
-    <div class="oppia-loading-text">
-      <div class="oppia-loading-text1 oppia-animate-fadein">
-        <lazy-loading></lazy-loading>
-      </div>
-      <div class="oppia-loading-text2 oppia-animate-fadein">
-        <lazy-loading></lazy-loading>
+  <div class="oppia-loading-text" *ngIf="loadingData || uploadingTranslation">
+    <div class="oppia-loading-text1 oppia-animate-fadein">
+      <lazy-loading></lazy-loading>
+    </div>
+    <div class="oppia-loading-text2 oppia-animate-fadein">
+      <lazy-loading></lazy-loading>
+    </div>
+  </div>
+  <div *ngIf="!textToTranslate && !loadingData">
+    <strong *ngIf="hasDataFormatListContent && !isActiveLanguageReviewer">
+      There are no more cards available for translation. The remaining cards require reviewer privileges to translate,
+      as they involve answer matching rules that could affect a learner's progress if translated incorrectly. Please
+      contact an admin if you'd like to obtain reviewer privileges.
+    </strong>
+    <strong *ngIf="!hasDataFormatListContent || isActiveLanguageReviewer">
+      Sorry! All available translations are in review currently.
+    </strong>
+  </div>
+  <div *ngIf="textToTranslate">
+    <div class="oppia-translatable-text-section">
+      <strong>Please translate the given {{ activeContentType }} in {{ languageDescription }}:</strong>
+      <a class="oppia-skip-button e2e-test-skip-translation-button" *ngIf="moreAvailable"
+         (click)="skipActiveTranslation()">Skip
+      </a>
+    </div>
+    <div *ngIf="!loadingData && !uploadingTranslation" class="oppia-text-to-translate-container"
+         [class.oppia-container-expanded]="isContentExpanded" [class.oppia-container-contracted]="!isContentExpanded" #contentContainer>
+      <!-- textToTranslate contains the html content of an exploration state -->
+      <oppia-rte-output-display *ngIf="activeDataFormat === 'html' || activeDataFormat === 'unicode'"
+                                [class.oppia-rte-editor-focused]="isCopyModeActive()" (click)="onContentClick($event)"
+                                [rteString]="textToTranslateAsString" class="oppia-rte-editor" #contentPanel>
+      </oppia-rte-output-display>
+      <div *ngIf="isSetOfStringDataFormat()">
+        <strong>{{ activeRuleDescription }}</strong>
+        <ul class="oppia-option-list oppia-translate-rule-list" role="tablist">
+          <li *ngFor="let ruleContent of textToTranslate">
+            {{ ruleContent }}
+          </li>
+        </ul>
       </div>
     </div>
-  }
-  @if (!textToTranslate && !loadingData) {
-    <div>
-      @if (hasDataFormatListContent && !isActiveLanguageReviewer) {
-        <strong>
-          There are no more cards available for translation. The remaining cards require reviewer privileges to translate,
-          as they involve answer matching rules that could affect a learner's progress if translated incorrectly. Please
-          contact an admin if you'd like to obtain reviewer privileges.
-        </strong>
-      }
-      @if (!hasDataFormatListContent || isActiveLanguageReviewer) {
-        <strong>
-          Sorry! All available translations are in review currently.
-        </strong>
-      }
+    <div class="oppia-collapse-content"
+         *ngIf="isContentOverflowing"
+         (click)="toggleExpansionState(expansionTabType.CONTENT)">
+      {{ isContentExpanded ? textWhenExpanded : textWhenContracted }}
     </div>
-  }
-  @if (textToTranslate) {
-    <div>
-      <div class="oppia-translatable-text-section">
-        <strong>Please translate the given {{ activeContentType }} in {{ languageDescription }}:</strong>
-        @if (moreAvailable) {
-          <a class="oppia-skip-button e2e-test-skip-translation-button"
-            (click)="skipActiveTranslation()">Skip
-          </a>
-        }
-      </div>
-      @if (!loadingData && !uploadingTranslation) {
-        <div class="oppia-text-to-translate-container"
-          [class.oppia-container-expanded]="isContentExpanded" [class.oppia-container-contracted]="!isContentExpanded" #contentContainer>
-          <!-- textToTranslate contains the html content of an exploration state -->
-          @if (activeDataFormat === 'html' || activeDataFormat === 'unicode') {
-            <oppia-rte-output-display
-              [class.oppia-rte-editor-focused]="isCopyModeActive()" (click)="onContentClick($event)"
-              [rteString]="textToTranslateAsString" class="oppia-rte-editor" #contentPanel>
-            </oppia-rte-output-display>
-          }
-          @if (isSetOfStringDataFormat()) {
-            <div>
-              <strong>{{ activeRuleDescription }}</strong>
-              <ul class="oppia-option-list oppia-translate-rule-list" role="tablist">
-                @for (ruleContent of textToTranslate; track ruleContent) {
-                  <li>
-                    {{ ruleContent }}
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-        </div>
-      }
-      @if (isContentOverflowing) {
-        <div class="oppia-collapse-content"
-          (click)="toggleExpansionState(expansionTabType.CONTENT)">
-          {{ isContentExpanded ? textWhenExpanded : textWhenContracted }}
-        </div>
-      }
-      @if (!isSubmitted()) {
-        <div class="oppia-translation-editor-section">
-          <div class="e2e-test-state-translation-editor">
-            @if (activeDataFormat === 'html') {
-              <ck-editor-copy-toolbar></ck-editor-copy-toolbar>
-            }
-            <div class="oppia-editor-container"
-              [class.oppia-container-expanded]="isTranslationExpanded" [class.oppia-container-contracted]="!isTranslationExpanded"
-              #translationContainer>
-              <p class="oppia-keybaord-accessibility-text" tabindex="0">Alt+0 for keyboard accessibility</p>
-              @if (isAutomaticTranslationSuggestionsEnabled() && activeDataFormat === 'html') {
-                <div class="oppia-auto-translate-button-container">
-                  <button class="btn btn-default oppia-auto-translate-button e2e-test-auto-translate-button"
+    <div *ngIf="!isSubmitted()" class="oppia-translation-editor-section">
+      <div class="e2e-test-state-translation-editor">
+        <ck-editor-copy-toolbar *ngIf="activeDataFormat === 'html'"></ck-editor-copy-toolbar>
+        <div class="oppia-editor-container"
+             [class.oppia-container-expanded]="isTranslationExpanded" [class.oppia-container-contracted]="!isTranslationExpanded"
+             #translationContainer>
+          <p class="oppia-keybaord-accessibility-text" tabindex="0">Alt+0 for keyboard accessibility</p>
+          <div *ngIf="isAutomaticTranslationSuggestionsEnabled() && activeDataFormat === 'html'" class="oppia-auto-translate-button-container">
+            <button class="btn btn-default oppia-auto-translate-button e2e-test-auto-translate-button"
+                    (mousedown)="saveTranslationEditorSelection()"
+                    (focus)="saveTranslationEditorSelection()"
                     (click)="generateTranslation()"
                     [disabled]="isGeneratingTranslation">
-                    @if (!isGeneratingTranslation) {
-                      <i class="material-icons oppia-translate-icon">translate</i>
-                    }
-                    @if (isGeneratingTranslation) {
-                      <i class="fa fa-spinner fa-spin oppia-auto-translate-spinner"></i>
-                    }
-                    <span class="oppia-auto-translate-text">Auto-translate</span>
-                  </button>
-                </div>
-              }
-              @if (editorIsShown && activeDataFormat === 'html') {
-                <schema-based-editor [schema]="HTML_SCHEMA"
-                  [localValue]="activeWrittenTranslation" (localValueChange)="updateHtml($event)" #oppiaRTE>
-                </schema-based-editor>
-              }
-              @if (isTranslationAutoGenerated && activeDataFormat === 'html') {
-                <div class="oppia-auto-translate-warnings">
-                  @if (hasImageInAutoTranslation && !hasAltTextModalBeenOpened) {
-                    <p class="oppia-auto-translate-red-text">
-                      Edit alt text for the image(s) for visually impaired users
-                    </p>
-                  }
-                  <p [ngClass]="{'oppia-auto-translate-teal-text': isTranslationEdited(), 'oppia-auto-translate-grey-text': !isTranslationEdited()}" class="oppia-auto-translate-status-text">
-                    {{ isTranslationEdited() ? 'Edited auto-translation' : 'Autogenerated by matching previous translations' }}
-                  </p>
-                  <div class="oppia-auto-translate-warning-box">
-                    <i class="material-icons oppia-auto-translate-warning-icon">info_outline</i>
-                    <span>This auto-generated translation is for guidance only, and might not be fully accurate. Please double check and edit as needed.</span>
-                  </div>
-                </div>
-              }
-              @if (editorIsShown && activeDataFormat === 'unicode') {
-                <schema-based-editor [schema]="UNICODE_SCHEMA"
-                  [localValue]="activeWrittenTranslation" (localValueChange)="updateHtml($event)" #oppiaRTE>
-                </schema-based-editor>
-              }
-              @if (editorIsShown && isSetOfStringDataFormat()) {
-                <div class="oppia-rules-to-translate-container">
-                  <strong>Please add a translation per answer choice.</strong>
-                  <p class="oppia-rules-translation-tip">
-                    Because these answer choices will be matched against a learner's input, we want to be extra careful with
-                    the translations so as to not block a learner's progress in a lesson.
-                  </p>
-                  <schema-based-editor [schema]="SET_OF_STRINGS_SCHEMA" [localValue]="activeWrittenTranslation"
-                    (localValueChange)="updateHtml($event)">
-                  </schema-based-editor>
-                </div>
-              }
+              <i class="material-icons oppia-translate-icon" *ngIf="!isGeneratingTranslation">auto_awesome</i>
+              <i class="fa fa-spinner fa-spin oppia-auto-translate-spinner" *ngIf="isGeneratingTranslation"></i>
+              <span class="oppia-auto-translate-text">Auto-translate</span>
+            </button>
+          </div>
+          <schema-based-editor *ngIf="editorIsShown && activeDataFormat === 'html'" [schema]="HTML_SCHEMA"
+            [localValue]="activeWrittenTranslation" (localValueChange)="updateHtml($event)" #oppiaRTE>
+          </schema-based-editor>
+
+          <div *ngIf="isTranslationAutoGenerated && activeDataFormat === 'html'" class="oppia-auto-translate-warnings">
+            <!-- Show a red warning for every RTE component type whose interior
+                 text fields were auto-translated and still need the submitter
+                 to open and confirm the customization modal. -->
+            <p *ngIf="rteComponentsNeedingConfirmation.length > 0" class="oppia-auto-translate-red-text">
+              Please confirm and review the translated text inside the following components:
+              <strong>{{ getUnconfirmedRteComponentLabels().join(', ') }}</strong>
+            </p>
+            <p [ngClass]="{'oppia-auto-translate-teal-text': isTranslationEdited(), 'oppia-auto-translate-grey-text': !isTranslationEdited()}" class="oppia-auto-translate-status-text">
+              {{ isTranslationEdited() ? 'Edited auto-translation' : 'Autogenerated by matching previous translations' }}
+            </p>
+            <div class="oppia-auto-translate-warning-box">
+              <i class="material-icons oppia-auto-translate-warning-icon">warning</i>
+              <strong><span>This auto-generated translation is for guidance only, and might not be fully accurate. Please double check and edit as needed.</span></strong>
             </div>
-            @if (isTranslationOverflowing) {
-              <div class="oppia-collapse-content" (click)="toggleExpansionState(expansionTabType.TRANSLATION)"
-                >
-                {{ isTranslationExpanded ? textWhenExpanded : textWhenContracted }}
-              </div>
-            }
+          </div>
+
+          <schema-based-editor *ngIf="editorIsShown && activeDataFormat === 'unicode'" [schema]="UNICODE_SCHEMA"
+            [localValue]="activeWrittenTranslation" (localValueChange)="updateHtml($event)" #oppiaRTE>
+          </schema-based-editor>
+          <div *ngIf="editorIsShown && isSetOfStringDataFormat()" class="oppia-rules-to-translate-container">
+            <strong>Please add a translation per answer choice.</strong>
+            <p class="oppia-rules-translation-tip">
+              Because these answer choices will be matched against a learner's input, we want to be extra careful with
+              the translations so as to not block a learner's progress in a lesson.
+            </p>
+            <schema-based-editor [schema]="SET_OF_STRINGS_SCHEMA" [localValue]="activeWrittenTranslation"
+              (localValueChange)="updateHtml($event)">
+            </schema-based-editor>
           </div>
         </div>
-      }
-      <div class="oppia-translation-error-section">
-        @if (isFormulaAsText(activeWrittenTranslation)) {
-          <div class="alert alert-warning e2e-test-formula-as-text-warning d-flex justify-content-between"
-            [ngClass]="mathWarningIsMinimized ? 'align-items-center' : 'align-items-start'">
-            @if (!mathWarningIsMinimized) {
-              <div>
-                <i class="fas fa-exclamation-triangle mr-1"></i>
-                <span [innerHTML]="'I18N_WARNING_TRANSLATOR_PLAIN_TEXT_MATH_EXPRESSION' | translate"></span>
-              </div>
-            }
-            @if (mathWarningIsMinimized) {
-              <div>
-                <i class="fas fa-exclamation-triangle mr-2" title="Plain-text math expressions detected."></i>
-                <span [innerHTML]="'I18N_WARNING_MATH_EXPRESSION_MINIMIZED' | translate"></span>
-              </div>
-            }
-            <i class="fas"
-              [ngClass]="mathWarningIsMinimized ? 'fa-angle-down' : 'fa-angle-up'"
-              (click)="toggleMathWarning()"
-              [title]="mathWarningIsMinimized ? 'Expand warning' : 'Minimize warning'">
-            </i>
-          </div>
-        }
-        @if (hasImgCopyError) {
-          <p>
-            All images should be copied.
-          </p>
-        }
-        @if (hasImgTextError) {
-          <p>
-            Image caption and/or description should be translated if they exist.
-          </p>
-        }
-        @if (hadCopyParagraphError) {
-          <p>
-            Paragraphs are not allowed to be copied. Please make sure to translate the text.
-          </p>
-        }
-        @if (hasIncompleteTranslationError) {
-          <p>
-            Translation is incomplete. Please use the Copy Tool to include any images or concept cards in the translated
-            content.
-          </p>
-        }
-        @if (hasLengthValidationError) {
-          <p>
-            {{ lengthValidationErrorMessage }}
-          </p>
-        }
+        <div class="oppia-collapse-content" (click)="toggleExpansionState(expansionTabType.TRANSLATION)"
+          *ngIf="isTranslationOverflowing">
+          {{ isTranslationExpanded ? textWhenExpanded : textWhenContracted }}
+        </div>
       </div>
-      @if (isSubmitted()) {
-        <strong>Submitted translation:</strong>
-      }
-      @if (isSubmitted()) {
-        <div class="oppia-text-to-translate-container">
-          <oppia-rte-output-display [rteString]="activeWrittenTranslationAsString" class="oppia-rte-editor">
-          </oppia-rte-output-display>
-        </div>
-      }
-      @if (TRANSLATION_TIPS[activeLanguageCode]) {
-        <div class="oppia-translation-tips-container">
-          <ul>
-            @for (tip of TRANSLATION_TIPS[activeLanguageCode]; track tip) {
-              <li>{{tip}}
-              </li>
-            }
-          </ul>
-        </div>
-      }
-      @if (hasImageInAutoTranslation && hasAltTextModalBeenOpened) {
-        <div class="oppia-translation-image-verify">
-          <p class="oppia-translation-image-verify-text text-danger">
-            Please verify that no alt text is required or that the translated alt text is accurate.
-          </p>
-        </div>
-      }
     </div>
-  }
+    <div class="oppia-translation-error-section">
+
+      <div *ngIf="isFormulaAsText(activeWrittenTranslation)" class="alert alert-warning e2e-test-formula-as-text-warning d-flex justify-content-between"
+           [ngClass]="mathWarningIsMinimized ? 'align-items-center' : 'align-items-start'">
+        <div *ngIf="!mathWarningIsMinimized">
+          <i class="fas fa-exclamation-triangle mr-1"></i>
+          <span [innerHTML]="'I18N_WARNING_TRANSLATOR_PLAIN_TEXT_MATH_EXPRESSION' | translate"></span>
+        </div>
+        <div *ngIf="mathWarningIsMinimized">
+          <i class="fas fa-exclamation-triangle mr-2" title="Plain-text math expressions detected."></i>
+          <span [innerHTML]="'I18N_WARNING_MATH_EXPRESSION_MINIMIZED' | translate"></span>
+        </div>
+        <i class="fas"
+           [ngClass]="mathWarningIsMinimized ? 'fa-angle-down' : 'fa-angle-up'"
+           (click)="toggleMathWarning()"
+           [title]="mathWarningIsMinimized ? 'Expand warning' : 'Minimize warning'">
+        </i>
+      </div>
+      <p *ngIf="hasImgCopyError">
+        All images should be copied.
+      </p>
+      <p *ngIf="hasImgTextError">
+        Image caption and/or description should be translated if they exist.
+      </p>
+      <p *ngIf="hadCopyParagraphError">
+        Paragraphs are not allowed to be copied. Please make sure to translate the text.
+      </p>
+      <p *ngIf="hasIncompleteTranslationError">
+        Translation is incomplete. Please use the Copy Tool to include any images or concept cards in the translated
+        content.
+      </p>
+      <p *ngIf="hasLengthValidationError">
+        {{ lengthValidationErrorMessage }}
+      </p>
+    </div>
+    <strong *ngIf="isSubmitted()">Submitted translation:</strong>
+    <div *ngIf="isSubmitted()" class="oppia-text-to-translate-container">
+      <oppia-rte-output-display [rteString]="activeWrittenTranslationAsString" class="oppia-rte-editor">
+      </oppia-rte-output-display>
+    </div>
+    <div *ngIf="TRANSLATION_TIPS[activeLanguageCode]" class="oppia-translation-tips-container">
+      <ul>
+        <li *ngFor="let tip of TRANSLATION_TIPS[activeLanguageCode]">{{tip}}
+        </li>
+      </ul>
+    </div>
+    <!-- After submitter has confirmed all RTE component translations, show
+         a reminder to double-check accuracy of the translated fields. -->
+    <div class="oppia-translation-image-verify"
+         *ngIf="hasImageInAutoTranslation && rteComponentsNeedingConfirmation.length === 0">
+      <p class="oppia-translation-image-verify-text text-danger">
+        Please verify that the auto-translated text inside embedded components (e.g. image alt text) is accurate.
+      </p>
+    </div>
+  </div>
 </div>
-@if (opportunity && !modifyTranslationOpportunity) {
-  <div class="oppia-translate-modal-footer modal-footer">
-    <button class="btn btn-secondary" (click)="close()">
-      Cancel
-    </button>
-    <button class="btn btn-success oppia-go-back-button"
-      [disabled]="!hasPreviousTranslations()"
-      (click)="returnToPreviousTranslation()">
-      Go back
-    </button>
-    <button class="btn btn-success oppia-upload-translated-text-button e2e-test-save-button"
-      [disabled]="loadingData || uploadingTranslation || activeWrittenTranslation === '' || isSubmitted() || hasSubmitValidationErrors()"
-      (click)="suggestTranslatedText()">
-      <i [hidden]="!uploadingTranslation" class="fa fa-spinner"></i>
-      <span [hidden]="uploadingTranslation || moreAvailable">
-        Save and close
-      </span>
-      <span [hidden]="uploadingTranslation || !moreAvailable">
-        Save and translate another
-      </span>
-    </button>
-  </div>
-}
-@if (modifyTranslationOpportunity && !opportunity) {
-  <div class="oppia-translate-modal-footer modal-footer">
-    <button class="btn btn-secondary" (click)="close()">
-      Cancel
-    </button>
-    <button class="btn btn-success oppia-upload-translated-text-button e2e-test-save-button"
-      [disabled]="loadingData || uploadingTranslation || activeWrittenTranslation === '' || isSubmitted() || hasSubmitValidationErrors()"
-      (click)="updateTranslatedText()">
-      <i [hidden]="!uploadingTranslation" class="fa fa-spinner"></i>
-      <span [hidden]="uploadingTranslation">
-        Save
-      </span>
-    </button>
-  </div>
-}
+<div *ngIf="opportunity && !modifyTranslationOpportunity" class="oppia-translate-modal-footer modal-footer">
+  <button class="btn btn-secondary" (click)="close()">
+    Cancel
+  </button>
+  <button class="btn btn-success oppia-go-back-button"
+          [disabled]="!hasPreviousTranslations()"
+          (click)="returnToPreviousTranslation()">
+    Go back
+  </button>
+  <button class="btn btn-success oppia-upload-translated-text-button e2e-test-save-button"
+          [disabled]="loadingData || uploadingTranslation || activeWrittenTranslation === '' || isSubmitted() || hasSubmitValidationErrors()"
+          (click)="suggestTranslatedText()">
+    <i [hidden]="!uploadingTranslation" class="fa fa-spinner"></i>
+    <span [hidden]="uploadingTranslation || moreAvailable">
+      Save and close
+    </span>
+    <span [hidden]="uploadingTranslation || !moreAvailable">
+      Save and translate another
+    </span>
+  </button>
+</div>
+<div *ngIf="modifyTranslationOpportunity && !opportunity" class="oppia-translate-modal-footer modal-footer">
+  <button class="btn btn-secondary" (click)="close()">
+    Cancel
+  </button>
+  <button class="btn btn-success oppia-upload-translated-text-button e2e-test-save-button"
+          [disabled]="loadingData || uploadingTranslation || activeWrittenTranslation === '' || isSubmitted() || hasSubmitValidationErrors()"
+          (click)="updateTranslatedText()">
+    <i [hidden]="!uploadingTranslation" class="fa fa-spinner"></i>
+    <span [hidden]="uploadingTranslation">
+      Save
+    </span>
+  </button>
+</div>

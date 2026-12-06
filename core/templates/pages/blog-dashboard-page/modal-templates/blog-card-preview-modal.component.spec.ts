@@ -20,7 +20,7 @@ import {NgbActiveModal, NgbModalModule} from '@ng-bootstrap/ng-bootstrap';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {BlogCardPreviewModalComponent} from './blog-card-preview-modal.component';
 import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-dashboard-page.service';
-import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {TruncatePipe} from 'filters/string-utility-filters/truncate.pipe';
 // This throws "TS2307". We need to
 // suppress this error because rte-text-components are not strictly typed yet.
@@ -31,13 +31,19 @@ import {BlogPostBackendDict, BlogPostData} from 'domain/blog/blog-post.model';
 import {BlogPostSummary} from 'domain/blog/blog-post-summary.model';
 import {MatCardModule} from '@angular/material/card';
 import {MatIconModule} from '@angular/material/icon';
+import {MatTabsModule} from '@angular/material/tabs';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {BlogCardComponent} from '../blog-card/blog-card.component';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
-import {
-  provideHttpClient,
-  withInterceptorsFromDi,
-  withXhr,
-} from '@angular/common/http';
+import {PlatformFeatureService} from 'services/platform-feature.service';
+
+class MockPlatformFeatureService {
+  status = {
+    HighlightSentencesDuringAutomaticVoiceoverPlayback: {
+      isEnabled: false,
+    },
+  };
+}
 
 class MockActiveModal {
   dismiss(): void {
@@ -49,10 +55,7 @@ class MockActiveModal {
   }
 }
 
-@Pipe({
-  name: 'truncate',
-  standalone: false,
-})
+@Pipe({name: 'truncate'})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: number): string {
     return value;
@@ -77,17 +80,31 @@ describe('Blog Card Preview Modal Component', () => {
   };
 
   beforeEach(waitForAsync(() => {
+    sampleBlogPostBackendDict = {
+      id: 'sampleBlogId',
+      displayed_author_name: 'test_user',
+      title: 'sample_title',
+      content: '<p>hello</p><strong>HEllo</strong>',
+      thumbnail_filename: 'image.png',
+      tags: ['learners', 'news'],
+      url_fragment: 'sample#url',
+      last_updated: '11/21/2014, 09:45:00',
+      published_on: '',
+    };
     TestBed.configureTestingModule({
+      imports: [
+        HttpClientTestingModule,
+        NgbModalModule,
+        MatCardModule,
+        MatIconModule,
+        MatTabsModule,
+        NoopAnimationsModule,
+        RichTextComponentsModule,
+      ],
       declarations: [
         BlogCardPreviewModalComponent,
         BlogCardComponent,
         MockTranslatePipe,
-      ],
-      imports: [
-        NgbModalModule,
-        MatCardModule,
-        MatIconModule,
-        RichTextComponentsModule,
       ],
       providers: [
         BlogDashboardPageService,
@@ -99,8 +116,10 @@ describe('Blog Card Preview Modal Component', () => {
           provide: TruncatePipe,
           useClass: MockTruncatePipe,
         },
-        provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideHttpClientTesting(),
+        {
+          provide: PlatformFeatureService,
+          useClass: MockPlatformFeatureService,
+        },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(BlogCardPreviewModalComponent);
@@ -108,7 +127,7 @@ describe('Blog Card Preview Modal Component', () => {
     blogDashboardPageService = TestBed.inject(BlogDashboardPageService);
   }));
 
-  it('should initialize correctly when blog post is not published', () => {
+  it('should initialize correctly and omit date string when blog post is not published', () => {
     sampleBlogPostBackendDict.published_on = '';
     blogPostData = BlogPostData.createFromBackendDict(
       sampleBlogPostBackendDict
@@ -130,6 +149,7 @@ describe('Blog Card Preview Modal Component', () => {
     component.ngOnInit();
 
     expect(component.blogPostSummary).toEqual(expectedBlogPostSummary);
+    expect(component.publishedDate).toBeNull();
   });
 
   it('should initialize correctly when blog post is published', () => {
@@ -154,5 +174,20 @@ describe('Blog Card Preview Modal Component', () => {
     component.ngOnInit();
 
     expect(component.blogPostSummary).toEqual(expectedBlogPostSummary);
+    expect(component.publishedDate).toEqual(new Date(2014, 10, 21));
+  });
+
+  it('should handle empty lastUpdated and publishedOn gracefully', () => {
+    sampleBlogPostBackendDict.published_on = '';
+    sampleBlogPostBackendDict.last_updated = '';
+    blogPostData = BlogPostData.createFromBackendDict(
+      sampleBlogPostBackendDict
+    );
+    blogDashboardPageService.blogPostData = blogPostData;
+
+    component.ngOnInit();
+
+    expect(component.publishedDate).toBeNull();
+    expect(component.blogPostSummary.publishedOn).toBe('');
   });
 });
