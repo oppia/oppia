@@ -47,8 +47,39 @@ const desktopElementSelector = '.e2e-test-desktop-element';
 const opportunityStatusLabelSelector = '.e2e-test-opportunity-list-item-label';
 const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
+const languageSelector = '.e2e-test-language-selector';
+const selectedLanguageSelector = '.e2e-test-language-selector-selected';
+const featuredLanguageOptionSelector = '.e2e-test-featured-language';
+const languageOptionSelector = '.e2e-test-language-selector-option';
 
 export class Contributor extends ExplorationEditor {
+  /**
+   * Clicks on the language selection dropdown and selects the given language.
+   * @param language - The language to select.
+   */
+  async selectLanguageFilter(language: string): Promise<void> {
+    await this.clickOnElementWithSelector(languageSelector);
+
+    const featuredOption = this.page
+      .locator(`${featuredLanguageOptionSelector}:visible`)
+      .filter({hasText: language});
+
+    const regularOption = this.page
+      .locator(`${languageOptionSelector}:visible`)
+      .filter({hasText: language});
+
+    await featuredOption.or(regularOption).first().waitFor({
+      state: 'visible',
+    });
+
+    if (await featuredOption.count()) {
+      await featuredOption.first().click();
+    } else {
+      await regularOption.first().click();
+    }
+
+    await this.expectTextContentToContain(selectedLanguageSelector, language);
+  }
   /**
    * Checks if the opportunity is visible and matches the expected values.
    * @param {string} heading - The expected heading of the opportunity.
