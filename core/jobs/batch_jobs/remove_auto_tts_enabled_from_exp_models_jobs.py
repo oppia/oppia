@@ -95,9 +95,6 @@ class RemoveAutoTtsEnabledFieldJob(base_jobs.JobBase):
         Returns:
             ExplorationModel. The updated exploration model.
         """
-        exp_model._properties = dict(  # pylint: disable=protected-access
-            exp_model._properties  # pylint: disable=protected-access
-        )
         if (
             'auto_tts_enabled'
             in exp_model._properties  # pylint: disable=protected-access

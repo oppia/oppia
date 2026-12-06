@@ -35,6 +35,19 @@ if MYPY:  # pragma: no cover
 class RemoveAutoTtsEnabledFieldJobTestsBase(job_test_utils.JobTestBase):
     """Base class for remove_auto_tts_enabled_from_exp_models_jobs tests."""
 
+    def setUp(self) -> None:
+        super().setUp()
+        exp_props = (
+            exp_models.ExplorationModel._properties  # pylint: disable=protected-access
+        )
+        original_exp_properties = dict(exp_props)
+        self.addCleanup(
+            setattr,
+            exp_models.ExplorationModel,
+            '_properties',
+            original_exp_properties,
+        )
+
     def save_exp_model_with_auto_tts(
         self, exp_id: str, auto_tts_enabled: bool = True
     ) -> None:
