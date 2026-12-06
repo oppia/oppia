@@ -16,7 +16,7 @@
  * @fileoverview Utility functions for the Exploration Editor page.
  */
 
-import {Page, Locator, expect} from '@playwright/test';
+import {Page, ElementHandle, Locator, expect} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -122,12 +122,8 @@ const stateNodeSelector = '.e2e-test-node-label';
 const closeModalButtonSelector = '.e2e-test-modal-close-button';
 const currentHintSummarySelector =
   '.e2e-test-current-hint-box .e2e-test-response-summary';
-const currentSolutionSummarySelector =
-  '.e2e-test-oppia-solution-tab .e2e-test-response-summary';
-const ruleEditorSelector = 'oppia-rule-editor';
 const algebraicExpressionEditorSelector = '.e2e-test-guppy-div';
 const numberWithUnitsEditorSelector = 'number-with-units-editor';
-const dragAndDropItemSelector = '.e2e-test-drag-and-drop-sort-item';
 const customCharactersSelector = '.e2e-test-custom-letters';
 const selfLoopWarningSelector = '.e2e-test-response-self-loop-warning';
 const uploadImageButtonSelector = '.e2e-test-upload-image';
@@ -466,60 +462,6 @@ export class ExplorationEditor extends BaseUser {
       await this.expectElementToBeVisible(addInteractionModalSelector, false);
     }
     showMessage(`${interactionToAdd} interaction has been added successfully.`);
-  }
-
-  /**
-   * Replaces the contents of rich text editors with the provided values.
-   */
-  private async replaceRichTextEditorContents(
-    editors: Locator,
-    values: string[]
-  ): Promise<void> {
-    for (const [index, value] of values.entries()) {
-      const editor = editors.nth(index);
-      await editor.click();
-      await this.page.keyboard.press('Control+A');
-      await this.page.keyboard.press('Backspace');
-      await this.page.keyboard.type(value);
-    }
-  }
-
-  /**
-   * Adds a Multiple Choice interaction with the supplied options.
-   */
-  async addMultipleChoiceInteraction(options: string[]): Promise<void> {
-    await this.expectElementToBeVisible(addInteractionButton);
-    await this.expectElementToBeVisible(loadingFullPageOverlaySelector, false);
-    await this.clickOnElementWithSelector(addInteractionButton);
-    await this.expectModalTitleToBe('Choose Interaction');
-    await this.expectElementToBeVisible('css=.tab-pane.active.show');
-    const interactionTile = this.page.locator(
-      `${customizeInteractionBodySelector} .e2e-test-interaction-tile-MultipleChoiceInput`
-    );
-    await interactionTile.waitFor({state: 'visible'});
-    await interactionTile.click();
-    await this.expectCustomizeInteractionTitleToBe(
-      'Customize Interaction (Multiple Choice)'
-    );
-    const customizationBody = this.page.locator(
-      customizeInteractionBodySelector
-    );
-    const optionEditors = customizationBody.locator(stateContentInputField);
-    for (
-      let index = await optionEditors.count();
-      index < options.length;
-      index++
-    ) {
-      await customizationBody.locator(addResponseOptionButton).click();
-    }
-    if ((await optionEditors.count()) !== options.length) {
-      throw new Error(
-        `Expected ${options.length} multiple-choice options, found ${await optionEditors.count()}.`
-      );
-    }
-    await this.replaceRichTextEditorContents(optionEditors, options);
-    await this.clickOnElementWithSelector(saveInteractionButton);
-    await this.expectElementToBeVisible(addInteractionModalSelector, false);
   }
 
   /**
@@ -1950,21 +1892,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the expected solution is listed on the current card.
-   */
-  async expectSolutionsToContain(expectedSolution: string): Promise<void> {
-    await this.expectElementToBeVisible(currentSolutionSummarySelector);
-    const solutions = await this.page
-      .locator(currentSolutionSummarySelector)
-      .allTextContents();
-    if (
-      !solutions.map(solution => solution.trim()).includes(expectedSolution)
-    ) {
-      throw new Error(`Expected solution "${expectedSolution}" was not found.`);
-    }
-  }
-
-  /**
    * Verifies that the self-loop warning has the expected visibility.
    */
   async expectSelfLoopWarningToBeVisible(
@@ -2014,54 +1941,6 @@ export class ExplorationEditor extends BaseUser {
         await inputs.nth(2).uncheck();
       }
     }
-    await this.clickOnElementWithSelector(saveInteractionButton);
-    await this.expectElementToBeVisible(addInteractionModalSelector, false);
-  }
-
-  /**
-   * Customizes the item-selection options and selection limits.
-   */
-  async customizeItemSelectionInteraction(
-    options: string[],
-    minimumNumberOfSelections?: number,
-    maximumNumberOfSelections?: number
-  ): Promise<void> {
-    const body = this.page.locator(customizeInteractionBodySelector);
-    const inputs = body.locator('input');
-    if (minimumNumberOfSelections !== undefined) {
-      await inputs.nth(0).fill(String(minimumNumberOfSelections));
-    }
-    if (maximumNumberOfSelections !== undefined) {
-      await inputs.nth(1).fill(String(maximumNumberOfSelections));
-    }
-
-    const optionEditors = body.locator(stateContentInputField);
-    for (
-      let index = await optionEditors.count();
-      index < options.length;
-      index++
-    ) {
-      await body.locator(addResponseOptionButton).click();
-    }
-    await this.replaceRichTextEditorContents(optionEditors, options);
-    await this.clickOnElementWithSelector(saveInteractionButton);
-    await this.expectElementToBeVisible(addInteractionModalSelector, false);
-  }
-
-  /**
-   * Customizes the drag-and-drop sort options.
-   */
-  async customizeDragAndDropSortInteraction(options: string[]): Promise<void> {
-    const body = this.page.locator(customizeInteractionBodySelector);
-    const optionEditors = body.locator(stateContentInputField);
-    for (
-      let index = await optionEditors.count();
-      index < options.length;
-      index++
-    ) {
-      await body.locator(addResponseOptionButton).click();
-    }
-    await this.replaceRichTextEditorContents(optionEditors, options);
     await this.clickOnElementWithSelector(saveInteractionButton);
     await this.expectElementToBeVisible(addInteractionModalSelector, false);
   }
@@ -2179,29 +2058,12 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Selects a response rule by its visible label.
-   */
-  private async updateRuleInResponseModalTo(rule: string): Promise<void> {
-    const responseBody = this.page.locator(responseModalBodySelector);
-    const ruleSelect = responseBody.locator('mat-select').first();
-    await ruleSelect.waitFor({state: 'visible'});
-    await ruleSelect.click();
-    const ruleOption = this.page.locator('mat-option').filter({hasText: rule});
-    await ruleOption.first().waitFor({state: 'visible'});
-    await ruleOption.first().click();
-    await this.expectTextContentToContain(
-      `${responseModalBodySelector} mat-select`,
-      rule
-    );
-  }
-
-  /**
    * Gets the active rule editor in the response modal.
    */
   private async getResponseRuleEditor(): Promise<Locator> {
     const editor = this.page
       .locator(responseModalBodySelector)
-      .locator(ruleEditorSelector);
+      .locator(ruleEditorInResponseModalSelector);
     await editor.waitFor({state: 'visible'});
     return editor;
   }
@@ -2217,76 +2079,6 @@ export class ExplorationEditor extends BaseUser {
     ) {
       await hideKeyboardButton.click();
       await hideKeyboardButton.waitFor({state: 'hidden'});
-    }
-  }
-
-  /**
-   * Waits until a locator's bounds stop moving.
-   */
-  private async waitForLocatorToStabilize(locator: Locator): Promise<void> {
-    let previousBox = await locator.boundingBox();
-    if (!previousBox) {
-      throw new Error('Could not get bounds for a sortable item.');
-    }
-    const startTime = Date.now();
-    while (Date.now() - startTime < 5000) {
-      await this.page.waitForTimeout(100);
-      const currentBox = await locator.boundingBox();
-      if (!currentBox) {
-        throw new Error('Could not get bounds for a sortable item.');
-      }
-      if (
-        Math.abs(previousBox.x - currentBox.x) < 1 &&
-        Math.abs(previousBox.y - currentBox.y) < 1
-      ) {
-        return;
-      }
-      previousBox = currentBox;
-    }
-    throw new Error('Sortable item bounds did not stabilize.');
-  }
-
-  /**
-   * Updates the selected options in an Item Selection response rule.
-   */
-  async updateItemSelectionLearnersAnswerInResponseModal(
-    rule: string,
-    options: string[]
-  ): Promise<void> {
-    await this.updateRuleInResponseModalTo(rule);
-    const responseBody = this.page.locator(responseModalBodySelector);
-    for (const optionText of options) {
-      const option = responseBody
-        .locator('mat-checkbox')
-        .filter({hasText: optionText});
-      await option.waitFor({state: 'visible'});
-      const checkBox = option.locator('input[type="checkbox"]');
-      if (!(await checkBox.isChecked())) {
-        await option.locator('.mat-checkbox-inner-container').click();
-      }
-      await expect(checkBox).toBeChecked();
-    }
-  }
-
-  /**
-   * Sets the expected sequence in a Drag And Drop Sort response rule.
-   */
-  async updateDragAndDropSortLearnersAnswerInResponseModal(
-    rule: string,
-    answerOrder: number[]
-  ): Promise<void> {
-    await this.updateRuleInResponseModalTo(rule);
-    const selects = this.page
-      .locator(responseModalBodySelector)
-      .locator(ruleEditorSelector)
-      .locator('select');
-    if ((await selects.count()) !== answerOrder.length) {
-      throw new Error(
-        `Expected ${answerOrder.length} ordering selectors, found ${await selects.count()}.`
-      );
-    }
-    for (const [index, value] of answerOrder.entries()) {
-      await selects.nth(index).selectOption(String(value));
     }
   }
 
@@ -2309,26 +2101,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Updates the multiple-choice response rule and selected answer.
-   */
-  async updateMultipleChoiceLearnersAnswerInResponseModal(
-    rule: string,
-    answer: string
-  ): Promise<void> {
-    await this.updateRuleInResponseModalTo(rule);
-    const responseBody = this.page.locator(responseModalBodySelector);
-    await responseBody.locator(multipleChoiceResponseDropdown).click();
-    await this.clickOnElementWithSelectorAndText(
-      multipleChoiceResponseOption,
-      answer
-    );
-    await this.expectTextContentToBe(
-      `${responseModalBodySelector} ${multipleChoiceResponseDropdown}`,
-      answer
-    );
-  }
-
-  /**
    * Updates a numeric-expression response rule and expression.
    */
   async updateNumericExpressionLearnerAnswerInResponseModal(
@@ -2336,7 +2108,7 @@ export class ExplorationEditor extends BaseUser {
     expression: string
   ): Promise<void> {
     await this.updateRuleInResponseModalTo(rule);
-    const editorSelector = `${responseModalBodySelector} ${ruleEditorSelector} ${algebraicExpressionEditorSelector}`;
+    const editorSelector = `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${algebraicExpressionEditorSelector}`;
     await this.page.locator(editorSelector).click();
     await this.typeInInputField(editorSelector, expression);
     await this.dismissMathKeyboardIfVisible();
@@ -2350,7 +2122,7 @@ export class ExplorationEditor extends BaseUser {
     expression: string
   ): Promise<void> {
     await this.updateRuleInResponseModalTo(rule);
-    const editorSelector = `${responseModalBodySelector} ${ruleEditorSelector} ${algebraicExpressionEditorSelector}`;
+    const editorSelector = `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${algebraicExpressionEditorSelector}`;
     await this.page.locator(editorSelector).click();
     await this.typeInInputField(editorSelector, expression);
     await this.dismissMathKeyboardIfVisible();
@@ -2364,7 +2136,7 @@ export class ExplorationEditor extends BaseUser {
     equation: string
   ): Promise<void> {
     await this.updateRuleInResponseModalTo(rule);
-    const editorSelector = `${responseModalBodySelector} ${ruleEditorSelector} ${algebraicExpressionEditorSelector}`;
+    const editorSelector = `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${algebraicExpressionEditorSelector}`;
     await this.page.locator(editorSelector).click();
     await this.typeInInputField(editorSelector, equation);
     await this.dismissMathKeyboardIfVisible();
@@ -2379,7 +2151,7 @@ export class ExplorationEditor extends BaseUser {
   ): Promise<void> {
     await this.updateRuleInResponseModalTo(rule);
     await this.typeInInputField(
-      `${responseModalBodySelector} ${ruleEditorSelector} ${numberWithUnitsEditorSelector}`,
+      `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${numberWithUnitsEditorSelector}`,
       answer
     );
   }
@@ -2469,73 +2241,6 @@ export class ExplorationEditor extends BaseUser {
         await expect(inputs).toHaveCount(index + 2);
       }
     }
-    await solutionModal.locator(submitAnswerButton).click();
-    await this.addSolutionExplanationAndSave(explanation);
-  }
-
-  /**
-   * Adds an ordered solution to a Drag And Drop Sort interaction.
-   */
-  async addDragAndDropSortSolution(
-    sortedOptions: string[],
-    explanation: string
-  ): Promise<void> {
-    await this.clickOnElementWithSelector(addSolutionButton);
-    const solutionModal = this.page.locator(
-      'oppia-add-or-update-solution-modal'
-    );
-    await solutionModal.waitFor({state: 'visible'});
-    const solutionItems = solutionModal.locator(dragAndDropItemSelector);
-    await solutionItems.first().waitFor({state: 'visible'});
-
-    for (
-      let destinationIndex = 0;
-      destinationIndex < sortedOptions.length;
-      destinationIndex++
-    ) {
-      const currentItems = solutionModal.locator(dragAndDropItemSelector);
-      const currentOrder = (await currentItems.allTextContents()).map(text =>
-        text.trim()
-      );
-      const sourceIndex = currentOrder.indexOf(sortedOptions[destinationIndex]);
-      if (sourceIndex < 0) {
-        throw new Error(
-          `Option "${sortedOptions[destinationIndex]}" not found.`
-        );
-      }
-      if (sourceIndex === destinationIndex) {
-        continue;
-      }
-
-      const sourceItem = currentItems.nth(sourceIndex);
-      const destinationItem = currentItems.nth(destinationIndex);
-      await sourceItem.scrollIntoViewIfNeeded();
-      await this.waitForLocatorToStabilize(sourceItem);
-      await this.waitForLocatorToStabilize(destinationItem);
-      const sourceBox = await sourceItem.boundingBox();
-      const destinationBox = await destinationItem.boundingBox();
-      if (!sourceBox || !destinationBox) {
-        throw new Error(
-          'Could not get bounds for the sortable solution items.'
-        );
-      }
-      await this.page.mouse.move(
-        sourceBox.x + sourceBox.width / 2,
-        sourceBox.y + sourceBox.height / 2
-      );
-      await this.page.mouse.down();
-      await this.page.mouse.move(
-        destinationBox.x + destinationBox.width / 2,
-        destinationBox.y + destinationBox.height / 2,
-        {steps: 10}
-      );
-      await this.page.mouse.up();
-      await expect(solutionItems.nth(destinationIndex)).toHaveText(
-        sortedOptions[destinationIndex]
-      );
-    }
-
-    await expect(solutionItems).toHaveText(sortedOptions);
     await solutionModal.locator(submitAnswerButton).click();
     await this.addSolutionExplanationAndSave(explanation);
   }
