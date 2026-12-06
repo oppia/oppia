@@ -38,6 +38,7 @@ from core.domain import (
     skill_services,
     state_domain,
     story_domain,
+    story_fetchers,
     story_services,
     subtopic_page_domain,
     subtopic_page_services,
@@ -6419,6 +6420,159 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
         self.assertEqual(len(suggestions), 1)
         self.assertEqual(
             suggestions[0].status, suggestion_models.STATUS_REJECTED
+        )
+
+    def _create_translation_suggestion_with_id(
+        self, suggestion_id: str, state_name: str = 'State 1'
+    ) -> None:
+        """Creates an in-review translation suggestion for the content of the
+        given state of self.EXP_ID. A fixed suggestion_id is used so that each
+        test can look up and check the status of every suggestion it creates.
+        """
+        exploration = exp_fetchers.get_exploration_by_id(self.EXP_ID)
+        content = exploration.states[state_name].content
+        add_translation_change_dict = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'state_name': state_name,
+            'content_id': content.content_id,
+            'language_code': 'hi',
+            'content_html': content.html,
+            'translation_html': '<p>This is translated html.</p>',
+            'data_format': 'html',
+        }
+        with self.swap_to_always_return(
+            feedback_models.GeneralFeedbackThreadModel,
+            'generate_new_thread_id',
+            suggestion_id,
+        ):
+            suggestion_services.create_suggestion(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_EXPLORATION,
+                self.EXP_ID,
+                1,
+                self.author_id,
+                add_translation_change_dict,
+                'test description',
+            )
+
+    def _create_in_review_accepted_and_rejected_suggestions(
+        self,
+    ) -> List[str]:
+        """Creates three translation suggestions for self.EXP_ID: one still in
+        review, one accepted by a reviewer and one rejected by a reviewer.
+
+        Returns:
+            list(str). The ids of the in-review, accepted and rejected
+            suggestions, in that order.
+        """
+        in_review_id = 'exploration.exp1.in_review'
+        accepted_id = 'exploration.exp1.accepted'
+        rejected_id = 'exploration.exp1.rejected'
+
+        # A content can have only one in-review translation suggestion at a
+        # time, and none at all once a translation is accepted. So the accepted
+        # suggestion uses a different state, and the rejected suggestion is
+        # reviewed before the in-review one is created for the same content.
+        self._create_translation_suggestion_with_id(accepted_id, 'State 2')
+        suggestion_services.accept_suggestion(
+            accepted_id, self.reviewer_id, 'Accepted', 'Accept message'
+        )
+        self._create_translation_suggestion_with_id(rejected_id)
+        suggestion_services.reject_suggestion(
+            rejected_id, self.reviewer_id, 'Reject message'
+        )
+        self._create_translation_suggestion_with_id(in_review_id)
+        return [in_review_id, accepted_id, rejected_id]
+
+    def _assert_only_in_review_suggestion_was_auto_rejected(
+        self, in_review_id: str, accepted_id: str, rejected_id: str
+    ) -> None:
+        """Asserts that the in-review suggestion was rejected by the bot, and
+        that the suggestions a reviewer had already handled kept their status
+        and their reviewer.
+        """
+        in_review = suggestion_services.get_suggestion_by_id(in_review_id)
+        self.assertEqual(in_review.status, suggestion_models.STATUS_REJECTED)
+        self.assertEqual(
+            in_review.final_reviewer_id, feconf.SUGGESTION_BOT_USER_ID
+        )
+
+        accepted = suggestion_services.get_suggestion_by_id(accepted_id)
+        self.assertEqual(accepted.status, suggestion_models.STATUS_ACCEPTED)
+        self.assertEqual(accepted.final_reviewer_id, self.reviewer_id)
+
+        rejected = suggestion_services.get_suggestion_by_id(rejected_id)
+        self.assertEqual(rejected.status, suggestion_models.STATUS_REJECTED)
+        self.assertEqual(rejected.final_reviewer_id, self.reviewer_id)
+
+    def test_auto_reject_translation_suggestions_for_exp_ids_skips_handled(
+        self,
+    ) -> None:
+        in_review_id, accepted_id, rejected_id = (
+            self._create_in_review_accepted_and_rejected_suggestions()
+        )
+
+        # Before the fix, this raised 'The suggestion with id ... has already
+        # been accepted/rejected.' because handled suggestions were passed to
+        # reject_suggestions.
+        suggestion_services.auto_reject_translation_suggestions_for_exp_ids(
+            [self.EXP_ID]
+        )
+
+        self._assert_only_in_review_suggestion_was_auto_rejected(
+            in_review_id, accepted_id, rejected_id
+        )
+
+    def test_auto_reject_translation_suggestions_for_exp_ids_skips_missing(
+        self,
+    ) -> None:
+        in_review_id = 'exploration.exp1.in_review'
+        self._create_translation_suggestion_with_id(in_review_id)
+
+        # Simulate a suggestion id that has no matching suggestion in the
+        # datastore (e.g. it was removed between the query and the load).
+        # get_suggestions_by_ids() returns None for it, and it should be
+        # skipped instead of making reject_suggestions raise 'does not exist'.
+        with self.swap_to_always_return(
+            suggestion_services,
+            'get_translation_suggestion_ids_with_exp_ids',
+            [in_review_id, 'exploration.exp1.nonexistent'],
+        ):
+            suggestion_services.auto_reject_translation_suggestions_for_exp_ids(
+                [self.EXP_ID]
+            )
+
+        in_review = suggestion_services.get_suggestion_by_id(in_review_id)
+        self.assertEqual(in_review.status, suggestion_models.STATUS_REJECTED)
+
+    def test_delete_topic_with_handled_translation_suggestions(self) -> None:
+        in_review_id, accepted_id, rejected_id = (
+            self._create_in_review_accepted_and_rejected_suggestions()
+        )
+
+        topic_services.delete_topic(self.owner_id, self.TOPIC_ID)
+
+        # The topic must be fully deleted. Before the fix, the deletion stopped
+        # partway, which left the TopicModel undeleted (half-deleted topic).
+        self.assertIsNone(
+            topic_fetchers.get_topic_by_id(self.TOPIC_ID, strict=False)
+        )
+        self._assert_only_in_review_suggestion_was_auto_rejected(
+            in_review_id, accepted_id, rejected_id
+        )
+
+    def test_delete_story_with_handled_translation_suggestions(self) -> None:
+        in_review_id, accepted_id, rejected_id = (
+            self._create_in_review_accepted_and_rejected_suggestions()
+        )
+
+        story_services.delete_story(self.owner_id, self.STORY_ID)
+
+        self.assertIsNone(
+            story_fetchers.get_story_by_id(self.STORY_ID, strict=False)
+        )
+        self._assert_only_in_review_suggestion_was_auto_rejected(
+            in_review_id, accepted_id, rejected_id
         )
 
     def test_swap_exp_from_story_rejects_translation_suggestion(self) -> None:
