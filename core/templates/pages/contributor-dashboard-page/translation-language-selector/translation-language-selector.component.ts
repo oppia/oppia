@@ -61,7 +61,7 @@ export class TranslationLanguageSelectorComponent implements OnInit {
   @ViewChild('dropdown', {static: false}) dropdownRef!: ElementRef;
   @ViewChild('filterDiv') filterDivRef!: ElementRef;
 
-  options!: Options[];
+  options: Options[] = [];
   filteredOptions: Options[] = [];
   optionsFilter: string = '';
   languageSelection!: string;
@@ -88,6 +88,31 @@ export class TranslationLanguageSelectorComponent implements OnInit {
           ];
       });
     }
+    // The submitted-translations filter can render "All languages" without
+    // preparing the dropdown or fetching featured languages on page load.
+    if (!this.includeAllOption || this.activeLanguageCode) {
+      this.loadDropdownOptions();
+    }
+    this.languageSelection = this.getLanguageSelectionLabel(
+      this.activeLanguageCode
+    );
+
+    // Preferred-language auto-select would override "All" on the submitted
+    // translations tab, and would also write into Translate Text state.
+    if (this.includeAllOption) {
+      return;
+    }
+
+    this.contributionOpportunitiesBackendApiService
+      .getPreferredTranslationLanguageAsync()
+      .then((preferredLanguageCode: string | null) => {
+        if (preferredLanguageCode) {
+          this.populateLanguageSelection(preferredLanguageCode);
+        }
+      });
+  }
+
+  private loadDropdownOptions(): void {
     const languageOptions = this.languageUtilService
       .getAllVoiceoverLanguageCodes()
       .map(languageCode => {
@@ -113,24 +138,6 @@ export class TranslationLanguageSelectorComponent implements OnInit {
       .then((featuredLanguages: FeaturedTranslationLanguage[]) => {
         this.featuredLanguages = featuredLanguages;
       });
-
-    this.languageSelection = this.getLanguageSelectionLabel(
-      this.activeLanguageCode
-    );
-
-    // Preferred-language auto-select would override "All" on the submitted
-    // translations tab, and would also write into Translate Text state.
-    if (this.includeAllOption) {
-      return;
-    }
-
-    this.contributionOpportunitiesBackendApiService
-      .getPreferredTranslationLanguageAsync()
-      .then((preferredLanguageCode: string | null) => {
-        if (preferredLanguageCode) {
-          this.populateLanguageSelection(preferredLanguageCode);
-        }
-      });
   }
 
   private getLanguageSelectionLabel(languageCode: string | null): string {
@@ -145,6 +152,9 @@ export class TranslationLanguageSelectorComponent implements OnInit {
   toggleDropdown(): void {
     this.dropdownShown = !this.dropdownShown;
     if (this.dropdownShown) {
+      if (this.options.length === 0) {
+        this.loadDropdownOptions();
+      }
       this.optionsFilter = '';
       this.filteredOptions = this.options;
       setTimeout(() => {
