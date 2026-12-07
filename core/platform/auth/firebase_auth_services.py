@@ -413,6 +413,11 @@ def associate_auth_id_with_user_id(
     assoc_by_auth_id_model.update_timestamps()
     assoc_by_auth_id_model.put()
 
+    # The {user_id: auth_id} mapping might already exist because other services
+    # use it as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id).
+    # We create it unconditionally because get_auth_id_from_user_id returns None
+    # when firebase_auth_id is unset, so it can't tell us whether the model exists.
+    # Calling put() preserves parent_user_id and any other fields already set.
     assoc_by_user_id_model = auth_models.UserAuthDetailsModel(
         id=user_id, firebase_auth_id=auth_id
     )
@@ -464,6 +469,12 @@ def associate_multi_auth_ids_with_user_ids(
     )
     auth_models.UserIdByFirebaseAuthIdModel.put_multi(assoc_by_auth_id_models)
 
+    # The {user_id: auth_id} mappings might already exist because other services
+    # use them as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id).
+    # We create them unconditionally because get_multi_auth_ids_from_user_ids
+    # returns None when firebase_auth_id is unset, so it can't tell us whether
+    # the models exist. Calling put_multi() preserves parent_user_id and any
+    # other fields already set.
     assoc_by_user_id_models = [
         auth_models.UserAuthDetailsModel(id=user_id, firebase_auth_id=auth_id)
         for auth_id, user_id in zip(auth_ids, user_ids)
