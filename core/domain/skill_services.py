@@ -502,6 +502,77 @@ def get_skill_summary_from_model(
     )
 
 
+def get_skill_snapshot_metadata_from_model(
+    snapshot_metadata_model: skill_models.SkillSnapshotMetadataModel,
+) -> skill_domain.SkillSnapshotMetadata:
+    """Returns a validated SkillSnapshotMetadata domain object given a
+    SkillSnapshotMetadataModel loaded from the datastore.
+
+    Args:
+        snapshot_metadata_model: SkillSnapshotMetadataModel. The snapshot
+            metadata model to convert.
+
+    Returns:
+        SkillSnapshotMetadata. The corresponding domain object.
+    """
+    snapshot_metadata = skill_domain.SkillSnapshotMetadata(
+        snapshot_metadata_model.get_unversioned_instance_id(),
+        int(snapshot_metadata_model.get_version_string()),
+        snapshot_metadata_model.committer_id,
+        snapshot_metadata_model.commit_type,
+        snapshot_metadata_model.commit_message,
+        snapshot_metadata_model.commit_cmds,
+        snapshot_metadata_model.commit_cmds_user_ids,
+        snapshot_metadata_model.content_user_ids,
+        snapshot_metadata_model.created_on,
+        snapshot_metadata_model.last_updated,
+        snapshot_metadata_model.deleted,
+    )
+    snapshot_metadata.validate()
+    return snapshot_metadata
+
+
+def get_skill_snapshots_metadata(
+    skill_id: str,
+) -> List[skill_domain.SkillSnapshotMetadata]:
+    """Returns the snapshot metadata of every version of a skill, as domain
+    objects.
+
+    Args:
+        skill_id: str. The id of the skill.
+
+    Returns:
+        list(SkillSnapshotMetadata). One domain object per version of the
+        skill, in ascending order of version.
+
+    Raises:
+        Exception. The snapshot metadata model for a version does not exist.
+    """
+    skill = skill_fetchers.get_skill_by_id(skill_id)
+    version_numbers = list(range(1, skill.version + 1))
+    snapshot_ids = [
+        skill_models.SkillModel.get_snapshot_id(skill_id, version_number)
+        for version_number in version_numbers
+    ]
+    snapshot_metadata_models = (
+        skill_models.SkillSnapshotMetadataModel.get_multi(snapshot_ids)
+    )
+
+    snapshots_metadata: List[skill_domain.SkillSnapshotMetadata] = []
+    for version_number, snapshot_metadata_model in zip(
+        version_numbers, snapshot_metadata_models
+    ):
+        if snapshot_metadata_model is None:
+            raise Exception(
+                'Snapshot metadata for version %s of skill %s does not exist.'
+                % (version_number, skill_id)
+            )
+        snapshots_metadata.append(
+            get_skill_snapshot_metadata_from_model(snapshot_metadata_model)
+        )
+    return snapshots_metadata
+
+
 def get_image_filenames_from_skill(skill: skill_domain.Skill) -> List[str]:
     """Get the image filenames from the skill.
 

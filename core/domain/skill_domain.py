@@ -2477,3 +2477,247 @@ class ShortSkillSummary:
             ShortSkillSummary. The ShortSkillSummary domain object.
         """
         return cls(skill_summary.id, skill_summary.description)
+
+
+class SkillSnapshotMetadataDict(TypedDict):
+    """Dictionary representing the SkillSnapshotMetadata object."""
+
+    skill_id: str
+    version: int
+    committer_id: str
+    commit_type: str
+    commit_message: Optional[str]
+    commit_cmds: List[Dict[str, change_domain.AcceptableChangeDictTypes]]
+    commit_cmds_user_ids: List[str]
+    content_user_ids: List[str]
+    created_on: datetime.datetime
+    last_updated: datetime.datetime
+    deleted: bool
+
+
+class SkillSnapshotMetadata:
+    """Domain object for the metadata of a skill snapshot."""
+
+    # Skills cannot be reverted (SkillModel.ALLOW_REVERT is False), so
+    # 'revert' is left out of VersionedModel.COMMIT_TYPE_CHOICES here.
+    SUPPORTED_COMMIT_TYPES: Final[List[str]] = [
+        feconf.COMMIT_TYPE_CREATE,
+        feconf.COMMIT_TYPE_EDIT,
+        feconf.COMMIT_TYPE_DELETE,
+    ]
+
+    def __init__(
+        self,
+        skill_id: str,
+        version: int,
+        committer_id: str,
+        commit_type: str,
+        commit_message: Optional[str],
+        commit_cmds: List[Dict[str, change_domain.AcceptableChangeDictTypes]],
+        commit_cmds_user_ids: List[str],
+        content_user_ids: List[str],
+        created_on: datetime.datetime,
+        last_updated: datetime.datetime,
+        deleted: bool,
+    ) -> None:
+        """Constructs a SkillSnapshotMetadata domain object.
+
+        Args:
+            skill_id: str. The id of the skill.
+            version: int. The version of the skill this snapshot belongs to.
+            committer_id: str. The user ID of the committer.
+            commit_type: str. The type of the commit.
+            commit_message: str|None. The commit message, or None.
+            commit_cmds: list(dict). A list of commands describing the changes
+                made in this commit.
+            commit_cmds_user_ids: list(str). The user IDs referenced in
+                commit_cmds.
+            content_user_ids: list(str). The user IDs referenced in the
+                snapshot content.
+            created_on: datetime.datetime. When the snapshot was created.
+            last_updated: datetime.datetime. When the snapshot was last
+                updated.
+            deleted: bool. Whether the snapshot metadata model is marked as
+                deleted.
+        """
+        self.skill_id = skill_id
+        self.version = version
+        self.committer_id = committer_id
+        self.commit_type = commit_type
+        self.commit_message = commit_message
+        self.commit_cmds = commit_cmds
+        self.commit_cmds_user_ids = commit_cmds_user_ids
+        self.content_user_ids = content_user_ids
+        self.created_on = created_on
+        self.last_updated = last_updated
+        self.deleted = deleted
+
+    def to_dict(self) -> SkillSnapshotMetadataDict:
+        """Returns a dict representing this SkillSnapshotMetadata domain
+        object.
+
+        Returns:
+            SkillSnapshotMetadataDict. A dict mapping all fields of the
+            SkillSnapshotMetadata instance.
+        """
+        return {
+            'skill_id': self.skill_id,
+            'version': self.version,
+            'committer_id': self.committer_id,
+            'commit_type': self.commit_type,
+            'commit_message': self.commit_message,
+            'commit_cmds': self.commit_cmds,
+            'commit_cmds_user_ids': self.commit_cmds_user_ids,
+            'content_user_ids': self.content_user_ids,
+            'created_on': self.created_on,
+            'last_updated': self.last_updated,
+            'deleted': self.deleted,
+        }
+
+    @classmethod
+    def from_dict(
+        cls, snapshot_metadata_dict: SkillSnapshotMetadataDict
+    ) -> SkillSnapshotMetadata:
+        """Returns a SkillSnapshotMetadata domain object from a dict.
+
+        Args:
+            snapshot_metadata_dict: SkillSnapshotMetadataDict. The dict
+                representation of the SkillSnapshotMetadata object.
+
+        Returns:
+            SkillSnapshotMetadata. The corresponding SkillSnapshotMetadata
+            domain object.
+        """
+        return cls(
+            snapshot_metadata_dict['skill_id'],
+            snapshot_metadata_dict['version'],
+            snapshot_metadata_dict['committer_id'],
+            snapshot_metadata_dict['commit_type'],
+            snapshot_metadata_dict['commit_message'],
+            snapshot_metadata_dict['commit_cmds'],
+            snapshot_metadata_dict['commit_cmds_user_ids'],
+            snapshot_metadata_dict['content_user_ids'],
+            snapshot_metadata_dict['created_on'],
+            snapshot_metadata_dict['last_updated'],
+            snapshot_metadata_dict['deleted'],
+        )
+
+    def _validate_user_ids(self, field_name: str, user_ids: List[str]) -> None:
+        """Checks that the given value is a list of valid user IDs.
+
+        Args:
+            field_name: str. The name of the field being checked, used in the
+                error message.
+            user_ids: list(str). The value to check.
+
+        Raises:
+            ValidationError. The value is not a list, or one of its items is
+                not a valid user ID.
+        """
+        if not isinstance(user_ids, list):
+            raise utils.ValidationError(
+                'Expected %s to be a list, received %s' % (field_name, user_ids)
+            )
+        for user_id in user_ids:
+            if not isinstance(user_id, str) or not utils.is_user_id_valid(
+                user_id
+            ):
+                raise utils.ValidationError(
+                    'Expected %s to contain valid user IDs, received %s'
+                    % (field_name, user_id)
+                )
+
+    def validate(self) -> None:
+        """Validates the properties of the SkillSnapshotMetadata.
+
+        Raises:
+            ValidationError. One or more attributes of the
+                SkillSnapshotMetadata are invalid.
+        """
+        Skill.require_valid_skill_id(self.skill_id)
+
+        # Here we check isinstance(..., bool) explicitly because bool is a
+        # subclass of int in Python, and we want to reject bools.
+        if not isinstance(self.version, int) or isinstance(self.version, bool):
+            raise utils.ValidationError(
+                'Expected version to be an int, received %s' % self.version
+            )
+        if self.version <= 0:
+            raise utils.ValidationError(
+                'Expected version to be greater than 0, received %s'
+                % self.version
+            )
+
+        # Wipeout replaces the committer ID with a pseudonymous ID, and some
+        # commits are made by system users, so both are allowed here.
+        if not isinstance(self.committer_id, str) or not utils.is_user_id_valid(
+            self.committer_id,
+            allow_system_user_id=True,
+            allow_pseudonymous_id=True,
+        ):
+            raise utils.ValidationError(
+                'Expected committer_id to be a valid user ID, received %s'
+                % self.committer_id
+            )
+
+        if self.commit_type not in self.SUPPORTED_COMMIT_TYPES:
+            raise utils.ValidationError(
+                'Invalid commit_type: %s. Must be one of %s'
+                % (self.commit_type, self.SUPPORTED_COMMIT_TYPES)
+            )
+
+        if self.commit_message is not None and not isinstance(
+            self.commit_message, str
+        ):
+            raise utils.ValidationError(
+                'Expected commit_message to be a string or None, received %s'
+                % self.commit_message
+            )
+
+        if not isinstance(self.commit_cmds, list):
+            raise utils.ValidationError(
+                'Expected commit_cmds to be a list, received %s'
+                % self.commit_cmds
+            )
+        for commit_cmd in self.commit_cmds:
+            if not isinstance(commit_cmd, dict):
+                raise utils.ValidationError(
+                    'Expected each commit_cmd to be a dict, received %s'
+                    % commit_cmd
+                )
+            # Empty commands are skipped, the same way
+            # ValidateSkillSnapshotMetadataModel skips them.
+            if not commit_cmd:
+                continue
+            try:
+                SkillChange(commit_cmd)
+            except Exception as e:
+                raise utils.ValidationError(
+                    'Commit command %s is not valid: %s' % (commit_cmd, e)
+                ) from e
+
+        self._validate_user_ids(
+            'commit_cmds_user_ids', self.commit_cmds_user_ids
+        )
+        self._validate_user_ids('content_user_ids', self.content_user_ids)
+
+        if not isinstance(self.created_on, datetime.datetime):
+            raise utils.ValidationError(
+                'Expected created_on to be a datetime, received %s'
+                % self.created_on
+            )
+        if not isinstance(self.last_updated, datetime.datetime):
+            raise utils.ValidationError(
+                'Expected last_updated to be a datetime, received %s'
+                % self.last_updated
+            )
+        if self.last_updated < self.created_on:
+            raise utils.ValidationError(
+                'Expected last_updated %s to not be earlier than created_on %s'
+                % (self.last_updated, self.created_on)
+            )
+
+        if not isinstance(self.deleted, bool):
+            raise utils.ValidationError(
+                'Expected deleted to be a bool, received %s' % self.deleted
+            )

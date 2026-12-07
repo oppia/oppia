@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import logging
 
-from core import feature_flag_list, feconf
+from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.domain import (
     opportunity_services,
@@ -2315,3 +2315,116 @@ class SkillMigrationTests(test_utils.GenericTestBase):
         self.assertEqual(
             skill.rubrics[2].explanations, ['Hard explanation', html_content]
         )
+
+
+class SkillSnapshotMetadataServicesTests(test_utils.GenericTestBase):
+    """Tests for the skill snapshot metadata service functions."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
+        self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
+        self.skill_id = skill_services.get_new_skill_id()
+        self.save_new_skill(
+            self.skill_id, self.admin_id, description='Description'
+        )
+        skill_services.update_skill(
+            self.admin_id,
+            self.skill_id,
+            [
+                skill_domain.SkillChange(
+                    {
+                        'cmd': skill_domain.CMD_UPDATE_SKILL_PROPERTY,
+                        'property_name': (
+                            skill_domain.SKILL_PROPERTY_DESCRIPTION
+                        ),
+                        'old_value': 'Description',
+                        'new_value': 'New description',
+                    }
+                )
+            ],
+            'Updated the description.',
+        )
+
+    def test_get_skill_snapshot_metadata_from_model(self) -> None:
+        snapshot_metadata_model = skill_models.SkillSnapshotMetadataModel.get(
+            skill_models.SkillModel.get_snapshot_id(self.skill_id, 2)
+        )
+        snapshot_metadata = (
+            skill_services.get_skill_snapshot_metadata_from_model(
+                snapshot_metadata_model
+            )
+        )
+
+        self.assertEqual(snapshot_metadata.skill_id, self.skill_id)
+        self.assertEqual(snapshot_metadata.version, 2)
+        self.assertEqual(snapshot_metadata.committer_id, self.admin_id)
+        self.assertEqual(snapshot_metadata.commit_type, feconf.COMMIT_TYPE_EDIT)
+        self.assertEqual(
+            snapshot_metadata.commit_message, 'Updated the description.'
+        )
+        self.assertEqual(
+            snapshot_metadata.commit_cmds, snapshot_metadata_model.commit_cmds
+        )
+        self.assertEqual(
+            snapshot_metadata.commit_cmds_user_ids,
+            snapshot_metadata_model.commit_cmds_user_ids,
+        )
+        self.assertEqual(
+            snapshot_metadata.content_user_ids,
+            snapshot_metadata_model.content_user_ids,
+        )
+        self.assertEqual(
+            snapshot_metadata.created_on, snapshot_metadata_model.created_on
+        )
+        self.assertEqual(
+            snapshot_metadata.last_updated, snapshot_metadata_model.last_updated
+        )
+        self.assertFalse(snapshot_metadata.deleted)
+
+    def test_get_skill_snapshot_metadata_from_invalid_model_raises_error(
+        self,
+    ) -> None:
+        snapshot_metadata_model = skill_models.SkillSnapshotMetadataModel.get(
+            skill_models.SkillModel.get_snapshot_id(self.skill_id, 1)
+        )
+        snapshot_metadata_model.commit_type = feconf.COMMIT_TYPE_REVERT
+
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Invalid commit_type: revert'
+        ):
+            skill_services.get_skill_snapshot_metadata_from_model(
+                snapshot_metadata_model
+            )
+
+    def test_get_skill_snapshots_metadata(self) -> None:
+        snapshots_metadata = skill_services.get_skill_snapshots_metadata(
+            self.skill_id
+        )
+
+        self.assertEqual(len(snapshots_metadata), 2)
+        self.assertEqual(
+            [metadata.version for metadata in snapshots_metadata], [1, 2]
+        )
+        self.assertEqual(
+            [metadata.commit_type for metadata in snapshots_metadata],
+            [feconf.COMMIT_TYPE_CREATE, feconf.COMMIT_TYPE_EDIT],
+        )
+        for metadata in snapshots_metadata:
+            self.assertEqual(metadata.skill_id, self.skill_id)
+            self.assertEqual(metadata.committer_id, self.admin_id)
+
+    def test_get_skill_snapshots_metadata_with_missing_version_raises_error(
+        self,
+    ) -> None:
+        skill_models.SkillSnapshotMetadataModel.get(
+            skill_models.SkillModel.get_snapshot_id(self.skill_id, 1)
+        ).delete()
+
+        with self.assertRaisesRegex(
+            Exception,
+            'Snapshot metadata for version 1 of skill %s does not exist.'
+            % self.skill_id,
+        ):
+            skill_services.get_skill_snapshots_metadata(self.skill_id)
