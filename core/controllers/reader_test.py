@@ -4230,7 +4230,7 @@ class MetadataVersionHistoryHandlerUnitTests(test_utils.GenericTestBase):
 
         self.logout()
 
-    def test_version_history_when_metadata_not_edited_in_version(
+    def test_version_history_with_no_previous_metadata_version(
         self,
     ) -> None:
         self.login(self.OWNER_EMAIL)
