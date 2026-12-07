@@ -96,6 +96,7 @@ jobs:
         with:
           name: frontend-coverage-${{ matrix.num_runs }}
           path: /home/runner/work/oppia/karma_coverage_reports
+          retention-days: 3
     permissions:
       pull-requests: write
   report-failure:

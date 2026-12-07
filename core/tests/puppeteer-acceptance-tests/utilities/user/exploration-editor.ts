@@ -66,6 +66,9 @@ const feedbackToggle = 'label.e2e-test-enable-fallbacks';
 const editRoleButton = '.e2e-test-edit-roles';
 const addUsernameInputBox = '#newMemberUsername';
 const addRoleDropdown = 'mat-select.e2e-test-role-select';
+const roleSelectValueSelector =
+  'mat-select.e2e-test-role-select .mat-select-value';
+const selectOverlayBackdrop = '.cdk-overlay-backdrop';
 const managerRoleOption = 'Manager (can edit permissions)';
 const collaboratorRoleOption = 'Collaborator (can make changes)';
 const playtesterRoleOption = 'Playtester (can give feedback)';
@@ -1018,6 +1021,9 @@ export class ExplorationEditor extends BaseUser {
         })
         .catch(async () => {
           await this.clickOnElementWithSelector(addNewResponseButton);
+          await this.page.waitForSelector(responseModalHeaderSelector, {
+            hidden: true,
+          });
         });
     } else {
       await this.clickOnElementWithSelector(addAnotherResponseButton);
@@ -1588,6 +1594,28 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Adds rows and enters options in the schema-based list editor.
+   *
+   * @param {string[]} options - Array of response option strings to add.
+   */
+  private async addResponseOptions(options: string[]): Promise<void> {
+    for (let i = 0; i < options.length - 1; i++) {
+      await this.page.waitForSelector(addResponseOptionButton, {visible: true});
+      await this.clickOnElementWithSelector(addResponseOptionButton);
+      await this.page.waitForSelector(
+        `#e2e-test-schema-based-list-editor-table-row-${i + 1}`,
+        {visible: true}
+      );
+    }
+
+    for (let i = 0; i < options.length; i++) {
+      const optionInputSelector = `#e2e-test-schema-based-list-editor-table-row-${i} ${stateContentInputField}`;
+      await this.page.waitForSelector(optionInputSelector, {visible: true});
+      await this.typeInInputField(optionInputSelector, `${options[i]}`);
+    }
+  }
+
+  /**
    * Customizes the item selection interaction.
    * @param {string[]} options - The options to be selected.
    * @param {number} minimumNumberOfSelections - The minimum number of selections.
@@ -1629,15 +1657,7 @@ export class ExplorationEditor extends BaseUser {
     }
 
     // Add options.
-    for (let i = 0; i < options.length - 1; i++) {
-      await this.page.waitForSelector(addResponseOptionButton, {visible: true});
-      await this.clickOnElementWithSelector(addResponseOptionButton);
-    }
-
-    const responseInputs = await this.page.$$(stateContentInputField);
-    for (let i = 0; i < options.length; i++) {
-      await responseInputs[i].type(`${options[i]}`);
-    }
+    await this.addResponseOptions(options);
 
     await this.clickOnElementWithSelector(saveInteractionButton);
     await this.page.waitForSelector(addInteractionModalSelector, {
@@ -3048,6 +3068,7 @@ export class ExplorationEditor extends BaseUser {
       timeout: 60000,
     });
     await this.clickOnElementWithSelector(stateEditSelector);
+    await this.page.waitForSelector(stateContentInputField, {visible: true});
     await this.clearAllTextFrom(stateContentInputField);
     await this.typeInInputField(stateContentInputField, `${content}`);
     await this.clickOnElementWithSelector(saveContentButton);
@@ -3187,15 +3208,7 @@ export class ExplorationEditor extends BaseUser {
       'Customize Interaction (Multiple Choice)'
     );
 
-    for (let i = 0; i < options.length - 1; i++) {
-      await this.page.waitForSelector(addResponseOptionButton, {visible: true});
-      await this.clickOnElementWithSelector(addResponseOptionButton);
-    }
-
-    const responseInputs = await this.page.$$(stateContentInputField);
-    for (let i = 0; i < options.length; i++) {
-      await responseInputs[i].type(`${options[i]}`);
-    }
+    await this.addResponseOptions(options);
 
     await this.clickOnElementWithSelector(saveInteractionButton);
     await this.page.waitForSelector(addInteractionModalSelector, {
@@ -3714,6 +3727,76 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Selects the given role in an already open Roles form.
+   *
+   * The Roles form preselects the manager role, so opening the dropdown when
+   * that role is already selected only leaves a Material overlay backdrop
+   * behind. That backdrop then blocks the Save button, so the dropdown is only
+   * opened when a different role actually needs to be chosen.
+   * @param {string} roleName - The visible label of the role to select.
+   */
+  async selectRoleInRolesForm(roleName: string): Promise<void> {
+    const currentRole = await this.page.$eval(roleSelectValueSelector, el =>
+      (el.textContent || '').replace(/\s+/g, ' ').trim()
+    );
+    if (currentRole.includes(roleName)) {
+      // The Save button is enabled by the username input's blur handler, which
+      // clicking the dropdown used to trigger as a side effect. Since the
+      // dropdown stays closed, move focus off the username so that the button
+      // becomes clickable.
+      await this.page.keyboard.press('Tab');
+      return;
+    }
+
+    await this.clickOnElementWithSelector(addRoleDropdown);
+    // Prefer clicking the actual mat-option element to avoid overlay/span
+    // elements blocking the text node.
+    await this.page.waitForSelector('mat-option');
+    const roleOptions = await this.page.$$('mat-option');
+    const roleOptionTexts = await this.page.$$eval('mat-option', elements =>
+      elements.map(element =>
+        (element.textContent || '').replace(/\s+/g, ' ').trim()
+      )
+    );
+    const roleIndex = roleOptionTexts.indexOf(roleName);
+    if (roleIndex === -1) {
+      // Close the dropdown so its backdrop does not block later interactions.
+      await this.page.keyboard.press('Escape');
+      throw new Error(
+        `Could not find option with text ${roleName}. ` +
+          `Available options: ${roleOptionTexts.join(', ')}`
+      );
+    }
+    await roleOptions[roleIndex].click();
+    await this.page.waitForSelector('mat-option', {visible: false});
+
+    // The closing animation can outlive the option, leaving a transparent
+    // backdrop over the form. Wait for it to detach before touching Save.
+    try {
+      await this.page.waitForSelector(selectOverlayBackdrop, {
+        hidden: true,
+        timeout: 5000,
+      });
+    } catch {
+      await this.page.keyboard.press('Escape');
+      await this.page.waitForSelector(selectOverlayBackdrop, {
+        hidden: true,
+        timeout: 5000,
+      });
+    }
+
+    const selectedRole = await this.page.$eval(roleSelectValueSelector, el =>
+      (el.textContent || '').replace(/\s+/g, ' ').trim()
+    );
+    if (!selectedRole.includes(roleName)) {
+      throw new Error(
+        `Expected role "${roleName}" to be selected, but the dropdown shows ` +
+          `"${selectedRole}".`
+      );
+    }
+  }
+
+  /**
    * Assigns a role of manager to any guest user.
    */
   async assignUserToManagerRole(username: string): Promise<void> {
@@ -3723,20 +3806,7 @@ export class ExplorationEditor extends BaseUser {
     await this.clickOnElementWithSelector(editRoleButton);
     await this.clickOnElementWithSelector(addUsernameInputBox);
     await this.typeInInputField(addUsernameInputBox, username);
-    await this.clickOnElementWithSelector(addRoleDropdown);
-    // Prefer clicking the actual mat-option element to avoid overlay/span
-    // elements blocking the text node.
-    await this.page.waitForSelector('mat-option');
-    const roleOptions = await this.page.$$('mat-option');
-    const roleOptionTexts = await this.page.$$eval('mat-option', elements =>
-      elements.map(element => element.textContent?.trim())
-    );
-    const roleIndex = roleOptionTexts.indexOf(managerRoleOption);
-    if (roleIndex === -1) {
-      throw new Error(`Could not find option with text ${managerRoleOption}`);
-    }
-    await roleOptions[roleIndex].click();
-    await this.page.waitForSelector('mat-option', {visible: false});
+    await this.selectRoleInRolesForm(managerRoleOption);
     await this.waitForElementToStabilize(saveRoleButton);
     await this.clickOnElementWithSelector(saveRoleButton);
     await this.expectElementToBeVisible(saveRoleButton, false);
@@ -3755,20 +3825,7 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementToBeClickable(addUsernameInputBox);
     await this.clickOnElementWithSelector(addUsernameInputBox);
     await this.typeInInputField(addUsernameInputBox, username);
-    await this.clickOnElementWithSelector(addRoleDropdown);
-    // Prefer clicking the actual mat-option element to avoid overlay/span
-    // elements blocking the text node.
-    await this.page.waitForSelector('mat-option');
-    const roleOptions = await this.page.$$('mat-option');
-    const roleOptionTexts = await this.page.$$eval('mat-option', elements =>
-      elements.map(element => element.textContent?.trim())
-    );
-    const roleIndex = roleOptionTexts.indexOf(managerRoleOption);
-    if (roleIndex === -1) {
-      throw new Error(`Could not find option with text ${managerRoleOption}`);
-    }
-    await roleOptions[roleIndex].click();
-    await this.page.waitForSelector('mat-option', {visible: false});
+    await this.selectRoleInRolesForm(managerRoleOption);
     await this.waitForElementToStabilize(saveRoleButton);
     await this.clickOnElementWithSelector(saveRoleButton);
     await this.expectElementToBeVisible(saveRoleButton, false);
@@ -4065,12 +4122,74 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Waits until a dropdown matching the given selector contains an option
+   * whose value or trimmed text matches the expected option.
+   *
+   * @param {string} selector - The CSS selector of the dropdown select element.
+   * @param {string | string[]} expectedOption - The option value, trimmed text,
+   *   or list of acceptable options to wait for.
+   */
+  protected async waitForDropdownOptionToAppear(
+    selector: string,
+    expectedOption: string | string[]
+  ): Promise<void> {
+    const targetList = Array.isArray(expectedOption)
+      ? expectedOption
+      : [expectedOption];
+
+    await this.page.waitForFunction(
+      (sel: string, targets: string[]) => {
+        const select = document.querySelector(sel) as HTMLSelectElement | null;
+        return (
+          select !== null &&
+          Array.from(select.options).some(
+            option =>
+              targets.includes(option.value) ||
+              targets.includes(option.text.trim())
+          )
+        );
+      },
+      {},
+      selector,
+      targetList
+    );
+  }
+
+  /**
+   * Waits until the dropdown's selected value matches the expected value.
+   *
+   * @param {string} selector - The CSS selector of the dropdown select element.
+   * @param {string} expectedValue - The expected selected option value.
+   */
+  protected async waitForDropdownSelectedValue(
+    selector: string,
+    expectedValue: string
+  ): Promise<void> {
+    await this.page.waitForFunction(
+      (sel: string, expectedVal: string) => {
+        const select = document.querySelector(sel) as HTMLSelectElement | null;
+        return select !== null && select.value === expectedVal;
+      },
+      {},
+      selector,
+      expectedValue
+    );
+  }
+
+  /**
    * Function to select destination for default response.
    * @param cardName - The name of the card to which learners will be directed.
    */
   async selectDestinationAndSave(cardName: string): Promise<void> {
     await this.waitForElementToBeClickable(destinationCardSelector);
+    // Wait for Angular's updateOptionNames() to asynchronously populate
+    // the dropdown options before attempting selection.
+    await this.waitForDropdownOptionToAppear(destinationCardSelector, [
+      '/',
+      'A New Card Called...',
+    ]);
     await this.select(destinationCardSelector, '/');
+    await this.waitForDropdownSelectedValue(destinationCardSelector, '/');
     await this.page.waitForSelector(addStateInput, {
       visible: true,
     });
@@ -4087,7 +4206,11 @@ export class ExplorationEditor extends BaseUser {
    */
   async selectExistingDestinationAndSave(cardName: string): Promise<void> {
     await this.waitForElementToBeClickable(destinationCardSelector);
+    // Wait for Angular's updateOptionNames() to asynchronously populate
+    // the dropdown options before attempting selection.
+    await this.waitForDropdownOptionToAppear(destinationCardSelector, cardName);
     await this.select(destinationCardSelector, cardName);
+    await this.waitForDropdownSelectedValue(destinationCardSelector, cardName);
     await this.clickOnElementWithSelector(saveOutcomeDestButton);
     await this.page.waitForSelector(saveOutcomeDestButton, {
       hidden: true,
@@ -4150,10 +4273,15 @@ export class ExplorationEditor extends BaseUser {
     );
 
     if (this.isViewportAtMobileWidth()) {
-      await this.page.click(closeModalButtonSelector);
+      await this.clickOnElementWithSelector(closeModalButtonSelector);
       await this.expectElementToBeVisible(
         explorationStateGraphModalSelector,
         false
+      );
+      await this.page.waitForFunction(
+        (selector: string) => document.querySelectorAll(selector).length === 0,
+        {},
+        activeModalBackdropSelector
       );
     }
   }
@@ -4191,10 +4319,12 @@ export class ExplorationEditor extends BaseUser {
       if (!stateGraphModalIsOpen) {
         // Wait for any blocking modal to close first before clicking the
         // resize button.
-        const blockingModal = await this.page.$('div.modal-content');
-        if (blockingModal) {
-          await this.page.waitForSelector('div.modal-content', {hidden: true});
-        }
+        await this.page.waitForFunction(
+          (selector: string) =>
+            document.querySelectorAll(selector).length === 0,
+          {},
+          activeModalBackdropSelector
+        );
         await this.page.waitForSelector(mobileStateGraphResizeButton, {
           visible: true,
         });
@@ -4350,15 +4480,64 @@ export class ExplorationEditor extends BaseUser {
         );
       }
 
-      await this.page.select(destinationSelectorDropdown, destinationValue);
-      await this.page.click(saveDestinationButtonSelector);
+      // Wait for Angular's updateOptionNames() to asynchronously populate
+      // the dropdown options before attempting selection.
+      await this.waitForDropdownOptionToAppear(
+        destinationSelectorDropdown,
+        destinationValue
+      );
+      await this.select(destinationSelectorDropdown, destinationValue);
+      await this.waitForDropdownSelectedValue(
+        destinationSelectorDropdown,
+        destinationValue
+      );
+      await this.clickOnElementWithSelector(saveDestinationButtonSelector);
       await this.expectElementToBeVisible(saveDestinationButtonSelector, false);
     }
 
     if (directToCardWhenStuck) {
       await this.clickOnElementWithSelector(outcomeDestWhenStuckSelector);
-      // The '4: /' value is used to select the 'a new card called' option in the dropdown.
-      await this.select(destinationWhenStuckSelectorDropdown, '4: /');
+      // Wait for Angular's updateOptionNames() to asynchronously populate
+      // the dropdown options before attempting selection.
+      await this.waitForDropdownOptionToAppear(
+        destinationWhenStuckSelectorDropdown,
+        'A New Card Called...'
+      );
+
+      const newCardOptionValue = await this.page.$eval(
+        destinationWhenStuckSelectorDropdown,
+        (element: Element) => {
+          if (!(element instanceof HTMLSelectElement)) {
+            return null;
+          }
+          const option = Array.from(element.options).find(
+            opt => opt.text.trim() === 'A New Card Called...'
+          );
+          return option ? option.value : null;
+        }
+      );
+
+      if (!newCardOptionValue) {
+        throw new Error(
+          'Option "A New Card Called..." was not found in the stuck destination dropdown.'
+        );
+      }
+
+      await this.select(
+        destinationWhenStuckSelectorDropdown,
+        newCardOptionValue
+      );
+
+      // Verify that the selection succeeded and wait for the new-card input to be visible.
+      await this.waitForDropdownSelectedValue(
+        destinationWhenStuckSelectorDropdown,
+        newCardOptionValue
+      );
+      await this.expectElementToBeVisible(
+        addDestinationStateWhenStuckInput,
+        true
+      );
+
       await this.typeInInputField(
         addDestinationStateWhenStuckInput,
         directToCardWhenStuck
@@ -5460,24 +5639,33 @@ export class ExplorationEditor extends BaseUser {
   async expectUserToBeExplorationManager(username: string): Promise<void> {
     // Verify the username is listed in the Managers section (the definitive check per CUJ).
     await this.expectElementToBeVisible(rolesContentSelector);
-    const owners = await this.page.$$(ownersListSelector);
-    if (owners.length === 0) {
-      throw new Error('Managers list is empty or not found.');
-    }
+    try {
+      await this.page.waitForFunction(
+        (ownersSelector: string, expectedUsername: string) => {
+          const owners = Array.from(document.querySelectorAll(ownersSelector));
+          return owners.some(
+            owner => (owner.textContent ?? '').trim() === expectedUsername
+          );
+        },
+        {timeout: 30000},
+        ownersListSelector,
+        username
+      );
+    } catch {
+      const ownerUsernames = await this.page.$$eval(
+        ownersListSelector,
+        elements =>
+          elements
+            .map(element => element.textContent?.trim() || '')
+            .filter(Boolean)
+      );
 
-    const ownerUsernames = await this.page.$$eval(
-      ownersListSelector,
-      elements =>
-        elements
-          .map(element => element.textContent?.trim() || '')
-          .filter(Boolean)
-    );
-
-    if (!ownerUsernames.includes(username)) {
+      const listedManagers =
+        ownerUsernames.length > 0
+          ? ownerUsernames.join(', ')
+          : 'the managers list is empty';
       throw new Error(
-        `Expected user "${username}" to be listed as manager, but not found in: ${ownerUsernames.join(
-          ', '
-        )}`
+        `Expected user "${username}" to be listed as manager, but not found in: ${listedManagers}`
       );
     }
 
@@ -6733,6 +6921,20 @@ export class ExplorationEditor extends BaseUser {
       await this.page.waitForSelector(destinationSelectorDropdown, {
         visible: true,
       });
+      await this.page.waitForFunction(
+        (selector: string) => {
+          const select = document.querySelector(
+            selector
+          ) as HTMLSelectElement | null;
+          return (
+            select !== null &&
+            select.options.length > 0 &&
+            select.querySelector('option:checked') !== null
+          );
+        },
+        {},
+        destinationSelectorDropdown
+      );
 
       try {
         const selectedDestinationText = await this.page.$eval(
@@ -6758,6 +6960,10 @@ export class ExplorationEditor extends BaseUser {
         if (cancelDestinationButton) {
           await this.clickOnElementWithSelector(
             '.e2e-test-cancel-outcome-dest'
+          );
+          await this.expectElementToBeVisible(
+            '.e2e-test-cancel-outcome-dest',
+            false
           );
         }
       }
@@ -6836,10 +7042,15 @@ export class ExplorationEditor extends BaseUser {
     );
 
     if (this.isViewportAtMobileWidth()) {
-      await this.page.click(closeModalButtonSelector);
+      await this.clickOnElementWithSelector(closeModalButtonSelector);
       await this.expectElementToBeVisible(
         explorationStateGraphModalSelector,
         false
+      );
+      await this.page.waitForFunction(
+        (selector: string) => document.querySelectorAll(selector).length === 0,
+        {},
+        activeModalBackdropSelector
       );
     }
   }
@@ -8132,6 +8343,11 @@ export class ExplorationEditor extends BaseUser {
         explorationStateGraphModalSelector,
         false
       );
+      await this.page.waitForFunction(
+        (selector: string) => document.querySelectorAll(selector).length === 0,
+        {},
+        activeModalBackdropSelector
+      );
     }
   }
 
@@ -8400,6 +8616,7 @@ export class ExplorationEditor extends BaseUser {
   ): Promise<void> {
     await this.page.waitForSelector(stateEditSelector, {visible: true});
     await this.clickOnElementWithSelector(stateEditSelector);
+    await this.page.waitForSelector(stateContentInputField, {visible: true});
     await this.clearAllTextFrom(stateContentInputField);
 
     // Insert mathematical formula via the RTE toolbar.
