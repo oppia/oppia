@@ -1452,8 +1452,8 @@ def _save_topic(
         feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
         None,
     ):
-        topic_rights = topic_fetchers.get_topic_rights(topic.id, strict=False)
-        if topic_rights is not None and topic_rights.topic_is_published:
+        rights = topic_fetchers.get_topic_rights(topic.id, strict=False)
+        if rights is not None and rights.topic_is_published:
             opportunity_services.create_translation_opportunity(
                 {feconf.ENTITY_TYPE_TOPIC: [topic.id]}, topic_ids=[topic.id]
             )
