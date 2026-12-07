@@ -33,14 +33,16 @@ import {Injectable, Pipe, PipeTransform} from '@angular/core';
 export class SortByPipe implements PipeTransform {
   transform<T>(value: T[], isDescending: boolean, sortKey?: string): T[] {
     if (sortKey === 'default') {
-      return value.reverse();
+      return [...value].reverse();
     }
 
     let numberArray = [];
     let stringArray = [];
 
     if (!sortKey) {
-      numberArray = value.filter(item => typeof item === 'number').sort();
+      numberArray = value
+        .filter(item => typeof item === 'number')
+        .sort((a, b) => Number(a) - Number(b));
       stringArray = value.filter(item => typeof item === 'string').sort();
     } else {
       const _sortKey = sortKey as keyof T;

@@ -213,8 +213,35 @@ describe('Sort By Pipe', () => {
     }
   );
 
-  it('should return the reversed array if given sortKey is default', () => {
-    let result = sortByPipe.transform(multidimensionalArray, true, 'default');
-    expect(result).toEqual(multidimensionalArray.reverse());
-  });
+  it(
+    'should sort single dimension multi-digit and negative numbers in' +
+      ' ascending order',
+    () => {
+      let numberArray = [10, 2, 1, -5, 20];
+      let result = sortByPipe.transform(numberArray, false);
+      expect(result).toEqual([-5, 1, 2, 10, 20]);
+    }
+  );
+
+  it(
+    'should sort single dimension multi-digit and negative numbers in' +
+      ' descending order',
+    () => {
+      let numberArray = [10, 2, 1, -5, 20];
+      let result = sortByPipe.transform(numberArray, true);
+      expect(result).toEqual([20, 10, 2, 1, -5]);
+    }
+  );
+
+  it(
+    'should return the reversed array without mutating input if sortKey' +
+      ' is default',
+    () => {
+      const original = [...multidimensionalArray];
+      let result = sortByPipe.transform(multidimensionalArray, true, 'default');
+      expect(multidimensionalArray).toEqual(original);
+      expect(result).not.toBe(multidimensionalArray);
+      expect(result).toEqual([...original].reverse());
+    }
+  );
 });
