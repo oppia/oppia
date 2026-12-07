@@ -63,6 +63,10 @@
 }
 .oppia-cookie-banner-container .oppia-cookie-banner-explanation ::ng-deep a {
   color: #aed2e9;
+  /* The link is injected with innerHTML, so the scoped rule above does not
+     apply to it. Underline the link here so it is distinguishable from the
+     surrounding text instead of relying on color alone. */
+  text-decoration: underline;
 }
 
 .oppia-cookie-banner-container .oppia-cookie-banner {

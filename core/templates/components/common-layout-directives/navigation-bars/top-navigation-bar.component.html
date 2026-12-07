@@ -1,5 +1,5 @@
 <div class="navbar-header e2e-test-navbar-header oppia-top-navigation-bar">
-  @if (windowIsNarrow && !pageIsIframed && menuIconIsShown) {
+  @if (!pageIsIframed && menuIconIsShown) {
     <a
       (click)="toggleSidebar($event)"
       (keydown.enter)="toggleSidebar($event)"
@@ -80,7 +80,7 @@
                 <li>
                   @if (!windowIsNarrow && !pageIsIframed) {
                     <ul
-                      class="nav oppia-navbar-tabs">
+                      class="nav oppia-navbar-tabs oppia-desktop-navbar-tabs">
                       @if (!userIsLoggedIn) {
                         <li [ngClass]="{'show' : activeMenuName === 'homeMenu'}"
                           aria-hidden="false"
@@ -359,6 +359,7 @@
                   <div class="oppia-navbar-button-container dropdown langbtnContainer">
                     <button ngbDropdownToggle
                       class="btn dropdown-toggle oppia-navbar-button oppia-language-dropdown-button e2e-test-language-dropdown langbtn"
+                      [attr.aria-label]="'I18N_PREFERENCES_SITE_LANGUAGE_LABEL' | translate"
                       (keydown)="onMenuKeypress($event, 'languageMenu', {shiftTab: ACTION_CLOSE, enter: ACTION_OPEN})"
                       [ngClass]="{'oppia-language-dropdown-button-embedded': pageIsIframed}">
                       <i class="fas fa-globe language-icon langi"></i>

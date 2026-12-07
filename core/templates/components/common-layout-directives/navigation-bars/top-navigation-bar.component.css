@@ -360,6 +360,7 @@
   width: 15px;
 }
 .oppia-top-navigation-bar .oppia-navbar-menu {
+  display: none;
   margin-inline-start: 10px;
   opacity: 0.9;
   outline-color: transparent;
@@ -560,6 +561,19 @@
   }
 }
  
+/* The server renders the navigation with the desktop layout because it cannot
+   detect the viewport. These rules keep the prerendered navigation usable on
+   small screens until the page hydrates and the component can switch layouts. */
+@media screen and (max-width: 768px) {
+  .oppia-top-navigation-bar .oppia-navbar-menu {
+    display: inline-block;
+  }
+
+  .oppia-top-navigation-bar .oppia-desktop-navbar-tabs {
+    display: none;
+  }
+}
+
 @media screen and (max-width: 840px) {
   .oppia-top-navigation-bar .desktop-view-language-code {
     display: none;
