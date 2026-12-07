@@ -50,6 +50,15 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       code: "this._renderer.setAttribute(element, 'class', 'oppia-class');",
     },
     {
+      code:
+        'this.renderer.setAttribute(' +
+        "element, 'xlink:href', 'icon.svg', " +
+        "'http://www.w3.org/1999/xlink');",
+    },
+    {
+      code: 'this._renderer.appendChild(element, childElement);',
+    },
+    {
       code: "element.getAttribute('class');",
     },
     {
@@ -72,14 +81,6 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
     {
       code: "element.setAttribute('class', 'oppia-class');",
       filename: 'core/templates/services/svg-sanitizer.service.ts',
-    },
-    {
-      code: "element.setAttribute('class', 'oppia-class');",
-      filename: 'core/templates/components/demo.component.spec.ts',
-    },
-    {
-      code: 'element.appendChild(childElement);',
-      filename: 'core/tests/test-dependencies/dom-helper.ts',
     },
   ],
 
@@ -117,6 +118,37 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       errors: [
         {
           message: APPEND_CHILD_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      // The receiver name matches a renderer, but the argument count is that of
+      // Element.setAttribute(), so this is a direct DOM call.
+      code: "renderer.setAttribute('class', 'oppia-class');",
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      // The receiver name matches a renderer, but the argument count is that of
+      // Node.appendChild(), so this is a direct DOM call.
+      code: 'this.renderer.appendChild(childElement);',
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: APPEND_CHILD_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: "element.setAttribute('class', 'oppia-class', 'value');",
+      filename: 'core/templates/components/demo.component.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
         },
       ],
     },

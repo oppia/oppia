@@ -25,6 +25,17 @@ var path = require('path');
 // Angular's Renderer2, which schedules changes through the framework.
 var FORBIDDEN_DOM_MANIPULATION_METHODS = ['appendChild', 'setAttribute'];
 
+// Renderer2 methods accept one more argument than their native DOM
+// counterparts: setAttribute() takes 3-4 arguments on Renderer2 (element,
+// name, value and an optional namespace) but only 2 on Element, while
+// appendChild() takes 2 on Renderer2 (parent and new child) but only 1 on
+// Node. ESLint does not have type information here, so the argument count is
+// used alongside the receiver name to tell the two apart.
+var RENDERER_METHOD_ARGUMENT_COUNTS = {
+  appendChild: [2],
+  setAttribute: [3, 4],
+};
+
 // Files that legitimately need to manipulate the DOM directly. Most of these
 // interact with third-party libraries (such as CKEditor) or build DOM
 // fragments that Angular does not render. New files should not be added here
@@ -56,14 +67,15 @@ var normalizePathSeparators = function (filePath) {
   return filePath.split(path.sep).join('/');
 };
 
-var isTestFile = function (filePath) {
-  return /\.spec\.(js|ts)$/.test(filePath) || filePath.includes('core/tests/');
-};
-
-var isRendererMethodCall = function (callee, sourceCode) {
+var isRendererMethodCall = function (callee, node, sourceCode) {
   // Renderer2 is Angular's supported way of manipulating the DOM, so its
   // setAttribute() and appendChild() methods are allowed.
-  return /(?:^|\.)_?renderer$/i.test(sourceCode.getText(callee.object));
+  if (!/(?:^|\.)_?renderer$/i.test(sourceCode.getText(callee.object))) {
+    return false;
+  }
+  return RENDERER_METHOD_ARGUMENT_COUNTS[callee.property.name].includes(
+    node.arguments.length
+  );
 };
 
 module.exports = {
@@ -100,13 +112,12 @@ module.exports = {
         }
 
         var sourceCode = context.getSourceCode();
-        if (isRendererMethodCall(callee, sourceCode)) {
+        if (isRendererMethodCall(callee, node, sourceCode)) {
           return;
         }
 
         var normalizedPath = normalizePathSeparators(context.getFilename());
         if (
-          isTestFile(normalizedPath) ||
           DIRECT_DOM_MANIPULATION_ALLOWLIST.some(function (allowedPath) {
             return normalizedPath.endsWith(allowedPath);
           })
