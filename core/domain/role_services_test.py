@@ -101,7 +101,7 @@ class RolesAndActionsServicesUnitTests(test_utils.GenericTestBase):
 
     def test_log_role_query_preserves_storage_fields(self) -> None:
         user_id = 'uid_%s' % ('a' * 32)
-        now = datetime.datetime(2026, 10, 29)
+        now = datetime.datetime(2026, 10, 29, tzinfo=datetime.timezone.utc)
         with self.swap(utils, 'get_current_utc_datetime', lambda: now):
             with mock.patch(
                 'core.domain.role_services.time.time', return_value=1234.9
