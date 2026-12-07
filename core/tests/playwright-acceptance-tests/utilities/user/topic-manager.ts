@@ -897,7 +897,9 @@ export class TopicManager extends BaseUser {
       await navigator.clipboard.writeText(text);
     }, sentence.repeat(72));
     await this.page.locator(richTextAreaField).focus();
-    await this.page.keyboard.press('Control+V');
+    // ControlOrMeta pastes with Control on Linux and Windows and with Cmd on
+    // macOS, so the test also passes when run locally on a Mac.
+    await this.page.keyboard.press('ControlOrMeta+V');
 
     await this.expectElementToBeVisible(addStudyGuideSectionContentLengthError);
     // The modal scrolls on its own, so bring the error into view for
