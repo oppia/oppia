@@ -54,18 +54,11 @@ EXCLUDED_DIRECTORIES: Final = [
 NOT_FULLY_COVERED_FILES_FOR_UNREACHABLE_CODE: Final = [
     'extensions/objects/models/objects.py',
     'core/schema_utils.py',
-    'core/domain/html_validation_service.py',
-    'core/domain/story_domain.py',
     'core/domain/email_services.py',
     'core/domain/user_services.py',
-    'core/domain/topic_services.py',
-    'core/domain/story_services.py',
-    'core/domain/skill_services.py',
-    'core/domain/question_services.py',
     'core/jobs/transforms/validation/base_validation.py',
     'core/domain/user_services_test.py',
     'core/domain/takeout_service_test.py',
-    'core/domain/question_fetchers_test.py',
     'core/domain/event_services_test.py',
 ]
 
