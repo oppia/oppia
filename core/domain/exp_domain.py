@@ -1657,7 +1657,7 @@ class Exploration(translation_domain.BaseTranslatableObject):
         empty list; 'states_schema_version' is taken from feconf; 'states_dict'
         is derived from feconf; 'param_specs_dict' is an empty dict; 'blurb' and
         'author_notes' are initialized to empty string; 'version' is
-        initializated to 0.
+        initialized to feconf.INITIAL_ENTITY_VERSION.
 
         Args:
             exploration_id: str. The id of the exploration.
@@ -1699,7 +1699,7 @@ class Exploration(translation_domain.BaseTranslatableObject):
             states_dict,
             {},
             [],
-            0,
+            feconf.INITIAL_ENTITY_VERSION,
             feconf.DEFAULT_AUTO_TTS_ENABLED,
             content_id_generator.next_content_id_index,
             True,
@@ -1709,7 +1709,7 @@ class Exploration(translation_domain.BaseTranslatableObject):
     def from_dict(
         cls,
         exploration_dict: ExplorationDict,
-        exploration_version: int = 0,
+        exploration_version: int = feconf.INITIAL_ENTITY_VERSION,
         exploration_created_on: Optional[datetime.datetime] = None,
         exploration_last_updated: Optional[datetime.datetime] = None,
     ) -> Exploration:
@@ -6292,15 +6292,19 @@ class Exploration(translation_domain.BaseTranslatableObject):
         exploration_dict = json.loads(json_string)
         exploration_dict = cls.migrate_state_schema(exploration_dict)
         created_on = (
-            utils.convert_string_to_naive_datetime_object(
-                exploration_dict['created_on']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    exploration_dict['created_on']
+                )
             )
             if 'created_on' in exploration_dict
             else None
         )
         last_updated = (
-            utils.convert_string_to_naive_datetime_object(
-                exploration_dict['last_updated']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    exploration_dict['last_updated']
+                )
             )
             if 'last_updated' in exploration_dict
             else None
