@@ -61,6 +61,7 @@ var DIRECT_DOM_MANIPULATION_ALLOWLIST = [
   'extensions/objects/templates/svg-editor.component.ts',
   'extensions/rich_text_components/Video/directives/oppia-noninteractive-video.component.ts',
   'extensions/rich_text_components/rte-output-display.component.ts',
+  'core/templates/pages/contributor-dashboard-page/modal-templates/translation-modal.component.ts',
 ];
 
 var normalizePathSeparators = function (filePath) {
