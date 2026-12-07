@@ -2333,12 +2333,20 @@ class BaseFeedbackModel(BaseModel):
         """
         next_cursor_str: Optional[str] = None
 
+        # Datastore requires the first sort order to match the inequality
+        # filter property (created_on) when date_from or date_to is provided.
+        should_order_by_last_updated = (
+            order_by_last_updated and date_from is None and date_to is None
+        )
+
         # When multiple statuses are provided, use offset-based pagination
         # to avoid the IN + fetch_page incompatibility. This follows the
         # pattern used by suggestion models in this codebase.
         if status_filter and len(status_filter) > 1:
             sort_key = (
-                cls.last_updated if order_by_last_updated else cls.created_on
+                cls.last_updated
+                if should_order_by_last_updated
+                else cls.created_on
             )
             query = cls._get_filtered_query(
                 author_id=author_id,
@@ -2383,7 +2391,7 @@ class BaseFeedbackModel(BaseModel):
             **kwargs,
         )
 
-        if order_by_last_updated:
+        if should_order_by_last_updated:
             query = query.order(-cls.last_updated)
         else:
             query = query.order(-cls.created_on)

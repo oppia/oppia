@@ -263,6 +263,39 @@ class LessonFeedbackModelTests(test_utils.GenericTestBase):
         self.assertIsNone(next_cursor)
         self.assertFalse(more)
 
+    def test_fetch_page_filters_by_date_range_with_order_by_last_updated(
+        self,
+    ) -> None:
+        nov_feedback_1 = general_feedback_models.LessonFeedbackModel.get_by_id(
+            self.feedback_id1
+        )
+        assert nov_feedback_1 is not None
+        nov_feedback_1.created_on = datetime.datetime(2026, 11, 3)
+        nov_feedback_1.update_timestamps()
+        nov_feedback_1.put()
+
+        nov_feedback_2 = general_feedback_models.LessonFeedbackModel.get_by_id(
+            self.feedback_id2
+        )
+        assert nov_feedback_2 is not None
+        nov_feedback_2.created_on = datetime.datetime(2026, 11, 11)
+        nov_feedback_2.update_timestamps()
+        nov_feedback_2.put()
+
+        feedback_models, next_cursor, more = (
+            general_feedback_models.LessonFeedbackModel.fetch_page(
+                page_size=20,
+                author_id=self.USER_ID,
+                date_from=datetime.datetime(2026, 12, 1),
+                date_to=datetime.datetime(2026, 12, 5),
+                order_by_last_updated=True,
+            )
+        )
+
+        self.assertEqual(feedback_models, [])
+        self.assertIsNone(next_cursor)
+        self.assertFalse(more)
+
     def test_create_generates_id_with_correct_prefix(self) -> None:
         self.assertTrue(self.feedback_id1.startswith('feedback.lesson.'))
         self.assertTrue(self.feedback_id2.startswith('feedback.lesson.'))
