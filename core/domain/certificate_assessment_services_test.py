@@ -273,19 +273,24 @@ class CertificateAssessmentServicesTest(test_utils.GenericTestBase):
             owner_id, question_id, skill_id, skill_difficulty
         )
 
-    def _create_assessment_topic_with_skills(self, skill_ids: list[str]) -> str:
+    def _create_assessment_topic_with_skills(
+        self, skill_ids: list[str], suffix: str = ''
+    ) -> str:
         """Creates a topic containing the given skills and returns its id."""
         owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
         topic_id = topic_fetchers.get_new_topic_id()
         subtopic = topic_domain.Subtopic.create_default_subtopic(
             1, 'Subtopic', 'subtopic'
         )
-        subtopic.skill_ids = skill_ids
+        # The helper uses subtopic skills for the diagnostic test, which
+        # supports a maximum of three skills.
+        subtopic.skill_ids = skill_ids[:3]
         self.save_new_topic(
             topic_id,
             owner_id,
-            name='Assessment Topic',
-            url_fragment='assessment-topic',
+            name='Assessment Topic%s' % suffix,
+            url_fragment='assessment-topic%s' % suffix,
+            uncategorized_skill_ids=skill_ids[3:],
             subtopics=[subtopic],
             next_subtopic_id=2,
         )
@@ -321,17 +326,12 @@ class CertificateAssessmentServicesTest(test_utils.GenericTestBase):
             async_status='Available',
         )
 
-        with mock.patch.object(
-            secrets.SystemRandom,
-            'sample',
-            side_effect=lambda items, count: items[:count],
-        ):
-            attempt, questions = (
-                certificate_assessment_services.start_certificate_assessment_attempt(
-                    created_offering.certificate_id,
-                    owner_id,
-                )
+        attempt, questions = (
+            certificate_assessment_services.start_certificate_assessment_attempt(
+                created_offering.certificate_id,
+                owner_id,
             )
+        )
 
         self.assertEqual(attempt.attempt_index, 0)
         self.assertFalse(attempt.is_submitted)
@@ -363,6 +363,84 @@ class CertificateAssessmentServicesTest(test_utils.GenericTestBase):
             self.assertIn('content', question_state_data)
             self.assertIn('interaction', question_state_data)
 
+    def test_start_attempt_reassigns_shared_question_to_topic_that_needs_it(
+        self,
+    ) -> None:
+        owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
+        skill_difficulties = {
+            'shared-medium': 0.6,
+            'a-medium': 0.6,
+            'a-easy': 0.3,
+            'a-hard': 0.9,
+            'b-easy': 0.3,
+            'b-hard': 0.9,
+        }
+        question_ids = {}
+        for skill_id, difficulty in skill_difficulties.items():
+            question_id = question_services.get_new_question_id()
+            self._create_assessment_question(
+                question_id, skill_id, 'Answer', difficulty
+            )
+            question_ids[skill_id] = question_id
+        topic_a = self._create_assessment_topic_with_skills(
+            ['shared-medium', 'a-medium', 'a-easy', 'a-hard'], suffix='-a'
+        )
+        topic_b = self._create_assessment_topic_with_skills(
+            ['shared-medium', 'b-easy', 'b-hard'], suffix='-b'
+        )
+        offering = certificate_assessment_services.create_certificate_assessment_offering(
+            title='Shared Question Assessment',
+            description='Checks overlap between topics.',
+            classroom_id=self.classroom_id,
+            topic_ids=[topic_a, topic_b],
+            total_questions=6,
+            demonstrates=['Arithmetic reasoning'],
+            async_status='Available',
+        )
+
+        def _put_shared_question_first(candidates: list[str]) -> None:
+            candidates.sort(
+                key=lambda qid: qid != question_ids['shared-medium']
+            )
+
+        def _sample_shared_question_first(
+            candidates: list[str], count: int
+        ) -> list[str]:
+            _put_shared_question_first(candidates)
+            return candidates[:count]
+
+        # Force the same first choice under both matching and greedy sampling.
+        with mock.patch.object(
+            secrets.SystemRandom,
+            'shuffle',
+            side_effect=_put_shared_question_first,
+        ), mock.patch.object(
+            secrets.SystemRandom,
+            'sample',
+            side_effect=_sample_shared_question_first,
+        ):
+            attempt, questions = (
+                certificate_assessment_services.start_certificate_assessment_attempt(
+                    offering.certificate_id, owner_id
+                )
+            )
+
+        self.assertCountEqual(
+            [question['question_id'] for question in questions],
+            list(question_ids.values()),
+        )
+        self.assertEqual(
+            attempt.version_data['question_topic_links'],
+            {
+                question_ids['a-medium']: [topic_a],
+                question_ids['a-easy']: [topic_a],
+                question_ids['a-hard']: [topic_a],
+                question_ids['shared-medium']: [topic_b],
+                question_ids['b-easy']: [topic_b],
+                question_ids['b-hard']: [topic_b],
+            },
+        )
+
     def test_start_attempt_strips_solution_and_hints(
         self,
     ) -> None:
@@ -393,17 +471,12 @@ class CertificateAssessmentServicesTest(test_utils.GenericTestBase):
             async_status='Available',
         )
 
-        with mock.patch.object(
-            secrets.SystemRandom,
-            'sample',
-            side_effect=lambda items, count: items[:count],
-        ):
-            _, questions = (
-                certificate_assessment_services.start_certificate_assessment_attempt(
-                    created_offering.certificate_id,
-                    owner_id,
-                )
+        _, questions = (
+            certificate_assessment_services.start_certificate_assessment_attempt(
+                created_offering.certificate_id,
+                owner_id,
             )
+        )
 
         self.assertEqual(len(questions), 3)
         for question in questions:
@@ -1833,6 +1906,7 @@ class ValidateCertificateAssessmentOfferingTest(test_utils.GenericTestBase):
         topic_skill_to_question_ids: dict[str, dict[str, list[str]]],
         topic_ids: list[str],
         total_questions: int,
+        skill_difficulties: dict[str, float] | None = None,
     ) -> (
         certificate_assessment_services.CertificateAssessmentOfferingValidationResultDict
     ):
@@ -1855,7 +1929,12 @@ class ValidateCertificateAssessmentOfferingTest(test_utils.GenericTestBase):
                 skill.description = '%s description' % skill_id
                 skill_objects[skill_id] = skill
                 question_link_map[skill_id] = [
-                    mock.Mock(question_id=question_id)
+                    mock.Mock(
+                        question_id=question_id,
+                        skill_difficulty=(skill_difficulties or {}).get(
+                            skill_id
+                        ),
+                    )
                     for question_id in question_ids
                 ]
 
@@ -2044,9 +2123,10 @@ class ValidateCertificateAssessmentOfferingTest(test_utils.GenericTestBase):
         self.assertEqual(get_difficulty_label(0.6), 'medium')
         self.assertIsNone(get_difficulty_label(0.5))
 
-    def test_has_valid_distinct_assignment(self) -> None:
-        has_valid_distinct_assignment = getattr(
-            certificate_assessment_services, '_has_valid_distinct_assignment'
+    def test_find_distinct_question_assignment(self) -> None:
+        find_distinct_question_assignment = getattr(
+            certificate_assessment_services,
+            '_find_distinct_question_assignment',
         )
         topic_id_to_question_ids_by_difficulty = {
             'topic_1': {'easy': {'q1'}, 'medium': {'q2'}, 'hard': {'q3'}},
@@ -2056,32 +2136,22 @@ class ValidateCertificateAssessmentOfferingTest(test_utils.GenericTestBase):
             'topic_1': {'easy': 1, 'medium': 1, 'hard': 1},
             'topic_2': {'easy': 1, 'medium': 1, 'hard': 1},
         }
-        self.assertTrue(
-            has_valid_distinct_assignment(
+        self.assertEqual(
+            find_distinct_question_assignment(
                 topic_id_to_question_ids_by_difficulty,
-                ['topic_1', 'topic_2'],
                 required_questions_by_topic,
-                CERTIFICATE_DIFFICULTY_EASY,
-            )
-        )
-        self.assertTrue(
-            has_valid_distinct_assignment(
-                topic_id_to_question_ids_by_difficulty,
-                ['topic_1', 'topic_2'],
-                required_questions_by_topic,
-                CERTIFICATE_DIFFICULTY_MEDIUM,
-            )
-        )
-        self.assertTrue(
-            has_valid_distinct_assignment(
-                topic_id_to_question_ids_by_difficulty,
-                ['topic_1', 'topic_2'],
-                required_questions_by_topic,
-                CERTIFICATE_DIFFICULTY_HARD,
-            )
+            ),
+            [
+                ('q2', 'topic_1'),
+                ('q1', 'topic_1'),
+                ('q3', 'topic_1'),
+                ('q5', 'topic_2'),
+                ('q4', 'topic_2'),
+                ('q6', 'topic_2'),
+            ],
         )
 
-    def test_has_valid_distinct_assignment_rejects_insufficient_overlap(
+    def test_find_distinct_question_assignment_rejects_insufficient_overlap(
         self,
     ) -> None:
         topic_id_to_question_ids_by_difficulty = {
@@ -2109,15 +2179,15 @@ class ValidateCertificateAssessmentOfferingTest(test_utils.GenericTestBase):
             },
         }
 
-        has_valid_distinct_assignment = getattr(
-            certificate_assessment_services, '_has_valid_distinct_assignment'
+        find_distinct_question_assignment = getattr(
+            certificate_assessment_services,
+            '_find_distinct_question_assignment',
         )
-        self.assertFalse(
-            has_valid_distinct_assignment(
+        self.assertIsNone(
+            find_distinct_question_assignment(
                 topic_id_to_question_ids_by_difficulty,
-                ['topic_1', 'topic_2'],
                 required_questions_by_topic,
-                CERTIFICATE_DIFFICULTY_EASY,
+                difficulties=[CERTIFICATE_DIFFICULTY_EASY],
             )
         )
 
@@ -2143,12 +2213,6 @@ class ValidateCertificateAssessmentOfferingTest(test_utils.GenericTestBase):
             certificate_assessment_services,
             '_get_topic_question_ids_by_difficulty',
             return_value=topic_id_to_question_ids_by_difficulty,
-        ), mock.patch.object(
-            secrets,
-            'SystemRandom',
-            return_value=mock.Mock(
-                sample=mock.Mock(side_effect=lambda items, count: items[:count])
-            ),
         ):
             selected_question_ids = pick_questions(['topic_1', 'topic_2'], 5)
 
@@ -2643,6 +2707,40 @@ class ValidateCertificateAssessmentOfferingTest(test_utils.GenericTestBase):
             'Selected topics Topic 1 and Topic 2 do not have enough '
             'distinct easy, medium, and hard questions to satisfy the '
             'requested certificate without reusing questions across topics.',
+            result['validation_message'],
+        )
+
+    def test_validation_rejects_question_required_at_two_difficulties(
+        self,
+    ) -> None:
+        result = self._run_validation_with_mocked_topics(
+            {
+                'topic_1': {
+                    'easy_1': ['shared'],
+                    'medium_1': ['shared'],
+                    'hard_1': ['hard-a', 'hard-a-alternative'],
+                },
+                'topic_2': {
+                    'easy_2': ['easy-b'],
+                    'medium_2': ['medium-b'],
+                    'hard_2': ['hard-b'],
+                },
+            },
+            ['topic_1', 'topic_2'],
+            6,
+            skill_difficulties={
+                'easy_1': 0.3,
+                'medium_1': 0.6,
+                'hard_1': 0.9,
+                'easy_2': 0.3,
+                'medium_2': 0.6,
+                'hard_2': 0.9,
+            },
+        )
+
+        self.assertFalse(result['is_valid'])
+        self.assertIn(
+            'without reusing questions across difficulty levels',
             result['validation_message'],
         )
 

@@ -23,7 +23,6 @@ import datetime
 import json
 import math
 import secrets
-import sys
 
 from core import feconf, utils
 from core.constants import constants
@@ -41,7 +40,18 @@ from core.domain import (
 from core.platform import models
 from core.storage.certificate_assessment import gae_models
 
-from typing import Dict, List, Optional, Tuple, TypedDict, Union, cast
+from typing import (
+    Collection,
+    Dict,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Tuple,
+    TypedDict,
+    Union,
+    cast,
+)
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -62,14 +72,13 @@ CERTIFICATE_ASSESSMENT_DIFFICULTY_HARD: str = (
 )
 CERTIFICATE_ASSESSMENT_PASSING_SCORE_THRESHOLD: float = 80.0
 
-# The order in which questions are sampled for a certificate attempt. Medium
-# is sampled before easy and hard so that when multiple difficulties compete
-# for the same questions, the core mastery evidence is claimed first.
-CERTIFICATE_ASSESSMENT_DIFFICULTY_SAMPLING_ORDER: List[str] = [
+# Medium comes first so extra questions in a topic's difficulty split favor
+# core mastery evidence.
+CERTIFICATE_ASSESSMENT_DIFFICULTY_SAMPLING_ORDER: Tuple[str, ...] = (
     CERTIFICATE_ASSESSMENT_DIFFICULTY_MEDIUM,
     CERTIFICATE_ASSESSMENT_DIFFICULTY_EASY,
     CERTIFICATE_ASSESSMENT_DIFFICULTY_HARD,
-]
+)
 
 
 class CertificateAssessmentOfferingValidationResultDict(TypedDict):
@@ -232,10 +241,10 @@ def _get_difficulty_label(skill_difficulty: float) -> str | None:
 
 
 def _get_topic_validation_result(
-    available_questions_by_difficulty: Dict[str, int], required_questions: int
+    available_questions_by_difficulty: Dict[str, int],
+    required: Dict[str, int],
 ) -> Dict[str, Dict[str, int]]:
     """Returns the required/available breakdown for one topic."""
-    required = _get_difficulty_counts(required_questions)
     return {
         CERTIFICATE_ASSESSMENT_DIFFICULTY_EASY: {
             'required': required[CERTIFICATE_ASSESSMENT_DIFFICULTY_EASY],
@@ -278,84 +287,83 @@ def _format_list(items: List[str]) -> str:
     return '%s, and %s' % (', '.join(items[:-1]), items[-1])
 
 
-def _has_valid_distinct_assignment(
-    topic_id_to_question_ids_by_difficulty: Dict[str, Dict[str, set[str]]],
-    topic_ids: List[str],
-    required_questions_by_topic: Dict[str, Dict[str, int]],
-    difficulty: str,
-) -> bool:
-    """Checks whether questions can be assigned distinctly for one difficulty."""
+def _find_distinct_question_assignment(
+    topic_id_to_question_ids_by_difficulty: Mapping[
+        str, Mapping[str, Collection[str]]
+    ],
+    required_questions_by_topic: Mapping[str, Mapping[str, int]],
+    difficulties: Sequence[
+        str
+    ] = CERTIFICATE_ASSESSMENT_DIFFICULTY_SAMPLING_ORDER,
+    randomizer: secrets.SystemRandom | None = None,
+) -> List[Tuple[str, str]] | None:
+    """Returns a complete list of (question ID, topic ID) pairs, if possible."""
     source = 'source'
     sink = 'sink'
-    capacity_graph: Dict[str, Dict[str, int]] = {
-        source: {},
-        sink: {},
-    }
-
+    capacity_graph: Dict[str, Dict[str, int]] = {source: {}, sink: {}}
+    question_ids_by_group: Dict[Tuple[str, str], List[str]] = {}
     total_required = 0
-    for topic_id in topic_ids:
-        required = required_questions_by_topic[topic_id][difficulty]
-        if required == 0:
-            continue
-        topic_node = 'topic:%s' % topic_id
-        total_required += required
-        capacity_graph.setdefault(source, {})[topic_node] = required
-        capacity_graph.setdefault(topic_node, {})
+    for topic_id, required_by_difficulty in required_questions_by_topic.items():
+        for difficulty in difficulties:
+            required = required_by_difficulty[difficulty]
+            if required == 0:
+                continue
+            question_ids = list(
+                topic_id_to_question_ids_by_difficulty[topic_id].get(
+                    difficulty, ()
+                )
+            )
+            if randomizer is not None:
+                randomizer.shuffle(question_ids)
+            question_ids_by_group[topic_id, difficulty] = question_ids
+            group_node = 'group:%s:%s' % (difficulty, topic_id)
+            capacity_graph[source][group_node] = required
+            capacity_graph[group_node] = {}
+            total_required += required
+            for question_id in question_ids:
+                question_node = 'question:%s' % question_id
+                capacity_graph[group_node][question_node] = 1
+                capacity_graph.setdefault(question_node, {})[sink] = 1
 
-        for question_id in topic_id_to_question_ids_by_difficulty[topic_id][
-            difficulty
-        ]:
-            question_node = 'question:%s' % question_id
-            capacity_graph.setdefault(topic_node, {})[question_node] = 1
-            capacity_graph.setdefault(question_node, {})
-            capacity_graph[question_node][sink] = 1
-
-    if total_required == 0:
-        return True
-
-    flow = 0
-    while True:
-        # Find one more augmenting path so we can assign another distinct
-        # question to each topic without reusing a question already claimed
-        # by another topic.
+    for _ in range(total_required):
+        # Reverse edges let a later group claim a question by moving its
+        # current group to a different eligible question.
         parent: Dict[str, str | None] = {source: None}
         queue: collections.deque[str] = collections.deque([source])
         while queue and sink not in parent:
             node = queue.popleft()
-            for neighbor, remaining_capacity in capacity_graph.get(
-                node, {}
-            ).items():
+            for neighbor, remaining_capacity in capacity_graph[node].items():
                 if remaining_capacity <= 0 or neighbor in parent:
                     continue
                 parent[neighbor] = node
                 queue.append(neighbor)
 
         if sink not in parent:
-            break
+            return None
 
-        path_capacity = sys.maxsize
+        # Every path ends with a unit-capacity question-to-sink edge.
         node = sink
         while parent[node] is not None:
             previous = parent[node]
             assert previous is not None
-            path_capacity = min(path_capacity, capacity_graph[previous][node])
-            node = previous
-
-        node = sink
-        while parent[node] is not None:
-            previous = parent[node]
-            assert previous is not None
-            capacity_graph[previous][node] -= path_capacity
+            capacity_graph[previous][node] -= 1
             capacity_graph[node][previous] = (
-                capacity_graph.get(node, {}).get(previous, 0) + path_capacity
+                capacity_graph[node].get(previous, 0) + 1
             )
             node = previous
 
-        flow += path_capacity
-        if flow == total_required:
-            return True
-
-    return False
+    return [
+        (question_id, topic_id)
+        for (
+            topic_id,
+            difficulty,
+        ), question_ids in question_ids_by_group.items()
+        for question_id in question_ids
+        if capacity_graph['group:%s:%s' % (difficulty, topic_id)][
+            'question:%s' % question_id
+        ]
+        == 0
+    ]
 
 
 def _get_topic_question_ids_by_difficulty(
@@ -381,7 +389,7 @@ def _get_topic_question_ids_by_difficulty(
             ):
                 # Add the question to every difficulty bucket that any of its
                 # linked skills produce, matching the validator's available
-                # pool, so a validator-approved offering can always be picked.
+                # pool.
                 difficulty_label = _get_difficulty_label(
                     question_skill_link.skill_difficulty
                 )
@@ -404,40 +412,31 @@ def _get_topic_question_ids_by_difficulty(
     }
 
 
+def _get_required_questions_by_topic(
+    topic_ids: List[str], total_questions: int
+) -> Dict[str, Dict[str, int]]:
+    """Splits question quotas across topics and difficulty levels."""
+    per_topic, remainder = divmod(total_questions, len(topic_ids))
+    return {
+        topic_id: get_required_questions_for_topic_share(
+            per_topic + (1 if index < remainder else 0)
+        )
+        for index, topic_id in enumerate(topic_ids)
+    }
+
+
 def _pick_questions(
     topic_ids: List[str], total_questions: int
 ) -> List[Tuple[str, str]]:
-    """Selects questions using the validator's topic and difficulty split."""
-    secure_random = secrets.SystemRandom()
-    topic_id_to_question_ids_by_difficulty = (
-        _get_topic_question_ids_by_difficulty(topic_ids)
+    """Selects distinct questions using the validator's quotas."""
+    selected_questions = _find_distinct_question_assignment(
+        _get_topic_question_ids_by_difficulty(topic_ids),
+        _get_required_questions_by_topic(topic_ids, total_questions),
+        randomizer=secrets.SystemRandom(),
     )
-    per_topic = total_questions // len(topic_ids)
-    remainder = total_questions % len(topic_ids)
-    selected_question_ids: List[Tuple[str, str]] = []
-    used_question_ids: set[str] = set()
-    for index, topic_id in enumerate(topic_ids):
-        topic_share = per_topic + (1 if index < remainder else 0)
-        difficulty_counts = get_required_questions_for_topic_share(topic_share)
-        for difficulty in CERTIFICATE_ASSESSMENT_DIFFICULTY_SAMPLING_ORDER:
-            available_question_ids = [
-                question_id
-                for question_id in topic_id_to_question_ids_by_difficulty[
-                    topic_id
-                ].get(difficulty, [])
-                if question_id not in used_question_ids
-            ]
-            required_count = difficulty_counts[difficulty]
-            if len(available_question_ids) < required_count:
-                raise CertificateAssessmentAttemptNotReadyException()
-            sampled_question_ids = secure_random.sample(
-                available_question_ids, required_count
-            )
-            selected_question_ids.extend(
-                (question_id, topic_id) for question_id in sampled_question_ids
-            )
-            used_question_ids.update(sampled_question_ids)
-    return selected_question_ids
+    if selected_questions is None:
+        raise CertificateAssessmentAttemptNotReadyException()
+    return selected_questions
 
 
 def _build_version_data(
@@ -912,9 +911,8 @@ def validate_certificate_assessment_offering(
           difficulty bucket for its share of the requested total.
         - The combined set of questions across the selected topics is large
           enough to satisfy the requested total without reusing questions.
-        - The selected topics can be assigned distinct questions per
-          difficulty so a certificate can be built without overlaps between
-          topics.
+        - The selected topics can meet every difficulty quota without reusing
+          a question anywhere in the assessment.
     """
     if not topic_ids:
         raise utils.ValidationError(
@@ -928,13 +926,13 @@ def validate_certificate_assessment_offering(
     topic_name_to_question_ids_map, topics = (
         _get_topic_name_to_question_ids_map(topic_ids)
     )
-    base_questions_per_topic = total_questions // len(topic_ids)
-    remainder = total_questions % len(topic_ids)
+    required_questions_by_topic = _get_required_questions_by_topic(
+        topic_ids, total_questions
+    )
 
     validation_errors: Dict[str, Dict[str, Dict[str, int]]] = {}
     message_parts: List[str] = []
     is_valid = True
-    required_questions_by_topic: Dict[str, Dict[str, int]] = {}
     topic_id_to_question_ids_by_difficulty: Dict[str, Dict[str, set[str]]] = {}
     topic_id_to_name: Dict[str, str] = {}
 
@@ -962,13 +960,7 @@ def validate_certificate_assessment_offering(
             % (len(distinct_question_ids), total_questions)
         )
 
-    for index, (topic_id, topic) in enumerate(zip(topic_ids, topics)):
-        required_questions = base_questions_per_topic + (
-            1 if index < remainder else 0
-        )
-        required_questions_by_topic[topic_id] = _get_difficulty_counts(
-            required_questions
-        )
+    for topic_id, topic in zip(topic_ids, topics):
         topic_id_to_name[topic_id] = (
             topic.name if topic is not None else topic_id
         )
@@ -1007,7 +999,8 @@ def validate_certificate_assessment_offering(
             for difficulty, question_ids in available_question_ids_by_difficulty.items()
         }
         validation_result = _get_topic_validation_result(
-            available_questions_by_difficulty, required_questions
+            available_questions_by_difficulty,
+            required_questions_by_topic[topic_id],
         )
         validation_errors[topic_id] = validation_result
         if not (
@@ -1036,34 +1029,44 @@ def validate_certificate_assessment_offering(
                 % topic_id_to_name[topic_id]
             )
 
-    missing_distinct_difficulties: List[str] = []
-    for difficulty in (
-        CERTIFICATE_ASSESSMENT_DIFFICULTY_EASY,
-        CERTIFICATE_ASSESSMENT_DIFFICULTY_MEDIUM,
-        CERTIFICATE_ASSESSMENT_DIFFICULTY_HARD,
-    ):
-        if not _has_valid_distinct_assignment(
-            topic_id_to_question_ids_by_difficulty,
-            topic_ids,
-            required_questions_by_topic,
-            difficulty,
-        ):
-            is_valid = False
-            missing_distinct_difficulties.append(difficulty)
-
-    if missing_distinct_difficulties:
-        is_valid = False
-        message_parts.append(
-            'Selected topics %s do not have enough distinct %s questions '
-            'to satisfy the requested certificate without reusing '
-            'questions across topics.'
-            % (
-                _format_list(
-                    [topic_id_to_name[topic_id] for topic_id in topic_ids]
-                ),
-                _format_list(missing_distinct_difficulties),
-            )
+    if (
+        _find_distinct_question_assignment(
+            topic_id_to_question_ids_by_difficulty, required_questions_by_topic
         )
+        is None
+    ):
+        is_valid = False
+        missing_distinct_difficulties = [
+            difficulty
+            for difficulty in (
+                CERTIFICATE_ASSESSMENT_DIFFICULTY_EASY,
+                CERTIFICATE_ASSESSMENT_DIFFICULTY_MEDIUM,
+                CERTIFICATE_ASSESSMENT_DIFFICULTY_HARD,
+            )
+            if _find_distinct_question_assignment(
+                topic_id_to_question_ids_by_difficulty,
+                required_questions_by_topic,
+                difficulties=[difficulty],
+            )
+            is None
+        ]
+        if missing_distinct_difficulties:
+            message_parts.append(
+                'Selected topics %s do not have enough distinct %s questions '
+                'to satisfy the requested certificate without reusing '
+                'questions across topics.'
+                % (
+                    _format_list(
+                        [topic_id_to_name[topic_id] for topic_id in topic_ids]
+                    ),
+                    _format_list(missing_distinct_difficulties),
+                )
+            )
+        else:
+            message_parts.append(
+                'The selected topics cannot meet all difficulty quotas '
+                'without reusing questions across difficulty levels.'
+            )
 
     validation_message = (
         'Certificate assessment is valid.'
