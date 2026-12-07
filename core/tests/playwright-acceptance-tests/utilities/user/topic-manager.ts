@@ -24,7 +24,19 @@ import {NavigationUtils} from '../common/navigation-utils';
 const classroomAdminUrl = testConstants.URLs.ClassroomAdmin;
 const curriculumAdminThumbnailImage =
   testConstants.data.curriculumAdminThumbnailImage;
-
+const toastMessageSelector = 'div.toast-message';
+const topicTitleInputField = 'input.e2e-test-topic-name-field';
+const topicDescriptionInputField = 'textarea.e2e-test-topic-description-field';
+const topicPageTitleFragmentField = 'input.e2e-test-page-title-fragm-field';
+const topicMetaTagContentField = 'input.e2e-test-topic-meta-tag-content-field';
+const topicPreviewTabButton = 'a.e2e-test-topic-preview-tab';
+const topicPreviewTitleSelector = '.oppia-topic-title';
+const topicPreviewDescriptionSelector = '.oppia-topic-description';
+const previewSubtabClass = 'e2e-test-preview-subtab-';
+const activeTabSelector = '.active';
+const topicPageTabTitleSelector = '.e2e-test-tab-title';
+const mobileTopicPreviewTab = '.e2e-test-mobile-topic-preview-tab';
+const mobileNavDropdownSelector = '.e2e-test-mobile-nav-dropdown';
 const createQuestionButton = 'div.e2e-test-create-question';
 const textStateEditSelector = 'div.e2e-test-state-edit-content';
 const richTextAreaField = 'div.e2e-test-rte';
@@ -1069,10 +1081,8 @@ export class TopicManager extends BaseUser {
     await this.clickOnElementWithSelector(topicsTab);
     await this.expectElementToBeVisible(topicNameSelector);
 
-    await Promise.all([
-      this.clickOnElementWithSelectorAndText(topicNameSelector, topicName),
-      this.page.waitForNavigation(),
-    ]);
+    await this.clickOnElementWithSelectorAndText(topicNameSelector, topicName);
+    await this.page.waitForURL('**/topic_editor/**');
 
     expect(this.page.url()).toContain('/topic_editor/');
   }
@@ -1189,6 +1199,144 @@ export class TopicManager extends BaseUser {
   }
 
   /**
+   * Navigates to the topics and skills dashboard page.
+   */
+  async navigateToTopicAndSkillsDashboardPage(): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+  }
+
+  /**
+   * Checks that the toast message matches the expected text.
+   * @param {string} expectedMessage - The expected toast text.
+   */
+  async expectToastMessageToBe(expectedMessage: string): Promise<void> {
+    await this.expectElementToBeVisible(toastMessageSelector);
+    await expect(this.page.locator(toastMessageSelector)).toContainText(
+      expectedMessage
+    );
+  }
+
+  /**
+   * Edits the topic details in the topic editor.
+   */
+  async editTopicDetails(
+    newTopicName: string,
+    newTopicDescription: string,
+    newPageTitleFragment: string,
+    newMetaTagContent: string,
+    newThumbnailPath?: string
+  ): Promise<void> {
+    await this.clearAllTextFrom(topicTitleInputField);
+    await this.typeInInputField(topicTitleInputField, newTopicName);
+
+    await this.clearAllTextFrom(topicDescriptionInputField);
+    await this.typeInInputField(
+      topicDescriptionInputField,
+      newTopicDescription
+    );
+
+    await this.clearAllTextFrom(topicPageTitleFragmentField);
+    await this.typeInInputField(
+      topicPageTitleFragmentField,
+      newPageTitleFragment
+    );
+
+    await this.clearAllTextFrom(topicMetaTagContentField);
+    await this.typeInInputField(topicMetaTagContentField, newMetaTagContent);
+    await this.page.keyboard.press('Tab');
+
+    if (newThumbnailPath) {
+      await this.clickOnElementWithSelector(photoBoxButton);
+      await this.expectElementToBeVisible(photoUploadModal);
+      await this.uploadFile(newThumbnailPath);
+      await this.expectElementToBeVisible(
+        `${uploadPhotoButton}:not([disabled])`
+      );
+      await this.clickOnElementWithSelector(uploadPhotoButton);
+      await this.expectElementToBeVisible(photoUploadModal, false);
+    }
+  }
+
+  /**
+   * Checks whether the Save Changes button in the topic editor is enabled or disabled.
+   */
+  async expectSaveChangesButtonInTopicEditorToBe(
+    status: 'enabled' | 'disabled'
+  ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+      const mobileSaveBtn = this.page.locator(mobileSaveTopicButton);
+      await expect(mobileSaveBtn).toBeVisible();
+      if (status === 'enabled') {
+        await expect(mobileSaveBtn).toBeEnabled();
+      } else {
+        await expect(mobileSaveBtn).toBeDisabled();
+      }
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+    } else {
+      const saveButton = this.page.locator(saveTopicButton);
+      await expect(saveButton).toBeVisible();
+      if (status === 'enabled') {
+        await expect(saveButton).toBeEnabled();
+      } else {
+        await expect(saveButton).toBeDisabled();
+      }
+    }
+  }
+
+  /**
+   * Navigates to the Topic Preview tab in the Topic Editor.
+   */
+  async navigateToTopicPreviewTab(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(mobileNavDropdownSelector);
+      await this.expectElementToBeVisible(mobileTopicPreviewTab);
+      await this.clickOnElementWithSelector(mobileTopicPreviewTab);
+    } else {
+      await this.expectElementToBeVisible(topicPreviewTabButton);
+      await this.clickOnElementWithSelector(topicPreviewTabButton);
+    }
+  }
+
+  /**
+   * Verifies the topic title and description in the Topic Preview tab.
+   */
+  async expectTopicPreviewToHaveTitleAndDescription(
+    expectedTitle: string,
+    expectedDescription: string
+  ): Promise<void> {
+    await expect(this.page.locator(topicPreviewTitleSelector)).toHaveText(
+      expectedTitle
+    );
+    await expect(this.page.locator(topicPreviewDescriptionSelector)).toHaveText(
+      expectedDescription
+    );
+  }
+
+  /**
+   * Navigates to a specific sub-tab ('Learn' | 'Practice' | 'Study') inside Topic Preview.
+   */
+  async navigateToTabInPreview(
+    tabName: 'Learn' | 'Practice' | 'Study'
+  ): Promise<void> {
+    const tabSelector = `.${previewSubtabClass}${tabName.toLowerCase()}`;
+    await this.expectElementToBeVisible(tabSelector);
+    await this.clickOnElementWithSelector(tabSelector);
+    await expect(
+      this.page.locator(`.${previewSubtabClass}${activeTabSelector}`)
+    ).toContainText(tabName);
+  }
+
+  /**
+   * Verifies the displayed heading/title inside the active Topic Preview tab.
+   */
+  async expectTopicPreviewTabTitleToBe(expectedTitle: string): Promise<void> {
+    await expect(this.page.locator(topicPageTabTitleSelector)).toContainText(
+      expectedTitle
+    );
+  }
+
+  /**
    * Toggles the "Show practice tab to learners" in Topic Editor.
    */
   async togglePracticeTabCheckbox(): Promise<void> {
@@ -1213,6 +1361,7 @@ export class TopicManager extends BaseUser {
     }
   }
 }
+
 export let TopicManagerFactory = (page: Page): TopicManager => {
   return new TopicManager(page);
 };
