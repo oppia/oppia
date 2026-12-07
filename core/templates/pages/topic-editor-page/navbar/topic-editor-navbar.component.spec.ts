@@ -902,9 +902,10 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy = jasmine.createSpy('_navigateToPreview');
-    // eslint-disable-next-line dot-notation
-    componentInstance['_navigateToPreview'] = navigateSpy;
+    const navigateSpy: jasmine.Spy = spyOn(
+      componentInstance as TopicEditorNavbarComponent,
+      '_navigateToPreview' as never
+    );
 
     const mockModalRef = {
       componentInstance: {},
@@ -927,9 +928,10 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy = jasmine.createSpy('_navigateToPreview');
-    // eslint-disable-next-line dot-notation
-    componentInstance['_navigateToPreview'] = navigateSpy;
+    const navigateSpy: jasmine.Spy = spyOn(
+      componentInstance as TopicEditorNavbarComponent,
+      '_navigateToPreview' as never
+    );
 
     const mockModalRef = {
       componentInstance: {},
@@ -952,9 +954,10 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy = jasmine.createSpy('_navigateToMainTab');
-    // eslint-disable-next-line dot-notation
-    componentInstance['_navigateToMainTab'] = navigateSpy;
+    const navigateSpy: jasmine.Spy = spyOn(
+      componentInstance as TopicEditorNavbarComponent,
+      '_navigateToMainTab' as never
+    );
 
     const mockModalRef = {
       componentInstance: {},
@@ -977,9 +980,10 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy = jasmine.createSpy('_navigateToMainTab');
-    // eslint-disable-next-line dot-notation
-    componentInstance['_navigateToMainTab'] = navigateSpy;
+    const navigateSpy: jasmine.Spy = spyOn(
+      componentInstance as TopicEditorNavbarComponent,
+      '_navigateToMainTab' as never
+    );
 
     const mockModalRef = {
       componentInstance: {},

@@ -50,8 +50,17 @@ class MockActiveModal {
 }
 
 class MockReaderObject extends FileReader {
-  readAsDataURL(): void {
-    this.dispatchEvent(new ProgressEvent('load'));
+  onload: () => string;
+  constructor() {
+    super();
+    this.onload = () => {
+      return 'Fake onload executed';
+    };
+  }
+
+  readAsDataURL(file: File) {
+    this.onload();
+    return 'The file is loaded';
   }
 }
 
