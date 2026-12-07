@@ -99,10 +99,10 @@ export class GuppyInitializationService {
         guppyInstance.engine.end();
         guppyInstance.render(true);
       }
-      this.makeEditorKeyboardAccessible(
-        guppyDivs[i] as HTMLElement,
-        guppyInstance
-      );
+      const guppyDiv = guppyDivs[i];
+      if (guppyDiv instanceof HTMLElement) {
+        this.makeEditorKeyboardAccessible(guppyDiv, guppyInstance);
+      }
       this.guppyInstances.push(new GuppyObject(divId, guppyInstance));
     }
   }
