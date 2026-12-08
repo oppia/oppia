@@ -415,7 +415,7 @@ describe('Statistics Tab Component', () => {
       renderStatsTab(1, 1);
 
       expect(getPassersbyMessage()).toBe(
-        'No learners have left the exploration before reaching the second card.'
+        'No learners left before reaching the second card.'
       );
     })
   );
