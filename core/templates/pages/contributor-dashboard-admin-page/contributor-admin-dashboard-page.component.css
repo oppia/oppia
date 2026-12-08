@@ -431,7 +431,9 @@ mat-chip-list .mat-standard-chip .mat-chip-remove {
     max-width: 400px;
   }
   .mat-card.oppia-mat-card {
-    width: 380px;
+    box-sizing: border-box;
+    max-width: 380px;
+    width: 100%;
   }
   .dashboard-tabs {
     box-shadow: 0 0 5px #333;
