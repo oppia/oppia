@@ -458,9 +458,14 @@ describe('TopNavigationBarComponent', () => {
     component.currentLanguageText = 'English';
     fixture.detectChanges();
 
-    const languageButton = fixture.debugElement.query(
-      By.css('.oppia-language-dropdown-button')
-    ).nativeElement;
+    const nativeElement: HTMLElement = fixture.nativeElement;
+    const languageButton = nativeElement.querySelector<HTMLButtonElement>(
+      '.oppia-language-dropdown-button'
+    );
+
+    if (!languageButton) {
+      throw new Error('Expected language selector button to exist.');
+    }
 
     expect(languageButton.getAttribute('aria-label')).toBe(
       'English: Change site language'
@@ -475,9 +480,14 @@ describe('TopNavigationBarComponent', () => {
     component.currentLanguageCode = 'en';
     fixture.detectChanges();
 
-    const languageButton = fixture.debugElement.query(
-      By.css('.oppia-language-dropdown-button')
-    ).nativeElement;
+    const nativeElement: HTMLElement = fixture.nativeElement;
+    const languageButton = nativeElement.querySelector<HTMLButtonElement>(
+      '.oppia-language-dropdown-button'
+    );
+
+    if (!languageButton) {
+      throw new Error('Expected language selector button to exist.');
+    }
 
     expect(languageButton.getAttribute('aria-label')).toBe(
       'en: Change site language'
@@ -492,9 +502,14 @@ describe('TopNavigationBarComponent', () => {
     component.currentLanguageText = '';
     fixture.detectChanges();
 
-    const languageButton = fixture.debugElement.query(
-      By.css('.oppia-language-dropdown-button')
-    ).nativeElement;
+    const nativeElement: HTMLElement = fixture.nativeElement;
+    const languageButton = nativeElement.querySelector<HTMLButtonElement>(
+      '.oppia-language-dropdown-button'
+    );
+
+    if (!languageButton) {
+      throw new Error('Expected language selector button to exist.');
+    }
 
     expect(languageButton.getAttribute('aria-label')).toBe(
       'Change site language'
