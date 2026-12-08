@@ -45,6 +45,10 @@ export class FocusManagerService {
   }
 
   setFocus(name: string): void {
+    // An empty label would match every unlabelled element on the page.
+    if (!name) {
+      return;
+    }
     if (this.nextLabelToFocusOn === undefined) {
       this.nextLabelToFocusOn = name;
       setTimeout(() => {
@@ -69,6 +73,10 @@ export class FocusManagerService {
   }
 
   setFocusWithoutScroll(name: string): void {
+    // Nothing to focus, so don't scroll either.
+    if (!name) {
+      return;
+    }
     this.setFocus(name);
     // We do not want to scroll back to top of the page when schema based list
     // editor is being used due to autofocus in subsequent input fields.
