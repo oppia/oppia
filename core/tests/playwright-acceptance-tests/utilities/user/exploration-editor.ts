@@ -282,7 +282,6 @@ export const INTERACTION_TABS_OF_INTERACTION_TYPE: Record<string, string> = {
 const addTitleBar = 'input#explorationTitle';
 
 const interactionDiv = '.e2e-test-interaction';
-const textInputField = '.e2e-test-text-input';
 const modifyExistingTranslationsButton = '.e2e-test-modify-translations-button';
 const modifyTranslationModalSelector =
   '.e2e-test-modify-translations-modal-body';
