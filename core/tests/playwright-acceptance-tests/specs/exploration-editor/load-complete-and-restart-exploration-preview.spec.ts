@@ -85,6 +85,7 @@ test.describe('Exploration Editor', function () {
     // Navigate to the preview tab and check the content of the first card.
     await explorationEditor.navigateToExplorationEditorPreviewTab();
     await explorationEditor.expectPreviewCardContentToBe(
+      CARD_NAME.INTRODUCTION,
       INTRODUCTION_CARD_CONTENT
     );
 
@@ -99,6 +100,7 @@ test.describe('Exploration Editor', function () {
     );
     await explorationEditor.restartPreview();
     await explorationEditor.expectPreviewCardContentToBe(
+      CARD_NAME.INTRODUCTION,
       INTRODUCTION_CARD_CONTENT
     );
   });
