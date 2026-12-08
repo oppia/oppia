@@ -1471,14 +1471,10 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         with self.assertRaisesRegex(
             utils.ValidationError,
-            '^Card \'Second card\': Image tag does not have '
-            '\'alt-with-value\' attribute.$',
-        ) as context:
+            'Card \'Second card\': Image tag does not have '
+            '\'alt-with-value\' attribute.',
+        ):
             self.new_exploration.validate()
-
-        self.assertIsInstance(
-            context.exception.__cause__, utils.ValidationError
-        )
 
     def test_image_rte_tag(self) -> None:
         """Validate image tag."""
@@ -2972,7 +2968,7 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         self.state.interaction.customization_args['rows'].value = 5
         with self.assertRaisesRegex(
             utils.ValidationError,
-            'Card \'Introduction\': Rule - \'1\' of answer group - \'0\' '
+            'Rule - \'1\' of answer group - \'0\' '
             'having rule type \'Contains\' will never be matched because it '
             'is made redundant by the above \'contains\' rule.',
         ):

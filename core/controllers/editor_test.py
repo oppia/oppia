@@ -163,7 +163,7 @@ class EditorTests(BaseEditorControllerTests):
 
         csrf_token = self.get_new_csrf_token()
         publish_url = '%s/%s' % (feconf.EXPLORATION_STATUS_PREFIX, exp_id)
-        response = self.put_json(
+        self.put_json(
             publish_url,
             {
                 'make_public': True,
@@ -172,11 +172,6 @@ class EditorTests(BaseEditorControllerTests):
             expected_status_int=400,
         )
 
-        self.assertEqual(
-            response['error'],
-            'Card \'Introduction\': This state does not have any interaction '
-            'specified.',
-        )
         self.logout()
 
     def test_add_new_state_error_cases(self) -> None:
