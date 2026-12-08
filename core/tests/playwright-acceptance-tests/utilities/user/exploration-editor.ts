@@ -132,14 +132,9 @@ const intEditorField = '.e2e-test-editor-int';
 const interactionPreviewSelector = '.e2e-test-interaction-preview';
 const interactionSelector = '.e2e-test-interaction';
 const deleteInteractionButtonSelector = '.e2e-test-delete-interaction';
-const cardContentSelector =
-  '.e2e-test-state-editor .e2e-test-state-content-display';
 const editCardContentButtonSelector = '.e2e-test-edit-content-pencil-button';
-const currentOutcomeDestinationSelector = '.e2e-test-current-outcome-dest';
 const editOutcomeDestPencilButtonSelector =
   '.e2e-test-edit-outcome-dest-pencil-button';
-const stateNodeSelector = '.e2e-test-node-label';
-const closeModalButtonSelector = '.e2e-test-modal-close-button';
 const currentHintSummarySelector =
   '.e2e-test-current-hint-box .e2e-test-response-summary';
 const algebraicExpressionEditorSelector = '.e2e-test-guppy-div';
@@ -1841,13 +1836,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the current card content matches the expected text.
-   */
-  async expectCardContentToBe(expectedContent: string): Promise<void> {
-    await this.expectTextContentToBe(cardContentSelector, expectedContent);
-  }
-
-  /**
    * Verifies that the card content edit pencil is visible.
    */
   async expectEditCardContentPencilButtonToBeVisible(): Promise<void> {
@@ -1869,72 +1857,10 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies the currently selected destination for the active outcome.
-   */
-  async expectCurrentOutcomeDestinationToBe(
-    expectedDestination: string
-  ): Promise<void> {
-    await this.expectTextContentToBe(
-      currentOutcomeDestinationSelector,
-      expectedDestination
-    );
-  }
-
-  /**
    * Verifies that the outcome destination edit pencil is visible.
    */
   async expectEditOutcomeDestPencilButtonToBeVisible(): Promise<void> {
     await this.expectElementToBeVisible(editOutcomeDestPencilButtonSelector);
-  }
-
-  /**
-   * Verifies that the exploration graph contains the specified card.
-   */
-  async expectExplorationGraphToContainCard(cardName: string): Promise<void> {
-    const isMobile = this.isViewportAtMobileWidth();
-    if (isMobile) {
-      const graphModal = this.page.locator(explorationStateGraphModalSelector);
-      if (!(await graphModal.isVisible().catch(() => false))) {
-        await this.clickOnElementWithSelector(mobileStateGraphResizeButton);
-      }
-      await this.expectElementToBeVisible(explorationStateGraphModalSelector);
-    }
-
-    const selector = isMobile
-      ? `${explorationStateGraphModalSelector} ${stateNodeSelector}`
-      : stateNodeSelector;
-    await this.expectElementToBeVisible(
-      isMobile
-        ? `${explorationStateGraphModalSelector} .e2e-test-node`
-        : '.e2e-test-node'
-    );
-    const truncatedName =
-      cardName.length > 15 ? `${cardName.slice(0, 12)}...` : cardName;
-    await this.page.waitForFunction(
-      ({
-        nodeSelector,
-        name,
-        truncated,
-      }: {
-        nodeSelector: string;
-        name: string;
-        truncated: string;
-      }) => {
-        const labels = Array.from(document.querySelectorAll(nodeSelector)).map(
-          label => label.textContent?.trim()
-        );
-        return labels.includes(name) || labels.includes(truncated);
-      },
-      {nodeSelector: selector, name: cardName, truncated: truncatedName}
-    );
-
-    if (isMobile) {
-      await this.clickOnElementWithSelector(closeModalButtonSelector);
-      await this.expectElementToBeVisible(
-        explorationStateGraphModalSelector,
-        false
-      );
-    }
   }
 
   /**
