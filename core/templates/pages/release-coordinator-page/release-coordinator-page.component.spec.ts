@@ -444,7 +444,10 @@ describe('Release coordinator page', () => {
         component.ngOnInit();
         tick();
 
-        component.addUserToUserGroup({value: ''}, component.userGroups[0]);
+        component.addUserToUserGroup(
+          {value: ''},
+          new UserGroup('usr_group_1', 'UserGroup1', [])
+        );
 
         expect(component.userGroups[0].memberUsernames.includes('')).toBe(
           false
