@@ -75,18 +75,6 @@ import {LessonPlayerNavbarBreadcrumbComponent} from './header-components/lesson-
     NewProgressReminderModalComponent,
     LessonPlayerNavbarBreadcrumbComponent,
   ],
-  entryComponents: [
-    NewFlagExplorationModalComponent,
-    CustomizableThankYouModalComponent,
-    NewLessonPlayerPageComponent,
-    NewLessonPlayerPageRootComponent,
-    LessonPlayerSidebarComponent,
-    NewAudioBarComponent,
-    LessonFeedbackModalComponent,
-    NewSwitchContentLanguageRefreshRequiredModalComponent,
-    NewProgressReminderModalComponent,
-    LessonPlayerNavbarBreadcrumbComponent,
-  ],
   providers: [
     HintAndSolutionModalService,
     FatigueDetectionService,
