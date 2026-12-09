@@ -89,8 +89,6 @@ const stateContentInputField = 'div.e2e-test-rte';
 
 const toastMessage = '.e2e-test-toast-message';
 
-const contentBoxSelector =
-  '.e2e-test-state-editor .e2e-test-state-content-display';
 const discardDraftDropdownSelector = 'button.e2e-test-save-discard-toggle';
 const desktopDiscardDraftButton = '.e2e-test-discard-changes';
 const mobileDiscardButtonSelector = '.e2e-test-mobile-exploration-discard-tab';
@@ -135,11 +133,8 @@ const deleteInteractionButtonSelector = '.e2e-test-delete-interaction';
 const cardContentSelector =
   '.e2e-test-state-editor .e2e-test-state-content-display';
 const editCardContentButtonSelector = '.e2e-test-edit-content-pencil-button';
-const currentOutcomeDestinationSelector = '.e2e-test-current-outcome-dest';
 const editOutcomeDestPencilButtonSelector =
   '.e2e-test-edit-outcome-dest-pencil-button';
-const stateNodeSelector = '.e2e-test-node-label';
-const closeModalButtonSelector = '.e2e-test-modal-close-button';
 const currentHintSummarySelector =
   '.e2e-test-current-hint-box .e2e-test-response-summary';
 const algebraicExpressionEditorSelector = '.e2e-test-guppy-div';
@@ -1852,56 +1847,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the exploration graph contains the specified card.
-   */
-  async expectExplorationGraphToContainCard(cardName: string): Promise<void> {
-    const isMobile = this.isViewportAtMobileWidth();
-    if (isMobile) {
-      const graphModal = this.page.locator(explorationStateGraphModalSelector);
-      if (!(await graphModal.isVisible().catch(() => false))) {
-        await this.clickOnElementWithSelector(mobileStateGraphResizeButton);
-      }
-      await this.expectElementToBeVisible(explorationStateGraphModalSelector);
-    }
-
-    const selector = isMobile
-      ? `${explorationStateGraphModalSelector} ${stateNodeSelector}`
-      : stateNodeSelector;
-    await this.expectElementToBeVisible(
-      isMobile
-        ? `${explorationStateGraphModalSelector} .e2e-test-node`
-        : '.e2e-test-node'
-    );
-    const truncatedName =
-      cardName.length > 15 ? `${cardName.slice(0, 12)}...` : cardName;
-    await this.page.waitForFunction(
-      ({
-        nodeSelector,
-        name,
-        truncated,
-      }: {
-        nodeSelector: string;
-        name: string;
-        truncated: string;
-      }) => {
-        const labels = Array.from(document.querySelectorAll(nodeSelector)).map(
-          label => label.textContent?.trim()
-        );
-        return labels.includes(name) || labels.includes(truncated);
-      },
-      {nodeSelector: selector, name: cardName, truncated: truncatedName}
-    );
-
-    if (isMobile) {
-      await this.clickOnElementWithSelector(closeModalButtonSelector);
-      await this.expectElementToBeVisible(
-        explorationStateGraphModalSelector,
-        false
-      );
-    }
-  }
-
-  /**
    * Verifies that the add-response modal header has the expected text.
    */
   async expectAddResponseModalHeaderToBe(
@@ -3062,21 +3007,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the card content matches the expected text.
-   * @param {string} expectedCardContent - The expected card content.
-   */
-  async expectCardContentToBe(expectedCardContent: string): Promise<void> {
-    await this.expectElementToBeVisible(contentBoxSelector);
-    const cardContent =
-      (await this.page.locator(contentBoxSelector).textContent())?.trim() || '';
-    if (cardContent !== expectedCardContent) {
-      throw new Error(
-        `Expected card content to be "${expectedCardContent}", but got "${cardContent}".`
-      );
-    }
-  }
-
-  /**
    * Updates the name of the current state/card.
    * @param {string} newStateName - The new name for the state.
    */
@@ -3103,24 +3033,6 @@ export class ExplorationEditor extends BaseUser {
       currentCardNameContainerSelector,
       expectedStateName
     );
-  }
-
-  /**
-   * Verifies that the current outcome destination matches the expected destination.
-   * @param {string} expectedDestination - The expected destination name.
-   */
-  async expectCurrentOutcomeDestinationToBe(
-    expectedDestination: string
-  ): Promise<void> {
-    await this.expectElementToBeVisible(currentOutcomeDestinationSelector);
-    const destination = (
-      await this.page.locator(currentOutcomeDestinationSelector).textContent()
-    )?.trim();
-    if (destination !== expectedDestination) {
-      throw new Error(
-        `Expected outcome destination to be "${expectedDestination}", but got "${destination}".`
-      );
-    }
   }
 
   /**
