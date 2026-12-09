@@ -16,18 +16,23 @@
  * @fileoverview Routes shared by the static page renderer and browser module.
  */
 
-import {Route} from '@angular/router';
+import {LoadChildrenCallback, Route} from '@angular/router';
 import {AppConstants} from 'app.constants';
-import {MaintenancePageRootComponent} from 'pages/maintenance-page/maintenance-page-root.component';
-import {TermsPageRootComponent} from 'pages/terms-page/terms-page-root.component';
 
-export const staticPageRoutes: Route[] = [
-  {
-    path: AppConstants.PAGES_REGISTERED_WITH_FRONTEND.TERMS.ROUTE,
-    component: TermsPageRootComponent,
-  },
-  {
-    path: AppConstants.PAGES_REGISTERED_WITH_FRONTEND.MAINTENANCE.ROUTE,
-    component: MaintenancePageRootComponent,
-  },
-];
+type StaticPageKey = (typeof AppConstants.PRERENDERED_PAGE_KEYS)[number];
+
+const pageLoaders: Record<StaticPageKey, LoadChildrenCallback> = {
+  TERMS: () =>
+    import('pages/terms-page/terms-page.module').then(m => m.TermsPageModule),
+  MAINTENANCE: () =>
+    import('pages/maintenance-page/maintenance-page.module').then(
+      m => m.MaintenancePageModule
+    ),
+};
+
+export const staticPageRoutes: Route[] = AppConstants.PRERENDERED_PAGE_KEYS.map(
+  key => ({
+    path: AppConstants.PAGES_REGISTERED_WITH_FRONTEND[key].ROUTE,
+    loadChildren: pageLoaders[key],
+  })
+);

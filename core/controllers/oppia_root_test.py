@@ -145,11 +145,9 @@ class OppiaRootPageTests(test_utils.GenericTestBase):
     def test_oppia_root_serves_prerendered_page_when_available(self) -> None:
         """Tests that the handler serves a generated page for a static route."""
         with tempfile.TemporaryDirectory() as temp_dir:
-            prerendered_dir = os.path.join(temp_dir, 'prerendered')
+            prerendered_dir = os.path.join(temp_dir, 'prerendered', 'terms')
             os.makedirs(prerendered_dir)
-            pathlib.Path(
-                os.path.join(prerendered_dir, 'terms.en.html')
-            ).write_text(
+            pathlib.Path(prerendered_dir, 'en.html').write_text(
                 '<html data-oppia-cookies-acknowledged="'
                 '___OPPIA_COOKIES_ACKNOWLEDGED___">'
                 '<body><oppia-root>prerendered</oppia-root>'
@@ -189,29 +187,36 @@ class OppiaRootPageTests(test_utils.GenericTestBase):
     def test_prerendered_static_page_is_served_when_it_exists(self) -> None:
         """Tests that a generated prerendered page is served as-is."""
         with tempfile.TemporaryDirectory() as temp_dir:
-            prerendered_dir = os.path.join(temp_dir, 'prerendered')
-            os.makedirs(prerendered_dir)
-            pathlib.Path(
-                os.path.join(prerendered_dir, 'terms.fr.html')
-            ).write_text('prerendered terms', encoding='utf-8')
-
             filepath_swap = self.swap(
                 feconf, 'FRONTEND_TEMPLATES_DIR', temp_dir
             )
             with filepath_swap:
-                self.assertEqual(
-                    oppia_root.get_prerendered_page_template('/terms', 'fr'),
-                    os.path.join('prerendered', 'terms.fr.html'),
-                )
+                for key in constants.PRERENDERED_PAGE_KEYS:
+                    route = constants.PAGES_REGISTERED_WITH_FRONTEND[key][
+                        'ROUTE'
+                    ]
+                    with self.subTest(route=route):
+                        relative_path = pathlib.Path(
+                            'prerendered', route, 'fr.html'
+                        )
+                        document = pathlib.Path(temp_dir, relative_path)
+                        document.parent.mkdir(parents=True)
+                        document.write_text('French page', encoding='utf-8')
+                        self.assertEqual(
+                            oppia_root.get_prerendered_page_template(
+                                '/%s/' % route, 'fr'
+                            ),
+                            str(relative_path),
+                        )
 
     def test_prerendered_static_page_falls_back_to_english(self) -> None:
         """Tests that a missing language falls back to the English page."""
         with tempfile.TemporaryDirectory() as temp_dir:
-            prerendered_dir = os.path.join(temp_dir, 'prerendered')
+            prerendered_dir = os.path.join(temp_dir, 'prerendered', 'terms')
             os.makedirs(prerendered_dir)
-            pathlib.Path(
-                os.path.join(prerendered_dir, 'terms.en.html')
-            ).write_text('prerendered terms', encoding='utf-8')
+            pathlib.Path(prerendered_dir, 'en.html').write_text(
+                'prerendered terms', encoding='utf-8'
+            )
 
             filepath_swap = self.swap(
                 feconf, 'FRONTEND_TEMPLATES_DIR', temp_dir
@@ -219,23 +224,25 @@ class OppiaRootPageTests(test_utils.GenericTestBase):
             with filepath_swap:
                 self.assertEqual(
                     oppia_root.get_prerendered_page_template('/terms', 'fr'),
-                    os.path.join('prerendered', 'terms.en.html'),
+                    os.path.join('prerendered', 'terms', 'en.html'),
                 )
                 self.assertEqual(
                     oppia_root.get_prerendered_page_template(
                         '/terms', 'not-a-language'
                     ),
-                    os.path.join('prerendered', 'terms.en.html'),
+                    os.path.join('prerendered', 'terms', 'en.html'),
                 )
 
     def test_prerendered_static_page_is_none_for_other_routes(self) -> None:
         """Tests that only the registered static routes are prerendered."""
         with tempfile.TemporaryDirectory() as temp_dir:
-            prerendered_dir = os.path.join(temp_dir, 'prerendered')
+            prerendered_dir = os.path.join(
+                temp_dir, 'prerendered', 'explore', '0'
+            )
             os.makedirs(prerendered_dir)
-            pathlib.Path(
-                os.path.join(prerendered_dir, 'terms.en.html')
-            ).write_text('prerendered terms', encoding='utf-8')
+            pathlib.Path(prerendered_dir, 'en.html').write_text(
+                'unregistered page', encoding='utf-8'
+            )
 
             filepath_swap = self.swap(
                 feconf, 'FRONTEND_TEMPLATES_DIR', temp_dir

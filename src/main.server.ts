@@ -37,6 +37,7 @@ enableProdMode();
 // `export {renderModule, ɵSERVER_CONTEXT}` to this entry point, so re-exporting
 // `renderModule` here would be a duplicate export and break the build.
 export {APP_BASE_HREF};
+export {staticPageRoutes} from 'pages/oppia-root/static-page-routes';
 export {AppServerModule} from 'pages/oppia-root/app.server.module';
 export {AppServerModule as default} from 'pages/oppia-root/app.server.module';
 

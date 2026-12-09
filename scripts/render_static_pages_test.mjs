@@ -13,11 +13,18 @@
 // limitations under the License.
 
 /**
- * @fileoverview Tests for CSS extraction from prerendered pages.
+ * @fileoverview Tests for localized prerendered pages and their critical CSS.
  */
 
 import assert from 'node:assert/strict';
-import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
@@ -41,16 +48,32 @@ test('inlines styles for rendered content and preserves hydration comments', asy
       join(browserDir, 'styles.css'),
       '.terms-card{min-height:200px}.maintenance-card{min-height:100px}'
     );
+    const routes = ['terms', 'maintenance', 'another-page'];
     await writeFile(
       join(serverDir, 'main.server.mjs'),
-      `export const renderPage = (index, url) =>
-        index.replace('</oppia-root>', '<main class="' +
-          new URL(url).pathname.slice(1) + '-card"></main><!--container--></oppia-root>');`
+      `export const staticPageRoutes = ${JSON.stringify(routes.map(path => ({path})))};
+      export const renderPage = (index, url) => {
+        const {pathname, searchParams} = new URL(url);
+        return index.replace('</oppia-root>', '<main class="' +
+          pathname.slice(1) + '-card" lang="' + searchParams.get('lang') +
+          '"></main><!--container--></oppia-root>');
+      };`
     );
 
-    await renderStaticPages(join(directory, 'build'), ['en']);
+    const languages = ['en', 'fr'];
+    await renderStaticPages(join(directory, 'build'), languages);
+    const outputDir = join(browserDir, 'prerendered');
+    assert.deepEqual((await readdir(outputDir)).sort(), [...routes].sort());
+    for (const route of routes) {
+      const pageDir = join(outputDir, route);
+      assert.deepEqual((await readdir(pageDir)).sort(), ['en.html', 'fr.html']);
+      for (const lang of languages) {
+        const html = await readFile(join(pageDir, `${lang}.html`), 'utf-8');
+        assert.ok(html.includes(`<main class="${route}-card" lang="${lang}">`));
+      }
+    }
     const termsHtml = await readFile(
-      join(browserDir, 'prerendered', 'terms.en.html'),
+      join(outputDir, 'terms', 'en.html'),
       'utf-8'
     );
     assert.match(termsHtml, /<style>\.terms-card\{min-height:200px\}<\/style>/);

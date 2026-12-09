@@ -6667,6 +6667,10 @@ export default {
   // page entry, so the Lighthouse coverage and shard checks skip them.
   "ROUTES_WITH_NO_STANDALONE_PAGE": ["LOGIN", "LOGOUT"],
 
+  // Keys in PAGES_REGISTERED_WITH_FRONTEND to prerender for each site language.
+  // Each key requires a lazy loader in static-page-routes.ts.
+  "PRERENDERED_PAGE_KEYS": ["TERMS", "MAINTENANCE"],
+
   // Pages registered with angular router.
   "PAGES_REGISTERED_WITH_FRONTEND": {
     "TECHNICAL_FEEDBACK_DASHBOARD": {

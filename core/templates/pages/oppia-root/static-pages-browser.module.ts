@@ -20,8 +20,6 @@ import {Component, NgModule, OnInit} from '@angular/core';
 import {provideClientHydration} from '@angular/platform-browser';
 import {RouterModule} from '@angular/router';
 
-import {MaintenancePageModule} from 'pages/maintenance-page/maintenance-page.module';
-import {TermsPageModule} from 'pages/terms-page/terms-page.module';
 import {WindowRef} from 'services/contextual/window-ref.service';
 
 import {AppBrowserModule} from './app-browser.module';
@@ -54,8 +52,6 @@ export class LoadFullAppComponent implements OnInit {
         urlUpdateStrategy: 'eager',
       }
     ),
-    TermsPageModule,
-    MaintenancePageModule,
   ],
   declarations: [LoadFullAppComponent],
   bootstrap: [OppiaRootComponent],

@@ -31,13 +31,6 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import Beasties from 'beasties';
 
-// Each entry describes the route as it is served and the file name prefix used
-// for the generated documents.
-const STATIC_PAGES = [
-  {route: '/terms', filenamePrefix: 'terms'},
-  {route: '/maintenance', filenamePrefix: 'maintenance'},
-];
-
 // The SITE_URL is only used to give Angular an absolute URL while rendering.
 // It never appears in the generated markup because the app uses relative
 // paths, so a fixed local origin is safe.
@@ -58,7 +51,7 @@ export const renderStaticPages = async (buildDirectory, languages) => {
   const browserDir = join(buildDirectory, 'browser');
   const serverDir = join(buildDirectory, 'server');
   const outputDir = join(browserDir, 'prerendered');
-  const [{renderPage}, indexHtml] = await Promise.all([
+  const [{renderPage, staticPageRoutes}, indexHtml] = await Promise.all([
     import(pathToFileURL(join(serverDir, 'main.server.mjs')).href),
     readFile(join(serverDir, 'index.server.html'), 'utf-8'),
   ]);
@@ -100,25 +93,21 @@ export const renderStaticPages = async (buildDirectory, languages) => {
     logLevel: 'error',
   });
 
-  await mkdir(outputDir, {recursive: true});
-
-  for (const page of STATIC_PAGES) {
+  for (const {path: route} of staticPageRoutes) {
+    const pageDir = join(outputDir, route);
+    // eslint-disable-next-line no-await-in-loop
+    await mkdir(pageDir, {recursive: true});
     for (const languageCode of languages) {
-      const url = `${SITE_ORIGIN}${page.route}?lang=${encodeURIComponent(
-        languageCode
-      )}`;
+      const url = `${SITE_ORIGIN}/${route}?lang=${encodeURIComponent(languageCode)}`;
       // eslint-disable-next-line no-await-in-loop
       const renderedHtml = await renderPage(staticIndexHtml, url);
-      const outputFilepath = join(
-        outputDir,
-        `${page.filenamePrefix}.${languageCode}.html`
-      );
+      const outputFilepath = join(pageDir, `${languageCode}.html`);
       // eslint-disable-next-line no-await-in-loop
       const styledHtml = await criticalCss.process(renderedHtml);
       // eslint-disable-next-line no-await-in-loop
       await writeFile(outputFilepath, styledHtml, 'utf-8');
       console.log(
-        `Prerendered ${page.route} (${languageCode}) -> ${outputFilepath}`
+        `Prerendered /${route} (${languageCode}) -> ${outputFilepath}`
       );
     }
   }

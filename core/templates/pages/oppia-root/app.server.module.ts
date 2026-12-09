@@ -15,10 +15,8 @@
 /**
  * @fileoverview Angular module used to render the static pages on the server.
  *
- * The browser always boots the full `AppModule`. This module exists only to
- * prerender `/terms` and `/maintenance`, so it deliberately avoids `AppModule`
- * dependencies (Firebase, Toastr, HTTP interceptors) that either need a
- * browser or would change the rendered output.
+ * The renderer shares lazy routes with the static browser module and provides
+ * server-specific dependencies for rendering their localized content.
  */
 
 import {readFileSync} from 'fs';
@@ -41,8 +39,6 @@ import {CookieModule} from 'ngx-cookie';
 
 import {AppConstants} from 'app.constants';
 import {I18nModule} from 'i18n/i18n.module';
-import {MaintenancePageModule} from 'pages/maintenance-page/maintenance-page.module';
-import {TermsPageModule} from 'pages/terms-page/terms-page.module';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {
   platformFeatureInitFactory,
@@ -135,8 +131,6 @@ const getRequestedLanguage = (request: Request | null): string => {
     OppiaRootModule,
     RouterModule.forRoot(staticPageRoutes),
     I18nModule,
-    TermsPageModule,
-    MaintenancePageModule,
   ],
   bootstrap: [OppiaRootComponent],
   providers: [

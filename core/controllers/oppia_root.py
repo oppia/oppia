@@ -26,13 +26,10 @@ from core.domain import feature_flag_services
 
 from typing import Any, Dict, Optional
 
-# The static pages are rendered by Angular once per language during the
-# production build. The keys are the route paths and the values are the file
-# name prefixes used by the renderer.
-_PRERENDERED_STATIC_PAGES = {
-    '/maintenance': 'maintenance',
-    '/terms': 'terms',
-}
+_PRERENDERED_PAGE_ROUTES = frozenset(
+    '/' + constants.PAGES_REGISTERED_WITH_FRONTEND[key]['ROUTE']
+    for key in constants.PRERENDERED_PAGE_KEYS
+)
 
 _SUPPORTED_LANGUAGE_CODES = frozenset(
     language['id'] for language in constants.SUPPORTED_SITE_LANGUAGES
@@ -44,7 +41,7 @@ def get_prerendered_page_template(
 ) -> Optional[str]:
     """Returns the prerendered template for a static page, if one exists.
 
-    Angular generates `prerendered/<page>.<language>.html` for every supported
+    Angular generates `prerendered/<page>/<language>.html` for every supported
     language. If the requested language has not been rendered (for example
     because the build only produced a subset), the English document is used as
     a fallback so the page still renders instead of dropping back to the plain
@@ -58,8 +55,8 @@ def get_prerendered_page_template(
         str or None. The path of the prerendered template relative to the
         frontend templates directory, or None if no prerendered page matches.
     """
-    filename_prefix = _PRERENDERED_STATIC_PAGES.get(pathname.rstrip('/'))
-    if filename_prefix is None:
+    page_route = pathname.rstrip('/')
+    if page_route not in _PRERENDERED_PAGE_ROUTES:
         return None
 
     requested_language = (
@@ -72,7 +69,8 @@ def get_prerendered_page_template(
     for candidate_language in candidate_languages:
         relative_filepath = os.path.join(
             'prerendered',
-            '%s.%s.html' % (filename_prefix, candidate_language),
+            page_route.removeprefix('/'),
+            '%s.html' % candidate_language,
         )
         if os.path.exists(
             os.path.join(feconf.FRONTEND_TEMPLATES_DIR, relative_filepath)
