@@ -46,6 +46,7 @@ class ContributorDashboardStatsDataHandler(
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
+    # Here we use object because schema values can be dicts or None.
     HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, object]] = {
         'GET': {
             'language_code': {

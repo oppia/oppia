@@ -162,9 +162,7 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     if (!topic || !topic.translationStatsByLanguage) {
       return null;
     }
-    return (
-      topic.translationStatsByLanguage[this.selectedLanguageCode] || null
-    );
+    return topic.translationStatsByLanguage[this.selectedLanguageCode] || null;
   }
 
   // Filters topics based on active tab, search query, and filter status.

@@ -339,9 +339,7 @@ def _build_question_stats_for_topic(
         # Cap each skill's contribution at MIN_QUESTIONS_PER_SKILL so that
         # excess questions in one skill do not falsely inflate the topic's
         # overall completion percentage.
-        capped_questions_reviewed += min(
-            rev_questions, MIN_QUESTIONS_PER_SKILL
-        )
+        capped_questions_reviewed += min(rev_questions, MIN_QUESTIONS_PER_SKILL)
         capped_questions_submitted += min(
             sub_questions, MIN_QUESTIONS_PER_SKILL
         )

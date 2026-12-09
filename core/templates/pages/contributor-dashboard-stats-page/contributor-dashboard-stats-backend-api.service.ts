@@ -194,9 +194,7 @@ export interface ContributorDashboardStatsData {
 export class ContributorDashboardStatsBackendApiService {
   constructor(private http: HttpClient) {}
 
-  private convertChapterStat(
-    backendDict: ChapterStatBackendDict
-  ): ChapterStat {
+  private convertChapterStat(backendDict: ChapterStatBackendDict): ChapterStat {
     return {
       chapterTitle: backendDict.chapter_title,
       contentCount: backendDict.content_count,
