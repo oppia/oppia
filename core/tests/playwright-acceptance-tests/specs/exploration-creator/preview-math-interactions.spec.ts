@@ -162,7 +162,8 @@ test.describe('Exploration Editor', function () {
     await explorationEditor.navigateToExplorationEditorPreviewTab();
     await explorationEditor.expectPreviewCardContentToBe(
       CARD_NAMES.SECOND,
-      'Enter a set.'
+      'Enter a set.',
+      true
     );
     // Submit wrong answer. Also, verifies clicking on "Add Item" adds new item.
     await explorationEditor.submitInputSetAnswer(['5', '6']);
