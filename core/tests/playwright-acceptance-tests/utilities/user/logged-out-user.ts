@@ -2495,12 +2495,26 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Checks that the link with the given text on the Get Started page points
+   * to the expected URL. The link is not opened, since it leads to an
+   * external site.
+   * @param {string} linkText - The text of the link.
+   * @param {string} expectedUrl - The expected href of the link.
+   */
+  private async expectGetStartedPageLinkToHaveHref(
+    linkText: string,
+    expectedUrl: string
+  ): Promise<void> {
+    await this.expectLinkToHaveHref(getStartedPageLink(linkText), expectedUrl);
+  }
+
+  /**
    * Checks that the "create one here" link on the Get Started page points to the Google account sign-up page.
    * The link is not opened, since it leads to an external site.
    */
   async expectCreateOneHereLinkOnGetStartedPageToBeCorrect(): Promise<void> {
-    await this.expectLinkToHaveHref(
-      getStartedPageLink('create one here'),
+    await this.expectGetStartedPageLinkToHaveHref(
+      'create one here',
       googleSignUpLinkUrl
     );
   }
@@ -2510,8 +2524,8 @@ export class LoggedOutUser extends BaseUser {
    * The link is not opened, since it leads to an external site.
    */
   async expectWelcomeToOppiaLinkOnGetStartedPageToBeCorrect(): Promise<void> {
-    await this.expectLinkToHaveHref(
-      getStartedPageLink('Welcome to Oppia'),
+    await this.expectGetStartedPageLinkToHaveHref(
+      'Welcome to Oppia',
       welcomeToOppiaUrl
     );
   }
@@ -2521,8 +2535,8 @@ export class LoggedOutUser extends BaseUser {
    * The link is not opened, since it leads to an external site.
    */
   async expectGetElectrifiedLinkOnGetStartedPageToBeCorrect(): Promise<void> {
-    await this.expectLinkToHaveHref(
-      getStartedPageLink('Get Electrified!'),
+    await this.expectGetStartedPageLinkToHaveHref(
+      'Get Electrified!',
       electromagnetismUrl
     );
   }
@@ -2532,8 +2546,8 @@ export class LoggedOutUser extends BaseUser {
    * The link is not opened, since it leads to an external site.
    */
   async expectProgrammingWithCarlaLinkOnGetStartedPageToBeCorrect(): Promise<void> {
-    await this.expectLinkToHaveHref(
-      getStartedPageLink('Programming with Carla'),
+    await this.expectGetStartedPageLinkToHaveHref(
+      'Programming with Carla',
       programmingWithCarlaUrl
     );
   }
@@ -2543,8 +2557,8 @@ export class LoggedOutUser extends BaseUser {
    * The link is not opened, since it leads to an external site.
    */
   async expectInOurUserDocumentationLinkOnGetStartedPageToBeCorrect(): Promise<void> {
-    await this.expectLinkToHaveHref(
-      getStartedPageLink('in our user documentation'),
+    await this.expectGetStartedPageLinkToHaveHref(
+      'in our user documentation',
       creatingAnExplorationUrl
     );
   }
@@ -2554,8 +2568,8 @@ export class LoggedOutUser extends BaseUser {
    * The link is not opened, since it leads to an external site.
    */
   async expectEmbedItInYourOwnWebPageLinkOnGetStartedPageToBeCorrect(): Promise<void> {
-    await this.expectLinkToHaveHref(
-      getStartedPageLink('embed it in your own web page'),
+    await this.expectGetStartedPageLinkToHaveHref(
+      'embed it in your own web page',
       embeddingAnExplorationUrl
     );
   }
