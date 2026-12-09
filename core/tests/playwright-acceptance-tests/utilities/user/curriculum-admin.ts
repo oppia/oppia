@@ -220,9 +220,14 @@ export class CurriculumAdmin extends TopicManager {
       await this.page.mouse.up();
     }
 
-    await expect(tiles).toHaveText([classroomName, nextClassroomName]);
+    const classroomOrder = [classroomName, nextClassroomName];
+    await expect(tiles).toHaveText(classroomOrder);
     await orderModal.getByRole('button', {name: 'Save', exact: true}).click();
     await expect(orderModal).toBeHidden();
+    // The page updates the classroom list after the save succeeds.
+    await expect(this.page.locator(classroomTileNameSelector)).toHaveText(
+      classroomOrder
+    );
   }
 
   /**

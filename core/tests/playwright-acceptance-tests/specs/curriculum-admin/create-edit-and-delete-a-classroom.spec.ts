@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,7 +19,7 @@
  * CA. Create, edit, and delete a classroom.
  */
 
-import {expect, test} from '@playwright/test';
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants from '../../utilities/common/test-constants';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
@@ -27,7 +27,6 @@ import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 import {TopicManager} from '../../utilities/user/topic-manager';
 
 const ROLES = testConstants.Roles;
-const classroomNameSelector = '.e2e-test-classroom-name';
 
 test.describe.configure({mode: 'serial'});
 
@@ -127,10 +126,7 @@ test.describe('Curriculum Admin', function () {
   test('should be able to publish classroom', async function () {
     await curriculumAdmin.publishClassroom('Math');
     await loggedOutUser.navigateToClassroomPage('math');
-    await loggedOutUser.expectToBeInClassroomPage('math');
-    await expect(loggedOutUser.page.locator(classroomNameSelector)).toHaveText(
-      'Math'
-    );
+    await loggedOutUser.expectToBeInClassroomPage('math', 'Math');
   });
 
   test('should be able to enable diagnostic test for a classroom', async function () {
