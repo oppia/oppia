@@ -135,11 +135,8 @@ const deleteInteractionButtonSelector = '.e2e-test-delete-interaction';
 const cardContentSelector =
   '.e2e-test-state-editor .e2e-test-state-content-display';
 const editCardContentButtonSelector = '.e2e-test-edit-content-pencil-button';
-const currentOutcomeDestinationSelector = '.e2e-test-current-outcome-dest';
 const editOutcomeDestPencilButtonSelector =
   '.e2e-test-edit-outcome-dest-pencil-button';
-const stateNodeSelector = '.e2e-test-node-label';
-const closeModalButtonSelector = '.e2e-test-modal-close-button';
 const currentHintSummarySelector =
   '.e2e-test-current-hint-box .e2e-test-response-summary';
 const algebraicExpressionEditorSelector = '.e2e-test-guppy-div';
