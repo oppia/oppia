@@ -3185,12 +3185,24 @@ def send_email_to_removed_cd_user(
         role_description = category_data['role_description']
         rights_message = category_data['rights_message']
 
-    email_body_template = (
-        'Hi %s,<br><br>'
-        'The Oppia team has removed you from the %s. You won\'t be able to %s '
+    remaining_permissions_message = (
         'any more, but you can still contribute %ss through the '
         '<a href="https://www.oppia.org/contributor-dashboard">'
         'Contributor Dashboard</a>.<br><br>'
+    ) % category_data['category']
+    if category in [
+        constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+    ]:
+        remaining_permissions_message = (
+            'any more. Any permissions you have for other languages or roles '
+            'are unchanged.<br><br>'
+        )
+
+    email_body_template = (
+        'Hi %s,<br><br>'
+        'The Oppia team has removed you from the %s. You won\'t be able to %s '
+        '%s'
         'Thanks, and happy contributing!<br><br>'
         'Best wishes,<br>'
         'The Oppia Community'
@@ -3207,7 +3219,7 @@ def send_email_to_removed_cd_user(
             recipient_username,
             role_description,
             rights_message,
-            category_data['category'],
+            remaining_permissions_message,
         )
         noreply_email_address = (
             platform_parameter_services.get_platform_parameter_value(

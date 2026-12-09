@@ -2074,6 +2074,81 @@ describe('Translation Modal Component', () => {
     });
   });
 
+  describe('Auto-translate button permissions', () => {
+    beforeEach(() => {
+      spyOn(translateTextService, 'init').and.stub();
+      spyOn(component, 'computeTranslationEditorOverflowState').and.stub();
+      spyOn(component, 'computePanelOverflowState').and.stub();
+      component.activeDataFormat = 'html';
+      component.textToTranslate = '<p>Hello</p>';
+      component.loadingData = false;
+    });
+
+    for (const rights of [
+      {submit: [], review: [], description: 'no translation rights'},
+      {submit: ['hi'], review: [], description: 'rights in another language'},
+      {submit: [], review: ['es'], description: 'reviewer rights only'},
+    ]) {
+      it(`should hide Auto-translate with ${rights.description}`, fakeAsync(() => {
+        getUserContributionRightsDataAsyncSpy.and.returnValue(
+          Promise.resolve({
+            can_suggest_questions: false,
+            can_submit_translation_for_language_codes: rights.submit,
+            can_review_translation_for_language_codes: rights.review,
+            can_review_voiceover_for_language_codes: [],
+            can_review_questions: false,
+          })
+        );
+
+        fixture.detectChanges();
+        flushMicrotasks();
+        fixture.detectChanges();
+
+        expect(
+          fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+        ).toBeNull();
+      }));
+    }
+
+    it('should show Auto-translate only after active-language rights load', fakeAsync(() => {
+      getUserContributionRightsDataAsyncSpy.and.returnValue(
+        Promise.resolve({
+          can_suggest_questions: false,
+          can_submit_translation_for_language_codes: ['es'],
+          can_review_translation_for_language_codes: [],
+          can_review_voiceover_for_language_codes: [],
+          can_review_questions: false,
+        })
+      );
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).not.toBeNull();
+
+      component.activeLanguageCode = 'hi';
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+
+      component.activeLanguageCode = 'es';
+      spyOnProperty(mockPlatformFeatureService, 'status').and.returnValue({
+        EnableTranslationOppsWithNewOppModels: {isEnabled: false},
+        EnableAutomaticTranslationSuggestions: {isEnabled: false},
+      });
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+    }));
+  });
+
   describe('generateTranslation', () => {
     it('should generate translation successfully', fakeAsync(() => {
       component.activeDataFormat = 'html';

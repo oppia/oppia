@@ -8727,9 +8727,8 @@ class CDUserEmailTest(test_utils.EmailTestBase):
             'The Oppia team has removed you from the translation reviewer role '
             'in the हिन्दी (hindi) language. You won\'t be able to review '
             'translation suggestions made by contributors in the हिन्दी (hindi)'
-            ' language any more, but you can still contribute translations '
-            'through the <a href="https://www.oppia.org/contributor-dashboard">'
-            'Contributor Dashboard</a>.<br><br>'
+            ' language any more. Any permissions you have for other languages '
+            'or roles are unchanged.<br><br>'
             'Thanks, and happy contributing!<br><br>'
             'Best wishes,<br>'
             'The Oppia Community'
@@ -8879,6 +8878,45 @@ class CDUserEmailTest(test_utils.EmailTestBase):
         self.assertEqual(
             sent_email_model.intent, feconf.EMAIL_INTENT_REMOVE_CD_USER
         )
+
+    @test_utils.set_platform_parameters(
+        [
+            (param_list.ParamName.NOREPLY_EMAIL_ADDRESS, 'noreply@example.com'),
+        ]
+    )
+    def test_removed_translation_submitter_email_with_remaining_rights(
+        self,
+    ) -> None:
+        expected_email_html_body = (
+            'Hi translator,<br><br>'
+            'The Oppia team has removed you from the translation submitter '
+            'role in the हिन्दी (hindi) language. You won\'t be able to submit '
+            'translation suggestions in the हिन्दी (hindi) language any more. '
+            'Any permissions you have for other languages or roles are '
+            'unchanged.<br><br>'
+            'Thanks, and happy contributing!<br><br>'
+            'Best wishes,<br>'
+            'The Oppia Community'
+        )
+        for has_remaining_rights in [False, True]:
+            with self.subTest(has_remaining_rights=has_remaining_rights):
+                if has_remaining_rights:
+                    user_services.allow_user_to_submit_translation_in_language(
+                        self.translation_reviewer_id, 'es'
+                    )
+                email_manager.send_email_to_removed_cd_user(
+                    self.translation_reviewer_id,
+                    constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+                    language_code='hi',
+                )
+                messages = self._get_sent_email_messages(
+                    self.TRANSLATION_REVIEWER_EMAIL
+                )
+                self.assertEqual(messages[-1].html, expected_email_html_body)
+                self.assertEqual(
+                    messages[-1].subject,
+                    'You have been unassigned as a translation submitter',
+                )
 
     def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
 
