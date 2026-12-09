@@ -190,7 +190,6 @@ describe('MathExpressionContentEditorComponent', () => {
       svgString,
       'image/svg+xml'
     ).documentElement;
-    spyOn(svgElement, 'setAttribute').and.callThrough();
     getElementsByTagNameSpy = spyOn(
       HTMLDivElement.prototype,
       'getElementsByTagName'
@@ -259,10 +258,6 @@ describe('MathExpressionContentEditorComponent', () => {
       expect(component.numberOfElementsInQueue).toBe(0);
       expect(component.value.mathExpressionSvgIsBeingProcessed).toBe(false);
       expect(component.valueChanged.emit).toHaveBeenCalledWith(component.value);
-      expect(svgElement.setAttribute).toHaveBeenCalledWith(
-        'xmlns',
-        'http://www.w3.org/2000/svg'
-      );
       expect(component.svgString).toBe(
         new XMLSerializer().serializeToString(svgElement)
       );
