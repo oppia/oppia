@@ -848,6 +848,7 @@ describe('Exploration editor page component', () => {
   describe('when user permission is false and draft changes are true', () => {
     let mockExplorationPropertyChangedEventEmitter = new EventEmitter();
     let lastPublishedTranslations: LanguageCodeToEntityTranslations;
+    let getOpenThreadsCountSpy: jasmine.Spy;
 
     beforeEach(() => {
       ueps = TestBed.inject(UserExplorationPermissionsService);
@@ -876,7 +877,10 @@ describe('Exploration editor page component', () => {
       spyOn(ews, 'updateWarnings');
       spyOn(gds, 'recompute');
       spyOn(pts, 'setDocumentTitle').and.callThrough();
-      spyOn(tds, 'getOpenThreadsCount').and.returnValue(1);
+      getOpenThreadsCountSpy = spyOn(
+        tds,
+        'getOpenThreadsCount'
+      ).and.returnValue(1);
       spyOn(tds, 'getFeedbackThreadsAsync').and.returnValue(
         Promise.resolve([])
       );
@@ -1348,7 +1352,7 @@ describe('Exploration editor page component', () => {
     it('should open feedback prompt modal and navigate to feedback tab when confirmed when new creator feedback tab is disabled', fakeAsync(() => {
       mockPlatformFeatureService.status.ExplorationEditorNewCreatorFeedbackTab.isEnabled =
         false;
-      spyOn(tds, 'getOpenThreadsCount').and.returnValue(2);
+      getOpenThreadsCountSpy.and.returnValue(2);
       spyOn(rs, 'navigateToFeedbackTab');
       spyOn(ngbModal, 'open').and.returnValue({
         componentInstance: new MockNgbModalRef(),
@@ -1373,7 +1377,7 @@ describe('Exploration editor page component', () => {
     it('should not open feedback prompt modal when new creator feedback tab is disabled and open threads count is 0', fakeAsync(() => {
       mockPlatformFeatureService.status.ExplorationEditorNewCreatorFeedbackTab.isEnabled =
         false;
-      spyOn(tds, 'getOpenThreadsCount').and.returnValue(0);
+      getOpenThreadsCountSpy.and.returnValue(0);
       spyOn(ngbModal, 'open');
 
       component.feedbackPromptModalHasBeenShown = false;
