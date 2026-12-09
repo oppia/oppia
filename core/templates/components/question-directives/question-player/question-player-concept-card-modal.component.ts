@@ -26,6 +26,7 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 @Component({
   selector: 'oppia-question-player-concept-card-modal',
   templateUrl: './question-player-concept-card-modal.component.html',
+  styleUrls: ['./question-player-concept-card-modal.component.css'],
 })
 export class QuestionPlayerConceptCardModalComponent
   extends ConfirmOrCancelModal

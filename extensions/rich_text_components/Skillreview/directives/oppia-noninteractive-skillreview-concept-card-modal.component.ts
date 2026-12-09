@@ -24,6 +24,7 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 @Component({
   selector: 'oppia-noninteractive-skillreview-concept-card-modal',
   templateUrl: './noninteractive-skillreview-concept-card-modal.component.html',
+  styleUrls: ['./noninteractive-skillreview-concept-card-modal.component.css'],
 })
 export class OppiaNoninteractiveSkillreviewConceptCardModalComponent
   extends ConfirmOrCancelModal
