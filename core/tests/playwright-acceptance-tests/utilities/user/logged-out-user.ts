@@ -4248,7 +4248,7 @@ export class LoggedOutUser extends BaseUser {
    * testimonial and back: with the next/previous buttons at mobile width, and
    * with the slide indicators on desktop.
    */
-  async expectTestimonailsCarouselToBeFunctionalInTeachPage(): Promise<void> {
+  async expectTestimonialsCarouselToBeFunctionalInTeachPage(): Promise<void> {
     await this.expectElementToBeVisible(testimonialCarouselSelectorInTeachPage);
     const [firstName, secondName] = testimonialCarouselNamesInTeachPage;
     const activeTestimonialName = this.page.locator(

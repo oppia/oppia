@@ -74,7 +74,7 @@ test.describe('Parent/Teacher', function () {
       // Navigating back.
       await loggedOutUser.navigateToTeachPage();
       // Checking if the testimonials carousel is working in the "For Parent/Teacher" page.
-      await loggedOutUser.expectTestimonailsCarouselToBeFunctionalInTeachPage();
+      await loggedOutUser.expectTestimonialsCarouselToBeFunctionalInTeachPage();
       // Navigating to lessons/classroom page by clicking on the
       // "Explore Lessons" button on the "For Parent/Teacher" page.
       await loggedOutUser.clickExploreLessonsButtonAtTheBottomInTeachPage();
