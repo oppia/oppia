@@ -52,7 +52,8 @@ export class FocusOnDirective implements OnDestroy {
   ) {
     this.directiveSubscriptions.add(
       this.focusManagerService.onFocus.subscribe((name: string) => {
-        if (name === this.focusOn) {
+        // Unlabelled elements should never be focused by a broadcast.
+        if (this.focusOn && name === this.focusOn) {
           this.el.nativeElement.focus();
         }
 

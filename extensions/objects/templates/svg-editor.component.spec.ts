@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for the svg editor.
  */
 
-// @ts-nocheck
-
 import {fabric} from 'fabric';
 import {AppConstants} from 'app.constants';
 import {SvgEditorConstants} from './svg-editor.constants';
@@ -305,9 +303,18 @@ describe('SvgEditor', () => {
   it('should wait before updating diagram size when dom is loading', waitForAsync(
     fakeAsync(() => {
       spyOnProperty(document, 'readyState').and.returnValue('loading');
-      spyOn(document, 'addEventListener').and.callFake((eventName, handler) => {
-        setTimeout(() => handler());
-      });
+      spyOn(document, 'addEventListener').and.callFake(
+        (eventName: string, handler: EventListenerOrEventListenerObject) => {
+          setTimeout(() => {
+            const event = new Event(eventName);
+            if (typeof handler === 'function') {
+              handler(event);
+            } else {
+              handler.handleEvent(event);
+            }
+          });
+        }
+      );
       component.ngOnInit();
       tick(10);
       component.bgPicker?.onOpen?.();
@@ -324,7 +331,7 @@ describe('SvgEditor', () => {
 
   it('should add tags to canvas regardless of ids specified', waitForAsync(
     fakeAsync(() => {
-      spyOnProperty(document, 'readyState').and.returnValue('loaded');
+      spyOnProperty(document, 'readyState').and.returnValue('complete');
       let sampleSVGWithoutId =
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.or' +
         'g/1999/xlink" version="1.1" width="494" height="367" viewBox="0 0 ' +
@@ -388,7 +395,7 @@ describe('SvgEditor', () => {
 
   it('should update diagram size when dom had loaded', waitForAsync(
     fakeAsync(() => {
-      spyOnProperty(document, 'readyState').and.returnValue('loaded');
+      spyOnProperty(document, 'readyState').and.returnValue('complete');
       component.ngOnInit();
       tick(100);
       component.bgPicker?.onOpen?.();
@@ -770,7 +777,7 @@ describe('SvgEditor', () => {
 
   it('should allow user to continue editing the diagram when dom loaded', waitForAsync(
     fakeAsync(() => {
-      spyOnProperty(document, 'readyState').and.returnValue('loaded');
+      spyOnProperty(document, 'readyState').and.returnValue('complete');
       component.savedSvgDiagram = 'saved';
       component.savedSvgDiagram = samplesvg;
       component.continueDiagramEditing();
@@ -833,9 +840,6 @@ describe('SvgEditor', () => {
   it('should throw error when svg tag is missing in generated SVG', () => {
     spyOn(component.canvas, 'toSVG').and.returnValue('<html></html>');
     expect(() => {
-      // This throws "Property 'getSvgString' is private". We need to
-      // suppress this error because we are testing the private method.
-      // @ts-ignore
       component.getSvgString();
     }).toThrowError('No svg tag found in generated SVG string.');
   });
@@ -877,9 +881,6 @@ describe('SvgEditor', () => {
     spyOn(document, 'getElementById')
       .withArgs('stroke-color')
       .and.returnValue(null);
-    // This throws "Property 'createColorPicker' is private". We need to
-    // suppress this error because we are testing the private method.
-    // @ts-ignore
     component.createColorPicker('stroke');
   });
 
@@ -979,10 +980,6 @@ describe('SvgEditor', () => {
 
   it('should handle undefined element in continueDiagramEditing', fakeAsync(() => {
     component.savedSvgDiagram = '<svg></svg>';
-    // This throws "Property 'loadSVGFromString' does not exist on type
-    // 'typeof import("fabric")'". We need to suppress this error because
-    // this method exists at runtime.
-    // @ts-expect-error
     spyOn(fabric, 'loadSVGFromString').and.callFake(
       (svgString: string, callback: Function) => {
         callback([new fabric.Rect()], {}, []);
@@ -994,9 +991,6 @@ describe('SvgEditor', () => {
 
   it('should handle undefined undoObj in onUndo', () => {
     component.createRect();
-    // This throws "Property 'objectUndoStack' is private". We need to
-    // suppress this error because we are accessing it for testing.
-    // @ts-expect-error
     component.objectUndoStack.pop = () => undefined;
     component.onUndo();
   });
@@ -1010,9 +1004,6 @@ describe('SvgEditor', () => {
   it('should handle undefined redoObj in onRedo', () => {
     component.createRect();
     component.onUndo();
-    // This throws "Property 'objectRedoStack' is private". We need to
-    // suppress this error because we are accessing it for testing.
-    // @ts-expect-error
     component.objectRedoStack.pop = () => undefined;
     component.onRedo();
   });
@@ -1022,28 +1013,9 @@ describe('SvgEditor', () => {
     component.canvas.setActiveObject(component.canvas.getObjects()[0]);
     var text = component.canvas.getActiveObject();
     if (text) {
-      spyOn(text, 'get').and.callFake((prop: string) => {
-        if (prop === 'type') {
-          return 'textbox';
-        }
-        if (prop === 'scaleX' || prop === 'scaleY') {
-          return undefined;
-        }
-        if (prop === 'width') {
-          return 100;
-        }
-        if (prop === 'height') {
-          return 50;
-        }
-        // This throws "Property 'get' does not exist on type
-        // 'Object'".
-        // We need to suppress this error because we need to call the get
-        // method on the prototype.
-        // @ts-expect-error
-        return (
-          fabric.Object.prototype as unknown as Record<string, Function>
-        ).get.call(text, prop);
-      });
+      text.set({scaleX: undefined, scaleY: undefined});
+      expect(text.get('scaleX')).toBeUndefined();
+      expect(text.get('scaleY')).toBeUndefined();
     }
     component.canvas.fire('object:scaling');
   });
@@ -1058,21 +1030,8 @@ describe('SvgEditor', () => {
     component.canvas.setActiveObject(component.canvas.getObjects()[0]);
     var rect = component.canvas.getActiveObject();
     if (rect) {
-      spyOn(rect, 'get').and.callFake((prop: string) => {
-        if (prop === 'strokeWidth') {
-          return undefined;
-        }
-        if (prop === 'type') {
-          return 'rect';
-        }
-        if (prop === 'fill') {
-          return 'rgba(0,0,0,0)';
-        }
-        if (prop === 'stroke') {
-          return 'rgba(0,0,0,1)';
-        }
-        return 1;
-      });
+      rect.set({strokeWidth: undefined});
+      expect(rect.get('strokeWidth')).toBeUndefined();
     }
     component.canvas.fire('selection:created');
   });
@@ -1081,33 +1040,18 @@ describe('SvgEditor', () => {
     component.createText();
     component.canvas.setActiveObject(component.canvas.getObjects()[0]);
     var text = component.canvas.getActiveObject();
-    if (text) {
-      spyOn(text, 'get').and.callFake((prop: string) => {
-        if (prop === 'fontSize') {
-          return undefined;
-        }
-        if (prop === 'type') {
-          return 'textbox';
-        }
-        if (prop === 'fill') {
-          return '#000';
-        }
-        if (prop === 'stroke') {
-          return '#000';
-        }
-        if (prop === 'fontFamily') {
-          return 'Arial';
-        }
-        return 1;
+    expect(text instanceof fabric.Textbox).toBe(true);
+    if (text instanceof fabric.Textbox) {
+      Object.defineProperty(text, 'fontSize', {
+        get: () => undefined,
+        configurable: true,
       });
+      expect(text.get('fontSize')).toBeUndefined();
     }
     component.canvas.fire('selection:created');
   });
 
   it('should handle null alpha squares in createColorPicker onChange', () => {
-    // This throws "Property 'createColorPicker' is private". We need to
-    // suppress this error because we are testing the private method.
-    // @ts-ignore
     component.createColorPicker('stroke');
     const originalGetElementById = document.getElementById.bind(document);
     spyOn(document, 'getElementById').and.callFake((id: string) => {
@@ -1417,9 +1361,6 @@ describe('SvgEditor with image save destination as local storage', () => {
     } as unknown as fabric.Object;
 
     component.diagramWidth = 450;
-    // This throws "Property 'loadTextObject' is private". We need to
-    // suppress this error because we need to test the private method directly.
-    // @ts-ignore
     component.loadTextObject(mockElement, mockObj);
 
     // LoadTextObject adds the text to the canvas.
@@ -1465,7 +1406,10 @@ describe('SvgEditor with image save destination as local storage', () => {
 
     const lastObj =
       component.canvas.getObjects()[component.canvas.getObjects().length - 1];
-    expect(lastObj.get('text')).toBe('Goal\nHow\nto cook');
+    expect(lastObj instanceof fabric.Text).toBe(true);
+    if (lastObj instanceof fabric.Text) {
+      expect(lastObj.get('text')).toBe('Goal\nHow\nto cook');
+    }
   });
 
   it('should preserve newlines between tspan elements with fill styles', () => {
@@ -1508,9 +1452,11 @@ describe('SvgEditor with image save destination as local storage', () => {
     const lastObj =
       component.canvas.getObjects()[component.canvas.getObjects().length - 1];
     // Colored tspans should still get newlines between them.
-    expect(lastObj.get('text')).toBe('Goal\nTotal\nText');
+    expect(lastObj instanceof fabric.Text).toBe(true);
+    if (lastObj instanceof fabric.Text) {
+      expect(lastObj.get('text')).toBe('Goal\nTotal\nText');
+    }
   });
-
   it('should load plain text nodes within a text element correctly', () => {
     const textElement = document.createElementNS(
       'http://www.w3.org/2000/svg',
@@ -1531,7 +1477,10 @@ describe('SvgEditor with image save destination as local storage', () => {
 
     const lastObj =
       component.canvas.getObjects()[component.canvas.getObjects().length - 1];
-    expect(lastObj.get('text')).toBe('Plain text example');
+    expect(lastObj instanceof fabric.Text).toBe(true);
+    if (lastObj instanceof fabric.Text) {
+      expect(lastObj.get('text')).toBe('Plain text example');
+    }
   });
 
   it('should handle null imageUrl from getTrustedResourceUrlForSvgFileName', () => {

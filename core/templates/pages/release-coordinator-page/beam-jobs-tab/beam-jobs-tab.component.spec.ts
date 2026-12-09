@@ -44,7 +44,6 @@ import {MatTableModule} from '@angular/material/table';
 import {MatTableHarness} from '@angular/material/table/testing';
 import {MatTabsModule} from '@angular/material/tabs';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {of} from 'rxjs';
 import {marbles} from 'rxjs-marbles';

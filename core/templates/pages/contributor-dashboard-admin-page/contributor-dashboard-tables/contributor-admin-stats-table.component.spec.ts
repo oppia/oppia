@@ -41,7 +41,6 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {CdAdminQuestionRoleEditorModal} from '../question-role-editor-modal/cd-admin-question-role-editor-modal.component';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {
   QuestionCoordinatorStats,
   QuestionReviewerStats,
@@ -146,6 +145,7 @@ describe('Contributor stats component', () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

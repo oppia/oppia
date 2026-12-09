@@ -98,11 +98,9 @@ export class ExplorationSaveAndPublishButtonsComponent
 
     const MIN_CHANGES_DISPLAY_PROMPT = 50;
 
-    if (
-      countChanges >= MIN_CHANGES_DISPLAY_PROMPT &&
-      !this.isModalDisplayed &&
-      !this.saveIsInProcess
-    ) {
+    if (countChanges < MIN_CHANGES_DISPLAY_PROMPT && !this.saveIsInProcess) {
+      this.isModalDisplayed = false;
+    } else if (!this.isModalDisplayed && !this.saveIsInProcess) {
       this.isModalDisplayed = true;
 
       this.ngbModal

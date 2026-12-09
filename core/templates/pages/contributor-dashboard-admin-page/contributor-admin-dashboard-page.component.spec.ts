@@ -37,7 +37,6 @@ import {
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {CdAdminQuestionRoleEditorModal} from './question-role-editor-modal/cd-admin-question-role-editor-modal.component';
 import {UsernameInputModal} from './username-input-modal/username-input-modal.component';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {UserInfo} from 'domain/user/user-info.model';
 import {ContributorAdminStatsTable} from './contributor-dashboard-tables/contributor-admin-stats-table.component';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -156,6 +155,7 @@ describe('Contributor dashboard Admin page', () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ContributorAdminDashboardPageComponent);

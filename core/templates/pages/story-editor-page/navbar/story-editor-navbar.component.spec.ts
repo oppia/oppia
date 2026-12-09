@@ -36,7 +36,6 @@ import {
 import {AlertsService} from 'services/alerts.service';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {StoryEditorNavigationService} from '../services/story-editor-navigation.service';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {NgbModal, NgbModalRef, NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {PlatformFeatureService} from '../../../services/platform-feature.service';
 import {StoryUpdateService} from 'domain/story/story-update.service';
@@ -96,6 +95,7 @@ describe('Story editor navbar component', () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

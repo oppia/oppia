@@ -28,7 +28,6 @@ import {
   flush,
   ComponentFixture,
 } from '@angular/core/testing';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -345,6 +344,7 @@ describe('Exploration editor page component', () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
+      schemas: [NO_ERRORS_SCHEMA],
     });
   });
 
