@@ -191,7 +191,6 @@ const currentProgessSelector = '.e2e-test-progress-container';
 // Common Selectors.
 const contributorsContainerSelector = '.e2e-test-contributors-container';
 const contributorIconPrefix = `${contributorsContainerSelector} .contributor-`;
-const devModeLabelSelector = '.e2e-test-dev-mode';
 const lastUpdatedInfoSelector = '.e2e-test-info-card-last-updated';
 const storyViewerContainerSelector = '.e2e-test-story-viewer-container';
 const storyTitleSelector = '.e2e-test-story-title';
@@ -1103,32 +1102,6 @@ export class LoggedOutUser extends BaseUser {
     await this.waitForStaticAssetsToLoad();
     await this.expectElementToBeVisible(createAccountButton);
     showMessage('Create Account button is present.');
-  }
-
-  /**
-   * Function to verify the dev mode label is visible or not.
-   * @param {boolean} visible - Whether the dev mode label should be visible or not.
-   */
-  async expectDevModeLabelToBeVisible(visible: boolean = true): Promise<void> {
-    try {
-      await this.expectElementToBeVisible(devModeLabelSelector);
-
-      if (visible) {
-        showMessage('Verified: Dev mode label is visible.');
-      } else {
-        throw new Error('Dev mode label is visible.');
-      }
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('Timeout')) {
-        if (visible) {
-          throw new Error('Dev mode label is not visible.');
-        } else {
-          showMessage('Verified: Dev mode label is not visible.');
-        }
-      } else {
-        throw error;
-      }
-    }
   }
 
   /**

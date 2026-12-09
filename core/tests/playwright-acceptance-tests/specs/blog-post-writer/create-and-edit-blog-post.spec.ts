@@ -144,6 +144,9 @@ test.describe('Blog Post Writer', function () {
     // Preview the blog post.
     await blogPostWriter.scrollToTopOfPage(); // Scroll to top of the page so the background in screenshot matches.
     await blogPostWriter.previewBlogPost();
+    await blogPostWriter.expectDevModeLabelToBeVisible(
+      !(await blogPostWriter.isInProdMode())
+    );
     await blogPostWriter.expectScreenshotToMatch('blogPostPreview');
 
     // Switch to blog card preview tab to verify the link and its visual appearance.

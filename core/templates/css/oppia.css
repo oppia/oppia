@@ -746,7 +746,8 @@ textarea {
   background-color: DarkSlateGray;
   border-bottom-right-radius: 0.5em;
   border-top-right-radius: 0.5em;
-  bottom: 100px;
+  /* Wide content can extend the mobile layout viewport below the screen. */
+  bottom: calc(100% - 100dvh + 100px);
   color: white;
   left: 0;
   opacity: 0.85;
@@ -754,7 +755,8 @@ textarea {
   /* This allows clicks to 'pass through' the element. */
   pointer-events: none;
   position: fixed;
-  z-index: 100;
+  /* Keep the indicator visible above dialogs and their backdrops. */
+  z-index: 1100;
 }
 
 /*

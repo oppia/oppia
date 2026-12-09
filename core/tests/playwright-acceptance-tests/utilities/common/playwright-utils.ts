@@ -25,6 +25,7 @@ import fs from 'fs';
 
 const backgroundBanner = '.oppia-background-image';
 const libraryBanner = '.e2e-test-library-banner';
+const devModeLabelSelector = '.e2e-test-dev-mode';
 
 const toastMessageSelector = '.e2e-test-toast-message';
 
@@ -909,6 +910,50 @@ export class BaseUser {
     }
     const text = await selector.evaluate(el => el.textContent);
     return (text ?? '').trim();
+  }
+
+  /**
+   * Checks that the label is readable in the current viewport, including
+   * when a dialog is open.
+   * @param {boolean} visible - Whether the label should be visible.
+   */
+  async expectDevModeLabelToBeVisible(visible: boolean = true): Promise<void> {
+    const label = this.page.locator(devModeLabelSelector);
+    if (!visible) {
+      await expect(label).toBeHidden();
+      return;
+    }
+
+    await expect(label).toBeVisible();
+    await expect
+      .poll(
+        () =>
+          label.evaluate((element: HTMLElement) => {
+            const rect = element.getBoundingClientRect();
+            const viewport = window.visualViewport;
+            if (
+              viewport &&
+              (rect.top < viewport.offsetTop ||
+                rect.left < viewport.offsetLeft ||
+                rect.bottom > viewport.offsetTop + viewport.height ||
+                rect.right > viewport.offsetLeft + viewport.width)
+            ) {
+              return false;
+            }
+            // The label normally lets clicks through. Include it in this
+            // hit test to detect a dialog painted over its text.
+            const pointerEvents = element.style.pointerEvents;
+            element.style.pointerEvents = 'auto';
+            const topElement = document.elementFromPoint(
+              rect.left + rect.width / 2,
+              rect.top + rect.height / 2
+            );
+            element.style.pointerEvents = pointerEvents;
+            return topElement === element;
+          }),
+        {message: 'Dev Mode label should be on screen and unobstructed'}
+      )
+      .toBe(true);
   }
 
   /**

@@ -504,6 +504,9 @@ test.describe('Practice Question Submitter', function () {
       'What is 10km + 11km?',
       'Addition'
     );
+    await questionSubmitter.expectDevModeLabelToBeVisible(
+      !(await questionSubmitter.isInProdMode())
+    );
     await questionSubmitter.expectScreenshotToMatch(
       'questionContributionPreviewModal'
     );
