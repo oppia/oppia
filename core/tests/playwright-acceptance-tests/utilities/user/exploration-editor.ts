@@ -1855,56 +1855,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the exploration graph contains the specified card.
-   */
-  async expectExplorationGraphToContainCard(cardName: string): Promise<void> {
-    const isMobile = this.isViewportAtMobileWidth();
-    if (isMobile) {
-      const graphModal = this.page.locator(explorationStateGraphModalSelector);
-      if (!(await graphModal.isVisible().catch(() => false))) {
-        await this.clickOnElementWithSelector(mobileStateGraphResizeButton);
-      }
-      await this.expectElementToBeVisible(explorationStateGraphModalSelector);
-    }
-
-    const selector = isMobile
-      ? `${explorationStateGraphModalSelector} ${stateNodeSelector}`
-      : stateNodeSelector;
-    await this.expectElementToBeVisible(
-      isMobile
-        ? `${explorationStateGraphModalSelector} ${stateNodeGroupSelector}`
-        : stateNodeGroupSelector
-    );
-    const truncatedName = this.truncateCardName(cardName);
-    await this.page.waitForFunction(
-      ({
-        nodeSelector,
-        name,
-        truncated,
-      }: {
-        nodeSelector: string;
-        name: string;
-        truncated: string;
-      }) => {
-        const labels = Array.from(document.querySelectorAll(nodeSelector)).map(
-          label => label.textContent?.trim()
-        );
-        return labels.includes(name) || labels.includes(truncated);
-      },
-      {nodeSelector: selector, name: cardName, truncated: truncatedName},
-      {timeout: 60000}
-    );
-
-    if (isMobile) {
-      await this.clickOnElementWithSelector(closeModalButtonSelector);
-      await this.expectElementToBeVisible(
-        explorationStateGraphModalSelector,
-        false
-      );
-    }
-  }
-
-  /**
    * Verifies that the add-response modal header has the expected text.
    */
   async expectAddResponseModalHeaderToBe(
@@ -3229,6 +3179,61 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementToBeVisible(mobileStateGraphResizeButton);
     await this.clickOnElementWithSelector(mobileStateGraphResizeButton);
     await this.expectElementToBeVisible(explorationStateGraphModalSelector);
+  }
+
+  /**
+   * Verifies that the exploration graph contains the specified card.
+   * @param {string} cardName - The name of the card to check.
+   */
+  async expectExplorationGraphToContainCard(cardName: string): Promise<void> {
+    const isMobile = this.isViewportAtMobileWidth();
+    if (isMobile) {
+      await this.openExplorationStateGraphInMobileView();
+    }
+
+    const nodeSelector = isMobile
+      ? `${explorationStateGraphModalSelector} ${stateNodeGroupSelector}`
+      : stateNodeGroupSelector;
+    await this.page.waitForSelector(nodeSelector);
+
+    const labelSelector = isMobile
+      ? `${explorationStateGraphModalSelector} ${stateNodeSelector}`
+      : stateNodeSelector;
+
+    const truncatedCardName = this.truncateCardName(cardName);
+    await this.page.waitForFunction(
+      ({
+        selector,
+        fullName,
+        truncatedName,
+      }: {
+        selector: string;
+        fullName: string;
+        truncatedName: string;
+      }) => {
+        const elements = document.querySelectorAll(selector);
+        const cardValues = Array.from(elements).map(element =>
+          element.textContent?.trim()
+        );
+        return (
+          cardValues.includes(fullName) || cardValues.includes(truncatedName)
+        );
+      },
+      {
+        selector: labelSelector,
+        fullName: cardName,
+        truncatedName: truncatedCardName,
+      },
+      {timeout: 60000}
+    );
+
+    if (isMobile) {
+      await this.clickOnElementWithSelector(closeModalButtonSelector);
+      await this.expectElementToBeVisible(
+        explorationStateGraphModalSelector,
+        false
+      );
+    }
   }
 
   /**
