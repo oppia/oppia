@@ -178,6 +178,147 @@ const studyGuideSectionTileSelector = (sectionIndex: number): string =>
   `.e2e-test-study-guide-section-${sectionIndex}`;
 
 export class TopicManager extends BaseUser {
+  /** Adds a misconception and its learner-facing feedback to the open skill. */
+  async addMisconception(
+    name: string,
+    notes: string,
+    feedback: string,
+    optional: boolean
+  ): Promise<void> {
+    const add = this.page.locator('.e2e-test-add-misconception-modal-button');
+    if (this.isViewportAtMobileWidth() && !(await add.isVisible())) {
+      await this.page
+        .locator('.e2e-test-oppia-misconception-card-header')
+        .click();
+    }
+    await add.click();
+    const modal = this.page.locator(modalDiv);
+    await modal.locator('.e2e-test-misconception-name-field').fill(name);
+    await this.typeInInputField(
+      '.e2e-test-notes-textarea .e2e-test-rte',
+      notes
+    );
+    await this.typeInInputField(
+      '.e2e-test-feedback-textarea .e2e-test-rte',
+      feedback
+    );
+    if (optional) {
+      await modal.locator('.e2e-test-misconception-optional-check').click();
+    }
+    const save = modal.locator('.e2e-test-confirm-add-misconception-button');
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(modal).toBeHidden();
+  }
+
+  /** Starts the first question from the skill editor. */
+  async clickOnCreateNewQuestionButtonInSkillEditor(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.navigateToSkillQuestionEditorTab();
+      await this.clickOnAddQuestionButton();
+    } else {
+      await this.page.locator(createQuestionButton).click();
+    }
+    await expect(
+      this.page.locator('.e2e-test-question-difficulty-header')
+    ).toBeVisible();
+  }
+
+  /** Opens the question editor from the questions tab. */
+  async clickOnAddQuestionButton(): Promise<void> {
+    await this.page.locator('.e2e-test-create-question-button').click();
+    await expect(this.page.locator(saveQuestionButton)).toBeVisible();
+  }
+
+  /** Saves the question and waits for the editor to close. */
+  async saveQuestion(): Promise<void> {
+    const save = this.page.locator(saveQuestionButton);
+    await save.click();
+    await expect(save).toBeHidden();
+  }
+
+  /** Checks the refreshed list for the exact question text. */
+  async expectQuestionToBeVisible(question: string): Promise<void> {
+    await expect(
+      this.page
+        .locator('.e2e-test-question-text')
+        .getByText(question, {exact: true})
+    ).toBeVisible();
+  }
+
+  /** Opens the question with the given text and waits for difficulty data. */
+  async openQuestionEditor(question: string): Promise<void> {
+    await this.page
+      .locator('.e2e-test-question-text')
+      .getByText(question, {exact: true})
+      .click();
+    await expect(
+      this.page.locator('.e2e-test-question-difficulty-header')
+    ).toBeVisible();
+  }
+
+  /** Changes the selected difficulty in the question editor. */
+  async selectQuestionDifficultyInQuestionEditor(
+    difficulty: 'Easy' | 'Medium' | 'Hard'
+  ): Promise<void> {
+    const container = this.page.locator(
+      '.e2e-test-question-difficulty-container'
+    );
+    if (this.isViewportAtMobileWidth() && !(await container.isVisible())) {
+      await this.page.locator('.e2e-test-question-difficulty-header').click();
+    }
+    const radio = container.locator(
+      `.e2e-test-skill-difficulty-${difficulty.toLowerCase()}`
+    );
+    await radio.click();
+    await expect(radio).toHaveClass(/mat-radio-checked/);
+  }
+
+  /** Expands the response list when it is collapsed on mobile. */
+  private async showQuestionResponses(): Promise<void> {
+    if (
+      this.isViewportAtMobileWidth() &&
+      !(await this.page.locator('.e2e-test-response-tab').first().isVisible())
+    ) {
+      await this.page.locator('.e2e-test-response-tab-toggle').click();
+    }
+  }
+
+  /** Marks an optional misconception as applicable to the current question. */
+  async toggleMisconceptionApplicableStatus(name: string): Promise<void> {
+    await this.showQuestionResponses();
+    const row = this.page
+      .locator('.optional-misconception-list-item')
+      .filter({hasText: name});
+    await row.locator('.optional-misconception-options-button').click();
+    await this.page
+      .locator('.e2e-test-misconception-applicable-toggle')
+      .click();
+  }
+
+  /** Tags an answer group with the selected misconception. */
+  async tagAnswerGroupWithMisconceptionInQuestionEditor(
+    index: number,
+    name: string,
+    optional: boolean
+  ): Promise<void> {
+    await this.showQuestionResponses();
+    const group = this.page.locator('.e2e-test-response-tab').nth(index);
+    if (
+      !(await group.evaluate(el =>
+        el.classList.contains('e2e-test-active-tab')
+      ))
+    ) {
+      await group.click();
+    }
+    await this.page.getByText('Tag with misconception', {exact: true}).click();
+    const title = optional ? `(Optional) ${name}` : name;
+    const modal = this.page.locator(modalDiv);
+    await modal.getByText(title, {exact: true}).click();
+    await modal.getByRole('button', {name: 'Done', exact: true}).click();
+    await expect(modal).toBeHidden();
+  }
+
   /**
    * Create a basic algebra question in the skill editor page.
    * @param {string} skillName The name of the skill to which the question will be added.
