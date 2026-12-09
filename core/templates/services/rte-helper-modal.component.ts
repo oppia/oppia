@@ -561,193 +561,193 @@ export class RteHelperModalComponent {
     this.errorMessage = '';
   }
 
-  save(): void {
+  async save(): Promise<void> {
     if (this.isSaving) {
       return;
     }
     this.isSaving = true;
-    for (let index in this.customizationArgsForm.value) {
-      this.tmpCustomizationArgs[Number(index)].value =
-        this.customizationArgsForm.value[index];
-    }
-    this.externalRteSaveService.onExternalRteSave.emit();
-
-    const customizationArgsDict: {
-      [Prop in keyof CustomizationArgsForRteType]?: CustomizationArgsForRteType[Prop];
-    } = {};
-    // For the case of the math rich text components, we need to handle the
-    // saving of the generated SVG file here because the process of saving
-    // the SVG is asynchronous and the saving of SVG to the backend is to
-    // be done only after the user clicks on the save button.
-    // The saving of SVGs to the backend cannot be done in the math RTE editor
-    // because the control is passed to this function as soon as the user
-    // clicks on the save button.
-    if (this.componentId === this.COMPONENT_ID_MATH) {
-      // The tmpCustomizationArgs is guaranteed to have only one element for
-      // the case of math rich text component.
-      // We know that this is a math rich text component. Hence we can make the
-      // the type more specific.
-      const tmpCustomizationArgs = this.tmpCustomizationArgs as Extract<
-        CustomizationArgsNameAndValueArray[number],
-        {name: 'math_content'}
-      >[];
-      const svgFile = tmpCustomizationArgs[0].value.svgFile;
-      const svgFileName = tmpCustomizationArgs[0].value.svg_filename;
-      const rawLatex = tmpCustomizationArgs[0].value.raw_latex;
-      if (rawLatex === '' || svgFileName === '') {
-        this.alertsService.addWarning(
-          'The rawLatex or svgFileName for a Math expression should not ' +
-            'be empty.'
-        );
-        this.dismissWithCancel();
-        return;
+    try {
+      for (let index in this.customizationArgsForm.value) {
+        this.tmpCustomizationArgs[Number(index)].value =
+          this.customizationArgsForm.value[index];
       }
+      this.externalRteSaveService.onExternalRteSave.emit();
 
-      const existingMathContent = this.attrsCustomizationArgsDict
-        ?.math_content as
-        | {raw_latex?: string; svg_filename?: string}
-        | undefined;
-      // If the math expression is unchanged and an svg_filename already exists,
-      // there is no need to re-upload the same SVG file to the backend.
-      if (
-        existingMathContent &&
-        existingMathContent.svg_filename &&
-        existingMathContent.raw_latex === rawLatex
-      ) {
-        const mathContentDict = {
-          raw_latex: rawLatex,
-          svg_filename: existingMathContent.svg_filename,
-        };
-        const caName = tmpCustomizationArgs[0].name;
-        customizationArgsDict[caName] = mathContentDict;
-        this.isSaving = false;
-        if (this.rteHelperBottomSheetRef) {
-          this.rteHelperBottomSheetRef.dismiss(customizationArgsDict);
-        } else {
-          this.ngbActiveModal.close(customizationArgsDict);
+      const customizationArgsDict: {
+        [Prop in keyof CustomizationArgsForRteType]?: CustomizationArgsForRteType[Prop];
+      } = {};
+      // For the case of the math rich text components, we need to handle the
+      // saving of the generated SVG file here because the process of saving
+      // the SVG is asynchronous and the saving of SVG to the backend is to
+      // be done only after the user clicks on the save button.
+      // The saving of SVGs to the backend cannot be done in the math RTE editor
+      // because the control is passed to this function as soon as the user
+      // clicks on the save button.
+      if (this.componentId === this.COMPONENT_ID_MATH) {
+        // The tmpCustomizationArgs is guaranteed to have only one element for
+        // the case of math rich text component.
+        // We know that this is a math rich text component. Hence we can make the
+        // the type more specific.
+        const tmpCustomizationArgs = this.tmpCustomizationArgs as Extract<
+          CustomizationArgsNameAndValueArray[number],
+          {name: 'math_content'}
+        >[];
+        const svgFile = tmpCustomizationArgs[0].value.svgFile;
+        const svgFileName = tmpCustomizationArgs[0].value.svg_filename;
+        const rawLatex = tmpCustomizationArgs[0].value.raw_latex;
+        if (rawLatex === '' || svgFileName === '') {
+          this.alertsService.addWarning(
+            'The rawLatex or svgFileName for a Math expression should not ' +
+              'be empty.'
+          );
+          this.dismissWithCancel();
+          return;
         }
-        return;
-      }
 
-      if (!svgFile) {
-        this.alertsService.addWarning('SVG file is missing.');
-        this.dismissWithCancel();
-        return;
-      }
-      const resampledFile =
-        this.imageUploadHelperService.convertImageDataToImageFile(svgFile);
-
-      if (!resampledFile) {
-        this.alertsService.addWarning('Failed to process SVG file.');
-        this.dismissWithCancel();
-        return;
-      }
-
-      let maxAllowedFileSize;
-      if (
-        this.pageContextService.getEntityType() ===
-        AppConstants.ENTITY_TYPE.BLOG_POST
-      ) {
-        const ONE_MB_IN_BYTES = 1 * 1024 * 1024;
-        maxAllowedFileSize = ONE_MB_IN_BYTES;
-      } else {
-        const HUNDRED_KB_IN_BYTES = 100 * 1024;
-        maxAllowedFileSize = HUNDRED_KB_IN_BYTES;
-      }
-      if (resampledFile.size > maxAllowedFileSize) {
-        this.alertsService.addInfoMessage(
-          `The SVG file generated exceeds ${maxAllowedFileSize / 1024}` +
-            ' KB. Please split the expression into smaller ones.' +
-            "   Example: x^2 + y^2 + z^2 can be split as 'x^2 + y^2' " +
-            "and '+ z^2'",
-          5000
-        );
-        this.dismissWithCancel();
-        return;
-      }
-      if (
-        this.pageContextService.getImageSaveDestination() ===
-        AppConstants.IMAGE_SAVE_DESTINATION_LOCAL_STORAGE
-      ) {
-        if (svgFileName && svgFile) {
-          this.imageLocalStorageService.saveImage(svgFileName, svgFile);
-        }
-        const mathContentDict = {
-          raw_latex: tmpCustomizationArgs[0].value.raw_latex,
-          svg_filename: svgFileName,
-        };
-        const caName = tmpCustomizationArgs[0].name;
-        customizationArgsDict[caName] = mathContentDict;
-        this.isSaving = false;
-        if (this.rteHelperBottomSheetRef) {
-          this.rteHelperBottomSheetRef.dismiss(customizationArgsDict);
-        } else {
-          this.ngbActiveModal.close(customizationArgsDict);
-        }
-        return;
-      }
-      const entityType = this.pageContextService.getEntityType();
-      const entityId = this.pageContextService.getEntityId();
-      if (!entityType || !entityId) {
-        this.alertsService.addWarning(
-          'Error: Could not retrieve entity type or entity ID.'
-        );
-        this.dismissWithCancel();
-        return;
-      }
-      this.assetsBackendApiService
-        .saveMathExpressionImage(
-          resampledFile,
-          svgFileName,
-          entityType,
-          entityId
-        )
-        .then(
-          response => {
-            const mathContentDict = {
-              raw_latex: tmpCustomizationArgs[0].value.raw_latex,
-              svg_filename: response.filename,
-            };
-            const caName = tmpCustomizationArgs[0].name;
-            customizationArgsDict[caName] = mathContentDict;
-            this.isSaving = false;
-            if (this.rteHelperBottomSheetRef) {
-              this.rteHelperBottomSheetRef.dismiss(customizationArgsDict);
-            } else {
-              this.ngbActiveModal.close(customizationArgsDict);
-            }
-          },
-          errorResponse => {
-            this.alertsService.addWarning(
-              errorResponse.error || 'Error communicating with server.'
-            );
-            this.dismissWithCancel();
+        const existingMathContent = this.attrsCustomizationArgsDict
+          ?.math_content as
+          | {raw_latex?: string; svg_filename?: string}
+          | undefined;
+        // If the math expression is unchanged and an svg_filename already exists,
+        // there is no need to re-upload the same SVG file to the backend.
+        if (
+          existingMathContent &&
+          existingMathContent.svg_filename &&
+          existingMathContent.raw_latex === rawLatex
+        ) {
+          const mathContentDict = {
+            raw_latex: rawLatex,
+            svg_filename: existingMathContent.svg_filename,
+          };
+          const caName = tmpCustomizationArgs[0].name;
+          customizationArgsDict[caName] = mathContentDict;
+          if (this.rteHelperBottomSheetRef) {
+            this.rteHelperBottomSheetRef.dismiss(customizationArgsDict);
+          } else {
+            this.ngbActiveModal.close(customizationArgsDict);
           }
-        );
-    } else {
-      for (let i = 0; i < this.tmpCustomizationArgs.length; i++) {
-        const caName = this.tmpCustomizationArgs[i].name;
-        if (this.componentId === this.COMPONENT_ID_VIDEO) {
-          if (caName === 'video_id') {
-            this.tmpCustomizationArgs[i].value =
-              this.extractVideoIdFromVideoUrl(
-                this.tmpCustomizationArgs[i].value.toString()
+          return;
+        }
+
+        if (!svgFile) {
+          this.alertsService.addWarning('SVG file is missing.');
+          this.dismissWithCancel();
+          return;
+        }
+        const resampledFile =
+          this.imageUploadHelperService.convertImageDataToImageFile(svgFile);
+
+        if (!resampledFile) {
+          this.alertsService.addWarning('Failed to process SVG file.');
+          this.dismissWithCancel();
+          return;
+        }
+
+        let maxAllowedFileSize;
+        if (
+          this.pageContextService.getEntityType() ===
+          AppConstants.ENTITY_TYPE.BLOG_POST
+        ) {
+          const ONE_MB_IN_BYTES = 1 * 1024 * 1024;
+          maxAllowedFileSize = ONE_MB_IN_BYTES;
+        } else {
+          const HUNDRED_KB_IN_BYTES = 100 * 1024;
+          maxAllowedFileSize = HUNDRED_KB_IN_BYTES;
+        }
+        if (resampledFile.size > maxAllowedFileSize) {
+          this.alertsService.addInfoMessage(
+            `The SVG file generated exceeds ${maxAllowedFileSize / 1024}` +
+              ' KB. Please split the expression into smaller ones.' +
+              "   Example: x^2 + y^2 + z^2 can be split as 'x^2 + y^2' " +
+              "and '+ z^2'",
+            5000
+          );
+          this.dismissWithCancel();
+          return;
+        }
+        if (
+          this.pageContextService.getImageSaveDestination() ===
+          AppConstants.IMAGE_SAVE_DESTINATION_LOCAL_STORAGE
+        ) {
+          if (svgFileName && svgFile) {
+            this.imageLocalStorageService.saveImage(svgFileName, svgFile);
+          }
+          const mathContentDict = {
+            raw_latex: tmpCustomizationArgs[0].value.raw_latex,
+            svg_filename: svgFileName,
+          };
+          const caName = tmpCustomizationArgs[0].name;
+          customizationArgsDict[caName] = mathContentDict;
+          if (this.rteHelperBottomSheetRef) {
+            this.rteHelperBottomSheetRef.dismiss(customizationArgsDict);
+          } else {
+            this.ngbActiveModal.close(customizationArgsDict);
+          }
+          return;
+        }
+        const entityType = this.pageContextService.getEntityType();
+        const entityId = this.pageContextService.getEntityId();
+        if (!entityType || !entityId) {
+          this.alertsService.addWarning(
+            'Error: Could not retrieve entity type or entity ID.'
+          );
+          this.dismissWithCancel();
+          return;
+        }
+        await this.assetsBackendApiService
+          .saveMathExpressionImage(
+            resampledFile,
+            svgFileName,
+            entityType,
+            entityId
+          )
+          .then(
+            response => {
+              const mathContentDict = {
+                raw_latex: tmpCustomizationArgs[0].value.raw_latex,
+                svg_filename: response.filename,
+              };
+              const caName = tmpCustomizationArgs[0].name;
+              customizationArgsDict[caName] = mathContentDict;
+              if (this.rteHelperBottomSheetRef) {
+                this.rteHelperBottomSheetRef.dismiss(customizationArgsDict);
+              } else {
+                this.ngbActiveModal.close(customizationArgsDict);
+              }
+            },
+            errorResponse => {
+              this.alertsService.addWarning(
+                errorResponse.error || 'Error communicating with server.'
               );
-          }
-        }
-        (
-          customizationArgsDict as {
-            [Prop in CustomizationArgsNameAndValueArray[number]['name']]: CustomizationArgsNameAndValueArray[number]['value'];
-          }
-        )[caName] = this.tmpCustomizationArgs[i].value;
-      }
-      this.isSaving = false;
-      if (this.rteHelperBottomSheetRef) {
-        this.rteHelperBottomSheetRef.dismiss(customizationArgsDict);
+              this.dismissWithCancel();
+            }
+          );
       } else {
-        this.ngbActiveModal.close(customizationArgsDict);
+        for (let i = 0; i < this.tmpCustomizationArgs.length; i++) {
+          const caName = this.tmpCustomizationArgs[i].name;
+          if (this.componentId === this.COMPONENT_ID_VIDEO) {
+            if (caName === 'video_id') {
+              this.tmpCustomizationArgs[i].value =
+                this.extractVideoIdFromVideoUrl(
+                  this.tmpCustomizationArgs[i].value.toString()
+                );
+            }
+          }
+          (
+            customizationArgsDict as {
+              [Prop in CustomizationArgsNameAndValueArray[number]['name']]: CustomizationArgsNameAndValueArray[number]['value'];
+            }
+          )[caName] = this.tmpCustomizationArgs[i].value;
+        }
+        if (this.rteHelperBottomSheetRef) {
+          this.rteHelperBottomSheetRef.dismiss(customizationArgsDict);
+        } else {
+          this.ngbActiveModal.close(customizationArgsDict);
+        }
+        this.customizationArgsFormSubscription.unsubscribe();
       }
-      this.customizationArgsFormSubscription.unsubscribe();
+    } finally {
+      this.isSaving = false;
     }
   }
 

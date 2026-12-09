@@ -1463,6 +1463,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     component.save();
     flush();
     expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+    expect(component.isSaving).toBeFalse();
   }));
 
   it('should dismiss the bottom sheet when math SVG exceeds 100 KB', fakeAsync(() => {
@@ -1497,6 +1498,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     component.save();
     flush();
     expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+    expect(component.isSaving).toBeFalse();
   }));
 
   it('should dismiss the bottom sheet when SVG exceeds 1 MB for blog post', fakeAsync(() => {
@@ -1533,6 +1535,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     component.save();
     flush();
     expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+    expect(component.isSaving).toBeFalse();
   }));
 
   it('should dismiss the bottom sheet while saving math in local storage', fakeAsync(() => {
@@ -1598,6 +1601,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     component.save();
     flush();
     expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+    expect(component.isSaving).toBeFalse();
   }));
 
   it('should not re-upload math SVG if raw_latex is unchanged in bottom sheet mode', fakeAsync(() => {
@@ -1678,6 +1682,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
         'SVG file is missing.'
       );
       expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+      expect(component.isSaving).toBeFalse();
     }));
 
     it('should dismiss the bottom sheet with cancel when the SVG file cannot be processed', fakeAsync(() => {
@@ -1699,6 +1704,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
         'Failed to process SVG file.'
       );
       expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+      expect(component.isSaving).toBeFalse();
     }));
 
     it('should dismiss the bottom sheet with cancel when the entity context is missing', fakeAsync(() => {
@@ -1725,6 +1731,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
         'Error: Could not retrieve entity type or entity ID.'
       );
       expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+      expect(component.isSaving).toBeFalse();
     }));
   });
 });
