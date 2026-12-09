@@ -28,7 +28,7 @@ import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {CdAdminTranslationRoleEditorModal} from './translation-role-editor-modal/cd-admin-translation-role-editor-modal.component';
 import {ContributorAdminDashboardPageComponent} from './contributor-admin-dashboard-page.component';
 import {UserService} from 'services/user.service';
-import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {NO_ERRORS_SCHEMA, SimpleChange} from '@angular/core';
 import {ContributorDashboardAdminBackendApiService} from './services/contributor-dashboard-admin-backend-api.service';
 import {
   CommunityContributionStatsBackendDict,
@@ -37,7 +37,6 @@ import {
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {CdAdminQuestionRoleEditorModal} from './question-role-editor-modal/cd-admin-question-role-editor-modal.component';
 import {UsernameInputModal} from './username-input-modal/username-input-modal.component';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {UserInfo} from 'domain/user/user-info.model';
 import {ContributorAdminStatsTable} from './contributor-dashboard-tables/contributor-admin-stats-table.component';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -63,6 +62,18 @@ describe('Contributor dashboard Admin page', () => {
   let fetchContributorAdminStatsSpy: jasmine.Spy;
   let alertsServiceAddWarningSpy: jasmine.Spy;
   let ContAdminStatsSpy: jasmine.Spy;
+  let translationAdminInfo = new UserInfo(
+    ['USER_ROLE', 'TRANSLATION_ADMIN'],
+    true,
+    false,
+    false,
+    false,
+    true,
+    'en',
+    'username1',
+    'tester@example.com',
+    true
+  );
   let translationCoordinatorInfo = new UserInfo(
     ['USER_ROLE', 'TRANSLATION_COORDINATOR'],
     true,
@@ -142,13 +153,7 @@ describe('Contributor dashboard Admin page', () => {
         ContributorDashboardAdminBackendApiService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    })
-      .overrideModule(BrowserDynamicTestingModule, {
-        set: {
-          entryComponents: [CdAdminTranslationRoleEditorModal],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ContributorAdminDashboardPageComponent);
     component = fixture.componentInstance;
@@ -304,6 +309,150 @@ describe('Contributor dashboard Admin page', () => {
       fixture.detectChanges();
       tick();
       expect(alertsServiceAddWarningSpy).toHaveBeenCalledTimes(1);
+    }));
+  });
+
+  describe('translation coordinator / featured languages tab', () => {
+    let translationAdminAndCoordinatorInfo = new UserInfo(
+      ['USER_ROLE', 'TRANSLATION_ADMIN', 'TRANSLATION_COORDINATOR'],
+      true,
+      false,
+      false,
+      false,
+      true,
+      'en',
+      'username1',
+      'tester@example.com',
+      true
+    );
+
+    const queryEditor = () =>
+      fixture.debugElement.query(
+        By.css('oppia-featured-translation-languages-editor')
+      );
+    const queryStatsTable = () =>
+      fixture.debugElement.query(By.css('contributor-admin-stats-table'));
+    const queryCoordinatorTab = () =>
+      fixture.debugElement.query(
+        By.css('.e2e-test-translation-coordinators-tab')
+      );
+
+    beforeEach(() => {
+      spyOn(
+        contributorDashboardAdminStatsBackendApiService,
+        'fetchCommunityStats'
+      ).and.returnValue(
+        Promise.resolve({
+          translation_reviewers_count: {
+            en: 1,
+            ar: 1,
+            ms: 1,
+            az: 1,
+            'hi-en': 1,
+          },
+          question_reviewers_count: 1,
+        } as CommunityContributionStatsBackendDict)
+      );
+      getUserInfoSpy = spyOn(userService, 'getUserInfoAsync');
+    });
+
+    it('should label the tab as Translation Coordinators', fakeAsync(() => {
+      getUserInfoSpy.and.returnValue(
+        Promise.resolve(translationCoordinatorInfo)
+      );
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+
+      // The label wraps onto two lines with a <br>, so join its text nodes
+      // with a space to get the full label.
+      const tabElement: HTMLElement = queryCoordinatorTab().nativeElement;
+      const label = Array.from(tabElement.childNodes)
+        .map(node => (node.textContent ?? '').trim())
+        .filter(text => text.length > 0)
+        .join(' ');
+      expect(label).toBe('Translation Coordinators');
+    }));
+
+    it(
+      'should let a pure translation admin reach the tab and see only the ' +
+        'editor',
+      fakeAsync(() => {
+        getUserInfoSpy.and.returnValue(Promise.resolve(translationAdminInfo));
+        fixture.detectChanges();
+        tick();
+        fixture.detectChanges();
+
+        expect(component.CONTRIBUTION_TYPES).toEqual([
+          component.TAB_NAME_TRANSLATION_COORDINATOR,
+        ]);
+        expect(component.activeTab).toBe(
+          component.TAB_NAME_TRANSLATION_COORDINATOR
+        );
+        expect(fetchAssignedLanguageIdsSpy).not.toHaveBeenCalled();
+        expect(queryCoordinatorTab()).not.toBeNull();
+        expect(queryEditor()).not.toBeNull();
+        expect(queryStatsTable()).toBeNull();
+      })
+    );
+
+    it(
+      'should show the stats table but not the editor to a pure translation ' +
+        'coordinator',
+      fakeAsync(() => {
+        getUserInfoSpy.and.returnValue(
+          Promise.resolve(translationCoordinatorInfo)
+        );
+        fixture.detectChanges();
+        tick();
+        component.setActiveTab(component.TAB_NAME_TRANSLATION_COORDINATOR);
+        fixture.detectChanges();
+
+        expect(component.isTranslationAdmin).toBeFalse();
+        expect(queryCoordinatorTab()).not.toBeNull();
+        expect(queryEditor()).toBeNull();
+        expect(queryStatsTable()).not.toBeNull();
+      })
+    );
+
+    it('should show both the editor and stats table to an admin coordinator', fakeAsync(() => {
+      getUserInfoSpy.and.returnValue(
+        Promise.resolve(translationAdminAndCoordinatorInfo)
+      );
+      fixture.detectChanges();
+      tick();
+      component.setActiveTab(component.TAB_NAME_TRANSLATION_COORDINATOR);
+      fixture.detectChanges();
+
+      expect(queryEditor()).not.toBeNull();
+      expect(queryStatsTable()).not.toBeNull();
+    }));
+
+    it('should not show the editor outside the coordinator tab', fakeAsync(() => {
+      getUserInfoSpy.and.returnValue(
+        Promise.resolve(translationAdminAndCoordinatorInfo)
+      );
+      fixture.detectChanges();
+      tick();
+      component.setActiveTab(component.TAB_NAME_TRANSLATION_SUBMITTER);
+      fixture.detectChanges();
+
+      expect(queryEditor()).toBeNull();
+      expect(queryStatsTable()).not.toBeNull();
+    }));
+
+    it('should show the editor in the mobile layout too', fakeAsync(() => {
+      spyOn(component, 'checkMobileView').and.returnValue(true);
+      getUserInfoSpy.and.returnValue(Promise.resolve(translationAdminInfo));
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+
+      expect(
+        fixture.debugElement.query(By.css('.dashboard-content-mobile'))
+      ).not.toBeNull();
+      expect(queryEditor()).not.toBeNull();
+      expect(queryStatsTable()).toBeNull();
     }));
   });
 
@@ -697,6 +846,68 @@ describe('Contributor dashboard Admin page', () => {
       })
     );
 
+    it('should refresh the table and question reviewers count after question rights are updated', fakeAsync(() => {
+      spyOn(
+        contributorDashboardAdminBackendApiService,
+        'contributionReviewerRightsAsync'
+      ).and.returnValue(
+        Promise.resolve({
+          can_submit_questions: false,
+          can_review_questions: false,
+          can_review_translation_for_language_codes: [],
+          can_review_voiceover_for_language_codes: [],
+        })
+      );
+      const updateRightsSpy = spyOn(
+        contributorDashboardAdminBackendApiService,
+        'updateQuestionRightsAsync'
+      ).and.returnValue(Promise.resolve());
+      const refreshCountSpy = spyOn(component, 'refreshQuestionReviewersCount');
+      const statsTable = jasmine.createSpyObj<ContributorAdminStatsTable>(
+        'ContributorAdminStatsTable',
+        ['refreshPagination']
+      );
+      component.statsTable = statsTable;
+      spyOn(ngbModal, 'open').and.callFake(() => {
+        return {
+          componentInstance: MockNgbModalRef,
+          result: Promise.resolve({
+            isQuestionSubmitter: false,
+            isQuestionReviewer: true,
+          }),
+        } as NgbModalRef;
+      });
+
+      component.openCdAdminQuestionRoleEditorModal('user1');
+      tick();
+
+      expect(updateRightsSpy).toHaveBeenCalledWith(
+        'user1',
+        false,
+        true,
+        false,
+        false
+      );
+      expect(statsTable.refreshPagination).toHaveBeenCalled();
+      expect(refreshCountSpy).toHaveBeenCalled();
+    }));
+
+    it('should update the question reviewers count from community stats', fakeAsync(() => {
+      (
+        contributorDashboardAdminStatsBackendApiService.fetchCommunityStats as jasmine.Spy
+      ).and.returnValue(
+        Promise.resolve({
+          translation_reviewers_count: {},
+          question_reviewers_count: 5,
+        } as CommunityContributionStatsBackendDict)
+      );
+
+      component.refreshQuestionReviewersCount();
+      tick();
+
+      expect(component.questionReviewersCount).toBe(5);
+    }));
+
     it(
       'should open question role editor modal and return changed' +
         ' value of question reviewer',
@@ -869,6 +1080,108 @@ describe('Contributor dashboard Admin page', () => {
       expect(component.CONTRIBUTION_TYPES).toContain(
         component.TAB_NAME_QUESTION_COORDINATOR
       );
+    }));
+
+    it('should add the translation configuration tab when it is enabled', fakeAsync(() => {
+      component.ngOnInit();
+      tick();
+
+      component.showTranslationConfigurationTab = true;
+      component.ngOnChanges({
+        showTranslationConfigurationTab: new SimpleChange(false, true, false),
+      });
+
+      expect(component.CONTRIBUTION_TYPES).toContain(
+        component.TAB_NAME_TRANSLATION_CONFIGURATION
+      );
+      // The tab that was already selected stays selected.
+      expect(component.activeTab).toBe(
+        component.TAB_NAME_TRANSLATION_SUBMITTER
+      );
+    }));
+
+    it('should not change the tabs for other input changes', fakeAsync(() => {
+      component.ngOnInit();
+      tick();
+      const contributionTypes = [...component.CONTRIBUTION_TYPES];
+
+      component.showTranslationConfigurationTab = true;
+      component.ngOnChanges({});
+
+      expect(component.CONTRIBUTION_TYPES).toEqual(contributionTypes);
+    }));
+
+    it('should remove the translation configuration tab when it is disabled', fakeAsync(() => {
+      component.showTranslationConfigurationTab = true;
+      component.ngOnInit();
+      tick();
+      component.updateSelectedContributionType(
+        component.TAB_NAME_TRANSLATION_CONFIGURATION
+      );
+
+      component.showTranslationConfigurationTab = false;
+      component.ngOnChanges({
+        showTranslationConfigurationTab: new SimpleChange(true, false, false),
+      });
+
+      expect(component.CONTRIBUTION_TYPES).not.toContain(
+        component.TAB_NAME_TRANSLATION_CONFIGURATION
+      );
+      expect(component.activeTab).toBe(component.CONTRIBUTION_TYPES[0]);
+    }));
+
+    it('should keep the selected tab when the configuration tab is removed', fakeAsync(() => {
+      component.showTranslationConfigurationTab = true;
+      component.ngOnInit();
+      tick();
+      component.updateSelectedContributionType(
+        component.TAB_NAME_QUESTION_SUBMITTER
+      );
+
+      component.showTranslationConfigurationTab = false;
+      component.ngOnChanges({
+        showTranslationConfigurationTab: new SimpleChange(true, false, false),
+      });
+
+      expect(component.activeTab).toBe(component.TAB_NAME_QUESTION_SUBMITTER);
+    }));
+
+    it('should open the configuration tab if it is the only tab', () => {
+      component.CONTRIBUTION_TYPES = [];
+      component.selectedContributionType = '';
+
+      component.showTranslationConfigurationTab = true;
+      component.ngOnChanges({
+        showTranslationConfigurationTab: new SimpleChange(false, true, true),
+      });
+      expect(component.activeTab).toBe(
+        component.TAB_NAME_TRANSLATION_CONFIGURATION
+      );
+
+      component.showTranslationConfigurationTab = false;
+      component.ngOnChanges({
+        showTranslationConfigurationTab: new SimpleChange(true, false, false),
+      });
+      expect(component.CONTRIBUTION_TYPES).toEqual([]);
+      expect(component.activeTab).toBe('');
+    });
+
+    it('should keep the tab bar visible on the configuration tab', fakeAsync(() => {
+      component.showTranslationConfigurationTab = true;
+      component.ngOnInit();
+      tick();
+      component.setActiveTab(component.TAB_NAME_TRANSLATION_CONFIGURATION);
+      fixture.detectChanges();
+
+      const element: HTMLElement = fixture.nativeElement;
+      expect(element.querySelector('.dashboard-tabs')).not.toBeNull();
+      expect(
+        element.querySelector('.e2e-test-translation-configuration-tab')
+      ).not.toBeNull();
+      expect(
+        element.querySelector('oppia-translation-configuration-tab')
+      ).not.toBeNull();
+      expect(element.querySelector('contributor-admin-stats-table')).toBeNull();
     }));
 
     it('should identify coordinator tabs', () => {
