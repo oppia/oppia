@@ -146,6 +146,7 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             target_version_at_submission=1,
             status=suggestion_models.STATUS_IN_REVIEW,
             author_id='author_1',
+            language_code='hi',
             change_cmd={'language_code': 'hi'},
             score_category=suggestion_models.SCORE_TYPE_CONTENT,
         ).put()
@@ -158,6 +159,7 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             target_version_at_submission=1,
             status=suggestion_models.STATUS_ACCEPTED,
             author_id='author_1',
+            language_code='hi',
             change_cmd={'language_code': 'hi'},
             score_category=suggestion_models.SCORE_TYPE_CONTENT,
         ).put()
