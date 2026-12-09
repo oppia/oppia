@@ -25,6 +25,7 @@ import {
   TestBed,
   waitForAsync,
 } from '@angular/core/testing';
+import {FormsModule} from '@angular/forms';
 import {TranslateService} from '@ngx-translate/core';
 import {MockTranslateService} from 'components/forms/schema-based-editors/integration-tests/schema-based-editors.integration.spec';
 import {QuestionBackendApiService} from 'domain/question/question-backend-api.service';
@@ -175,7 +176,7 @@ describe('Skill Preview Tab Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [FormsModule, HttpClientTestingModule],
       declarations: [SkillPreviewTabComponent],
       providers: [
         SkillEditorStateService,
@@ -384,6 +385,40 @@ describe('Skill Preview Tab Component', () => {
     component.applyFilters();
     expect(component.displayedQuestions).toEqual([questionDict1]);
   });
+
+  it('should filter questions immediately as the search input changes', fakeAsync(() => {
+    spyOn(mockQuestionBackendApiService, 'fetchQuestionsAsync').and.returnValue(
+      Promise.resolve([questionDict1, questionDict2])
+    );
+    spyOn(
+      mockQuestionBackendApiService,
+      'fetchTotalQuestionCountForSkillIdsAsync'
+    ).and.returnValue(Promise.resolve(2));
+
+    fixture.detectChanges();
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    const searchInput = fixture.nativeElement.querySelector(
+      '.e2e-test-question-text-input'
+    ) as HTMLInputElement;
+    searchInput.value = 'question2';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component.questionTextFilter).toBe('question2');
+    expect(component.displayedQuestions).toEqual([questionDict2]);
+
+    searchInput.value = '';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component.questionTextFilter).toBe('');
+    expect(component.displayedQuestions).toEqual([
+      questionDict1,
+      questionDict2,
+    ]);
+  }));
 
   it('should trigger feedback when an answer is submitted', fakeAsync(() => {
     spyOn(conversationFlowService.onOppiaFeedbackAvailable, 'emit');
