@@ -107,6 +107,18 @@ otherwise they will interfere with the iframed conversation skin directive. */
   margin-top: 100px;
 }
 
+.oppia-exploration-checkpoints-message[dir="rtl"] .toast-container .checkpoints-toast-info {
+  background-position: right 15px center;
+  padding: 15px 50px 15px 15px;
+  text-align: right;
+}
+
+@media all and (max-width: 480px) {
+  .oppia-exploration-checkpoints-message[dir="rtl"] .toast-container .checkpoints-toast-info {
+    padding: 8px 50px 8px 8px;
+  }
+}
+
 oppia-card-navigation-control {
   bottom: 0;
   left: 0;
