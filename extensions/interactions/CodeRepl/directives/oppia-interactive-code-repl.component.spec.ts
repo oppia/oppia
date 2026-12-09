@@ -28,7 +28,6 @@ import {InteractiveCodeReplComponent} from './oppia-interactive-code-repl.compon
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
 import {ChangeDetectorRef, EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import 'third-party-imports/skulpt.import';
-import {CodemirrorComponent} from '@ctrl/ngx-codemirror';
 import {PlayerPositionService} from 'pages/exploration-player-page/services/player-position.service';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
 import {CodeReplCustomizationArgs} from 'interactions/customization-args-defs';
@@ -305,8 +304,8 @@ describe('InteractiveCodeReplComponent', () => {
           };
         },
         addLineClass: (num, txt1, txt2) => {},
-      },
-    } as CodemirrorComponent;
+      } as unknown as CodeMirror.Editor,
+    };
 
     component.ngAfterViewInit();
     tick();

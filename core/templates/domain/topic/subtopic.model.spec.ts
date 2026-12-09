@@ -106,8 +106,6 @@ describe('Subtopic model', () => {
     let sampleSkillIdToDesriptionMap = {
       skill_1: 'Description 1',
       skill_2: 'Description 2',
-      // @ts-ignore
-      skill_1: 'Description 3', // eslint-disable-line no-dupe-keys
     };
     let dummySampleSubtopic = Subtopic.create(
       sampleSubtopicBackendObject,

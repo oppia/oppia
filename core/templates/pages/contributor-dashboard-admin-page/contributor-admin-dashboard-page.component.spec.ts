@@ -155,7 +155,6 @@ describe('Contributor dashboard Admin page', () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ContributorAdminDashboardPageComponent);

@@ -7,6 +7,7 @@
     "esModuleInterop": true,
     "noImplicitReturns": true,
     "downlevelIteration": true,
+    "ignoreDeprecations": "6.0",
     "rootDir": "core/tests",
     "outDir": "core/tests/puppeteer-acceptance-tests/build",
     "sourceMap": true,
