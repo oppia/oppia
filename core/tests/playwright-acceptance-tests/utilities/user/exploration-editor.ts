@@ -97,8 +97,6 @@ const stateContentInputField = 'div.e2e-test-rte';
 
 const toastMessage = '.e2e-test-toast-message';
 
-const contentBoxSelector =
-  '.e2e-test-state-editor .e2e-test-state-content-display';
 const discardDraftDropdownSelector = 'button.e2e-test-save-discard-toggle';
 const desktopDiscardDraftButton = '.e2e-test-discard-changes';
 const mobileDiscardButtonSelector = '.e2e-test-mobile-exploration-discard-tab';
@@ -143,11 +141,8 @@ const deleteInteractionButtonSelector = '.e2e-test-delete-interaction';
 const cardContentSelector =
   '.e2e-test-state-editor .e2e-test-state-content-display';
 const editCardContentButtonSelector = '.e2e-test-edit-content-pencil-button';
-const currentOutcomeDestinationSelector = '.e2e-test-current-outcome-dest';
 const editOutcomeDestPencilButtonSelector =
   '.e2e-test-edit-outcome-dest-pencil-button';
-const stateNodeSelector = '.e2e-test-node-label';
-const closeModalButtonSelector = '.e2e-test-modal-close-button';
 const currentHintSummarySelector =
   '.e2e-test-current-hint-box .e2e-test-response-summary';
 const algebraicExpressionEditorSelector = '.e2e-test-guppy-div';
@@ -1877,11 +1872,10 @@ export class ExplorationEditor extends BaseUser {
       : stateNodeSelector;
     await this.expectElementToBeVisible(
       isMobile
-        ? `${explorationStateGraphModalSelector} .e2e-test-node`
-        : '.e2e-test-node'
+        ? `${explorationStateGraphModalSelector} ${stateNodeGroupSelector}`
+        : stateNodeGroupSelector
     );
-    const truncatedName =
-      cardName.length > 15 ? `${cardName.slice(0, 12)}...` : cardName;
+    const truncatedName = this.truncateCardName(cardName);
     await this.page.waitForFunction(
       ({
         nodeSelector,
@@ -1897,7 +1891,8 @@ export class ExplorationEditor extends BaseUser {
         );
         return labels.includes(name) || labels.includes(truncated);
       },
-      {nodeSelector: selector, name: cardName, truncated: truncatedName}
+      {nodeSelector: selector, name: cardName, truncated: truncatedName},
+      {timeout: 60000}
     );
 
     if (isMobile) {
@@ -3183,21 +3178,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the card content matches the expected text.
-   * @param {string} expectedCardContent - The expected card content.
-   */
-  async expectCardContentToBe(expectedCardContent: string): Promise<void> {
-    await this.expectElementToBeVisible(contentBoxSelector);
-    const cardContent =
-      (await this.page.locator(contentBoxSelector).textContent())?.trim() || '';
-    if (cardContent !== expectedCardContent) {
-      throw new Error(
-        `Expected card content to be "${expectedCardContent}", but got "${cardContent}".`
-      );
-    }
-  }
-
-  /**
    * Updates the name of the current state/card.
    * @param {string} newStateName - The new name for the state.
    */
@@ -3227,24 +3207,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the current outcome destination matches the expected destination.
-   * @param {string} expectedDestination - The expected destination name.
-   */
-  async expectCurrentOutcomeDestinationToBe(
-    expectedDestination: string
-  ): Promise<void> {
-    await this.expectElementToBeVisible(currentOutcomeDestinationSelector);
-    const destination = (
-      await this.page.locator(currentOutcomeDestinationSelector).textContent()
-    )?.trim();
-    if (destination !== expectedDestination) {
-      throw new Error(
-        `Expected outcome destination to be "${expectedDestination}", but got "${destination}".`
-      );
-    }
-  }
-
-  /**
    * Truncates a card name the same way the frontend graph visualization does.
    * Matches the behavior of TruncatePipe with MAX_NODE_LABEL_LENGTH.
    * @param {string} cardName - The card name to potentially truncate.
@@ -3267,61 +3229,6 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementToBeVisible(mobileStateGraphResizeButton);
     await this.clickOnElementWithSelector(mobileStateGraphResizeButton);
     await this.expectElementToBeVisible(explorationStateGraphModalSelector);
-  }
-
-  /**
-   * Verifies that the exploration graph contains the specified card.
-   * @param {string} cardName - The name of the card to check.
-   */
-  async expectExplorationGraphToContainCard(cardName: string): Promise<void> {
-    const isMobile = this.isViewportAtMobileWidth();
-    if (isMobile) {
-      await this.openExplorationStateGraphInMobileView();
-    }
-
-    const nodeSelector = isMobile
-      ? `${explorationStateGraphModalSelector} ${stateNodeGroupSelector}`
-      : stateNodeGroupSelector;
-    await this.page.waitForSelector(nodeSelector);
-
-    const labelSelector = isMobile
-      ? `${explorationStateGraphModalSelector} ${stateNodeSelector}`
-      : stateNodeSelector;
-
-    const truncatedCardName = this.truncateCardName(cardName);
-    await this.page.waitForFunction(
-      ({
-        selector,
-        fullName,
-        truncatedName,
-      }: {
-        selector: string;
-        fullName: string;
-        truncatedName: string;
-      }) => {
-        const elements = document.querySelectorAll(selector);
-        const cardValues = Array.from(elements).map(element =>
-          element.textContent?.trim()
-        );
-        return (
-          cardValues.includes(fullName) || cardValues.includes(truncatedName)
-        );
-      },
-      {
-        selector: labelSelector,
-        fullName: cardName,
-        truncatedName: truncatedCardName,
-      },
-      {timeout: 60000}
-    );
-
-    if (isMobile) {
-      await this.clickOnElementWithSelector(closeModalButtonSelector);
-      await this.expectElementToBeVisible(
-        explorationStateGraphModalSelector,
-        false
-      );
-    }
   }
 
   /**
