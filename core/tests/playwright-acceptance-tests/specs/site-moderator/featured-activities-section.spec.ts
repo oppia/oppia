@@ -26,9 +26,9 @@ import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 import {Moderator} from '../../utilities/user/moderator';
 
 const ROLES = testConstants.Roles;
-enum INTERACTION_TYPES {
-  END_EXPLORATION = 'End Exploration',
-}
+const INTERACTION_TYPES = {
+  END_EXPLORATION: 'End Exploration',
+} as const;
 
 test.describe.configure({mode: 'serial'});
 
