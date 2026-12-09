@@ -23,6 +23,7 @@ import {
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {
   ContributorDashboardStatsBackendApiService,
+  ContributorDashboardStatsBackendDict,
   ContributorDashboardStatsData,
 } from './contributor-dashboard-stats-backend-api.service';
 
@@ -30,7 +31,7 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
   let statsApiService: ContributorDashboardStatsBackendApiService;
   let httpTestingController: HttpTestingController;
 
-  const mockResponseData: ContributorDashboardStatsData = {
+  const mockResponseBackendDict: ContributorDashboardStatsBackendDict = {
     topic_stats: [
       {
         topic_id: 'topic_1',
@@ -109,6 +110,85 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
     ],
   };
 
+  const expectedResponseData: ContributorDashboardStatsData = {
+    topicStats: [
+      {
+        topicId: 'topic_1',
+        topicName: 'Fractions',
+        totalChaptersCount: 2,
+        totalCardsCount: 40,
+        questionStats: {
+          totalSkillsCount: 2,
+          totalQuestionsSubmitted: 18,
+          totalQuestionsReviewed: 14,
+          targetQuestionsCount: 20,
+          skillsWithSufficientQuestionsCount: 1,
+          completedSkillsCount: 1,
+          inProgressSkillsCount: 1,
+          unstartedSkillsCount: 0,
+          progressPercentage: 70.0,
+          submissionProgressPercentage: 90.0,
+          isTopicCompleted: false,
+          skills: [
+            {
+              skillId: 'skill_1',
+              skillDescription: 'Adding Fractions',
+              submittedQuestionsCount: 10,
+              reviewedQuestionsCount: 10,
+              targetQuestionsCount: 10,
+              submissionPercentage: 100.0,
+              reviewPercentage: 100.0,
+              status: 'Completed',
+              lastActivityDate: '2026-11-20',
+            },
+          ],
+        },
+        translationStatsByLanguage: {
+          hi: {
+            languageCode: 'hi',
+            languageName: 'Hindi',
+            translatedCardsCount: 14,
+            submittedCardsCount: 27,
+            totalCardsCount: 30,
+            completedChaptersCount: 0,
+            inProgressChaptersCount: 1,
+            unstartedChaptersCount: 0,
+            totalChaptersCount: 1,
+            progressPercentage: 46.7,
+            submissionProgressPercentage: 90.0,
+            isTopicCompleted: false,
+            chapters: [
+              {
+                chapterTitle: 'Chapter 1',
+                contentCount: 30,
+                submittedCount: 27,
+                reviewedCount: 14,
+                submissionPercentage: 90.0,
+                reviewPercentage: 46.7,
+                status: 'In-Progress',
+                lastActivityDate: '2026-11-20',
+              },
+            ],
+          },
+        },
+        lastProgressDate: '2026-11-20',
+        isStalled: false,
+      },
+    ],
+    summaryStats: {
+      totalTopicsCount: 1,
+      totalChaptersCount: 2,
+      totalQuestionsCount: 14,
+      fullyTranslatedTopicsCount: 0,
+    },
+    supportedLanguages: [
+      {
+        languageCode: 'hi',
+        languageName: 'Hindi',
+      },
+    ],
+  };
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
@@ -135,11 +215,11 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
       '/contributordashboardstatshandler/data'
     );
     expect(req.request.method).toEqual('GET');
-    req.flush(mockResponseData);
+    req.flush(mockResponseBackendDict);
 
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(mockResponseData);
+    expect(successHandler).toHaveBeenCalledWith(expectedResponseData);
     expect(failHandler).not.toHaveBeenCalled();
   }));
 

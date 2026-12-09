@@ -69,21 +69,14 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     try {
       const data: ContributorDashboardStatsData =
         await this.statsApiService.fetchStatsDataAsync(languageCode);
-      this.topicStats = data.topic_stats || [];
-      this.summaryStats = data.summary_stats || null;
-      this.supportedLanguages = data.supported_languages || [];
+      this.topicStats = data.topicStats || [];
+      this.summaryStats = data.summaryStats || null;
+      this.supportedLanguages = data.supportedLanguages || [];
 
       if (languageCode) {
         this.selectedLanguageCode = languageCode;
-      } else {
-        const preferredLanguage = this.supportedLanguages.find(
-          l => l.language_code === 'hi'
-        );
-        if (preferredLanguage) {
-          this.selectedLanguageCode = preferredLanguage.language_code;
-        } else if (this.supportedLanguages.length > 0) {
-          this.selectedLanguageCode = this.supportedLanguages[0].language_code;
-        }
+      } else if (this.supportedLanguages.length > 0) {
+        this.selectedLanguageCode = this.supportedLanguages[0].languageCode;
       }
     } catch (error) {
       this.hasError = true;
@@ -131,7 +124,7 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     if (subPct === 0 && revPct === 0) {
       return 'not-started';
     }
-    if (topic.is_stalled) {
+    if (topic.isStalled) {
       return 'stalled';
     }
     if (subPct > revPct) {
@@ -158,19 +151,19 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
 
   getSelectedLanguageName(): string {
     const lang = this.supportedLanguages.find(
-      l => l.language_code === this.selectedLanguageCode
+      l => l.languageCode === this.selectedLanguageCode
     );
-    return lang ? lang.language_name : this.selectedLanguageCode;
+    return lang ? lang.languageName : this.selectedLanguageCode;
   }
 
   getTranslationStatsForTopic(
     topic: TopicStat
   ): TranslationTopicLanguageStat | null {
-    if (!topic || !topic.translation_stats_by_language) {
+    if (!topic || !topic.translationStatsByLanguage) {
       return null;
     }
     return (
-      topic.translation_stats_by_language[this.selectedLanguageCode] || null
+      topic.translationStatsByLanguage[this.selectedLanguageCode] || null
     );
   }
 
@@ -186,10 +179,10 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   isTopicComplete(topic: TopicStat): boolean {
     if (this.activeTab === 'translations') {
       const stats = this.getTranslationStatsForTopic(topic);
-      return stats ? stats.is_topic_completed : false;
+      return stats ? stats.isTopicCompleted : false;
     } else {
-      return topic.question_stats
-        ? topic.question_stats.is_topic_completed
+      return topic.questionStats
+        ? topic.questionStats.isTopicCompleted
         : false;
     }
   }
@@ -200,7 +193,7 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     // Filter by topic search query.
     if (this.searchQuery.trim().length > 0) {
       const query = this.searchQuery.toLowerCase().trim();
-      topics = topics.filter(t => t.topic_name.toLowerCase().includes(query));
+      topics = topics.filter(t => t.topicName.toLowerCase().includes(query));
     }
 
     // Filter by status chip.
@@ -255,10 +248,10 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   getTopicSubmissionPct(topic: TopicStat): number {
     if (this.activeTab === 'translations') {
       const stats = this.getTranslationStatsForTopic(topic);
-      return stats ? stats.submission_progress_percentage : 0;
+      return stats ? stats.submissionProgressPercentage : 0;
     } else {
-      return topic.question_stats
-        ? topic.question_stats.submission_progress_percentage
+      return topic.questionStats
+        ? topic.questionStats.submissionProgressPercentage
         : 0;
     }
   }
@@ -266,10 +259,10 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   getTopicReviewPct(topic: TopicStat): number {
     if (this.activeTab === 'translations') {
       const stats = this.getTranslationStatsForTopic(topic);
-      return stats ? stats.progress_percentage : 0;
+      return stats ? stats.progressPercentage : 0;
     } else {
-      return topic.question_stats
-        ? topic.question_stats.progress_percentage
+      return topic.questionStats
+        ? topic.questionStats.progressPercentage
         : 0;
     }
   }

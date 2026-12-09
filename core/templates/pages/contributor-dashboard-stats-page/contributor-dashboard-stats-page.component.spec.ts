@@ -34,173 +34,173 @@ describe('ContributorDashboardStatsPageComponent', () => {
   let statsApiService: ContributorDashboardStatsBackendApiService;
 
   const mockStatsData: ContributorDashboardStatsData = {
-    topic_stats: [
+    topicStats: [
       {
-        topic_id: 'fractions_topic',
-        topic_name: 'Fractions',
-        total_chapters_count: 2,
-        total_cards_count: 40,
-        last_progress_date: '2026-11-20',
-        is_stalled: false,
-        question_stats: {
-          total_skills_count: 2,
-          total_questions_submitted: 18,
-          total_questions_reviewed: 15,
-          target_questions_count: 20,
-          skills_with_sufficient_questions_count: 1,
-          completed_skills_count: 1,
-          in_progress_skills_count: 1,
-          unstarted_skills_count: 0,
-          progress_percentage: 75.0,
-          submission_progress_percentage: 90.0,
-          is_topic_completed: false,
+        topicId: 'fractions_topic',
+        topicName: 'Fractions',
+        totalChaptersCount: 2,
+        totalCardsCount: 40,
+        lastProgressDate: '2026-11-20',
+        isStalled: false,
+        questionStats: {
+          totalSkillsCount: 2,
+          totalQuestionsSubmitted: 18,
+          totalQuestionsReviewed: 15,
+          targetQuestionsCount: 20,
+          skillsWithSufficientQuestionsCount: 1,
+          completedSkillsCount: 1,
+          inProgressSkillsCount: 1,
+          unstartedSkillsCount: 0,
+          progressPercentage: 75.0,
+          submissionProgressPercentage: 90.0,
+          isTopicCompleted: false,
           skills: [],
         },
-        translation_stats_by_language: {
+        translationStatsByLanguage: {
           hi: {
-            language_code: 'hi',
-            language_name: 'Hindi',
-            translated_cards_count: 32,
-            submitted_cards_count: 36,
-            total_cards_count: 40,
-            completed_chapters_count: 1,
-            in_progress_chapters_count: 1,
-            unstarted_chapters_count: 0,
-            total_chapters_count: 2,
-            progress_percentage: 80.0,
-            submission_progress_percentage: 90.0,
-            is_topic_completed: false,
+            languageCode: 'hi',
+            languageName: 'Hindi',
+            translatedCardsCount: 32,
+            submittedCardsCount: 36,
+            totalCardsCount: 40,
+            completedChaptersCount: 1,
+            inProgressChaptersCount: 1,
+            unstartedChaptersCount: 0,
+            totalChaptersCount: 2,
+            progressPercentage: 80.0,
+            submissionProgressPercentage: 90.0,
+            isTopicCompleted: false,
             chapters: [],
           },
         },
       },
       {
-        topic_id: 'addition_topic',
-        topic_name: 'Basic Addition',
-        total_chapters_count: 1,
-        total_cards_count: 20,
-        last_progress_date: '2026-11-20',
-        is_stalled: false,
-        question_stats: {
-          total_skills_count: 1,
-          total_questions_submitted: 10,
-          total_questions_reviewed: 10,
-          target_questions_count: 10,
-          skills_with_sufficient_questions_count: 1,
-          completed_skills_count: 1,
-          in_progress_skills_count: 0,
-          unstarted_skills_count: 0,
-          progress_percentage: 100.0,
-          submission_progress_percentage: 100.0,
-          is_topic_completed: true,
+        topicId: 'addition_topic',
+        topicName: 'Basic Addition',
+        totalChaptersCount: 1,
+        totalCardsCount: 20,
+        lastProgressDate: '2026-11-20',
+        isStalled: false,
+        questionStats: {
+          totalSkillsCount: 1,
+          totalQuestionsSubmitted: 10,
+          totalQuestionsReviewed: 10,
+          targetQuestionsCount: 10,
+          skillsWithSufficientQuestionsCount: 1,
+          completedSkillsCount: 1,
+          inProgressSkillsCount: 0,
+          unstartedSkillsCount: 0,
+          progressPercentage: 100.0,
+          submissionProgressPercentage: 100.0,
+          isTopicCompleted: true,
           skills: [],
         },
-        translation_stats_by_language: {
+        translationStatsByLanguage: {
           hi: {
-            language_code: 'hi',
-            language_name: 'Hindi',
-            translated_cards_count: 20,
-            submitted_cards_count: 20,
-            total_cards_count: 20,
-            completed_chapters_count: 1,
-            in_progress_chapters_count: 0,
-            unstarted_chapters_count: 0,
-            total_chapters_count: 1,
-            progress_percentage: 100.0,
-            submission_progress_percentage: 100.0,
-            is_topic_completed: true,
+            languageCode: 'hi',
+            languageName: 'Hindi',
+            translatedCardsCount: 20,
+            submittedCardsCount: 20,
+            totalCardsCount: 20,
+            completedChaptersCount: 1,
+            inProgressChaptersCount: 0,
+            unstartedChaptersCount: 0,
+            totalChaptersCount: 1,
+            progressPercentage: 100.0,
+            submissionProgressPercentage: 100.0,
+            isTopicCompleted: true,
             chapters: [],
           },
         },
       },
       {
-        topic_id: 'stalled_topic',
-        topic_name: 'Stalled Geometry',
-        total_chapters_count: 1,
-        total_cards_count: 15,
-        last_progress_date: '2026-10-01',
-        is_stalled: true,
-        question_stats: {
-          total_skills_count: 1,
-          total_questions_submitted: 5,
-          total_questions_reviewed: 5,
-          target_questions_count: 10,
-          skills_with_sufficient_questions_count: 0,
-          completed_skills_count: 0,
-          in_progress_skills_count: 1,
-          unstarted_skills_count: 0,
-          progress_percentage: 50.0,
-          submission_progress_percentage: 50.0,
-          is_topic_completed: false,
+        topicId: 'stalled_topic',
+        topicName: 'Stalled Geometry',
+        totalChaptersCount: 1,
+        totalCardsCount: 15,
+        lastProgressDate: '2026-10-01',
+        isStalled: true,
+        questionStats: {
+          totalSkillsCount: 1,
+          totalQuestionsSubmitted: 5,
+          totalQuestionsReviewed: 5,
+          targetQuestionsCount: 10,
+          skillsWithSufficientQuestionsCount: 0,
+          completedSkillsCount: 0,
+          inProgressSkillsCount: 1,
+          unstartedSkillsCount: 0,
+          progressPercentage: 50.0,
+          submissionProgressPercentage: 50.0,
+          isTopicCompleted: false,
           skills: [],
         },
-        translation_stats_by_language: {
+        translationStatsByLanguage: {
           hi: {
-            language_code: 'hi',
-            language_name: 'Hindi',
-            translated_cards_count: 5,
-            submitted_cards_count: 5,
-            total_cards_count: 15,
-            completed_chapters_count: 0,
-            in_progress_chapters_count: 1,
-            unstarted_chapters_count: 0,
-            total_chapters_count: 1,
-            progress_percentage: 33.3,
-            submission_progress_percentage: 33.3,
-            is_topic_completed: false,
+            languageCode: 'hi',
+            languageName: 'Hindi',
+            translatedCardsCount: 5,
+            submittedCardsCount: 5,
+            totalCardsCount: 15,
+            completedChaptersCount: 0,
+            inProgressChaptersCount: 1,
+            unstartedChaptersCount: 0,
+            totalChaptersCount: 1,
+            progressPercentage: 33.3,
+            submissionProgressPercentage: 33.3,
+            isTopicCompleted: false,
             chapters: [],
           },
         },
       },
       {
-        topic_id: 'unstarted_topic',
-        topic_name: 'Negative Numbers',
-        total_chapters_count: 1,
-        total_cards_count: 25,
-        last_progress_date: '2026-10-01',
-        is_stalled: false,
-        question_stats: {
-          total_skills_count: 1,
-          total_questions_submitted: 0,
-          total_questions_reviewed: 0,
-          target_questions_count: 10,
-          skills_with_sufficient_questions_count: 0,
-          completed_skills_count: 0,
-          in_progress_skills_count: 0,
-          unstarted_skills_count: 1,
-          progress_percentage: 0.0,
-          submission_progress_percentage: 0.0,
-          is_topic_completed: false,
+        topicId: 'unstarted_topic',
+        topicName: 'Negative Numbers',
+        totalChaptersCount: 1,
+        totalCardsCount: 25,
+        lastProgressDate: '2026-10-01',
+        isStalled: false,
+        questionStats: {
+          totalSkillsCount: 1,
+          totalQuestionsSubmitted: 0,
+          totalQuestionsReviewed: 0,
+          targetQuestionsCount: 10,
+          skillsWithSufficientQuestionsCount: 0,
+          completedSkillsCount: 0,
+          inProgressSkillsCount: 0,
+          unstartedSkillsCount: 1,
+          progressPercentage: 0.0,
+          submissionProgressPercentage: 0.0,
+          isTopicCompleted: false,
           skills: [],
         },
-        translation_stats_by_language: {
+        translationStatsByLanguage: {
           hi: {
-            language_code: 'hi',
-            language_name: 'Hindi',
-            translated_cards_count: 0,
-            submitted_cards_count: 0,
-            total_cards_count: 25,
-            completed_chapters_count: 0,
-            in_progress_chapters_count: 0,
-            unstarted_chapters_count: 1,
-            total_chapters_count: 1,
-            progress_percentage: 0.0,
-            submission_progress_percentage: 0.0,
-            is_topic_completed: false,
+            languageCode: 'hi',
+            languageName: 'Hindi',
+            translatedCardsCount: 0,
+            submittedCardsCount: 0,
+            totalCardsCount: 25,
+            completedChaptersCount: 0,
+            inProgressChaptersCount: 0,
+            unstartedChaptersCount: 1,
+            totalChaptersCount: 1,
+            progressPercentage: 0.0,
+            submissionProgressPercentage: 0.0,
+            isTopicCompleted: false,
             chapters: [],
           },
         },
       },
     ],
-    summary_stats: {
-      total_topics_count: 4,
-      total_chapters_count: 5,
-      total_questions_count: 33,
-      fully_translated_topics_count: 1,
+    summaryStats: {
+      totalTopicsCount: 4,
+      totalChaptersCount: 5,
+      totalQuestionsCount: 33,
+      fullyTranslatedTopicsCount: 1,
     },
-    supported_languages: [
-      {language_code: 'hi', language_name: 'Hindi'},
-      {language_code: 'es', language_name: 'Spanish'},
+    supportedLanguages: [
+      {languageCode: 'hi', languageName: 'Hindi'},
+      {languageCode: 'es', languageName: 'Spanish'},
     ],
   };
 
@@ -244,7 +244,7 @@ describe('ContributorDashboardStatsPageComponent', () => {
   it('should fallback to first language when Hindi is not available', async () => {
     const dataWithoutHindi: ContributorDashboardStatsData = {
       ...mockStatsData,
-      supported_languages: [{language_code: 'es', language_name: 'Spanish'}],
+      supportedLanguages: [{languageCode: 'es', languageName: 'Spanish'}],
     };
     (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
       Promise.resolve(dataWithoutHindi)
@@ -256,7 +256,7 @@ describe('ContributorDashboardStatsPageComponent', () => {
   it('should handle empty supported languages in loadStatsData', async () => {
     const dataWithoutLanguages: ContributorDashboardStatsData = {
       ...mockStatsData,
-      supported_languages: [],
+      supportedLanguages: [],
     };
     (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
       Promise.resolve(dataWithoutLanguages)
@@ -268,9 +268,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
 
   it('should handle null or undefined fields in API response', async () => {
     const minimalData = {
-      topic_stats: null as unknown as TopicStat[],
-      summary_stats: null,
-      supported_languages: null as unknown as SupportedLanguage[],
+      topicStats: null as unknown as TopicStat[],
+      summaryStats: null,
+      supportedLanguages: null as unknown as SupportedLanguage[],
     } as unknown as ContributorDashboardStatsData;
     (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
       Promise.resolve(minimalData)
@@ -351,7 +351,7 @@ describe('ContributorDashboardStatsPageComponent', () => {
     // In-progress test where sub == rev and not stalled.
     const inProgressTopic: TopicStat = {
       ...stalled,
-      is_stalled: false,
+      isStalled: false,
     };
     expect(component.getTopicStatus(inProgressTopic)).toBe('in-progress');
   });
@@ -364,19 +364,19 @@ describe('ContributorDashboardStatsPageComponent', () => {
     expect(actionable.length).toBe(3);
     let completed = component.getCompletedTopics();
     expect(completed.length).toBe(1);
-    expect(completed[0].topic_id).toBe('addition_topic');
+    expect(completed[0].topicId).toBe('addition_topic');
 
     // Filter 'near-complete'.
     component.setFilter('near-complete');
     actionable = component.getActionableTopics();
     expect(actionable.length).toBe(1);
-    expect(actionable[0].topic_id).toBe('fractions_topic');
+    expect(actionable[0].topicId).toBe('fractions_topic');
 
     // Filter 'needs-review'.
     component.setFilter('needs-review');
     actionable = component.getActionableTopics();
     expect(actionable.length).toBe(1);
-    expect(actionable[0].topic_id).toBe('fractions_topic');
+    expect(actionable[0].topicId).toBe('fractions_topic');
 
     // Filter 'needs-contributor'.
     component.setFilter('needs-contributor');
@@ -393,44 +393,44 @@ describe('ContributorDashboardStatsPageComponent', () => {
     component.searchQuery = 'stalled';
     actionable = component.getActionableTopics();
     expect(actionable.length).toBe(1);
-    expect(actionable[0].topic_id).toBe('stalled_topic');
+    expect(actionable[0].topicId).toBe('stalled_topic');
   });
 
   it('should correctly sort topics across near-complete comparisons', async () => {
     await component.ngOnInit();
     const topicA: TopicStat = {
       ...component.topicStats[2],
-      topic_id: 'topic_a',
-      topic_name: 'Topic A',
+      topicId: 'topic_a',
+      topicName: 'Topic A',
     };
     const topicB: TopicStat = {
       ...component.topicStats[0],
-      topic_id: 'topic_b',
-      topic_name: 'Topic B',
-      translation_stats_by_language: {
+      topicId: 'topic_b',
+      topicName: 'Topic B',
+      translationStatsByLanguage: {
         hi: {
-          ...component.topicStats[0].translation_stats_by_language.hi,
-          submission_progress_percentage: 85.0,
-          progress_percentage: 50.0,
+          ...component.topicStats[0].translationStatsByLanguage.hi,
+          submissionProgressPercentage: 85.0,
+          progressPercentage: 50.0,
         },
       },
     };
     component.topicStats = [topicA, topicB];
     component.setFilter('all');
     const actionable = component.getActionableTopics();
-    expect(actionable[0].topic_id).toBe('topic_b');
-    expect(actionable[1].topic_id).toBe('topic_a');
+    expect(actionable[0].topicId).toBe('topic_b');
+    expect(actionable[1].topicId).toBe('topic_a');
   });
 
   it('should match near-complete filter when review percentage is near complete', async () => {
     await component.ngOnInit();
     const topicWithHighReview: TopicStat = {
       ...component.topicStats[2],
-      translation_stats_by_language: {
+      translationStatsByLanguage: {
         hi: {
-          ...component.topicStats[2].translation_stats_by_language.hi,
-          submission_progress_percentage: 50.0,
-          progress_percentage: 85.0,
+          ...component.topicStats[2].translationStatsByLanguage.hi,
+          submissionProgressPercentage: 50.0,
+          progressPercentage: 85.0,
         },
       },
     };
@@ -454,9 +454,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
 
     const emptyTopic: TopicStat = {
       ...fractions,
-      question_stats: null as unknown as TopicStat['question_stats'],
-      translation_stats_by_language:
-        null as unknown as TopicStat['translation_stats_by_language'],
+      questionStats: null as unknown as TopicStat['questionStats'],
+      translationStatsByLanguage:
+        null as unknown as TopicStat['translationStatsByLanguage'],
     };
     expect(component.getTopicSubmissionPct(emptyTopic)).toBe(0);
     expect(component.getTopicReviewPct(emptyTopic)).toBe(0);
@@ -475,7 +475,7 @@ describe('ContributorDashboardStatsPageComponent', () => {
     expect(component.getTranslationStatsForTopic(nullTopic)).toBeNull();
   });
 
-  it('should fallback to language_code when language name is missing', async () => {
+  it('should fallback to languageCode when language name is missing', async () => {
     await component.ngOnInit();
     component.selectedLanguageCode = 'unknown_code';
     expect(component.getSelectedLanguageName()).toBe('unknown_code');

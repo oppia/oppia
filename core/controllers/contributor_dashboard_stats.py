@@ -61,6 +61,7 @@ class ContributorDashboardStatsDataHandler(
     @acl_decorators.open_access
     def get(self) -> None:
         """Handles GET requests."""
+        assert self.normalized_request is not None
         language_code = self.normalized_request.get('language_code')
         stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
             language_code=language_code
