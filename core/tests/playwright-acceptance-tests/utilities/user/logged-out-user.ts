@@ -3235,6 +3235,7 @@ export class LoggedOutUser extends BaseUser {
       .getByRole('link', {name: /Terms of Service/i});
     await termsLink.scrollIntoViewIfNeeded();
     await termsLink.click();
+  }
   /**
    * Verifies that the footer version info matches the expected pattern.
    * @param {RegExp} pattern - The regular expression pattern to match against the version text.
