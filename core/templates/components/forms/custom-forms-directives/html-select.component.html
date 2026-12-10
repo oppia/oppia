@@ -2,6 +2,7 @@
   <mat-label>Parameter:</mat-label>
   <mat-select class="e2e-test-main-html-select-selector"
               [(value)]="selection"
+              (selectionChange)="updatedSelection()"
               disableRipple>
     <mat-select-trigger>
       <oppia-rte-output-display class="oppia-html-select-option"
@@ -10,8 +11,7 @@
     </mat-select-trigger>
     <mat-option class="e2e-test-html-select-selector"
                 *ngFor="let choice of options; index as index"
-                [value]="choice"
-                (click)="updatedSelection()">
+                [value]="choice">
       <oppia-rte-output-display class="oppia-html-select-option"
                                 [rteString]="choice.val">
       </oppia-rte-output-display>
