@@ -50,7 +50,7 @@ describe('Opportunities List Component', () => {
   let translationLanguageService: TranslationLanguageService;
   let translationTopicService: TranslationTopicService;
   let contributionOpportunitiesService: ContributionOpportunitiesService;
-  let getActiveTopicNameSpy: jasmine.Spy;
+  let getActiveTopicIdSpy: jasmine.Spy;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -77,10 +77,10 @@ describe('Opportunities List Component', () => {
     contributionOpportunitiesService = TestBed.inject(
       ContributionOpportunitiesService
     );
-    getActiveTopicNameSpy = spyOn(
+    getActiveTopicIdSpy = spyOn(
       translationTopicService,
-      'getActiveTopicName'
-    ).and.returnValue('All');
+      'getActiveTopicId'
+    ).and.returnValue('all');
   });
 
   afterEach(() => {
@@ -617,7 +617,7 @@ describe('Opportunities List Component', () => {
     }));
 
     it('should not load opportunities before the active topic is set', fakeAsync(() => {
-      getActiveTopicNameSpy.and.returnValue(undefined);
+      getActiveTopicIdSpy.and.returnValue(undefined);
       const loadOpportunitiesSpy = spyOn(
         component,
         'loadOpportunities'
@@ -631,7 +631,7 @@ describe('Opportunities List Component', () => {
     }));
 
     it('should load opportunities only once after the active topic is set', fakeAsync(() => {
-      getActiveTopicNameSpy.and.returnValue(undefined);
+      getActiveTopicIdSpy.and.returnValue(undefined);
       const loadOpportunitiesSpy = spyOn(
         component,
         'loadOpportunities'
@@ -640,7 +640,7 @@ describe('Opportunities List Component', () => {
       component.ngOnInit();
       tick();
 
-      getActiveTopicNameSpy.and.returnValue('All');
+      getActiveTopicIdSpy.and.returnValue('all');
       mockActiveTopicEventEmitter.emit();
       tick();
 
