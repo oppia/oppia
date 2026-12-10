@@ -16,6 +16,7 @@
  * @fileoverview Unit tests for FeedbackDetailPageComponent.
  */
 
+import {TranslateModule} from '@ngx-translate/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FeedbackDetailPageComponent} from './feedback-detail-page.component';
@@ -145,7 +146,7 @@ describe('FeedbackDetailPageComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [FeedbackSharedModule],
+      imports: [FeedbackSharedModule, TranslateModule.forRoot()],
       providers: [
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),

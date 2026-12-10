@@ -941,6 +941,7 @@ class BuildTests(test_utils.GenericTestBase):
         run_envs: List[Dict[str, str]] = []
 
         def mock_run(args: List[str], check: bool, env: Dict[str, str]) -> None:
+            self.assertTrue(check)
             run_args.append(args)
             run_envs.append(env)
 
@@ -968,7 +969,7 @@ class BuildTests(test_utils.GenericTestBase):
         )
 
     def test_render_static_pages_without_output_fails(self) -> None:
-        run_swap = self.swap(subprocess, 'run', lambda *_: None)
+        run_swap = self.swap(subprocess, 'run', lambda *args, **kwargs: None)
         isdir_swap = self.swap(os.path, 'isdir', lambda _: False)
 
         with run_swap, isdir_swap:

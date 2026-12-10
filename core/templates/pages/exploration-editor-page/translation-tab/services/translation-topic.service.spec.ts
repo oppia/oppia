@@ -116,9 +116,8 @@ describe('Translation topic service', () => {
     }));
 
     it('should expose the active topic changed event emitter', () => {
-      const newTopicEventEmitter = new EventEmitter();
-      expect(translationTopicService.onActiveTopicChanged).toEqual(
-        newTopicEventEmitter
+      expect(translationTopicService.onActiveTopicChanged).toBeInstanceOf(
+        EventEmitter
       );
     });
   });

@@ -295,7 +295,7 @@ describe('Classroom Page Component', () => {
     );
   });
 
-  it('should link to the classroom certificate assessment page', () => {
+  it('should link to the classroom certificate assessment page', async () => {
     component.classroomData = ClassroomData.createFromBackendData(
       'mathid',
       'Math',
@@ -313,8 +313,16 @@ describe('Classroom Page Component', () => {
     );
     component.isUserLoggedIn = true;
 
-    spyOn(component, 'ngOnInit').and.stub();
+    spyOn(urlService, 'getClassroomUrlFragmentFromUrl').and.returnValue('math');
+    spyOn(
+      accessValidationBackendApiService,
+      'validateAccessToClassroomPage'
+    ).and.resolveTo();
+    spyOn(classroomBackendApiService, 'fetchClassroomDataAsync').and.resolveTo(
+      component.classroomData
+    );
     fixture.detectChanges();
+    await fixture.whenStable();
 
     let certificateAssessmentLink = fixture.nativeElement.querySelector(
       '.e2e-test-take-certificate-assessment'
@@ -324,7 +332,7 @@ describe('Classroom Page Component', () => {
     );
   });
 
-  it('should hide the classroom certificate assessment entry when disabled', () => {
+  it('should hide the classroom certificate assessment entry when disabled', async () => {
     mockPlatformFeatureService.status.EnableCertificateAssessment.isEnabled =
       false;
     component.classroomData = ClassroomData.createFromBackendData(
@@ -344,8 +352,16 @@ describe('Classroom Page Component', () => {
     );
     component.isUserLoggedIn = true;
 
-    spyOn(component, 'ngOnInit').and.stub();
+    spyOn(urlService, 'getClassroomUrlFragmentFromUrl').and.returnValue('math');
+    spyOn(
+      accessValidationBackendApiService,
+      'validateAccessToClassroomPage'
+    ).and.resolveTo();
+    spyOn(classroomBackendApiService, 'fetchClassroomDataAsync').and.resolveTo(
+      component.classroomData
+    );
     fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(
       fixture.nativeElement.querySelector(

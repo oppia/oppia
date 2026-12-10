@@ -60,33 +60,17 @@ describe('Csrf Token Service', function () {
     httpTestingController.verify();
   });
 
-  it('should throw error when the request failed', done => {
+  it('should reject the token promise when the request fails', async () => {
     csrfTokenService.initializeToken();
+    const token = csrfTokenService.getTokenAsync();
 
-    csrfTokenService.getTokenAsync().then(done.fail, done);
-
-    let req = httpTestingController.expectOne('/csrfhandler');
+    const req = httpTestingController.expectOne('/csrfhandler');
     expect(req.request.method).toEqual('GET');
-    req.error(new ErrorEvent('network error'), {
-      status: 500,
-      statusText: 'error',
-    });
+    req.flush('error', {status: 500, statusText: 'Server error'});
 
-    httpTestingController.verify();
-  });
-
-  it('should throw error when the request failed', done => {
-    csrfTokenService.initializeToken();
-
-    csrfTokenService.getTokenAsync().then(done.fail, done);
-
-    let req = httpTestingController.expectOne('/csrfhandler');
-    expect(req.request.method).toEqual('GET');
-    req.error(new ErrorEvent('network error'), {
-      status: 500,
-      statusText: 'error',
-    });
-
+    await expectAsync(Promise.resolve(token)).toBeRejectedWith(
+      jasmine.objectContaining({status: 500})
+    );
     httpTestingController.verify();
   });
 

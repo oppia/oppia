@@ -697,14 +697,22 @@ describe('Skill editor page', () => {
         key: EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS,
       });
 
-      spyOn(
+      spyOnProperty(
         skillEditorStalenessDetectionService,
         'staleTabEventEmitter'
       ).and.returnValue(staleTabEventEmitter);
-      spyOn(
+      spyOnProperty(
         skillEditorStalenessDetectionService,
         'presenceOfUnsavedChangesEventEmitter'
       ).and.returnValue(presenceOfUnsavedChangesEventEmitter);
+      const showStaleTabInfoModal = spyOn(
+        skillEditorStalenessDetectionService,
+        'showStaleTabInfoModal'
+      );
+      const showPresenceOfUnsavedChangesModal = spyOn(
+        skillEditorStalenessDetectionService,
+        'showPresenceOfUnsavedChangesModal'
+      );
       spyOn(skillEditorStateService, 'loadSkill').and.stub();
       spyOn(urlService, 'getSkillIdFromUrl').and.returnValue('skill_1');
 
@@ -714,6 +722,8 @@ describe('Skill editor page', () => {
       presenceOfUnsavedChangesEventEmitter.emit();
       windowRef.nativeWindow.dispatchEvent(storageEvent);
 
+      expect(showStaleTabInfoModal).toHaveBeenCalled();
+      expect(showPresenceOfUnsavedChangesModal).toHaveBeenCalled();
       expect(component.skillIsInitialized).toBe(false);
     }
   );

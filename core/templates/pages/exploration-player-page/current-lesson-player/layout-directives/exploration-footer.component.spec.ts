@@ -198,6 +198,14 @@ describe('ExplorationFooterComponent', () => {
       providers: [
         QuestionPlayerEngineService,
         LearnerViewInfoBackendApiService,
+        {
+          provide: ExplorationSummaryBackendApiService,
+          useValue: {
+            loadPublicAndPrivateExplorationSummariesAsync: async () => ({
+              summaries: [],
+            }),
+          },
+        },
         LoggerService,
         UrlInterpolationService,
         {

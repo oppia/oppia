@@ -286,11 +286,10 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
                     'template-config.json'
                 )
             else:
-                with self.assertRaisesRegex(SystemExit, '^1$') as context:
+                with self.assertRaisesRegex(SystemExit, '^1$'):
                     run_typescript_checks.compile_and_check_angular_templates(
                         'template-config.json'
                     )
-                self.assertEqual(context.exception.code, exit_code)
 
         self.assertEqual(
             commands,
