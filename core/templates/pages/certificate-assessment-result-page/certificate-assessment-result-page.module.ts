@@ -41,11 +41,5 @@ import {CertificateAssessmentTitledBackgroundBannerModule} from 'components/cert
     CertificateAssessmentResultCardComponent,
     AssessmentResultTopicWiseBreakdownComponent,
   ],
-  entryComponents: [
-    CertificateAssessmentResultPageRootComponent,
-    CertificateAssessmentResultPageComponent,
-    CertificateAssessmentResultCardComponent,
-    AssessmentResultTopicWiseBreakdownComponent,
-  ],
 })
 export class CertificateAssessmentResultPageModule {}
