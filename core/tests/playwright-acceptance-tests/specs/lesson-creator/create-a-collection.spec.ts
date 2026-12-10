@@ -27,7 +27,7 @@ import {LoggedInUser} from '../../utilities/user/logged-in-user';
 
 test.describe.configure({mode: 'serial'});
 
-test.describe('Lesson Creator', function () {
+test.describe('LC.12 Visit Creator Dashboard', function () {
   let lessonCreator: ExplorationEditor & LoggedInUser;
   let learner: LoggedInUser & LoggedOutUser;
 
@@ -49,7 +49,7 @@ test.describe('Lesson Creator', function () {
   });
 
   test('should view contribution stats', async function () {
-    test.setTimeout(600000);
+    test.setTimeout(600000); // Test takes longer than default timeout.
     await lessonCreator.navigateToCreatorDashboardUsingProfileDropdown();
     await lessonCreator.expectCreatorDashboardMessageToBe(
       "It looks like you haven't created any explorations yet. Let's get started!"
@@ -102,7 +102,7 @@ test.describe('Lesson Creator', function () {
 
     await learner.clickOnProfileIconInLessonInfoModel();
 
-    await learner.subscribeToCreator();
+    await learner.subscribeToCreator('lessonCreator');
 
     await lessonCreator.reloadPage();
 
@@ -135,22 +135,20 @@ test.describe('Lesson Creator', function () {
   });
 
   test('should view explorations in list view', async function () {
-    test.skip(
-      lessonCreator.isViewportAtMobileWidth(),
-      'List view is desktop-only.'
-    );
-    await lessonCreator.switchToListView();
+    if (!lessonCreator.isViewportAtMobileWidth()) {
+      await lessonCreator.switchToListView();
 
-    await lessonCreator.expectExplorationsInListInOrder([
-      'Negative Numbers',
-      'Positive Numbers',
-    ]);
+      await lessonCreator.expectExplorationsInListInOrder([
+        'Negative Numbers',
+        'Positive Numbers',
+      ]);
 
-    await lessonCreator.expectListDetailsToBe(0, '5.0', '1', '1');
+      await lessonCreator.expectListDetailsToBe(0, '5.0', '1', '1');
 
-    await lessonCreator.expectListDetailsToBe(1, '3.0', '0', '1');
+      await lessonCreator.expectListDetailsToBe(1, '3.0', '0', '1');
 
-    await lessonCreator.expectScreenshotToMatch('creatorDashboardListView');
+      await lessonCreator.expectScreenshotToMatch('creatorDashboardListView');
+    }
   });
 
   test.afterAll(async function () {

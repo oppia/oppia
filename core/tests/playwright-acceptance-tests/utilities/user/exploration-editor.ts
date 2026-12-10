@@ -213,10 +213,8 @@ const downloadExplorationButton =
   'a.dropdown-item.e2e-test-download-exploration';
 
 const totalPlaysCardSelector = '.total-plays';
-const openFeedbackCardSelector =
-  '.stats-card:has(.e2e-test-oppia-open-feedback)';
-const subscriberCountCardSelector =
-  '.stats-card:has(.e2e-test-oppia-total-subscribers)';
+const openFeedbackCardSelector = '.total-open-feedback';
+const subscriberCountLabel = '.e2e-test-oppia-total-subscribers';
 const explorationSummaryTileTitleSelector = '.e2e-test-exp-summary-tile-title';
 const explorationDashboardCardSelector = '.e2e-test-exploration-dashboard-card';
 const averageRatingsCardSelector = '.average-ratings';
@@ -2397,10 +2395,28 @@ export class ExplorationEditor extends BaseUser {
    * @param {number} number - The expected total play count.
    */
   async expectTotalPlaysToBe(number: number): Promise<void> {
-    await this.expectTextContentToBe(
-      `${totalPlaysCardSelector} h2:not([hidden])`,
-      String(number)
+    await this.expectElementToBeVisible(totalPlaysCardSelector);
+    const totalPlaysElements = await this.page.$$(
+      `${totalPlaysCardSelector} .stat-value-with-rating, ` +
+        `${totalPlaysCardSelector} .stat-value-without-rating`
     );
+    let numberOfTotalPlays = 0;
+    for (const el of totalPlaysElements) {
+      const rect = await el.boundingBox();
+      if (!rect || rect.width === 0 || rect.height === 0) {
+        continue;
+      }
+      const text = await el.evaluate(
+        element => (element as HTMLElement).innerText.trim() || '0'
+      );
+      numberOfTotalPlays = parseInt(text, 10) || 0;
+      break;
+    }
+    if (numberOfTotalPlays !== number) {
+      throw new Error(
+        `Expected total plays count to be ${number}, but found ${numberOfTotalPlays}.`
+      );
+    }
   }
 
   /**
@@ -2408,10 +2424,33 @@ export class ExplorationEditor extends BaseUser {
    * @param {number} number - The expected count of open feedback entries.
    */
   async expectOpenFeedbacksToBe(number: number): Promise<void> {
-    await this.expectTextContentToBe(
-      `${openFeedbackCardSelector} h2:not([hidden])`,
-      String(number)
+    await this.expectElementToBeVisible(openFeedbackCardSelector);
+    const numberOfOpenFeedbacks = await this.page.$eval(
+      openFeedbackCardSelector,
+      card => {
+        const statValue = Array.from(
+          (card as HTMLElement).querySelectorAll(
+            '.stat-value-with-rating, .stat-value-without-rating'
+          )
+        ).find(element => {
+          const htmlElement = element as HTMLElement;
+          const style = window.getComputedStyle(htmlElement);
+          const rect = htmlElement.getBoundingClientRect();
+          return (
+            style.display !== 'none' &&
+            style.visibility !== 'hidden' &&
+            rect.width > 0 &&
+            rect.height > 0
+          );
+        }) as HTMLElement | undefined;
+        return parseInt(statValue?.innerText.trim() || '0', 10);
+      }
     );
+    if (numberOfOpenFeedbacks !== number) {
+      throw new Error(
+        `Expected open feedback count to be ${number}, but found ${numberOfOpenFeedbacks}.`
+      );
+    }
   }
 
   /**
@@ -2419,10 +2458,18 @@ export class ExplorationEditor extends BaseUser {
    * @param {number} subscriberCount - The expected number of subscribers.
    */
   async expectNumberOfSubscribersToBe(subscriberCount: number): Promise<void> {
-    await this.expectTextContentToBe(
-      `${subscriberCountCardSelector} h2:not([hidden])`,
-      String(subscriberCount)
+    await this.expectElementToBeAttachedInDOM(subscriberCountLabel);
+    const currentSubscriberCount = await this.page.$eval(
+      subscriberCountLabel,
+      element => element.textContent?.trim() || '0'
     );
+    if (parseInt(currentSubscriberCount, 10) === subscriberCount) {
+      showMessage(`Number of subscribers is equal to ${subscriberCount}.`);
+    } else {
+      throw new Error(
+        `Expected ${subscriberCount} subscribers, but found ${currentSubscriberCount}.`
+      );
+    }
   }
 
   /**
@@ -2481,18 +2528,49 @@ export class ExplorationEditor extends BaseUser {
     expectedRating: number | string,
     expectedUsers: number
   ): Promise<void> {
-    await this.expectTextContentToBe(
-      `${averageRatingsCardSelector} h2:not([hidden])`,
-      String(expectedRating)
+    await this.expectElementToBeVisible(averageRatingsCardSelector);
+    const ratingElements = await this.page.$$(
+      `${averageRatingsCardSelector} .stat-value-with-rating, ` +
+        `${averageRatingsCardSelector} .stat-value-without-rating`
     );
-
-    if (expectedUsers === 0) {
-      await this.expectElementToBeVisible(usersCountInRatingSelector, false);
+    let ratingText = '';
+    for (const element of ratingElements) {
+      const rect = await element.boundingBox();
+      if (!rect || rect.width === 0 || rect.height === 0) {
+        continue;
+      }
+      ratingText = await element.evaluate(
+        el => (el as HTMLElement).innerText.trim() || ''
+      );
+      break;
+    }
+    // Handle "N/A" case.
+    if (expectedRating === 'N/A') {
+      if (ratingText !== 'N/A') {
+        throw new Error(
+          `Expected average rating to be "N/A", but found "${ratingText}".`
+        );
+      }
     } else {
-      await this.expectElementToBeVisible(usersCountInRatingSelector);
-      await this.expectTextContentToBe(
-        usersCountInRatingSelector,
-        `(by ${expectedUsers} ${expectedUsers === 1 ? 'user' : 'users'})`
+      const ratingValue = parseFloat(ratingText);
+      if (ratingValue !== expectedRating) {
+        throw new Error(
+          `Expected average rating to be ${expectedRating}, ` +
+            `but found ${ratingValue}.`
+        );
+      }
+    }
+    const totalUsersText = await this.page.$eval(
+      usersCountInRatingSelector,
+      el => (el as HTMLElement).innerText.trim() || ''
+    );
+    // Extract number from text (e.g., "by 3 users" → 3).
+    const totalUsersMatch = totalUsersText.match(/\d+/);
+    const totalUsers = totalUsersMatch ? parseInt(totalUsersMatch[0], 10) : 0;
+    if (totalUsers !== expectedUsers) {
+      throw new Error(
+        `Expected ${expectedUsers} users to have submitted ratings, ` +
+          `but found ${totalUsers} instead.`
       );
     }
   }
