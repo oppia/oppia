@@ -1445,6 +1445,7 @@ class TakeoutServiceFullUserUnitTests(test_utils.GenericTestBase):
             'web_platform_parameter_config_snapshot_metadata': (
                 expected_web_platform_parameter_config_sm
             ),
+            'android_platform_parameter_config_snapshot_metadata': {},
             'certificate_assessment_offering_snapshot_metadata': (
                 expected_certificate_assessment_offering_sm
             ),
@@ -2434,6 +2435,7 @@ class TakeoutServiceFullUserUnitTests(test_utils.GenericTestBase):
             'web_platform_parameter_config_snapshot_metadata': (
                 expected_web_platform_parameter_config_sm
             ),
+            'android_platform_parameter_config_snapshot_metadata': {},
             'certificate_assessment_offering_snapshot_metadata': (
                 expected_certificate_assessment_offering_sm
             ),

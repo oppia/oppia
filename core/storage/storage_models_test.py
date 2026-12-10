@@ -236,6 +236,7 @@ class StorageModelsTest(test_utils.GenericTestBase):
             # Config models.
             'PlatformParameterSnapshotMetadataModel',
             'WebPlatformParameterConfigSnapshotMetadataModel',
+            'AndroidPlatformParameterConfigSnapshotMetadataModel',
             # Certificate assessment offering models.
             'CertificateAssessmentOfferingSnapshotMetadataModel',
             'CertificateAssessmentOfferingCommitLogEntryModel',
