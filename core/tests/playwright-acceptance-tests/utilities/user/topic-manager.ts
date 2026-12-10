@@ -235,6 +235,8 @@ export class TopicManager extends BaseUser {
     const save = this.page.locator(saveQuestionButton);
     await save.click();
     await expect(save).toBeHidden();
+    // A pending list refresh can reset the next question's misconceptions.
+    await this.waitForAngularStability();
   }
 
   /** Checks the refreshed list for the exact question text. */
