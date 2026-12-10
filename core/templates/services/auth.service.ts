@@ -127,9 +127,12 @@ export class AuthService {
     } as const;
   }
 
-  static get firebaseEmulatorConfig(): readonly [string, number] | undefined {
+  static get firebaseEmulatorConfig(): readonly [string] | undefined {
     return AuthService.firebaseEmulatorIsEnabled
-      ? ['localhost', 9099]
+      ? // AngularFire's USE_EMULATOR value is spread into Firebase's
+        // useEmulator() call. Firebase requires a full URL including the
+        // scheme, so the host and port cannot be passed as a tuple.
+        ['http://localhost:9099']
       : undefined;
   }
 

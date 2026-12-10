@@ -84,7 +84,9 @@ describe('Auth service', function () {
       'get'
     ).and.returnValue(true);
 
-    expect(AuthService.firebaseEmulatorConfig).toEqual(['localhost', 9099]);
+    expect(AuthService.firebaseEmulatorConfig).toEqual([
+      'http://localhost:9099',
+    ]);
   });
 
   it('should return undefined when emulator is disabled', () => {
