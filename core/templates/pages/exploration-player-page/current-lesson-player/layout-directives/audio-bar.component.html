@@ -1,6 +1,6 @@
 @if (isAudioBarAvailable()) {
   <div aria-label="audio menu" class="audio-header"
-    [ngClass]="{'audio-header-margin': explorationPlayerModeIsActive}" headroom>
+       [ngClass]="{'audio-header-margin': explorationPlayerModeIsActive}" headroom>
     @if (audioBarIsExpanded) {
       <div class="audio-bar-expanded e2e-test-lp-audio-bar" headroom>
         <div #audioControls tabindex="0" class="audio-controls" [ngClass]="{'audio-controls-margin': progressBarIsShown}">
@@ -15,10 +15,10 @@
                 }
               </a>
               <a (click)="onPlayButtonClicked()" (keydown.enter)="onPlayButtonClicked()"
-                [ngbTooltip]="!isAudioAvailableInCurrentLanguageAccent() ? ('I18N_PLAYER_AUDIO_NOT_AVAILABLE_IN' | translate:{languageDescription:selectedLanguageAccentDescription}) : ''"
-                placement="right">
+                 [ngbTooltip]="!isAudioAvailableInCurrentLanguageAccent() ? ('I18N_PLAYER_AUDIO_NOT_AVAILABLE_IN' | translate:{languageDescription:selectedLanguageAccentDescription}) : ''"
+                 placement="right">
                 <i class="fas oppia-audio-controls-button-icon" tabindex="0" aria-label="Press enter to Listen to the Lesson"
-                  [ngClass]="{'fa-ellipsis-h': audioLoadingIndicatorIsShown, 'fa-play-circle e2e-test-play-circle': !isAudioPlaying(), 'fa-pause-circle e2e-test-pause-circle': isAudioPlaying(), 'audio-controls-audio-not-available': !isAudioAvailableInCurrentLanguageAccent() || audioLoadingIndicatorIsShown}">
+                   [ngClass]="{'fa-ellipsis-h': audioLoadingIndicatorIsShown, 'fa-play-circle e2e-test-play-circle': !isAudioPlaying(), 'fa-pause-circle e2e-test-pause-circle': isAudioPlaying(), 'audio-controls-audio-not-available': !isAudioAvailableInCurrentLanguageAccent() || audioLoadingIndicatorIsShown}">
                 </i>
               </a>
               <a (click)="onForwardButtonClicked()">
@@ -34,21 +34,21 @@
               <div class="slider-section">
                 <div>
                   <oppia-audio-slider [value]="this.currentVoiceoverTime"
-                    [dir]="isLanguageRTL() ? 'rtl' : 'ltr'"
-                    [max]="this.totalVoiceoverDurationSecs"
-                    (valueChange)="setProgress($event)"
-                    aria-label="audio-slider">
+                                      [dir]="isLanguageRTL() ? 'rtl' : 'ltr'"
+                                      [max]="this.totalVoiceoverDurationSecs"
+                                      (valueChange)="setProgress($event)"
+                                      aria-label="audio-slider">
                   </oppia-audio-slider>
                 </div>
                 @if (audioLoadingIndicatorIsShown && !doesCurrentAudioTranslationNeedUpdate()) {
                   <span
-                    class="audio-controls-message">
+                        class="audio-controls-message">
                     {{ 'I18N_PLAYER_AUDIO_LOADING_AUDIO' | translate }}
                   </span>
                 }
                 @if (isAudioAvailableInCurrentLanguageAccent() && doesCurrentAudioTranslationNeedUpdate()) {
                   <span
-                    class="audio-controls-message">
+                        class="audio-controls-message">
                     {{ 'I18N_PLAYER_AUDIO_MIGHT_NOT_MATCH_TEXT' | translate }}
                   </span>
                 }
@@ -58,8 +58,8 @@
             }
             <div class="oppia-audio-header-select">
               <select class="audio-language-select e2e-test-audio-lang-select"
-                [(ngModel)]="selectedLanguageAccentDescription"
-                (change)="updateSelectedLanguageAccent()">
+                      [(ngModel)]="selectedLanguageAccentDescription"
+                      (change)="updateSelectedLanguageAccent()">
                 @for (opt of languageAccentDecriptions; track opt) {
                   <option [value]="opt">{{ opt }}</option>
                 }
@@ -69,9 +69,9 @@
         </div>
         @if (audioBarIsExpanded) {
           <div class="audio-collapse-button audio-toggle-button"
-            (click)="collapseAudioBar()"
-            aria-label="Audio menu collapse"
-            [ngClass]="{'audio-controls-margin': progressBarIsShown}">
+               (click)="collapseAudioBar()"
+               aria-label="Audio menu collapse"
+               [ngClass]="{'audio-controls-margin': progressBarIsShown}">
             <i class="fas fa-sort-up"></i>
           </div>
         }
@@ -79,9 +79,9 @@
     }
     @if (!audioBarIsExpanded) {
       <div class="audio-expand-button audio-toggle-button e2e-test-lp-audio-expand-button"
-        (click)="expandAudioBar()"
-        (keydown.enter)="expandAudioBar()"
-        aria-label="Audio menu expand">
+           (click)="expandAudioBar()"
+           (keydown.enter)="expandAudioBar()"
+           aria-label="Audio menu expand">
         <div class="container e2e-test-audio-bar">
           <div class="row">
             <div class="col-lg-6 px-0 mt-1 ms-2">

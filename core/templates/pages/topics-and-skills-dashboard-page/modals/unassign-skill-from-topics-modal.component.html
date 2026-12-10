@@ -31,45 +31,45 @@
         </p>
       </div>
       <br>
-      </div>
-    }
-    <div class="unassign-info-text">
-      @if (topicsAssignmentsAreFetched && eligibleTopicsCount !== 0) {
-        <div>
-          Tick the eligible topics that you want this skill to be unassigned from.
-        </div>
-      }
-      @if (topicsAssignmentsAreFetched && eligibleTopicsCount === 0) {
-        <div>
-          This skill is not currently assigned to any topic.
-        </div>
-      }
     </div>
-    @if (!topicsAssignmentsAreFetched) {
-      <div class="loading-spinner">
-        <mat-spinner [diameter]="30"></mat-spinner>
+  }
+  <div class="unassign-info-text">
+    @if (topicsAssignmentsAreFetched && eligibleTopicsCount !== 0) {
+      <div>
+        Tick the eligible topics that you want this skill to be unassigned from.
       </div>
     }
-    @for (eligibleTopicNameToTopicAssignment of eligibleTopicNameToTopicAssignments | keyvalue; track eligibleTopicNameToTopicAssignment) {
-      <div
-        class="topic-name-checkbox e2e-test-unassign-topic-label">
-        <label>
-          <input type="checkbox"
-            class="e2e-test-unassign-topic"
-            (click)="selectedTopicToUnassign(eligibleTopicNameToTopicAssignment.key)">
-          <span class="topic-name">{{ eligibleTopicNameToTopicAssignment.key }}</span>
-        </label>
+    @if (topicsAssignmentsAreFetched && eligibleTopicsCount === 0) {
+      <div>
+        This skill is not currently assigned to any topic.
       </div>
     }
   </div>
-  <div class="modal-footer">
-    <button class="btn btn-secondary" (click)="cancel()">Cancel</button>
-    @if (eligibleTopicsCount !== 0) {
-      <button class="btn btn-danger e2e-test-confirm-unassign-skill-button"
-        (click)="close()"
-        [disabled]="!topicsAssignmentsAreFetched || selectedTopicNames.length === 0"
-        >
-        <span>Unassign Skill</span>
-      </button>
-    }
-  </div>
+  @if (!topicsAssignmentsAreFetched) {
+    <div class="loading-spinner">
+      <mat-spinner [diameter]="30"></mat-spinner>
+    </div>
+  }
+  @for (eligibleTopicNameToTopicAssignment of eligibleTopicNameToTopicAssignments | keyvalue; track eligibleTopicNameToTopicAssignment) {
+    <div
+         class="topic-name-checkbox e2e-test-unassign-topic-label">
+      <label>
+        <input type="checkbox"
+               class="e2e-test-unassign-topic"
+               (click)="selectedTopicToUnassign(eligibleTopicNameToTopicAssignment.key)">
+        <span class="topic-name">{{ eligibleTopicNameToTopicAssignment.key }}</span>
+      </label>
+    </div>
+  }
+</div>
+<div class="modal-footer">
+  <button class="btn btn-secondary" (click)="cancel()">Cancel</button>
+  @if (eligibleTopicsCount !== 0) {
+    <button class="btn btn-danger e2e-test-confirm-unassign-skill-button"
+            (click)="close()"
+            [disabled]="!topicsAssignmentsAreFetched || selectedTopicNames.length === 0"
+      >
+      <span>Unassign Skill</span>
+    </button>
+  }
+</div>

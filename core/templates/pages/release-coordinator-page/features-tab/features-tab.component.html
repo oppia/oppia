@@ -18,9 +18,9 @@
             <div class="row">
               <div class="col-3">
                 <schema-based-editor [disabled]="featureFlagViewModel.forceEnableForAllUsers"
-                  [schema]="getSchema()"
-                  [(ngModel)]="featureFlagViewModel.rolloutPercentage"
-                  class="e2e-test-rollout-percentage">
+                                     [schema]="getSchema()"
+                                     [(ngModel)]="featureFlagViewModel.rolloutPercentage"
+                                     class="e2e-test-rollout-percentage">
                 </schema-based-editor>
               </div>
               <div class="col-1">
@@ -62,8 +62,8 @@
             <mat-chip-grid #chipList aria-label="Associated User Groups" tabindex="0">
               @for (userGroupId of featureFlagViewModel.userGroupIds; track userGroupId) {
                 <mat-chip-row
-                  [removable]="true"
-                  (removed)="removeUserGroupFromFeatureFlagViewModel(userGroupId, featureFlagViewModel)">
+                              [removable]="true"
+                              (removed)="removeUserGroupFromFeatureFlagViewModel(userGroupId, featureFlagViewModel)">
                   {{ getUserGroupName(userGroupId) }}
                   <button class="oppia-cancel-button" role="button" tabindex="0" matChipRemove aria-label=". Remove">
                     <mat-icon class="oppia-cancel-button-text">cancel</mat-icon>
@@ -71,13 +71,13 @@
                 </mat-chip-row>
               }
               <input placeholder="Add User Group"
-                #userGroupInput
-                [attr.data-feature-flag-id]="featureFlagViewModel.name"
-                [matAutocomplete]="auto"
-                [matChipInputFor]="chipList"
-                [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-                (matChipInputTokenEnd)="addUserGroupToFeatureFlagViewModel($event, featureFlagViewModel)"
-                [(ngModel)]="featureFlagViewModel.searchQuery" (ngModelChange)="filterUserGroups(featureFlagViewModel)" (click)="resetUserGroupSearch(featureFlagViewModel)">
+                     #userGroupInput
+                     [attr.data-feature-flag-id]="featureFlagViewModel.name"
+                     [matAutocomplete]="auto"
+                     [matChipInputFor]="chipList"
+                     [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                     (matChipInputTokenEnd)="addUserGroupToFeatureFlagViewModel($event, featureFlagViewModel)"
+                     [(ngModel)]="featureFlagViewModel.searchQuery" (ngModelChange)="filterUserGroups(featureFlagViewModel)" (click)="resetUserGroupSearch(featureFlagViewModel)">
             </mat-chip-grid>
             <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selectUserGroup($event, featureFlagViewModel)">
               @for (userGroup of featureFlagViewModel.filteredUserGroups; track userGroup) {
@@ -94,15 +94,15 @@
         <div class="row oppia-control-buttons-container oppia-feature-top-margin">
           <!-- Control Buttons -->
           <button
-            class="btn btn-primary e2e-test-save-button"
-            (click)="updateFeatureFlagViewModel(featureFlagViewModel)"
-            [disabled]="!isFeatureFlagViewModelChanged(featureFlagViewModel)">
+                  class="btn btn-primary e2e-test-save-button"
+                  (click)="updateFeatureFlagViewModel(featureFlagViewModel)"
+                  [disabled]="!isFeatureFlagViewModelChanged(featureFlagViewModel)">
             Save
           </button>
           <button
-            class="btn btn-secondary"
-            (click)="clearChanges(featureFlagViewModel)"
-            [disabled]="!isFeatureFlagViewModelChanged(featureFlagViewModel)">
+                  class="btn btn-secondary"
+                  (click)="clearChanges(featureFlagViewModel)"
+                  [disabled]="!isFeatureFlagViewModelChanged(featureFlagViewModel)">
             Clear Changes
           </button>
         </div>

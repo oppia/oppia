@@ -12,7 +12,7 @@
           <ul ngbDropdownMenu class="dropdown-menu oppia-exploration-editor-tabs-dropdown" aria-labelledby="dropdownMenuButton">
             <li ngbDropdownItem class="dropdown-item oppia-exploration-editor-tabs-dropdown-item" [class.dropdown]="countWarnings()">
               <button type="button" ngbTooltip="Editor" [placement]="countWarnings() ? 'left' : 'bottom'" (click)="selectMainTab()"
-                class="oppia-exploration-editor-tabs-dropdown-element e2e-test-mobile-main-tab">
+                      class="oppia-exploration-editor-tabs-dropdown-element e2e-test-mobile-main-tab">
                 <i class="fa fa-pen oppia-mobile-exploration-editor-tabs-icon"></i>
                 <span class="oppia-exploration-editor-tabs-dropdown-inner">Editor</span>
               </button>
@@ -25,7 +25,7 @@
             @if (isUserLoggedIn()) {
               <li ngbDropdownItem class="dropdown-item oppia-exploration-editor-tabs-dropdown-item e2e-test-mobile-translation-tab" [class.active]="getActiveTabName() === 'translation'">
                 <button type="button" ngbTooltip="Translations and Voiceovers" placement="bottom" (click)="selectTranslationTab()"
-                  class="oppia-exploration-editor-tabs-dropdown-element">
+                        class="oppia-exploration-editor-tabs-dropdown-element">
                   <i class="fa fa-microphone oppia-mobile-exploration-editor-tabs-icon"></i>
                   <span class="oppia-exploration-editor-tabs-dropdown-inner">Translations</span>
                 </button>
@@ -34,7 +34,7 @@
             @if (isUserLoggedIn()) {
               <li ngbDropdownItem class="dropdown-item oppia-exploration-editor-tabs-dropdown-item" [class.active]="getActiveTabName() === 'preview'">
                 <button type="button" ngbTooltip="Preview" placement="bottom" (click)="selectPreviewTab()"
-                  class="oppia-exploration-editor-tabs-dropdown-element e2e-test-mobile-preview-button">
+                        class="oppia-exploration-editor-tabs-dropdown-element e2e-test-mobile-preview-button">
                   <i class="fa fa-play oppia-mobile-exploration-editor-tabs-icon"></i>
                   <span class="oppia-exploration-editor-tabs-dropdown-inner">Preview</span>
                 </button>
@@ -42,14 +42,14 @@
             }
             <li ngbDropdownItem class="dropdown-item oppia-exploration-editor-tabs-dropdown-item e2e-test-mobile-settings-button" [class.active]="getActiveTabName() === 'settings'">
               <button type="button" ngbTooltip="Settings" placement="bottom" (click)="selectSettingsTab()"
-                class="oppia-exploration-editor-tabs-dropdown-element e2e-test-mobile-settings-button">
+                      class="oppia-exploration-editor-tabs-dropdown-element e2e-test-mobile-settings-button">
                 <i class="fa fa-cog oppia-mobile-exploration-editor-tabs-icon"></i>
                 <span class="oppia-exploration-editor-tabs-dropdown-inner">Settings</span>
               </button>
             </li>
             <li ngbDropdownItem class="dropdown-item oppia-exploration-editor-tabs-dropdown-item e2e-test-mobile-stats-button" [class.active]="getActiveTabName() === 'stats'">
               <button type="button" ngbTooltip="Statistics" placement="bottom" (click)="selectStatsTab()"
-                class="oppia-exploration-editor-tabs-dropdown-element">
+                      class="oppia-exploration-editor-tabs-dropdown-element">
                 <i class="fa fa-poll oppia-mobile-exploration-editor-tabs-icon"></i>
                 <span class="oppia-exploration-editor-tabs-dropdown-inner">Statistics</span>
               </button>
@@ -57,7 +57,7 @@
             @if (isImprovementsTabEnabled()) {
               <li ngbDropdownItem class="dropdown-item oppia-exploration-editor-tabs-dropdown-item" [class.active]="getActiveTabName() === 'improvements'">
                 <button type="button" ngbTooltip="Improvements" placement="bottom" (click)="selectImprovementsTab()"
-                  class="oppia-exploration-editor-tabs-dropdown-element">
+                        class="oppia-exploration-editor-tabs-dropdown-element">
                   <i class="fa fa-arrow-trend-up oppia-mobile-exploration-editor-tabs-icon"></i>
                   <span class="oppia-exploration-editor-tabs-dropdown-inner">Improvements</span>
                 </button>
@@ -65,14 +65,14 @@
             }
             <li ngbDropdownItem class="dropdown-item oppia-exploration-editor-tabs-dropdown-item" [class.active]="getActiveTabName() === 'history'">
               <button type="button" ngbTooltip="History" placement="bottom" (click)="selectHistoryTab()"
-                class="oppia-exploration-editor-tabs-dropdown-element e2e-test-mobile-history-button">
+                      class="oppia-exploration-editor-tabs-dropdown-element e2e-test-mobile-history-button">
                 <i class="fa fa-clock oppia-mobile-exploration-editor-tabs-icon"></i>
                 <span class="oppia-exploration-editor-tabs-dropdown-inner">History</span>
               </button>
             </li>
             <li ngbDropdownItem class="dropdown-item oppia-exploration-editor-tabs-dropdown-item e2e-test-mobile-feedback-button" [class.active]="getActiveTabName() === 'feedback'">
               <button type="button" ngbTooltip="Feedback" placement="bottom" (click)="selectFeedbackTab()"
-                class="oppia-exploration-editor-tabs-dropdown-element">
+                      class="oppia-exploration-editor-tabs-dropdown-element">
                 <i class="fa fa-comment-alt oppia-mobile-exploration-editor-tabs-icon"></i>
                 <span class="oppia-exploration-editor-tabs-dropdown-inner">Feedback</span>
               </button>
@@ -91,9 +91,9 @@
             <div>
               <div [class.disable-save-button]="!connectedToInternet || !isExplorationSaveable()">
                 <button type="button" class="btn publish-button e2e-test-save-changes-for-small-screens"
-                  [class.btn-success]="connectedToInternet && isExplorationSaveable()"
-                  (click)="saveChanges()"
-                  [disabled]="!connectedToInternet || !isExplorationSaveable()">
+                        [class.btn-success]="connectedToInternet && isExplorationSaveable()"
+                        (click)="saveChanges()"
+                        [disabled]="!connectedToInternet || !isExplorationSaveable()">
                   @if (!saveIsInProcess) {
                     <span>
                       @if (isPrivate()) {
@@ -143,9 +143,9 @@
             @if (showPublishButton()) {
               <div ngbDropdownItem [class.disable-publish-button]="!connectedToInternet || isExplorationLockedForEditing() || countWarnings()">
                 <button type="button" class="btn btn-light e2e-test-mobile-publish-button"
-                  [class.btn-success]="connectedToInternet && !isExplorationLockedForEditing() && !countWarnings()"
-                  (click)="showPublishExplorationModal()"
-                  [disabled]="!connectedToInternet || isExplorationLockedForEditing() || countWarnings()">
+                        [class.btn-success]="connectedToInternet && !isExplorationLockedForEditing() && !countWarnings()"
+                        (click)="showPublishExplorationModal()"
+                        [disabled]="!connectedToInternet || isExplorationLockedForEditing() || countWarnings()">
                   @if (!publishIsInProcess) {
                     <span>
                       <i class="fa fa-cloud-upload-alt"></i>
@@ -155,7 +155,7 @@
                   @if (publishIsInProcess) {
                     <span>
                       <i class="oppia-save-publish-loading"
-                        alt="Publish to Oppia Library">
+                         alt="Publish to Oppia Library">
                         <loading-dots [hidden]="!loadingDotsAreShown"></loading-dots>
                       </i>
                       <span>

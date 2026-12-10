@@ -9,7 +9,7 @@
   <div class="mb-3">
     <span>
       <select class="form-select rubric-options e2e-test-select-rubric-difficulty" [(ngModel)]="this.selectedRubricIndex"
-        (change)="this.onRubricSelectionChange()">
+              (change)="this.onRubricSelectionChange()">
         @for (option of this.rubricsOptions; track option) {
           <option [value]="option.id">{{ option.difficulty }}</option>
         }
@@ -24,25 +24,25 @@
           @if (!this.explanationEditorIsOpen[this.rubric.getDifficulty()][idx]) {
             <div>
               <div class="oppia-readonly-rule-tile"
-                [ngClass]="{'oppia-editable-section': this.isEditable()}">
+                   [ngClass]="{'oppia-editable-section': this.isEditable()}">
                 <div class="oppia-rule-preview">
                   <div class="oppia-click-to-start-editing" (click)="this.openExplanationEditor(this.rubric.getDifficulty(), idx)">
                     @if (this.isEditable()) {
                       <i
-                        class="fas fa-pen oppia-editor-edit-icon float-end e2e-test-edit-rubric-explanation-{{this.rubric.getDifficulty()}}"
-                        title="Edit Rubric Explanation">
+                         class="fas fa-pen oppia-editor-edit-icon float-end e2e-test-edit-rubric-explanation-{{this.rubric.getDifficulty()}}"
+                         title="Edit Rubric Explanation">
                       </i>
                     }
                   </div>
                   @if (this.isExplanationEmpty(explanation) && this.selectedRubricIndex === 1 && idx === 0 && this.newSkillBeingCreated) {
                     <span
-                      class="oppia-placeholder">
+                          class="oppia-placeholder">
                       The skill description will be autofilled here
                     </span>
                   }
                   @if (this.isExplanationEmpty(explanation) && (this.selectedRubricIndex !== 1 || (this.selectedRubricIndex === 1 && idx !== 0) || !this.newSkillBeingCreated)) {
                     <span
-                      class="oppia-placeholder">
+                          class="oppia-placeholder">
                       This rubric has not yet been specified
                     </span>
                   }
@@ -58,60 +58,60 @@
             <div>
               <div class="oppia-rule-details-header">
                 <schema-based-editor class="e2e-test-rubric-explanation-text"
-                  [schema]="EXPLANATION_FORM_SCHEMA"
-                  [localValue]="this.editableExplanations[this.rubric.getDifficulty()][idx]"
-                  (localValueChange)="this.updateExplanation($event, idx)">
+                                     [schema]="EXPLANATION_FORM_SCHEMA"
+                                     [localValue]="this.editableExplanations[this.rubric.getDifficulty()][idx]"
+                                     (localValueChange)="this.updateExplanation($event, idx)">
                 </schema-based-editor>
               </div>
               <div class="oppia-rule-save-cancel-buttons">
                 <div>
                   <button type="button"
-                    class="btn btn-danger e2e-test-delete-rubric-explanation-button"
-                    (click)="this.deleteExplanation(this.rubric.getDifficulty(), idx)"
-                    [disabled]="this.selectedRubricIndex === 1 && this.explanationsMemento[this.rubric.getDifficulty()].length <= 1">
+                          class="btn btn-danger e2e-test-delete-rubric-explanation-button"
+                          (click)="this.deleteExplanation(this.rubric.getDifficulty(), idx)"
+                          [disabled]="this.selectedRubricIndex === 1 && this.explanationsMemento[this.rubric.getDifficulty()].length <= 1">
                     Delete
                   </button>
                   <button type="button"
-                    class="btn btn-outline-secondary rubric-cancel-button"
-                    (click)="this.cancelEditExplanation(this.rubric.getDifficulty(), idx)">
+                          class="btn btn-outline-secondary rubric-cancel-button"
+                          (click)="this.cancelEditExplanation(this.rubric.getDifficulty(), idx)">
                     Cancel
                   </button>
                   <button type="button"
-                    class="btn btn-success e2e-test-save-rubric-explanation-button"
-                    [disabled]="!this.isExplanationValid(this.rubric.getDifficulty(), idx)
+                          class="btn btn-success e2e-test-save-rubric-explanation-button"
+                          [disabled]="!this.isExplanationValid(this.rubric.getDifficulty(), idx)
                       || !this.isExplanationLengthValid(this.rubric.getDifficulty(), idx)"
-                    (click)="this.saveExplanation(this.rubric.getDifficulty(), idx)">
+                          (click)="this.saveExplanation(this.rubric.getDifficulty(), idx)">
                     Save
                   </button>
                 </div>
                 <br>
-                  @if (!this.isExplanationLengthValid(this.rubric.getDifficulty(), idx)) {
-                    <div class="rubric-error-message">
-                      Explanations should have at most 300 characters.
-                    </div>
-                  }
-                  @if (this.hasReachedExplanationCountLimit()) {
-                    <div class="oppia-card-content-limit-error">
-                      There can be maximum of 10 explanations across all levels.
-                    </div>
-                  }
-                </div>
+                @if (!this.isExplanationLengthValid(this.rubric.getDifficulty(), idx)) {
+                  <div class="rubric-error-message">
+                    Explanations should have at most 300 characters.
+                  </div>
+                }
+                @if (this.hasReachedExplanationCountLimit()) {
+                  <div class="oppia-card-content-limit-error">
+                    There can be maximum of 10 explanations across all levels.
+                  </div>
+                }
               </div>
-            }
-          </div>
-        }
-        <button class="btn add-explanation-button skill-editor-add-btn e2e-test-add-explanation-button-{{this.rubric.getDifficulty()}}"
-          type="button"
-          (click)="this.addExplanationForDifficulty(this.rubric.getDifficulty())"
-          [disabled]="this.isAnyExplanationEmptyForDifficulty(this.rubric.getDifficulty()) || this.hasReachedExplanationCountLimit()">
-          + ADD EXPLANATION FOR DIFFICULTY
-        </button>
-        @if (this.explanationsMemento[this.skillDifficultyMedium]?.length <= 1) {
-          <div
-            class="helper-text">
-            There should be at least one explanation for the Medium level rubric.
-          </div>
-        }
-      </div>
-    }
-  </div>
+            </div>
+          }
+        </div>
+      }
+      <button class="btn add-explanation-button skill-editor-add-btn e2e-test-add-explanation-button-{{this.rubric.getDifficulty()}}"
+              type="button"
+              (click)="this.addExplanationForDifficulty(this.rubric.getDifficulty())"
+              [disabled]="this.isAnyExplanationEmptyForDifficulty(this.rubric.getDifficulty()) || this.hasReachedExplanationCountLimit()">
+        + ADD EXPLANATION FOR DIFFICULTY
+      </button>
+      @if (1 >= this.explanationsMemento[this.skillDifficultyMedium]?.length) {
+        <div
+             class="helper-text">
+          There should be at least one explanation for the Medium level rubric.
+        </div>
+      }
+    </div>
+  }
+</div>

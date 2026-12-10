@@ -3,20 +3,20 @@
     <li class="oppia-dropdown-menu-container">
       <div ngbDropdown>
         <span [matTooltip]="getAllStoryWarnings()"
-          matTooltipClass="oppia-mat-tooltip-list"
-          [matTooltipDisabled]="isWarningTooltipDisabled()"
-          aria-label="List that shows issues preventing to save story as draft"
-          class="w-100">
+              matTooltipClass="oppia-mat-tooltip-list"
+              [matTooltipDisabled]="isWarningTooltipDisabled()"
+              aria-label="List that shows issues preventing to save story as draft"
+              class="w-100">
           <button class="btn btn-light dropdown oppia-save-changes-button float-start e2e-test-save-story-button"
-            [ngClass]="{'btn-success': isStorySaveable()}"
-            (click)="saveChanges()"
-            [disabled]="!isStorySaveable()">
+                  [ngClass]="{'btn-success': isStorySaveable()}"
+                  (click)="saveChanges()"
+                  [disabled]="!isStorySaveable()">
             @if (!isSaveInProgress()) {
               <span>
                 @if (isWarningTooltipDisabled()) {
                   <i
-                    class="fas fa-save md-18 md-dark oppia-save-publish-button-icon story-editor-save-draft-icon"
-                    alt="Save Story">
+                     class="fas fa-save md-18 md-dark oppia-save-publish-button-icon story-editor-save-draft-icon"
+                     alt="Save Story">
                   </i>
                 }
                 @if (!isWarningTooltipDisabled()) {
@@ -46,18 +46,18 @@
           </button>
         </span>
         <button type="button"
-          class="btn btn-light dropdown-toggle oppia-dropdown-toggle e2e-test-show-discard-option"
-          [disabled]="!getChangeListLength()"
-          aria-label="Dropdown toggle"
-          ngbDropdownToggle>
+                class="btn btn-light dropdown-toggle oppia-dropdown-toggle e2e-test-show-discard-option"
+                [disabled]="!getChangeListLength()"
+                aria-label="Dropdown toggle"
+                ngbDropdownToggle>
         </button>
         <ul ngbDropdownMenu
-          class="oppia-dropdown-menu dropdown-menu"
-          [ngStyle]="{ width: getChangeListLength() ? '150px' : '120px' }">
+            class="oppia-dropdown-menu dropdown-menu"
+            [ngStyle]="{ width: getChangeListLength() ? '150px' : '120px' }">
           <li title="Discard all pending changes">
             <a (click)="discardChanges()"
-              [ngClass]="{'oppia-disabled-link': !getChangeListLength()}"
-              class="dropdown-item e2e-test-discard-story-changes">
+               [ngClass]="{'oppia-disabled-link': !getChangeListLength()}"
+               class="dropdown-item e2e-test-discard-story-changes">
               Discard Draft
             </a>
           </li>
@@ -67,12 +67,12 @@
     <li class="oppia-editor-publish-button-container">
       @if (!isStoryPublished()) {
         <button type="button"
-          class="btn btn-secondary oppia-editor-publish-button e2e-test-publish-story-button"
-          (click)="publishStory()"
-          [ngClass]="{'btn-success': !isStorySaveable() && getWarningsCount() === 0 && validationIssues.length === 0 && explorationValidationIssues.length === 0 && prepublishValidationIssues.length === 0}"
-          [disabled]="isStorySaveable() || getWarningsCount() > 0 || validationIssues.length > 0 || explorationValidationIssues.length > 0 || prepublishValidationIssues.length > 0">
+                class="btn btn-secondary oppia-editor-publish-button e2e-test-publish-story-button"
+                (click)="publishStory()"
+                [ngClass]="{'btn-success': !isStorySaveable() && getWarningsCount() === 0 && validationIssues.length === 0 && explorationValidationIssues.length === 0 && prepublishValidationIssues.length === 0}"
+                [disabled]="isStorySaveable() || getWarningsCount() > 0 || validationIssues.length > 0 || explorationValidationIssues.length > 0 || prepublishValidationIssues.length > 0">
           <i class="fas fa-save md-18 md-dark oppia-save-publish-button-icon"
-            alt="Publish to Oppia Library">
+             alt="Publish to Oppia Library">
           </i>
           <span class="oppia-save-publish-button-label">
             Publish Story
@@ -81,9 +81,9 @@
       }
       @if (isStoryPublished()) {
         <button type="button"
-          (click)="unpublishStory()"
-          class="btn btn-secondary e2e-test-unpublish-story-button"
-          [disabled]="isStorySaveable()">
+                (click)="unpublishStory()"
+                class="btn btn-secondary e2e-test-unpublish-story-button"
+                [disabled]="isStorySaveable()">
           Unpublish Story
         </button>
       }
@@ -99,20 +99,20 @@
           <li class="oppia-dropdown-menu-container">
             <div ngbDropdown>
               <span [matTooltip]="getAllStoryWarnings()"
-                matTooltipClass="oppia-mat-tooltip-list"
-                [matTooltipDisabled]="isWarningTooltipDisabled()"
-                aria-label="List that shows issues preventing to save story as draft"
-                class="w-100">
+                    matTooltipClass="oppia-mat-tooltip-list"
+                    [matTooltipDisabled]="isWarningTooltipDisabled()"
+                    aria-label="List that shows issues preventing to save story as draft"
+                    class="w-100">
                 <button class="btn btn-light dropdown oppia-save-changes-button float-start e2e-test-save-story-button"
-                  [ngClass]="{'btn-success': isStorySaveable() && !isChapterStatusBeingChanged()}"
-                  (click)="saveChanges()"
-                  [disabled]="!isStorySaveable() || isChapterStatusBeingChanged()">
+                        [ngClass]="{'btn-success': isStorySaveable() && !isChapterStatusBeingChanged()}"
+                        (click)="saveChanges()"
+                        [disabled]="!isStorySaveable() || isChapterStatusBeingChanged()">
                   @if (!isSaveInProgress() || isChapterStatusBeingChanged()) {
                     <span>
                       @if (isWarningTooltipDisabled()) {
                         <i
-                          class="fas fa-save md-18 md-dark oppia-save-publish-button-icon story-editor-save-draft-icon"
-                          alt="Save Story">
+                           class="fas fa-save md-18 md-dark oppia-save-publish-button-icon story-editor-save-draft-icon"
+                           alt="Save Story">
                         </i>
                       }
                       @if (!isWarningTooltipDisabled()) {
@@ -142,18 +142,18 @@
                 </button>
               </span>
               <button type="button"
-                class="btn btn-light dropdown-toggle oppia-dropdown-toggle e2e-test-show-discard-option"
-                [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()"
-                aria-label="Dropdown toggle"
-                ngbDropdownToggle>
+                      class="btn btn-light dropdown-toggle oppia-dropdown-toggle e2e-test-show-discard-option"
+                      [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()"
+                      aria-label="Dropdown toggle"
+                      ngbDropdownToggle>
               </button>
               <ul ngbDropdownMenu
-                class="oppia-dropdown-menu dropdown-menu"
-                [ngStyle]="{ width: getChangeListLength() ? '150px' : '120px' }">
+                  class="oppia-dropdown-menu dropdown-menu"
+                  [ngStyle]="{ width: getChangeListLength() ? '150px' : '120px' }">
                 <li title="Discard all pending changes">
                   <a (click)="discardChanges()"
-                    [ngClass]="{'oppia-disabled-link': !getChangeListLength()}"
-                    class="dropdown-item e2e-test-discard-story-changes">
+                     [ngClass]="{'oppia-disabled-link': !getChangeListLength()}"
+                     class="dropdown-item e2e-test-discard-story-changes">
                     Discard Changes
                   </a>
                 </li>
@@ -162,10 +162,10 @@
           </li>
           <li class="oppia-editor-publish-button-container">
             <button type="button"
-              class="btn btn-secondary oppia-editor-publish-button e2e-test-publish-chapters-button"
-              (click)="changeChapterStatus('Published')"
-              [ngClass]="{'btn-success': !isPublishButtonDisabled() && !getChangeListLength()}"
-              [disabled]="isPublishButtonDisabled() || getChangeListLength() > 0">
+                    class="btn btn-secondary oppia-editor-publish-button e2e-test-publish-chapters-button"
+                    (click)="changeChapterStatus('Published')"
+                    [ngClass]="{'btn-success': !isPublishButtonDisabled() && !getChangeListLength()}"
+                    [disabled]="isPublishButtonDisabled() || getChangeListLength() > 0">
               @if (areChaptersBeingPublished()) {
                 <span class="oppia-save-publish-button-label"
                   >
@@ -190,9 +190,9 @@
             <div ngbDropdown>
               <span class="w-100">
                 <button class="btn btn-light dropdown oppia-save-changes-button float-start e2e-test-save-story-button"
-                  [ngClass]="{'btn-success': getChangeListLength() && !isChapterStatusBeingChanged()}"
-                  (click)="saveChanges()"
-                  [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()">
+                        [ngClass]="{'btn-success': getChangeListLength() && !isChapterStatusBeingChanged()}"
+                        (click)="saveChanges()"
+                        [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()">
                   @if (!isSaveInProgress() || isChapterStatusBeingChanged()) {
                     <span>
                       <span class="oppia-save-publish-button-label float-start">
@@ -217,18 +217,18 @@
                 </button>
               </span>
               <button type="button"
-                class="btn btn-light dropdown-toggle oppia-dropdown-toggle e2e-test-show-discard-option"
-                [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()"
-                aria-label="Dropdown toggle"
-                ngbDropdownToggle>
+                      class="btn btn-light dropdown-toggle oppia-dropdown-toggle e2e-test-show-discard-option"
+                      [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()"
+                      aria-label="Dropdown toggle"
+                      ngbDropdownToggle>
               </button>
               <ul ngbDropdownMenu
-                class="oppia-dropdown-menu dropdown-menu"
-                [ngStyle]="{ width: getChangeListLength() ? '150px' : '120px' }">
+                  class="oppia-dropdown-menu dropdown-menu"
+                  [ngStyle]="{ width: getChangeListLength() ? '150px' : '120px' }">
                 <li title="Discard all pending changes">
                   <a (click)="discardChanges()"
-                    [ngClass]="{'oppia-disabled-link': !getChangeListLength()}"
-                    class="dropdown-item e2e-test-discard-story-changes">
+                     [ngClass]="{'oppia-disabled-link': !getChangeListLength()}"
+                     class="dropdown-item e2e-test-discard-story-changes">
                     Discard Draft
                   </a>
                 </li>
@@ -236,14 +236,14 @@
             </div>
           </li>
           <li class="oppia-editor-publish-button-container"
-            [matTooltip]="'Chapter Publication Checklist should be fulfilled'"
-            matTooltipClass="oppia-mat-tooltip-list"
-            [matTooltipDisabled]="isChapterPublishable()">
+              [matTooltip]="'Chapter Publication Checklist should be fulfilled'"
+              matTooltipClass="oppia-mat-tooltip-list"
+              [matTooltipDisabled]="isChapterPublishable()">
             <button type="button"
-              class="btn btn-secondary oppia-editor-publish-button e2e-test-mark-as-ready-to-publish-button"
-              (click)="changeChapterStatus('Ready To Publish')"
-              [ngClass]="{'btn-success': isChapterPublishable() && getChangeListLength() === 0}"
-              [disabled]="!isChapterPublishable() || getChangeListLength() > 0">
+                    class="btn btn-secondary oppia-editor-publish-button e2e-test-mark-as-ready-to-publish-button"
+                    (click)="changeChapterStatus('Ready To Publish')"
+                    [ngClass]="{'btn-success': isChapterPublishable() && getChangeListLength() === 0}"
+                    [disabled]="!isChapterPublishable() || getChangeListLength() > 0">
               <span class="oppia-save-publish-button-label">
                 Mark as Ready To Publish
               </span>
@@ -264,9 +264,9 @@
             <div ngbDropdown>
               <span class="w-100">
                 <button class="btn btn-light dropdown oppia-save-changes-button float-start e2e-test-save-story-button"
-                  [ngClass]="{'btn-success': getChangeListLength() && !isChapterStatusBeingChanged()}"
-                  (click)="saveChangesInReadyToPublishChapter()"
-                  [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()">
+                        [ngClass]="{'btn-success': getChangeListLength() && !isChapterStatusBeingChanged()}"
+                        (click)="saveChangesInReadyToPublishChapter()"
+                        [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()">
                   @if (!isSaveInProgress() || isChapterStatusBeingChanged()) {
                     <span>
                       <span class="oppia-save-publish-button-label float-start">
@@ -291,18 +291,18 @@
                 </button>
               </span>
               <button type="button"
-                class="btn btn-light dropdown-toggle oppia-dropdown-toggle e2e-test-show-discard-option"
-                [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()"
-                aria-label="Dropdown toggle"
-                ngbDropdownToggle>
+                      class="btn btn-light dropdown-toggle oppia-dropdown-toggle e2e-test-show-discard-option"
+                      [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()"
+                      aria-label="Dropdown toggle"
+                      ngbDropdownToggle>
               </button>
               <ul ngbDropdownMenu
-                class="oppia-dropdown-menu dropdown-menu"
-                [ngStyle]="{ width: getChangeListLength() ? '150px' : '120px' }">
+                  class="oppia-dropdown-menu dropdown-menu"
+                  [ngStyle]="{ width: getChangeListLength() ? '150px' : '120px' }">
                 <li title="Discard all pending changes">
                   <a (click)="discardChanges()"
-                    [ngClass]="{'oppia-disabled-link': !getChangeListLength()}"
-                    class="dropdown-item e2e-test-discard-story-changes">
+                     [ngClass]="{'oppia-disabled-link': !getChangeListLength()}"
+                     class="dropdown-item e2e-test-discard-story-changes">
                     Discard Changes
                   </a>
                 </li>
@@ -311,9 +311,9 @@
           </li>
           <li class="oppia-editor-publish-button-container">
             <button type="button"
-              class="btn btn-secondary oppia-editor-publish-button e2e-test-mark-as-draft-button"
-              (click)="changeChapterStatus('Draft')"
-              [disabled]="getChangeListLength() > 0">
+                    class="btn btn-secondary oppia-editor-publish-button e2e-test-mark-as-draft-button"
+                    (click)="changeChapterStatus('Draft')"
+                    [disabled]="getChangeListLength() > 0">
               <span class="oppia-save-publish-button-label">
                 Mark as Draft
               </span>
@@ -328,20 +328,20 @@
           <li class="oppia-dropdown-menu-container">
             <div ngbDropdown>
               <span [matTooltip]="'Chapter Publication Checklist should be fulfilled'"
-                matTooltipClass="oppia-mat-tooltip-list"
-                [matTooltipDisabled]="isChapterPublishable()"
-                aria-label="List that shows issues preventing to publish changes"
-                class="w-100">
+                    matTooltipClass="oppia-mat-tooltip-list"
+                    [matTooltipDisabled]="isChapterPublishable()"
+                    aria-label="List that shows issues preventing to publish changes"
+                    class="w-100">
                 <button class="btn btn-light dropdown oppia-save-changes-button float-start e2e-test-publish-changes-button"
-                  [ngClass]="{'btn-success': getChangeListLength() && isChapterPublishable()}"
-                  (click)="saveChanges()"
-                  [disabled]="!getChangeListLength() || !isChapterPublishable()">
+                        [ngClass]="{'btn-success': getChangeListLength() && isChapterPublishable()}"
+                        (click)="saveChanges()"
+                        [disabled]="!getChangeListLength() || !isChapterPublishable()">
                   @if (!isSaveInProgress()) {
                     <span>
                       @if (isChapterPublishable()) {
                         <i
-                          class="fas fa-save md-18 md-dark oppia-save-publish-button-icon story-editor-save-draft-icon"
-                          alt="Publish Changes">
+                           class="fas fa-save md-18 md-dark oppia-save-publish-button-icon story-editor-save-draft-icon"
+                           alt="Publish Changes">
                         </i>
                       }
                       @if (!isChapterPublishable()) {
@@ -371,18 +371,18 @@
                 </button>
               </span>
               <button type="button"
-                class="btn btn-light dropdown-toggle oppia-dropdown-toggle e2e-test-show-discard-option"
-                [disabled]="!getChangeListLength()"
-                aria-label="Dropdown toggle"
-                ngbDropdownToggle>
+                      class="btn btn-light dropdown-toggle oppia-dropdown-toggle e2e-test-show-discard-option"
+                      [disabled]="!getChangeListLength()"
+                      aria-label="Dropdown toggle"
+                      ngbDropdownToggle>
               </button>
               <ul ngbDropdownMenu
-                class="oppia-dropdown-menu dropdown-menu"
-                [ngStyle]="{ width: getChangeListLength() ? '150px' : '120px' }">
+                  class="oppia-dropdown-menu dropdown-menu"
+                  [ngStyle]="{ width: getChangeListLength() ? '150px' : '120px' }">
                 <li title="Discard all pending changes">
                   <a (click)="discardChanges()"
-                    [ngClass]="{'oppia-disabled-link': !getChangeListLength()}"
-                    class="dropdown-item e2e-test-discard-story-changes">
+                     [ngClass]="{'oppia-disabled-link': !getChangeListLength()}"
+                     class="dropdown-item e2e-test-discard-story-changes">
                     Discard Changes
                   </a>
                 </li>
@@ -404,13 +404,13 @@
         <div class="story-nav-story-nav-dropdown-options"
           >
           <div class="story-nav-dropdown-option"
-            (click)="selectMainTab()">
+               (click)="selectMainTab()">
             <i class="fas fa-pen navbar-tab-icon">
             </i>
             <span>Editor</span>
           </div>
           <div class="story-nav-dropdown-option"
-            (click)="selectPreviewTab()">
+               (click)="selectPreviewTab()">
             <i class="fas fa-play navbar-tab-icon"></i>
             <span>Preview</span>
           </div>
@@ -419,7 +419,7 @@
       <div>
         @if (warningsAreShown) {
           <div
-            class="warning-box">
+               class="warning-box">
             <span>Warnings</span>
             @for (issue of validationIssues; track issue) {
               <div>
@@ -438,10 +438,10 @@
       </div>
       <div class="story-nav-dropdown-content">
         <div class="story-nav-dropdown-text"
-          (click)="toggleWarningText()">
+             (click)="toggleWarningText()">
           @if (!getTotalWarningsCount()) {
             <i
-              class="fas fa-pen navbar-tab-icon">
+               class="fas fa-pen navbar-tab-icon">
             </i>
           }
           <span>{{ activeTab }}</span>
@@ -452,7 +452,7 @@
           }
         </div>
         <div class="story-nav-dropdown-icon"
-          (click)="toggleNavigationOptions()">
+             (click)="toggleNavigationOptions()">
           <i class="fa fa-caret-down"></i>
         </div>
       </div>
@@ -460,27 +460,27 @@
 
     @if (!isSerialChapterFeatureFlagEnabled()) {
       <div
-        class="story-nav-dropdown-container save-options-dropdown">
+           class="story-nav-dropdown-container save-options-dropdown">
         @if (showStoryEditOptions) {
           <div class="story-nav-story-nav-dropdown-options"
             >
             <div class="story-nav-dropdown-option"
-              (click)="discardChanges()">
+                 (click)="discardChanges()">
               <i class="fas fa-pen navbar-tab-icon"></i>
               <span>Discard Changes</span>
             </div>
             <div class="story-nav-dropdown-option e2e-test-mobile-publish-button">
               @if (!isStoryPublished()) {
                 <div
-                  (click)="publishStory()"
-                  [attr.disabled]="isStorySaveable() || getWarningsCount() > 0 || prepublishValidationIssues.length > 0">
+                     (click)="publishStory()"
+                     [attr.disabled]="isStorySaveable() || getWarningsCount() > 0 || prepublishValidationIssues.length > 0">
                   <i class="fas fa-pen navbar-tab-icon"></i>
                   <span>Publish Story</span>
                 </div>
               }
               @if (isStoryPublished()) {
                 <div (click)="unpublishStory()"
-                  [attr.disabled]="isStorySaveable()">
+                     [attr.disabled]="isStorySaveable()">
                   <i class="fas fa-pen navbar-tab-icon"></i>
                   <span>Unpublish Story</span>
                 </div>
@@ -490,8 +490,8 @@
         }
         <div class="story-nav-dropdown-content right-container">
           <button class="story-nav-dropdown-text e2e-test-mobile-save-changes"
-            [disabled]="!isStorySaveable()"
-            (click)="saveChanges()">
+                  [disabled]="!isStorySaveable()"
+                  (click)="saveChanges()">
             @if (isSaveInProgress()) {
               <span>
                 <span>Saving</span>
@@ -509,7 +509,7 @@
             }
           </button>
           <div class="story-nav-dropdown-icon"
-            (click)="toggleStoryEditOptions()">
+               (click)="toggleStoryEditOptions()">
             <i class="fa fa-caret-down e2e-test-mobile-changes-dropdown"></i>
           </div>
         </div>
@@ -522,22 +522,22 @@
           <div class="story-nav-story-nav-dropdown-options"
             >
             <div class="story-nav-dropdown-option"
-              (click)="discardChanges()">
+                 (click)="discardChanges()">
               <i class="fas fa-pen navbar-tab-icon"></i>
               <span>Discard Changes</span>
             </div>
             <div class="story-nav-dropdown-option e2e-test-mobile-publish-button"
-              [class.disabled]="isPublishButtonDisabled()">
+                 [class.disabled]="isPublishButtonDisabled()">
               @if (areChaptersBeingPublished()) {
                 <div
-                  (click)="changeChapterStatus('Published')">
+                     (click)="changeChapterStatus('Published')">
                   <i class="fas fa-pen navbar-tab-icon"></i>
                   <span>Publish Chapters</span>
                 </div>
               }
               @if (!areChaptersBeingPublished()) {
                 <div (click)="changeChapterStatus('Published')"
-                  class="unpublish-chapters-mobile-option e2e-test-mobile-publish-button">
+                     class="unpublish-chapters-mobile-option e2e-test-mobile-publish-button">
                   <i class="fas fa-pen navbar-tab-icon"></i>
                   <span>Unpublish Chapters</span>
                 </div>
@@ -547,8 +547,8 @@
         }
         <div class="story-nav-dropdown-content right-container">
           <button class="story-nav-dropdown-text e2e-test-mobile-save-changes"
-            [disabled]="!isStorySaveable() || isChapterStatusBeingChanged()"
-            (click)="saveChanges()">
+                  [disabled]="!isStorySaveable() || isChapterStatusBeingChanged()"
+                  (click)="saveChanges()">
             @if (isSaveInProgress() && !isChapterStatusBeingChanged()) {
               <span>
                 <span>Saving</span>
@@ -566,7 +566,7 @@
             }
           </button>
           <div class="story-nav-dropdown-icon"
-            (click)="toggleStoryEditOptions()">
+               (click)="toggleStoryEditOptions()">
             <i class="fa fa-caret-down e2e-test-mobile-changes-dropdown"></i>
           </div>
         </div>
@@ -579,12 +579,12 @@
           <div class="story-nav-story-nav-dropdown-options"
             >
             <div class="story-nav-dropdown-option"
-              (click)="discardChanges()">
+                 (click)="discardChanges()">
               <i class="fas fa-pen navbar-tab-icon"></i>
               <span>Discard Changes</span>
             </div>
             <div class="story-nav-dropdown-option"
-              [class.disabled]="!isChapterPublishable() || getChangeListLength() > 0">
+                 [class.disabled]="!isChapterPublishable() || getChangeListLength() > 0">
               <div (click)="changeChapterStatus('Ready To Publish')" class="ready-to-publish-mobile-option">
                 <i class="fas fa-pen navbar-tab-icon"></i>
                 <span>Mark as Ready To Publish</span>
@@ -594,8 +594,8 @@
         }
         <div class="story-nav-dropdown-content right-container">
           <button class="story-nav-dropdown-text e2e-test-mobile-save-changes"
-            [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()"
-            (click)="saveChanges()">
+                  [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()"
+                  (click)="saveChanges()">
             @if (isSaveInProgress() && !isChapterStatusBeingChanged()) {
               <span>
                 <span>Saving</span>
@@ -613,7 +613,7 @@
             }
           </button>
           <div class="story-nav-dropdown-icon"
-            (click)="toggleStoryEditOptions()">
+               (click)="toggleStoryEditOptions()">
             <i class="fa fa-caret-down e2e-test-mobile-changes-dropdown"></i>
           </div>
         </div>
@@ -626,12 +626,12 @@
           <div class="story-nav-story-nav-dropdown-options"
             >
             <div class="story-nav-dropdown-option"
-              (click)="discardChanges()">
+                 (click)="discardChanges()">
               <i class="fas fa-pen navbar-tab-icon"></i>
               <span>Discard Changes</span>
             </div>
             <div class="story-nav-dropdown-option"
-              [class.disabled]="getChangeListLength() > 0">
+                 [class.disabled]="getChangeListLength() > 0">
               <div (click)="changeChapterStatus('Draft')">
                 <i class="fas fa-pen navbar-tab-icon"></i>
                 <span>Mark as Draft</span>
@@ -641,8 +641,8 @@
         }
         <div class="story-nav-dropdown-content right-container">
           <button class="story-nav-dropdown-text"
-            [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()"
-            (click)="saveChangesInReadyToPublishChapter()">
+                  [disabled]="!getChangeListLength() || isChapterStatusBeingChanged()"
+                  (click)="saveChangesInReadyToPublishChapter()">
             @if (isSaveInProgress() && !isChapterStatusBeingChanged()) {
               <span>
                 <span>Saving</span>
@@ -660,7 +660,7 @@
             }
           </button>
           <div class="story-nav-dropdown-icon"
-            (click)="toggleStoryEditOptions()">
+               (click)="toggleStoryEditOptions()">
             <i class="fa fa-caret-down e2e-test-mobile-changes-dropdown"></i>
           </div>
         </div>
@@ -673,7 +673,7 @@
           <div class="story-nav-story-nav-dropdown-options"
             >
             <div class="story-nav-dropdown-option"
-              (click)="discardChanges()">
+                 (click)="discardChanges()">
               <i class="fas fa-pen navbar-tab-icon"></i>
               <span>Discard Changes</span>
             </div>
@@ -681,8 +681,8 @@
         }
         <div class="story-nav-dropdown-content right-container">
           <button class="story-nav-dropdown-text"
-            [disabled]="!getChangeListLength() || !isChapterPublishable()"
-            (click)="saveChanges()">
+                  [disabled]="!getChangeListLength() || !isChapterPublishable()"
+                  (click)="saveChanges()">
             @if (isSaveInProgress()) {
               <span>
                 <span>Publishing</span>
@@ -700,7 +700,7 @@
             }
           </button>
           <div class="story-nav-dropdown-icon"
-            (click)="toggleStoryEditOptions()">
+               (click)="toggleStoryEditOptions()">
             <i class="fa fa-caret-down e2e-test-mobile-changes-dropdown"></i>
           </div>
         </div>

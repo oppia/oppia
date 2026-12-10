@@ -4,7 +4,7 @@
       <div>
         <mat-checkbox [(ngModel)]="selections[idx]"
           (ngModelChange)="toggleSelection(idx)"
-          class="oppia-check-box fx-row" aria-label="choice">
+                      class="oppia-check-box fx-row" aria-label="choice">
           <span>
             <oppia-rte-output-display class="e2e-test-html-item-select-option" [rteString]="choice.id">
             </oppia-rte-output-display>

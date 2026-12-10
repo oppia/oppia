@@ -22,15 +22,15 @@
     @if (isCreatingNewState()) {
       <span>
         <input class="form-control e2e-test-add-state-input"
-          type="text"
-          name="newStateNameInput"
+               type="text"
+               name="newStateNameInput"
           [ngModel]="outcomeNewStateName"
           (ngModelChange)="updateChanges($event)"
           [oppiaFocusOn]="'newStateNameInputField'"
-          [attr.maxlength]="maxLen"
-          [pattern]="newStateNamePattern"
-          tabindex="0"
-          [attr.aria-invalid]="false" required>
+               [attr.maxlength]="maxLen"
+               [pattern]="newStateNamePattern"
+               tabindex="0"
+               [attr.aria-invalid]="false" required>
       </span>
     }
   </form>
@@ -40,11 +40,11 @@
     <div class="oppia-id-text">
       <b>Refresher exploration ID (optional):</b>
       <input type="text"
-        class="form-control e2e-test-add-refresher-exploration-id"
+             class="form-control e2e-test-add-refresher-exploration-id"
         [(ngModel)]="outcome.refresherExplorationId"
-        [pattern]="explorationAndSkillIdPattern"
-        tabindex="0"
-        [attr.aria-invalid]="false">
+             [pattern]="explorationAndSkillIdPattern"
+             tabindex="0"
+             [attr.aria-invalid]="false">
       <div class="refresher-error-message">
         Refresher exploration id should be removed.
       </div>
@@ -54,10 +54,10 @@
     <div class="oppia-id-text">
       <b>Prerequisite skill ID (optional):&nbsp;</b>
       <input class="form-control"
-        type="text"
+             type="text"
         [(ngModel)]="outcome.missingPrerequisiteSkillId"
-        tabindex="0"
-        [attr.aria-invalid]="false">
+             tabindex="0"
+             [attr.aria-invalid]="false">
       <p class="oppia-prerequisite-explanation-text">
         <i> Mention the skill that this state requires so that a learner who is stuck in the state can quickly learn the
           required material and continue with the exploration.

@@ -1,7 +1,7 @@
 <section class="oppia-my-suggestions-tab">
   @if (isLoading) {
     <oppia-loading-message
-      [message]="'Loading'">
+                           [message]="'Loading'">
     </oppia-loading-message>
   }
 
@@ -26,22 +26,22 @@
       <div class="oppia-my-suggestions-detail">
         <div class="oppia-my-suggestions-detail-actions">
           <button type="button"
-            class="oppia-my-suggestions-back e2e-test-my-suggestions-back-button"
-            (click)="goBackToListView()">
+                  class="oppia-my-suggestions-back e2e-test-my-suggestions-back-button"
+                  (click)="goBackToListView()">
             <i class="fas fa-arrow-left" aria-hidden="true"></i>
             {{ 'I18N_BACK_TO_MY_SUGGESTIONS' | translate }}
           </button>
           <button type="button"
-            class="oppia-my-suggestions-follow-up-button e2e-test-my-suggestions-follow-up-button"
-            [disabled]="!canAddFollowUpNote()"
-            (click)="openFollowUpModal()">
+                  class="oppia-my-suggestions-follow-up-button e2e-test-my-suggestions-follow-up-button"
+                  [disabled]="!canAddFollowUpNote()"
+                  (click)="openFollowUpModal()">
             {{ 'I18N_ADD_A_FOLLOW_UP_NOTE_HEADER_TITLE' | translate }}
           </button>
         </div>
         @if (selectedFeedback) {
           @if (selectedFeedback.lesson_metadata; as lesson) {
             <div
-              class="oppia-my-suggestions-lesson-context">
+                 class="oppia-my-suggestions-lesson-context">
               <i class="fas fa-book" aria-hidden="true"></i>
               <span class="e2e-test-my-suggestions-lesson-context">
                 {{ 'I18N_MY_SUGGESTION_LESSON_METADATA_TEXT_START' | translate }}
@@ -90,7 +90,7 @@
             </div>
             @for (response of selectedFeedback.response_list; track response) {
               <div
-                class="oppia-my-suggestions-thread-item oppia-my-suggestions-thread-item-creator">
+                   class="oppia-my-suggestions-thread-item oppia-my-suggestions-thread-item-creator">
                 <span class="oppia-my-suggestions-avatar oppia-my-suggestions-avatar-team">
                   <i class="far fa-comment" aria-hidden="true"></i>
                 </span>

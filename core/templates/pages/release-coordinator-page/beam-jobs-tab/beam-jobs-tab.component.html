@@ -3,12 +3,12 @@
     <mat-form-field class="job-name-form" appearance="outline">
       <mat-label>Job name</mat-label>
       <input matInput
-        [disabled]="!dataIsReady || dataFailedToLoad"
-        [formControl]="jobNameControl"
-        [matAutocomplete]="auto">
+             [disabled]="!dataIsReady || dataFailedToLoad"
+             [formControl]="jobNameControl"
+             [matAutocomplete]="auto">
       <mat-autocomplete autoActiveFirstOption
-        #auto="matAutocomplete"
-        (optionSelected)="onJobNameSelect($event.option.value)">
+                        #auto="matAutocomplete"
+                        (optionSelected)="onJobNameSelect($event.option.value)">
         @for (jobName of filteredJobNames | async; track jobName) {
           <mat-option [value]="jobName">
             {{ jobName }}
@@ -16,20 +16,20 @@
         }
       </mat-autocomplete>
       <button mat-icon-button
-        matSuffix
-        color="primary"
-        [disabled]="!jobNameControl.value"
-        (click)="jobNameControl.setValue('')">
+              matSuffix
+              color="primary"
+              [disabled]="!jobNameControl.value"
+              (click)="jobNameControl.setValue('')">
         <mat-icon>clear</mat-icon>
       </button>
     </mat-form-field>
 
     <button mat-fab
-      matSuffix
-      class="job-start-button"
-      color="primary"
-      [disabled]="selectedJob === undefined"
-      (click)="onStartNewClick($event)">
+            matSuffix
+            class="job-start-button"
+            color="primary"
+            [disabled]="selectedJob === undefined"
+            (click)="onStartNewClick($event)">
       <mat-icon>play_arrow</mat-icon>
     </button>
   </div>
@@ -42,8 +42,8 @@
         <th mat-header-cell *matHeaderCellDef>Status</th>
         <td mat-cell *matCellDef="let jobRun">
           <mat-icon class="job-status-mat-icon"
-            [matTooltip]="jobRun.getJobStatusTooltipString()"
-            [color]="jobRun.getJobStatusMaterialThemeColor()"
+                    [matTooltip]="jobRun.getJobStatusTooltipString()"
+                    [color]="jobRun.getJobStatusMaterialThemeColor()"
                     [ngClass]="{
                       'e2e-test-job-status-success': jobRun.getJobStatusMaterialIconCode() === 'check_circle',
                       'e2e-test-job-status-failure': jobRun.getJobStatusMaterialIconCode() !== 'check_circle'
@@ -77,29 +77,29 @@
         <td mat-cell *matCellDef="let jobRun">
           @if (jobRun.isRunning()) {
             <button mat-raised-button
-              [disabled]="!jobRun.canBeCancelled()"
-              (click)="onCancelClick(jobRun)"
-              color="warn">
+                    [disabled]="!jobRun.canBeCancelled()"
+                    (click)="onCancelClick(jobRun)"
+                    color="warn">
               Cancel
             </button>
           }
           @if (jobRun.inTerminalState()) {
             <div class="job-run-terminal-actions">
               <button mat-raised-button
-                color="accent"
-                [disabled]="!jobRun.hasOutput()"
-                (click)="onViewOutputClick(jobRun)">
+                      color="accent"
+                      [disabled]="!jobRun.hasOutput()"
+                      (click)="onViewOutputClick(jobRun)">
                 View Output
               </button>
               @if (jobRun.isFailed()) {
                 <a
-                  mat-raised-button
-                  color="primary"
-                  [disabled]="!jobRun.dataflowJobId"
-                  [attr.href]="jobRun.dataflowJobId ? jobRun.getDataflowUrl() : null"
-                  target="_blank"
-                  rel="noopener"
-                  [matTooltip]="!jobRun.dataflowJobId ? 'Dataflow view not available for synchronous jobs.' : ''">
+                   mat-raised-button
+                   color="primary"
+                   [disabled]="!jobRun.dataflowJobId"
+                   [attr.href]="jobRun.dataflowJobId ? jobRun.getDataflowUrl() : null"
+                   target="_blank"
+                   rel="noopener"
+                   [matTooltip]="!jobRun.dataflowJobId ? 'Dataflow view not available for synchronous jobs.' : ''">
                   View on Dataflow
                 </a>
               }

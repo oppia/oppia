@@ -8,18 +8,18 @@
 
 <div class="modal-footer">
   <button class="btn btn-secondary e2e-test-close-concept-card"
-    (click)="cancel()">
+          (click)="cancel()">
     Close
   </button>
   @if (isInTestMode && !isLastConceptCard()) {
     <button class="btn btn-success"
-      (click)="goToNextConceptCard()">
+            (click)="goToNextConceptCard()">
       Next
     </button>
   }
   @if (isInTestMode && isLastConceptCard()) {
     <button class="btn btn-success"
-      (click)="retryTest()">
+            (click)="retryTest()">
       Retry Test
     </button>
   }

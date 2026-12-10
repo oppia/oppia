@@ -1,7 +1,7 @@
 <div class="click-hexbin-wrapper">
   @if (isTooltipVisible()) {
     <div class="click-hexbin-chart-tooltip"
-      [ngStyle]="getTooltipStyle()">
+         [ngStyle]="getTooltipStyle()">
       <div [ngPlural]="getTooltipNumClicks()">
         <ng-template ngPluralCase="one">1 click</ng-template>
         <ng-template ngPluralCase="other">
@@ -11,21 +11,21 @@
     </div>
   }
   <svg class="click-hexbin-chart"
-    [attr.viewBox]="'0 0 {{wrapperWidth}} {{wrapperHeight}}'">
+       [attr.viewBox]="'0 0 {{wrapperWidth}} {{wrapperHeight}}'">
     <image [attr.href]="imageUrl"
-      [attr.width]="wrapperWidth + 'px'"
-      [attr.height]="wrapperHeight + 'px'">
+           [attr.width]="wrapperWidth + 'px'"
+           [attr.height]="wrapperHeight + 'px'">
     </image>
     <rect class="click-hexbin-image-overlay"
-      x="0"
-      y="0"
-      [attr.width]="wrapperWidth"
-      [attr.height]="wrapperHeight">
+          x="0"
+          y="0"
+          [attr.width]="wrapperWidth"
+          [attr.height]="wrapperHeight">
     </rect>
     <clipPath class="click-hexbin-clip-path">
       <rect class="mesh"
-        [attr.width]="wrapperWidth"
-        [attr.height]="wrapperHeight">
+            [attr.width]="wrapperWidth"
+            [attr.height]="wrapperHeight">
       </rect>
     </clipPath>
     <svg class="click-hexbin-mesh" clip-path="url(.click-hexbin-clip-path)">
@@ -35,11 +35,11 @@
     <g clip-path="url(.click-hexbin-clip-path)">
       @for (hexbin of hexbins; track hexbin; let index = $index) {
         <path
-          [ngClass]="['click-hexbin-hexagon', 'e2e-test-hexagon-' + index]"
-          [attr.fill]="getFillColor(hexbin)"
-          [attr.d]="'M' + hexbin.x +','+ hexbin.y + hexagon"
-          (mouseover)="showTooltip(hexbin)"
-          (mouseout)="hideTooltip(hexbin)">
+              [ngClass]="['click-hexbin-hexagon', 'e2e-test-hexagon-' + index]"
+              [attr.fill]="getFillColor(hexbin)"
+              [attr.d]="'M' + hexbin.x +','+ hexbin.y + hexagon"
+              (mouseover)="showTooltip(hexbin)"
+              (mouseout)="hideTooltip(hexbin)">
         </path>
       }
     </g>

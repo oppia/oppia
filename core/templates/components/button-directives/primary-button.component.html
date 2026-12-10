@@ -1,20 +1,20 @@
 @if (!componentIsButton) {
   <a class="primary-button btn"
-    role="button"
-    [ngClass]="customClasses"
-    [href]="getButtonHref()"
-    [target]="getTarget()"
-    (click)="handleButtonClick($event)">
+     role="button"
+     [ngClass]="customClasses"
+     [href]="getButtonHref()"
+     [target]="getTarget()"
+     (click)="handleButtonClick($event)">
     {{ buttonText }}
   </a>
 }
 
 @if (componentIsButton) {
   <button type="submit"
-    class="primary-button btn"
-    [ngClass]="customClasses"
-    [disabled]="disabled"
-    (click)="handleButtonClick($event)">
+          class="primary-button btn"
+          [ngClass]="customClasses"
+          [disabled]="disabled"
+          (click)="handleButtonClick($event)">
     {{ buttonText }}
   </button>
 }

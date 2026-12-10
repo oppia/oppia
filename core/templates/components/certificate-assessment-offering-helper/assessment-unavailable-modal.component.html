@@ -1,11 +1,11 @@
 @if (isVisible) {
   <div class="assessment-unavailable-overlay" (keydown)="containFocusWithinModal($event)">
     <div class="assessment-unavailable-card"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="assessment-unavailable-title"
-      aria-describedby="assessment-unavailable-message"
-      tabindex="-1">
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="assessment-unavailable-title"
+         aria-describedby="assessment-unavailable-message"
+         tabindex="-1">
       <h2 id="assessment-unavailable-title" class="assessment-unavailable-title">{{ 'I18N_ASSESSMENT_UNAVAILABLE_TITLE' | translate }}</h2>
       <p id="assessment-unavailable-message" class="assessment-unavailable-message">
         {{ 'I18N_ASSESSMENT_UNAVAILABLE_MESSAGE' | translate }}

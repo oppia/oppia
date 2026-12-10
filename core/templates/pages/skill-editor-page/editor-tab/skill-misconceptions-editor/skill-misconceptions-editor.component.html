@@ -5,12 +5,12 @@
         <strong class="heading-text">Misconceptions</strong>
         @if (!misconceptionsListIsShown) {
           <i class="fa fa-caret-down"
-            [attr.aria-hidden]="true">
+             [attr.aria-hidden]="true">
           </i>
         }
         @if (misconceptionsListIsShown) {
           <i class="fa fa-caret-up"
-            [attr.aria-hidden]="true">
+             [attr.aria-hidden]="true">
           </i>
         }
       </div>
@@ -29,13 +29,13 @@
                 @for (misconception of misconceptions; track misconception; let i = $index) {
                   <li
                     [ngClass]="{'active': activeMisconceptionIndex === i, 'last-element': i === misconceptions.length - 1}"
-                    class="oppia-rule-block oppia-prevent-selection oppia-misconception-list-item e2e-test-misconception-list-item">
+                      class="oppia-rule-block oppia-prevent-selection oppia-misconception-list-item e2e-test-misconception-list-item">
                     <a (click)="changeActiveMisconceptionIndex(i)"
-                      class="oppia-rule-tab e2e-test-misconception-{{ i }} oppia-skill-misconception-card-preview-list"
+                       class="oppia-rule-tab e2e-test-misconception-{{ i }} oppia-skill-misconception-card-preview-list"
                       [ngClass]="{'oppia-rule-tab-active': activeMisconceptionIndex === i}">
                       <oppia-summary-list-header [index]="i"
                         [disableSorting]="true"
-                        [summary]="getMisconceptionSummary(misconception)"
+                                                 [summary]="getMisconceptionSummary(misconception)"
                         [shortSummary]="getMisconceptionSummary(misconception)"
                         [isActive]="i === activeMisconceptionIndex"
                         [isDeleteAvailable]="isEditable"
@@ -59,8 +59,8 @@
             </div>
           }
           <button type="button"
-            class="btn add-skill-misconception-button skill-editor-add-btn e2e-test-add-misconception-modal-button"
-            (click)="openAddMisconceptionModal()">
+                  class="btn add-skill-misconception-button skill-editor-add-btn e2e-test-add-misconception-modal-button"
+                  (click)="openAddMisconceptionModal()">
             + ADD MISCONCEPTION
           </button>
         </div>

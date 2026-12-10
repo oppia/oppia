@@ -4,6 +4,10 @@
   "rules": {
     "no-duplicate-selectors": true,
     "no-empty-source": null,
+    "selector-pseudo-element-no-unknown": [
+      true,
+      {"ignorePseudoElements": ["ng-deep"]}
+    ],
     "selector-type-no-unknown": [
       true,
       {

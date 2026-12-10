@@ -18,13 +18,13 @@
     <div class="overview-tab-sections">
       <div class="overview-tab-sections-header">
         <div class="overview-tab-sections-header-title"
-          [ngClass]="{'active': isTabActive(EDIT_OVERVIEW_SECTIONS_I18N_IDS.SKILLS_ANALYSIS)}"
-          (click)="setActiveTab(EDIT_OVERVIEW_SECTIONS_I18N_IDS.SKILLS_ANALYSIS)">
+             [ngClass]="{'active': isTabActive(EDIT_OVERVIEW_SECTIONS_I18N_IDS.SKILLS_ANALYSIS)}"
+             (click)="setActiveTab(EDIT_OVERVIEW_SECTIONS_I18N_IDS.SKILLS_ANALYSIS)">
           <span translate="I18N_LEARNER_GROUP_SKILLS_ANALYSIS_SECTION"></span>
         </div>
         <div class="overview-tab-sections-header-title"
-          [ngClass]="{'active': isTabActive(EDIT_OVERVIEW_SECTIONS_I18N_IDS.PROGRESS_IN_STORIES)}"
-          (click)="setActiveTab(EDIT_OVERVIEW_SECTIONS_I18N_IDS.PROGRESS_IN_STORIES)">
+             [ngClass]="{'active': isTabActive(EDIT_OVERVIEW_SECTIONS_I18N_IDS.PROGRESS_IN_STORIES)}"
+             (click)="setActiveTab(EDIT_OVERVIEW_SECTIONS_I18N_IDS.PROGRESS_IN_STORIES)">
           <span translate="I18N_LEARNER_GROUP_PROGRESS_IN_STORIES_SECTION"></span>
         </div>
       </div>
@@ -42,7 +42,7 @@
                           {{subtopicSummary.subtopicTitle}}
                         </div>
                         <div class="progress-summary-info"
-                          [ngClass]="{'warning': getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length > 0}">
+                             [ngClass]="{'warning': getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length > 0}">
                           {{getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length}}
                           @if (getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length === 1) {
                             <span>learner is</span>
@@ -59,11 +59,11 @@
                             <div class="learner-info-card">
                               <picture>
                                 <source type="image/webp"
-                                  [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
+                                        [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
                                 <source type="image/png"
-                                  [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
+                                        [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
                                 <img [src]="getProfileImagePngDataUrl(learnerInfo.username)"
-                                  alt="User profile picture">
+                                     alt="User profile picture">
                               </picture>
                               <div>{{learnerInfo.username}}</div>
                             </div>
@@ -107,9 +107,9 @@
                           <div class="learner-info-card">
                             <picture>
                               <source type="image/webp"
-                                [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
+                                      [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
                               <source type="image/png"
-                                [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
+                                      [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
                               <img [src]="getProfileImagePngDataUrl(learnerInfo.username)">
                             </picture>
                             <div>{{learnerInfo.username}}</div>

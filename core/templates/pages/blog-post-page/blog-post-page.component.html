@@ -10,9 +10,9 @@
             <source type="image/webp" [srcset]="authorProfilePicWebpUrl">
             <source type="image/png" [srcset]="authorProfilePicPngUrl">
             <img mat-card-avatar class="me-2 e2e-test-author-profile-photo"
-              [src]="authorProfilePicPngUrl"
-              alt="Profile image of the author of the blog post"
-              (click)="navigateToAuthorProfilePage()">
+                 [src]="authorProfilePicPngUrl"
+                 alt="Profile image of the author of the blog post"
+                 (click)="navigateToAuthorProfilePage()">
           </picture>
           <mat-card-subtitle class="blog-author-name e2e-test-author-name" (click)="navigateToAuthorProfilePage()">
             {{ blogPost.displayedAuthorName }}
@@ -21,9 +21,9 @@
             {{ publishedDateString }}
           </mat-card-subtitle>
           <button class="me-0 mt-auto ms-auto mb-2"
-            mat-icon-button
+                  mat-icon-button
             [matMenuTriggerFor]="menu"
-            aria-label="Button to open sharing links menu.">
+                  aria-label="Button to open sharing links menu.">
             <mat-icon class="share-blog-post-button">share</mat-icon>
           </button>
           <mat-menu #menu="matMenu">
@@ -32,15 +32,15 @@
                 {{ getPageUrl() }}
               </div>
               <button mat-flat-button
-                (click)="$event.stopPropagation(); copyLink('url-link'); tooltip.show()"
-                #tooltip="matTooltip"
-                class="copy-button float-end mb-auto ps-2 pe-0"
-                (mouseenter)="$event.stopImmediatePropagation()"
-                (mouseleave)="$event.stopImmediatePropagation()"
+                      (click)="$event.stopPropagation(); copyLink('url-link'); tooltip.show()"
+                      #tooltip="matTooltip"
+                      class="copy-button float-end mb-auto ps-2 pe-0"
+                      (mouseenter)="$event.stopImmediatePropagation()"
+                      (mouseleave)="$event.stopImmediatePropagation()"
                 matTooltip="Copied"
                 matTooltipPosition="right"
-                aria-tooltip="Button that copies the blog post page url which can be then shared accross different platforms."
-                aria-label="Button that copies the blog post page url which can be then shared accross different platforms.">
+                      aria-tooltip="Button that copies the blog post page url which can be then shared accross different platforms."
+                      aria-label="Button that copies the blog post page url which can be then shared accross different platforms.">
                 <span class="material-icons"> content_copy </span>
               </button>
             </div>
@@ -50,8 +50,8 @@
                 layoutType="row blog-sharing-links"
                 layoutAlignType="center center"
                 [shareType]="'blog'"
-                class="oppia-collection-footer-sharing-links"
-                aria-label="Social media links to share blog post on different social media platforms.">
+                             class="oppia-collection-footer-sharing-links"
+                             aria-label="Social media links to share blog post on different social media platforms.">
               </sharing-links>
             </div>
           </mat-menu>
@@ -59,7 +59,7 @@
         <mat-card-content class="blog-card-content"
           [ngClass]="{'mt-4': !isSmallScreenViewActive(), 'mt-2': isSmallScreenViewActive()}">
           <oppia-rte-output-display [rteString]="this.blogPost.content"
-            class="d-block"
+                                    class="d-block"
             [ngClass]="{'pt-3': !isSmallScreenViewActive(), 'pt-1': isSmallScreenViewActive()}">
           </oppia-rte-output-display>
         </mat-card-content>
@@ -71,7 +71,7 @@
       </h4>
       @for (tag of blogPost.tags; track tag) {
         <div
-          class="blog-card-tag px-1 py-1 mx-1 my-1">
+             class="blog-card-tag px-1 py-1 mx-1 my-1">
           <span>{{ tag }}</span>
         </div>
       }
@@ -84,10 +84,10 @@
         <div class="justify-content-between" [ngClass]="{'d-flex': !isSmallScreenViewActive()}">
           @for (blogPostSummary of postsToRecommend; track blogPostSummary) {
             <div
-              class="blog-post-card mb-4 e2e-test-blog-post-list">
+                 class="blog-post-card mb-4 e2e-test-blog-post-list">
               <oppia-blog-card [blogPostSummary]="blogPostSummary"
                 [shownOnblogPostPage]="true"
-                class="e2e-test-blog-post-tile-item">
+                               class="e2e-test-blog-post-tile-item">
               </oppia-blog-card>
             </div>
           }

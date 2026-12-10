@@ -76,8 +76,8 @@
     </div>
     <div class="oppia-teach-creators-arrows-container">
       <button (click)="showPreviousCreators()"
-        [disabled]="creatorsCarouselLeftArrowIsDisabled"
-        class="e2e-test-teach-page-creators-carousel-prev-btn">
+              [disabled]="creatorsCarouselLeftArrowIsDisabled"
+              class="e2e-test-teach-page-creators-carousel-prev-btn">
         <i class="fas"
            [ngClass]="{'oppia-disabled-icon': creatorsCarouselLeftArrowIsDisabled,
            'fa-chevron-left': !isLanguageRTL(), 'fa-chevron-right': isLanguageRTL()}">
@@ -85,8 +85,8 @@
         <span class="visually-hidden">Previous</span>
       </button>
       <button (click)="showNextCreators()"
-        [disabled]="creatorsCarouselRightArrowIsDisabled"
-        class="e2e-test-teach-page-creators-carousel-next-btn">
+              [disabled]="creatorsCarouselRightArrowIsDisabled"
+              class="e2e-test-teach-page-creators-carousel-next-btn">
         <i class="fas"
            [ngClass]="{'oppia-disabled-icon': creatorsCarouselRightArrowIsDisabled,
            'fa-chevron-right': !isLanguageRTL(), 'fa-chevron-left': isLanguageRTL()}">
@@ -131,17 +131,17 @@
             <source type="image/webp" [srcset]="getStaticImageUrl('/teach/oppia-math-classroom-page.webp')">
             <source type="image/png" [srcset]="getStaticImageUrl('/teach/oppia-math-classroom-page.png')">
             <img [src]="getStaticImageUrl('/teach/oppia-math-classroom-page.png')"
-              alt="Oppia Math classroom page">
+                 alt="Oppia Math classroom page">
           </picture>
           <oppia-primary-button
-            class="oppia-teach-lesson-hover-button"
+                                class="oppia-teach-lesson-hover-button"
             buttonHref="/learn"
             [customClasses]="['oppia-teach-btn']"
             buttonText="{{ 'I18N_ACTION_VIEW_LESSONS' | translate }}">
           </oppia-primary-button>
         </div>
         <oppia-primary-button
-          class="oppia-teach-lesson-mobile-content"
+                              class="oppia-teach-lesson-mobile-content"
           buttonHref="/learn"
           (onClickPrimaryButton)="onClickExploreLessonsButton()"
           [customClasses]="['oppia-teach-btn', 'e2e-test-teach-page-explore-lessons-button-at-the-top']"
@@ -197,7 +197,7 @@
                 <source type="image/webp" [srcset]="getStaticImageUrl('/teach/outcomes-pre-test.webp')">
                 <source type="image/png" [srcset]="getStaticImageUrl('/teach/outcomes-pre-test.png')">
                 <img [src]="getStaticImageUrl('/teach/outcomes-pre-test.png')"
-                  alt="Pre-test outcomes">
+                     alt="Pre-test outcomes">
               </picture>
               <p>
                 {{ 'I18N_TEACH_PAGE_OUTCOMES_SECTION_PRETEST' | translate }}
@@ -208,7 +208,7 @@
                 <source type="image/webp" [srcset]="getStaticImageUrl('/teach/outcomes-post-test.webp')">
                 <source type="image/png" [srcset]="getStaticImageUrl('/teach/outcomes-post-test.png')">
                 <img [src]="getStaticImageUrl('/teach/outcomes-post-test.png')"
-                  alt="Post-test outcomes">
+                     alt="Post-test outcomes">
               </picture>
               <p>
                 {{ 'I18N_TEACH_PAGE_OUTCOMES_SECTION_POSTTEST' | translate }}
@@ -229,7 +229,7 @@
     </p>
     <div class="oppia-teach-testimonials-container e2e-test-teach-page-testimonial-carousel">
       <button class="oppia-teach-testimonial-carousel-prev-btn e2e-test-teach-page-testimonial-carousel-prev-btn"
-        (click)="moveTestimonialCarouselToPreviousSlide()">
+              (click)="moveTestimonialCarouselToPreviousSlide()">
         <i class="oppia-teach-testimonial-carousel-prev-icon fas"
           [ngClass]="{'fa-chevron-left': !isLanguageRTL(), 'fa-chevron-right': isLanguageRTL()}">
         </i>
@@ -245,7 +245,7 @@
                     <source type="image/webp" [srcset]="getStaticImageUrl(testimonial.imageUrlWebp)">
                     <source type="image/jpeg" [srcset]="getStaticImageUrl(testimonial.imageUrl)">
                     <img [src]="getStaticImageUrl(testimonial.imageUrl)"
-                      [alt]="testimonial.altText">
+                         [alt]="testimonial.altText">
                   </picture>
                 </div>
                 <div class="oppia-teach-testimonial-right">
@@ -268,7 +268,7 @@
         }
       </ngb-carousel>
       <button class="oppia-teach-testimonial-carousel-next-btn e2e-test-teach-page-testimonial-carousel-next-btn"
-        (click)="moveTestimonialCarouselToNextSlide()">
+              (click)="moveTestimonialCarouselToNextSlide()">
         <i class="oppia-teach-testimonial-carousel-next-icon fas"
           [ngClass]="{'fa-chevron-right': !isLanguageRTL(), 'fa-chevron-left': isLanguageRTL()}">
         </i>
@@ -283,7 +283,7 @@
         <source type="image/webp" [srcset]="getStaticImageUrl('/teach/matthew-fractions.webp')">
         <source type="image/png" [srcset]="getStaticImageUrl('/teach/matthew-fractions.png')">
         <img [src]="getStaticImageUrl('/teach/matthew-fractions.png')"
-          alt="Illustration of a young person in front of part of Oppia Fractions lesson">
+             alt="Illustration of a young person in front of part of Oppia Fractions lesson">
       </picture>
     </div>
     <div class="oppia-teach-features-right">
@@ -294,8 +294,8 @@
         <div class="oppia-teach-feature">
           <img class="oppia-teach-feature-icon"
             [ngClass]="{'rtl-flip': isLanguageRTL()}"
-            [src]="getStaticImageUrl('/teach/flower-bullet-1.webp')"
-            alt="Illustration of first bullet point">
+               [src]="getStaticImageUrl('/teach/flower-bullet-1.webp')"
+               alt="Illustration of first bullet point">
           <p class="oppia-teach-feature-text">
             {{ 'I18N_TEACH_BENEFITS_ONE' | translate }}
           </p>
@@ -303,8 +303,8 @@
         <div class="oppia-teach-feature">
           <img class="oppia-teach-feature-icon"
             [ngClass]="{'rtl-flip': isLanguageRTL()}"
-            [src]="getStaticImageUrl('/teach/flower-bullet-2.webp')"
-            alt="Illustration of second bullet point">
+               [src]="getStaticImageUrl('/teach/flower-bullet-2.webp')"
+               alt="Illustration of second bullet point">
           <p class="oppia-teach-feature-text">
             {{ 'I18N_TEACH_BENEFITS_TWO' | translate }}
           </p>
@@ -312,8 +312,8 @@
         <div class="oppia-teach-feature">
           <img class="oppia-teach-feature-icon"
             [ngClass]="{'rtl-flip': isLanguageRTL()}"
-            [src]="getStaticImageUrl('/teach/flower-bullet-3.webp')"
-            alt="Illustration of third bullet point">
+               [src]="getStaticImageUrl('/teach/flower-bullet-3.webp')"
+               alt="Illustration of third bullet point">
           <p class="oppia-teach-feature-text">
             {{ 'I18N_TEACH_BENEFITS_THREE' | translate }}
           </p>

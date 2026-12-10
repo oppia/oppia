@@ -171,8 +171,9 @@ class OppiaRootPageTests(test_utils.GenericTestBase):
                         response = self.testapp.get(
                             '/terms',
                             headers={
-                                'Cookie': 'OPPIA_COOKIES_ACKNOWLEDGED='
-                                + timestamp,
+                                'Cookie': (
+                                    'OPPIA_COOKIES_ACKNOWLEDGED=%s' % timestamp
+                                ),
                             },
                             status=200,
                         )

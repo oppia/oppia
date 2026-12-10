@@ -5,12 +5,12 @@
       <div class="row">
         <div class="col-sm-1">
           <select [(ngModel)]="choice.selectedRank"
-            (change)="selectItem(idx);"
-            aria-label="choice" id="{{idx}}"
+                  (change)="selectItem(idx);"
+                  aria-label="choice" id="{{idx}}"
             (oppiaNgInit)="choice.selectedRank = initValues[idx]">
             @for (option of allowedChoices(); track option) {
               <option
-                [attr.selected]="option === choice.selectedRank">
+                      [attr.selected]="option === choice.selectedRank">
                 {{ option }}
               </option>
             }

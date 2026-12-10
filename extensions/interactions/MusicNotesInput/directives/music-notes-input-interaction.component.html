@@ -1,8 +1,8 @@
 <div class="music-notes-input-container">
   <div class="oppia-music-input-valid-note-area">
     <button type="button"
-      class="btn btn-secondary oppia-music-input-btn oppia-music-input-play-btn"
-      (click)="playCurrentSequence()">
+            class="btn btn-secondary oppia-music-input-btn oppia-music-input-play-btn"
+            (click)="playCurrentSequence()">
       <span><i class="fas fa-play music-notes-play"></i></span>
       <span [innerHTML]="'I18N_INTERACTIONS_MUSIC_PLAY' | translate"></span>
     </button>
@@ -11,25 +11,25 @@
     <div class="oppia-music-input-note-choices">
       @for (noteType of NOTE_TYPES; track noteType) {
         <div
-          class="note-choice"
-          [ngClass]="getNoteClass(noteType)"
-          cdkDrag
-          [cdkDragData]="{ noteType: noteType, isPalette: true }">
+             class="note-choice"
+             [ngClass]="getNoteClass(noteType)"
+             cdkDrag
+             [cdkDragData]="{ noteType: noteType, isPalette: true }">
         </div>
       }
     </div>
     <div class="oppia-music-input-staff"
-      #staffArea
-      cdkDropList
-      [cdkDropListConnectedTo]="[]"
-      (cdkDropListDropped)="onNoteDropped($event)">
+         #staffArea
+         cdkDropList
+         [cdkDropListConnectedTo]="[]"
+         (cdkDropListDropped)="onNoteDropped($event)">
       @for (note of placedNotes; track note) {
         <div
-          class="placed-note"
-          [ngClass]="getNoteClass(note.type)"
-          cdkDrag
-          [cdkDragData]="getDragData(note)"
-          (cdkDragEnded)="onPlacedNoteDragEnd($event, note)">
+             class="placed-note"
+             [ngClass]="getNoteClass(note.type)"
+             cdkDrag
+             [cdkDragData]="getDragData(note)"
+             (cdkDragEnded)="onPlacedNoteDragEnd($event, note)">
         </div>
       }
     </div>
@@ -37,16 +37,16 @@
 
   <div class="oppia-music-input-control-buttons">
     <button type="button"
-      class="btn btn-secondary oppia-music-input-btn"
-      (click)="playSequenceToGuess()"
-      [innerHTML]="'I18N_INTERACTIONS_MUSIC_PLAY_SEQUENCE' | translate">
+            class="btn btn-secondary oppia-music-input-btn"
+            (click)="playSequenceToGuess()"
+            [innerHTML]="'I18N_INTERACTIONS_MUSIC_PLAY_SEQUENCE' | translate">
     </button>
     <div class="float-start">
       <button type="button"
-        class="btn btn-secondary oppia-music-input-btn"
-        [disabled]="!interactionIsActive"
-        (click)="clearSequence()"
-        [innerHTML]="'I18N_INTERACTIONS_MUSIC_CLEAR' | translate">
+              class="btn btn-secondary oppia-music-input-btn"
+              [disabled]="!interactionIsActive"
+              (click)="clearSequence()"
+              [innerHTML]="'I18N_INTERACTIONS_MUSIC_CLEAR' | translate">
       </button>
     </div>
   </div>

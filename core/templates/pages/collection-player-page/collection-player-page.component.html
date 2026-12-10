@@ -9,19 +9,19 @@
   }
   @if (collection && collection?.getCollectionNodeCount()) {
     <div
-      class="oppia-collection-player-tiles-container">
+         class="oppia-collection-player-tiles-container">
       @if (!collectionPlaythrough?.hasFinishedCollection()) {
         <h2
-          class="oppia-page-heading" align="center">
+            class="oppia-page-heading" align="center">
           @if (!collectionPlaythrough?.hasStartedCollection()) {
             <span
-              class="oppia-collection-player-title-font">
+                  class="oppia-collection-player-title-font">
               {{ 'I18N_COLLECTION_PLAYER_PAGE_BEGIN' | translate }} {{ collection.getTitle() }}:
             </span>
           }
           @if (collectionPlaythrough?.hasStartedCollection()) {
             <span
-              class="oppia-collection-player-title-font">
+                  class="oppia-collection-player-title-font">
               {{ 'I18N_COLLECTION_PLAYER_PAGE_CONTINUE' | translate }} {{ collection.getTitle() }}:
             </span>
           }
@@ -29,7 +29,7 @@
       }
       @if (collectionPlaythrough?.hasFinishedCollection()) {
         <h2
-          class="oppia-page-heading">
+            class="oppia-page-heading">
           <span>
             {{ 'I18N_COLLECTION_PLAYER_PAGE_FINISHED' | translate }}
           </span>
@@ -37,103 +37,103 @@
       }
       @if (collection) {
         <div
-          class="oppia-collection-path-section">
+             class="oppia-collection-path-section">
           <svg width="540px"
             [ngStyle]="{'margin-left': '10px'}"
-            [attr.height]="svgHeight + 'px'"
-            xmlns="http://www.w3.org/2000/svg">
+               [attr.height]="svgHeight + 'px'"
+               xmlns="http://www.w3.org/2000/svg">
             <path fill="none"
-              stroke="#296E5F"
-              stroke-dasharray="15,28"
-              stroke-linecap="round"
-              stroke-width="12"
-              d="M80 80 L220 80"/>
+                  stroke="#296E5F"
+                  stroke-dasharray="15,28"
+                  stroke-linecap="round"
+                  stroke-width="12"
+                  d="M80 80 L220 80"/>
             <path fill="none"
-              stroke="#296E5F"
-              stroke-dasharray="15,28"
-              stroke-linecap="round"
-              stroke-width="12"
-              [attr.d]="pathSvgParameters"/>
+                  stroke="#296E5F"
+                  stroke-dasharray="15,28"
+                  stroke-linecap="round"
+                  stroke-width="12"
+                  [attr.d]="pathSvgParameters"/>
             @if (!collectionPlaythrough?.hasStartedCollection()) {
               <image
-                x="175"
-                y="100"
-                height="100"
-                width="100"
-                [attr.xlink:href]="getStaticImageUrl('/general/collection_start_here_arrow.svg')"
-                xlink:href="">
+                     x="175"
+                     y="100"
+                     height="100"
+                     width="100"
+                     [attr.xlink:href]="getStaticImageUrl('/general/collection_start_here_arrow.svg')"
+                     xlink:href="">
               </image>
             }
             @if (!collectionPlaythrough?.hasStartedCollection()) {
               <text
-                x="210"
-                y="170"
-                alignment-baseline="middle"
-                font-family="Capriola, Roboto, Arial, sans-serif"
-                font-size="15"
-                fill="#E14738"
-                text-anchor="middle"
+                    x="210"
+                    y="170"
+                    alignment-baseline="middle"
+                    font-family="Capriola, Roboto, Arial, sans-serif"
+                    font-size="15"
+                    fill="#E14738"
+                    text-anchor="middle"
                 [innerHTML]="'I18N_START_HERE' | translate">
               </text>
             }
           </svg>
           <img [src]="getStaticCopyrightedImageUrl('/general/collection_mascot.svg')"
-            class="collection-mascot"
-            alt="image of collection mascot">
+               class="collection-mascot"
+               alt="image of collection mascot">
           @for (node of collection.getCollectionNodes(); track node; let index = $index) {
             <a
-              [href]="getExplorationUrl($safeNavigationMigration(node?.getExplorationId()))"
+               [href]="getExplorationUrl($safeNavigationMigration(node?.getExplorationId()))"
               [ngStyle]="{position: 'absolute', left: pathIconParameters[index].left, top: pathIconParameters[index].top}">
               <div [ngStyle]="{width: '125px',position: 'absolute',left: getExplorationTitlePosition(index),color: '#006553','font-family': 'Capriola, Roboto, Arial,sans-serif','font-size': '15px','text-align': 'center',bottom: '70%'}">
                 {{ node.getExplorationTitle() }}
               </div>
               <svg class="oppia-collection-exploration e2e-test-collection-exploration"
-                width="100"
-                height="125"
-                xmlns="http://www.w3.org/2000/svg"
-                xmlns:xlink="http://www.w3.org/1999/xlink"
-                version="1.1">
+                   width="100"
+                   height="125"
+                   xmlns="http://www.w3.org/2000/svg"
+                   xmlns:xlink="http://www.w3.org/1999/xlink"
+                   version="1.1">
                 <defs>
                   <pattern id="image{{index}}"
                     patternUnits="userSpaceOnUse"
-                    height="150"
-                    width="100">
+                           height="150"
+                           width="100">
                     <circle cx="50"
-                      cy="70"
-                      r="50"
-                      [attr.fill]="pathIconParameters[index]?.thumbnailBgColor"/>
+                            cy="70"
+                            r="50"
+                            [attr.fill]="pathIconParameters[index]?.thumbnailBgColor"/>
                     @if (isCompletedExploration($safeNavigationMigration(node?.getExplorationId()))) {
                       <image
-                        x="0"
-                        y="20"
-                        height="100"
-                        width="100"
-                        [attr.xlink:href]="getStaticImageUrl('/general/collection_paw.svg')"
-                        xlink:href="">
+                             x="0"
+                             y="20"
+                             height="100"
+                             width="100"
+                             [attr.xlink:href]="getStaticImageUrl('/general/collection_paw.svg')"
+                             xlink:href="">
                       </image>
                     }
                     @if (!isCompletedExploration($safeNavigationMigration(node?.getExplorationId()))) {
                       <image
-                        x="10"
-                        y="30"
-                        height="80"
-                        width="80"
-                        [attr.xlink:href]="getStaticImageUrl($safeNavigationMigration(pathIconParameters[index]?.thumbnailIconUrl))"
-                        xlink:href="">
+                             x="10"
+                             y="30"
+                             height="80"
+                             width="80"
+                             [attr.xlink:href]="getStaticImageUrl($safeNavigationMigration(pathIconParameters[index]?.thumbnailIconUrl))"
+                             xlink:href="">
                       </image>
                     }
                   </pattern>
                 </defs>
                 <a class="button glow-button"
-                  target="_blank"
-                  (mouseenter)="updateExplorationPreview(node.getExplorationId())"
-                  (mouseleave)="togglePreviewCard();">
+                   target="_blank"
+                   (mouseenter)="updateExplorationPreview(node.getExplorationId())"
+                   (mouseleave)="togglePreviewCard();">
                   <circle cx="50"
-                    cy="70"
-                    r="42"
-                    attr.fill="url(#image{{index}})"
-                    stroke="#006553"
-                    stroke-width="2"/>
+                          cy="70"
+                          r="42"
+                          attr.fill="url(#image{{index}})"
+                          stroke="#006553"
+                          stroke-width="2"/>
                 </a>
               </svg>
             </a>
@@ -142,73 +142,73 @@
       }
       @if (collection && collection.getCollectionNodes().length !== 0) {
         <div
-          class="oppia-collection-table">
+             class="oppia-collection-table">
           <img [src]="getStaticCopyrightedImageUrl('/general/collection_mascot.svg')"
-            class="mobile-lesson-icon"
-            alt="image of collection mascot">
+               class="mobile-lesson-icon"
+               alt="image of collection mascot">
           @for (node of collection.getCollectionNodes(); track node; let index = $index) {
             <div class="mobile-path-segment"
-              id="mobile-path-anchor-{{index}}">
+                 id="mobile-path-anchor-{{index}}">
               <a href="#"
-                [attr.title-data]="index + 1 + '. ' + node?.getExplorationTitle()"
-                [attr.aria-label]="index + 1 + '. ' + node?.getExplorationTitle()"
-                class="oppia-collection-node-small-screen">
+                 [attr.title-data]="index + 1 + '. ' + node?.getExplorationTitle()"
+                 [attr.aria-label]="index + 1 + '. ' + node?.getExplorationTitle()"
+                 class="oppia-collection-node-small-screen">
                 <svg class="e2e-mobile-test-collection-exploration"
-                  width="100"
-                  height="150"
-                  xmlns="http://www.w3.org/2000/svg"
-                  xmlns:xlink="http://www.w3.org/1999/xlink"
-                  version="1.1"
-                  (click)="scrollToLocation('mobile-path-anchor-' + index); updateExplorationPreview(node.getExplorationId());">
+                     width="100"
+                     height="150"
+                     xmlns="http://www.w3.org/2000/svg"
+                     xmlns:xlink="http://www.w3.org/1999/xlink"
+                     version="1.1"
+                     (click)="scrollToLocation('mobile-path-anchor-' + index); updateExplorationPreview(node.getExplorationId());">
                   @if (!collectionPlaythrough?.hasStartedCollection() && index===0) {
                     <image
-                      x="0"
-                      y="83"
-                      height="80"
-                      width="100"
-                      [attr.xlink:href]="getStaticImageUrl('/general/collection_start_here_arrow.svg')"
-                      xlink:href="">
+                           x="0"
+                           y="83"
+                           height="80"
+                           width="100"
+                           [attr.xlink:href]="getStaticImageUrl('/general/collection_start_here_arrow.svg')"
+                           xlink:href="">
                     </image>
                   }
                   @if (!collectionPlaythrough?.hasStartedCollection() && index===0) {
                     <text
-                      x="50"
-                      y="140"
-                      alignment-baseline="middle"
-                      font-family="Capriola, Roboto, Arial, sans-serif"
-                      font-size="11"
-                      fill="#E14738"
-                      text-anchor="middle"
+                          x="50"
+                          y="140"
+                          alignment-baseline="middle"
+                          font-family="Capriola, Roboto, Arial, sans-serif"
+                          font-size="11"
+                          fill="#E14738"
+                          text-anchor="middle"
                       [innerHTML]="'I18N_START_HERE' | translate">
                     </text>
                   }
                   <defs>
                     <pattern id="image0{{index}}"
                       patternUnits="userSpaceOnUse"
-                      height="150"
-                      width="100">
+                             height="150"
+                             width="100">
                       <circle cx="50"
-                        cy="70"
-                        r="50"
-                        [attr.fill]="pathIconParameters[index]?.thumbnailBgColor"/>
+                              cy="70"
+                              r="50"
+                              [attr.fill]="pathIconParameters[index]?.thumbnailBgColor"/>
                       @if (isCompletedExploration($safeNavigationMigration(node?.getExplorationId()))) {
                         <image
-                          x="0"
-                          y="20"
-                          height="100"
-                          width="100"
-                          [attr.xlink:href]="getStaticImageUrl('/general/collection_paw.svg')"
-                          xlink:href="">
+                               x="0"
+                               y="20"
+                               height="100"
+                               width="100"
+                               [attr.xlink:href]="getStaticImageUrl('/general/collection_paw.svg')"
+                               xlink:href="">
                         </image>
                       }
                       @if (!isCompletedExploration($safeNavigationMigration(node?.getExplorationId()))) {
                         <image
-                          x="10"
-                          y="30"
-                          height="80"
-                          width="80"
-                          [attr.xlink:href]="getStaticImageUrl($safeNavigationMigration(pathIconParameters[index]?.thumbnailIconUrl))"
-                          xlink:href="">
+                               x="10"
+                               y="30"
+                               height="80"
+                               width="80"
+                               [attr.xlink:href]="getStaticImageUrl($safeNavigationMigration(pathIconParameters[index]?.thumbnailIconUrl))"
+                               xlink:href="">
                         </image>
                       }
                     </pattern>
@@ -217,43 +217,43 @@
                     </filter>
                   </defs>
                   <circle [hidden]="!((node.getExplorationId() === nextExplorationId) && (index !== activeHighlightedIconIndex))"
-                    cx="50"
-                    cy="70"
-                    r="50"
-                    attr.id="{{'highlight' + index}}"
-                    fill="#FF8C00"
-                    fill-opacity="0.5"/>
+                          cx="50"
+                          cy="70"
+                          r="50"
+                          attr.id="{{'highlight' + index}}"
+                          fill="#FF8C00"
+                          fill-opacity="0.5"/>
                   <circle cx="50"
-                    cy="70"
-                    r="42"
-                    attr.fill="url(#image0{{index}})"
-                    stroke="#006553"
-                    stroke-width="2"
-                    filter="url(#circle-shadow)"/>
+                          cy="70"
+                          r="42"
+                          attr.fill="url(#image0{{index}})"
+                          stroke="#006553"
+                          stroke-width="2"
+                          filter="url(#circle-shadow)"/>
                 </svg>
               </a>
               <img [src]="getStaticImageUrl('/general/mobile_path_segment.svg')"
-                alt=""
-                aria-hidden="true">
+                   alt=""
+                   aria-hidden="true">
               <div class="oppia-exploration-summary-tile-container">
                 <div [ngClass]="{'oppia-activity-summary-tile-mobile-background-mask': explorationCardIsShown}"
-                  (click)="closeOnClickingOutside()">
+                     (click)="closeOnClickingOutside()">
                   @if (explorationCardIsShown) {
                     <oppia-exploration-summary-tile
-                      (click)="onClickStopPropagation($event)"
+                                                    (click)="onClickStopPropagation($event)"
                       [collectionId]="collectionId"
                       [explorationId]="currentExplorationId"
                       [explorationTitle]="summaryToPreview.title"
                       [lastUpdatedMsec]="summaryToPreview.last_updated_msec"
-                      [objective]="summaryToPreview.objective"
-                      [category]="summaryToPreview.category"
-                      [ratings]="summaryToPreview.ratings"
+                                                    [objective]="summaryToPreview.objective"
+                                                    [category]="summaryToPreview.category"
+                                                    [ratings]="summaryToPreview.ratings"
                       [numViews]="summaryToPreview.num_views"
                       [thumbnailIconUrl]="summaryToPreview.thumbnail_icon_url"
                       [thumbnailBgColor]="summaryToPreview.thumbnail_bg_color"
                       [isCommunityOwned]="summaryToPreview.community_owned"
                       [isCollectionPreviewTile]="true"
-                      class="oppia-exploration-summary-tile">
+                                                    class="oppia-exploration-summary-tile">
                     </oppia-exploration-summary-tile>
                   }
                 </div>
@@ -264,13 +264,13 @@
       }
       @if (collection && collectionSummary) {
         <div
-          class="oppia-card-preview-panel">
+             class="oppia-card-preview-panel">
           <mat-card class="oppia-activity-summary-tile md-default-theme">
             <div class="title-section"
               [ngStyle]="{'background-color': collectionSummary.thumbnail_bg_color}">
               <img [src]="getStaticImageUrl(collectionSummary.thumbnail_icon_url)"
-                class="thumbnail-image"
-                alt="Thumbnail image">
+                   class="thumbnail-image"
+                   alt="Thumbnail image">
             </div>
             <div class="title-section-mask objective oppia-activity-summary-tile-pre-hover-preview">
               <span>
@@ -284,14 +284,14 @@
               [explorationId]="currentExplorationId"
               [explorationTitle]="summaryToPreview.title"
               [lastUpdatedMsec]="summaryToPreview.last_updated_msec"
-              [objective]="summaryToPreview.objective"
-              [category]="summaryToPreview.category"
-              [ratings]="summaryToPreview.ratings"
+                                            [objective]="summaryToPreview.objective"
+                                            [category]="summaryToPreview.category"
+                                            [ratings]="summaryToPreview.ratings"
               [numViews]="summaryToPreview.num_views"
               [thumbnailIconUrl]="summaryToPreview.thumbnail_icon_url"
               [thumbnailBgColor]="summaryToPreview.thumbnail_bg_color"
               [isCommunityOwned]="summaryToPreview.community_owned"
-              class="oppia-exploration-preview-summary-tile">
+                                            class="oppia-exploration-preview-summary-tile">
             </oppia-exploration-summary-tile>
           }
         </div>

@@ -7,7 +7,7 @@
       </h1>
     </div>
     <button type="button" class="btn btn-primary oppia-new-certificate-btn"
-      [routerLink]="createCertificateOfferingRoute">
+            [routerLink]="createCertificateOfferingRoute">
       + New Certificate
     </button>
   </div>
@@ -34,7 +34,7 @@
       }
       @if (!isLoading && certificateOfferings.length === 0) {
         <div
-          class="text-center py-5 text-muted">
+             class="text-center py-5 text-muted">
           No certificate created yet.
         </div>
       }
@@ -62,22 +62,22 @@
                     <span class="oppia-topics-count">{{ certificateOffering.topicsLabel }}</span>
                   </td>
                   <td class="oppia-status-cell">
-                <span class="badge oppia-status-badge" [ngClass]="{
-                    'oppia-status-available': certificateOffering.status.toLowerCase().includes('available'),
-                    'oppia-status-blocked': certificateOffering.status.toLowerCase().includes('blocked'),
-                    'oppia-status-not-ready': certificateOffering.status.toLowerCase().includes('not ready') || certificateOffering.status.toLowerCase().includes('not_ready')
-                  }">
+                    <span class="badge oppia-status-badge" [ngClass]="{
+                      'oppia-status-available': certificateOffering.status.toLowerCase().includes('available'),
+                      'oppia-status-blocked': certificateOffering.status.toLowerCase().includes('blocked'),
+                      'oppia-status-not-ready': certificateOffering.status.toLowerCase().includes('not ready') || certificateOffering.status.toLowerCase().includes('not_ready')
+                    }">
                       {{ getHumanReadableStatus(certificateOffering.status) }}
                     </span>
                   </td>
                   <td class="oppia-actions-cell">
                     <div class="d-flex justify-content-center gap-2 oppia-action-buttons">
                       <button type="button" class="btn btn-sm oppia-edit-btn"
-                        [routerLink]="getEditCertificateOfferingRoute(certificateOffering.certificateId)">
+                              [routerLink]="getEditCertificateOfferingRoute(certificateOffering.certificateId)">
                         Edit
                       </button>
                       <button type="button" class="btn btn-sm oppia-delete-btn"
-                        (click)="openDeleteCertificateOfferingModal(certificateOffering.certificateId)">
+                              (click)="openDeleteCertificateOfferingModal(certificateOffering.certificateId)">
                         Delete
                       </button>
                     </div>
@@ -90,20 +90,20 @@
       }
       @if (!isLoading && certificateOfferings.length > 0) {
         <div
-          class="d-flex justify-content-between align-items-center px-4 py-3 oppia-table-footer">
+             class="d-flex justify-content-between align-items-center px-4 py-3 oppia-table-footer">
           <span class="text-muted small">
             Showing {{ firstCertificateNumber }} to {{ finalCertificateNumber }} of {{ totalCertificateOfferings }} certificates
           </span>
           <div class="oppia-pagination-controls" aria-label="Certificate pagination">
             <button type="button" class="btn btn-sm oppia-pagination-button" [disabled]="!canGoToPreviousPage()"
-              (click)="goToPreviousPage()">
+                    (click)="goToPreviousPage()">
               &lt; Previous
             </button>
             <span class="oppia-pagination-count" aria-live="polite">
               {{ currentPage }}
             </span>
             <button type="button" class="btn btn-sm oppia-pagination-button" [disabled]="!canGoToNextPage()"
-              (click)="goToNextPage()">
+                    (click)="goToNextPage()">
               Next &gt;
             </button>
           </div>

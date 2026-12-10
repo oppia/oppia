@@ -53,7 +53,7 @@ export const renderPage = (html: string, url: string): Promise<string> => {
   return renderModule(AppServerModule, {
     document: html,
     url,
-    // renderModule validates the render URL against this list to avoid
+    // Angular validates the render URL against this list to avoid
     // server-side request forgery. The renderer only ever renders the local
     // static routes, so the URL's own host is the only one that needs to be
     // allowed.

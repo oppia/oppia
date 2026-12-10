@@ -3,7 +3,7 @@
     @if (rule.type != 'FuzzyMatches') {
       <div class="rule-parent">
         <oppia-rule-type-selector class="e2e-test-answer-description"
-          aria-live="polite"
+                                  aria-live="polite"
           [localValue]="rule.type"
           (onSelectionChange)="onSelectNewRuleType($event)">
         </oppia-rule-type-selector>
@@ -30,7 +30,7 @@
                   <object-editor [modalId]="modalId"
                     [objType]="'SetOfTranslatableHtmlContentIds'"
                     [initArgs]="ruleEditorInitArgs"
-                    [value]="getRuleInputValue(item)"
+                                 [value]="getRuleInputValue(item)"
                     (valueChange)="setRuleInputValue($event, item)">
                   </object-editor>
                 </span>
@@ -40,7 +40,7 @@
                   <object-editor [modalId]="modalId"
                     [objType]="'ListOfSetsOfTranslatableHtmlContentIds'"
                     [initArgs]="ruleEditorInitArgs"
-                    [value]="getRuleInputValue(item)"
+                                 [value]="getRuleInputValue(item)"
                     (valueChange)="setRuleInputValue($event, item)">
                   </object-editor>
                 </span>
@@ -50,7 +50,7 @@
                   <object-editor [modalId]="modalId"
                     [objType]="'TranslatableHtmlContentId'"
                     [initArgs]="ruleEditorInitArgs"
-                    [value]="getRuleInputValue(item)"
+                                 [value]="getRuleInputValue(item)"
                     (valueChange)="setRuleInputValue($event, item)">
                   </object-editor>
                 </span>
@@ -60,7 +60,7 @@
                   <object-editor [modalId]="modalId"
                     [objType]="'DragAndDropPositiveInt'"
                     [initArgs]="ruleEditorInitArgs"
-                    [value]="getRuleInputValue(item)"
+                                 [value]="getRuleInputValue(item)"
                     (valueChange)="setRuleInputValue($event, item)">
                   </object-editor>
                 </span>
@@ -71,25 +71,25 @@
                 item.type != 'dragAndDropHtmlStringSelect' &&
                 item.type != 'dropdown' &&
                 item.type != 'checkboxes') {
-                <span>
-                  <object-editor [modalId]="modalId"
+              <span>
+                <object-editor [modalId]="modalId"
                     [objType]="item.type"
-                    [value]="getRuleInputValue(item)"
+                               [value]="getRuleInputValue(item)"
                     (valueChange)="setRuleInputValue($event, item)"
                     [isEditable]="isEditable"
                     [alwaysEditable]="true"
-                    class="text-dark">
-                  </object-editor>
-                </span>
-              }
-              @if (item.type == 'noneditable') {
-                <span>
+                               class="text-dark">
+                </object-editor>
+              </span>
+            }
+            @if (item.type == 'noneditable') {
+              <span>
                   {{ item.text }}
-                </span>
-              }
+              </span>
+            }
             </div>
           </span>
-        }
+      }
       </div>
     }
   </form>

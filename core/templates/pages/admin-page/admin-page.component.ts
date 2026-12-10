@@ -50,6 +50,8 @@ export class AdminPageComponent {
       this.adminRouterService.showTab(
         this.windowRef.nativeWindow.location.hash
       );
+      // A native hash change needs to schedule a render in zoneless Angular.
+      this.changeDetectorRef.markForCheck();
     };
   }
 

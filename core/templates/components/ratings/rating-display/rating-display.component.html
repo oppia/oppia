@@ -2,13 +2,13 @@
   @if (ratingValue || isEditable) {
     @for (star of stars; track star; let idx = $index) {
       <span
-        tabindex="0"
-        role="button"
-        class="{{ star.cssClass }} oppia-rating-star e2e-test-rating-star"
-        (click)="clickStar(star.value)"
-        (keydown.enter)="clickStar(star.value)"
-        (focus)="enterStar(star.value)"
-        (mouseenter)="enterStar(star.value)">
+            tabindex="0"
+            role="button"
+            class="{{ star.cssClass }} oppia-rating-star e2e-test-rating-star"
+            (click)="clickStar(star.value)"
+            (keydown.enter)="clickStar(star.value)"
+            (focus)="enterStar(star.value)"
+            (mouseenter)="enterStar(star.value)">
         <span class="oppia-icon-accessibility-label">
           Rate this {{ idx + 1 }} stars
         </span>

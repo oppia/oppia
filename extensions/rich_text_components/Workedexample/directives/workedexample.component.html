@@ -8,13 +8,13 @@
 
 <div class="solution-box">
   <strong class="solution-title"
-    (click)="allowSolutionToBeCollapsed ? changeSolutionState() : null"
-    [attr.tabindex]="allowSolutionToBeCollapsed ? '0' : null"
-    [attr.role]="allowSolutionToBeCollapsed ? 'button' : null"
-    [attr.aria-expanded]="allowSolutionToBeCollapsed ? !isSolutionCollapsed : null"
-    [ngClass]="{'collapsed-title': allowSolutionToBeCollapsed && isSolutionCollapsed}"
-    (keydown.enter)="allowSolutionToBeCollapsed ? changeSolutionState() : null"
-    (keydown.space)="allowSolutionToBeCollapsed ? changeSolutionState() : null">
+          (click)="allowSolutionToBeCollapsed ? changeSolutionState() : null"
+          [attr.tabindex]="allowSolutionToBeCollapsed ? '0' : null"
+          [attr.role]="allowSolutionToBeCollapsed ? 'button' : null"
+          [attr.aria-expanded]="allowSolutionToBeCollapsed ? !isSolutionCollapsed : null"
+          [ngClass]="{'collapsed-title': allowSolutionToBeCollapsed && isSolutionCollapsed}"
+          (keydown.enter)="allowSolutionToBeCollapsed ? changeSolutionState() : null"
+          (keydown.space)="allowSolutionToBeCollapsed ? changeSolutionState() : null">
     @if (allowSolutionToBeCollapsed && isSolutionCollapsed) {
       <span>Solution (click to reveal)</span>
     }

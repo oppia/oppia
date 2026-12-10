@@ -28,8 +28,8 @@
             </a>
             @if (isEditable && rules.length > 1) {
               <span
-                class="oppia-delete-rule-button oppia-transition-200 e2e-test-delete-answer"
-                (click)="deleteRule(index)">
+                    class="oppia-delete-rule-button oppia-transition-200 e2e-test-delete-answer"
+                    (click)="deleteRule(index)">
                 <i class="material-icons md-18">&#xE5CD;</i>
               </span>
             }
@@ -67,26 +67,26 @@
 
   @if (rules) {
     <br>
-    }
+  }
 
-    <oppia-outcome-editor [isEditable]="isEditable"
+  <oppia-outcome-editor [isEditable]="isEditable"
       [displayFeedback]="displayFeedback"
       (saveDest)="sendOnSaveAnswerGroupDest($event)"
       (saveDestIfStuck)="sendOnSaveAnswerGroupDestIfStuck($event)"
       (saveFeedback)="sendOnSaveAnswerGroupFeedback($event)"
       (saveCorrectnessLabel)="sendOnSaveAnswerGroupCorrectnessLabel($event)"
-      [outcome]="outcome"
+                        [outcome]="outcome"
       [addState]="addState"
       [areWarningsSuppressed]="suppressWarnings">
-    </oppia-outcome-editor>
+  </oppia-outcome-editor>
 
-    @if ((isInQuestionMode() || tagMisconceptionsFeatureFlagIsEnabled) && rules) {
-      <oppia-question-misconception-editor [isEditable]="isEditable"
+  @if ((isInQuestionMode() || tagMisconceptionsFeatureFlagIsEnabled) && rules) {
+    <oppia-question-misconception-editor [isEditable]="isEditable"
         (saveTaggedMisconception)="sendOnSaveTaggedMisconception($event)"
         (saveAnswerGroupFeedback)="sendOnSaveAnswerGroupFeedback($event)"
-        [outcome]="misconceptionOutcome"
-        [rules]="rules[0]"
+                                         [outcome]="misconceptionOutcome"
+                                         [rules]="rules[0]"
         [taggedSkillMisconceptionId]="taggedSkillMisconceptionId">
-      </oppia-question-misconception-editor>
-    }
-  </div>
+    </oppia-question-misconception-editor>
+  }
+</div>

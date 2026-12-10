@@ -401,6 +401,7 @@ class CustomHTMLParserTests(test_utils.LinterTestBase):
         self.assertEqual(parser.indentation_level, 0)
 
     def test_angular_control_flow_indents_nested_tags(self) -> None:
+        """Checks indentation for nested Angular control-flow blocks."""
         template = (
             '@if (visible) {\n'
             '  @for (item of items; track item) {\n'
@@ -409,6 +410,25 @@ class CustomHTMLParserTests(test_utils.LinterTestBase):
             '    <span>Empty</span>\n'
             '  }\n'
             '}\n'
+            '<div></div>\n'
+        )
+        for template_type in ('component', 'directive'):
+            with self.subTest(template_type=template_type):
+                parser = html_linter.CustomHTMLParser(
+                    filepath='test.%s.html' % template_type,
+                    file_lines=tuple(template.splitlines()),
+                )
+                parser.feed(template)
+                self.assertEqual(parser.error_messages, [])
+                self.assertEqual(parser.indentation_level, 0)
+
+    def test_angular_control_flow_after_inline_text(self) -> None:
+        """Checks that an inline block indents its contents."""
+        template = (
+            '<p>Listen in @if (showLanguage) {\n'
+            '    <span>English</span>\n'
+            '  }\n'
+            '</p>\n'
             '<div></div>\n'
         )
         parser = html_linter.CustomHTMLParser(

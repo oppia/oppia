@@ -4,7 +4,7 @@
     <div class="oppia-feedback-filter-bar-stats">
       <span class="oppia-feedback-filter-bar-stats-label">Status:</span>
       <select class="oppia-feedback-filter-bar-select e2e-test-feedback-filter-status-select"
-        [(ngModel)]="selectedStatus">
+              [(ngModel)]="selectedStatus">
         @for (s of statusOptions; track s) {
           <option [value]="s">
             {{ statusLabels[s] }}
@@ -17,7 +17,7 @@
       <div class="oppia-feedback-filter-bar-stats">
         <span class="oppia-feedback-filter-bar-stats-label">Technical Team:</span>
         <select class="oppia-feedback-filter-bar-select e2e-test-feedback-filter-technical-team-select"
-          [(ngModel)]="selectedTechnicalTeam">
+                [(ngModel)]="selectedTechnicalTeam">
           @for (t of teamOptions; track t) {
             <option [value]="t">
               {{ teamLabels[t] }}
@@ -31,7 +31,7 @@
       <div class="oppia-feedback-filter-bar-stats">
         <span class="oppia-feedback-filter-bar-stats-label">Feedback Type:</span>
         <select class="oppia-feedback-filter-bar-select e2e-test-feedback-filter-creator-feedback-type-select"
-          [(ngModel)]="selectedCreatorFeedbackType">
+                [(ngModel)]="selectedCreatorFeedbackType">
           @for (t of creatorFeedbackTypeOptions; track t) {
             <option [value]="t">
               {{ creatorFeedbackTypeLabels[t] }}
@@ -46,9 +46,9 @@
         <div class="oppia-feedback-filter-bar-stats">
           <span class="oppia-feedback-filter-bar-stats-label">Description Filter:</span>
           <input type="text"
-            class="oppia-feedback-filter-bar-search-input e2e-test-feedback-filter-search-input "
-            placeholder="Filter current page by description"
-            [(ngModel)]="searchText">
+                 class="oppia-feedback-filter-bar-search-input e2e-test-feedback-filter-search-input "
+                 placeholder="Filter current page by description"
+                 [(ngModel)]="searchText">
         </div>
       </div>
     }
@@ -58,19 +58,19 @@
         <div class="oppia-feedback-filter-bar-stats">
           <span class="oppia-feedback-filter-bar-stats-label">From Date:</span>
           <input type="date"
-            [max]="today"
-            class="oppia-feedback-filter-bar-date e2e-test-feedback-filter-from-date-input"
-            placeholder="From Date"
-            [(ngModel)]="fromDate">
+                 [max]="today"
+                 class="oppia-feedback-filter-bar-date e2e-test-feedback-filter-from-date-input"
+                 placeholder="From Date"
+                 [(ngModel)]="fromDate">
         </div>
         <div class="oppia-feedback-filter-bar-stats">
           <span class="oppia-feedback-filter-bar-stats-label">To Date:</span>
           <input type="date"
-            class="oppia-feedback-filter-bar-date e2e-test-feedback-filter-to-date-input"
-            [max]="today"
-            [min]="fromDate || null"
-            placeholder="To Date"
-            [(ngModel)]="toDate">
+                 class="oppia-feedback-filter-bar-date e2e-test-feedback-filter-to-date-input"
+                 [max]="today"
+                 [min]="fromDate || null"
+                 placeholder="To Date"
+                 [(ngModel)]="toDate">
         </div>
       </div>
     }

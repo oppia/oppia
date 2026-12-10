@@ -2,20 +2,20 @@
   <form #floatform="ngForm">
     <span>
       <input type="text"
-        id="float-input"
-        step="any"
+             id="float-input"
+             step="any"
         ngControl="floatValue"
-        autocomplete="off"
+             autocomplete="off"
         [ngModel]="localStringValue"
         (ngModelChange)="updateLocalValue($event)"
-        class="form-control display-inline oppia-float-form-input e2e-test-float-form-input"
-        name="floatValue"
-        attr.placeholder="{{'I18N_FORMS_TYPE_NUMBER' | translate}}"
+             class="form-control display-inline oppia-float-form-input e2e-test-float-form-input"
+             name="floatValue"
+             attr.placeholder="{{'I18N_FORMS_TYPE_NUMBER' | translate}}"
         [oppiaFocusOn]="labelForFocusTarget"
-        (keypress)="onKeypress($event)"
+             (keypress)="onKeypress($event)"
         applyValidation [validators]="validators"
-        (blur)="onBlur()" (focus)="onFocus()"
-        inputmode="decimal">
+             (blur)="onBlur()" (focus)="onFocus()"
+             inputmode="decimal">
       @if (errorStringI18nKey) {
         <span class="oppia-form-error oppia-numeric-input-error" tabindex="0">
           {{ errorStringI18nKey | translate }}
@@ -23,26 +23,26 @@
       }
       @if (hasLoaded && !userIsCurrentlyTyping && userHasFocusedAtLeastOnce) {
         <span
-          class="oppia-form-container"
-          tabindex="-1">
+              class="oppia-form-container"
+              tabindex="-1">
           @if (floatForm.form.controls.floatValue.errors?.isFloat) {
             <span
-              class="oppia-form-error"
-              aria-live="assertive">
+                  class="oppia-form-error"
+                  aria-live="assertive">
               {{ 'I18N_FORMS_TYPE_NUMBER_INVALID_DECIMAL' | translate }}
             </span>
           }
           @if (errorStringI18nKey && !floatForm.form.controls.floatValue.errors?.isFloat && floatForm.form.controls.floatValue.errors?.isAtLeast) {
             <span
-              class="oppia-form-error"
-              aria-live="assertive">
+                  class="oppia-form-error"
+                  aria-live="assertive">
               {{ 'I18N_FORMS_TYPE_NUMBER_AT_LEAST' | translate:{minValue: getMinValue()} }}
             </span>
           }
           @if (errorStringI18nKey && !floatForm.form.controls.floatValue.errors?.isFloat && floatForm.form.controls.floatValue.errors?.isAtMost) {
             <span
-              class="oppia-form-error"
-              aria-live="assertive">
+                  class="oppia-form-error"
+                  aria-live="assertive">
               {{ 'I18N_FORMS_TYPE_NUMBER_AT_MOST' | translate:{maxValue: getMaxValue()} }}
             </span>
           }

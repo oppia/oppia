@@ -17,7 +17,11 @@
  */
 
 import {provideHttpClientTesting} from '@angular/common/http/testing';
-import {ChangeDetectorRef, NO_ERRORS_SCHEMA} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  NO_ERRORS_SCHEMA,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -66,6 +70,7 @@ describe('Admin Page component ', () => {
       providers: [
         AdminRouterService,
         ChangeDetectorRef,
+        provideZonelessChangeDetection(),
         {
           provide: WindowRef,
           useValue: mockWindowRef,
@@ -110,6 +115,20 @@ describe('Admin Page component ', () => {
     let result = component.isRolesTabOpen();
 
     expect(result).toBe(true);
+  });
+
+  it('should render the roles tab after a native hash change', async () => {
+    mockWindowRef.nativeWindow.location.hash = '#/activities';
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('oppia-admin-roles-tab')).toBeNull();
+
+    mockWindowRef.nativeWindow.location.hash = '#/roles';
+    mockWindowRef.nativeWindow.onhashchange();
+    await fixture.whenStable();
+
+    expect(page.querySelector('oppia-admin-roles-tab')).not.toBeNull();
   });
 
   it('should check whether the admin misc tab is open', () => {

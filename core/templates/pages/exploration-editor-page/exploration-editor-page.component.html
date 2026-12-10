@@ -13,27 +13,27 @@
       }
     </div>
     <a role="button"
-      tabindex="0"
-      (click)="skipEditorNavbar()"
-      (keydown.enter)="skipEditorNavbar()"
-      class="oppia-skip-to-content e2e-test-skip-link">
+       tabindex="0"
+       (click)="skipEditorNavbar()"
+       (keydown.enter)="skipEditorNavbar()"
+       class="oppia-skip-to-content e2e-test-skip-link">
       Skip Editor Navigation Bar
     </a>
     <ul class="navbar-icons">
       <li [ngClass]="{'navbar-tab-active': getActiveTabName() === 'main', 'dropdown': countWarnings()}" (click)="selectMainTab()"
-        class="nav-item icon nav-list-item position-relative">
+          class="nav-item icon nav-list-item position-relative">
         <button type="button"
-          class="nav-link navbar-tab e2e-test-main-tab"
-          [ngbTooltip]="'Editor'"
-          placement="{{countWarnings() ? 'left' : 'bottom'}}"
-          aria-label="Exploration Editor Button">
+                class="nav-link navbar-tab e2e-test-main-tab"
+                [ngbTooltip]="'Editor'"
+                placement="{{countWarnings() ? 'left' : 'bottom'}}"
+                aria-label="Exploration Editor Button">
           <i class="fas fa-pen navbar-tab-icon" [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'main'}"></i>
         </button>
         <div [hidden]="!(countWarnings())" class="oppia-editor-warnings-indicator"
-          tabindex="0"
-          (mouseover)="isWarningsAreShown(true)"
-          (mouseleave)="isWarningsAreShown(false)"
-          [ngClass]="{'oppia-editor-warnings-critical-color': hasCriticalWarnings(), 'oppia-editor-warnings-error-color': !hasCriticalWarnings()}">
+             tabindex="0"
+             (mouseover)="isWarningsAreShown(true)"
+             (mouseleave)="isWarningsAreShown(false)"
+             [ngClass]="{'oppia-editor-warnings-critical-color': hasCriticalWarnings(), 'oppia-editor-warnings-error-color': !hasCriticalWarnings()}">
           <span class="oppia-editor-warnings-count" [attr.aria-label]="generateAriaLabelForWarnings()">
             {{ countWarnings() }}
           </span>
@@ -62,95 +62,95 @@
 
       @if (isVoiceoverTabEnabled()) {
         <li [ngClass]="{'navbar-tab-active': getActiveTabName() === 'translation', 'oppia-disabled-tab': !connectedToInternet || editabilityService.isLockedByAdmin()}" id="tutorialTranslationTab" class="nav-item icon nav-list-item e2e-test-translation-tab"
-          (click)="!connectedToInternet || editabilityService.isLockedByAdmin() || selectTranslationTab()" [ngbTooltip]="'Translations does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
+            (click)="!connectedToInternet || editabilityService.isLockedByAdmin() || selectTranslationTab()" [ngbTooltip]="'Translations does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
           <a class="nav-link navbar-tab"
-            [ngbTooltip]="'Translations'"
-            placement="bottom"
-            tabindex="0"
-            aria-label="Exploration Translation Button"
-            role="button"
-            (keydown.enter)="!connectedToInternet || editabilityService.isLockedByAdmin() || selectTranslationTab()">
+             [ngbTooltip]="'Translations'"
+             placement="bottom"
+             tabindex="0"
+             aria-label="Exploration Translation Button"
+             role="button"
+             (keydown.enter)="!connectedToInternet || editabilityService.isLockedByAdmin() || selectTranslationTab()">
             <i class="fas fa-microphone navbar-tab-icon" [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'translation'}"></i>
           </a>
         </li>
       }
 
       <li [ngClass]="{'navbar-tab-active': getActiveTabName() === 'preview', 'oppia-disabled-tab': !connectedToInternet}" id="tutorialPreviewTab" class="nav-item icon nav-list-item e2e-test-preview-tab"
-        (click)="!connectedToInternet || selectPreviewTab()" [ngbTooltip]="'Preview does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
+          (click)="!connectedToInternet || selectPreviewTab()" [ngbTooltip]="'Preview does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
         <a class="nav-link  navbar-tab"
-          [ngbTooltip]="'Preview'"
-          placement="bottom"
-          tabindex="0"
-          aria-label="Exploration Preview Button"
-          role="button"
-          (keydown.enter)="!connectedToInternet || selectPreviewTab()">
+           [ngbTooltip]="'Preview'"
+           placement="bottom"
+           tabindex="0"
+           aria-label="Exploration Preview Button"
+           role="button"
+           (keydown.enter)="!connectedToInternet || selectPreviewTab()">
           <i class="fas fa-play navbar-tab-icon nav-bar-preview-icon" [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'preview'}"></i>
         </a>
       </li>
 
       <li [ngClass]="{'navbar-tab-active': getActiveTabName() === 'settings', 'oppia-disabled-tab': !connectedToInternet}" class="nav-item icon nav-list-item e2e-test-settings-tab"
-        (click)="!connectedToInternet || selectSettingsTab()" [ngbTooltip]="'Settings does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
+          (click)="!connectedToInternet || selectSettingsTab()" [ngbTooltip]="'Settings does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
         <a class="nav-link navbar-tab e2e-test-exploration-settings-tab"
-          [ngbTooltip]="'Settings'"
-          placement="bottom"
-          tabindex="0"
-          aria-label="Exploration Setting Button"
-          role="button"
-          (keydown.enter)="!connectedToInternet || selectSettingsTab()">
+           [ngbTooltip]="'Settings'"
+           placement="bottom"
+           tabindex="0"
+           aria-label="Exploration Setting Button"
+           role="button"
+           (keydown.enter)="!connectedToInternet || selectSettingsTab()">
           <i class="fas fa-cog navbar-tab-icon" [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'settings'}"></i>
         </a>
       </li>
 
       <li [ngClass]="{'navbar-tab-active': getActiveTabName() === 'stats', 'oppia-disabled-tab': !connectedToInternet}" class="nav-item icon nav-list-item e2e-test-stats-tab"
-        (click)="!connectedToInternet || selectStatsTab()" [ngbTooltip]="'Statistics does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
+          (click)="!connectedToInternet || selectStatsTab()" [ngbTooltip]="'Statistics does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
         <a class="nav-link  navbar-tab"
-          [ngbTooltip]="'Statistics'"
-          placement="bottom"
-          tabindex="0"
-          aria-label="Exploration Statistics Button"
-          role="button"
-          (keydown.enter)="!connectedToInternet || selectStatsTab()">
+           [ngbTooltip]="'Statistics'"
+           placement="bottom"
+           tabindex="0"
+           aria-label="Exploration Statistics Button"
+           role="button"
+           (keydown.enter)="!connectedToInternet || selectStatsTab()">
           <i class="fas fa-poll navbar-tab-icon" [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'stats'}"></i>
         </a>
       </li>
 
       @if (isImprovementsTabEnabled() && screenIsLarge) {
         <li [ngClass]="{'navbar-tab-active': getActiveTabName() === 'improvements', 'oppia-disabled-tab': !connectedToInternet}" class="nav-item icon nav-list-item e2e-test-improvements-tab"
-          (click)="!connectedToInternet || selectImprovementsTab()"  [ngbTooltip]="'Improvements does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
+            (click)="!connectedToInternet || selectImprovementsTab()"  [ngbTooltip]="'Improvements does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
           <a class="nav-link  navbar-tab"
-            [ngbTooltip]="'Improvements'"
-            placement="bottom"
-            tabindex="0"
-            aria-label="Exploration Improvement Button"
-            role="button"
-            (keydown.enter)="!connectedToInternet || selectImprovementsTab()">
+             [ngbTooltip]="'Improvements'"
+             placement="bottom"
+             tabindex="0"
+             aria-label="Exploration Improvement Button"
+             role="button"
+             (keydown.enter)="!connectedToInternet || selectImprovementsTab()">
             <i class="material-icons navbar-tab-icon" [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'improvements'}">trending_up</i>
           </a>
         </li>
       }
 
       <li [ngClass]="{'navbar-tab-active': getActiveTabName() === 'history', 'oppia-disabled-tab': !connectedToInternet}" class="nav-item icon nav-list-item e2e-test-history-tab"
-        (click)="!connectedToInternet || selectHistoryTab()"  [ngbTooltip]="'History does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
+          (click)="!connectedToInternet || selectHistoryTab()"  [ngbTooltip]="'History does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
         <a class="nav-link  navbar-tab"
-          [ngbTooltip]="'History'"
-          placement="bottom"
-          tabindex="0"
-          aria-label="Exploration History Button"
-          role="button"
-          (keydown.enter)="!connectedToInternet || selectHistoryTab()">
+           [ngbTooltip]="'History'"
+           placement="bottom"
+           tabindex="0"
+           aria-label="Exploration History Button"
+           role="button"
+           (keydown.enter)="!connectedToInternet || selectHistoryTab()">
           <i class="fas fa-clock navbar-tab-icon" [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'history'}"></i>
         </a>
       </li>
 
       <li [ngClass]="{'navbar-tab-active': getActiveTabName() === 'feedback', 'oppia-disabled-tab': !connectedToInternet}" class="nav-item icon nav-list-item e2e-test-feedback-tab"
-        (click)="!connectedToInternet || selectFeedbackTab()" [ngbTooltip]="'Feedback does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
+          (click)="!connectedToInternet || selectFeedbackTab()" [ngbTooltip]="'Feedback does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
         <a class="nav-link  navbar-tab"
-          [ngbTooltip]="'Feedback'"
-          placement="bottom"
-          tabindex="0"
-          aria-label="Exploration Feedback Button"
-          role="button"
-          (keydown.enter)="!connectedToInternet || selectFeedbackTab()">
+           [ngbTooltip]="'Feedback'"
+           placement="bottom"
+           tabindex="0"
+           aria-label="Exploration Feedback Button"
+           role="button"
+           (keydown.enter)="!connectedToInternet || selectFeedbackTab()">
           <i class="fas fa-comment-alt navbar-tab-icon" [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'feedback'}"></i>
         </a>
         <div [hidden]="!(getOpenThreadsCount())" class="oppia-exploration-open-threads-indicator oppia-exploration-open-threads-color">
@@ -161,15 +161,15 @@
       </li>
 
       <li [ngClass]="{'oppia-disabled-tab': !connectedToInternet}" class="nav-item icon nav-list-item" (click)="!connectedToInternet || showUserHelpModal()"
-        [ngbTooltip]="'Help does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
+          [ngbTooltip]="'Help does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
         <a href="javascript:void(0)"
-          [ngbTooltip]="'Help'"
-          tabindex="0"
-          (keydown.enter)="!connectedToInternet || showUserHelpModal()"
-          placement="bottom"
-          class="nav-link oppia-editor-navbar-tab-anchor e2e-test-help-button"
-          role="button"
-          aria-label="Exploration Help Button">
+           [ngbTooltip]="'Help'"
+           tabindex="0"
+           (keydown.enter)="!connectedToInternet || showUserHelpModal()"
+           placement="bottom"
+           class="nav-link oppia-editor-navbar-tab-anchor e2e-test-help-button"
+           role="button"
+           aria-label="Exploration Help Button">
           <i class="fas fa-question-circle navbar-tab-icon"></i>
         </a>
       </li>
@@ -196,8 +196,8 @@
 
     @if (getActiveTabName() === 'main') {
       <oppia-exploration-editor-tab
-        [explorationIsLinkedToStory]="explorationIsLinkedToStory"
-        class="e2e-test-exploration-main-tab">
+                                    [explorationIsLinkedToStory]="explorationIsLinkedToStory"
+                                    class="e2e-test-exploration-main-tab">
       </oppia-exploration-editor-tab>
     }
 
@@ -218,17 +218,17 @@
 
     @if (isImprovementsTabEnabled()) {
       <oppia-improvements-tab
-        [hidden]="!(getActiveTabName() === 'improvements')">
+                              [hidden]="!(getActiveTabName() === 'improvements')">
       </oppia-improvements-tab>
     }
 
     <oppia-settings-tab [hidden]="!(getActiveTabName() === 'settings')"
-      [currentUserIsCurriculumAdmin]="currentUserIsCurriculumAdmin"
-      [currentUserIsModerator]="currentUserIsModerator">
+                        [currentUserIsCurriculumAdmin]="currentUserIsCurriculumAdmin"
+                        [currentUserIsModerator]="currentUserIsModerator">
     </oppia-settings-tab>
 
     <oppia-history-tab [hidden]="!(getActiveTabName() === 'history')"
-      class="e2e-test-exploration-history-tab">
+                       class="e2e-test-exploration-history-tab">
     </oppia-history-tab>
 
     <oppia-feedback-tab [hidden]="!(getActiveTabName() === 'feedback')">
@@ -242,15 +242,15 @@
 <svg width="0" height="0">
   <defs>
     <marker id="arrowhead" viewBox="0 0 18 18" refX="10" refY="3"
-      markerWidth="10" markerHeight="6" orient="auto">
+            markerWidth="10" markerHeight="6" orient="auto">
       <path d="M 0 0 L 10 4 L 0 8 z" fill="grey"></path>
     </marker>
     <marker id="arrowhead-green" viewBox="0 0 18 18" refX="10" refY="3"
-      markerWidth="10" markerHeight="6" orient="auto">
+            markerWidth="10" markerHeight="6" orient="auto">
       <path d="M 0 0 L 10 4 L 0 8 z" fill="#1F7D1F"></path>
     </marker>
     <marker id="arrowhead-red" viewBox="0 0 18 18" refX="10" refY="3"
-      markerWidth="10" markerHeight="6" orient="auto">
+            markerWidth="10" markerHeight="6" orient="auto">
       <path d="M 0 0 L 10 4 L 0 8 z" fill="#B22222"></path>
     </marker>
     <linearGradient id="nodegradient" x1="0%" x2="100%" y1="0%" y2="0%">

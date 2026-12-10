@@ -9,31 +9,31 @@
       @if (generateAttibutionIsAllowed) {
         <div class="d-none">
           <span xmlns:dct="http://purl.org/dc/terms/"
-            property="dct:title">
+                property="dct:title">
             {{getExplorationTitle()}}
           </span> by
           <a xmlns:cc="http://creativecommons.org/ns#"
-            href="https://www.oppia.org"
-            property="cc:attributionName"
-            rel="cc:attributionURL">
+             href="https://www.oppia.org"
+             property="cc:attributionName"
+             rel="cc:attributionURL">
             Oppia
           </a> is licensed under a
           <a rel="license"
-            href="http://creativecommons.org/licenses/by-sa/4.0/">
+             href="http://creativecommons.org/licenses/by-sa/4.0/">
             Creative Commons Attribution-ShareAlike 4.0 International License
           </a>.<br>Based on a work at
           <a xmlns:dct="http://purl.org/dc/terms/"
-            href="{{getPageUrl()}}"
-            rel="dct:source">
+             href="{{getPageUrl()}}"
+             rel="dct:source">
             {{getPageUrl()}}
           </a>.
         </div>
       }
       @if (generateAttibutionIsAllowed) {
         <button
-          type="button"
-          class="oppia-attribution-link oppia-attribution-guide-text e2e-test-generate-attribution"
-          (click)="showAttributionModal()">
+                type="button"
+                class="oppia-attribution-link oppia-attribution-guide-text e2e-test-generate-attribution"
+                (click)="showAttributionModal()">
           <span [innerHTML]="'I18N_GENERATE_ATTRIBUTION' | translate"></span>
         </button>
       }
@@ -60,12 +60,12 @@
                 <li><span [innerHTML]="'I18N_ATTRIBUTION_HTML_STEP_TWO' | translate: { linkText: '<u>Oppia</u> // <u>CC BY SA 4.0</u>' }"></span></li>
               </ol>
               <div ngbTooltip="Copied!"
-                triggers="manual"
-                [autoClose]="false"
-                placement="bottom"
-                tooltipClass="attribution-tooltip-offset"
-                #htmlAttributionTooltip="ngbTooltip"
-                class="attribution-html-code font-monospace text-nowrap border border-secondary p-1 overflow-auto">
+                   triggers="manual"
+                   [autoClose]="false"
+                   placement="bottom"
+                   tooltipClass="attribution-tooltip-offset"
+                   #htmlAttributionTooltip="ngbTooltip"
+                   class="attribution-html-code font-monospace text-nowrap border border-secondary p-1 overflow-auto">
                 &lt;a href="{{getPageUrl()}}"&gt;Oppia&lt;/a&gt; // &lt;a href="https://creativecommons.org/licenses/by-sa/4.0"&gt;CC BY SA 4.0&lt;/a&gt;
               </div>
               <button mat-flat-button class="attribution-copy-button float-end mt-2" (click)="copyAttribution('attribution-html-code', htmlAttributionTooltip)">COPY</button>
@@ -77,12 +77,12 @@
                 <li><span [innerHTML]="'I18N_ATTRIBUTION_PRINT_STEP_TWO' | translate: { link: printAttributionLink }"></span></li>
               </ol>
               <div ngbTooltip="Copied!"
-                triggers="manual"
-                [autoClose]="false"
-                placement="bottom"
-                tooltipClass="attribution-tooltip-offset"
-                #printAttributionTooltip="ngbTooltip"
-                class="attribution-print-text font-monospace text-nowrap border border-secondary p-1 overflow-auto">
+                   triggers="manual"
+                   [autoClose]="false"
+                   placement="bottom"
+                   tooltipClass="attribution-tooltip-offset"
+                   #printAttributionTooltip="ngbTooltip"
+                   class="attribution-print-text font-monospace text-nowrap border border-secondary p-1 overflow-auto">
                 "{{getExplorationTitle()}}" by {{getAuthors()}}. Oppia. {{getPageUrl()}}
               </div>
               <button mat-flat-button class="attribution-copy-button float-end mt-2" (click)="copyAttribution('attribution-print-text', printAttributionTooltip)">COPY</button>
@@ -90,9 +90,9 @@
             <div class="sharing-section">
               <div class="fw-bold"><span [innerHTML]="'I18N_SHARE_LESSON' | translate"></span></div>
               <sharing-links [layoutType]="'row center'"
-                [layoutAlignType]="'end'"
-                [shareType]="'exploration'"
-                [explorationId]="getExplorationId()">
+                             [layoutAlignType]="'end'"
+                             [shareType]="'exploration'"
+                             [explorationId]="getExplorationId()">
               </sharing-links>
             </div>
           </div>

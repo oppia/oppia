@@ -5,9 +5,9 @@
   <mat-chip-grid #chipList role="textbox">
     @for (subjectInterest of subjectInterests; track subjectInterest) {
       <mat-chip-row
-        [removable]="removable"
-        tabindex="-1"
-        (removed)="remove(subjectInterest)">
+                    [removable]="removable"
+                    tabindex="-1"
+                    (removed)="remove(subjectInterest)">
         <span class="e2e-test-subject-interest-chip" tabindex="0" [attr.aria-label]=" subjectInterest+ '. selected'">{{ subjectInterest }}</span>
         @if (removable) {
           <button class="oppia-cancel-button" tabindex="0" matChipRemove aria-label=". Remove">
@@ -17,16 +17,16 @@
       </mat-chip-row>
     }
     <input placeholder="{{ 'I18N_PREFERENCES_SUBJECT_INTERESTS_LABEL' | translate }}"
-      class="e2e-test-subject-interests-input"
-      aria-label="New subject interests"
-      #subjectInterestInput
-      [formControl]="formCtrl"
-      [matAutocomplete]="auto"
-      [matChipInputFor]="chipList"
-      [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-      (matChipInputTokenEnd)="add($event)"
-      (blur)="onBlur()"
-      (input)="onInput($event)">
+           class="e2e-test-subject-interests-input"
+           aria-label="New subject interests"
+           #subjectInterestInput
+           [formControl]="formCtrl"
+           [matAutocomplete]="auto"
+           [matChipInputFor]="chipList"
+           [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+           (matChipInputTokenEnd)="add($event)"
+           (blur)="onBlur()"
+           (input)="onInput($event)">
   </mat-chip-grid>
   <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selected($event)">
     @for (subjectInterest of filteredSubjectInterests | async; track subjectInterest) {

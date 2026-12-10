@@ -18,16 +18,16 @@
               </p>
               <a [href]="ANDROID_APP_URL" target="_blank" rel="noopener">
                 <img class="oppia-android-google-play-logo e2e-test-play-store-redirect-img"
-                  src="/assets/images/android/android-landing-google-play.svg"
-                  alt="Link to Android app page">
+                     src="/assets/images/android/android-landing-google-play.svg"
+                     alt="Link to Android app page">
               </a>
             </div>
           </div>
         </div>
         <div class="col-sm-6 col-4 px-3">
           <img class="oppia-android-hero-image"
-            src="/assets/images/android/android-landing-0.svg"
-            alt="Image showing the application in use">
+               src="/assets/images/android/android-landing-0.svg"
+               alt="Image showing the application in use">
         </div>
       </div>
     </div>
@@ -139,7 +139,7 @@
     <div class="oppia-android-features-web oppia-android-empty-div"></div>
     <div class="oppia-android-features oppia-android-features-web oppia-web-only container mb-5">
       <span [innerHTML]="'I18N_ANDROID_PAGE_FEATURES_SECTION_HEADER' | translate"
-        class="oppia-android-features-main-text row">
+            class="oppia-android-features-main-text row">
       </span>
       <div class="oppia-android-key-feature-container row">
         <div class="oppia-android-key-feature-description col-md-5 ps-0 px-3">
@@ -210,11 +210,11 @@
           </div>
           @if (!userHasSubscribed) {
             <div
-              class="oppia-android-updates-input-container col-md-6 px-3 col-12">
+                 class="oppia-android-updates-input-container col-md-6 px-3 col-12">
               <div>
                 <div class="oppia-android-updates-input-label">{{ 'I18N_ANDROID_PAGE_NAME_FIELD_LABEL' | translate }}</div>
                 <input class="oppia-android-updates-input w-100"
-                  type="text"
+                       type="text"
                   [(ngModel)]="name"
                   [ngModelOptions]="{standalone: true}">
               </div>
@@ -224,10 +224,10 @@
                   <span class="oppia-android-updates-asterisk-color">*</span>
                 </div>
                 <input class="oppia-android-updates-input w-100"
-                  type="email"
+                       type="email"
                   [(ngModel)]="emailAddress"
                   [ngModelOptions]="{standalone: true}"
-                  required="true">
+                       required="true">
                 @if (emailAddress && !validateEmailAddress()) {
                   <div class="text-danger">
                     Please enter a valid email address.
@@ -237,7 +237,7 @@
               <div class="oppia-android-updates-input-padding">
                 <input class="oppia-android-updates-checkbox"
                   [(ngModel)]="userCanSubscribe"
-                  type="checkbox">
+                       type="checkbox">
                 <span class="oppia-android-updates-checkbox-label">
                   {{ 'I18N_ANDROID_PAGE_CONSENT_CHECKBOX_LABEL' | translate }}
                   <span class="oppia-android-updates-asterisk-color">*</span>
@@ -250,7 +250,7 @@
               }
               <div class="oppia-android-updates-input-padding text-center">
                 <oppia-primary-button (onClickPrimaryButton)="subscribeToAndroidList()"
-                  [disabled]="!userCanSubscribe || !validateEmailAddress()"
+                                      [disabled]="!userCanSubscribe || !validateEmailAddress()"
                   [customClasses]="['btn', 'oppia-android-updates-button', 'w-100']"
                   [buttonText]="'I18N_ANDROID_PAGE_UPDATES_SUBMIT_BUTTON_TEXT' | translate">
                 </oppia-primary-button>
@@ -259,7 +259,7 @@
           }
           @if (userHasSubscribed) {
             <div
-              class="oppia-android-updates-input-container col-md-6 px-3 col-12 oppia-android-sub-text">
+                 class="oppia-android-updates-input-container col-md-6 px-3 col-12 oppia-android-sub-text">
               You have subscribed to receive updates!
             </div>
           }

@@ -22,16 +22,24 @@
  * registered here.
  */
 
-var karma = require('karma');
-
 // Generate a random number between 0 and 999 to use as the seed for the
 // frontend test execution order.
 let jasmineSeed = Math.floor(Math.random() * 1000);
 // eslint-disable-next-line no-console
 console.log(`Seed for Frontend Test Execution Order ${jasmineSeed}`);
 
-module.exports = function (config: InstanceType<typeof karma.Config>) {
-  config.set({
+module.exports = function (config: import('karma').Config) {
+  // The Karma Jasmine adapter adds this option to Karma's client config.
+  const client: import('karma').ClientOptions & {
+    jasmine: {random: boolean; seed: number};
+  } = {
+    jasmine: {
+      random: true,
+      seed: jasmineSeed,
+    },
+  };
+  // Keep the coverage reporter's plugin-specific options in the config.
+  const options = {
     basePath: '../../',
     frameworks: ['jasmine'],
     plugins: [
@@ -39,12 +47,7 @@ module.exports = function (config: InstanceType<typeof karma.Config>) {
       'karma-jasmine',
       'karma-chrome-launcher',
     ],
-    client: {
-      jasmine: {
-        random: true,
-        seed: jasmineSeed,
-      },
-    },
+    client,
     crossOriginAttribute: true,
     reporters: ['progress', 'coverage-istanbul'],
     // The repository uses `karma-coverage-istanbul-reporter` for code coverage.
@@ -68,7 +71,7 @@ module.exports = function (config: InstanceType<typeof karma.Config>) {
     browserDisconnectTimeout: 60000,
     browserDisconnectTolerance: 3,
     browserConsoleLogOptions: {
-      level: 'log',
+      level: 'log' as const,
       format: '%b %T: %m',
       // Note: `KARMA_TERMINAL_ENABLED` is explicitly injected as a process environment
       // variable by `scripts/run_frontend_tests.py` when the `--verbose` flag is passed.
@@ -91,5 +94,6 @@ module.exports = function (config: InstanceType<typeof karma.Config>) {
         ],
       },
     },
-  });
+  };
+  config.set(options);
 };

@@ -6,18 +6,18 @@
   <div class="arc-input">
     <label for="arcTitle" class="arc-input-label">Title*</label>
     <input id="arcTitle"
-      class="form-control e2e-test-edit-arc-title-field"
+           class="form-control e2e-test-edit-arc-title-field"
       [(ngModel)]="arcTitle"
       [ngModelOptions]="{standalone: true}"
-      autofocus>
+           autofocus>
   </div>
   <div class="arc-input">
     <label for="arcDescription" class="arc-input-label">Description</label>
     <textarea id="arcDescription"
-      class="form-control e2e-test-edit-arc-description-field"
+              class="form-control e2e-test-edit-arc-description-field"
       [(ngModel)]="arcDescription"
       [ngModelOptions]="{standalone: true}"
-      rows="3">
+              rows="3">
     </textarea>
   </div>
   @if (errorMessage) {

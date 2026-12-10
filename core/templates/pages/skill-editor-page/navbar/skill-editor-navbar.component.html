@@ -1,19 +1,19 @@
 @if (!isLoadingSkill()) {
   <ul class="nav navbar-nav oppia-navbar-nav float-end"
-    id="skill-editor-navbar-desktop"
+      id="skill-editor-navbar-desktop"
     >
     @if (getActiveTabName() !== 'questions') {
       <li class="oppia-publish-button-container d-inline-flex align-items-center"
         >
         <div class="d-inline-block position-relative"
-          [matTooltip]="getAllSkillWarnings()"
-          matTooltipClass="oppia-mat-tooltip-list"
-          [matTooltipDisabled]="getWarningsCount() === 0">
+             [matTooltip]="getAllSkillWarnings()"
+             matTooltipClass="oppia-mat-tooltip-list"
+             [matTooltipDisabled]="getWarningsCount() === 0">
           <button class="btn btn-light oppia-save-changes-button oppia-save-publish-changes-button e2e-test-save-or-publish-skill"
-            [ngClass]="{'btn-success': isSkillSaveable()}"
-            (click)="saveChanges()"
-            [disabled]="!isSkillSaveable()"
-            [style.pointer-events]="!isSkillSaveable() ? 'none' : 'auto'">
+                  [ngClass]="{'btn-success': isSkillSaveable()}"
+                  (click)="saveChanges()"
+                  [disabled]="!isSkillSaveable()"
+                  [style.pointer-events]="!isSkillSaveable() ? 'none' : 'auto'">
             @if (!isSaveInProgress()) {
               <span>
                 <span title="Publish Changes">
@@ -38,18 +38,18 @@
           </button>
           <div ngbDropdown class="d-inline-block ml-1">
             <button type="button"
-              class="btn btn-light dropdown-toggle oppia-dropdown-toggle oppia-dropdown-toggle-icon"
-              [disabled]="!getChangeListCount()"
-              aria-label="Dropdown toggle"
-              ngbDropdownToggle>
+                    class="btn btn-light dropdown-toggle oppia-dropdown-toggle oppia-dropdown-toggle-icon"
+                    [disabled]="!getChangeListCount()"
+                    aria-label="Dropdown toggle"
+                    ngbDropdownToggle>
             </button>
             <ul ngbDropdownMenu
-              class="oppia-discard-draft-button-container"
-              [ngStyle]="{ 'width': getChangeListCount() ? '150px' : '120px' }">
+                class="oppia-discard-draft-button-container"
+                [ngStyle]="{ 'width': getChangeListCount() ? '150px' : '120px' }">
               <li title="Discard all pending changes">
                 <a (click)="discardChanges()"
-                  [ngClass]="{'oppia-disabled-link': !getChangeListCount()}"
-                  class="dropdown-item">
+                   [ngClass]="{'oppia-disabled-link': !getChangeListCount()}"
+                   class="dropdown-item">
                   Discard Draft
                 </a>
               </li>
@@ -69,17 +69,17 @@
           <div class="skill-nav-skill-nav-dropdown-options"
             >
             <div class="skill-nav-dropdown-option"
-              (click)="selectMainTab()">
+                 (click)="selectMainTab()">
               <i class="fas fa-pen navbar-tab-icon"></i>
               <span>Editor</span>
             </div>
             <div class="skill-nav-dropdown-option"
-              (click)="selectQuestionsTab()">
+                 (click)="selectQuestionsTab()">
               <i class="fas fa-book-open navbar-tab-icon e2e-test-mobile-questions-tab"></i>
               <span>Questions</span>
             </div>
             <div class="skill-nav-dropdown-option"
-              (click)="selectPreviewTab()">
+                 (click)="selectPreviewTab()">
               <i class="fas fa-play navbar-tab-icon e2e-test-mobile-preview-tab"></i>
               <span>Preview</span>
             </div>
@@ -91,7 +91,7 @@
             <span>{{activeTab}}</span>
           </div>
           <div class="skill-nav-dropdown-icon"
-            (click)="toggleNavigationOptions()">
+               (click)="toggleNavigationOptions()">
             <i class="fa fa-caret-down e2e-test-mobile-skill-nav-dropdown-icon"></i>
           </div>
         </div>
@@ -101,7 +101,7 @@
           <div class="skill-nav-skill-nav-dropdown-options e2e-test-skill-edit-options-container"
             >
             <div class="skill-nav-dropdown-option"
-              (click)="saveChanges()">
+                 (click)="saveChanges()">
               <i class="fas fa-save navbar-tab-icon e2e-test-mobile-save-skill-changes"></i>
               <span>Save Changes</span>
             </div>
@@ -109,7 +109,7 @@
         }
         <div class="skill-nav-dropdown-content right-container">
           <div class="skill-nav-dropdown-text e2e-test-mobile-discard-changes-direct"
-            (click)="discardChanges()">
+               (click)="discardChanges()">
             Discard Changes
             @if (getChangeListCount() > 0) {
               <span>
@@ -118,7 +118,7 @@
             }
           </div>
           <div class="skill-nav-dropdown-icon e2e-test-mobile-toggle-skill-nav-dropdown-icon"
-            (click)="toggleSkillEditOptions()">
+               (click)="toggleSkillEditOptions()">
             <i class="fa fa-caret-down"></i>
           </div>
         </div>

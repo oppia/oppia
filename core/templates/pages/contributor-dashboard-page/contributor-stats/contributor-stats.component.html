@@ -3,7 +3,7 @@
     <div class="dropdown-label">Type</div>
     <div #mobileDropdown class="oppia-contribution-stats-type-selector-mobile-container e2e-test-topic-selector e2e-test-mobile-element">
       <div class="oppia-stats-type-selector-inner-container e2e-test-topic-selector-selected e2e-test-mobile-element"
-        (click)="toggleMobileDropdown()">
+           (click)="toggleMobileDropdown()">
         {{selectedContributionType}}
         <span class="fas fa-sort-down oppia-contributions-dropdown-arrow"
           [ngStyle]="{ 'transform': mobileDropdownShown ? 'scaleY(-1)' : 'scaleY(1)' }">
@@ -12,10 +12,10 @@
 
       @if (mobileDropdownShown) {
         <div
-          class="oppia-stats-type-selector-dropdown-container e2e-test-topic-selector-dropdown">
+             class="oppia-stats-type-selector-dropdown-container e2e-test-topic-selector-dropdown">
           @for (option of options; track option) {
             <div class="oppia-stats-type-selector-dropdown-option e2e-test-topic-selector-option"
-              (click)="selectOption(option.contributionType)"
+                 (click)="selectOption(option.contributionType)"
               [ngClass]="{'oppia-stats-type-selector-dropdown-option-selected' : option.contributionType === type}">
               {{option.displayName}}
             </div>
@@ -33,7 +33,7 @@
   <div class="stats-contribution-type-container">
     <div #dropdown class="oppia-stats-type-selector-container e2e-test-topic-selector e2e-test-desktop-element">
       <div class="oppia-stats-type-selector-inner-container e2e-test-topic-selector-selected e2e-test-desktop-element"
-        (click)="toggleDropdown()">
+           (click)="toggleDropdown()">
         {{selectedContributionType}}
         <span class="fas fa-caret-down oppia-stats-type-selector-inner-container-arrow"
           [ngStyle]="{ 'transform': dropdownShown ? 'scaleY(-1)' : 'scaleY(1)' }">
@@ -42,10 +42,10 @@
 
       @if (dropdownShown) {
         <div
-          class="oppia-stats-type-selector-dropdown-container e2e-test-topic-selector-dropdown">
+             class="oppia-stats-type-selector-dropdown-container e2e-test-topic-selector-dropdown">
           @for (option of options; track option) {
             <div class="oppia-stats-type-selector-dropdown-option e2e-test-topic-selector-option"
-              (click)="selectOption(option.contributionType)"
+                 (click)="selectOption(option.contributionType)"
               [ngClass]="{'oppia-stats-type-selector-dropdown-option-selected' : option.contributionType === type}">
               {{option.displayName}}
             </div>
@@ -65,7 +65,7 @@
             <tr>
               @for (column of COLUMNS[type] | keyvalue: provideOriginalOrder; track column) {
                 <th
-                  class="dashboard-table-headings stats-data">
+                    class="dashboard-table-headings stats-data">
                   <div class="stats-column-name-container">
                     {{column.value}}
                   </div>
@@ -82,25 +82,25 @@
                 </td>
                 @if (type == 'translationReview') {
                   <td
-                    class="stats-data">
+                      class="stats-data">
                     {{translationStat['reviewedCards']}}
                   </td>
                 }
                 @if (type == 'translationReview') {
                   <td
-                    class="stats-data">
+                      class="stats-data">
                     {{translationStat['reviewedWordCount']}}
                   </td>
                 }
                 @if (type == 'translationContribution' || type == 'translationReview') {
                   <td
-                    class="stats-data">
+                      class="stats-data">
                     {{translationStat['acceptedCards']}}
                   </td>
                 }
                 @if (type == 'translationContribution' || type == 'translationReview') {
                   <td
-                    class="stats-data">
+                      class="stats-data">
                     {{translationStat['acceptedWordCount']}}
                   </td>
                 }
@@ -109,7 +109,7 @@
           </table>
           @if (type == 'translationContribution') {
             <div
-              class="mobile-stats-page">
+                 class="mobile-stats-page">
               @for (translationStat of translationStatByLanguageAndTopic.value.data.slice(translationStatByLanguageAndTopic.value.currentPageStartIndex, translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE); track translationStat) {
                 <div class="mobile-stats-data-container e2e-test-mobile-stats-row">
                   <div class="mobile-stats-row">
@@ -150,7 +150,7 @@
           }
           @if (type == 'translationReview') {
             <div
-              class="mobile-stats-page">
+                 class="mobile-stats-page">
               @for (translationStat of translationStatByLanguageAndTopic.value.data.slice(translationStatByLanguageAndTopic.value.currentPageStartIndex, translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE); track translationStat) {
                 <div class="mobile-stats-data-container e2e-test-mobile-stats-row"
                   >
@@ -208,15 +208,15 @@
           }
           <div class="oppia-pagination-container">
             <button type="button"
-              class="oppia-pagination-button"
-              (click)="goToPreviousPage(translationStatByLanguageAndTopic.value)"
-              [hidden]="translationStatByLanguageAndTopic.value.currentPageStartIndex === 0">
+                    class="oppia-pagination-button"
+                    (click)="goToPreviousPage(translationStatByLanguageAndTopic.value)"
+                    [hidden]="translationStatByLanguageAndTopic.value.currentPageStartIndex === 0">
               <span class="material-icons">navigate_before</span>Previous
             </button>
             <button type="button"
-              class="oppia-pagination-button"
-              (click)="goToNextPage(translationStatByLanguageAndTopic.value)"
-              [hidden]="translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE >= translationStatByLanguageAndTopic.value.data.length">
+                    class="oppia-pagination-button"
+                    (click)="goToNextPage(translationStatByLanguageAndTopic.value)"
+                    [hidden]="translationStatByLanguageAndTopic.value.currentPageStartIndex + ITEMS_PER_PAGE >= translationStatByLanguageAndTopic.value.data.length">
               Next<span class="material-icons">navigate_next</span>
             </button>
           </div>
@@ -224,7 +224,7 @@
             <div class="certificate-download-button-container"
               >
               <button class="btn btn-success certificate-download-button"
-                (click)="openCertificateDownloadModal('translate_content', translationStatByLanguageAndTopic.key)">
+                      (click)="openCertificateDownloadModal('translate_content', translationStatByLanguageAndTopic.key)">
                 <span>
                   Download Certificate
                 </span>
@@ -236,8 +236,8 @@
       }
       @if (statsData[type].size === 0) {
         <mat-card
-          layout="row"
-          class="list-view-item oppia-contributions-required-message-container">
+                  layout="row"
+                  class="list-view-item oppia-contributions-required-message-container">
           <div class="oppia-contributions-required-message">
             Start contributing to see your stats!
           </div>
@@ -248,11 +248,11 @@
 
   @if (type == 'questionContribution' || type == 'questionReview') {
     <div
-      class="stats-cards-container">
+         class="stats-cards-container">
       @if (statsData[type]) {
         <mat-card
-          layout="row"
-          class="list-view-item">
+                  layout="row"
+                  class="list-view-item">
           <div>
             {{selectedContributionType}}
           </div>
@@ -260,7 +260,7 @@
             <tr>
               @for (column of COLUMNS[type] | keyvalue: provideOriginalOrder; track column) {
                 <th
-                  class="dashboard-table-headings stats-data">
+                    class="dashboard-table-headings stats-data">
                   <div class="stats-column-name-container">
                     {{column.value}}
                   </div>
@@ -269,7 +269,7 @@
             </tr>
             @for (questionStat of statsData[type].data.slice(statsData[type].currentPageStartIndex, statsData[type].currentPageStartIndex + ITEMS_PER_PAGE); track questionStat) {
               <tr
-                class="stats-row">
+                  class="stats-row">
                 <td class="stats-data">
                   {{questionStat.firstContributionDate}} - {{questionStat.lastContributionDate}}
                 </td>
@@ -278,7 +278,7 @@
                 </td>
                 @if (type == 'questionReview') {
                   <td
-                    class="stats-data">
+                      class="stats-data">
                     {{questionStat['reviewedQuestions']}}
                   </td>
                 }
@@ -287,7 +287,7 @@
                 </td>
                 @if (type == 'questionContribution') {
                   <td
-                    class="stats-data">
+                      class="stats-data">
                     {{questionStat['acceptedQuestionsWithoutEdits']}}
                   </td>
                 }
@@ -296,7 +296,7 @@
           </table>
           @if (type == 'questionContribution') {
             <div
-              class="mobile-stats-page">
+                 class="mobile-stats-page">
               @for (questionStat of statsData[type].data.slice(statsData[type].currentPageStartIndex, statsData[type].currentPageStartIndex + ITEMS_PER_PAGE); track questionStat) {
                 <div class="mobile-stats-data-container e2e-test-mobile-stats-row"
                   >
@@ -338,7 +338,7 @@
           }
           @if (type == 'questionReview') {
             <div
-              class="mobile-stats-page">
+                 class="mobile-stats-page">
               @for (questionStat of statsData[type].data.slice(statsData[type].currentPageStartIndex, statsData[type].currentPageStartIndex + ITEMS_PER_PAGE); track questionStat) {
                 <div class="mobile-stats-data-container e2e-test-mobile-stats-row"
                   >
@@ -380,15 +380,15 @@
           }
           <div class="oppia-pagination-container">
             <button type="button"
-              class="oppia-pagination-button"
-              (click)="goToPreviousPage(statsData[type])"
-              [hidden]="statsData[type].currentPageStartIndex === 0">
+                    class="oppia-pagination-button"
+                    (click)="goToPreviousPage(statsData[type])"
+                    [hidden]="statsData[type].currentPageStartIndex === 0">
               <span class="material-icons">navigate_before</span>Previous
             </button>
             <button type="button"
-              class="oppia-pagination-button"
-              (click)="goToNextPage(statsData[type])"
-              [hidden]="statsData[type].currentPageStartIndex + ITEMS_PER_PAGE >= statsData[type].data.length">
+                    class="oppia-pagination-button"
+                    (click)="goToNextPage(statsData[type])"
+                    [hidden]="statsData[type].currentPageStartIndex + ITEMS_PER_PAGE >= statsData[type].data.length">
               Next<span class="material-icons">navigate_next</span>
             </button>
           </div>
@@ -396,7 +396,7 @@
             <div class="certificate-download-button-container"
               >
               <button class="btn btn-success certificate-download-button"
-                (click)="openCertificateDownloadModal('add_question', null)">
+                      (click)="openCertificateDownloadModal('add_question', null)">
                 <span>
                   Download Certificate
                 </span>
@@ -408,8 +408,8 @@
       }
       @if (!statsData[type]) {
         <mat-card
-          layout="row"
-          class="list-view-item oppia-contributions-required-message-container">
+                  layout="row"
+                  class="list-view-item oppia-contributions-required-message-container">
           <div class="oppia-contributions-required-message">
             Start contributing to see your stats!
           </div>
@@ -419,6 +419,6 @@
   }
 </div>
 <div class="oppia-lazy-loading-container"
-  [hidden]="!dataLoading">
+     [hidden]="!dataLoading">
   <lazy-loading></lazy-loading>
 </div>

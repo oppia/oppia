@@ -1,9 +1,9 @@
 <div class="mastery-challenge-card e2e-test-mastery-challenge-card" [attr.aria-label]="'I18N_TOPIC_VIEWER_MASTERY_CHALLENGE_TITLE' | translate">
   <div class="mastery-challenge-icon" aria-hidden="true">
     <img class="mastery-challenge-icon-image"
-      src="/assets/images/icons/mastery-challenge-trophy.svg"
-      alt=""
-      aria-hidden="true">
+         src="/assets/images/icons/mastery-challenge-trophy.svg"
+         alt=""
+         aria-hidden="true">
   </div>
   <div class="mastery-challenge-content">
     <h3 class="mastery-challenge-title e2e-test-mastery-challenge-title">{{ 'I18N_TOPIC_VIEWER_MASTERY_CHALLENGE_TITLE' | translate }}</h3>
@@ -11,14 +11,14 @@
   </div>
   <div class="mastery-challenge-action-wrapper">
     <button class="mastery-challenge-button e2e-test-mastery-challenge-button"
-      type="button"
-      [class.mastery-challenge-button-locked]="!isUnlocked"
-      (click)="onChallengeButtonClick()"
-      (mouseenter)="onButtonMouseEnter()"
-      (mouseleave)="onButtonMouseLeave()">
+            type="button"
+            [class.mastery-challenge-button-locked]="!isUnlocked"
+            (click)="onChallengeButtonClick()"
+            (mouseenter)="onButtonMouseEnter()"
+            (mouseleave)="onButtonMouseLeave()">
       <span class="mastery-challenge-button-icon"
-        [class.mastery-challenge-button-icon-locked]="!isUnlocked"
-        aria-hidden="true">
+            [class.mastery-challenge-button-icon-locked]="!isUnlocked"
+            aria-hidden="true">
         <i class="material-icons">{{ isUnlocked ? 'star' : 'lock' }}</i>
       </span>
       <span>{{ 'I18N_TOPIC_VIEWER_MASTERY_CHALLENGE_BUTTON' | translate }}</span>
@@ -26,9 +26,9 @@
 
     @if (showLockedTooltip) {
       <section
-        class="mastery-challenge-helper-tooltip e2e-test-mastery-challenge-helper-tooltip"
-        aria-live="polite"
-        [attr.aria-label]="'I18N_TOPIC_VIEWER_MASTERY_CHALLENGE_TOOLTIP_TITLE' | translate">
+               class="mastery-challenge-helper-tooltip e2e-test-mastery-challenge-helper-tooltip"
+               aria-live="polite"
+               [attr.aria-label]="'I18N_TOPIC_VIEWER_MASTERY_CHALLENGE_TOOLTIP_TITLE' | translate">
         <div class="mastery-challenge-helper-icon" aria-hidden="true">
           <i class="material-icons">lightbulb</i>
         </div>

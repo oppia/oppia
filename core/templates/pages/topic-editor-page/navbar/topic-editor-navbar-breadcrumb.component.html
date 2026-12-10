@@ -4,20 +4,20 @@
       @if (!canNavigateToTopicEditorPage()) {
         <a href="/topics-and-skills-dashboard"
           ngbTooltip="Back to Topics and Skills Dashboard"
-          aria-label="Back to topic and skills dashboard"
-          tabindex="0"
-          class="back-to-dashboard">
+           aria-label="Back to topic and skills dashboard"
+           tabindex="0"
+           class="back-to-dashboard">
           <i class="fa fa-arrow-left"></i>
         </a>
       }
       @if (canNavigateToTopicEditorPage()) {
         <i class="fa fa-arrow-left e2e-test-edit-topic-tab"
           ngbTooltip="Back to Topic"
-          tabindex="0"
-          aria-label="Back to topic"
-          role="button"
-          (keydown.enter)="navigateToMainTab()"
-          (click)="navigateToMainTab()">
+           tabindex="0"
+           aria-label="Back to topic"
+           role="button"
+           (keydown.enter)="navigateToMainTab()"
+           (click)="navigateToMainTab()">
         </i>
       }
       {{ topic.getName() }} (v{{ topic.getVersion() }})

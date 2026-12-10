@@ -3,7 +3,7 @@
     <ul [ngClass]="{'float-start': isLanguageRTL(), 'float-end': !isLanguageRTL()}" class="list-inline">
       @if (isHintButtonVisible(0)) {
         <span class="float-start footer-hints-label"
-          translate="I18N_PLAYER_HINTS"
+              translate="I18N_PLAYER_HINTS"
           >
         </span>
       }
@@ -12,16 +12,16 @@
           @if (hintIndex === 0 && isHintButtonVisible(hintIndex)) {
             <button mat-button class="oppia-learner-hint-solution-button e2e-test-view-hint"
               [ngClass]="{'viewed': isHintConsumed(hintIndex)}"
-              [attr.aria-label]="'I18N_VIEW_HINT_WITH_INDEX_BUTTON_TEXT' | translate: {index: hintIndex + 1}"
-              (click)="displayHintModal(hintIndex)">
+                    [attr.aria-label]="'I18N_VIEW_HINT_WITH_INDEX_BUTTON_TEXT' | translate: {index: hintIndex + 1}"
+                    (click)="displayHintModal(hintIndex)">
               <i class="fas fa-lightbulb" aria-hidden="true"></i>
             </button>
           }
           @if (hintIndex && isHintButtonVisible(hintIndex)) {
             <button mat-button class="oppia-learner-hint-solution-button e2e-test-view-hint"
               [ngClass]="{'viewed': isHintConsumed(hintIndex)}"
-              [attr.aria-label]="'I18N_VIEW_HINT_WITH_INDEX_BUTTON_TEXT' | translate: {index: hintIndex + 1}"
-              (click)="displayHintModal(hintIndex)">
+                    [attr.aria-label]="'I18N_VIEW_HINT_WITH_INDEX_BUTTON_TEXT' | translate: {index: hintIndex + 1}"
+                    (click)="displayHintModal(hintIndex)">
               <i class="fas fa-lightbulb" aria-hidden="true"></i>
             </button>
           }
@@ -31,8 +31,8 @@
         <li>
           <button mat-button class="oppia-learner-hint-solution-button e2e-test-view-solution"
             [ngClass]="{'viewed': isSolutionConsumed()}"
-            [attr.aria-label]="'I18N_VIEW_SOLUTION_BUTTON_TEXT' | translate"
-            (click)="onClickSolutionButton()">
+                  [attr.aria-label]="'I18N_VIEW_SOLUTION_BUTTON_TEXT' | translate"
+                  (click)="onClickSolutionButton()">
             <i class="fas fa-lightbulb oppia-lightbulb-yellow" aria-hidden="true"></i>
           </button>
         </li>
@@ -43,9 +43,9 @@
         <div class="hint-box hint-box-add-ons">
           <span [innerHTML]="'I18N_HINT_NEED_HELP' | translate"></span>
           <button type="button"
-            class="btn btn-close"
-            aria-label="Close"
-            (click)="isVisible = !isVisible">
+                  class="btn btn-close"
+                  aria-label="Close"
+                  (click)="isVisible = !isVisible">
           </button>
         </div>
       </div>
@@ -56,9 +56,9 @@
         <div class="hint-box hint-box-add-ons">
           <span [innerHTML]="'I18N_SOLUTION_NEED_HELP' | translate"></span>
           <button type="button"
-            class="btn btn-close"
-            aria-label="Close"
-            (click)="isTooltipForSolutionVisible = !isTooltipForSolutionVisible">
+                  class="btn btn-close"
+                  aria-label="Close"
+                  (click)="isTooltipForSolutionVisible = !isTooltipForSolutionVisible">
           </button>
         </div>
       </div>

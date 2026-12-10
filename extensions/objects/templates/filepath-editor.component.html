@@ -1,17 +1,17 @@
 @if (svgEditorIsShown) {
   <svg-editor
-    (validityChange)="validityHasChanged($event)"
-    (valueChanged)="valueHasChanged($event)"
-    (discardImage)="resetEditor()"
-    [value]="value">
+              (validityChange)="validityHasChanged($event)"
+              (valueChanged)="valueHasChanged($event)"
+              (discardImage)="resetEditor()"
+              [value]="value">
   </svg-editor>
 }
 @if (imageEditorIsShown) {
   <image-editor
-    (validityChange)="validityHasChanged($event)"
-    (valueChanged)="valueHasChanged($event)"
-    [value]="value"
-    [modalId]="modalId">
+                (validityChange)="validityHasChanged($event)"
+                (valueChanged)="valueHasChanged($event)"
+                [value]="value"
+                [modalId]="modalId">
   </image-editor>
 }
 @if (!svgEditorIsShown && !imageEditorIsShown) {

@@ -4,21 +4,21 @@
       <p class="conversation-skin-final-ratings-header">{{'I18N_PLAYER_RATE_LESSON' | translate}}</p>
       <oppia-rating-display [ratingValue]="userRating"
         [isEditable]="true"
-        (edit)="submitUserRating($event)"
-        class="conversation-skin-final-ratings-display"
-        (click)="showFeedbackModal()">
+                            (edit)="submitUserRating($event)"
+                            class="conversation-skin-final-ratings-display"
+                            (click)="showFeedbackModal()">
       </oppia-rating-display>
     </div>
   }
 
   @if (!collectionSummary && !inStoryMode && recommendedExplorationSummaries && recommendedExplorationSummaries.length > 0) {
     <div
-      class="conversation-skin-final-recommendations">
+         class="conversation-skin-final-recommendations">
       @if (recommendedExplorationSummaries.length > 0) {
         <div class="conversation-skin-final-recommendations-header-container">
           @if (!collectionSummary && !getIsRefresherExploration()) {
             <span class="conversation-skin-final-recommendations-header"
-              translate="I18N_END_EXPLORATION_RECOMMENDATION_MESSAGE">
+                  translate="I18N_END_EXPLORATION_RECOMMENDATION_MESSAGE">
             </span>
           }
         </div>
@@ -30,15 +30,15 @@
               [explorationTitle]="exp.title"
               [parentExplorationIds]="getParentExplorationIds()"
               [lastUpdatedMsec]="exp.lastUpdatedMsec"
-              [objective]="exp.objective"
-              [category]="exp.category"
-              [ratings]="exp.ratings"
+                                            [objective]="exp.objective"
+                                            [category]="exp.category"
+                                            [ratings]="exp.ratings"
               [thumbnailIconUrl]="exp.thumbnailIconUrl"
               [thumbnailBgColor]="exp.thumbnailBgColor"
               [numViews]="exp.numViews"
               [isCommunityOwned]="exp.communityOwned"
               [mobileCutoffPx]="5000"
-              class="ratings-component-oppia-exploration-summary-tile">
+                                            class="ratings-component-oppia-exploration-summary-tile">
             </oppia-exploration-summary-tile>
           }
         </div>

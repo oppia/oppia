@@ -11,16 +11,16 @@
         </label>
         <div class="oppia-newsletter-input">
           <input type="email"
-            class="e2e-test-newsletter-input"
+                 class="e2e-test-newsletter-input"
             [(ngModel)]="emailAddress"
             [ngModelOptions]="{standalone: true}"
             (ngModelChange)="clearNewsletterWarning()"
-            (blur)="newsletterTouched = true"
-            required="true"
-            aria-labelledby="email">
+                 (blur)="newsletterTouched = true"
+                 required="true"
+                 aria-labelledby="email">
           <button class="oppia-footer-newsletter-button e2e-test-newsletter-subscribe-btn"
-            [disabled]="disableNewsletterSubscription()"
-            (click)="subscribeToMailingList()">
+                  [disabled]="disableNewsletterSubscription()"
+                  (click)="subscribeToMailingList()">
             <span>{{ 'I18N_SUBSCRIBE_BUTTON_TEXT' | translate }}</span>
           </button>
         </div>
@@ -102,10 +102,10 @@
           <li>
             @if (isWebFeedbackModalFeatureFlagEnabled()) {
               <a role="button"
-                tabindex="0"
-                class="e2e-test-report-website-issue-link"
-                (click)="openSiteFeedbackModal()"
-                (keydown.enter)="openSiteFeedbackModal()">
+                 tabindex="0"
+                 class="e2e-test-report-website-issue-link"
+                 (click)="openSiteFeedbackModal()"
+                 (keydown.enter)="openSiteFeedbackModal()">
                 {{ 'I18N_FOOTER_REPORT_WEBSITE_ISSUE' | translate }}
               </a>
             }

@@ -452,9 +452,11 @@ const logout = async function (browser, page) {
 
 const setRole = async function (browser, page, role) {
   try {
-    await page.waitForSelector(addNewRoleButton);
+    await page.waitForSelector(addNewRoleButton, {visible: true});
     await page.click(addNewRoleButton);
 
+    // Angular renders the selector after handling the Add role click.
+    await page.waitForSelector(roleSelect, {visible: true});
     await page.click(roleSelect);
     await page.waitForSelector('mat-option');
     const roleOptionWasSelected = await page.evaluate(

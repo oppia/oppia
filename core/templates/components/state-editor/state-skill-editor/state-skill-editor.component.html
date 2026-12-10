@@ -1,6 +1,6 @@
 <mat-card class="oppia-editor-card-with-avatar">
   <mat-card-header class=" oppia-mobile-collapsible-card-header e2e-test-toggle-skill-card"
-    (click)="toggleSkillEditor()">
+                   (click)="toggleSkillEditor()">
     <mat-card-title class="oppia-exp-skill-card-header">
       Skill
     </mat-card-title>
@@ -16,8 +16,8 @@
   @if (skillEditorIsShown && !stateLinkedSkillIdService.displayed) {
     <mat-card-actions class="oppia-skill-button-container">
       <button type="button"
-        class="btn btn-primary oppia-add-skill-button e2e-test-add-skill-button"
-        (click)="addSkill()">
+              class="btn btn-primary oppia-add-skill-button e2e-test-add-skill-button"
+              (click)="addSkill()">
         + ADD SKILL
       </button>
     </mat-card-actions>
@@ -25,8 +25,8 @@
   @if (skillEditorIsShown && stateLinkedSkillIdService.displayed) {
     <mat-card-actions class="oppia-skill-button-container">
       <button type="button"
-        class="btn btn-primary oppia-change-skill-button"
-        (click)="addSkill()">
+              class="btn btn-primary oppia-change-skill-button"
+              (click)="addSkill()">
         CHANGE SKILL
       </button>
     </mat-card-actions>
@@ -34,8 +34,8 @@
   @if (skillEditorIsShown && stateLinkedSkillIdService.displayed && skillName) {
     <mat-card-actions class="skill-description-card">
       <a [href]="getSkillEditorUrl()"
-        target="_blank" rel="noopener"
-        class="skill-link">{{skillName}}
+         target="_blank" rel="noopener"
+         class="skill-link">{{skillName}}
       </a>
       @if (userCanEditSkills) {
         <span class="oppia-delete-response-button oppia-transition-200" (click)="deleteSkill()">

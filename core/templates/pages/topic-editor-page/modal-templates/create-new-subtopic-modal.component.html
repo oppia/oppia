@@ -11,7 +11,7 @@
           <strong>Title*</strong>
         </div>
         <input class="form-control oppia-new-subtopic-editable-field e2e-test-subtopic-title-field required"
-          placeholder="Enter a brief description for the subtopic that students can easily understand, e.g. 'Adding Fractions'"
+               placeholder="Enter a brief description for the subtopic that students can easily understand, e.g. 'Adding Fractions'"
           [(ngModel)]="subtopicTitle" (ngModelChange)="updatePreviewTitle($event)" (change)="resetErrorMsg()" maxlength="{{MAX_CHARS_IN_SUBTOPIC_TITLE}}" autofocus>
         <span class="oppia-input-box-subtitle">
           <em>
@@ -26,12 +26,12 @@
       </div>
       <div class="create-new-subtopic-input-field create-new-subtopic-content e2e-test-create-new-subtopic">
         <url-fragment-editor-component label="Enter the url fragment for the subtopic"
-          placeholder="Enter url fragment for the subtopic."
+                                       placeholder="Enter url fragment for the subtopic."
           [maxLength]="MAX_CHARS_IN_SUBTOPIC_URL_FRAGMENT"
           fragmentType="subtopic"
           [generatedUrlPrefix]="generatedUrlPrefix"
           [fragmentIsDuplicate]="subtopicUrlFragmentExists"
-          [disabled]="false"
+                                       [disabled]="false"
           [(urlFragment)]="editableUrlFragment"
           (urlFragmentChange)="onUrlFragmentChange($event)">
         </url-fragment-editor-component>
@@ -44,7 +44,7 @@
           <div class="description-editor e2e-test-subtopic-description-editor">
             <div class="oppia-editor-card-body" >
               <schema-based-editor [schema]="getSchema()"
-                class="e2e-test-create-subtopic-page-content"
+                                   class="e2e-test-create-subtopic-page-content"
                 [localValue]="htmlData"
                 (localValueChange)="localValueChange($event)">
               </schema-based-editor>
@@ -74,15 +74,15 @@
           <div>
             <h4>Heading*</h4>
             <input class="form-control oppia-new-subtopic-editable-field e2e-test-new-subtopic-study-guide-section-heading-field required"
-              label="Enter heading of the section"
-              placeholder="Enter heading of the section"
+                   label="Enter heading of the section"
+                   placeholder="Enter heading of the section"
               [(ngModel)]="sectionHeadingPlaintext" (change)="resetErrorMsg()" maxlength="{{MAX_CHARS_IN_SUBTOPIC_TITLE}}" autofocus>
           </div>
           <div class="section-content-box">
             <h4>Content*</h4>
             <div class="description-editor e2e-test-subtopic-study-guide-section-content-editor oppia-editor-card-body" >
               <schema-based-editor [schema]="getSchema()"
-                class="e2e-test-create-subtopic-page-content-rich-text-editor"
+                                   class="e2e-test-create-subtopic-page-content-rich-text-editor"
                 [localValue]="sectionContentHtml"
                 (localValueChange)="localContentValueChange($event)">
               </schema-based-editor>
@@ -107,7 +107,7 @@
   <div class="modal-footer">
     <button class="btn btn-secondary" (click)="cancel()" type="button">Cancel</button>
     <button class="btn btn-success e2e-test-confirm-subtopic-creation-button"
-      type="submit" [disabled]="!isSubtopicValid() || subtopicUrlFragmentExists || (isShowRestructuredStudyGuidesFeatureEnabled() && isSectionContentLengthExceeded())" (click)="save()">
+            type="submit" [disabled]="!isSubtopicValid() || subtopicUrlFragmentExists || (isShowRestructuredStudyGuidesFeatureEnabled() && isSectionContentLengthExceeded())" (click)="save()">
       Create Subtopic
     </button>
   </div>

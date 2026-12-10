@@ -33,14 +33,14 @@
         <div class="mb-3">
           <div class="input-group">
             <input type="text"
-              class="form-control oppia-search-bar-text-input protractor-test-search-input"
-              [placeholder]="searchBarPlaceholder"
+                   class="form-control oppia-search-bar-text-input protractor-test-search-input"
+                   [placeholder]="searchBarPlaceholder"
               [(ngModel)]="searchQuery"
               (ngModelChange)="onSearchQueryChangeExec()"
               [ngModelOptions]="{ updateOn: 'blur', standalone: true }"
-              aria-label="Search bar"
-              (keydown.enter)="$event.target.blur()"
-              (input)="searchToBeExec($event)">
+                   aria-label="Search bar"
+                   (keydown.enter)="$event.target.blur()"
+                   (input)="searchToBeExec($event)">
           </div>
         </div>
       </form>
@@ -49,15 +49,15 @@
     <div class="oppia-same-row-container oppia-search-filter">
       <div ngbDropdown class="search-bar-float-start oppia-search-bar-type-selector dropdown" autoClose="outside">
         <button ngbDropdownToggle
-          (click)="openSubmenu($event, 'type')"
-          type="button"
-          class="btn oppia-search-bar-type-input dropdown-toggle"
-          title="{{ selectionDetails.types.description | translate }}">
+                (click)="openSubmenu($event, 'type')"
+                type="button"
+                class="btn oppia-search-bar-type-input dropdown-toggle"
+                title="{{ selectionDetails.types.description | translate }}">
           {{ typeButtonText | truncate:14 }}
         </button>
         <ul ngbDropdownMenu
-          class="oppia-search-bar-dropdown-menu oppia-search-bar-dropdown-menu-section dropdown-menu"
-          role="menu">
+            class="oppia-search-bar-dropdown-menu oppia-search-bar-dropdown-menu-section dropdown-menu"
+            role="menu">
           @for (item of selectionDetails.types.masterList; track item) {
             <li ngbDropdownItem>
               <a (click)="toggleSelection('types', item.id)" class="dropdown-item">
@@ -75,15 +75,15 @@
     <div class="oppia-same-row-container oppia-search-filter">
       <div ngbDropdown class="search-bar-float-start oppia-search-bar-category-selector dropdown" autoClose="outside">
         <button ngbDropdownToggle
-          (click)="openSubmenu($event, 'category')"
-          type="button"
-          class="btn oppia-search-bar-category-input dropdown-toggle"
-          title="{{ selectionDetails.categories.description | translate }}">
+                (click)="openSubmenu($event, 'category')"
+                type="button"
+                class="btn oppia-search-bar-category-input dropdown-toggle"
+                title="{{ selectionDetails.categories.description | translate }}">
           {{ categoryButtonText | truncate:14 }}
         </button>
         <ul ngbDropdownMenu
-          class="oppia-search-bar-dropdown-menu oppia-search-bar-dropdown-menu-section dropdown-menu"
-          role="menu">
+            class="oppia-search-bar-dropdown-menu oppia-search-bar-dropdown-menu-section dropdown-menu"
+            role="menu">
           @for (item of selectionDetails.categories.masterList; track item) {
             <li ngbDropdownItem>
               <a (click)="toggleSelection('categories', item.id)" class="dropdown-item">
@@ -101,18 +101,18 @@
     <div class="oppia-same-row-container oppia-search-filter">
       <div ngbDropdown class="search-bar-float-start oppia-search-bar-language-selector protractor-test-search-bar-language-selector dropdown" autoClose="outside">
         <button ngbDropdownToggle
-          (click)="openSubmenu($event, 'language')"
-          type="button"
-          class="btn protractor-test-search-bar-dropdown-toggle oppia-search-bar-language-input dropdown-toggle language-dropdown-toggle"
-          title="{{selectionDetails.languageCodes.description | translate}}">
+                (click)="openSubmenu($event, 'language')"
+                type="button"
+                class="btn protractor-test-search-bar-dropdown-toggle oppia-search-bar-language-input dropdown-toggle language-dropdown-toggle"
+                title="{{selectionDetails.languageCodes.description | translate}}">
           {{ languageButtonText | truncate:14 }}
         </button>
         <ul ngbDropdownMenu class="oppia-search-bar-dropdown-menu-section dropdown-menu"
-          role="menu">
+            role="menu">
           @for (item of selectionDetails.languageCodes.masterList; track item) {
             <li ngbDropdownItem>
               <a (click)="toggleSelection('languageCodes', item.id)"
-                class="dropdown-item">
+                 class="dropdown-item">
                 <span class="protractor-test-deselected">{{ item.text | translate }}</span>
                 @if (selectionDetails.languageCodes.selection === item.id) {
                   <i class="material-icons md-18  float-end oppia-search-bar-category-selection-symbol">&#xE876;</i>
@@ -146,8 +146,8 @@
               </button>
               @if (!isStoryPartOfAddedSyllabus(storySummary.getId()) && !isStoryPartOfGroupSyllabus(storySummary.getId())) {
                 <button
-                  class="btn btn-primary syllabus-item-add-cta-button"
-                  (click)="addStoryToSyllabus(storySummary)">
+                        class="btn btn-primary syllabus-item-add-cta-button"
+                        (click)="addStoryToSyllabus(storySummary)">
                   <span translate="I18N_LEARNER_GROUP_ADD_TO_SYLLABUS"></span>
                 </button>
               }
@@ -182,8 +182,8 @@
             <div class="syllabus-item-cta-buttons-container">
               @if (!isSubtopicPartOfAddedSyllabus(subtopicSummary.subtopicPageId) && !isSubtopicPartOfGroupSyllabus(subtopicSummary.subtopicPageId)) {
                 <button
-                  class="btn btn-primary syllabus-item-add-cta-button"
-                  (click)="addSubtopicToSyllabus(subtopicSummary)">
+                        class="btn btn-primary syllabus-item-add-cta-button"
+                        (click)="addSubtopicToSyllabus(subtopicSummary)">
                   <span translate="I18N_LEARNER_GROUP_ADD_TO_SYLLABUS"></span>
                 </button>
               }

@@ -27,7 +27,6 @@ import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {BlogDashboardNavbarBreadcrumbComponent} from 'pages/blog-dashboard-page/navbar/navbar-breadcrumb/blog-dashboard-navbar-breadcrumb.component';
 import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-dashboard-page.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
-import {EventEmitter} from '@angular/core';
 import {
   provideHttpClient,
   withInterceptorsFromDi,
@@ -97,11 +96,6 @@ describe('Blog Dashboard Page Component', () => {
   }));
 
   it('should set title when title change event is emitted', fakeAsync(() => {
-    spyOn(
-      blogDashboardPageService,
-      'updateNavTitleEventEmitter'
-    ).and.returnValue(new EventEmitter());
-
     component.ngOnInit();
     blogDashboardPageService.updateNavTitleEventEmitter.emit('new title');
     tick();

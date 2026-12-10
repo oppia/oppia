@@ -2,16 +2,16 @@
   <!-- Editor -->
   <li [ngClass]="{'active': getActiveTabName() === 'edit', 'open': editButtonHovering && getWarningsCount()}"
     ngbDropdown
-    (mouseenter)="onEditButtonHover()"
-    (mouseleave)="$event.stopPropagation(); onEditButtonHover()"
-    class="nav-item">
+      (mouseenter)="onEditButtonHover()"
+      (mouseleave)="$event.stopPropagation(); onEditButtonHover()"
+      class="nav-item">
     <button type="button" ngbTooltip="Editor" (click)="selectMainTab()" class="nav-link e2e-test-main-tab" aria-label="Collection Editor">
       <i class="fas fa-pen"></i>
     </button>
     @if (getWarningsCount()) {
       <div
-        class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
-        (click)="selectMainTab()">
+           class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
+           (click)="selectMainTab()">
         <span class="oppia-editor-warnings-count">
           {{ getWarningsCount() }}
         </span>
@@ -39,20 +39,20 @@
   <!-- Player -->
   <li [ngClass]="{'open': (getWarningsCount() || getChangeListCount() > 0) && playerButtonHovering}"
     ngbDropdown
-    (mouseenter)="onPlayerButtonHover()"
-    (mouseleave)="$event.stopPropagation(); onPlayerButtonHover()"
-    class="nav-item">
+      (mouseenter)="onPlayerButtonHover()"
+      (mouseleave)="$event.stopPropagation(); onPlayerButtonHover()"
+      class="nav-item">
     <a [href]="'/collection/' + collectionId"
-      target="_blank"
-      rel="noopener"
+       target="_blank"
+       rel="noopener"
       ngbTooltip="Player (new tab)"
-      aria-label="Player (new tab)"
-      placement="bottom" class="nav-link">
+       aria-label="Player (new tab)"
+       placement="bottom" class="nav-link">
       <i class="fas fa-play"></i>
       @if (getWarningsCount()) {
         <div
-          class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
-          (click)="selectMainTab()">
+             class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
+             (click)="selectMainTab()">
           <span class="oppia-editor-warnings-count">
             {{ getWarningsCount() }}
           </span>
@@ -60,8 +60,8 @@
       }
       @if (getChangeListCount() > 0) {
         <div
-          class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
-          (click)="selectMainTab()">
+             class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
+             (click)="selectMainTab()">
           <span class="oppia-editor-warnings-count">
             1
           </span>
@@ -81,7 +81,7 @@
       }
       @if (getChangeListCount() && isCollectionSaveable()) {
         <li
-          class="oppia-editor-warnings-text">
+            class="oppia-editor-warnings-text">
           Save Draft to preview latest changes.
         </li>
       }
@@ -94,14 +94,14 @@
     <li class="oppia-button-container">
       <button class="btn btn-secondary oppia-save-draft-button e2e-test-save-draft-button"
         [ngClass]="{'btn-success': isCollectionSaveable()}"
-        (click)="saveChanges()"
-        [disabled]="!isCollectionSaveable()">
+              (click)="saveChanges()"
+              [disabled]="!isCollectionSaveable()">
         @if (!isSaveInProgress()) {
           <span>
             @if (collectionRights.isPrivate()) {
               <span>
                 <i class="fas fa-save oppia-save-publish-button-icon"
-                  alt="Save Collection">
+                   alt="Save Collection">
                 </i>
                 <span class="oppia-save-publish-button-label">Save Draft</span>
                 @if (getChangeListCount() > 0) {
@@ -115,7 +115,7 @@
             @if (collectionRights.isPublic()) {
               <span title="Publish Changes">
                 <i class="fas fa-cloud-upload-alt oppia-save-publish-button-icon"
-                  alt="Publish Changes">
+                   alt="Publish Changes">
                 </i>
                 <span class="oppia-save-publish-button-label">Publish Changes</span>
               </span>
@@ -136,19 +136,19 @@
       </button>
       @if (collectionRights.isPrivate()) {
         <button type="button"
-          class="btn btn-secondary oppia-editor-publish-button e2e-test-editor-publish-button"
+                class="btn btn-secondary oppia-editor-publish-button e2e-test-editor-publish-button"
           [ngClass]="{'btn-success': isCollectionPublishable()}"
-          (click)="publishCollection()"
-          [disabled]="!isCollectionPublishable()">
+                (click)="publishCollection()"
+                [disabled]="!isCollectionPublishable()">
           <i class="fas fa-cloud-upload-alt oppia-save-publish-button-icon"
-            alt="Publish to Oppia Library">
+             alt="Publish to Oppia Library">
           </i>
           <span class="oppia-save-publish-button-label">Publish</span>
         </button>
       }
       @if (collectionRights.isPublic() && collectionRights.canUnpublish()) {
         <button type="button" (click)="unpublishCollection()"
-          class="btn btn-secondary">
+                class="btn btn-secondary">
           Unpublish (as moderator)
         </button>
       }

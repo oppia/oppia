@@ -5,11 +5,11 @@
         <tr [id]="'e2e-test-schema-based-list-editor-table-row-'+idx" class="e2e-test-schema-based-list-editor-table-row">
           <td class="e2e-test-schema-based-list-editor-table-data">
             <schema-based-editor [schema]="itemSchema"
-              [disabled]="disabled"
+                                 [disabled]="disabled"
               [ngModel]="localValue[idx]"
               [ngModelOptions]="{standalone: true}"
               (localValueChange)="setValue($event, idx)"
-              [name]="idx.toString()"
+                                 [name]="idx.toString()"
               [labelForFocusTarget]="getFocusLabel(idx)"
               (inputBlur)="(idx === localValue.length - 1 ? lastElementOnBlur() : showAddItemButton())"
               (inputFocus)="(idx === localValue.length - 1 ? hideAddItemButton() : showAddItemButton())">
@@ -18,9 +18,9 @@
           @if (!len && (!minListLength || localValue.length > minListLength) && localValue.length > 0) {
             <div class="align-top">
               <button class="oppia-delete-list-entry-button oppia-transition-200 e2e-test-delete-list-entry" type="button"
-                (click)="deleteElement(idx)"
-                [disabled]="disabled"
-                aria-label="Delete this list entry">
+                      (click)="deleteElement(idx)"
+                      [disabled]="disabled"
+                      aria-label="Delete this list entry">
                 <i class="fas fa-times"></i>
                 <span class="oppia-icon-accessibility-label">Delete this list entry</span>
               </button>
@@ -39,12 +39,12 @@
     <!-- The margin-left is added here to left-align the button with the previous list items. -->
     <div class="oppia-new-tab-button-container">
       @if (!len && (maxListLength === null || localValue && localValue.length < maxListLength)) {
-        <button [style.opacity]="(!isOneLineInput || isAddItemButtonPresent || hasLastElementNonZeroLength()) ? 1 : 0"
-          type="button" class="btn btn-secondary btn-sm ms-0 e2e-test-add-list-entry" (click)="addElement()"
-          [disabled]="disabled"
-          [attr.aria-label]="addElementText | translate">
+      <button [style.opacity]="(!isOneLineInput || isAddItemButtonPresent || hasLastElementNonZeroLength()) ? 1 : 0"
+              type="button" class="btn btn-secondary btn-sm ms-0 e2e-test-add-list-entry" (click)="addElement()"
+              [disabled]="disabled"
+              [attr.aria-label]="addElementText | translate">
           {{ addElementText | translate }}
-        </button>
+      </button>
       }
     </div>
   </form>

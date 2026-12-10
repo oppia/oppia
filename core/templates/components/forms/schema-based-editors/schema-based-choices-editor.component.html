@@ -1,6 +1,6 @@
 <select class="form-select" [(ngModel)]="localValue"
-  (ngModelChange)="updateValue($event)" required
-  [disabled]="disabled">
+        (ngModelChange)="updateValue($event)" required
+        [disabled]="disabled">
   @for (choice of choices; track choice) {
     <option [value]="choice" [selected]="choice === localValue">
       {{ choice }}

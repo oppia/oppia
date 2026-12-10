@@ -2,9 +2,9 @@
   <div class="modal-header">
     <h3>{{skill.getDescription()}}</h3>
     <button type="button"
-      class="btn-close oppia-close-button"
-      (click)="cancel()"
-      aria-label="Close">
+            class="btn-close oppia-close-button"
+            (click)="cancel()"
+            aria-label="Close">
     </button>
   </div>
 
@@ -12,9 +12,9 @@
     <div class="oppia-question-editor-section">
       <h3>Selected Difficulty: {{skillDifficultyString}}
         <i role="button"
-          class="fas fa-pen oppia-editor-edit-icon select-difficulty-icon oppia-editable-section"
-          (click)="onClickChangeDifficulty()"
-          title="Edit Skill Difficulty">
+           class="fas fa-pen oppia-editor-edit-icon select-difficulty-icon oppia-editable-section"
+           (click)="onClickChangeDifficulty()"
+           title="Edit Skill Difficulty">
         </i>
       </h3>
       @if (skill.getRubricExplanations(skillDifficultyString).length > 0) {
@@ -35,7 +35,7 @@
       <oppia-question-editor [questionId]="questionId"
         [misconceptionsBySkill]="misconceptionsBySkill"
         [questionStateData]="questionStateData"
-        [question]="question"
+                             [question]="question"
         [userCanEditQuestion]="canEditQuestion">
       </oppia-question-editor>
     </div>
@@ -60,20 +60,20 @@
 
   <div class="modal-footer">
     <button class="btn btn-secondary"
-      (click)="onClickChangeDifficulty()">
+            (click)="onClickChangeDifficulty()">
       Go Back
     </button>
     <div class="oppia-buttons-right">
       <button class="btn btn-secondary me-2"
-        (click)="cancel()">
+              (click)="cancel()">
         Cancel
       </button>
       @if (newQuestionIsBeingCreated) {
         <button
-          title="To Save please add: interaction, hint, solution and address all misconceptions"
-          class="btn btn-success e2e-test-save-question-button"
-          (click)="done()"
-          [disabled]="!isQuestionValid()">
+                title="To Save please add: interaction, hint, solution and address all misconceptions"
+                class="btn btn-success e2e-test-save-question-button"
+                (click)="done()"
+                [disabled]="!isQuestionValid()">
           {{ isEditing ? 'Update' : 'Submit' }} Question
         </button>
       }
