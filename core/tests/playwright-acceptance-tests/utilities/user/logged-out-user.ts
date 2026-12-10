@@ -30,6 +30,25 @@ const baseUrl = testConstants.URLs.BaseURL;
 const classroomsPageUrl = testConstants.URLs.ClassroomsPage;
 const communityLibraryUrl = testConstants.URLs.CommunityLibrary;
 const homeUrl = testConstants.URLs.Home;
+const contactUrl = testConstants.URLs.Contact;
+const partnershipsUrl = testConstants.URLs.Partnerships;
+const volunteerUrl = testConstants.URLs.Volunteer;
+
+const emailLinkSelector = '.oppia-contact-mail';
+const privacyPolicyUrl = testConstants.URLs.PrivacyPolicy;
+const allAboutCookiesUrl = testConstants.URLs.ExternalLink.AboutCookies;
+// The Privacy Policy page links to this address, which redirects to
+// testConstants.URLs.GoogleAnalytics.PartnerPolicies.
+const googleAnalyticsPartnersLinkOnPrivacyPolicyPage =
+  'https://www.google.com/policies/privacy/partners/';
+const privacyPolicyPageLinks = '.e2e-test-privacy-page a';
+const googleAnalyticsOptOutUrl = testConstants.URLs.GoogleAnalytics.OptOut;
+const termsUrl = testConstants.URLs.Terms;
+const oppiaAnnounceGoogleGroupUrl = testConstants.URLs.OppiaAnnounceGoogleGroup;
+const privacyPolicyLinkInTermsPage = '.e2e-test-privacy-policy-link';
+const googleGroupSignUpLinkInTermsPage =
+  '.e2e-test-oppia-announce-google-group-link';
+const bookmarkMenuInTermsPage = '.oppia-terms-right-menu';
 
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const signUpUsernameInputField = 'input.e2e-test-username-input';
@@ -285,6 +304,35 @@ const mobileSidebarImpactReportButton =
 const mobileSidebarExpandImpactReportSubMenuButton =
   'div.e2e-mobile-test-sidebar-expand-impactreport-submenu';
 const footerBlogLink = 'a.e2e-test-footer-blog-link';
+
+// Other links in the Oppia footer. The "Donate" and "volunteer" links are in
+// the footer's mission text, which has no test classes, so they are found by
+// their hrefs.
+const footerAboutLink = 'oppia-footer a.e2e-test-footer-about-link';
+const footerForumLink = 'oppia-footer a.e2e-test-footer-forum-link';
+const footerGetStartedLink = 'oppia-footer a.e2e-test-get-started-link';
+const footerCreatorGuidelinesLink =
+  'oppia-footer a.e2e-test-creator-guidelines-link';
+const footerTeachLink = 'oppia-footer a.e2e-test-teach-link';
+const footerCommunityLibraryLink =
+  'oppia-footer a.e2e-test-community-library-link';
+const footerContactUsLink = 'oppia-footer a.e2e-test-contact-link';
+const footerTermsLink = 'oppia-footer a.e2e-test-terms-link';
+const footerPrivacyPolicyLink = 'oppia-footer a.e2e-test-privacy-policy-link';
+const footerDonateLink =
+  'oppia-footer .footer-donate-volunteer a[href="/donate"]';
+const footerVolunteerLink =
+  'oppia-footer .footer-donate-volunteer a[href="/volunteer"]';
+
+// The footer's social icons and Google Play button lead to external sites, so
+// the tests check where they link instead of opening them.
+const footerYouTubeIcon = 'oppia-footer a.e2e-test-oppia-youtube-follow';
+const footerFacebookIcon = 'oppia-footer a.e2e-test-oppia-facebook-follow';
+const footerTwitterIcon = 'oppia-footer a.e2e-test-oppia-twitter-follow';
+const footerGithubIcon = 'oppia-footer a.e2e-test-oppia-github-follow';
+const footerLinkedInIcon = 'oppia-footer a.e2e-test-oppia-linkedin-follow';
+const footerGooglePlayButton = 'oppia-footer a.e2e-test-oppia-android-app';
+const oppiaSocials = testConstants.OppiaSocials;
 
 // Donate page selectors and URLs.
 const donateUrl = testConstants.URLs.Donate;
@@ -3777,6 +3825,190 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Navigates to the About page using the Oppia website footer.
+   */
+  async clickOnAboutLinkInFooter(): Promise<void> {
+    await this.expectElementToBeVisible(footerAboutLink);
+    await this.clickButtonToNavigateToNewPage(footerAboutLink, aboutUrl);
+  }
+
+  /**
+   * Checks that the "Forum" link in the footer links to the Oppia Google
+   * Group. The link is not opened, since it leads to an external site.
+   */
+  async expectForumLinkInFooterToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      footerForumLink,
+      testConstants.URLs.GoogleGroups.Oppia
+    );
+  }
+
+  /**
+   * Navigates to the Get Started page using the Oppia website footer.
+   */
+  async clickOnGetStartedLinkInFooter(): Promise<void> {
+    await this.expectElementToBeVisible(footerGetStartedLink);
+    await this.clickButtonToNavigateToNewPage(
+      footerGetStartedLink,
+      testConstants.URLs.GetStarted
+    );
+  }
+
+  /**
+   * Navigates to the Creator Guidelines page using the Oppia website footer.
+   */
+  async clickOnCreatorGuidelinesLinkInFooter(): Promise<void> {
+    await this.expectElementToBeVisible(footerCreatorGuidelinesLink);
+    await this.clickButtonToNavigateToNewPage(
+      footerCreatorGuidelinesLink,
+      testConstants.URLs.CreatorGuidelines
+    );
+  }
+
+  /**
+   * Navigates to the Teach page using the "For Parents/Teachers" link in the
+   * Oppia website footer.
+   */
+  async clickOnForParentsSlashTeachersLinkInFooter(): Promise<void> {
+    await this.expectElementToBeVisible(footerTeachLink);
+    await this.clickButtonToNavigateToNewPage(footerTeachLink, teachUrl);
+  }
+
+  /**
+   * Navigates to the Community Library page using the Oppia website footer.
+   */
+  async clickOnBrowseTheLibraryLinkInFooter(): Promise<void> {
+    await this.expectElementToBeVisible(footerCommunityLibraryLink);
+    await this.clickButtonToNavigateToNewPage(
+      footerCommunityLibraryLink,
+      communityLibraryUrl
+    );
+  }
+
+  /**
+   * Navigates to the Contact page using the Oppia website footer.
+   */
+  async clickOnContactUsLinkInFooter(): Promise<void> {
+    await this.expectElementToBeVisible(footerContactUsLink);
+    await this.clickButtonToNavigateToNewPage(
+      footerContactUsLink,
+      testConstants.URLs.Contact
+    );
+  }
+
+  /**
+   * Navigates to the Terms page using the Oppia website footer.
+   */
+  async clickOnTermsOfServiceLinkInFooter(): Promise<void> {
+    await this.expectElementToBeVisible(footerTermsLink);
+    await this.clickButtonToNavigateToNewPage(
+      footerTermsLink,
+      testConstants.URLs.Terms
+    );
+  }
+
+  /**
+   * Navigates to the Privacy Policy page using the Oppia website footer.
+   */
+  async clickOnPrivacyPolicyLinkInFooter(): Promise<void> {
+    await this.expectElementToBeVisible(footerPrivacyPolicyLink);
+    await this.clickButtonToNavigateToNewPage(
+      footerPrivacyPolicyLink,
+      testConstants.URLs.PrivacyPolicy
+    );
+  }
+
+  /**
+   * Navigates to the Donate page using the "Donate" link in the Oppia
+   * website footer.
+   */
+  async clickOnDonateLinkInFooter(): Promise<void> {
+    await this.expectElementToBeVisible(footerDonateLink);
+    // The Donate page has a DonorBox iframe that keeps network
+    // connections open, so wait for 'load' instead of 'networkidle'.
+    await this.clickAndWaitForNavigation(footerDonateLink, true, 60000, 'load');
+    await this.expectPageURLToContain(donateUrl);
+  }
+
+  /**
+   * Navigates to the Volunteer page using the "volunteer" link in the Oppia
+   * website footer.
+   */
+  async clickOnVolunteerLinkInFooter(): Promise<void> {
+    await this.expectElementToBeVisible(footerVolunteerLink);
+    await this.clickButtonToNavigateToNewPage(
+      footerVolunteerLink,
+      testConstants.URLs.Volunteer
+    );
+  }
+
+  /**
+   * Checks that the YouTube icon in the footer links to Oppia's YouTube
+   * channel. The link is not opened, since it leads to an external site.
+   */
+  async expectYouTubeIconInFooterToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      footerYouTubeIcon,
+      `https://www.youtube.com/channel/${oppiaSocials.YouTube.Id}`
+    );
+  }
+
+  /**
+   * Checks that the Facebook icon in the footer links to Oppia's Facebook
+   * page. The link is not opened, since it leads to an external site.
+   */
+  async expectFacebookIconInFooterToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      footerFacebookIcon,
+      `https://www.facebook.com/${oppiaSocials.FaceBook.Id}`
+    );
+  }
+
+  /**
+   * Checks that the Twitter (X) icon in the footer links to Oppia's X
+   * profile. The link is not opened, since it leads to an external site.
+   */
+  async expectTwitterIconInFooterToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      footerTwitterIcon,
+      `https://x.com/${oppiaSocials.Twitter.Id}`
+    );
+  }
+
+  /**
+   * Checks that the GitHub icon in the footer links to Oppia's GitHub
+   * organization. The link is not opened, since it leads to an external site.
+   */
+  async expectGithubIconInFooterToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      footerGithubIcon,
+      `https://github.com/${oppiaSocials.Github.Id}`
+    );
+  }
+
+  /**
+   * Checks that the LinkedIn icon in the footer links to Oppia's LinkedIn
+   * page. The link is not opened, since it leads to an external site.
+   */
+  async expectLinkedInIconInFooterToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      footerLinkedInIcon,
+      `https://www.linkedin.com/company/${oppiaSocials.LinkedIn.Id}`
+    );
+  }
+
+  /**
+   * Checks that the Google Play button in the footer links to the Oppia
+   * Android app. The link is not opened, since it leads to an external site.
+   */
+  async expectGooglePlayButtonInFooterToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      footerGooglePlayButton,
+      `https://play.google.com/store/apps/details?id=${oppiaSocials.GooglePlay.Id}`
+    );
+  }
+
+  /**
    * Clicks the Donate button in the Get Involved menu on the navbar (or the
    * mobile sidebar) and checks that it opens the Donate page.
    */
@@ -3981,6 +4213,116 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Navigates to the Privacy Policy page.
+   */
+  async navigateToPrivacyPolicyPage(): Promise<void> {
+    await this.goto(privacyPolicyUrl);
+  }
+
+  /**
+   * Clicks the link to the Oppia home page on the Privacy Policy page and
+   * checks that it lands on the home page.
+   */
+  async clickLinkToHomePageOnPrivacyPolicyPage(): Promise<void> {
+    await this.clickAndWaitForNavigation('https://www.oppia.org');
+    await expect(this.page).toHaveURL(homeUrl);
+  }
+
+  /**
+   * Checks that the link about managing cookies on the Privacy Policy page
+   * points to the expected page. The link is not opened, since it leads to an
+   * external site.
+   */
+  async expectCookiesLinkOnPrivacyPolicyPageToBeCorrect(): Promise<void> {
+    await this.openExternalLinkBySelectorAndText(
+      privacyPolicyPageLinks,
+      allAboutCookiesUrl,
+      allAboutCookiesUrl
+    );
+  }
+
+  /**
+   * Checks that the link about Google Analytics partner policies on the
+   * Privacy Policy page points to the expected page. The link is not opened,
+   * since it leads to an external site.
+   */
+  async expectGoogleAnalyticsLinkOnPrivacyPolicyPageToBeCorrect(): Promise<void> {
+    await this.openExternalLinkBySelectorAndText(
+      privacyPolicyPageLinks,
+      googleAnalyticsPartnersLinkOnPrivacyPolicyPage,
+      googleAnalyticsPartnersLinkOnPrivacyPolicyPage
+    );
+  }
+
+  /**
+   * Checks that the link to opt out of Google Analytics on the Privacy Policy
+   * page points to the expected page. The link is not opened, since it leads
+   * to an external site.
+   */
+  async expectGoogleAnalyticsOptOutLinkOnPrivacyPolicyPageToBeCorrect(): Promise<void> {
+    await this.openExternalLinkBySelectorAndText(
+      privacyPolicyPageLinks,
+      googleAnalyticsOptOutUrl,
+      googleAnalyticsOptOutUrl
+    );
+  }
+
+  /**
+   * Navigates to the Terms of Use page.
+   */
+  async navigateToTermsPage(): Promise<void> {
+    await this.goto(termsUrl);
+  }
+
+  /**
+   * Checks that the "oppia-announce" Google Group sign-up link on the Terms
+   * page points to the expected page. The link is not opened, since it leads
+   * to an external site.
+   */
+  async expectGoogleGroupSignUpLinkInTermsPageToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      googleGroupSignUpLinkInTermsPage,
+      oppiaAnnounceGoogleGroupUrl
+    );
+  }
+
+  /**
+   * Clicks the Privacy Policy link on the Terms page and checks that it opens
+   * the Privacy Policy page.
+   */
+  async clickPrivacyPolicyLinkInTermsPage(): Promise<void> {
+    await this.expectElementToBeVisible(privacyPolicyLinkInTermsPage);
+    await this.clickButtonToNavigateToNewPage(
+      privacyPolicyLinkInTermsPage,
+      privacyPolicyUrl
+    );
+  }
+
+  /**
+   * Clicks a bookmark in the "Terms of Use" menu on the Terms page and checks
+   * that the page scrolls to the corresponding section.
+   * @param {string} bookmark - The text of the bookmark to click.
+   */
+  async clickBookmarkInTermsPage(bookmark: string): Promise<void> {
+    const bookmarkLink = this.page
+      .locator(bookmarkMenuInTermsPage)
+      .getByText(bookmark, {exact: true});
+    await expect(bookmarkLink).toBeVisible();
+    await bookmarkLink.click();
+
+    // The "Hosted Created Content and IP" bookmark has a shorter label than
+    // the heading of its section.
+    const heading =
+      bookmark === 'Hosted Created Content and IP'
+        ? 'Hosted Created Content and Intellectual Property'
+        : bookmark;
+    await expect(
+      this.page.getByRole('heading', {level: 2, name: heading, exact: true})
+    ).toBeInViewport({ratio: 1});
+    showMessage(`Scrolled successfully to the bookmark: ${bookmark}`);
+  }
+
+  /**
    * Navigates to the blog page via the navbar (About > Blog).
    */
   async navigateToBlogPageViaNavbar(): Promise<void> {
@@ -4127,6 +4469,72 @@ export class LoggedOutUser extends BaseUser {
     ) {
       await this.expectElementToBeVisible(blogSuggestedForYouHeadingSelector);
     }
+  }
+  /**
+   * Function to navigate to the Contact Us page.
+   */
+  async navigateToContactUsPage(): Promise<void> {
+    await this.goto(contactUrl);
+  }
+
+  /**
+   * Clicks the "DONATE TODAY" button on the Contact Us page and checks that
+   * it navigates to the donate URL.
+   *
+   * Note: The donate page contains an external DonorBox iframe that keeps
+   * network connections open, so we wait only for the 'load' event.
+   */
+  async clickDonateTodayButtonInContactUsPage(): Promise<void> {
+    await this.clickAndWaitForNavigation('DONATE TODAY', false, 60000, 'load');
+    await this.expectPageURLToContain(donateUrl);
+  }
+
+  /**
+   * Clicks the "BECOME A PARTNER" button on the Contact Us page and checks that
+   * it navigates to the correct URL.
+   */
+  async clickBecomeAPartnerButtonInContactUsPage(): Promise<void> {
+    await this.clickButtonToNavigateToNewPage(
+      'BECOME A PARTNER',
+      partnershipsUrl,
+      false
+    );
+  }
+
+  /**
+   * Clicks the "BECOME A VOLUNTEER" button on the Contact Us page and checks that
+   * it navigates to the correct URL.
+   */
+  async clickVolunteerButtonInContactUsPage(): Promise<void> {
+    await this.clickButtonToNavigateToNewPage(
+      'BECOME A VOLUNTEER',
+      volunteerUrl,
+      false
+    );
+  }
+
+  /**
+   * Checks the admin email link in the Contact Us page and verifies
+   * that it contains the correct mail URL.
+   */
+  async verifyAdminEmailLinkInContactUsPage(): Promise<void> {
+    await this.openExternalLinkBySelectorAndText(
+      emailLinkSelector,
+      'admin@oppia.org',
+      'https://mail.google.com/mail/?view=cm&fs=1&to=admin@oppia.org'
+    );
+  }
+
+  /**
+   * Checks the second press email link in the Contact Us page and verifies
+   * that it contains the correct mail URL.
+   */
+  async verifyPressEmailLinkInContactUsPage(): Promise<void> {
+    await this.openExternalLinkBySelectorAndText(
+      emailLinkSelector,
+      'press@oppia.org',
+      'https://mail.google.com/mail/?view=cm&fs=1&to=press@oppia.org'
+    );
   }
 }
 
