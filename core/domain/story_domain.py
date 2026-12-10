@@ -2074,15 +2074,19 @@ class Story:
         """
         story_dict = json.loads(json_string)
         created_on = (
-            utils.convert_string_to_naive_datetime_object(
-                story_dict['created_on']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    story_dict['created_on']
+                )
             )
             if 'created_on' in story_dict
             else None
         )
         last_updated = (
-            utils.convert_string_to_naive_datetime_object(
-                story_dict['last_updated']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    story_dict['last_updated']
+                )
             )
             if 'last_updated' in story_dict
             else None
@@ -2138,7 +2142,7 @@ class Story:
     def from_dict(
         cls,
         story_dict: StoryDict,
-        story_version: int = 0,
+        story_version: int = feconf.INITIAL_ENTITY_VERSION,
         story_created_on: Optional[datetime.datetime] = None,
         story_last_updated: Optional[datetime.datetime] = None,
     ) -> Story:
@@ -2239,7 +2243,7 @@ class Story:
             feconf.CURRENT_STORY_CONTENTS_SCHEMA_VERSION,
             constants.DEFAULT_LANGUAGE_CODE,
             corresponding_topic_id,
-            0,
+            feconf.INITIAL_ENTITY_VERSION,
             url_fragment,
             str(meta_tag_content),
         )

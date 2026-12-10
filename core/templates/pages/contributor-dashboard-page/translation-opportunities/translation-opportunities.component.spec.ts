@@ -39,6 +39,7 @@ import {ExplorationOpportunitySummary} from 'domain/opportunity/exploration-oppo
 import {OpportunitiesListComponent} from 'pages/contributor-dashboard-page/opportunities-list/opportunities-list.component';
 import {OpportunitiesListItemComponent} from 'pages/contributor-dashboard-page/opportunities-list-item/opportunities-list-item.component';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
+import {TranslationTopicService} from 'pages/exploration-editor-page/translation-tab/services/translation-topic.service';
 import {TranslationModalComponent} from 'pages/contributor-dashboard-page/modal-templates/translation-modal.component';
 import {TranslationOpportunitiesComponent} from './translation-opportunities.component';
 import {UserInfo} from 'domain/user/user-info.model';
@@ -166,6 +167,7 @@ describe('Translation opportunities component', () => {
     opportunitiesArray = [
       ExplorationOpportunitySummary.createFromBackendDict({
         id: '1',
+        topic_id: 'topic_id_1',
         topic_name: 'topic_1',
         story_title: 'Story title 1',
         chapter_title: 'Chapter title 1',
@@ -183,6 +185,7 @@ describe('Translation opportunities component', () => {
       }),
       ExplorationOpportunitySummary.createFromBackendDict({
         id: '2',
+        topic_id: 'topic_id_2',
         topic_name: 'topic_2',
         story_title: 'Story title 2',
         chapter_title: 'Chapter title 2',
@@ -221,6 +224,39 @@ describe('Translation opportunities component', () => {
       expect(more).toBe(false);
     });
   });
+
+  it('should fetch opportunities for the active topic ID', fakeAsync(() => {
+    const translationTopicService = TestBed.inject(TranslationTopicService);
+    spyOn(translationLanguageService, 'getActiveLanguageCode').and.returnValue(
+      'en'
+    );
+    spyOn(translationTopicService, 'getActiveTopicId').and.returnValue(
+      'topic_id_1'
+    );
+    const getOpportunitiesSpy = spyOn(
+      contributionOpportunitiesService,
+      'getTranslationOpportunitiesAsync'
+    ).and.resolveTo({opportunities: opportunitiesArray, more: true});
+    const getMoreOpportunitiesSpy = spyOn(
+      contributionOpportunitiesService,
+      'getMoreTranslationOpportunitiesAsync'
+    ).and.resolveTo({opportunities: opportunitiesArray, more: false});
+
+    component.loadOpportunitiesAsync();
+    component.loadMoreOpportunitiesAsync();
+    tick();
+
+    expect(getOpportunitiesSpy).toHaveBeenCalledWith(
+      'en',
+      'topic_id_1',
+      component.activeEntityType
+    );
+    expect(getMoreOpportunitiesSpy).toHaveBeenCalledWith(
+      'en',
+      'topic_id_1',
+      component.activeEntityType
+    );
+  }));
 
   it('should load more translation opportunities', () => {
     spyOn(translationLanguageService, 'getActiveLanguageCode').and.returnValue(
@@ -285,6 +321,7 @@ describe('Translation opportunities component', () => {
           totalCount: 10,
           translationsCount: 4,
           reviewerOnlyContentCount: 0,
+          userIsReviewer: false,
           entityType: AppConstants.ENTITY_TYPE.EXPLORATION,
           translationMissingReasons: ['new'],
         },
@@ -298,6 +335,7 @@ describe('Translation opportunities component', () => {
           totalCount: 4,
           translationsCount: 2,
           reviewerOnlyContentCount: 0,
+          userIsReviewer: false,
           entityType: AppConstants.ENTITY_TYPE.EXPLORATION,
           translationMissingReasons: [],
         },
@@ -332,6 +370,7 @@ describe('Translation opportunities component', () => {
         totalCount: 4,
         translationsCount: 2,
         reviewerOnlyContentCount: 0,
+        userIsReviewer: false,
         entityType: AppConstants.ENTITY_TYPE.EXPLORATION,
         translationMissingReasons: [],
       });
@@ -345,6 +384,7 @@ describe('Translation opportunities component', () => {
         totalCount: 10,
         translationsCount: 4,
         reviewerOnlyContentCount: 0,
+        userIsReviewer: false,
         entityType: AppConstants.ENTITY_TYPE.EXPLORATION,
         translationMissingReasons: ['new'],
       });
@@ -365,6 +405,7 @@ describe('Translation opportunities component', () => {
           totalCount: 4,
           translationsCount: 2,
           reviewerOnlyContentCount: 0,
+          userIsReviewer: false,
           entityType: AppConstants.ENTITY_TYPE.EXPLORATION,
           translationMissingReasons: [],
         },
@@ -378,6 +419,7 @@ describe('Translation opportunities component', () => {
           totalCount: 10,
           translationsCount: 4,
           reviewerOnlyContentCount: 0,
+          userIsReviewer: false,
           entityType: AppConstants.ENTITY_TYPE.EXPLORATION,
           translationMissingReasons: ['new'],
         },
@@ -385,47 +427,43 @@ describe('Translation opportunities component', () => {
     }
   );
 
-  it(
-    'should subtract reviewer_only_content_count from totalCount for ' +
-      'non-reviewers',
-    () => {
-      spyOn(
-        translationLanguageService,
-        'getActiveLanguageCode'
-      ).and.returnValue('en');
+  it('should keep totalCount as full content count for non-reviewers', () => {
+    spyOn(translationLanguageService, 'getActiveLanguageCode').and.returnValue(
+      'en'
+    );
 
-      // The component defaults to userIsReviewer = false.
-      const opportunitiesWithListContent = [
-        ExplorationOpportunitySummary.createFromBackendDict({
-          id: '1',
-          topic_name: 'topic_1',
-          story_title: 'Story title 1',
-          chapter_title: 'Chapter title 1',
-          content_count: 10,
-          translation_counts: {
-            en: 3,
-          },
-          translation_in_review_counts: {
-            en: 0,
-          },
-          translation_missing_reasons: {},
-          language_code: 'en',
-          is_pinned: false,
-          reviewer_only_content_count: 4,
-        }),
-      ];
+    // The component defaults to userIsReviewer = false.
+    const opportunitiesWithListContent = [
+      ExplorationOpportunitySummary.createFromBackendDict({
+        id: '1',
+        topic_id: 'topic_id_1',
+        topic_name: 'topic_1',
+        story_title: 'Story title 1',
+        chapter_title: 'Chapter title 1',
+        content_count: 10,
+        translation_counts: {
+          en: 3,
+        },
+        translation_in_review_counts: {
+          en: 0,
+        },
+        translation_missing_reasons: {},
+        language_code: 'en',
+        is_pinned: false,
+        reviewer_only_content_count: 4,
+      }),
+    ];
 
-      const {opportunitiesDicts} = component.getPresentableOpportunitiesData({
-        opportunities: opportunitiesWithListContent,
-        more: false,
-      });
+    const {opportunitiesDicts} = component.getPresentableOpportunitiesData({
+      opportunities: opportunitiesWithListContent,
+      more: false,
+    });
 
-      // For non-reviewers, totalCount should be 10 - 4 = 6.
-      expect(opportunitiesDicts[0].totalCount).toEqual(6);
-      // ProgressPercentage = (3 / 6) * 100 = 50.00.
-      expect(opportunitiesDicts[0].progressPercentage).toEqual('50.00');
-    }
-  );
+    // Total count should remain 10 for accurate exploration-wide progress.
+    expect(opportunitiesDicts[0].totalCount).toEqual(10);
+    // ProgressPercentage = (3 / 10) * 100 = 30.00.
+    expect(opportunitiesDicts[0].progressPercentage).toEqual('30.00');
+  });
 
   it(
     'should not subtract reviewer_only_content_count from totalCount for ' +
@@ -441,6 +479,7 @@ describe('Translation opportunities component', () => {
       const opportunitiesWithListContent = [
         ExplorationOpportunitySummary.createFromBackendDict({
           id: '1',
+          topic_id: 'topic_id_1',
           topic_name: 'topic_1',
           story_title: 'Story title 1',
           chapter_title: 'Chapter title 1',
@@ -467,10 +506,12 @@ describe('Translation opportunities component', () => {
       expect(opportunitiesDicts[0].totalCount).toEqual(10);
       // ProgressPercentage = (3 / 10) * 100 = 30.00.
       expect(opportunitiesDicts[0].progressPercentage).toEqual('30.00');
+      // Should correctly propagate userIsReviewer to the presentation layer.
+      expect(opportunitiesDicts[0].userIsReviewer).toBe(true);
     }
   );
 
-  it('should open translation modal when clicking button', fakeAsync(() => {
+  it('should open translation modal and reload opportunities on resolve', fakeAsync(() => {
     spyOn(translationLanguageService, 'getActiveLanguageCode').and.returnValue(
       'en'
     );
@@ -484,9 +525,70 @@ describe('Translation opportunities component', () => {
     });
     component.ngOnInit();
     tick();
+
+    spyOn(
+      contributionOpportunitiesService.reloadOpportunitiesEventEmitter,
+      'emit'
+    );
+
+    let resolveModal: (value?: unknown) => void = () => {};
+    translationModal.result = new Promise((resolve, reject) => {
+      resolveModal = resolve;
+    });
+
     component.onClickButton('2');
     tick();
     expect(modalService.open).toHaveBeenCalled();
+    expect(
+      contributionOpportunitiesService.reloadOpportunitiesEventEmitter.emit
+    ).not.toHaveBeenCalled();
+
+    resolveModal();
+    tick();
+
+    expect(
+      contributionOpportunitiesService.reloadOpportunitiesEventEmitter.emit
+    ).toHaveBeenCalled();
+  }));
+
+  it('should reload opportunities when translation modal is rejected', fakeAsync(() => {
+    spyOn(translationLanguageService, 'getActiveLanguageCode').and.returnValue(
+      'en'
+    );
+    spyOn(userService, 'getUserInfoAsync').and.resolveTo(loggedInUserInfo);
+    spyOn(
+      contributionOpportunitiesService,
+      'getTranslationOpportunitiesAsync'
+    ).and.resolveTo({
+      opportunities: opportunitiesArray,
+      more: false,
+    });
+    component.ngOnInit();
+    tick();
+
+    spyOn(
+      contributionOpportunitiesService.reloadOpportunitiesEventEmitter,
+      'emit'
+    );
+
+    let rejectModal: (reason?: unknown) => void = () => {};
+    translationModal.result = new Promise((resolve, reject) => {
+      rejectModal = reject;
+    });
+
+    component.onClickButton('2');
+    tick();
+    expect(modalService.open).toHaveBeenCalled();
+    expect(
+      contributionOpportunitiesService.reloadOpportunitiesEventEmitter.emit
+    ).not.toHaveBeenCalled();
+
+    rejectModal();
+    tick();
+
+    expect(
+      contributionOpportunitiesService.reloadOpportunitiesEventEmitter.emit
+    ).toHaveBeenCalled();
   }));
 
   it('should not open translation modal when user is not logged', fakeAsync(() => {
