@@ -135,7 +135,7 @@ export class ContributionAndReviewService {
     fetcher: SuggestionFetcher,
     shouldResetOffset: boolean,
     entityId: string | null,
-    topicName: string | null,
+    topicId: string | null,
     targetType?: string,
     languageCode?: string | null
   ): Promise<FetchSuggestionsResponse> {
@@ -157,7 +157,7 @@ export class ContributionAndReviewService {
         fetcher.offset,
         fetcher.sortKey,
         entityId,
-        topicName,
+        topicId,
         targetType,
         languageCode
       )
@@ -378,14 +378,14 @@ export class ContributionAndReviewService {
   async getReviewableQuestionSuggestionsAsync(
     shouldResetOffset: boolean = true,
     sortKey: string,
-    topicName: string | null
+    topicId: string | null
   ): Promise<FetchSuggestionsResponse> {
     this.reviewableQuestionFetcher.sortKey = sortKey;
     return this.fetchSuggestionsAsync(
       this.reviewableQuestionFetcher,
       shouldResetOffset,
       null,
-      topicName
+      topicId
     );
   }
 
@@ -393,7 +393,7 @@ export class ContributionAndReviewService {
     shouldResetOffset: boolean = true,
     sortKey: string,
     targetType?: string,
-    topicName: string | null = null,
+    topicId: string | null = null,
     languageCode: string | null = null
   ): Promise<FetchSuggestionsResponse> {
     this.userCreatedTranslationFetcher.sortKey = sortKey;
@@ -401,7 +401,7 @@ export class ContributionAndReviewService {
       this.userCreatedTranslationFetcher,
       shouldResetOffset,
       null,
-      topicName,
+      topicId,
       targetType,
       languageCode
     );

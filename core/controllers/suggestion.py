@@ -838,7 +838,7 @@ class ReviewableSuggestionsHandlerNormalizedRequestDict(TypedDict):
     offset: int
     sort_key: str
     entity_id: Optional[str]
-    topic_name: Optional[str]
+    topic_id: Optional[str]
 
 
 class ReviewableSuggestionsHandler(
@@ -887,7 +887,7 @@ class ReviewableSuggestionsHandler(
                 'schema': {'type': 'basestring'},
                 'default_value': None,
             },
-            'topic_name': {
+            'topic_id': {
                 'schema': {'type': 'basestring'},
                 'default_value': None,
             },
@@ -895,21 +895,28 @@ class ReviewableSuggestionsHandler(
     }
 
     def _get_skill_ids_for_topic(
-        self, topic_name: Optional[str]
+        self, topic_id: Optional[str]
     ) -> Optional[List[str]]:
         """Gets all skill ids for the provided topic.
 
-        Returns None to indicate that no filtering is needed.
+        Args:
+            topic_id: str|None. The ID of the topic whose skill IDs should be
+                returned. If None or empty, no topic filtering is needed.
+
+        Returns:
+            list(str)|None. The IDs of all the skills in the topic, or None to
+            indicate that no filtering is needed.
+
+        Raises:
+            InvalidInputException. The supplied topic ID does not correspond
+                to an existing topic.
         """
-        if (
-            topic_name is None
-            or topic_name == constants.TOPIC_SENTINEL_NAME_ALL
-        ):
+        if not topic_id:
             return None
-        topic = topic_fetchers.get_topic_by_name(topic_name)
+        topic = topic_fetchers.get_topic_by_id(topic_id, strict=False)
         if topic is None:
             raise self.InvalidInputException(
-                f'The topic \'{topic_name}\' is not valid'
+                f'The topic ID \'{topic_id}\' is not valid'
             )
         return topic.get_all_skill_ids()
 
@@ -984,8 +991,8 @@ class ReviewableSuggestionsHandler(
                 raise self.InvalidInputException(
                     'Limit must be provided for question suggestions.'
                 )
-            topic_name = self.normalized_request.get('topic_name')
-            skill_ids = self._get_skill_ids_for_topic(topic_name)
+            topic_id = self.normalized_request.get('topic_id')
+            skill_ids = self._get_skill_ids_for_topic(topic_id)
 
             suggestions, next_offset = (
                 suggestion_services.get_reviewable_question_suggestions_by_offset(
@@ -1003,7 +1010,7 @@ class UserSubmittedSuggestionsHandlerNormalizedRequestDict(TypedDict):
     limit: int
     offset: int
     sort_key: str
-    topic_name: Optional[str]
+    topic_id: Optional[str]
     language_code: Optional[str]
 
 
@@ -1048,7 +1055,7 @@ class UserSubmittedSuggestionsHandler(
                 'schema': {'type': 'basestring'},
                 'choices': feconf.SUGGESTIONS_SORT_KEYS,
             },
-            'topic_name': {
+            'topic_id': {
                 'schema': {'type': 'basestring'},
                 'default_value': None,
             },
@@ -1063,20 +1070,30 @@ class UserSubmittedSuggestionsHandler(
     }
 
     def _get_translation_targets_for_topic(
-        self, topic_name: Optional[str]
+        self, topic_id: Optional[str]
     ) -> Optional[Set[Tuple[str, str]]]:
-        """Returns (type, ID) pairs linked to topic_name, or None to skip
-        topic filtering.
+        """Gets the (target type, target ID) pairs linked to the given topic.
+
+        Args:
+            topic_id: str|None. The ID of the topic whose translation targets
+                should be returned. If None or empty, no topic filtering is
+                needed.
+
+        Returns:
+            set(tuple(str, str))|None. The (target type, target ID) pairs
+            linked to the topic, or None to indicate that no filtering is
+            needed.
+
+        Raises:
+            InvalidInputException. The supplied topic ID does not correspond
+                to an existing topic.
         """
-        if (
-            topic_name is None
-            or topic_name == constants.TOPIC_SENTINEL_NAME_ALL
-        ):
+        if not topic_id:
             return None
-        topic = topic_fetchers.get_topic_by_name(topic_name)
+        topic = topic_fetchers.get_topic_by_id(topic_id, strict=False)
         if topic is None:
             raise self.InvalidInputException(
-                f'The topic \'{topic_name}\' is not valid'
+                f'The topic ID \'{topic_id}\' is not valid'
             )
         if feature_flag_services.is_feature_flag_enabled(
             feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS.value,
@@ -1123,13 +1140,11 @@ class UserSubmittedSuggestionsHandler(
         limit = self.normalized_request['limit']
         offset = self.normalized_request['offset']
         sort_key = self.normalized_request['sort_key']
-        topic_name = self.normalized_request.get('topic_name')
+        topic_id = self.normalized_request.get('topic_id')
         language_code = self.normalized_request.get('language_code')
         allowed_targets = None
         if suggestion_type == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT:
-            allowed_targets = self._get_translation_targets_for_topic(
-                topic_name
-            )
+            allowed_targets = self._get_translation_targets_for_topic(topic_id)
         suggestions, next_offset = (
             suggestion_services.get_submitted_suggestions_by_offset(
                 self.user_id,

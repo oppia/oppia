@@ -446,7 +446,7 @@ describe('Contribution and review service', () => {
         true,
         'sort_key',
         'exploration',
-        'Fractions',
+        'fractionsTopicId',
         'hi'
       );
 
@@ -456,7 +456,7 @@ describe('Contribution and review service', () => {
         0,
         'sort_key',
         null,
-        'Fractions',
+        'fractionsTopicId',
         'exploration',
         'hi'
       );

@@ -22,7 +22,6 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 import {OpportunityDict} from './contribution-and-review.service';
 import {SuggestionBackendDict} from 'domain/suggestion/suggestion.model';
 import {ContributorDashboardConstants} from 'pages/contributor-dashboard-page/contributor-dashboard-page.constants';
-import {AppConstants} from 'app.constants';
 
 interface FetchSuggestionsResponse {
   target_id_to_opportunity_dict: {
@@ -44,6 +43,8 @@ export interface ContributorCertificateInfo {
   team_lead: string;
   language: string | null;
   certificate_profile_name: string;
+  translated_word_count?: number;
+  reviewed_word_count?: number;
 }
 
 interface ReviewExplorationSuggestionRequestBody {
@@ -108,7 +109,7 @@ export class ContributionAndReviewBackendApiService {
     offset: number,
     sortKey: string,
     entityId: string | null,
-    topicName: string | null,
+    topicId: string | null,
     targetType?: string,
     languageCode?: string | null
   ): Promise<FetchSuggestionsResponse> {
@@ -128,7 +129,7 @@ export class ContributionAndReviewBackendApiService {
         limit || 0,
         offset,
         sortKey,
-        topicName,
+        topicId,
         languageCode ?? null
       );
     }
@@ -140,7 +141,7 @@ export class ContributionAndReviewBackendApiService {
         offset,
         sortKey,
         null,
-        topicName
+        topicId
       );
     }
     if (fetchType === this.REVIEWABLE_TRANSLATION_SUGGESTIONS) {
@@ -173,7 +174,7 @@ export class ContributionAndReviewBackendApiService {
     limit: number,
     offset: number,
     sortKey: string,
-    topicName: string | null = null,
+    topicId: string | null = null,
     languageCode: string | null = null
   ): Promise<FetchSuggestionsResponse> {
     const url = this.urlInterpolationService.interpolateUrl(
@@ -187,15 +188,20 @@ export class ContributionAndReviewBackendApiService {
       limit: string;
       offset: string;
       sort_key: string;
-      topic_name?: string;
+      topic_id?: string;
       language_code?: string;
     } = {
       limit: limit.toString(),
       offset: offset.toString(),
       sort_key: sortKey,
     };
-    if (topicName && topicName !== AppConstants.TOPIC_SENTINEL_NAME_ALL) {
-      params.topic_name = topicName;
+    // The "all" sentinel means that suggestions from every topic are wanted,
+    // which the handler expresses by the topic_id parameter being omitted.
+    if (
+      topicId &&
+      topicId !== ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
+    ) {
+      params.topic_id = topicId;
     }
     if (languageCode) {
       params.language_code = languageCode;
@@ -212,7 +218,7 @@ export class ContributionAndReviewBackendApiService {
     offset: number,
     sortKey: string,
     entityId: string | null,
-    topicName: string | null
+    topicId: string | null
   ): Promise<FetchSuggestionsResponse> {
     const url = this.urlInterpolationService.interpolateUrl(
       this.REVIEWABLE_SUGGESTIONS_HANDLER_URL,
@@ -226,7 +232,7 @@ export class ContributionAndReviewBackendApiService {
       offset: string;
       sort_key: string;
       entity_id?: string;
-      topic_name?: string;
+      topic_id?: string;
     } = {
       offset: offset.toString(),
       sort_key: sortKey,
@@ -250,8 +256,13 @@ export class ContributionAndReviewBackendApiService {
     if (entityId) {
       params.entity_id = entityId;
     }
-    if (topicName) {
-      params.topic_name = topicName;
+    // The "all" sentinel means that suggestions from every topic are wanted,
+    // which the handler expresses by the topic_id parameter being omitted.
+    if (
+      topicId &&
+      topicId !== ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
+    ) {
+      params.topic_id = topicId;
     }
     return this.http
       .get<FetchSuggestionsResponse>(url, {params} as Object)
