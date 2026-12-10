@@ -160,7 +160,6 @@ PROD_FEATURES_LIST: List[WebFeatureNames] = [
     WebFeatureNames.LEARNER_GROUPS_ARE_ENABLED,
     WebFeatureNames.EXPLORATION_EDITOR_CAN_MODIFY_TRANSLATIONS,
     WebFeatureNames.EXPLORATION_EDITOR_CAN_TAG_MISCONCEPTIONS,
-    WebFeatureNames.SHOW_REDESIGNED_LEARNER_DASHBOARD,
     WebFeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES,
     WebFeatureNames.ENABLE_FINANCIAL_LITERACY_CAMPAIGN_BANNER,
     WebFeatureNames.AUTOMATIC_VOICEOVER_REGENERATION_FROM_EXP,
@@ -185,6 +184,7 @@ DEPRECATED_FEATURE_NAMES: List[WebFeatureNames] = [
     WebFeatureNames.ADD_VOICEOVER_WITH_ACCENT,
     WebFeatureNames.ENABLE_MULTIPLE_CLASSROOMS,
     WebFeatureNames.ENABLE_WORKED_EXAMPLES_RTE_COMPONENT,
+    WebFeatureNames.SHOW_REDESIGNED_LEARNER_DASHBOARD,
 ]
 
 WEB_FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE = {
@@ -206,12 +206,6 @@ WEB_FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE = {
             'This flag is for serial chapter launch feature and making changes '
             'only in the learner view.',
             web_feature_flag_domain.ServerMode.TEST,
-        )
-    ),
-    WebFeatureNames.SHOW_REDESIGNED_LEARNER_DASHBOARD.value: (
-        (
-            'This flag is to show redesigned learner dashboard.',
-            web_feature_flag_domain.ServerMode.PROD,
         )
     ),
     WebFeatureNames.CD_ADMIN_DASHBOARD_NEW_UI.value: (
