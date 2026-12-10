@@ -154,6 +154,7 @@
                 "bundleName": "vendor-styles",
                 "inject": true
               },
+              "core/templates/css/oppia-material-theme.scss",
               "core/templates/css/oppia.css",
               "core/templates/css/oppia-material.css",
               "node_modules/ngx-toastr/toastr.css"
@@ -292,6 +293,7 @@
                 "bundleName": "vendor-styles",
                 "inject": true
               },
+              "core/templates/css/oppia-material-theme.scss",
               "core/templates/css/oppia.css",
               "core/templates/css/oppia-material.css",
               "node_modules/ngx-toastr/toastr.css"

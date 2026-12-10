@@ -202,6 +202,9 @@
 /tox.ini @oppia/dev-workflow-reviewers
 /pyproject.toml @oppia/dev-workflow-reviewers
 /scripts/*.py @oppia/dev-workflow-reviewers
+/scripts/render_static_pages.mjs @oppia/dev-workflow-reviewers
+/scripts/render_static_pages_test.mjs @oppia/dev-workflow-reviewers
+/ssr/server.js @oppia/dev-workflow-reviewers
 /scripts/check_frontend_test_coverage*.py @oppia/dev-workflow-reviewers
 /scripts/install_prerequisites.sh @oppia/dev-workflow-reviewers
 /scripts/linters/ @oppia/dev-workflow-reviewers
@@ -355,6 +358,7 @@
 # Global stylesheet.
 /core/templates/css/oppia.css @oppia/lace-frontend-reviewers
 /core/templates/css/oppia-material.css @oppia/lace-frontend-reviewers
+/core/templates/css/oppia-material-theme.scss @oppia/lace-frontend-reviewers
 /core/templates/css/shepherd-overrides.css @oppia/lace-frontend-reviewers
 
 
