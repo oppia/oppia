@@ -149,7 +149,12 @@ class ThirdPartyJsTsLintChecksManager(linter_utils.BaseLinter):
         failed = False
         name = 'ESLint'
 
-        eslint_cmd_args = [node_path, eslint_path, '--quiet']
+        eslint_cmd_args = [
+            node_path,
+            eslint_path,
+            '--quiet',
+            '--no-warn-ignored',
+        ]
         proc_args = eslint_cmd_args + files_to_lint
         proc = subprocess.Popen(
             proc_args, stdout=subprocess.PIPE, stderr=subprocess.PIPE

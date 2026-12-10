@@ -22,7 +22,7 @@ var rule = require('./no-view-encapsulation-none');
 var RuleTester = require('eslint').RuleTester;
 
 var ruleTester = new RuleTester({
-  parserOptions: {
+  languageOptions: {
     ecmaVersion: 2015,
     sourceType: 'module',
   },

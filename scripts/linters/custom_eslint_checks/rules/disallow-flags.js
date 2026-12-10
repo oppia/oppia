@@ -62,7 +62,7 @@ module.exports = {
 
     return {
       Program: function (node) {
-        var sourceCode = context.getSourceCode();
+        var sourceCode = context.sourceCode;
         var comments = sourceCode.getAllComments();
         comments.forEach(checkAndReportDisallowedFlagMessage);
       },

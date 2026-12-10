@@ -38,7 +38,7 @@ module.exports = {
   },
 
   create: function (context) {
-    const sourceCode = context.getSourceCode();
+    const sourceCode = context.sourceCode;
     const lines = sourceCode.lines;
 
     return {

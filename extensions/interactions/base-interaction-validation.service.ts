@@ -38,16 +38,16 @@ export interface Warning {
  * in order to call the shared validation methods.
  */
 export interface InteractionValidationService {
-  getCustomizationArgsWarnings(
+  getCustomizationArgsWarnings: (
     customizationArgs: InteractionCustomizationArgs
-  ): Warning[];
+  ) => Warning[];
 
-  getAllWarnings(
+  getAllWarnings: (
     stateName: string | null,
     customizationArgs: InteractionCustomizationArgs,
     answerGroups: AnswerGroup[],
     defaultOutcome: Outcome | null
-  ): Warning[];
+  ) => Warning[];
 }
 
 @Injectable({

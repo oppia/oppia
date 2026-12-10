@@ -280,7 +280,6 @@ describe('Exploration editor page component', () => {
         WelcomeModalComponent,
         HelpModalComponent,
       ],
-      schemas: [NO_ERRORS_SCHEMA],
       imports: [],
       providers: [
         ThreadDataBackendApiService,

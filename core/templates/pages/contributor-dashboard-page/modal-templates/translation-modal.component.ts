@@ -176,7 +176,7 @@ export class TranslationModalComponent {
   mathWarningIsMinimized: boolean = false;
   activeContentType!: string;
   activeRuleDescription!: string;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-restricted-types
   originalOpenCustomizationModal!: Function;
   uploadingTranslation: boolean = false;
   subheading!: string;

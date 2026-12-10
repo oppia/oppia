@@ -27,7 +27,6 @@ import {TopicEditorRoutingService} from './topic-editor-routing.service';
 import {EntityCreationService} from './entity-creation.service';
 import {CreateNewSkillModalService} from './create-new-skill-modal.service';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {CreateNewSubtopicModalComponent} from '../modal-templates/create-new-subtopic-modal.component';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {

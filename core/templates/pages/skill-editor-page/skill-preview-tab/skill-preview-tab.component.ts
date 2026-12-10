@@ -112,16 +112,14 @@ export class SkillPreviewTabComponent implements OnInit, OnDestroy {
   latestFetchRequestId: number = 0;
 
   ngOnInit(): void {
-    const that = this;
+    type InteractionType = keyof typeof this.INTERACTION_TYPES;
     this.skillId = this.urlService.getSkillIdFromUrl();
     this.questionTextFilter = '';
     this.interactionFilter = this.INTERACTION_TYPES.ALL;
     this.questionsFetched = false;
     for (let interaction in this.INTERACTION_TYPES) {
       this.ALLOWED_QUESTION_INTERACTIONS.push(
-        this.INTERACTION_TYPES[
-          interaction as keyof typeof that.INTERACTION_TYPES
-        ]
+        this.INTERACTION_TYPES[interaction as InteractionType]
       );
     }
     this.skill = this.skillEditorStateService.getSkill();

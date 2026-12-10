@@ -19,7 +19,7 @@
 // @ts-nocheck
 
 import {provideHttpClientTesting} from '@angular/common/http/testing';
-import {ChangeDetectorRef, EventEmitter} from '@angular/core';
+import {ChangeDetectorRef} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,

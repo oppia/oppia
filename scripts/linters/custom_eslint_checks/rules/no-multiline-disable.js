@@ -37,7 +37,7 @@ module.exports = {
   },
 
   create: function (context) {
-    const sourceCode = context.getSourceCode();
+    const sourceCode = context.sourceCode;
 
     var _checkNotMultilineDisableComment = function (comment) {
       if (comment.value.includes('eslint-disable ')) {

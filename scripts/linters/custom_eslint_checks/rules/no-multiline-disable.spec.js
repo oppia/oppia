@@ -33,7 +33,7 @@ ruleTester.run('no-multiline-disable', rule, {
     it('should' +
     'check if eslint-disable-next-line is allowed')`,
     `
-    /* eslint-disable no-multiline-disable */
+    /* eslint-disable rule-to-test/no-multiline-disable */
     /* eslint-disable max-len */
     it('should' +
     'check if we can disable our new lint check')`,

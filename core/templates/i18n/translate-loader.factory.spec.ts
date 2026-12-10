@@ -16,8 +16,9 @@
  * @fileoverview Unit tests for the Translate Loader Factory.
  */
 
-// eslint-disable-next-line oppia/disallow-httpclient
 import {
+  // The factory test injects HttpClient with the HTTP testing backend.
+  // eslint-disable-next-line oppia/disallow-httpclient
   HttpClient,
   provideHttpClient,
   withInterceptorsFromDi,

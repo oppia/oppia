@@ -113,7 +113,7 @@ module.exports = {
           return;
         }
 
-        var filename = context.getFilename();
+        var filename = context.filename;
         var normalizedPath = normalizePathSeparators(filename);
 
         if (
@@ -124,7 +124,7 @@ module.exports = {
           return;
         }
 
-        var sourceCode = context.getSourceCode();
+        var sourceCode = context.sourceCode;
         var comments = sourceCode.getCommentsBefore(node);
 
         if (comments.length > 0) {

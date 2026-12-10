@@ -39,7 +39,7 @@ module.exports = {
   },
 
   create: function (context) {
-    var filename = context.getFilename();
+    var filename = context.filename;
 
     var checkAndReportHttpClient = function (node) {
       if (!filename.endsWith('backend-api.service.ts')) {

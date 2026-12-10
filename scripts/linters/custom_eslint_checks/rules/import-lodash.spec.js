@@ -22,10 +22,10 @@ var rule = require('./import-lodash');
 var RuleTester = require('eslint').RuleTester;
 
 var ruleTester = new RuleTester({
-  parserOptions: {
+  languageOptions: {
     ecmaVersion: 2016,
+    parser: require('@typescript-eslint/parser'),
   },
-  parser: require.resolve('@typescript-eslint/parser'),
 });
 ruleTester.run('import-lodash', rule, {
   valid: [

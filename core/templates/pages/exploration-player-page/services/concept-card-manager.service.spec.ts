@@ -50,8 +50,6 @@ describe('ConceptCardManager service', () => {
   let pps: PlayerPositionService;
   let ees: ExplorationEngineService;
   let pts: PlayerTranscriptService;
-  let mockNewCardOpenedEmitter = new EventEmitter<StateCard>();
-  let mockNewCardAvailableEmitter = new EventEmitter();
   let stateCard: StateCard;
   let stateCardWithHints: StateCard;
   let ngbModal: NgbModal;
