@@ -76,12 +76,6 @@ const explorationStateGraphModalSelector =
 const mobileStateGraphResizeButton = '.e2e-test-mobile-graph-resize-button';
 const currentCardNameContainerSelector = '.e2e-test-state-name-container';
 
-const cardContentSelector =
-  '.e2e-test-state-editor .e2e-test-state-content-display';
-const editCardContentButtonSelector = '.e2e-test-edit-content-pencil-button';
-const stateNodeSelector = '.e2e-test-node-label';
-const closeModalButtonSelector = '.e2e-test-modal-close-button';
-
 const stateEditSelector = '.e2e-test-state-edit-content';
 const stateResponsesSelector = '.e2e-test-default-response-tab';
 const oppiaFeebackEditorContainerSelector = '.e2e-test-response-body-default';
@@ -431,10 +425,10 @@ export class ExplorationEditor extends BaseUser {
    */
   async updateStateName(newStateName: string): Promise<void> {
     await this.clickOnElementWithSelector(currentCardNameContainerSelector);
-    await this.clearAllTextFrom('.e2e-test-state-name-input');
-    await this.typeInInputField('.e2e-test-state-name-input', newStateName);
-    await this.clickOnElementWithSelector('button.e2e-test-state-name-submit');
-    await this.expectElementToBeVisible('.e2e-test-state-name-input', false);
+    await this.clearAllTextFrom(stateNameInputSelector);
+    await this.typeInInputField(stateNameInputSelector, newStateName);
+    await this.clickOnElementWithSelector(stateNameSubmitButtonSelector);
+    await this.expectElementToBeVisible(stateNameInputSelector, false);
     await this.waitForAutosaveToComplete();
     await this.waitForPageToFullyLoad();
     await this.expectStateNameToBe(newStateName);
@@ -488,11 +482,10 @@ export class ExplorationEditor extends BaseUser {
       : stateNodeSelector;
     await this.expectElementToBeVisible(
       isMobile
-        ? `${explorationStateGraphModalSelector} .e2e-test-node`
-        : '.e2e-test-node'
+        ? `${explorationStateGraphModalSelector} ${stateNodeGroupSelector}`
+        : stateNodeGroupSelector
     );
-    const truncatedName =
-      cardName.length > 15 ? `${cardName.slice(0, 12)}...` : cardName;
+    const truncatedName = this.truncateCardName(cardName);
     await this.page.waitForFunction(
       ({
         nodeSelector,
@@ -2023,20 +2016,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the current card content matches the expected text.
-   */
-  async expectCardContentToBe(expectedContent: string): Promise<void> {
-    await this.expectTextContentToBe(cardContentSelector, expectedContent);
-  }
-
-  /**
-   * Verifies that the card content edit pencil is visible.
-   */
-  async expectEditCardContentPencilButtonToBeVisible(): Promise<void> {
-    await this.expectElementToBeVisible(editCardContentButtonSelector);
-  }
-
-  /**
    * Verifies that the interaction preview card is visible.
    */
   async expectInteractionPreviewCardToBeVisible(): Promise<void> {
@@ -3230,35 +3209,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Updates the name of the current state/card.
-   * @param {string} newStateName - The new name for the state.
-   */
-  async updateStateName(newStateName: string): Promise<void> {
-    await this.expectElementToBeVisible(currentCardNameContainerSelector);
-    await this.clickOnElementWithSelector(currentCardNameContainerSelector);
-    await this.expectElementToBeVisible(stateNameInputSelector);
-    await this.clearAllTextFrom(stateNameInputSelector);
-    await this.typeInInputField(stateNameInputSelector, newStateName);
-    await this.clickOnElementWithSelector(stateNameSubmitButtonSelector);
-    await this.waitForPageToFullyLoad();
-    await this.expectTextContentToContain(
-      currentCardNameContainerSelector,
-      newStateName
-    );
-  }
-
-  /**
-   * Verifies that the state name matches the expected value.
-   * @param {string} expectedStateName - The expected state name.
-   */
-  async expectStateNameToBe(expectedStateName: string): Promise<void> {
-    await this.expectTextContentToContain(
-      currentCardNameContainerSelector,
-      expectedStateName
-    );
-  }
-
-  /**
    * Truncates a card name the same way the frontend graph visualization does.
    * Matches the behavior of TruncatePipe with MAX_NODE_LABEL_LENGTH.
    * @param {string} cardName - The card name to potentially truncate.
@@ -3281,61 +3231,6 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementToBeVisible(mobileStateGraphResizeButton);
     await this.clickOnElementWithSelector(mobileStateGraphResizeButton);
     await this.expectElementToBeVisible(explorationStateGraphModalSelector);
-  }
-
-  /**
-   * Verifies that the exploration graph contains the specified card.
-   * @param {string} cardName - The name of the card to check.
-   */
-  async expectExplorationGraphToContainCard(cardName: string): Promise<void> {
-    const isMobile = this.isViewportAtMobileWidth();
-    if (isMobile) {
-      await this.openExplorationStateGraphInMobileView();
-    }
-
-    const nodeSelector = isMobile
-      ? `${explorationStateGraphModalSelector} ${stateNodeGroupSelector}`
-      : stateNodeGroupSelector;
-    await this.page.waitForSelector(nodeSelector);
-
-    const labelSelector = isMobile
-      ? `${explorationStateGraphModalSelector} ${stateNodeSelector}`
-      : stateNodeSelector;
-
-    const truncatedCardName = this.truncateCardName(cardName);
-    await this.page.waitForFunction(
-      ({
-        selector,
-        fullName,
-        truncatedName,
-      }: {
-        selector: string;
-        fullName: string;
-        truncatedName: string;
-      }) => {
-        const elements = document.querySelectorAll(selector);
-        const cardValues = Array.from(elements).map(element =>
-          element.textContent?.trim()
-        );
-        return (
-          cardValues.includes(fullName) || cardValues.includes(truncatedName)
-        );
-      },
-      {
-        selector: labelSelector,
-        fullName: cardName,
-        truncatedName: truncatedCardName,
-      },
-      {timeout: 60000}
-    );
-
-    if (isMobile) {
-      await this.clickOnElementWithSelector(closeModalButtonSelector);
-      await this.expectElementToBeVisible(
-        explorationStateGraphModalSelector,
-        false
-      );
-    }
   }
 
   /**
