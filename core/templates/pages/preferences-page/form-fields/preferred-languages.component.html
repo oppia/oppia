@@ -5,8 +5,8 @@
   <mat-chip-grid #chipList aria-label="Preferred Exploration Languages" tabindex="0">
     @for (language of preferredLanguages; track language) {
       <mat-chip-row
-        [removable]="removable"
-        (removed)="remove(language)">
+                    [removable]="removable"
+                    (removed)="remove(language)">
         @for (choice of choices; track choice) {
           @if (choice.id === language) {
             <span class="e2e-test-exploration-language-preference-chips" tabindex="0" [attr.aria-label]="choice.text+', selected'">{{ choice.text }}</span>
@@ -27,7 +27,7 @@
       [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
       (matChipInputTokenEnd)="add($event)"
       [(ngModel)]="searchQuery" (ngModelChange)="onSearchInputChange()" (click)="resetLanguageSearch()"
-      class="e2e-test-preferred-exploration-language-input">
+           class="e2e-test-preferred-exploration-language-input">
   </mat-chip-grid>
   <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selected($event)">
     @for (choice of filteredChoices; track choice) {

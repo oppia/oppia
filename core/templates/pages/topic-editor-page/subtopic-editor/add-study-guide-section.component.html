@@ -4,12 +4,12 @@
 
 <div class="modal-body">
   <form name="addStudyGuideSectionForm.studyGuideSectionTextForm"
-    class="d-flex align-items-center">
+        class="d-flex align-items-center">
     <div class="oppia-rule-details-header">
       <div class="section-heading-and-content-section">
         <strong>Heading</strong>
         <schema-based-editor class="e2e-test-add-study-guide-section-modal-heading-field study-guide-heading-field"
-          [schema]="getHeadingSchema()"
+                             [schema]="getHeadingSchema()"
           [localValue]="tempSectionHeadingPlaintext"
           (localValueChange)="this.updateLocalHeading($event)">
         </schema-based-editor>
@@ -17,7 +17,7 @@
       <div class="section-heading-and-content-section">
         <strong>Content</strong>
         <schema-based-editor class="e2e-test-add-study-guide-section-modal-content-field"
-          [schema]="getContentSchema()"
+                             [schema]="getContentSchema()"
           [localValue]="tempSectionContentHtml"
           (localValueChange)="this.updateLocalContent($event)">
         </schema-based-editor>
@@ -34,8 +34,8 @@
 <div class="modal-footer">
   <button class="btn btn-secondary e2e-test-add-study-guide-section-modal-cancel-button" (click)="cancel()" type="button">Cancel</button>
   <button class="btn btn-success e2e-test-add-study-guide-section-modal-save-button"
-    (click)="saveSection()"
-    [disabled]="!(tempSectionHeadingPlaintext && tempSectionContentHtml) || isSectionContentLengthExceeded()">
+          (click)="saveSection()"
+          [disabled]="!(tempSectionHeadingPlaintext && tempSectionContentHtml) || isSectionContentLengthExceeded()">
     Save
   </button>
 </div>

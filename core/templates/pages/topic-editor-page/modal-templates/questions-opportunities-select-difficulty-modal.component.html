@@ -1,6 +1,6 @@
 @for (skillWithDifficulty of linkedSkillsWithDifficulty; track skillWithDifficulty) {
   <div class="oppia-outer e2e-test-question-opportunity-difficulty"
-    >
+  >
     <div class="modal-header">
       @if (linkedSkillsWithDifficulty.length === 0) {
         <h3>
@@ -13,9 +13,9 @@
         </h3>
       }
       <button type="button"
-        class="btn-close oppia-close-button-position"
-        (click)="cancel()"
-        aria-label="Close">
+              class="btn-close oppia-close-button-position"
+              (click)="cancel()"
+              aria-label="Close">
       </button>
     </div>
     <div class="modal-body select-skill-modal">
@@ -43,8 +43,8 @@
     <div class="modal-footer">
       <button class="btn btn-secondary" (click)="cancel()"> Cancel </button>
       <button class="btn btn-success e2e-test-confirm-skill-difficulty-button"
-        [disabled]="linkedSkillsWithDifficulty.length === 0"
-        (click)="startQuestionCreation()"> Continue
+              [disabled]="linkedSkillsWithDifficulty.length === 0"
+              (click)="startQuestionCreation()"> Continue
       </button>
     </div>
   }

@@ -1,10 +1,10 @@
 <form>
   @for (choice of choices; track choice) {
     <div
-      dir="auto" class="multiple-choice-option-container e2e-test-multiple-choice-option-container">
+         dir="auto" class="multiple-choice-option-container e2e-test-multiple-choice-option-container">
       <button class="multiple-choice-option"
-        [class.selected]="isSelectedChoice(choice)"
-        (click)="selectAnswer($event, choice.originalIndex)">
+              [class.selected]="isSelectedChoice(choice)"
+              (click)="selectAnswer($event, choice.originalIndex)">
         <div class="multiple-choice-radio-button-container">
           <span class="multiple-choice-outer-radio-button">
             <span class="multiple-choice-inner-radio-button"></span>

@@ -5,22 +5,22 @@
     @for (edge of graph.edges; track edge; let idx = $index) {
       <g>
         <line [attr.x1]="graph.vertices[edge.src].x"
-          [attr.y1]="graph.vertices[edge.src].y"
-          [attr.x2]="graph.vertices[edge.dst].x"
-          [attr.y2]="graph.vertices[edge.dst].y"
-          [style.stroke]="'black'" [style.strokeWidth]="EDGE_WIDTH_PX">
+              [attr.y1]="graph.vertices[edge.src].y"
+              [attr.x2]="graph.vertices[edge.dst].x"
+              [attr.y2]="graph.vertices[edge.dst].y"
+              [style.stroke]="'black'" [style.strokeWidth]="EDGE_WIDTH_PX">
         </line>
         @if (graph.isDirected) {
           <polygon
-            [attr.points]="getDirectedEdgeArrowPoints(idx)"
-            [style.fill]="'black'">
+                   [attr.points]="getDirectedEdgeArrowPoints(idx)"
+                   [style.fill]="'black'">
           </polygon>
         }
         @if (graph.isWeighted) {
           <text
-            [attr.x]="getEdgeCenter(idx).x"
-            [attr.y]="getEdgeCenter(idx).y - 12"
-            class="unselectable-text">
+                [attr.x]="getEdgeCenter(idx).x"
+                [attr.y]="getEdgeCenter(idx).y - 12"
+                class="unselectable-text">
             {{edge.weight}}
           </text>
         }
@@ -28,18 +28,18 @@
     }
     @for (vertex of graph.vertices; track vertex) {
       <g
-        attr.transform="translate({{vertex.x}}, {{vertex.y}})">
+         attr.transform="translate({{vertex.x}}, {{vertex.y}})">
         @if (graph.isLabeled) {
           <text
-            x="0"
-            y="-10"
-            class="unselectable-text">
+                x="0"
+                y="-10"
+                class="unselectable-text">
             {{vertex.label}}
           </text>
         }
         <circle cx="0"
-          cy="0"
-          [attr.r]="VERTEX_RADIUS_PX">
+                cy="0"
+                [attr.r]="VERTEX_RADIUS_PX">
         </circle>
       </g>
     }

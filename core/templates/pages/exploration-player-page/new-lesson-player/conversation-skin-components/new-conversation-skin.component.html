@@ -39,7 +39,7 @@
         <!-- End card display -->
         @if (isOnTerminalCard() && this.getRecommendationExplorationSummaries() && this.getRecommendationExplorationSummaries().length > 0 && (getIsInStoryMode() || (collectionSummary && isOnTerminalCard() && isCurrentCardAtEndOfTranscript()))) {
           <div
-            class="new-conversation-skin-next-lesson-wrapper">
+               class="new-conversation-skin-next-lesson-wrapper">
             <div class="new-conversation-skin-next-lesson-text-container">
               <span class="new-conversation-skin-next-lesson-text" translate="I18N_NEXT_LESSON"></span>
               @if (!isHackyExpTitleTranslationDisplayed(this.getRecommendationExplorationSummaries()[0].id)) {
@@ -66,7 +66,7 @@
       <!-- Supplemental card -->
       @if (isCurrentSupplementalCardNonempty()) {
         <div
-          class="new-conversation-skin-supplemental-card-container">
+             class="new-conversation-skin-supplemental-card-container">
           <div class="new-supplemental-card-parent-container">
             <oppia-supplemental-card [displayedCard]="getDisplayedCard()"
               [isLearnAgainButton]="isLearnAgainButton()">

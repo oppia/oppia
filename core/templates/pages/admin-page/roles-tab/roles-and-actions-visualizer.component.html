@@ -14,15 +14,15 @@
     <li class="nav-item">
       <button class="nav-link"
         [ngClass]="activeTab===TAB_ACTIONS ? 'active' : ''"
-        (click)="activeTab=TAB_ACTIONS">
+              (click)="activeTab=TAB_ACTIONS">
         Allocated actions
       </button>
     </li>
     <li class="nav-item">
       <button class="nav-link"
         [ngClass]="activeTab===TAB_ASSIGNED_USERS ? 'active' : ''"
-        (click)="activeTab=TAB_ASSIGNED_USERS; showAssignedUsers()"
-        [class.disabled]="viewableRoles.includes(activeRole) ? null : true">
+              (click)="activeTab=TAB_ASSIGNED_USERS; showAssignedUsers()"
+              [class.disabled]="viewableRoles.includes(activeRole) ? null : true">
         Assigned users
       </button>
     </li>

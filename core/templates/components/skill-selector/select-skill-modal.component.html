@@ -21,14 +21,14 @@
     <span [matTooltip]="errorMessage"
       matTooltipClass="oppia-mat-tooltip-list"
       [matTooltipDisabled]="isDoneButtonDisabled()"
-      class="w-100">
+          class="w-100">
       <button class="btn btn-success e2e-test-confirm-skill-selection-button"
-        (click)="confirm()"
-        [disabled]="isDoneButtonDisabled()">
+              (click)="confirm()"
+              [disabled]="isDoneButtonDisabled()">
         Done
         @if (!selectedSkillId) {
           <i class="fas fa-exclamation-triangle story-save-draft-warning"
-            >
+          >
           </i>
         }
       </button>

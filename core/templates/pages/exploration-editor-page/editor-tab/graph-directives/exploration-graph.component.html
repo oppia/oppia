@@ -9,17 +9,17 @@
       }
       @if (showCheckpointCountWarningSign()) {
         <span ngbTooltip="{{checkpointCountWarning}}"
-          placement="top-right"
-          >
+              placement="top-right"
+        >
           <strong class="clickable">⚠️</strong>
         </span>
       }
       <span [ngClass]="{'checkpoint-count-error': showCheckpointCountWarningSign()}" tabindex="0">
         {{ getCheckpointCount() }}
         @if (getCheckpointCount() <= 1) {
-          <span>
-            Checkpoint
-          </span>
+        <span>
+          Checkpoint
+        </span>
         }
         @if (getCheckpointCount() > 1) {
           <span>
@@ -28,9 +28,9 @@
         }
       </span>
       <span ngbTooltip="Learners start at their last saved checkpoint when returning back from the lesson."
-        placement="right-top"
-        tabindex="0"
-        class="clickable">
+            placement="right-top"
+            tabindex="0"
+            class="clickable">
         <strong>&#x24D8;</strong>
       </span>
     </div>
@@ -42,7 +42,7 @@
           (onDeleteFunction)="deleteState($event)"
           (onMaximizeFunction)="openStateGraphModal()"
           [versionGraphData]="null"
-          [maximize]="true"
+                                   [maximize]="true"
           [allowPanning]="true"
           [centerAtCurrentState]="true"
           [isEditable]="isEditable()"

@@ -10,62 +10,62 @@
 
   <br>
 
-    <div>
-      <span><strong>Select correct feedback or type a new response:</strong></span>
+  <div>
+    <span><strong>Select correct feedback or type a new response:</strong></span>
 
-      <div class="trained-feedback-selection-form-container">
-        <form>
-          @for (outcome of allOutcomes; track outcome; let index = $index) {
-            <div class="trained-feedback-selection-container">
-              <button class="trained-feedback-selection"
-                (click)="selectAnswerGroupIndex(index)"
+    <div class="trained-feedback-selection-form-container">
+      <form>
+        @for (outcome of allOutcomes; track outcome; let index = $index) {
+          <div class="trained-feedback-selection-container">
+            <button class="trained-feedback-selection"
+                    (click)="selectAnswerGroupIndex(index)"
                 [ngClass]="{'trained-feedback-selected': index == selectedAnswerGroupIndex}">
-                @if (!outcome.feedback.isEmpty()) {
-                  <span>
-                    <oppia-interaction-display [htmlData]="outcome.feedback.html">
-                    </oppia-interaction-display>
-                  </span>
-                }
-                @if (outcome.feedback.isEmpty()) {
-                  <span>
-                    <em>(No feedback)</em>
-                  </span>
-                }
-                <br>
-                  @if (outcome.dest != getCurrentStateName()) {
-                    <span class="oppia-float-end">
-                      → {{outcome.dest}}
-                    </span>
-                  }
-                  @if (outcome.dest == getCurrentStateName()) {
-                    <span class="oppia-float-end">
-                      <em>→ (try again)</em>
-                    </span>
-                  }
-                </button>
-              </div>
-            }
-          </form>
-          @if (!addingNewResponse) {
-            <button class="btn btn-secondary"
-              (click)="beginAddingNewResponse()">Add New Response
+              @if (!outcome.feedback.isEmpty()) {
+                <span>
+                  <oppia-interaction-display [htmlData]="outcome.feedback.html">
+                  </oppia-interaction-display>
+                </span>
+              }
+              @if (outcome.feedback.isEmpty()) {
+                <span>
+                  <em>(No feedback)</em>
+                </span>
+              }
+              <br>
+              @if (outcome.dest != getCurrentStateName()) {
+                <span class="oppia-float-end">
+                  → {{outcome.dest}}
+                </span>
+              }
+              @if (outcome.dest == getCurrentStateName()) {
+                <span class="oppia-float-end">
+                  <em>→ (try again)</em>
+                </span>
+              }
             </button>
-          }
-          @if (addingNewResponse) {
-            <oppia-outcome-feedback-editor
-              [outcome]="classification.newOutcome">
-            </oppia-outcome-feedback-editor>
-          }
-          @if (addingNewResponse) {
-            <button class="btn btn-secondary btn-success"
-              (click)="confirmNewFeedback()">Save New Response
-            </button>
-          }
-          @if (addingNewResponse) {
-            <button class="btn btn-secondary"
-              (click)="cancelAddingNewResponse()">Cancel
-            </button>
-          }
-        </div>
-      </div>
+          </div>
+        }
+      </form>
+      @if (!addingNewResponse) {
+        <button class="btn btn-secondary"
+                (click)="beginAddingNewResponse()">Add New Response
+        </button>
+      }
+      @if (addingNewResponse) {
+        <oppia-outcome-feedback-editor
+                                       [outcome]="classification.newOutcome">
+        </oppia-outcome-feedback-editor>
+      }
+      @if (addingNewResponse) {
+        <button class="btn btn-secondary btn-success"
+                (click)="confirmNewFeedback()">Save New Response
+        </button>
+      }
+      @if (addingNewResponse) {
+        <button class="btn btn-secondary"
+                (click)="cancelAddingNewResponse()">Cancel
+        </button>
+      }
     </div>
+  </div>
+</div>

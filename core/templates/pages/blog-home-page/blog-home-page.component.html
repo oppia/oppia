@@ -3,7 +3,7 @@
     <div class="d-flex" [ngClass]="{'flex-column-reverse': isSmallScreenViewActive()}">
       @if (!showBlogPostCardsLoadingScreen) {
         <div
-          class="oppia-blog-post-card-container"
+             class="oppia-blog-post-card-container"
           [ngClass]="{'col-8': !isSmallScreenViewActive()}">
           <div>
             <div class="d-flex align-items-baseline">
@@ -13,15 +13,15 @@
               @if (totalBlogPosts > 0) {
                 <ngb-pagination
                   [collectionSize]="totalBlogPosts"
-                  [(page)]="page"
+                                [(page)]="page"
                   [maxSize]="2"
                   [pageSize]="MAX_NUM_CARDS_TO_DISPLAY_ON_BLOG_HOMEPAGE"
-                  [rotate]="true"
+                                [rotate]="true"
                   (pageChange)="onPageChange($event)"
-                  class="ms-auto e2e-test-pagination">
+                                class="ms-auto e2e-test-pagination">
                   <ng-template ngbPaginationPrevious >
                     <i class="fa fa-angle-left text-center w-100 e2e-test-pagination-prev-button align-middle"
-                      aria-hidden="true">
+                       aria-hidden="true">
                     </i>
                   </ng-template>
                   <ng-template ngbPaginationNumber let-p>
@@ -29,7 +29,7 @@
                   </ng-template>
                   <ng-template ngbPaginationNext>
                     <i class="fa fa-angle-right text-center w-100 e2e-test-pagination-next-button align-middle"
-                      aria-hidden="true">
+                       aria-hidden="true">
                     </i>
                   </ng-template>
                 </ngb-pagination>
@@ -43,7 +43,7 @@
             <div class="blog-post-card e2e-test-blog-post-list">
               <oppia-blog-card [blogPostSummary]="blogPostSummary"
                 [shownOnblogPostPage]="false"
-                class="e2e-test-blog-post-tile-item">
+                               class="e2e-test-blog-post-tile-item">
               </oppia-blog-card>
             </div>
           }
@@ -63,7 +63,7 @@
           [ngClass]="{'ps-5': !isSmallScreenViewActive(), 'mobile-view-columns-separator': isSmallScreenViewActive()}">
           <span [ngClass]="{'d-inline-flex': isSmallScreenViewActive()}">
             <img [src]="oppiaAvatarImgUrl" alt="image of Oppia Avatar"
-              class="me-auto ms-auto oppia-blog-home-page-card-avatar d-flex flex-grow-1 e2e-test-oppia-avatar-image">
+                 class="me-auto ms-auto oppia-blog-home-page-card-avatar d-flex flex-grow-1 e2e-test-oppia-avatar-image">
             <h1 class="d-flex flex-grow-1 blog-home-page-welcome e2e-test-blog-welcome-heading"
               [ngClass]="{'mx-auto my-2': !isSmallScreenViewActive(), 'ms-5 my-auto': isSmallScreenViewActive()}">
               {{ 'I18N_BLOG_HOME_PAGE_WELCOME_HEADING' | translate }}
@@ -80,12 +80,12 @@
         @if (totalBlogPosts > 0) {
           <ngb-pagination
             [collectionSize]="totalBlogPosts"
-            [(page)]="page"
+                          [(page)]="page"
             [maxSize]="2"
             [pageSize]="MAX_NUM_CARDS_TO_DISPLAY_ON_BLOG_HOMEPAGE"
-            [rotate]="true"
+                          [rotate]="true"
             (pageChange)="onPageChange($event)"
-            class="ms-auto me-auto">
+                          class="ms-auto me-auto">
             <ng-template ngbPaginationPrevious >
               <i class="fa fa-angle-left text-center w-100" aria-hidden="true"></i>
             </ng-template>

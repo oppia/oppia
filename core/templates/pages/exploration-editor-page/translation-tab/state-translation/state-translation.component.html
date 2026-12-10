@@ -7,19 +7,19 @@
       <li [ngClass]="{'oppia-active-translation-tab e2e-test-active-translation-tab': isActive(TAB_ID_CONTENT)}" class="e2e-test-accessibility-translation-content" aria-label="Content of the card" role="button">
         <div (click)="onTabClick(TAB_ID_CONTENT)" tabindex="0" (keydown.enter)="onTabClick(TAB_ID_CONTENT)" [ngStyle]="tabStatusColorStyle(TAB_ID_CONTENT)" class="oppia-translation-tabs-text e2e-test-translation-content-tab">
           <span [hidden]="!tabNeedUpdatesStatus(TAB_ID_CONTENT)" class="oppia-tab-needs-update"
-            tabindex="0"
+                tabindex="0"
             [ngbTooltip]="needsUpdateTooltipMessage" placement="top">⚠
           </span>Content
         </div>
       </li>
       <li [ngClass]="{'oppia-active-translation-tab e2e-test-active-translation-tab': isActive(TAB_ID_CUSTOMIZATION_ARGS), 'oppia-disabled-translation-tab': isDisabled(TAB_ID_CUSTOMIZATION_ARGS)}" aria-label="Interaction content" role="button">
         <div (click)="onTabClick(TAB_ID_CUSTOMIZATION_ARGS)"
-          [attr.tabindex]="!isDisabled(TAB_ID_CUSTOMIZATION_ARGS) ? '0' : '-1'"
-          (keydown.enter)="onTabClick(TAB_ID_CUSTOMIZATION_ARGS)"
+             [attr.tabindex]="!isDisabled(TAB_ID_CUSTOMIZATION_ARGS) ? '0' : '-1'"
+             (keydown.enter)="onTabClick(TAB_ID_CUSTOMIZATION_ARGS)"
           [ngStyle]="tabStatusColorStyle(TAB_ID_CUSTOMIZATION_ARGS)"
-          class="oppia-translation-tabs-text e2e-test-translation-interaction-tab">
+             class="oppia-translation-tabs-text e2e-test-translation-interaction-tab">
           <span [hidden]="!tabNeedUpdatesStatus(TAB_ID_CUSTOMIZATION_ARGS)" class="oppia-tab-needs-update"
-            tabindex="0"
+                tabindex="0"
             [ngbTooltip]="needsUpdateTooltipMessage" placement="top">⚠
           </span>Interaction
         </div>
@@ -28,7 +28,7 @@
         <li [ngClass]="{'oppia-active-translation-tab e2e-test-active-translation-tab': isActive(TAB_ID_RULE_INPUTS), 'oppia-disabled-translation-tab': isDisabled(TAB_ID_RULE_INPUTS)}" aria-label="Rule Inputs" role="button">
           <div (click)="onTabClick(TAB_ID_RULE_INPUTS)" [attr.tabindex]="!isDisabled(TAB_ID_RULE_INPUTS) ? '0' : '-1'" (keydown.enter)="onTabClick(TAB_ID_RULE_INPUTS)" [ngStyle]="tabStatusColorStyle(TAB_ID_RULE_INPUTS)" class="oppia-translation-tabs-text">
             <span [hidden]="!tabNeedUpdatesStatus(TAB_ID_RULE_INPUTS)" class="oppia-tab-needs-update"
-              tabindex="0"
+                  tabindex="0"
               [ngbTooltip]="needsUpdateTooltipMessage" placement="top">⚠
             </span>Rules
           </div>
@@ -37,7 +37,7 @@
       <li [ngClass]="{'oppia-active-translation-tab e2e-test-active-translation-tab': isActive(TAB_ID_FEEDBACK), 'oppia-disabled-translation-tab': isDisabled(TAB_ID_FEEDBACK)}" class="e2e-test-accessibility-translation-feedback" aria-label="Feedback responses for answer groups" role="button">
         <div (click)="onTabClick(TAB_ID_FEEDBACK)" [attr.tabindex]="!isDisabled(TAB_ID_FEEDBACK) ? '0' : '-1'" (keydown.enter)="onTabClick(TAB_ID_FEEDBACK)" [ngStyle]="tabStatusColorStyle(TAB_ID_FEEDBACK)" class="oppia-translation-tabs-text e2e-test-translation-feedback-tab">
           <span [hidden]="!tabNeedUpdatesStatus(TAB_ID_FEEDBACK)" class="oppia-tab-needs-update"
-            tabindex="0"
+                tabindex="0"
             [ngbTooltip]="needsUpdateTooltipMessage" placement="top">⚠
           </span>Feedback
         </div>
@@ -45,7 +45,7 @@
       <li [ngClass]="{'oppia-active-translation-tab e2e-test-active-translation-tab': isActive(TAB_ID_HINTS), 'oppia-disabled-translation-tab': isDisabled(TAB_ID_HINTS)}" class="e2e-test-accessibility-translation-hint" aria-label="Hints for the state" role="button">
         <div (click)="onTabClick(TAB_ID_HINTS)" [attr.tabindex]="!isDisabled(TAB_ID_HINTS) ? '0' : '-1'" (keydown.enter)="onTabClick(TAB_ID_HINTS)" [ngStyle]="tabStatusColorStyle(TAB_ID_HINTS)" class="oppia-translation-tabs-text e2e-test-translation-hints-tab">
           <span [hidden]="!tabNeedUpdatesStatus(TAB_ID_HINTS)" class="oppia-tab-needs-update"
-            tabindex="0"
+                tabindex="0"
             [ngbTooltip]="needsUpdateTooltipMessage" placement="top">⚠
           </span>Hints
         </div>
@@ -53,7 +53,7 @@
       <li [ngClass]="{'oppia-active-translation-tab e2e-test-active-translation-tab': isActive(TAB_ID_SOLUTION), 'oppia-disabled-translation-tab': isDisabled(TAB_ID_SOLUTION)}" class="e2e-test-accessibility-translation-solution" aria-label="Solutions for the state" role="button">
         <div (click)="onTabClick(TAB_ID_SOLUTION)" [attr.tabindex]="!isDisabled(TAB_ID_SOLUTION) ? '0' : '-1'" (keydown.enter)="onTabClick(TAB_ID_SOLUTION)" [ngStyle]="tabStatusColorStyle(TAB_ID_SOLUTION)" class="oppia-translation-tabs-text e2e-test-translation-solution-tab" >
           <span [hidden]="!tabNeedUpdatesStatus(TAB_ID_SOLUTION)" class="oppia-tab-needs-update"
-            tabindex="0"
+                tabindex="0"
             [ngbTooltip]="needsUpdateTooltipMessage" placement="top">⚠
           </span>Solution
         </div>
@@ -76,8 +76,8 @@
           <span tabindex="0">
             <oppia-rte-output-display [rteString]="getRequiredHtml(stateContent)"
               [ngClass]="{'oppia-rte-editor-focused': isCopyModeActive()}"
-              (click)="onContentClick($event)"
-              class="oppia-rte-editor">
+                                      (click)="onContentClick($event)"
+                                      class="oppia-rte-editor">
             </oppia-rte-output-display>
           </span>
         </span>
@@ -94,14 +94,14 @@
             <li class="oppia-rule-block mt-0"
               [ngClass]="{'active': activeCustomizationArgContentIndex === index}">
               <a (click)="changeActiveCustomizationArgContentIndex(index)"
-                (keydown.enter)="changeActiveCustomizationArgContentIndex(index)"
-                tabindex="0"
-                class="oppia-rule-tab oppia-translation-preview-list"
+                 (keydown.enter)="changeActiveCustomizationArgContentIndex(index)"
+                 tabindex="0"
+                 class="oppia-rule-tab oppia-translation-preview-list"
                 [ngClass]="{'oppia-rule-tab-active': activeHintIndex === index}"
                 [ngStyle]="contentIdStatusColorStyle(caContent.content.contentId)">
                 <oppia-response-header [index]="index"
                   [defaultOutcome]="true"
-                  [summary]="caContent.name + ': ' + getSubtitledContentSummary(caContent.content)"
+                                       [summary]="caContent.name + ': ' + getSubtitledContentSummary(caContent.content)"
                   [shortSummary]="caContent.name + ': ' + getSubtitledContentSummary(caContent.content)"
                   [isActive]="index === activeCustomizationArgContentIndex"
                   [showWarning]="contentIdNeedUpdates(caContent.content.contentId)">
@@ -118,10 +118,10 @@
                       }
                       <span>
                         <oppia-rte-output-display [ngClass]="{'oppia-rte-editor-focused': isCopyModeActive()}"
-                          (click)="onContentClick($event)"
-                          (keydown.enter)="onContentClick($event)"
-                          tabindex="0"
-                          class="oppia-rte-editor"
+                                                  (click)="onContentClick($event)"
+                                                  (keydown.enter)="onContentClick($event)"
+                                                  tabindex="0"
+                                                  class="oppia-rte-editor"
                           [rteString]="getRequiredHtml(caContent.content)">
                         </oppia-rte-output-display>
                       </span>
@@ -154,9 +154,9 @@
               <li class="oppia-rule-block e2e-test-translation-feedback mt-0"
                 [ngClass]="{'active': activeRuleContentIndex === index}">
                 <a class="oppia-rule-tab e2e-test-feedback-{{ index }} oppia-translation-preview-list"
-                  tabindex="0"
-                  (keydown.enter)="changeActiveRuleContentIndex(index)"
-                  (click)="changeActiveRuleContentIndex(index)"
+                   tabindex="0"
+                   (keydown.enter)="changeActiveRuleContentIndex(index)"
+                   (click)="changeActiveRuleContentIndex(index)"
                   [ngClass]="{'oppia-rule-tab-active': activeRuleContentIndex === index}"
                   [ngStyle]="contentIdStatusColorStyle(ruleContent.contentId)">
                   {{ ruleContent.rule | parameterizeRuleDescriptionPipe: stateInteractionId: answerChoices }}
@@ -186,16 +186,16 @@
               <li class="oppia-rule-block e2e-test-translation-feedback mt-0"
                 [ngClass]="{'active': activeAnswerGroupIndex === index}">
                 <a class="oppia-rule-tab e2e-test-feedback-{{ index }} oppia-translation-preview-list"
-                  tabindex="0"
-                  (keydown.enter)="changeActiveAnswerGroupIndex(index)"
-                  (click)="changeActiveAnswerGroupIndex(index)"
+                   tabindex="0"
+                   (keydown.enter)="changeActiveAnswerGroupIndex(index)"
+                   (click)="changeActiveAnswerGroupIndex(index)"
                   [ngClass]="{'oppia-rule-tab-active': activeAnswerGroupIndex === index}"
                   [ngStyle]="contentIdStatusColorStyle(answerGroup.outcome.feedback.contentId)">
                   <oppia-response-header [index]="index"
-                    [summary]="summarizeAnswerGroup(answerGroup, stateInteractionId, answerChoices, false)"
+                                         [summary]="summarizeAnswerGroup(answerGroup, stateInteractionId, answerChoices, false)"
                     [shortSummary]="summarizeAnswerGroup(answerGroup, stateInteractionId, answerChoices, true)"
                     [isActive]="index === activeAnswerGroupIndex"
-                    [outcome]="answerGroup.outcome"
+                                         [outcome]="answerGroup.outcome"
                     [defaultOutcome]="true"
                     [numRules]="answerGroup.rules.length"
                     [isResponse]="true"
@@ -214,9 +214,9 @@
                         }
                         <span>
                           <oppia-rte-output-display [ngClass]="{'oppia-rte-editor-focused': isCopyModeActive()}"
-                            (click)="onContentClick($event)"
+                                                    (click)="onContentClick($event)"
                             [rteString]="getRequiredHtml(answerGroup.outcome.feedback)"
-                            class="oppia-rte-editor">
+                                                    class="oppia-rte-editor">
                           </oppia-rte-output-display>
                         </span>
                       </div>
@@ -232,18 +232,18 @@
             @if (!stateDefaultOutcome.feedback.isEmpty()) {
               <li
                 [ngClass]="{'active': activeAnswerGroupIndex === stateAnswerGroups.length}"
-                class="oppia-rule-block e2e-test-translation-feedback">
+                  class="oppia-rule-block e2e-test-translation-feedback">
                 <a class="oppia-rule-tab oppia-default-rule-tab e2e-test-feedback-{{ stateAnswerGroups.length }} oppia-translation-preview-list"
-                  (click)="changeActiveAnswerGroupIndex(stateAnswerGroups.length)"
-                  tabindex="0"
-                  (keydown.enter)="changeActiveAnswerGroupIndex(stateAnswerGroups.length)"
+                   (click)="changeActiveAnswerGroupIndex(stateAnswerGroups.length)"
+                   tabindex="0"
+                   (keydown.enter)="changeActiveAnswerGroupIndex(stateAnswerGroups.length)"
                   [ngClass]="{'oppia-rule-tab-active': activeAnswerGroupIndex == stateAnswerGroups.length}"
                   [ngStyle]="contentIdStatusColorStyle(stateDefaultOutcome.feedback.contentId)">
                   <oppia-response-header [index]="stateAnswerGroups.length"
                     [isActive]="activeAnswerGroupIndex === stateAnswerGroups.length"
-                    [summary]="summarizeDefaultOutcome(stateDefaultOutcome, stateInteractionId, stateAnswerGroups.length, false)"
+                                         [summary]="summarizeDefaultOutcome(stateDefaultOutcome, stateInteractionId, stateAnswerGroups.length, false)"
                     [shortSummary]="summarizeDefaultOutcome(stateDefaultOutcome, stateInteractionId, stateAnswerGroups.length, true)"
-                    [outcome]="stateDefaultOutcome"
+                                         [outcome]="stateDefaultOutcome"
                     [defaultOutcome]="true"
                     [isResponse]="true"
                     [showWarning]="contentIdNeedUpdates(stateDefaultOutcome.feedback.contentId)"
@@ -255,9 +255,9 @@
                     <div class="oppia-editor-card-section e2e-test-feedback-{{ stateAnswerGroups.length }}-text">
                       <div class="oppia-rule-body-container" tabindex="0">
                         <oppia-rte-output-display [ngClass]="{'oppia-rte-editor-focused': isCopyModeActive()}"
-                          (click)="onContentClick($event)"
+                                                  (click)="onContentClick($event)"
                           [rteString]="getRequiredHtml(stateDefaultOutcome.feedback)"
-                          class="oppia-rte-editor">
+                                                  class="oppia-rte-editor">
                         </oppia-rte-output-display>
                       </div>
                     </div>
@@ -276,14 +276,14 @@
             <li class="oppia-rule-block e2e-test-translation-hint mt-0"
               [ngClass]="{'active': activeHintIndex === index}">
               <a (click)="changeActiveHintIndex(index)"
-                (keydown.enter)="changeActiveHintIndex(index)"
-                tabindex="0"
-                class="oppia-rule-tab e2e-test-hint-{{ index }} oppia-translation-preview-list"
+                 (keydown.enter)="changeActiveHintIndex(index)"
+                 tabindex="0"
+                 class="oppia-rule-tab e2e-test-hint-{{ index }} oppia-translation-preview-list"
                 [ngClass]="{'oppia-rule-tab-active': activeHintIndex === index}"
                 [ngStyle]="contentIdStatusColorStyle(hint.hintContent.contentId)">
                 <oppia-response-header [index]="index"
                   [defaultOutcome]="true"
-                  [summary]="getSubtitledContentSummary(hint.hintContent)"
+                                       [summary]="getSubtitledContentSummary(hint.hintContent)"
                   [shortSummary]="getSubtitledContentSummary(hint.hintContent)"
                   [isActive]="index === activeHintIndex"
                   [showWarning]="contentIdNeedUpdates(hint.hintContent.contentId)">
@@ -299,9 +299,9 @@
                     }
                     <span>
                       <oppia-rte-output-display [ngClass]="{'oppia-rte-editor-focused': isCopyModeActive()}"
-                        (click)="onContentClick($event)"
+                                                (click)="onContentClick($event)"
                         [rteString]="getRequiredHtml(hint.hintContent)"
-                        class="oppia-rte-editor">
+                                                class="oppia-rte-editor">
                       </oppia-rte-output-display>
                     </span>
                   </div>
@@ -322,9 +322,9 @@
         }
         <span tabindex="0">
           <oppia-rte-output-display [ngClass]="{'oppia-rte-editor-focused': isCopyModeActive()}"
-            (click)="onContentClick($event)"
+                                    (click)="onContentClick($event)"
             [rteString]="getRequiredHtml(getSolutionExplanation(stateSolution))"
-            class="oppia-rte-editor">
+                                    class="oppia-rte-editor">
           </oppia-rte-output-display>
         </span>
       </div>

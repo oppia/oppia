@@ -4,12 +4,12 @@
       <h3 class="e2e-test-settings-container e2e-test-basic-settings-header" tabindex="0">Basic Settings</h3>
       @if (!basicSettingIsShown) {
         <i class="fa fa-caret-down"
-          aria-hidden="true">
+           aria-hidden="true">
         </i>
       }
       @if (basicSettingIsShown) {
         <i class="fa fa-caret-up"
-          aria-hidden="true">
+           aria-hidden="true">
         </i>
       }
     </div>
@@ -42,7 +42,7 @@
                             <mat-label for="explorationCategory" class="d-block">Add a category (Choose or type new)</mat-label>
                             <mat-select [(value)]="categoryDisplayed"
                               (valueChange)="updateCategoryListWithUserData()"
-                              class="e2e-test-exploration-category-dropdown">
+                                        class="e2e-test-exploration-category-dropdown">
                               <mat-option class="e2e-test-exploration-new-category-add">
                                 <ngx-mat-select-search ngModel
                                   (ngModelChange)="filterChoices($event)"
@@ -51,8 +51,8 @@
                               </mat-option>
                               @for (option of filteredChoices; track option) {
                                 <mat-option
-                                  class="e2e-test-exploration-category-selector-choice"
-                                  [value]="option.id">
+                                            class="e2e-test-exploration-category-selector-choice"
+                                            [value]="option.id">
                                   {{ option.text }}
                                 </mat-option>
                               }
@@ -70,9 +70,9 @@
                       <mat-select class="e2e-test-exploration-language-select" [(value)]="languageCodeDisplayed" name="language">
                         @for (value of getSupportedContentLanguages(); track value) {
                           <mat-option
-                            [value]="value.code"
-                            (click)="saveExplorationLanguageCode()"
-                            class="e2e-test-exploration-language-selector-choice">
+                                      [value]="value.code"
+                                      (click)="saveExplorationLanguageCode()"
+                                      class="e2e-test-exploration-language-selector-choice">
                             {{value.description}}
                           </mat-option>
                         }
@@ -96,9 +96,9 @@
                           <mat-select class="e2e-test-initial-state-select" [(value)]="initStateNameDisplayed" name="language">
                             @for (stateNames of stateNames; track stateNames) {
                               <mat-option
-                                [value]="stateNames"
-                                (click)="saveExplorationInitStateName()"
-                                class="e2e-test-initial-state-select-element">
+                                          [value]="stateNames"
+                                          (click)="saveExplorationInitStateName()"
+                                          class="e2e-test-initial-state-select-element">
                                 {{stateNames}}
                               </mat-option>
                             }
@@ -129,8 +129,8 @@
                                 </mat-chip-row>
                               }
                               <input placeholder="Add a new tag (using lowercase letters and spaces)..."
-                                class="e2e-test-chip-list-tags"
-                                pattern="[a-z]"
+                                     class="e2e-test-chip-list-tags"
+                                     pattern="[a-z]"
                                 [maxLength]="30"
                                 [matChipInputFor]="chipList"
                                 [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
@@ -156,8 +156,8 @@
                 </div>
                 <div class="text-end">
                   <button type="button" class="btn btn-secondary e2e-test-open-preview-summary-modal"
-                    (click)="previewSummaryTile()"
-                    title="Preview this exploration's summary card">
+                          (click)="previewSummaryTile()"
+                          title="Preview this exploration's summary card">
                     Preview Summary
                   </button>
                 </div>
@@ -231,12 +231,12 @@
         <h3 class="e2e-test-advanced-settings-container e2e-test-advanced-features-header" tabindex="0">Advanced Features</h3>
         @if (!advancedFeaturesIsShown) {
           <i class="fa fa-caret-down"
-            aria-hidden="true">
+             aria-hidden="true">
           </i>
         }
         @if (advancedFeaturesIsShown) {
           <i class="fa fa-caret-up"
-            aria-hidden="true">
+             aria-hidden="true">
           </i>
         }
       </div>
@@ -316,18 +316,18 @@
 
   @if (explorationRightsService.ownerNames && explorationRightsService.ownerNames.length > 0 && !explorationRightsService.isCloned()) {
     <mat-card
-      class="oppia-settings-card-container oppia-editor-card oppia-roles-editor-card oppia-mobile-collapsible-card">
+              class="oppia-settings-card-container oppia-editor-card oppia-roles-editor-card oppia-mobile-collapsible-card">
       <div class="oppia-roles-container">
         <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('roles')">
           <h3 class="e2e-test-roles-settings-container e2e-test-roles-header" tabindex="0">Roles</h3>
           @if (!rolesCardIsShown) {
             <i class="fa fa-caret-down"
-              aria-hidden="true">
+               aria-hidden="true">
             </i>
           }
           @if (rolesCardIsShown) {
             <i class="fa fa-caret-up"
-              aria-hidden="true">
+               aria-hidden="true">
             </i>
           }
         </div>
@@ -395,469 +395,469 @@
                       </mat-form-field>
                     </div>
                     <br>
-                      <label for="newMemberRole" class="form-label" tabindex="0">Role of invited user</label>
-                      <div>
-                        <mat-form-field appearance="fill">
-                          <mat-select class="e2e-test-role-select" [(ngModel)]="newMemberRole" name="newMemberRole">
-                            @for (item of ROLES; track item) {
-                              <mat-option
-                                [value]="item"
-                                (blur)="onRolesFormUsernameBlur()">
-                                {{ item.name }}
-                              </mat-option>
-                            }
-                          </mat-select>
-                        </mat-form-field>
-                        <span class="form-text d-block" tabindex="0">
-                          <p>Note that managers also have the permissions of collaborators, collaborators also have the permissions of playtesters, and playtesters also have the permissions of viewers.</p>
-                        </span>
-                      </div>
-                      <button type="submit" (click)="editRole(newMemberUsername, newMemberRole.value)" class="btn btn-secondary e2e-test-save-role" [disabled]="!rolesSaveButtonEnabled || !newMemberUsername">Save</button>
-                      <button type="button" class="btn btn-secondary" (click)="closeEditRolesForm()" [hidden]="!(isRolesFormOpen)">
-                        Cancel
-                      </button>
-                      <p [hidden]="rolesSaveButtonEnabled" tabindex="0" class="text-danger e2e-test-title-warning">{{ errorMessage }}</p>
-                    </form>
-                  </div>
+                    <label for="newMemberRole" class="form-label" tabindex="0">Role of invited user</label>
+                    <div>
+                      <mat-form-field appearance="fill">
+                        <mat-select class="e2e-test-role-select" [(ngModel)]="newMemberRole" name="newMemberRole">
+                          @for (item of ROLES; track item) {
+                            <mat-option
+                                        [value]="item"
+                                        (blur)="onRolesFormUsernameBlur()">
+                              {{ item.name }}
+                            </mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                      <span class="form-text d-block" tabindex="0">
+                        <p>Note that managers also have the permissions of collaborators, collaborators also have the permissions of playtesters, and playtesters also have the permissions of viewers.</p>
+                      </span>
+                    </div>
+                    <button type="submit" (click)="editRole(newMemberUsername, newMemberRole.value)" class="btn btn-secondary e2e-test-save-role" [disabled]="!rolesSaveButtonEnabled || !newMemberUsername">Save</button>
+                    <button type="button" class="btn btn-secondary" (click)="closeEditRolesForm()" [hidden]="!(isRolesFormOpen)">
+                      Cancel
+                    </button>
+                    <p [hidden]="rolesSaveButtonEnabled" tabindex="0" class="text-danger e2e-test-title-warning">{{ errorMessage }}</p>
+                  </form>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </mat-card>
+  }
+
+  @if (explorationRightsService.ownerNames && explorationRightsService.ownerNames.length > 0 && !explorationRightsService.isCloned()) {
+    <mat-card
+              class="oppia-settings-card-container oppia-editor-card oppia-roles-editor-card oppia-mobile-collapsible-card">
+      <div class="oppia-roles-container">
+        <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('voice_artists')">
+          <h3 class="e2e-test-voice-artists-settings-container e2e-test-voice-artists-header" tabindex="0">Voice Artists</h3>
+          @if (!voiceArtistsCardIsShown) {
+            <i class="fa fa-caret-down e2e-test-voice-artist-collapsible-card-header"
+               aria-hidden="true">
+            </i>
+          }
+          @if (voiceArtistsCardIsShown) {
+            <i class="fa fa-caret-up"
+               aria-hidden="true">
+            </i>
+          }
+        </div>
+        @if (voiceArtistsCardIsShown) {
+          <div class="oppia-mobile-collapsible-card-content e2e-test-voice-artist-card e2e-test-voice-artists-content">
+            <div>
+              @if (!(explorationRightsService.voiceArtistNames && explorationRightsService.voiceArtistNames.length)) {
+                <div [hidden]="isVoiceoverFormOpen" tabindex="0" class="oppia-no-voice-artist-message e2e-test-no-voice-artists-message">
+                  No voice artists are assigned to this exploration.
+                </div>
+              }
+              @if (canManageVoiceArtist) {
+                <div [hidden]="isVoiceoverFormOpen" class="oppia-edit-roles-btn-container">
+                  <span tabindex="0" (keydown.enter)="openVoiceoverRolesForm()" (click)="openVoiceoverRolesForm()" class="oppia-edit-roles-btn e2e-test-edit-voice-artist-roles">
+                    EDIT
+                  </span>
                 </div>
               }
             </div>
-          }
-        </div>
-      </mat-card>
-    }
-
-    @if (explorationRightsService.ownerNames && explorationRightsService.ownerNames.length > 0 && !explorationRightsService.isCloned()) {
-      <mat-card
-        class="oppia-settings-card-container oppia-editor-card oppia-roles-editor-card oppia-mobile-collapsible-card">
-        <div class="oppia-roles-container">
-          <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('voice_artists')">
-            <h3 class="e2e-test-voice-artists-settings-container e2e-test-voice-artists-header" tabindex="0">Voice Artists</h3>
-            @if (!voiceArtistsCardIsShown) {
-              <i class="fa fa-caret-down e2e-test-voice-artist-collapsible-card-header"
-                aria-hidden="true">
-              </i>
-            }
-            @if (voiceArtistsCardIsShown) {
-              <i class="fa fa-caret-up"
-                aria-hidden="true">
-              </i>
-            }
-          </div>
-          @if (voiceArtistsCardIsShown) {
-            <div class="oppia-mobile-collapsible-card-content e2e-test-voice-artist-card e2e-test-voice-artists-content">
-              <div>
-                @if (!(explorationRightsService.voiceArtistNames && explorationRightsService.voiceArtistNames.length)) {
-                  <div [hidden]="isVoiceoverFormOpen" tabindex="0" class="oppia-no-voice-artist-message e2e-test-no-voice-artists-message">
-                    No voice artists are assigned to this exploration.
-                  </div>
-                }
-                @if (canManageVoiceArtist) {
-                  <div [hidden]="isVoiceoverFormOpen" class="oppia-edit-roles-btn-container">
-                    <span tabindex="0" (keydown.enter)="openVoiceoverRolesForm()" (click)="openVoiceoverRolesForm()" class="oppia-edit-roles-btn e2e-test-edit-voice-artist-roles">
-                      EDIT
-                    </span>
-                  </div>
-                }
-              </div>
-              <div [hidden]="!(explorationRightsService.voiceArtistNames && explorationRightsService.voiceArtistNames.length > 0)">
-                <ul class="e2e-test-voiceArtist-list">
-                  @for (voiceArtistName of explorationRightsService.voiceArtistNames; track voiceArtistName; let index = $index) {
-                    <li>
-                      <div class="oppia-user-list-item e2e-test-voiceArtist-role-names e2e-test-voice-artist-{{voiceArtistName}}">
-                        <span tabindex="0">{{voiceArtistName}}</span>
-                        <span [hidden]="!(isVoiceoverFormOpen)"
-                          type="button"
+            <div [hidden]="!(explorationRightsService.voiceArtistNames && explorationRightsService.voiceArtistNames.length > 0)">
+              <ul class="e2e-test-voiceArtist-list">
+                @for (voiceArtistName of explorationRightsService.voiceArtistNames; track voiceArtistName; let index = $index) {
+                  <li>
+                    <div class="oppia-user-list-item e2e-test-voiceArtist-role-names e2e-test-voice-artist-{{voiceArtistName}}">
+                      <span tabindex="0">{{voiceArtistName}}</span>
+                      <span [hidden]="!(isVoiceoverFormOpen)"
+                            type="button"
                           [ngbTooltip]="'Remove user'"
-                          class="far fa-times-circle e2e-test-remove-voice-artist-button"
-                          tabindex="0"
-                          aria-label="remove user"
-                          role="button"
-                          (keydown.enter)="removeVoiceArtist(voiceArtistName)"
-                          (click)="removeVoiceArtist(voiceArtistName)">
-                        </span>
-                      </div>
-                    </li>
-                  }
-                </ul>
-              </div>
-              @if (canManageVoiceArtist) {
-                <div [hidden]="!(isVoiceoverFormOpen)">
-                  <div class="mb-3">
-                    <form>
-                      <div>
-                        <label class="form-label">Add new voice artist: </label>
-                        <input id="newVoiceArtistUsername"
-                          class="form-control e2e-test-new-voice-artist-username"
+                            class="far fa-times-circle e2e-test-remove-voice-artist-button"
+                            tabindex="0"
+                            aria-label="remove user"
+                            role="button"
+                            (keydown.enter)="removeVoiceArtist(voiceArtistName)"
+                            (click)="removeVoiceArtist(voiceArtistName)">
+                      </span>
+                    </div>
+                  </li>
+                }
+              </ul>
+            </div>
+            @if (canManageVoiceArtist) {
+              <div [hidden]="!(isVoiceoverFormOpen)">
+                <div class="mb-3">
+                  <form>
+                    <div>
+                      <label class="form-label">Add new voice artist: </label>
+                      <input id="newVoiceArtistUsername"
+                             class="form-control e2e-test-new-voice-artist-username"
                           [(ngModel)]="newVoiceArtistUsername"
                           [ngModelOptions]="{standalone: true}"
-                          placeholder="Voice artist username"
-                          type="text">
-                      </div>
-                      <button type="button" (click)="editVoiceArtist(newVoiceArtistUsername)" class="btn btn-secondary e2e-test-add-voice-artist-role-button" value="Save">Save</button>
-                      <button type="button"
-                        class="btn btn-secondary"
-                        (click)="closeVoiceoverForm()">
-                        Cancel
-                      </button>
-                    </form>
-                  </div>
+                             placeholder="Voice artist username"
+                             type="text">
+                    </div>
+                    <button type="button" (click)="editVoiceArtist(newVoiceArtistUsername)" class="btn btn-secondary e2e-test-add-voice-artist-role-button" value="Save">Save</button>
+                    <button type="button"
+                            class="btn btn-secondary"
+                            (click)="closeVoiceoverForm()">
+                      Cancel
+                    </button>
+                  </form>
                 </div>
-              }
-            </div>
-          }
-        </div>
-      </mat-card>
-    }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </mat-card>
+  }
 
-    <mat-card class="oppia-settings-card-container oppia-editor-card oppia-permissions-card oppia-mobile-collapsible-card">
-      <div>
-        <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('permissions')">
-          <h3 class="e2e-test-permission-settings-container e2e-test-permissions-header" tabindex="0">Permissions</h3>
-          @if (!permissionsCardIsShown) {
-            <i class="fa fa-caret-down"
-              aria-hidden="true">
-            </i>
-          }
-          @if (permissionsCardIsShown) {
-            <i class="fa fa-caret-up"
-              aria-hidden="true">
-            </i>
-          }
-        </div>
+  <mat-card class="oppia-settings-card-container oppia-editor-card oppia-permissions-card oppia-mobile-collapsible-card">
+    <div>
+      <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('permissions')">
+        <h3 class="e2e-test-permission-settings-container e2e-test-permissions-header" tabindex="0">Permissions</h3>
+        @if (!permissionsCardIsShown) {
+          <i class="fa fa-caret-down"
+             aria-hidden="true">
+          </i>
+        }
         @if (permissionsCardIsShown) {
-          <div class="oppia-mobile-collapsible-card-content e2e-test-permissions-content">
-            @if (explorationRightsService.isPrivate() && explorationRightsService.viewableIfPrivate()) {
-              <p tabindex="0">
+          <i class="fa fa-caret-up"
+             aria-hidden="true">
+          </i>
+        }
+      </div>
+      @if (permissionsCardIsShown) {
+        <div class="oppia-mobile-collapsible-card-content e2e-test-permissions-content">
+          @if (explorationRightsService.isPrivate() && explorationRightsService.viewableIfPrivate()) {
+            <p tabindex="0">
                 This exploration is <strong>private</strong>. Anyone with the link can access it.
-              </p>
-            }
-            @if (explorationRightsService.isPrivate() && !explorationRightsService.viewableIfPrivate()) {
-              <p tabindex="0">
+            </p>
+          }
+          @if (explorationRightsService.isPrivate() && !explorationRightsService.viewableIfPrivate()) {
+            <p tabindex="0">
                 This exploration is <strong>private</strong>. Only invited users, moderators and site admins can
-                access it.
-              </p>
-            }
-            @if (!explorationRightsService.isPrivate()) {
-              <p tabindex="0">
+              access it.
+            </p>
+          }
+          @if (!explorationRightsService.isPrivate()) {
+            <p tabindex="0">
                 This exploration is <strong>public</strong>: anyone can access it.
-              </p>
-            }
-            @if (!explorationRightsService.isPrivate() || explorationRightsService.viewableIfPrivate()) {
-              <p>
-                <em tabindex="0">Link to share:</em>
-                <input class="form-control" type="text" value="{{getExplorePageUrl()}}" readonly="readonly" aria-label="Link to share" onClick="this.select();">
-              </p>
-            }
-            <br>
-              @if (explorationRightsService.isPrivate()) {
-                <p tabindex="0">
+            </p>
+          }
+          @if (!explorationRightsService.isPrivate() || explorationRightsService.viewableIfPrivate()) {
+            <p>
+              <em tabindex="0">Link to share:</em>
+              <input class="form-control" type="text" value="{{getExplorePageUrl()}}" readonly="readonly" aria-label="Link to share" onClick="this.select();">
+            </p>
+          }
+          <br>
+          @if (explorationRightsService.isPrivate()) {
+            <p tabindex="0">
                   It is <strong>not shown</strong> in the Oppia library.
-                </p>
-              }
-              @if (!explorationRightsService.isPrivate()) {
-                <p tabindex="0">
+            </p>
+          }
+          @if (!explorationRightsService.isPrivate()) {
+            <p tabindex="0">
                   It is <strong>available</strong> in the Oppia library.
-                </p>
-              }
-              @if ((explorationRightsService.ownerNames && explorationRightsService.ownerNames.length === 0) && !explorationRightsService.isCloned()) {
-                <div>
-                  <h3 tabindex="0">Permissions</h3>
-                  <div class="e2e-test-is-community-owned" tabindex="0">
+            </p>
+          }
+          @if ((explorationRightsService.ownerNames && explorationRightsService.ownerNames.length === 0) && !explorationRightsService.isCloned()) {
+            <div>
+              <h3 tabindex="0">Permissions</h3>
+              <div class="e2e-test-is-community-owned" tabindex="0">
                     This exploration is <strong>public</strong> and <strong>community-editable</strong>.
-                    @if (!explorationRightsService.isPrivate()) {
-                      <p>
+                @if (!explorationRightsService.isPrivate()) {
+                  <p>
                         It is <strong>available</strong> in the Oppia library.
-                      </p>
-                    }
-                  </div>
-                </div>
-              }
-              @if (explorationRightsService.isCloned()) {
-                <div tabindex="0">
-                  <h3>Status</h3>
-                  <div>
+                  </p>
+                }
+              </div>
+            </div>
+          }
+          @if (explorationRightsService.isCloned()) {
+            <div tabindex="0">
+              <h3>Status</h3>
+              <div>
                     This exploration was <strong>cloned</strong> from another exploration.
-                  </div>
-                </div>
-              }
+              </div>
             </div>
           }
         </div>
-      </mat-card>
-
-      @if (editabilityService.isEditable()) {
-        <mat-card class="oppia-settings-card-container oppia-editor-card oppia-feedback-card oppia-mobile-collapsible-card">
-          <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('feedback')">
-            <h3 class="e2e-test-feedback-settings-container e2e-test-feedback-header" tabindex="0">Feedback/Suggestion Email Preferences</h3>
-            @if (!feedbackCardIsShown) {
-              <i class="fa fa-caret-down"
-                aria-hidden="true">
-              </i>
-            }
-            @if (feedbackCardIsShown) {
-              <i class="fa fa-caret-up"
-                aria-hidden="true">
-              </i>
-            }
-          </div>
-          @if (feedbackCardIsShown) {
-            <div class="oppia-mobile-collapsible-card-content e2e-test-feedback-content">
-              <div role="form" class="form-horizontal">
-                <div class="oppia-features-header">
-                  <label for="FeedbackNotifications">
-                    Feedback emails
-                  </label>
-                  <div>
-                    <div class="oppia-on-off-switch">
-                      @if (areFeedbackNotificationsMuted()) {
-                        <input aria-label="feedback email" type="checkbox" class="visually-hidden" (click)="unmuteFeedbackNotifications()">
-                      }
-                      @if (areFeedbackNotificationsMuted()) {
-                        <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="feedback-switch" (click)="unmuteFeedbackNotifications()">
-                      }
-                      @if (!areFeedbackNotificationsMuted()) {
-                        <input type="checkbox" class="visually-hidden" checked (click)="muteFeedbackNotifications()">
-                      }
-                      @if (!areFeedbackNotificationsMuted()) {
-                        <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="feedback-switch" checked (click)="muteFeedbackNotifications()">
-                      }
-                      <label class="oppia-on-off-switch-label e2e-test-enable-fallbacks" for="feedback-switch">
-                        <span class="oppia-on-off-switch-inner"></span>
-                        <span class="oppia-on-off-switch-main"></span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-                @if (!areFeedbackNotificationsMuted()) {
-                  <span class="form-text  d-block secondary-info-text" tabindex="0">
-                    You are currently receiving notifications of new feedback for this exploration.
-                  </span>
-                }
-                @if (areFeedbackNotificationsMuted()) {
-                  <span class="form-text d-block secondary-info-text" tabindex="0">
-                    You have muted feedback notifications for this exploration. You will not receive an email when new feedback is submitted.
-                  </span>
-                }
-              </div>
-              <hr class="oppia-feature-separator">
-              <div role="form" class="form-horizontal">
-                <div class="oppia-features-header">
-                  <label for="SuggestionNotifications">
-                    Suggestion emails
-                  </label>
-                  <div>
-                    <div class="oppia-on-off-switch">
-                      @if (areSuggestionNotificationsMuted()) {
-                        <input type="checkbox" class="visually-hidden" aria-label="Suggestion emails" (click)="unmuteSuggestionNotifications()">
-                      }
-                      @if (areSuggestionNotificationsMuted()) {
-                        <input span type="checkbox" class="oppia-on-off-switch-checkbox e2e-test-enable-fallbacks" id="suggestion-switch" (click)="unmuteSuggestionNotifications()">
-                      }
-                      @if (!areSuggestionNotificationsMuted()) {
-                        <input type="checkbox" class="visually-hidden" checked aria-label="Suggestion emails" (click)="muteSuggestionNotifications()">
-                      }
-                      @if (!areSuggestionNotificationsMuted()) {
-                        <input span type="checkbox" class="oppia-on-off-switch-checkbox e2e-test-enable-fallbacks" id="suggestion-switch" checked (click)="muteSuggestionNotifications()">
-                      }
-                      <label class="oppia-on-off-switch-label" for="suggestion-switch">
-                        <span class="oppia-on-off-switch-inner"></span>
-                        <span class="oppia-on-off-switch-main"></span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-                @if (!areSuggestionNotificationsMuted()) {
-                  <span class="form-text d-block secondary-info-text" tabindex="0">
-                    You are currently receiving notifications of new suggestions for this exploration.
-                  </span>
-                }
-                @if (areSuggestionNotificationsMuted()) {
-                  <span class="form-text d-block secondary-info-text" tabindex="0">
-                    You have muted suggestion notifications for this exploration. You will not receive an email when new suggestion is submitted.
-                  </span>
-                }
-              </div>
-              <hr class="oppia-feature-separator">
-            </div>
-          }
-        </mat-card>
       }
+    </div>
+  </mat-card>
 
-      @if (canDelete || canReleaseOwnership) {
-        <mat-card class="oppia-settings-card-container oppia-editor-card oppia-mobile-collapsible-card">
-          <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('controls')">
-            <h3 class="e2e-test-controls-bar-settings-container e2e-test-controls-header" tabindex="0">Controls</h3>
-            @if (!controlsCardIsShown) {
-              <i class="fa fa-caret-down"
-                aria-hidden="true">
-              </i>
-            }
-            @if (controlsCardIsShown) {
-              <i class="fa fa-caret-up"
-                aria-hidden="true">
-              </i>
-            }
-          </div>
-          @if (controlsCardIsShown) {
-            <div class="oppia-mobile-collapsible-card-content e2e-test-controls-content">
-              @if (canReleaseOwnership) {
-                <p class="oppia-exploration-ctrl" [hidden]="explorationRightsService.isCommunityOwned()">
-                  <button type="button" class="btn btn-secondary" (click)="showTransferExplorationOwnershipModal()" [disabled]="isExplorationLockedForEditing()">
-                    Transfer ownership to the community
-                  </button>
-                  @if (isExplorationLockedForEditing()) {
-                    <span tabindex="0">
-                      <br>
-                        Please save your changes first.
-                      </span>
-                    }
-                  </p>
-                }
-                @if (canDelete) {
-                  <p class="oppia-exploration-ctrl">
-                    @if (explorationRightsService.isPrivate()) {
-                      <button type="button"
-                        class="btn oppia-delete-button e2e-test-delete-exploration-button" (click)="deleteExploration()"
-                        title="Delete this exploration">
-                        DELETE EXPLORATION
-                      </button>
-                    }
-                  </p>
-                }
-              </div>
-            }
-            @if (currentUserIsCurriculumAdmin || currentUserIsModerator) {
-              <div class="col-lg-6 col-md-6 col-sm-6">
-                <h3 tabindex="0">Admin Controls</h3>
-                @if (canUnpublish) {
-                  <p class="oppia-exploration-ctrl oppia-exploration-ctrl-admin" [hidden]="!(explorationRightsService.isPublic())">
-                    <button type="button" class="btn btn-secondary" (click)="unpublishExplorationAsModerator()" [disabled]="isExplorationLockedForEditing()">
-                      Unpublish
-                      @if (currentUserIsCurriculumAdmin) {
-                        <span>(as admin)</span>
-                      }
-                      @if (!currentUserIsCurriculumAdmin && currentUserIsModerator) {
-                        <span>(as moderator)</span>
-                      }
-                    </button>
-                  </p>
-                }
-                @if (explorationRightsService.isPublic() && (currentUserIsCurriculumAdmin || currentUserIsModerator)) {
-                  <p class="oppia-exploration-ctrl oppia-exploration-ctrl-admin">
-                    <button type="button" class="btn oppia-delete-button e2e-test-delete-exploration-button"
-                      (click)="deleteExploration()">
-                      DELETE EXPLORATION
-                      @if (currentUserIsCurriculumAdmin) {
-                        <span>(as admin)</span>
-                      }
-                      @if (!currentUserIsCurriculumAdmin && currentUserIsModerator) {
-                        <span>(as moderator)</span>
-                      }
-                    </button>
-                  </p>
-                }
-              </div>
-            }
-            <hr class="oppia-feature-separator">
-            @if (isSuperAdmin) {
-              <div role="form" class="form-horizontal">
-                <div class="oppia-features-header">
-                  <label for="LockExploration">
-                    Allow Edits to Exploration
+  @if (editabilityService.isEditable()) {
+    <mat-card class="oppia-settings-card-container oppia-editor-card oppia-feedback-card oppia-mobile-collapsible-card">
+      <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('feedback')">
+        <h3 class="e2e-test-feedback-settings-container e2e-test-feedback-header" tabindex="0">Feedback/Suggestion Email Preferences</h3>
+        @if (!feedbackCardIsShown) {
+          <i class="fa fa-caret-down"
+             aria-hidden="true">
+          </i>
+        }
+        @if (feedbackCardIsShown) {
+          <i class="fa fa-caret-up"
+             aria-hidden="true">
+          </i>
+        }
+      </div>
+      @if (feedbackCardIsShown) {
+        <div class="oppia-mobile-collapsible-card-content e2e-test-feedback-content">
+          <div role="form" class="form-horizontal">
+            <div class="oppia-features-header">
+              <label for="FeedbackNotifications">
+                Feedback emails
+              </label>
+              <div>
+                <div class="oppia-on-off-switch">
+                  @if (areFeedbackNotificationsMuted()) {
+                    <input aria-label="feedback email" type="checkbox" class="visually-hidden" (click)="unmuteFeedbackNotifications()">
+                  }
+                  @if (areFeedbackNotificationsMuted()) {
+                    <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="feedback-switch" (click)="unmuteFeedbackNotifications()">
+                  }
+                  @if (!areFeedbackNotificationsMuted()) {
+                    <input type="checkbox" class="visually-hidden" checked (click)="muteFeedbackNotifications()">
+                  }
+                  @if (!areFeedbackNotificationsMuted()) {
+                    <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="feedback-switch" checked (click)="muteFeedbackNotifications()">
+                  }
+                  <label class="oppia-on-off-switch-label e2e-test-enable-fallbacks" for="feedback-switch">
+                    <span class="oppia-on-off-switch-inner"></span>
+                    <span class="oppia-on-off-switch-main"></span>
                   </label>
-                  <div>
-                    <div class="oppia-on-off-switch">
-                      @if (isExplorationEditable()) {
-                        <input type="checkbox" class="visually-hidden" aria-label="allow edits to exploration" checked (click)="disableEdits()">
-                      }
-                      @if (isExplorationEditable()) {
-                        <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="edits-switch" checked (click)="disableEdits()">
-                      }
-                      @if (!isExplorationEditable()) {
-                        <input type="checkbox" class="visually-hidden" (click)="enableEdits()" aria-label="allow edits to exploration">
-                      }
-                      @if (!isExplorationEditable()) {
-                        <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="edits-switch" (click)="enableEdits()">
-                      }
-                      <label class="oppia-on-off-switch-label" for="edits-switch">
-                        <span class="oppia-on-off-switch-inner"></span>
-                        <span class="oppia-on-off-switch-main"></span>
-                      </label>
-                    </div>
-                  </div>
-                  @if (isExplorationEditable()) {
-                    <span class="form-text d-block secondary-info-text" tabindex="0">
-                      Further edits to the exploration are currently allowed.
-                    </span>
-                  }
-                  @if (!isExplorationEditable()) {
-                    <span class="form-text d-block secondary-info-text" tabindex="0">
-                      Further edits to the exploration are no longer allowed.
-                    </span>
-                  }
                 </div>
               </div>
-            }
-            <hr class="oppia-feature-separator">
-          </mat-card>
-        }
-
-        @if (areParametersUsed()) {
-          <mat-card class="oppia-settings-card-container oppia-editor-card oppia-parameters-card">
-            <h3>Parameters used in this exploration</h3>
-            <div class="row">
-              <div class="col-lg-12 col-md-12 col-sm-12">
-                <div [hidden]="!hasParamDict()">
-                  <em>No parameters used.</em>
-                </div>
-                @if (hasSavedParamSpecs()) {
-                  <ol>
-                    @for (item of getParamDict() | keyvalue; track item) {
-                      <li>
-                        <b>{{item.key}}</b> ({{item.value.getType().getName()}})
-                      </li>
-                    }
-                  </ol>
-                }
-              </div>
             </div>
-            <h3>
-              Initial parameter changes
-              <i class="material-icons md-18 oppia-info-icon" [ngbTooltip]="'These changes are applied before the learner begins the exploration.'"
-                placement="right">
-                &#xE88E;
-              </i>
-            </h3>
-            <div class="row">
-              <div class="col-lg-12 col-md-12 col-sm-12 e2e-test-exploration-edit-param-changes">
-                <param-changes-editor [paramChangesServiceName]="'explorationParamChangesService'"
-                  [postSaveHook]="postSaveParamChangesHook.bind(this)"
-                  [currentlyInSettingsTab]="true">
-              </param-changes-editor>
-            </div>
-          </div>
-        </mat-card>
-      }
-
-      <mat-card class="oppia-settings-card-container oppia-editor-card">
-        @if (canShowExploreVersionHistoryButton();) {
-          <div tabindex="0">
-            Metadata last changed by <strong>{{ getLastEditedCommitterUsername() }}</strong> at <strong>version {{ getLastEditedVersionNumber() + 1 }} of the exploration</strong>.
-            <a class="link-primary explore-version-history-button" tabindex="0" (keydown.enter)="onClickExploreVersionHistoryButton()" (click)="onClickExploreVersionHistoryButton()"> More details</a>.
-          </div>
-        }
-        @if (!canShowExploreVersionHistoryButton();) {
-          <div tabindex="0">
-            @if (!validationErrorIsShown) {
-              <span>No changes have been made to the exploration metadata after the initial creation of the exploration.</span>
+            @if (!areFeedbackNotificationsMuted()) {
+              <span class="form-text  d-block secondary-info-text" tabindex="0">
+                You are currently receiving notifications of new feedback for this exploration.
+              </span>
             }
-            @if (validationErrorIsShown) {
-              <span class="error-message">
-                Unable to display the metadata version history due to an error loading the exploration data.
+            @if (areFeedbackNotificationsMuted()) {
+              <span class="form-text d-block secondary-info-text" tabindex="0">
+                You have muted feedback notifications for this exploration. You will not receive an email when new feedback is submitted.
               </span>
             }
           </div>
+          <hr class="oppia-feature-separator">
+          <div role="form" class="form-horizontal">
+            <div class="oppia-features-header">
+              <label for="SuggestionNotifications">
+                Suggestion emails
+              </label>
+              <div>
+                <div class="oppia-on-off-switch">
+                  @if (areSuggestionNotificationsMuted()) {
+                    <input type="checkbox" class="visually-hidden" aria-label="Suggestion emails" (click)="unmuteSuggestionNotifications()">
+                  }
+                  @if (areSuggestionNotificationsMuted()) {
+                    <input span type="checkbox" class="oppia-on-off-switch-checkbox e2e-test-enable-fallbacks" id="suggestion-switch" (click)="unmuteSuggestionNotifications()">
+                  }
+                  @if (!areSuggestionNotificationsMuted()) {
+                    <input type="checkbox" class="visually-hidden" checked aria-label="Suggestion emails" (click)="muteSuggestionNotifications()">
+                  }
+                  @if (!areSuggestionNotificationsMuted()) {
+                    <input span type="checkbox" class="oppia-on-off-switch-checkbox e2e-test-enable-fallbacks" id="suggestion-switch" checked (click)="muteSuggestionNotifications()">
+                  }
+                  <label class="oppia-on-off-switch-label" for="suggestion-switch">
+                    <span class="oppia-on-off-switch-inner"></span>
+                    <span class="oppia-on-off-switch-main"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            @if (!areSuggestionNotificationsMuted()) {
+              <span class="form-text d-block secondary-info-text" tabindex="0">
+                You are currently receiving notifications of new suggestions for this exploration.
+              </span>
+            }
+            @if (areSuggestionNotificationsMuted()) {
+              <span class="form-text d-block secondary-info-text" tabindex="0">
+                You have muted suggestion notifications for this exploration. You will not receive an email when new suggestion is submitted.
+              </span>
+            }
+          </div>
+          <hr class="oppia-feature-separator">
+        </div>
+      }
+    </mat-card>
+  }
+
+  @if (canDelete || canReleaseOwnership) {
+    <mat-card class="oppia-settings-card-container oppia-editor-card oppia-mobile-collapsible-card">
+      <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('controls')">
+        <h3 class="e2e-test-controls-bar-settings-container e2e-test-controls-header" tabindex="0">Controls</h3>
+        @if (!controlsCardIsShown) {
+          <i class="fa fa-caret-down"
+             aria-hidden="true">
+          </i>
         }
-      </mat-card>
-    </div>
+        @if (controlsCardIsShown) {
+          <i class="fa fa-caret-up"
+             aria-hidden="true">
+          </i>
+        }
+      </div>
+      @if (controlsCardIsShown) {
+        <div class="oppia-mobile-collapsible-card-content e2e-test-controls-content">
+          @if (canReleaseOwnership) {
+            <p class="oppia-exploration-ctrl" [hidden]="explorationRightsService.isCommunityOwned()">
+              <button type="button" class="btn btn-secondary" (click)="showTransferExplorationOwnershipModal()" [disabled]="isExplorationLockedForEditing()">
+                Transfer ownership to the community
+              </button>
+              @if (isExplorationLockedForEditing()) {
+                <span tabindex="0">
+                  <br>
+                  Please save your changes first.
+                </span>
+              }
+            </p>
+          }
+          @if (canDelete) {
+            <p class="oppia-exploration-ctrl">
+              @if (explorationRightsService.isPrivate()) {
+                <button type="button"
+                        class="btn oppia-delete-button e2e-test-delete-exploration-button" (click)="deleteExploration()"
+                        title="Delete this exploration">
+                  DELETE EXPLORATION
+                </button>
+              }
+            </p>
+          }
+        </div>
+      }
+      @if (currentUserIsCurriculumAdmin || currentUserIsModerator) {
+        <div class="col-lg-6 col-md-6 col-sm-6">
+          <h3 tabindex="0">Admin Controls</h3>
+          @if (canUnpublish) {
+            <p class="oppia-exploration-ctrl oppia-exploration-ctrl-admin" [hidden]="!(explorationRightsService.isPublic())">
+              <button type="button" class="btn btn-secondary" (click)="unpublishExplorationAsModerator()" [disabled]="isExplorationLockedForEditing()">
+                Unpublish
+                @if (currentUserIsCurriculumAdmin) {
+                  <span>(as admin)</span>
+                }
+                @if (!currentUserIsCurriculumAdmin && currentUserIsModerator) {
+                  <span>(as moderator)</span>
+                }
+              </button>
+            </p>
+          }
+          @if (explorationRightsService.isPublic() && (currentUserIsCurriculumAdmin || currentUserIsModerator)) {
+            <p class="oppia-exploration-ctrl oppia-exploration-ctrl-admin">
+              <button type="button" class="btn oppia-delete-button e2e-test-delete-exploration-button"
+                      (click)="deleteExploration()">
+                DELETE EXPLORATION
+                @if (currentUserIsCurriculumAdmin) {
+                  <span>(as admin)</span>
+                }
+                @if (!currentUserIsCurriculumAdmin && currentUserIsModerator) {
+                  <span>(as moderator)</span>
+                }
+              </button>
+            </p>
+          }
+        </div>
+      }
+      <hr class="oppia-feature-separator">
+      @if (isSuperAdmin) {
+        <div role="form" class="form-horizontal">
+          <div class="oppia-features-header">
+            <label for="LockExploration">
+              Allow Edits to Exploration
+            </label>
+            <div>
+              <div class="oppia-on-off-switch">
+                @if (isExplorationEditable()) {
+                  <input type="checkbox" class="visually-hidden" aria-label="allow edits to exploration" checked (click)="disableEdits()">
+                }
+                @if (isExplorationEditable()) {
+                  <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="edits-switch" checked (click)="disableEdits()">
+                }
+                @if (!isExplorationEditable()) {
+                  <input type="checkbox" class="visually-hidden" (click)="enableEdits()" aria-label="allow edits to exploration">
+                }
+                @if (!isExplorationEditable()) {
+                  <input span type="checkbox" class="oppia-on-off-switch-checkbox" id="edits-switch" (click)="enableEdits()">
+                }
+                <label class="oppia-on-off-switch-label" for="edits-switch">
+                  <span class="oppia-on-off-switch-inner"></span>
+                  <span class="oppia-on-off-switch-main"></span>
+                </label>
+              </div>
+            </div>
+            @if (isExplorationEditable()) {
+              <span class="form-text d-block secondary-info-text" tabindex="0">
+                Further edits to the exploration are currently allowed.
+              </span>
+            }
+            @if (!isExplorationEditable()) {
+              <span class="form-text d-block secondary-info-text" tabindex="0">
+                Further edits to the exploration are no longer allowed.
+              </span>
+            }
+          </div>
+        </div>
+      }
+      <hr class="oppia-feature-separator">
+    </mat-card>
+  }
+
+  @if (areParametersUsed()) {
+    <mat-card class="oppia-settings-card-container oppia-editor-card oppia-parameters-card">
+      <h3>Parameters used in this exploration</h3>
+      <div class="row">
+        <div class="col-lg-12 col-md-12 col-sm-12">
+          <div [hidden]="!hasParamDict()">
+            <em>No parameters used.</em>
+          </div>
+          @if (hasSavedParamSpecs()) {
+            <ol>
+              @for (item of getParamDict() | keyvalue; track item) {
+                <li>
+                  <b>{{item.key}}</b> ({{item.value.getType().getName()}})
+                </li>
+              }
+            </ol>
+          }
+        </div>
+      </div>
+      <h3>
+        Initial parameter changes
+        <i class="material-icons md-18 oppia-info-icon" [ngbTooltip]="'These changes are applied before the learner begins the exploration.'"
+           placement="right">
+                &#xE88E;
+        </i>
+      </h3>
+      <div class="row">
+        <div class="col-lg-12 col-md-12 col-sm-12 e2e-test-exploration-edit-param-changes">
+          <param-changes-editor [paramChangesServiceName]="'explorationParamChangesService'"
+                  [postSaveHook]="postSaveParamChangesHook.bind(this)"
+                  [currentlyInSettingsTab]="true">
+          </param-changes-editor>
+        </div>
+      </div>
+    </mat-card>
+  }
+
+  <mat-card class="oppia-settings-card-container oppia-editor-card">
+    @if (canShowExploreVersionHistoryButton();) {
+      <div tabindex="0">
+            Metadata last changed by <strong>{{ getLastEditedCommitterUsername() }}</strong> at <strong>version {{ getLastEditedVersionNumber() + 1 }} of the exploration</strong>.
+        <a class="link-primary explore-version-history-button" tabindex="0" (keydown.enter)="onClickExploreVersionHistoryButton()" (click)="onClickExploreVersionHistoryButton()"> More details</a>.
+      </div>
+    }
+    @if (!canShowExploreVersionHistoryButton();) {
+      <div tabindex="0">
+        @if (!validationErrorIsShown) {
+          <span>No changes have been made to the exploration metadata after the initial creation of the exploration.</span>
+        }
+        @if (validationErrorIsShown) {
+          <span class="error-message">
+            Unable to display the metadata version history due to an error loading the exploration data.
+          </span>
+        }
+      </div>
+    }
+  </mat-card>
+</div>

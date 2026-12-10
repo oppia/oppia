@@ -19,74 +19,74 @@
             </div>
           </div>
           <br>
-            <div>
-              <span><strong>it will reply with:</strong></span>
-            </div>
-            <div>
-              @if (!newAnswerFeedback.isEmpty()) {
-                <span>
-                  <oppia-interaction-display [htmlData]="newAnswerFeedback.html"></oppia-interaction-display>
-                </span>
-              }
-              @if (newAnswerFeedback.isEmpty()) {
-                <span>
-                  <em>Nothing</em>
-                </span>
-              }
-            </div>
-            <br>
-              <div>
-                <span><strong>and then direct the learner to: </strong></span>
-                <span>
-                  <oppia-interaction-display [htmlData]="newAnswerOutcomeDest"></oppia-interaction-display>
-                </span>
-              </div>
-              <br>
-                <div>
-                  <span>
-                    <strong>This is due to a specific rule and therefore cannot be trained. If you do not think this is
-                      right, you should change the rule directly referring to this answer.
-                    </strong>
-                  </span>
-                </div>
-              </div>
+          <div>
+            <span><strong>it will reply with:</strong></span>
+          </div>
+          <div>
+            @if (!newAnswerFeedback.isEmpty()) {
+              <span>
+                <oppia-interaction-display [htmlData]="newAnswerFeedback.html"></oppia-interaction-display>
+              </span>
+            }
+            @if (newAnswerFeedback.isEmpty()) {
+              <span>
+                <em>Nothing</em>
+              </span>
             }
           </div>
-          <div class="training-data-answers-list">
-            <p class="training-data-answer-label"> Training Data Answers </p>
-            @if (trainingData.length === 0) {
-              <div>
-                Try adding answers to training data to see them here.
-              </div>
-            }
-            @if (!answerGroupHasNonEmptyRules && (trainingData.length === 1)) {
-              <div>
-                <div class="training-data-answer">
-                  <div class="training-data-answer-html">
-                    <oppia-interaction-display [htmlData]="trainingData[0].answerTemplate"></oppia-interaction-display>
-                  </div>
-                </div>
-              </div>
-            }
-            @if ((answerGroupHasNonEmptyRules && (trainingData.length > 0)) || (trainingData.length > 1)) {
-              <div>
-                @for (answer of trainingData; track answer; let index = $index) {
-                  <div class="training-data-answer">
-                    <div class="training-data-answer-html" (click)="openTrainUnresolvedAnswerModal(index)">
-                      <oppia-interaction-display [htmlData]="answer.answerTemplate"></oppia-interaction-display>
-                    </div>
-                    <span class="oppia-delete-response-button oppia-transition-200 e2e-test-delete-response"
-                      (click)="removeAnswerFromTrainingData(index)">
-                      <i class="material-icons md-24"></i>
-                    </span>
-                  </div>
-                }
-              </div>
-            }
+          <br>
+          <div>
+            <span><strong>and then direct the learner to: </strong></span>
+            <span>
+              <oppia-interaction-display [htmlData]="newAnswerOutcomeDest"></oppia-interaction-display>
+            </span>
+          </div>
+          <br>
+          <div>
+            <span>
+              <strong>This is due to a specific rule and therefore cannot be trained. If you do not think this is
+                right, you should change the rule directly referring to this answer.
+              </strong>
+            </span>
           </div>
         </div>
-      </div>
+      }
+    </div>
+    <div class="training-data-answers-list">
+      <p class="training-data-answer-label"> Training Data Answers </p>
+      @if (trainingData.length === 0) {
+        <div>
+          Try adding answers to training data to see them here.
+        </div>
+      }
+      @if (!answerGroupHasNonEmptyRules && (trainingData.length === 1)) {
+        <div>
+          <div class="training-data-answer">
+            <div class="training-data-answer-html">
+              <oppia-interaction-display [htmlData]="trainingData[0].answerTemplate"></oppia-interaction-display>
+            </div>
+          </div>
+        </div>
+      }
+      @if ((answerGroupHasNonEmptyRules && (trainingData.length > 0)) || (trainingData.length > 1)) {
+        <div>
+          @for (answer of trainingData; track answer; let index = $index) {
+            <div class="training-data-answer">
+              <div class="training-data-answer-html" (click)="openTrainUnresolvedAnswerModal(index)">
+                <oppia-interaction-display [htmlData]="answer.answerTemplate"></oppia-interaction-display>
+              </div>
+              <span class="oppia-delete-response-button oppia-transition-200 e2e-test-delete-response"
+                    (click)="removeAnswerFromTrainingData(index)">
+                <i class="material-icons md-24"></i>
+              </span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
 
-      <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="exit()">Exit</button>
-      </div>
+<div class="modal-footer">
+  <button class="btn btn-secondary" (click)="exit()">Exit</button>
+</div>

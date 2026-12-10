@@ -3,24 +3,24 @@
     <mat-card class="oppia-editor-card-with-avatar oppia-mobile-collapsible-card">
       <div class="oppia-editor-card-body">
         <div class="state-solution-header-container"
-          (click)="toggleSolutionCard()"
-          (keydown.enter)="toggleSolutionCard()">
+             (click)="toggleSolutionCard()"
+             (keydown.enter)="toggleSolutionCard()">
           <div class="state-solution-header oppia-mobile-collapsible-card-header">
             <h3 class="oppia-exp-solution-card-header" tabindex="0">Solution</h3>
             @if (!solutionCardIsShown) {
               <i class="fa fa-caret-down"
-                tabindex="0"
-                role="button"
-                aria-label="Expand solutions card"
-                [attr.aria-hidden]="solutionCardIsShown ? 'true' : 'false'">
+                 tabindex="0"
+                 role="button"
+                 aria-label="Expand solutions card"
+                 [attr.aria-hidden]="solutionCardIsShown ? 'true' : 'false'">
               </i>
             }
             @if (solutionCardIsShown) {
               <i class="fa fa-caret-up"
-                tabindex="0"
-                role="button"
-                aria-label="collapse solutions card"
-                [attr.aria-hidden]="solutionCardIsShown ? 'false' : 'true'">
+                 tabindex="0"
+                 role="button"
+                 aria-label="collapse solutions card"
+                 [attr.aria-hidden]="solutionCardIsShown ? 'false' : 'true'">
               </i>
             }
           </div>
@@ -32,10 +32,10 @@
                 <div>
                   @if (!savedMemento()) {
                     <button
-                      type="button"
-                      aria-label="Add solution"
-                      class="btn btn-secondary oppia-add-hint-button e2e-test-oppia-add-solution-button"
-                      (click)="openAddOrUpdateSolutionModal()">
+                            type="button"
+                            aria-label="Add solution"
+                            class="btn btn-secondary oppia-add-hint-button e2e-test-oppia-add-solution-button"
+                            (click)="openAddOrUpdateSolutionModal()">
                       + ADD SOLUTION
                     </button>
                   }
@@ -44,29 +44,29 @@
             </div>
             @if (savedMemento()) {
               <ul class="nav oppia-option-list nav-stacked nav-pills"
-                role="tablist"
-                >
+                  role="tablist"
+              >
                 <li class="oppia-rule-block oppia-sortable-hint oppia-prevent-selection"
-                  role="tab">
+                    role="tab">
                   @if (!isSolutionValid()) {
                     <div class="oppia-rule-header-warning-placement"
-                      (click)="toggleInlineSolutionEditorIsActive()"
+                         (click)="toggleInlineSolutionEditorIsActive()"
                       [ngbTooltip]="getInvalidSolutionTooltip()"
-                      tabindex="0"
-                      placement="auto">
+                         tabindex="0"
+                         placement="auto">
                       <div class="oppia-rule-header-warning-style">
                         ⚠
                       </div>
                     </div>
                   }
                   <a (click)="toggleInlineSolutionEditorIsActive()"
-                    (keydown.enter)="toggleInlineSolutionEditorIsActive()"
-                    tabindex="0"
-                    class="oppia-rule-tab e2e-test-oppia-solution-tab">
+                     (keydown.enter)="toggleInlineSolutionEditorIsActive()"
+                     tabindex="0"
+                     class="oppia-rule-tab e2e-test-oppia-solution-tab">
                     <oppia-response-header [summary]="getSolutionSummary()"
                       [defaultOutcome]="false"
                       [shortSummary]="getSolutionSummary()"
-                      (delete)="deleteSolution($event)">
+                                           (delete)="deleteSolution($event)">
                     </oppia-response-header>
                   </a>
                   @if (inlineSolutionEditorIsActive) {

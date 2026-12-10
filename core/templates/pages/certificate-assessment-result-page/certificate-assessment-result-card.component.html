@@ -6,7 +6,7 @@
 
   @if (!isLoading && result) {
     <div class="result-card" [ngClass]="{ 'result-card--failed': !passed }"
-      >
+    >
       <h1 class="result-card-heading">
         {{
         passed
@@ -31,10 +31,10 @@
       </div>
       <div class="result-card-summary">
         <div class="result-card-mascot" aria-hidden="true">
-        <img class="result-card-mascot-icon" [src]="passed
+          <img class="result-card-mascot-icon" [src]="passed
              ? '/assets/images/certificate-assessment/certificate-assessment-passed.webp'
              : '/assets/images/certificate-assessment/certificate-assessment-failed.webp'"
-            alt="">
+               alt="">
         </div>
         <div class="result-card-score-block">
           <h2 class="result-card-score">
@@ -54,7 +54,7 @@
         </div>
       </div>
       <button type="button" class="btn result-card-retry-btn"
-        (click)="onRetryAssessment()">
+              (click)="onRetryAssessment()">
         {{ 'I18N_CERTIFICATE_ASSESSMENT_RESULT_RETRY_BUTTON' | translate }}
       </button>
     </div>

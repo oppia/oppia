@@ -2,8 +2,8 @@
   @if (!isLoadingIndicatorShown && !isTryAgainShown && !altTextIsDisplayed) {
     <div>
       <img [src]="imageUrl"
-        alt="{{imageAltText}}"
-        class="center-element-horizontally e2e-test-image"
+           alt="{{imageAltText}}"
+           class="center-element-horizontally e2e-test-image"
         [ngStyle]="imageContainerStyle">
       <figcaption class="text-center">{{imageCaption}}</figcaption>
     </div>
@@ -11,8 +11,8 @@
   @if (!isLoadingIndicatorShown && !isTryAgainShown && altTextIsDisplayed) {
     <div>
       <img [src]="imageUrl"
-        alt="{{imageAltText}}"
-        class="e2e-test-image"
+           alt="{{imageAltText}}"
+           class="e2e-test-image"
         [ngStyle]="miniatureImageContainerStyle">
       <figcaption><strong>Caption:</strong> {{imageCaption}}</figcaption>
       <figcaption class="alt-text mb-5"><strong>Description:</strong> {{imageAltText}}</figcaption>
@@ -20,19 +20,19 @@
   }
   @if (isLoadingIndicatorShown) {
     <div
-      class="oppia-image-container"
+         class="oppia-image-container"
       [ngStyle]="imageContainerStyle">
       <img [src]="loadingIndicatorUrl"
-        class="center-element-horizontally"
+           class="center-element-horizontally"
         [ngStyle]="loadingIndicatorStyle"
-        alt="Loading...">
+           alt="Loading...">
     </div>
   }
   @if (isTryAgainShown) {
     <div class="oppia-image-container" [ngStyle]="imageContainerStyle">
       <button matButton
-        (click)="loadImage()"
-        class="oppia-learner-reload-image-button center-element-horizontally">
+              (click)="loadImage()"
+              class="oppia-learner-reload-image-button center-element-horizontally">
         <span>Reload image<i class="material-icons oppia-reload-image-symbol">&#10227;</i></span>
       </button>
     </div>

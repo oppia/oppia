@@ -3,9 +3,9 @@
   <mat-chip-grid #chipList aria-label="Multiple selection field">
     @for (selection of selections; track selection) {
       <mat-chip-row
-        class="e2e-test-multi-selection-chip"
-        [removable]="removable"
-        (removed)="remove(selection)">
+                    class="e2e-test-multi-selection-chip"
+                    [removable]="removable"
+                    (removed)="remove(selection)">
         {{ selection }}
         @if (removable) {
           <mat-icon matChipRemove>cancel</mat-icon>
@@ -13,7 +13,7 @@
       </mat-chip-row>
     }
     <input [placeholder]="placeholder"
-      class="e2e-test-multi-selection-input"
+           class="e2e-test-multi-selection-input"
       #newSelectionInput
       [formControl]="formCtrl"
       [matAutocomplete]="auto"

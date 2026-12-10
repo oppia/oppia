@@ -3,14 +3,14 @@
   @if (schemaChoices) {
     <schema-based-choices-editor
       [(ngModel)]="localValue"
-      [schema]="schema"
-      [choices]="$any(schemaChoices)"
-      [disabled]="disabled"
+                                 [schema]="schema"
+                                 [choices]="$any(schemaChoices)"
+                                 [disabled]="disabled"
       (ngModelChange)="localValue = $event"
-      (blur)="onInputBlur()"
-      (focus)="onInputFocus()"
-      name="choicesEditor"
-      class="e2e-test-schema-based-editor">
+                                 (blur)="onInputBlur()"
+                                 (focus)="onInputFocus()"
+                                 name="choicesEditor"
+                                 class="e2e-test-schema-based-editor">
     </schema-based-choices-editor>
   }
 
@@ -18,13 +18,13 @@
   @if (schema.type === 'bool' && !schemaChoices) {
     <schema-based-bool-editor
       [(ngModel)]="localValue"
-      [disabled]="disabled"
+                              [disabled]="disabled"
       [labelForFocusTarget]="labelForFocusTarget"
       (ngModelChange)="localValue = $event"
-      (blur)="onInputBlur()"
-      (focus)="onInputFocus()"
-      name="boolEditor"
-      class="e2e-test-schema-based-editor">
+                              (blur)="onInputBlur()"
+                              (focus)="onInputFocus()"
+                              name="boolEditor"
+                              class="e2e-test-schema-based-editor">
     </schema-based-bool-editor>
   }
 
@@ -32,15 +32,15 @@
   @if (schema.type === 'int' && !schemaChoices) {
     <schema-based-int-editor
       [(ngModel)]="localValue"
-      [disabled]="disabled"
-      [required]="!notRequired"
-      [validators]="$any(schemaValidators)"
+                             [disabled]="disabled"
+                             [required]="!notRequired"
+                             [validators]="$any(schemaValidators)"
       [labelForFocusTarget]="labelForFocusTarget"
       (ngModelChange)="localValue = $event"
       (inputBlur)="onInputBlur()"
       (inputFocus)="onInputFocus()"
-      name="intEditor"
-      class="e2e-test-schema-based-editor">
+                             name="intEditor"
+                             class="e2e-test-schema-based-editor">
     </schema-based-int-editor>
   }
 
@@ -48,15 +48,15 @@
   @if (schema.type === 'float' && !schemaChoices) {
     <schema-based-float-editor
       [(ngModel)]="localValue"
-      [disabled]="disabled"
-      [validators]="$any(schemaValidators)"
+                               [disabled]="disabled"
+                               [validators]="$any(schemaValidators)"
       [uiConfig]="$any(schemaUiConfig)"
       [labelForFocusTarget]="labelForFocusTarget"
       (ngModelChange)="localValue = $event"
       (inputBlur)="onInputBlur()"
       (inputFocus)="onInputFocus()"
-      name="floatEditor"
-      class="e2e-test-schema-based-editor">
+                               name="floatEditor"
+                               class="e2e-test-schema-based-editor">
     </schema-based-float-editor>
   }
 
@@ -64,15 +64,15 @@
   @if (schema.type === 'unicode' && !schemaChoices) {
     <schema-based-unicode-editor
       [(ngModel)]="localValue"
-      [disabled]="disabled"
-      [validators]="$any(schemaValidators)"
+                                 [disabled]="disabled"
+                                 [validators]="$any(schemaValidators)"
       [uiConfig]="$any(schemaUiConfig)"
       [labelForFocusTarget]="labelForFocusTarget"
       (ngModelChange)="localValue = $event"
       (inputBlur)="onInputBlur()"
       (inputFocus)="onInputFocus()"
-      name="unicodeEditor"
-      class="e2e-test-schema-based-editor">
+                                 name="unicodeEditor"
+                                 class="e2e-test-schema-based-editor">
     </schema-based-unicode-editor>
   }
 
@@ -80,14 +80,14 @@
   @if (schema.type === 'html' && !schemaChoices) {
     <schema-based-html-editor
       [(ngModel)]="localValue"
-      [disabled]="disabled"
+                              [disabled]="disabled"
       [labelForFocusTarget]="labelForFocusTarget"
       [uiConfig]="$any(schemaUiConfig)"
       (ngModelChange)="localValue = $event"
-      (blur)="onInputBlur()"
-      (focus)="onInputFocus()"
-      name="htmlEditor"
-      class="e2e-test-schema-based-editor">
+                              (blur)="onInputBlur()"
+                              (focus)="onInputFocus()"
+                              name="htmlEditor"
+                              class="e2e-test-schema-based-editor">
     </schema-based-html-editor>
   }
 
@@ -96,17 +96,17 @@
     <schema-based-list-editor
       [(ngModel)]="localValue"
       [localValue]="$any(localValue)"
-      [disabled]="disabled"
+                              [disabled]="disabled"
       [itemSchema]="$any(schemaItems)"
-      [len]="schemaLen"
+                              [len]="schemaLen"
       [uiConfig]="$any(schemaUiConfig)"
-      [validators]="$any(schemaValidators)"
+                              [validators]="$any(schemaValidators)"
       [labelForFocusTarget]="labelForFocusTarget"
       (ngModelChange)="localValue = $event"
-      (blur)="onInputBlur()"
-      (focus)="onInputFocus()"
-      name="listEditor"
-      class="e2e-test-schema-based-editor">
+                              (blur)="onInputBlur()"
+                              (focus)="onInputFocus()"
+                              name="listEditor"
+                              class="e2e-test-schema-based-editor">
     </schema-based-list-editor>
   }
 
@@ -114,14 +114,14 @@
   @if (schema.type === 'dict' && !schemaChoices) {
     <schema-based-dict-editor
       [(ngModel)]="localValue"
-      [disabled]="disabled"
+                              [disabled]="disabled"
       [propertySchemas]="schemaProperties"
       [labelForFocusTarget]="labelForFocusTarget"
       (ngModelChange)="localValue = $event"
-      (blur)="onInputBlur()"
-      (focus)="onInputFocus()"
-      name="dictEditor"
-      class="e2e-test-schema-based-editor">
+                              (blur)="onInputBlur()"
+                              (focus)="onInputFocus()"
+                              name="dictEditor"
+                              class="e2e-test-schema-based-editor">
     </schema-based-dict-editor>
   }
 
@@ -129,13 +129,13 @@
   @if (schema.type === 'custom' && !schemaChoices) {
     <schema-based-custom-editor
       [(ngModel)]="localValue"
-      [schema]="schema"
-      [disabled]="disabled"
+                                [schema]="schema"
+                                [disabled]="disabled"
       (ngModelChange)="localValue = $event"
-      (blur)="onInputBlur()"
-      (focus)="onInputFocus()"
-      name="customEditor"
-      class="e2e-test-schema-based-editor">
+                                (blur)="onInputBlur()"
+                                (focus)="onInputFocus()"
+                                name="customEditor"
+                                class="e2e-test-schema-based-editor">
     </schema-based-custom-editor>
   }
 

@@ -3,23 +3,23 @@
     <div class="oppia-editor-card-body">
       <div class="state-responses-header-container oppia-mobile-collapsible-card-header">
         <div class="state-responses-header"
-          (click)="toggleResponseCard()"
-          (keydown.enter)="toggleResponseCard()">
+             (click)="toggleResponseCard()"
+             (keydown.enter)="toggleResponseCard()">
           <h3 class="oppia-exp-answer-card-header e2e-test-response-tab-toggle" tabindex="0">Learner's Answers and Oppia's Responses</h3>
           @if (!responseCardIsShown) {
             <i class="fa fa-caret-down"
-              tabindex="0"
-              role="button"
-              aria-label="Expand answers and responses"
-              [attr.aria-hidden]="responseCardIsShown ? 'true' : 'false'">
+               tabindex="0"
+               role="button"
+               aria-label="Expand answers and responses"
+               [attr.aria-hidden]="responseCardIsShown ? 'true' : 'false'">
             </i>
           }
           @if (responseCardIsShown) {
             <i class="fa fa-caret-up"
-              tabindex="0"
-              role="button"
-              aria-label="Collapse answers and responses"
-              [attr.aria-hidden]="responseCardIsShown ? 'false' : 'true'">
+               tabindex="0"
+               role="button"
+               aria-label="Collapse answers and responses"
+               [attr.aria-hidden]="responseCardIsShown ? 'false' : 'true'">
             </i>
           }
         </div>
@@ -30,14 +30,14 @@
             <div>
               <div cdkDropList
                 (cdkDropListDropped)="drop($event)"
-                class="oppia-option-list nav-stacked nav-pills"
-                role="tablist">
+                   class="oppia-option-list nav-stacked nav-pills"
+                   role="tablist">
                 @for (answerGroup of answerGroups; track answerGroup; let index = $index) {
                   <div [cdkDragDisabled]="activeAnswerGroupIndex === index ? true : false"
                     cdkDrag
-                    role="tab"
+                       role="tab"
                     [ngClass]="{'active': activeAnswerGroupIndex === index}"
-                    class="oppia-sortable-rule-block oppia-prevent-selection">
+                       class="oppia-sortable-rule-block oppia-prevent-selection">
                     @if (answerGroups?.length > 1) {
                       <span class="oppia-rule-sort-handle" (mousedown)="changeActiveAnswerGroupIndex(-1)">
                         @if (isEditable) {
@@ -48,9 +48,9 @@
                     @if (isSelfLoopThatIsMarkedCorrect(answerGroup.outcome) || isSelfLoopWithNoFeedback(answerGroup.outcome)) {
                       <div class="oppia-rule-header-warning-placement e2e-test-response-self-loop-warning" (click)="changeActiveAnswerGroupIndex(index)"
                         ngbTooltip="{{getOutcomeTooltip(answerGroup.outcome)}}"
-                        tabindex="0"
-                        container="body"
-                        placement="auto">
+                           tabindex="0"
+                           container="body"
+                           placement="auto">
                         <div class="oppia-rule-header-warning-style">
                           ⚠
                         </div>
@@ -58,10 +58,10 @@
                     }
                     <a (click)="changeActiveAnswerGroupIndex(index)" (keydown.enter)="changeActiveAnswerGroupIndex(index)" tabindex="0" class="oppia-rule-tab e2e-test-response-tab" [ngClass]="{'oppia-rule-tab-active e2e-test-active-tab': activeAnswerGroupIndex === index}">
                       <oppia-response-header [index]="index"
-                        [summary]="summarizeAnswerGroup(answerGroup, getCurrentInteractionId(), getAnswerChoices(), false)"
+                                             [summary]="summarizeAnswerGroup(answerGroup, getCurrentInteractionId(), getAnswerChoices(), false)"
                         [shortSummary]="summarizeAnswerGroup(answerGroup, getCurrentInteractionId(), getAnswerChoices(), true)"
                         [isActive]="index === activeAnswerGroupIndex"
-                        [outcome]="answerGroup.outcome"
+                                             [outcome]="answerGroup.outcome"
                         [defaultOutcome]="false"
                         [numRules]="answerGroup.rules.length"
                         [isResponse]="true"
@@ -73,8 +73,8 @@
                         <div class="oppia-editor-card-section">
                           <div class="oppia-rule-body-container e2e-test-response-body-{{index}}">
                             <oppia-answer-group-editor class="e2e-test-response-body"
-                              [rules]="answerGroup.rules"
-                              [outcome]="answerGroup.outcome"
+                                                       [rules]="answerGroup.rules"
+                                                       [outcome]="answerGroup.outcome"
                               [taggedSkillMisconceptionId]="answerGroup.taggedSkillMisconceptionId"
                               (onSaveAnswerGroupFeedback)="saveActiveAnswerGroupFeedback($event)"
                               (onSaveAnswerGroupDest)="saveActiveAnswerGroupDest($event)"
@@ -91,8 +91,8 @@
                           @if (isEditable) {
                             <div>
                               <button type="button"
-                                class="btn btn-danger oppia-delete-response e2e-test-delete-response"
-                                (click)="deleteAnswerGroup($event, index)">
+                                      class="btn btn-danger oppia-delete-response e2e-test-delete-response"
+                                      (click)="deleteAnswerGroup($event, index)">
                                 Delete Response
                               </button>
                             </div>
@@ -111,28 +111,28 @@
               <div class="oppia-option-list nav-stacked nav-pills" role="tablist">
                 <div class="option-list-default"
                   [ngClass]="{'active': activeAnswerGroupIndex === answerGroups.length}"
-                  role="tab">
+                     role="tab">
                   @if (isSelfLoopThatIsMarkedCorrect(defaultOutcome) || (isSelfLoopWithNoFeedback(defaultOutcome))) {
                     <div class="oppia-rule-header-warning-placement"
-                      (click)="changeActiveAnswerGroupIndex(answerGroups.length)"
+                         (click)="changeActiveAnswerGroupIndex(answerGroups.length)"
                       ngbTooltip="{{getOutcomeTooltip(defaultOutcome)}}"
-                      tabindex="0"
-                      placement="auto">
+                         tabindex="0"
+                         placement="auto">
                       <div class="oppia-rule-header-warning-style" >
                         ⚠
                       </div>
                     </div>
                   }
                   <a (click)="changeActiveAnswerGroupIndex(answerGroups.length)"
-                    tabindex="0"
-                    (keydown.enter)="changeActiveAnswerGroupIndex(answerGroups.length)"
-                    class="oppia-sortable-rule-block oppia-rule-tab oppia-default-rule-tab e2e-test-default-response-tab"
+                     tabindex="0"
+                     (keydown.enter)="changeActiveAnswerGroupIndex(answerGroups.length)"
+                     class="oppia-sortable-rule-block oppia-rule-tab oppia-default-rule-tab e2e-test-default-response-tab"
                     [ngClass]="{'oppia-rule-tab-active': activeAnswerGroupIndex == answerGroups.length}">
                     <oppia-response-header [index]="answerGroups.length"
                       [isActive]="activeAnswerGroupIndex === answerGroups.length"
-                      [summary]="summarizeDefaultOutcome(defaultOutcome, getCurrentInteractionId(), answerGroups.length, false)"
+                                           [summary]="summarizeDefaultOutcome(defaultOutcome, getCurrentInteractionId(), answerGroups.length, false)"
                       [shortSummary]="summarizeDefaultOutcome(defaultOutcome, getCurrentInteractionId(), answerGroups.length, true)"
-                      [outcome]="defaultOutcome"
+                                           [outcome]="defaultOutcome"
                       [defaultOutcome]="true"
                       (navigateToState)="navigateToState.emit($event)"
                       [isResponse]="true">
@@ -143,8 +143,8 @@
                       <div class="oppia-editor-card-section">
                         <div class="oppia-rule-body-container e2e-test-response-body-default">
                           <oppia-answer-group-editor class="e2e-test-response-body"
-                            [rules]="$safeNavigationMigration(answerGroups[activeAnswerGroupIndex]?.rules)"
-                            [outcome]="defaultOutcome"
+                                                     [rules]="$safeNavigationMigration(answerGroups[activeAnswerGroupIndex]?.rules)"
+                                                     [outcome]="defaultOutcome"
                             [taggedSkillMisconceptionId]="$safeNavigationMigration(answerGroups[activeAnswerGroupIndex]?.taggedSkillMisconceptionId)"
                             [isEditable]="isEditable"
                             [suppressWarnings]="shouldHideDefaultAnswerGroup()"
@@ -168,8 +168,8 @@
             @if (isEditableOutsideTutorialMode && !isCurrentInteractionLinear() && isEditable) {
               <div>
                 <button type="button"
-                  class="btn btn-secondary oppia-add-response-button e2e-test-open-add-response-modal"
-                  (click)="openAddAnswerGroupModal()">
+                        class="btn btn-secondary oppia-add-response-button e2e-test-open-add-response-modal"
+                        (click)="openAddAnswerGroupModal()">
                   + ADD RESPONSE
                 </button>
               </div>
@@ -194,7 +194,7 @@
                   <h4 class="ps-3">Compulsory</h4>
                   @for (misconceptionName of getUnaddressedMisconceptionNames(); track misconceptionName) {
                     <p
-                      class="misconception-list-item">
+                       class="misconception-list-item">
                       {{misconceptionName}}
                     </p>
                   }
@@ -210,7 +210,7 @@
                       <div>
                         @if (!misconception.isMandatory()) {
                           <div
-                            class="misconception-list-item optional-misconception-list-item e2e-test-misconception-item"
+                               class="misconception-list-item optional-misconception-list-item e2e-test-misconception-item"
                             [ngClass]="{'optional-misconception-list-no-action': isNoActionExpected(skillWithMisconceptions.key + '-' + misconception.getId())}">
                             <div>
                               <div>
@@ -227,17 +227,17 @@
                               <div class="optional-misconception-edit-options">
                                 @if (inapplicableSkillMisconceptionIds.includes(skillWithMisconceptions.key + '-' + misconception.getId())) {
                                   <div
-                                    (click)="updateOptionalMisconceptionIdStatus(skillWithMisconceptions.key + '-' + misconception.getId(), true)"
-                                    (mouseleave)="setActiveEditOption(null)"
-                                    class="e2e-test-misconception-applicable-toggle">
+                                       (click)="updateOptionalMisconceptionIdStatus(skillWithMisconceptions.key + '-' + misconception.getId(), true)"
+                                       (mouseleave)="setActiveEditOption(null)"
+                                       class="e2e-test-misconception-applicable-toggle">
                                     Mark as "Applicable"
                                   </div>
                                 }
                                 @if (!inapplicableSkillMisconceptionIds.includes(skillWithMisconceptions.key + '-' + misconception.getId())) {
                                   <div
-                                    (click)="updateOptionalMisconceptionIdStatus(skillWithMisconceptions.key + '-' + misconception.getId(), false)"
-                                    (mouseleave)="setActiveEditOption(null)"
-                                    class="e2e-test-misconception-applicable-toggle">
+                                       (click)="updateOptionalMisconceptionIdStatus(skillWithMisconceptions.key + '-' + misconception.getId(), false)"
+                                       (mouseleave)="setActiveEditOption(null)"
+                                       class="e2e-test-misconception-applicable-toggle">
                                     Mark as "Not Applicable"
                                   </div>
                                 }
@@ -245,8 +245,8 @@
                             }
                             @if (isEditable) {
                               <div
-                                (click)="setActiveEditOption(skillWithMisconceptions.key + '-' + misconception.getId())"
-                                class="fas fa-ellipsis-v optional-misconception-options-button"
+                                   (click)="setActiveEditOption(skillWithMisconceptions.key + '-' + misconception.getId())"
+                                   class="fas fa-ellipsis-v optional-misconception-options-button"
                                 [ngClass]="{'d-none': getOptionalSkillMisconceptionStatus(skillWithMisconceptions.key + '-' + misconception.getId()) === 'Assigned'}">
                               </div>
                             }

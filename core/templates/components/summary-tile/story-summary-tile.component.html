@@ -2,33 +2,33 @@
   [ngClass]="checkTabletView() ? 'story-summary-tile-mobile': 'story-summary-tile-desktop'">
   @if (!checkTabletView()) {
     <div class="story-progress-bar"
-      tabindex="0"
-      role="progressbar"
-      [attr.aria-label]="'Progress ' + storyProgress + '%'"
-      >
+         tabindex="0"
+         role="progressbar"
+         [attr.aria-label]="'Progress ' + storyProgress + '%'"
+    >
       @if (nodeCount) {
         <svg class="story-progress-svg" width="50" height="50">
           <circle class="story-progress-circle total-circle"
-            cx="25"
-            cy="25"
-            r="20"
-            [attr.stroke-dasharray]="strokeDashArrayValues"
-            stroke-dashoffset="-2.5"
-            stroke-linecap="round"/>
+                  cx="25"
+                  cy="25"
+                  r="20"
+                  [attr.stroke-dasharray]="strokeDashArrayValues"
+                  stroke-dashoffset="-2.5"
+                  stroke-linecap="round"/>
           <circle class="story-progress-circle completed-circle"
-            cx="25"
-            cy="25"
-            r="20"
-            [attr.stroke-dasharray]="completedStrokeDashArrayValues"
-            stroke-dashoffset="-2.5"
-            [attr.stroke-linecap]="completedStoriesCount ? 'round' : 'butt'"/>
+                  cx="25"
+                  cy="25"
+                  r="20"
+                  [attr.stroke-dasharray]="completedStrokeDashArrayValues"
+                  stroke-dashoffset="-2.5"
+                  [attr.stroke-linecap]="completedStoriesCount ? 'round' : 'butt'"/>
           <text x="25"
-            y="-20"
-            text-anchor="middle"
-            stroke="#000"
-            stroke-width="0.5"
-            font-size="0.9em"
-            transform="rotate(90)">
+                y="-20"
+                text-anchor="middle"
+                stroke="#000"
+                stroke-width="0.5"
+                font-size="0.9em"
+                transform="rotate(90)">
             {{ storyProgress }}%
           </text>
         </svg>
@@ -62,9 +62,9 @@
       <a [href]="storyLink" [attr.aria-label]="'Link to the story ' + storyTitle">
         @if (thumbnailUrl !== null) {
           <img
-            [src]="thumbnailUrl"
-            alt=""
-            class="img-thumbnail"
+               [src]="thumbnailUrl"
+               alt=""
+               class="img-thumbnail"
             [ngStyle]="{background: thumbnailBgColor}">
         }
       </a>
@@ -75,26 +75,26 @@
           @if (nodeCount) {
             <svg class="story-progress-svg" width="50" height="50">
               <circle class="story-progress-circle total-circle"
-                cx="25"
-                cy="25"
-                r="20"
-                [attr.stroke-dasharray]="strokeDashArrayValues"
-                stroke-dashoffset="-2.5"
-                stroke-linecap="round"/>
+                      cx="25"
+                      cy="25"
+                      r="20"
+                      [attr.stroke-dasharray]="strokeDashArrayValues"
+                      stroke-dashoffset="-2.5"
+                      stroke-linecap="round"/>
               <circle class="story-progress-circle completed-circle"
-                cx="25"
-                cy="25"
-                r="20"
-                [attr.stroke-dasharray]="completedStrokeDashArrayValues"
-                stroke-dashoffset="-2.5"
-                [attr.stroke-linecap]="completedStoriesCount ? 'round' : 'butt'"/>
+                      cx="25"
+                      cy="25"
+                      r="20"
+                      [attr.stroke-dasharray]="completedStrokeDashArrayValues"
+                      stroke-dashoffset="-2.5"
+                      [attr.stroke-linecap]="completedStoriesCount ? 'round' : 'butt'"/>
               <text x="25"
-                y="-20"
-                text-anchor="middle"
-                stroke="#4e4d4d9e"
-                stroke-width="0.3"
-                font-size="0.9em"
-                transform="rotate(90)">
+                    y="-20"
+                    text-anchor="middle"
+                    stroke="#4e4d4d9e"
+                    stroke-width="0.3"
+                    font-size="0.9em"
+                    transform="rotate(90)">
                 {{ storyProgress }}%
               </text>
             </svg>
@@ -112,17 +112,17 @@
           </div>
         }
         @if (showButton && (chaptersDisplayed < nodeCount) && !isSerialChapterFeatureLearnerFlagEnabled()) {
-          <div (click)="showAllChapters()"
-            class="view-button">
-            <span class="fas fa-caret-down down-caret-position"></span>
-          </div>
-        }
-        @if (showButton && (chaptersDisplayed === nodeCount) && !isSerialChapterFeatureLearnerFlagEnabled()) {
-          <div (click)="hideExtraChapters()"
-            class="view-button">
-            <span class="fas fa-caret-up up-caret-position"></span>
-          </div>
-        }
+        <div (click)="showAllChapters()"
+             class="view-button">
+          <span class="fas fa-caret-down down-caret-position"></span>
+        </div>
+      }
+      @if (showButton && (chaptersDisplayed === nodeCount) && !isSerialChapterFeatureLearnerFlagEnabled()) {
+        <div (click)="hideExtraChapters()"
+             class="view-button">
+          <span class="fas fa-caret-up up-caret-position"></span>
+        </div>
+      }
       </div>
     }
     @if (checkTabletView() && !isSerialChapterFeatureLearnerFlagEnabled()) {
@@ -130,28 +130,28 @@
         @for (title of nodeTitles; track title; let idx = $index) {
           <div>
             @if (idx < chaptersDisplayed) {
-              <div class="story-details-box chapter-specific-box">
-                <div class="chapter-icon">
-                  <span class="chapter-icon-number">{{ idx + 1 }}</span>
-                </div>
-                <div class="chapter-text">
-                  <a [href]="getChapterUrl(title)" rel="noopener" target="_blank">
-                    @if (!isHackyNodeTitleTranslationDisplayed(idx)) {
-                      <span [attr.dir]="'auto'">
-                        {{ title }}
-                      </span>
-                    }
-                    @if (isHackyNodeTitleTranslationDisplayed(idx)) {
-                      <span [attr.dir]="'auto'">
-                        {{ nodeTitlesTranslationKeys[idx] | translate }}
-                      </span>
-                    }
-                  </a>
-                </div>
+            <div class="story-details-box chapter-specific-box">
+              <div class="chapter-icon">
+                <span class="chapter-icon-number">{{ idx + 1 }}</span>
               </div>
-            }
+              <div class="chapter-text">
+                <a [href]="getChapterUrl(title)" rel="noopener" target="_blank">
+                  @if (!isHackyNodeTitleTranslationDisplayed(idx)) {
+                    <span [attr.dir]="'auto'">
+                      {{ title }}
+                    </span>
+                  }
+                  @if (isHackyNodeTitleTranslationDisplayed(idx)) {
+                    <span [attr.dir]="'auto'">
+                      {{ nodeTitlesTranslationKeys[idx] | translate }}
+                    </span>
+                  }
+                </a>
+              </div>
+            </div>
+          }
           </div>
-        }
+      }
       </div>
     }
     @if (checkTabletView() && isSerialChapterFeatureLearnerFlagEnabled()) {
@@ -233,43 +233,43 @@
       <div class="chapter-details">
         @for (title of nodeTitles; track title; let idx = $index) {
           <div class="chapter-title"
-            >
+          >
             @if (storySummary.isNodeCompleted(title)) {
               <div class="fas fa-check completed-icon">
               </div>
             }
             @if (idx < chaptersDisplayed) {
-              <div [ngClass]="{'border-bottom': idx < chaptersDisplayed, 'pending-chapter': !storySummary.isNodeCompleted(title) && isPreviousChapterCompleted(idx), 'incomplete-chapter': !storySummary.isNodeCompleted(title), 'complete-chapter': storySummary.isNodeCompleted(title)}"
-                >
-                <a [href]="getChapterUrl(title)" rel="noopener">
-                  <span class="chapter-identifier" [innerHTML]="'I18N_TOPIC_VIEWER_CHAPTER' | translate">
-                    </span>&nbsp;<span class="chapter-identifier">{{ idx + 1 }}:</span>&nbsp;@if (!isHackyNodeTitleTranslationDisplayed(idx)) {
-                    <span [attr.dir]="'auto'">{{ title }}</span>
-                  }
-                  @if (isHackyNodeTitleTranslationDisplayed(idx)) {
-                    <span [attr.dir]="'auto'">
-                      {{ nodeTitlesTranslationKeys[idx] | translate }}
-                    </span>
-                  }
-                </a>
-              </div>
-            }
+            <div [ngClass]="{'border-bottom': idx < chaptersDisplayed, 'pending-chapter': !storySummary.isNodeCompleted(title) && isPreviousChapterCompleted(idx), 'incomplete-chapter': !storySummary.isNodeCompleted(title), 'complete-chapter': storySummary.isNodeCompleted(title)}"
+            >
+              <a [href]="getChapterUrl(title)" rel="noopener">
+                <span class="chapter-identifier" [innerHTML]="'I18N_TOPIC_VIEWER_CHAPTER' | translate">
+                </span>&nbsp;<span class="chapter-identifier">{{ idx + 1 }}:</span>&nbsp;@if (!isHackyNodeTitleTranslationDisplayed(idx)) {
+                  <span [attr.dir]="'auto'">{{ title }}</span>
+                }
+                @if (isHackyNodeTitleTranslationDisplayed(idx)) {
+                  <span [attr.dir]="'auto'">
+                    {{ nodeTitlesTranslationKeys[idx] | translate }}
+                  </span>
+                }
+              </a>
+            </div>
+          }
           </div>
-        }
+      }
         @if (showButton && (chaptersDisplayed < nodeCount)) {
-          <div (click)="showAllChapters()"
-            class="view-button">
-            <span [innerHTML]="'I18N_TOPIC_VIEWER_VIEW_ALL' | translate"></span>
-            <span class="fas fa-caret-down down-caret-position"></span>
-          </div>
-        }
-        @if (showButton && (chaptersDisplayed === nodeCount)) {
-          <div (click)="hideExtraChapters()"
-            class="view-button">
-            <span [innerHTML]="'I18N_TOPIC_VIEWER_VIEW_LESS' | translate"></span>
-            <span class="fas fa-caret-up up-caret-position"></span>
-          </div>
-        }
+      <div (click)="showAllChapters()"
+           class="view-button">
+        <span [innerHTML]="'I18N_TOPIC_VIEWER_VIEW_ALL' | translate"></span>
+        <span class="fas fa-caret-down down-caret-position"></span>
+      </div>
+      }
+      @if (showButton && (chaptersDisplayed === nodeCount)) {
+        <div (click)="hideExtraChapters()"
+             class="view-button">
+          <span [innerHTML]="'I18N_TOPIC_VIEWER_VIEW_LESS' | translate"></span>
+          <span class="fas fa-caret-up up-caret-position"></span>
+        </div>
+      }
       </div>
     }
     @if (!checkTabletView() && isSerialChapterFeatureLearnerFlagEnabled()) {
@@ -282,17 +282,17 @@
           <hr class="heading-separator">
           @for (node of nodes; track node; let idx = $index) {
             <div class="chapter-title"
-              >
+            >
               @if (node.getStatus() === 'Published' && storySummary.isNodeCompleted(node.getTitle())) {
                 <div class="fas fa-check completed-icon">
                 </div>
               }
               @if (node.getStatus() === 'Published') {
                 <div [ngClass]="{'pending-chapter': !storySummary.isNodeCompleted(node.getTitle()) && isPreviousChapterCompleted(idx), 'incomplete-chapter': !storySummary.isNodeCompleted(node.getTitle()), 'complete-chapter': storySummary.isNodeCompleted(node.getTitle())}"
-                  >
+                >
                   <a [href]="getChapterUrl(node.getTitle())" rel="noopener" class="e2e-test-chapter-title">
                     <span class="chapter-identifier" [innerHTML]="'I18N_TOPIC_VIEWER_CHAPTER' | translate">
-                      </span>&nbsp;<span class="chapter-identifier">{{ idx + 1 }}:</span>&nbsp;@if (!isHackyNodeTitleTranslationDisplayed(idx)) {
+                    </span>&nbsp;<span class="chapter-identifier">{{ idx + 1 }}:</span>&nbsp;@if (!isHackyNodeTitleTranslationDisplayed(idx)) {
                       <span [attr.dir]="'auto'">{{ node.getTitle() }}</span>
                     }
                     @if (isHackyNodeTitleTranslationDisplayed(idx)) {
@@ -320,13 +320,13 @@
             <hr class="heading-separator">
             @for (node of nodes; track node; let idx = $index) {
               <div class="chapter-title coming-soon-chapters e2e-test-coming-soon-chapters"
-                >
+              >
                 @if (node.getStatus() === 'Ready To Publish') {
                   <div [ngClass]="{'pending-chapter': !storySummary.isNodeCompleted(node.getTitle()) && isPreviousChapterCompleted(idx), 'incomplete-chapter': !storySummary.isNodeCompleted(node.getTitle()), 'complete-chapter': storySummary.isNodeCompleted(node.getTitle())}"
-                    [attr.title]="isSerialChapterFeatureLearnerFlagEnabled() ? ('I18N_LEARNER_STORY_TILE_COMING_SOON_TOOLTIP' | translate) : null">
+                       [attr.title]="isSerialChapterFeatureLearnerFlagEnabled() ? ('I18N_LEARNER_STORY_TILE_COMING_SOON_TOOLTIP' | translate) : null">
                     <a [href]="getChapterUrl(node.getTitle())" rel="noopener" class="disabled-link e2e-test-chapter-title">
                       <span class="chapter-identifier" [innerHTML]="'I18N_TOPIC_VIEWER_CHAPTER' | translate">
-                        </span>&nbsp;<span class="chapter-identifier">{{ idx + 1 }}:</span>&nbsp;@if (!isHackyNodeTitleTranslationDisplayed(idx)) {
+                      </span>&nbsp;<span class="chapter-identifier">{{ idx + 1 }}:</span>&nbsp;@if (!isHackyNodeTitleTranslationDisplayed(idx)) {
                         <span [attr.dir]="'auto'">{{ node.getTitle() }}</span>
                       }
                       @if (isHackyNodeTitleTranslationDisplayed(idx)) {

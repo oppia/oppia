@@ -3,8 +3,8 @@
     <div class="classroom-top breadcrumbs-container" aria-label="Classroom banner" [style.background-image]="'url(' + classroomBanner + ')'">
       @if (showPrivateClassroomBanner) {
         <div
-          class="classroom-admin-banner"
-          >
+             class="classroom-admin-banner"
+        >
           <span>{{'I18N_UNPUBLISHED_CLASSROOM_BANNER_TEXT' | translate}}</span>
         </div>
       }
@@ -37,91 +37,91 @@
             <i class="fa fa-angle-right"></i>
           }
           @if (publicClassroomsCount <= 1) {
-            <a href="/">{{ 'I18N_BACK_TO_HOME_TEXT' | translate }}</a>
-          }
-          @if (publicClassroomsCount > 1) {
-            <a href="/learn">{{ 'I18N_BACK_TO_CLASSROOMS' | translate }}</a>
-          }
+          <a href="/">{{ 'I18N_BACK_TO_HOME_TEXT' | translate }}</a>
+        }
+        @if (publicClassroomsCount > 1) {
+          <a href="/learn">{{ 'I18N_BACK_TO_CLASSROOMS' | translate }}</a>
+        }
         </div>
       </div>
-      <div class="classroom-information-container">
-        <div class="classroom-text-container">
-          <span>{{ 'I18N_CLASSROOM_HEADING' | translate:{ classroomName: classroomData.getName() } }}</span>
-          @if (!isHackyClassroomTranslationDisplayed('name')) {
-            <h1 [ngStyle]="{'text-align': isLanguageRTL() ? 'right' : 'left'}" class="e2e-test-classroom-name">{{classroomData.getName() | capitalizePipe}}</h1>
-          }
-          @if (isHackyClassroomTranslationDisplayed('name')) {
-            <h1 [ngStyle]="{'text-align': isLanguageRTL() ? 'right' : 'left'}" class="e2e-test-classroom-name">{{classroomTranslationKeys.name | translate}}</h1>
-          }
-        </div>
-        <div class="classroom-thumbnail-container">
-          <img class="classroom-thumbnail" alt="Classroom thumbnail image" [src]="classroomThumbnail">
-        </div>
+    <div class="classroom-information-container">
+      <div class="classroom-text-container">
+        <span>{{ 'I18N_CLASSROOM_HEADING' | translate:{ classroomName: classroomData.getName() } }}</span>
+        @if (!isHackyClassroomTranslationDisplayed('name')) {
+          <h1 [ngStyle]="{'text-align': isLanguageRTL() ? 'right' : 'left'}" class="e2e-test-classroom-name">{{classroomData.getName() | capitalizePipe}}</h1>
+        }
+        @if (isHackyClassroomTranslationDisplayed('name')) {
+          <h1 [ngStyle]="{'text-align': isLanguageRTL() ? 'right' : 'left'}" class="e2e-test-classroom-name">{{classroomTranslationKeys.name | translate}}</h1>
+        }
+      </div>
+      <div class="classroom-thumbnail-container">
+        <img class="classroom-thumbnail" alt="Classroom thumbnail image" [src]="classroomThumbnail">
       </div>
     </div>
-    <div class="classroom-content-container">
-      <div class="classroom-content">
-        <div class="content-section">
-          <h1 class="classroom-content-heading e2e-test-classroom-content-heading">{{'I18N_CLASSROOM_PAGE_COURSE_DETAILS' | translate}}</h1>
-          @if (!isHackyClassroomTranslationDisplayed('courseDetails')) {
-            <p class="classroom-content-text">{{classroomData.getCourseDetails()}}</p>
-          }
-          @if (isHackyClassroomTranslationDisplayed('courseDetails')) {
-            <p class="classroom-content-text">{{classroomTranslationKeys.courseDetails | translate}}</p>
-          }
-        </div>
-        <div class="content-section">
-          <h1 class="classroom-content-heading e2e-test-classroom-content-heading">{{'I18N_CLASSROOM_PAGE_TOPICS_COVERED' | translate}}</h1>
-          @if (!isHackyClassroomTranslationDisplayed('topicListIntro')) {
-            <p class="classroom-content-text">{{classroomData.getTopicListIntro()}}</p>
-          }
-          @if (isHackyClassroomTranslationDisplayed('topicListIntro')) {
-            <p class="classroom-content-text">{{ classroomTranslationKeys.topicListIntro | translate }}</p>
-          }
-        </div>
-        @if (diagnosticTestIsEnabled()) {
-          <div class="content-section diagnostic-test-container">
-            <div class="diagnostic-test-box e2e-test-diagnostic-test-box">
-              <div class="diagnostic-test-info">
-                <h4>{{ 'I18N_CLASSROOM_PAGE_NEW_TO_MATH_HEADING' | translate }}</h4>
-                <p>{{ beginWithFirstTopicButtonText }}</p>
-              </div>
-              <a [href]="firstTopicUrl" class="e2e-test-start-here-button">{{ 'I18N_START_FIRST_CLASSROOM_TOPIC' | translate }}</a>
-            </div>
-            <div class="diagnostic-test-box e2e-test-diagnostic-test-box">
-              <div class="diagnostic-test-info">
-                <h4>{{ 'I18N_CLASSROOM_PAGE_ALREADY_KNOW_SOME_HEADING' | translate:{ classroomName: classroomData.getName() } }}</h4>
-                <p>{{ 'I18N_CLASSROOM_PAGE_ALREADY_KNOW_SOME_TEXT' | translate:{ classroomName: classroomData.getName() } }}</p>
-              </div>
-              <a [routerLink]="['/diagnostic-test-player']" [queryParams]="{ classroom: classroomData.getUrlFragment() }" class="e2e-test-take-diagnostic-test">{{ 'I18N_CLASSROOM_PAGE_QUIZ_TEST_BUTTON' | translate }}</a>
-            </div>
-          </div>
+    </div>
+  <div class="classroom-content-container">
+    <div class="classroom-content">
+      <div class="content-section">
+        <h1 class="classroom-content-heading e2e-test-classroom-content-heading">{{'I18N_CLASSROOM_PAGE_COURSE_DETAILS' | translate}}</h1>
+        @if (!isHackyClassroomTranslationDisplayed('courseDetails')) {
+          <p class="classroom-content-text">{{classroomData.getCourseDetails()}}</p>
         }
+        @if (isHackyClassroomTranslationDisplayed('courseDetails')) {
+          <p class="classroom-content-text">{{classroomTranslationKeys.courseDetails | translate}}</p>
+        }
+      </div>
+      <div class="content-section">
+        <h1 class="classroom-content-heading e2e-test-classroom-content-heading">{{'I18N_CLASSROOM_PAGE_TOPICS_COVERED' | translate}}</h1>
+        @if (!isHackyClassroomTranslationDisplayed('topicListIntro')) {
+          <p class="classroom-content-text">{{classroomData.getTopicListIntro()}}</p>
+        }
+        @if (isHackyClassroomTranslationDisplayed('topicListIntro')) {
+          <p class="classroom-content-text">{{ classroomTranslationKeys.topicListIntro | translate }}</p>
+        }
+      </div>
+      @if (diagnosticTestIsEnabled()) {
+        <div class="content-section diagnostic-test-container">
+          <div class="diagnostic-test-box e2e-test-diagnostic-test-box">
+            <div class="diagnostic-test-info">
+              <h4>{{ 'I18N_CLASSROOM_PAGE_NEW_TO_MATH_HEADING' | translate }}</h4>
+              <p>{{ beginWithFirstTopicButtonText }}</p>
+            </div>
+            <a [href]="firstTopicUrl" class="e2e-test-start-here-button">{{ 'I18N_START_FIRST_CLASSROOM_TOPIC' | translate }}</a>
+          </div>
+          <div class="diagnostic-test-box e2e-test-diagnostic-test-box">
+            <div class="diagnostic-test-info">
+              <h4>{{ 'I18N_CLASSROOM_PAGE_ALREADY_KNOW_SOME_HEADING' | translate:{ classroomName: classroomData.getName() } }}</h4>
+              <p>{{ 'I18N_CLASSROOM_PAGE_ALREADY_KNOW_SOME_TEXT' | translate:{ classroomName: classroomData.getName() } }}</p>
+            </div>
+            <a [routerLink]="['/diagnostic-test-player']" [queryParams]="{ classroom: classroomData.getUrlFragment() }" class="e2e-test-take-diagnostic-test">{{ 'I18N_CLASSROOM_PAGE_QUIZ_TEST_BUTTON' | translate }}</a>
+          </div>
+        </div>
+      }
         <!-- TODO(#24717-M2.3): Design entry point UI for certificate assessment offering -->
-        @if (isCertificateAssessmentEnabled() && isUserLoggedIn) {
-          <div>
-            <div class="certificate-offering-info">
-              <h4>Ready to show what you’ve learned?</h4>
-              <p>Take a certificate assessment and earn recognition for what you know.</p>
-            </div>
-            <a [routerLink]="['/learn', classroomData.getUrlFragment(), 'certificate-offering-available']"
-              class="e2e-test-take-certificate-assessment">
-              Learn more
-            </a>
+      @if (isCertificateAssessmentEnabled() && isUserLoggedIn) {
+        <div>
+          <div class="certificate-offering-info">
+            <h4>Ready to show what you’ve learned?</h4>
+            <p>Take a certificate assessment and earn recognition for what you know.</p>
           </div>
-        }
-        <div class="topic-tiles-container">
-          @for (topicSummary of classroomData.getTopicSummaries(); track topicSummary) {
-            <div
-              class="oppia-topic-summary-tile e2e-test-topic-summary-tile">
-              <oppia-topic-summary-tile [topicSummary]="topicSummary"
+          <a [routerLink]="['/learn', classroomData.getUrlFragment(), 'certificate-offering-available']"
+             class="e2e-test-take-certificate-assessment">
+            Learn more
+          </a>
+        </div>
+      }
+      <div class="topic-tiles-container">
+        @for (topicSummary of classroomData.getTopicSummaries(); track topicSummary) {
+          <div
+               class="oppia-topic-summary-tile e2e-test-topic-summary-tile">
+            <oppia-topic-summary-tile [topicSummary]="topicSummary"
                 [classroomUrlFragment]="classroomUrlFragment"
                 [isPublished]="topicSummary.isTopicPublished()">
-              </oppia-topic-summary-tile>
-            </div>
-          }
-        </div>
+            </oppia-topic-summary-tile>
+          </div>
+        }
       </div>
     </div>
+  </div>
   </div>
 }

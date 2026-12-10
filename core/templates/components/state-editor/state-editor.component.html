@@ -25,12 +25,12 @@
       <h3 class="oppia-exp-content-card-header">Content</h3>
       @if (!conceptCardIsShown) {
         <i class="fa fa-caret-down"
-          aria-hidden="true">
+           aria-hidden="true">
         </i>
       }
       @if (conceptCardIsShown) {
         <i class="fa fa-caret-up"
-          aria-hidden="true">
+           aria-hidden="true">
         </i>
       }
     </div>
@@ -59,7 +59,7 @@
     (onSaveNextContentIdIndex)="sendOnSaveNextContentIdIndex($event)"
     (onSaveSolution)="sendOnSaveSolution($event)"
     (recomputeGraph)="sendRecomputeGraph()"
-    [hidden]="!interactionIsShown">
+                                  [hidden]="!interactionIsShown">
   </oppia-state-interaction-editor>
 </div>
 <div id="editorTabTourStateResponsesTab">

@@ -4,16 +4,16 @@
 
     @if (!nameEditorIsOpen) {
       <div
-        class="h-100"
-        title="Misconception Name">
+           class="h-100"
+           title="Misconception Name">
         <div class="oppia-readonly-rule-tile"
           [ngClass]="{'oppia-editable-section': isEditable}">
           <div class="oppia-rule-preview">
             <div class="oppia-click-to-start-editing" (click)="openNameEditor()">
               @if (isEditable) {
                 <i
-                  class="fas fa-pencil-alt oppia-editor-edit-icon float-end"
-                  title="Edit Misconception Name">
+                   class="fas fa-pencil-alt oppia-editor-edit-icon float-end"
+                   title="Edit Misconception Name">
                 </i>
               }
             </div>
@@ -40,14 +40,14 @@
         <div class="oppia-rule-save-cancel-buttons">
           <div class="modal-footer">
             <button type="button"
-              class="btn btn-secondary"
-              (click)="cancelEditName()">
+                    class="btn btn-secondary"
+                    (click)="cancelEditName()">
               Cancel
             </button>
             <button type="button"
-              class="btn btn-success"
-              [disabled]="!container.misconceptionName"
-              (click)="saveName()">
+                    class="btn btn-success"
+                    [disabled]="!container.misconceptionName"
+                    (click)="saveName()">
               Save
             </button>
           </div>
@@ -60,16 +60,16 @@
   <div class="oppia-misconception-editor-section">
     @if (!notesEditorIsOpen) {
       <div
-        class="h-100"
-        title="Misconception Notes">
+           class="h-100"
+           title="Misconception Notes">
         <div class="oppia-readonly-rule-tile"
           [ngClass]="{'oppia-editable-section': isEditable}">
           <div class="oppia-rule-preview">
             <div class="oppia-click-to-start-editing" (click)="openNotesEditor()">
               @if (isEditable) {
                 <i
-                  class="fas fa-pencil-alt oppia-editor-edit-icon float-end"
-                  title="Edit Misconception Notes">
+                   class="fas fa-pencil-alt oppia-editor-edit-icon float-end"
+                   title="Edit Misconception Notes">
                 </i>
               }
             </div>
@@ -101,13 +101,13 @@
         <div class="oppia-rule-save-cancel-buttons">
           <div class="modal-footer">
             <button type="button"
-              class="btn btn-secondary"
-              (click)="cancelEditNotes()">
+                    class="btn btn-secondary"
+                    (click)="cancelEditNotes()">
               Cancel
             </button>
             <button type="button"
-              class="btn btn-success"
-              (click)="saveNotes()">
+                    class="btn btn-success"
+                    (click)="saveNotes()">
               Save
             </button>
           </div>
@@ -120,16 +120,16 @@
   <div class="oppia-misconception-editor-section">
     @if (!feedbackEditorIsOpen) {
       <div
-        class="h-100"
-        title="Misconception Feedback">
+           class="h-100"
+           title="Misconception Feedback">
         <div class="oppia-readonly-rule-tile"
           [ngClass]="{'oppia-editable-section': isEditable}">
           <div class="oppia-rule-preview">
             <div class="oppia-click-to-start-editing" (click)="openFeedbackEditor()">
               @if (isEditable) {
                 <i
-                  class="fas fa-pencil-alt  oppia-editor-edit-icon float-end"
-                  title="Edit Misconception Feedback">
+                   class="fas fa-pencil-alt  oppia-editor-edit-icon float-end"
+                   title="Edit Misconception Feedback">
                 </i>
               }
             </div>
@@ -152,14 +152,14 @@
         <div class="oppia-rule-save-cancel-buttons">
           <div class="modal-footer">
             <button type="button"
-              class="btn btn-secondary"
-              (click)="cancelEditFeedback()">
+                    class="btn btn-secondary"
+                    (click)="cancelEditFeedback()">
               Cancel
             </button>
             <button type="button"
-              class="btn btn-success"
-              [disabled]="!container.misconceptionFeedback"
-              (click)="saveFeedback()">
+                    class="btn btn-success"
+                    [disabled]="!container.misconceptionFeedback"
+                    (click)="saveFeedback()">
               Save
             </button>
           </div>

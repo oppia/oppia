@@ -6,51 +6,51 @@
       </div>
       <div class="navbar-icons">
         <li [ngClass]="{'navbar-tab-active': isMainEditorTabSelected(), 'dropdown': getTotalWarningsCount()}"
-          [attr.dropdown]="getTotalWarningsCount()"
-          class="nav-item icon nav-list-item"
+            [attr.dropdown]="getTotalWarningsCount()"
+            class="nav-item icon nav-list-item"
           ngbDropdown
-          role="menu"
-          (click)="selectMainTab()">
+            role="menu"
+            (click)="selectMainTab()">
           <a ngbTooltip="Main Editor"
-            placement="bottom"
-            class="nav-link navbar-tab"
-            tabindex="0"
-            aria-label="Main Editor"
-            role="menuitem"
-            (keydown.enter)="selectMainTab()">
+             placement="bottom"
+             class="nav-link navbar-tab"
+             tabindex="0"
+             aria-label="Main Editor"
+             role="menuitem"
+             (keydown.enter)="selectMainTab()">
             <i class="fas fa-pen navbar-tab-icon"
               [ngClass]="{'navbar-tab-active-icon': isMainEditorTabSelected() }">
             </i>
           </a>
           <div ngbDropdownAnchor
-            [hidden]="!getTotalWarningsCount()"
-            class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
-            (mouseover)="warningsAreShown=true"
-            (mouseleave)="hideWarnings()"
-            (click)="selectMainTab()"
-            (focus)="warningsAreShown=true"
-            role="menuitem"
-            tabindex="0"
-            [attr.aria-label]="getTotalWarningsCount() + ' Warnings'">
+               [hidden]="!getTotalWarningsCount()"
+               class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
+               (mouseover)="warningsAreShown=true"
+               (mouseleave)="hideWarnings()"
+               (click)="selectMainTab()"
+               (focus)="warningsAreShown=true"
+               role="menuitem"
+               tabindex="0"
+               [attr.aria-label]="getTotalWarningsCount() + ' Warnings'">
             <span class="oppia-editor-warnings-count">
               {{ getTotalWarningsCount() }}
             </span>
             @if (warningsAreShown) {
               <ul ngbDropdownMenu
-                tabindex="0"
-                (blur)="hideWarnings()"
-                class="dropdown-menu topic-warning-container oppia-editor-warnings-box">
+                  tabindex="0"
+                  (blur)="hideWarnings()"
+                  class="dropdown-menu topic-warning-container oppia-editor-warnings-box">
                 <span class="oppia-editor-warnings-header">Warnings</span>
                 @for (issue of validationIssues; track issue) {
                   <li class="oppia-editor-warnings-text oppia-editor-wrapped-warning-text"
-                    >
+                  >
                     <hr class="oppia-editor-warnings-separator">
                     {{ issue }}
                   </li>
                 }
                 @for (issue of prepublishValidationIssues; track issue) {
                   <li class="oppia-editor-warnings-text oppia-editor-wrapped-warning-text"
-                    >
+                  >
                     <hr class="oppia-editor-warnings-separator">
                     {{ issue }}
                   </li>
@@ -62,16 +62,16 @@
         @if (isInTopicEditorTabs()) {
           <li
             [ngClass]="{'navbar-tab-active': getActiveTabName() === 'questions'}"
-            class="nav-item icon nav-list-item"
-            role="menu"
-            (click)="selectQuestionsTab()">
+              class="nav-item icon nav-list-item"
+              role="menu"
+              (click)="selectQuestionsTab()">
             <a class="nav-link  navbar-tab e2e-test-questions-tab-button e2e-test-topic-questions-tab"
               ngbTooltip="Questions Editor"
-              placement="bottom"
-              aria-label="Question editor"
-              role="menuitem"
-              tabindex="0"
-              (keydown.enter)="selectQuestionsTab()">
+               placement="bottom"
+               aria-label="Question editor"
+               role="menuitem"
+               tabindex="0"
+               (keydown.enter)="selectQuestionsTab()">
               <i class="fas fa-book-open navbar-tab-icon"
                 [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'questions'}">
               </i>
@@ -79,16 +79,16 @@
           </li>
         }
         <li [ngClass]="{'navbar-tab-active': isInPreviewTab()}"
-          class="nav-item icon nav-list-item e2e-test-topic-preview-tab"
-          role="menu"
-          (click)="openTopicViewer()">
+            class="nav-item icon nav-list-item e2e-test-topic-preview-tab"
+            role="menu"
+            (click)="openTopicViewer()">
           <a class="nav-link navbar-tab e2e-test-preview-tab-button"
             ngbTooltip="Preview"
-            placement="bottom"
-            tabindex="0"
-            aria-label="Preview button"
-            role="menuitem"
-            (keydown.enter)="openTopicViewer()">
+             placement="bottom"
+             tabindex="0"
+             aria-label="Preview button"
+             role="menuitem"
+             (keydown.enter)="openTopicViewer()">
             <i class="fas fa-play navbar-tab-icon e2e-test-topic-preview-button"
               [ngClass]="{'navbar-tab-active-icon': isInPreviewTab()}">
             </i>
@@ -107,7 +107,7 @@
     }
     @if (getActiveTabName() === 'questions') {
       <div
-        class="e2e-test-topic-questions-tab-container">
+           class="e2e-test-topic-questions-tab-container">
         <oppia-topic-questions-tab></oppia-topic-questions-tab>
       </div>
     }
@@ -118,7 +118,7 @@
     }
     @if (getActiveTabName() === 'topic_preview') {
       <div
-        class="e2e-test-topic-preview-tab-container">
+           class="e2e-test-topic-preview-tab-container">
         <oppia-topic-preview-tab></oppia-topic-preview-tab>
       </div>
     }

@@ -22,10 +22,10 @@
   @if (shareType !== 'blog') {
     <div class="fx-main-center fx-cross-center padding-0-2 classroom-icon">
       <a class="fx-main-center fx-cross-center e2e-test-share-link-classroom"
-        title="Share on Google Classroom"
-        [href]="getUrl('classroom')"
-        (click)="registerShareEvent('classroom')"
-        target="_window">
+         title="Share on Google Classroom"
+         [href]="getUrl('classroom')"
+         (click)="registerShareEvent('classroom')"
+         target="_window">
         <img class="share-option-img share-icons" [ngClass]="smallFont ? 'font-small' : 'font-big'"  [src]="classroomUrl" alt="Classroom">
       </a>
     </div>
@@ -33,9 +33,9 @@
   @if (shareType === 'exploration') {
     <div title="Embed this Exploration" class="fx-main-center fx-cross-center padding-0-2 embed-button-icon">
       <a class="fx-main-center fx-cross-center e2e-test-embed-link"
-        (keydown.enter)="showEmbedExplorationModal()"
-        (click)="showEmbedExplorationModal()"
-        tabindex="0">
+         (keydown.enter)="showEmbedExplorationModal()"
+         (click)="showEmbedExplorationModal()"
+         tabindex="0">
         <i class="fas fa-code embed-link share-icons embed-icon" [ngClass]="smallFont ? 'font-small' : 'font-big'"></i>
         <span class="oppia-icon-accessibility-label">Embed this Exploration</span>
       </a>

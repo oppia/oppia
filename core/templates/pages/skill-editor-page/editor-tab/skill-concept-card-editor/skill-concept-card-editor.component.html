@@ -4,12 +4,12 @@
       <h3 class="skill-card-header-text">Details</h3>
       @if (!skillEditorCardIsShown) {
         <i class="fa fa-caret-down"
-          [attr.aria-hidden]="true">
+           [attr.aria-hidden]="true">
         </i>
       }
       @if (skillEditorCardIsShown) {
         <i class="fa fa-caret-up"
-          [attr.aria-hidden]="true">
+           [attr.aria-hidden]="true">
         </i>
       }
     </div>
@@ -30,7 +30,7 @@
   </div>
   @if (skillEditorCardIsShown) {
     <button class="btn btn-secondary btn-show-preview oppia-concept-card-preview-btn"
-      (click)="showSkillPreview()">
+            (click)="showSkillPreview()">
       Preview Concept Card
     </button>
   }

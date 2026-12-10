@@ -5,19 +5,19 @@
   @if (userIsLoggedIn && !explorationIsInPreviewMode) {
     <div class="conversation-skin-final-ratings">
       <div class="conversation-skin-final-ratings-header"
-        tabindex="0"
-        translate="I18N_PLAYER_RATE_EXPLORATION">
+           tabindex="0"
+           translate="I18N_PLAYER_RATE_EXPLORATION">
       </div>
       <div placement="bottom"
         [ngbPopover]="popContent"
-        trigger="manual"
-        (click)="togglePopover"
+           trigger="manual"
+           (click)="togglePopover"
         #feedbackPopOver="ngbPopover"
         [autoClose]="false">
         <oppia-rating-display [ratingValue]="userRating"
           [isEditable]="true"
-          (edit)="submitUserRating($event)"
-          class="conversation-skin-final-ratings-display">
+                              (edit)="submitUserRating($event)"
+                              class="conversation-skin-final-ratings-display">
         </oppia-rating-display>
       </div>
     </div>
@@ -25,13 +25,13 @@
 
   @if (!collectionSummary && !inStoryMode && recommendedExplorationSummaries && recommendedExplorationSummaries.length > 0) {
     <div
-      class="conversation-skin-final-recommendations">
+         class="conversation-skin-final-recommendations">
       @if (recommendedExplorationSummaries.length > 0) {
         <div>
           <div class="conversation-skin-final-recommendations-header-container">
             @if (!collectionSummary && !getIsRefresherExploration()) {
               <span class="conversation-skin-final-recommendations-header"
-                translate="I18N_END_EXPLORATION_RECOMMENDATION_MESSAGE">
+                    translate="I18N_END_EXPLORATION_RECOMMENDATION_MESSAGE">
               </span>
             }
           </div>
@@ -43,15 +43,15 @@
                 [explorationTitle]="exp.title"
                 [parentExplorationIds]="getParentExplorationIds()"
                 [lastUpdatedMsec]="exp.lastUpdatedMsec"
-                [objective]="exp.objective"
-                [category]="exp.category"
-                [ratings]="exp.ratings"
+                                              [objective]="exp.objective"
+                                              [category]="exp.category"
+                                              [ratings]="exp.ratings"
                 [thumbnailIconUrl]="exp.thumbnailIconUrl"
                 [thumbnailBgColor]="exp.thumbnailBgColor"
                 [numViews]="exp.numViews"
                 [isCommunityOwned]="exp.communityOwned"
                 [mobileCutoffPx]="5000"
-                class="ratings-component-oppia-exploration-summary-tile">
+                                              class="ratings-component-oppia-exploration-summary-tile">
               </oppia-exploration-summary-tile>
             }
           </div>

@@ -6,14 +6,14 @@
           <h3 tabindex="0">Exploration Completion Rate</h3>
           @if (pieChartData && pieChartOptions) {
             <oppia-pie-chart
-              [data]="pieChartData"
-              [options]="pieChartOptions">
+                             [data]="pieChartData"
+                             [options]="pieChartOptions">
             </oppia-pie-chart>
           }
           <p class="text-center" tabindex="0">
             @if (numPassersby) {
               <span
-                class="e2e-test-num-passersby fw-bold">
+                    class="e2e-test-num-passersby fw-bold">
                 {{ numPassersby }} learners browsed this exploration. They left before reaching the second card.
               </span>
             }

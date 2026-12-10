@@ -1,88 +1,88 @@
 <br>
-  <div class="blog-admin-page-container">
-    <div class="container-fluid row">
-      <div class="col-md-8 me-auto ms-auto">
-        <div class="roles-tab">
-          <mat-card class="oppia-page-card oppia-long-text">
-            <form class="form-horizontal" (submit)="submitUpdateRoleForm(formData.updateRole)">
-              <legend class="text-center">Update Role</legend>
-              <div class="d-xl-inline-flex mb-3">
-                <label for="label-target-update-form-name" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Enter Username</label>
-                <div class="col-md-8 col-lg-8 col-sm-8 ms-4">
-                  <input type="text"
-                    id="label-target-update-form-name"
-                    placeholder="Enter username"
+<div class="blog-admin-page-container">
+  <div class="container-fluid row">
+    <div class="col-md-8 me-auto ms-auto">
+      <div class="roles-tab">
+        <mat-card class="oppia-page-card oppia-long-text">
+          <form class="form-horizontal" (submit)="submitUpdateRoleForm(formData.updateRole)">
+            <legend class="text-center">Update Role</legend>
+            <div class="d-xl-inline-flex mb-3">
+              <label for="label-target-update-form-name" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Enter Username</label>
+              <div class="col-md-8 col-lg-8 col-sm-8 ms-4">
+                <input type="text"
+                       id="label-target-update-form-name"
+                       placeholder="Enter username"
                     [(ngModel)]="formData.updateRole.username"
                     [ngModelOptions]="{standalone: true}"
-                    class="form-control">
-                </div>
+                       class="form-control">
               </div>
-              <div class="row mb-3 align-items-center">
-                <label for="label-target-update-form-role-select" class="col-sm-4 col-form-label">Select Role</label>
-                <div class="col-sm-8">
-                  <select id="label-target-update-form-role-select"
+            </div>
+            <div class="row mb-3 align-items-center">
+              <label for="label-target-update-form-role-select" class="col-sm-4 col-form-label">Select Role</label>
+              <div class="col-sm-8">
+                <select id="label-target-update-form-role-select"
                     [(ngModel)]="formData.updateRole.newRole"
                     [ngModelOptions]="{standalone: true}"
-                    class="form-select">
-                    @for (role of UPDATABLE_ROLES | keyvalue; track role) {
-                      <option [value]="role.key">{{ role.value }}</option>
-                    }
-                  </select>
-                </div>
+                        class="form-select">
+                  @for (role of UPDATABLE_ROLES | keyvalue; track role) {
+                    <option [value]="role.key">{{ role.value }}</option>
+                  }
+                </select>
               </div>
-              <button type="submit"
-                class="btn btn-success oppia-blog-admin-update-role-button"
-                [disabled]="!formData.updateRole.isValid()"
-                value="update role">
-                Update Role
-              </button>
-            </form>
-          </mat-card>
+            </div>
+            <button type="submit"
+                    class="btn btn-success oppia-blog-admin-update-role-button"
+                    [disabled]="!formData.updateRole.isValid()"
+                    value="update role">
+              Update Role
+            </button>
+          </form>
+        </mat-card>
 
-          <mat-card class="oppia-page-card oppia-long-text">
-            <form class="form-horizontal" (submit)="submitRemoveEditorRoleForm(formData.removeEditorRole)">
-              <legend class="text-center">Remove Blog Editor</legend>
-              <div class="d-xl-inline-flex mb-3">
-                <label for="label-target-form-reviewer-username" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Enter Username</label>
-                <div class="col-md-8 col-lg-8 col-sm-8 ms-4">
-                  <input type="text"
-                    id="label-target-form-reviewer-username"
-                    class="form-control"
-                    placeholder="Enter username"
+        <mat-card class="oppia-page-card oppia-long-text">
+          <form class="form-horizontal" (submit)="submitRemoveEditorRoleForm(formData.removeEditorRole)">
+            <legend class="text-center">Remove Blog Editor</legend>
+            <div class="d-xl-inline-flex mb-3">
+              <label for="label-target-form-reviewer-username" class="col-md-4 col-lg-4 col-sm-4 col-form-label">Enter Username</label>
+              <div class="col-md-8 col-lg-8 col-sm-8 ms-4">
+                <input type="text"
+                       id="label-target-form-reviewer-username"
+                       class="form-control"
+                       placeholder="Enter username"
                     [(ngModel)]="formData.removeEditorRole.username"
                     [ngModelOptions]="{standalone: true}">
+              </div>
+            </div>
+            <button type="submit"
+                    class="btn btn-success oppia-blog-admin-remove-blog-editor-button"
+                    [disabled]="!formData.removeEditorRole.isValid()"
+                    value="update role">
+              Remove Blog Editor
+            </button>
+          </form>
+        </mat-card>
+      </div>
+      <div class="platform-parameters">
+        <mat-card class="oppia-page-card oppia-long-text oppia-long-text-card">
+          <legend class="text-center">Platform Parameters</legend>
+          <div class="container ms-0">
+            @for (property of platformParameters | keyvalue; track property) {
+              <div>
+                <div class="row oppia-description-text-container">
+                  <span class="col-lg-2 col-md-2 col-sm-2">
+                    <em>{{ property.value.description }}</em>
+                  </span>
+                  <span class="col-lg-6 col-md-6 col-sm-6">
+                    <schema-based-editor [schema]="property.value.schema" [(ngModel)]="property.value.value">
+                    </schema-based-editor>
+                  </span>
                 </div>
               </div>
-              <button type="submit"
-                class="btn btn-success oppia-blog-admin-remove-blog-editor-button"
-                [disabled]="!formData.removeEditorRole.isValid()"
-                value="update role">
-                Remove Blog Editor
-              </button>
-            </form>
-          </mat-card>
-        </div>
-        <div class="platform-parameters">
-          <mat-card class="oppia-page-card oppia-long-text oppia-long-text-card">
-            <legend class="text-center">Platform Parameters</legend>
-            <div class="container ms-0">
-              @for (property of platformParameters | keyvalue; track property) {
-                <div>
-                  <div class="row oppia-description-text-container">
-                    <span class="col-lg-2 col-md-2 col-sm-2">
-                      <em>{{ property.value.description }}</em>
-                    </span>
-                    <span class="col-lg-6 col-md-6 col-sm-6">
-                      <schema-based-editor [schema]="property.value.schema" [(ngModel)]="property.value.value">
-                      </schema-based-editor>
-                    </span>
-                  </div>
-                </div>
-              }
-              <button (click)="savePlatformParameters()">Save</button>
-            </div>
-          </mat-card>
-        </div>
+            }
+            <button (click)="savePlatformParameters()">Save</button>
+          </div>
+        </mat-card>
       </div>
     </div>
   </div>
+</div>

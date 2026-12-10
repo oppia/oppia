@@ -2,19 +2,19 @@
   <!-- Heading Editor -->
   @if (!headingEditorIsOpen) {
     <div
-      class="h-100">
+         class="h-100">
       <div class="oppia-readonly-rule-tile"
         [ngClass]="{'oppia-editable-section': isEditable}">
         <div class="oppia-rule-preview">
           <div class="oppia-click-to-start-editing e2e-test-section-heading-edit-icon"
-            (click)="openHeadingEditor()"
-            aria-label="Edit section heading"
-            role="button"
-            tabindex="0">
+               (click)="openHeadingEditor()"
+               aria-label="Edit section heading"
+               role="button"
+               tabindex="0">
             @if (isEditable) {
               <i
-                class="fas fa-pencil-alt oppia-editor-edit-icon float-end"
-                title="Edit Study Guide Section">
+                 class="fas fa-pencil-alt oppia-editor-edit-icon float-end"
+                 title="Edit Study Guide Section">
               </i>
             }
           </div>
@@ -30,11 +30,11 @@
   @if (isEditable && headingEditorIsOpen) {
     <div>
       <form class="d-flex align-items-center"
-        (submit)="saveSection(true)">
+            (submit)="saveSection(true)">
         <div class="oppia-rule-details-header">
           <strong>Section Heading</strong>
           <schema-based-editor class="e2e-test-study-guide-section-heading-plaintext-editor"
-            [schema]="getHeadingSchema()"
+                               [schema]="getHeadingSchema()"
             [localValue]="container.sectionHeadingPlaintext"
             (localValueChange)="this.updateLocalHeading($event)">
           </schema-based-editor>
@@ -43,14 +43,14 @@
       <div class="oppia-rule-save-cancel-buttons">
         <div class="modal-footer">
           <button type="reset"
-            class="btn btn-secondary"
-            (click)="cancelEditHeading()">
+                  class="btn btn-secondary"
+                  (click)="cancelEditHeading()">
             Cancel
           </button>
           <button type="submit"
-            class="btn btn-success"
-            [disabled]="!container.sectionHeadingPlaintext"
-            (click)="saveSection(true)">
+                  class="btn btn-success"
+                  [disabled]="!container.sectionHeadingPlaintext"
+                  (click)="saveSection(true)">
             Save
           </button>
         </div>
@@ -62,19 +62,19 @@
   <!-- Content Editor -->
   @if (!contentEditorIsOpen) {
     <div
-      class="h-100 section-content-part">
+         class="h-100 section-content-part">
       <div class="oppia-readonly-rule-tile"
         [ngClass]="{'oppia-editable-section': isEditable}">
         <div class="oppia-rule-preview">
           <div class="oppia-click-to-start-editing e2e-test-section-content-edit-icon"
-            (click)="openContentEditor()"
-            aria-label="Edit section content"
-            role="button"
-            tabindex="0">
+               (click)="openContentEditor()"
+               aria-label="Edit section content"
+               role="button"
+               tabindex="0">
             @if (isEditable) {
               <i
-                class="fas fa-pencil-alt oppia-editor-edit-icon float-end"
-                title="Edit Study Guide Section">
+                 class="fas fa-pencil-alt oppia-editor-edit-icon float-end"
+                 title="Edit Study Guide Section">
               </i>
             }
           </div>
@@ -90,11 +90,11 @@
   @if (isEditable && contentEditorIsOpen) {
     <div class="section-content-part">
       <form class="d-flex align-items-center"
-        (submit)="saveSection(false)">
+            (submit)="saveSection(false)">
         <div class="oppia-rule-details-header">
           <strong>Section Content</strong>
           <schema-based-editor class="e2e-test-study-guide-section-content-rich-text-editor"
-            [schema]="getContentSchema()"
+                               [schema]="getContentSchema()"
             [localValue]="container.sectionContentHtml"
             (localValueChange)="this.updateLocalContent($event)">
           </schema-based-editor>
@@ -108,14 +108,14 @@
       <div class="oppia-rule-save-cancel-buttons">
         <div class="modal-footer">
           <button type="reset"
-            class="btn btn-secondary"
-            (click)="cancelEditContent()">
+                  class="btn btn-secondary"
+                  (click)="cancelEditContent()">
             Cancel
           </button>
           <button type="submit"
-            class="btn btn-success"
-            [disabled]="!container.sectionContentHtml || isSectionContentLengthExceeded()"
-            (click)="saveSection(false)">
+                  class="btn btn-success"
+                  [disabled]="!container.sectionContentHtml || isSectionContentLengthExceeded()"
+                  (click)="saveSection(false)">
             Save
           </button>
         </div>

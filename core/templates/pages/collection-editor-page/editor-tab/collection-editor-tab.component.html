@@ -13,24 +13,24 @@
             <div>
               @for (node of getLinearlySortedNodes(); track node; let idx = $index) {
                 <div class="collection-editor-node-container"
-                  >
+                >
                   <oppia-collection-node-editor [collectionNode]="node"
                     [linearIndex]="idx"
                     [ngClass]="{'collection-editor-last-node': idx === (getLinearlySortedNodes().length - 1)}">
                   </oppia-collection-node-editor>
                   @if (!(idx === (getLinearlySortedNodes().length - 1))) {
                     <div
-                      class="collection-editor-node-connector-container">
+                         class="collection-editor-node-connector-container">
                       <svg class="collection-editor-node-connector">
                         <defs>
                           <marker id="arrow" markerWidth="10" markerHeight="10"
-                            refx="0" refy="3" orient="auto"
+                                  refx="0" refy="3" orient="auto"
                             markerUnits="strokeWidth" viewBox="0 0 20 20">
                             <path d="M0,0 L0,6 L9,3 z" stroke="#88888A"/>
                           </marker>
                         </defs>
                         <line x1="0" y1="25" x2="35" y2="25" stroke="#88888A"
-                          stroke-width="2" marker-end="url(#arrow)" />
+                              stroke-width="2" marker-end="url(#arrow)" />
                       </svg>
                     </div>
                   }

@@ -3,16 +3,16 @@
     @if (!isRefresherExploration) {
       <mat-card (keydown.enter)="$event.stopPropagation(); explorationAnchor.click()"
         [ngClass]="{'oppia-activity-summary-tile-mobile': isCollectionPreviewTile, 'oppia-activity-summary-tile': !isCollectionPreviewTile, 'small-width': !isWindowLarge}"
-        tabindex="0"
-        [style.padding]="0"
-        class="oppia-exploration-dashboard-card e2e-test-exploration-dashboard-card oppia-focus-indicator-blue"
-        (mouseenter)="setHoverState(true)"
-        (mouseleave)="setHoverState(false)"
+                tabindex="0"
+                [style.padding]="0"
+                class="oppia-exploration-dashboard-card e2e-test-exploration-dashboard-card oppia-focus-indicator-blue"
+                (mouseenter)="setHoverState(true)"
+                (mouseleave)="setHoverState(false)"
         [ngStyle]="{'margin': '5px'}">
         <a #explorationAnchor
-          [href]="getExplorationLink()"
-          tabindex="-1"
-          target="{{ openInNewWindow ? '_blank' : '_self' }}">
+           [href]="getExplorationLink()"
+           tabindex="-1"
+           target="{{ openInNewWindow ? '_blank' : '_self' }}">
           <div class="title-section" [ngStyle]="{'background-color': thumbnailBgColor}">
             <img class="thumbnail-image" [src]="thumbnailIcon" [alt]="'category: ' + category + '.'">
             <span class="activity-title e2e-test-exp-summary-tile-title">
@@ -20,14 +20,14 @@
                 <span>
                   @if (!isHackyExpTitleTranslationDisplayed()) {
                     <span
-                      [attr.aria-label]="'exploration title:' + explorationTitle + '.'"
-                      class="e2e-test-exploration-tile-title">
+                          [attr.aria-label]="'exploration title:' + explorationTitle + '.'"
+                          class="e2e-test-exploration-tile-title">
                       {{ explorationTitle | truncate:40 }}
                     </span>
                   }
                   @if (isHackyExpTitleTranslationDisplayed()) {
                     <span
-                      [attr.aria-label]="'exploration title:' + expTitleTranslationKey + '.'">
+                          [attr.aria-label]="'exploration title:' + expTitleTranslationKey + '.'">
                       {{ expTitleTranslationKey | translate | truncate:40 }}
                     </span>
                   }
@@ -37,13 +37,13 @@
                 <span>
                   @if (!isHackyExpTitleTranslationDisplayed()) {
                     <span
-                      [attr.aria-label]="'exploration title:' + explorationTitle + '.'">
+                          [attr.aria-label]="'exploration title:' + explorationTitle + '.'">
                       {{ explorationTitle | truncate:40 }}
                     </span>
                   }
                   @if (isHackyExpTitleTranslationDisplayed()) {
                     <span
-                      [attr.aria-label]="'exploration title:' + expTitleTranslationKey + '.'">
+                          [attr.aria-label]="'exploration title:' + expTitleTranslationKey + '.'">
                       {{ expTitleTranslationKey | translate | truncate:40 }}
                     </span>
                   }
@@ -55,18 +55,18 @@
             <div class="title-section-mask"></div>
           }
           <div class="summary-section"
-            section="{isWindowLarge?undefined:'right-section'}">
+               section="{isWindowLarge?undefined:'right-section'}">
             @if (isWindowLarge) {
               <div class="objective e2e-test-exp-summary-tile-objective">
                 @if (!isHackyExpObjectiveTranslationDisplayed()) {
                   <span
-                    [attr.aria-label]="'objective:' + objective + '.'">
+                        [attr.aria-label]="'objective:' + objective + '.'">
                     {{ objective | truncateAndCapitalize:95 }}
                   </span>
                 }
                 @if (isHackyExpObjectiveTranslationDisplayed()) {
                   <span
-                    [attr.aria-label]="'objective:' + expObjectiveTranslationKey + '.'">
+                        [attr.aria-label]="'objective:' + expObjectiveTranslationKey + '.'">
                     {{ expObjectiveTranslationKey | translate | truncateAndCapitalize:95 }}
                   </span>
                 }
@@ -144,7 +144,7 @@
     }
     @if (isRefresherExploration) {
       <button mat-button class="oppia-learner-confirm-button oppia-return-to-parent-button e2e-test-return-to-parent-button"
-        (click)="loadParentExploration()">
+              (click)="loadParentExploration()">
         <span translate="I18N_PLAYER_RETURN_TO_PARENT"></span>
         <i class="fas fa-arrow-right oppia-arrow-icon">
         </i>
@@ -214,7 +214,7 @@
     }
     @if (isRefresherExploration) {
       <button mat-button class="oppia-learner-confirm-button oppia-return-to-parent-button e2e-test-return-to-parent-button"
-        (click)="loadParentExploration()">
+              (click)="loadParentExploration()">
         <span translate="I18N_PLAYER_RETURN_TO_PARENT"></span>
         <i class="fas fa-arrow-right oppia-arrow-icon">
         </i>

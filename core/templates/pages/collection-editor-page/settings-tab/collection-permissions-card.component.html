@@ -18,19 +18,19 @@
           <div>
             This collection is <strong>private</strong>.
             <br>
-              <br>
+            <br>
                 It is <strong>not shown</strong> in the Oppia library.
-              </div>
-            }
-            @if (collectionRights.isPublic()) {
-              <div>
-                This collection is <strong>public</strong>: anyone can access it.
-                <br>
-                  <br>
-                    It is <strong>available</strong> in the Oppia library.
-                  </div>
-                }
-              </div>
-            </div>
-          </mat-card>
+          </div>
         }
+        @if (collectionRights.isPublic()) {
+          <div>
+                This collection is <strong>public</strong>: anyone can access it.
+            <br>
+            <br>
+                    It is <strong>available</strong> in the Oppia library.
+          </div>
+        }
+      </div>
+    </div>
+  </mat-card>
+}

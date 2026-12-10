@@ -4,26 +4,26 @@
       <small class="item-selection-info-text">
         @if (exactSelections) {
           <span>
-        <span [innerHTML]="'I18N_INTERACTIONS_ITEM_SELECTION_EXACT' | translate: {
+            <span [innerHTML]="'I18N_INTERACTIONS_ITEM_SELECTION_EXACT' | translate: {
                     exactChoiceNumber: minAllowableSelectionCount,
                     messageFormat: true
-        }"></span>
+            }"></span>
           </span>
         }
         @if (notEnoughSelections) {
           <span>
-        <span [innerHTML]="'I18N_INTERACTIONS_ITEM_SELECTION_NOT_ENOUGH' | translate: {
+            <span [innerHTML]="'I18N_INTERACTIONS_ITEM_SELECTION_NOT_ENOUGH' | translate: {
                     minChoiceNumber: minAllowableSelectionCount,
                     messageFormat: true
-        }"></span>
+            }"></span>
           </span>
         }
         @if (preventAdditionalSelections) {
           <span>
-        <span [innerHTML]="'I18N_INTERACTIONS_ITEM_SELECTION_PREVENT_MORE' | translate: {
+            <span [innerHTML]="'I18N_INTERACTIONS_ITEM_SELECTION_PREVENT_MORE' | translate: {
                     maxAllowableSelectionCount: maxAllowableSelectionCount,
                     messageFormat: true
-        }"></span>
+            }"></span>
           </span>
         }
         @if (!notEnoughSelections && !preventAdditionalSelections && !exactSelections) {
@@ -40,10 +40,10 @@
             <label [attr.dir]="'auto'" class="item-selection-input-item e2e-test-item-selection-input-item">
               <mat-checkbox class="item-selection-input-checkbox e2e-test-item-selection-input-checkbox"
                 [(ngModel)]="userSelections[choice]"
-                [checked]="userSelections[choice]"
-                (change)="onToggleCheckbox()"
-                [disabled]="preventAdditionalSelections && !userSelections[choice]"
-                tabindex="0"
+                            [checked]="userSelections[choice]"
+                            (change)="onToggleCheckbox()"
+                            [disabled]="preventAdditionalSelections && !userSelections[choice]"
+                            tabindex="0"
                 [ngModelOptions]="{standalone: true}">
                 <span [attr.dir]="'auto'">
                   <oppia-rte-output-display class="e2e-test-item-selection-option" [rteString]="choice">

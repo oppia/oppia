@@ -20,8 +20,8 @@
       <div class="form-group oppia-error-description-group">
         <label for="errorDescription" class="oppia-error-description-label">{{ 'I18N_ERROR_MODAL_DESCRIPTION_LABEL' | translate }}</label>
         <textarea id="errorDescription"
-          class="form-control oppia-error-description-textarea"
-          rows="4"
+                  class="form-control oppia-error-description-textarea"
+                  rows="4"
           [(ngModel)]="description">
         </textarea>
         @if (submitFailed) {
@@ -48,7 +48,7 @@
     <oppia-primary-button
       [buttonText]="isSubmitting ? ('I18N_ERROR_MODAL_SENDING_BUTTON' | translate) : ('I18N_ERROR_MODAL_SEND_REPORT_BUTTON' | translate)"
       (onClickPrimaryButton)="sendReport()"
-      [disabled]="isSubmitting">
+                          [disabled]="isSubmitting">
     </oppia-primary-button>
   }
 </div>

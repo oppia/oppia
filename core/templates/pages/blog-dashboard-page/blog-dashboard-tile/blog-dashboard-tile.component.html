@@ -14,27 +14,27 @@
             </mat-card-title>
           }
           <button mat-icon-button
-            class="drop-down-button e2e-test-blog-post-edit-box"
-            aria-label="More options"
+                  class="drop-down-button e2e-test-blog-post-edit-box"
+                  aria-label="More options"
             [matMenuTriggerFor]="blogCardOptions">
             <mat-icon class="align-text-bottom">more_vert</mat-icon>
           </button>
           <mat-menu #blogCardOptions="matMenu">
             <button mat-menu-item
-              (click)="editBlogPost()"
-              class="e2e-test-edit-blog-post-button">
+                    (click)="editBlogPost()"
+                    class="e2e-test-edit-blog-post-button">
               <span>Edit</span>
             </button>
             @if (blogPostIsPublished) {
               <button mat-menu-item
-                (click)="unpublishBlogPost()"
-                class="e2e-test-unpublish-blog-post-button">
+                      (click)="unpublishBlogPost()"
+                      class="e2e-test-unpublish-blog-post-button">
                 <span>Unpublish</span>
               </button>
             }
             <button mat-menu-item
-              (click)="deleteBlogPost()"
-              class="e2e-test-delete-blog-post-button">
+                    (click)="deleteBlogPost()"
+                    class="e2e-test-delete-blog-post-button">
               <span>Delete</span>
             </button>
           </mat-menu>
@@ -43,7 +43,7 @@
           {{ lastUpdatedDateString }}
         </mat-card-subtitle>
         <oppia-rte-output-display [rteString]="this.summaryContent"
-          class="blog-post-summary d-block">
+                                  class="blog-post-summary d-block">
         </oppia-rte-output-display>
       </mat-card-content>
     </div>
@@ -62,7 +62,7 @@
       </span>
     }
     <oppia-rte-output-display [rteString]="this.summaryContent"
-      class="blog-post-summary truncated-text col-sm-6">
+                              class="blog-post-summary truncated-text col-sm-6">
     </oppia-rte-output-display>
     <span class="blog-dashboard-tile-subtitle d-contents col-sm-2 px-0 py-0">
       {{ lastUpdatedDateString }}

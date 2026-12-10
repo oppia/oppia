@@ -10,8 +10,8 @@
     @if (userIsLoggedIn) {
       <li class="oppia-sidebar-rows">
         <button (click)="navigateToDefaultDashboard(); stopclickfurther($event)"
-          class="text-uppercase"
-          tabindex="-1">
+                class="text-uppercase"
+                tabindex="-1">
           <span >{{ 'I18N_SIDEBAR_HOME' | translate }}</span>
         </button>
       </li>
@@ -108,10 +108,10 @@
             @for (report of impactReports; track report) {
               <div>
                 <a tabindex="-1"
-                  target="_blank"
-                  rel="noopener"
-                  [href]="report.link"
-                  class="oppia-impact-report-button oppia-sidebar-menu-link e2e-mobile-test-sidebar-impact-report-button">
+                   target="_blank"
+                   rel="noopener"
+                   [href]="report.link"
+                   class="oppia-impact-report-button oppia-sidebar-menu-link e2e-mobile-test-sidebar-impact-report-button">
                   <span class="oppia-sidebar-submenu-title">
                     {{ report.year }}
                   </span>
@@ -126,8 +126,8 @@
 
     <li [ngClass]="{'active': currentUrl === '/donate'}" class="oppia-sidebar-rows">
       <a href="/donate"
-        tabindex="-1"
-        class="e2e-test-navbar-donate-mobile-button text-uppercase oppia-sidebar-menu-link">
+         tabindex="-1"
+         class="e2e-test-navbar-donate-mobile-button text-uppercase oppia-sidebar-menu-link">
         <span>{{ 'I18N_SIDEBAR_DONATE' | translate }}</span>
       </a>
     </li>

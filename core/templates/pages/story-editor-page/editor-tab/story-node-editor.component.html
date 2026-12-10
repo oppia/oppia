@@ -6,12 +6,12 @@
           <span>Chapter Card</span>
           @if (!mainChapterCardIsShown) {
             <i class="fa fa-caret-down"
-              aria-hidden="true">
+               aria-hidden="true">
             </i>
           }
           @if (mainChapterCardIsShown) {
             <i class="fa fa-caret-up"
-              aria-hidden="true">
+               aria-hidden="true">
             </i>
           }
         </div>
@@ -28,7 +28,7 @@
               </div>
               <input id="storyNodeTitle" type="text" class="form-control e2e-test-chapter-title-field"
                 [(ngModel)]="editableTitle" [ngModelOptions]="{standalone: true}" (blur)="updateTitle(editableTitle)"
-                placeholder="Enter a title for the chapter." [maxlength]="MAX_CHARS_IN_EXPLORATION_TITLE">
+                     placeholder="Enter a title for the chapter." [maxlength]="MAX_CHARS_IN_EXPLORATION_TITLE">
               <span class="oppia-input-box-subtitle">
                 <i>
                   Chapter title should be at most {{ MAX_CHARS_IN_EXPLORATION_TITLE }} characters.
@@ -39,7 +39,7 @@
               <label for="storyNodeDescription" class="form-heading">Chapter description*</label>
               <textarea id="storyNodeDescription" type="text" class="form-control e2e-test-add-chapter-description"
                 [(ngModel)]="editableDescription" [ngModelOptions]="{standalone: true}" (blur)="updateDescription(editableDescription)" [oppiaFocusOn]="'storyNodeDesc'"
-                placeholder="Enter the description for the chapter." [maxlength]="MAX_CHARS_IN_CHAPTER_DESCRIPTION">
+                        placeholder="Enter the description for the chapter." [maxlength]="MAX_CHARS_IN_CHAPTER_DESCRIPTION">
               </textarea>
               <span class="oppia-input-box-subtitle">
                 <i>
@@ -50,29 +50,29 @@
             <div class="story-node-exploration">
               <!-- The input field only exists while editing, so the label points to it only then. In view mode, it names the group with the link and the edit button. -->
               <label id="storyNodeExplorationIdLabel"
-                class="form-heading e2e-test-exploration-id-label"
-                [attr.for]="explorationIdEditorIsShown ? 'storyNodeExplorationId' : null">
+                     class="form-heading e2e-test-exploration-id-label"
+                     [attr.for]="explorationIdEditorIsShown ? 'storyNodeExplorationId' : null">
                 Exploration ID*
               </label>
               @if (!explorationIdEditorIsShown && currentExplorationId) {
                 <div class="form-control exploration-id-display e2e-test-exploration-id-display"
-                  role="group"
-                  aria-labelledby="storyNodeExplorationIdLabel">
+                     role="group"
+                     aria-labelledby="storyNodeExplorationIdLabel">
                   <a class="e2e-test-exploration-id-link"
-                    [href]="getExplorationEditorUrl(currentExplorationId)"
-                    target="_blank"
-                    rel="noopener"
-                    title="Open the exploration editor in a new tab"
-                    [attr.aria-label]="currentExplorationId + ' (opens the exploration editor in a new tab)'">
+                     [href]="getExplorationEditorUrl(currentExplorationId)"
+                     target="_blank"
+                     rel="noopener"
+                     title="Open the exploration editor in a new tab"
+                     [attr.aria-label]="currentExplorationId + ' (opens the exploration editor in a new tab)'">
                     {{ currentExplorationId }}
                     <i class="fas fa-external-link-alt exploration-id-link-icon" aria-hidden="true"></i>
                   </a>
                   <button type="button"
-                    class="btn exploration-id-edit-button e2e-test-edit-exploration-id-button"
+                          class="btn exploration-id-edit-button e2e-test-edit-exploration-id-button"
                     [oppiaFocusOn]="'storyNodeExplorationIdEditButton'"
-                    (click)="openExplorationIdEditor()"
-                    title="Edit exploration ID"
-                    aria-label="Edit exploration ID">
+                          (click)="openExplorationIdEditor()"
+                          title="Edit exploration ID"
+                          aria-label="Edit exploration ID">
                     <i class="fas fa-pen" aria-hidden="true"></i>
                   </button>
                 </div>
@@ -84,10 +84,10 @@
                   <div class="save-button-container">
                     @if (!isStoryPublished() && currentExplorationId) {
                       <button type="button"
-                        class="btn btn-sm exploration-id-delete-button e2e-test-delete-exploration-id-button"
-                        (click)="updateExplorationId(null)"
-                        title="Remove the exploration from this chapter"
-                        aria-label="Remove the exploration from this chapter">
+                              class="btn btn-sm exploration-id-delete-button e2e-test-delete-exploration-id-button"
+                              (click)="updateExplorationId(null)"
+                              title="Remove the exploration from this chapter"
+                              aria-label="Remove the exploration from this chapter">
                         <i class="fas fa-trash-alt" aria-hidden="true"></i>
                       </button>
                     }
@@ -95,8 +95,8 @@
                       <button type="button" class="btn btn-secondary btn-sm e2e-test-cancel-exploration-id-edit-button" (click)="cancelExplorationIdEdit()">Cancel</button>
                     }
                     <button type="submit"
-                      class="e2e-test-exploration-id-save-button btn btn-success btn-sm"
-                      [disabled]="!expIdCanBeSaved || !isExplorationIdChanged()">
+                            class="e2e-test-exploration-id-save-button btn btn-success btn-sm"
+                            [disabled]="!expIdCanBeSaved || !isExplorationIdChanged()">
                       Save
                     </button>
                   </div>
@@ -114,10 +114,10 @@
                 <input id="storyNodePlannedPublicationDate" type="date" class="form-control e2e-test-planned-publication-date-input"
                   [ngModel]="editablePlannedPublicationDate | date:'yyyy-MM-dd'"
                   (ngModelChange)="setEditablePlannedPublicationDate($event)"
-                  (blur)="updatePlannedPublicationDate(editablePlannedPublicationDate)">
+                       (blur)="updatePlannedPublicationDate(editablePlannedPublicationDate)">
                 @if (plannedPublicationDateIsInPast) {
                   <div
-                    class="oppia-error-message-container">
+                       class="oppia-error-message-container">
                     The planned publication date cannot be in the past.
                   </div>
                 }
@@ -160,8 +160,8 @@
               <div>
                 <oppia-preview-thumbnail [name]="editableTitle"
                   [aspectRatio]="'16:9'"
-                  [filename]="thumbnailFilename"
-                  [description]="editableDescription"
+                                         [filename]="thumbnailFilename"
+                                         [description]="editableDescription"
                   [thumbnailBgColor]="thumbnailBgColor"
                   [bgColor]="thumbnailBgColor">
                 </oppia-preview-thumbnail>
@@ -176,12 +176,12 @@
             <span>Chapter Outline</span>
             @if (!chapterOutlineIsShown) {
               <i class="fa fa-caret-down"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
             @if (chapterOutlineIsShown) {
               <i class="fa fa-caret-up"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
           </div>
@@ -196,7 +196,7 @@
               }
               <div class="e2e-test-chapter-outline-editor-container" tabindex="-1" (blur)="toggleChapterOutlineButtons()" (click)="toggleChapterOutlineButtons()">
                 <schema-based-editor id="storyNodeOutline"
-                  [schema]="OUTLINE_SCHEMA"
+                                     [schema]="OUTLINE_SCHEMA"
                   [localValue]="editableOutline"
                   (localValueChange)="updateLocalEditableOutline($event)">
                 </schema-based-editor>
@@ -204,9 +204,9 @@
                   <div class="save-button-container">
                     <button class="btn btn-secondary">Cancel</button>
                     <button type="button"
-                      class="btn btn-success save-button e2e-test-node-outline-save-button"
-                      [disabled]="!isOutlineModified(editableOutline)"
-                      (click)="updateOutline(editableOutline)">
+                            class="btn btn-success save-button e2e-test-node-outline-save-button"
+                            [disabled]="!isOutlineModified(editableOutline)"
+                            (click)="updateOutline(editableOutline)">
                       Save
                     </button>
                   </div>
@@ -270,16 +270,16 @@
       <div class="story-skill-mobile">
         <mat-card class="oppia-page-card oppia-long-text story-node-card skill-requirements-card oppia-mobile-collapsible-card">
           <div class="story-node-header skill-requirements-header oppia-mobile-collapsible-card-header e2e-test-section-header-prerequisite-skills"
-            (click)="togglePrerequisiteSkillsList()">
+               (click)="togglePrerequisiteSkillsList()">
             <span>Prerequisite Skills</span>
             @if (!prerequisiteSkillIsShown) {
               <i class="fa fa-caret-down"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
             @if (prerequisiteSkillIsShown) {
               <i class="fa fa-caret-up"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
           </div>
@@ -299,8 +299,8 @@
                       <div class="skill-description-card e2e-test-mobile-prerequisite-skill-description-card">
                         <a [href]="getSkillEditorUrl(skillId)" target="_blank" rel="noopener">{{ prerequisiteSkillIdToSummaryMap[skillId] }}</a>
                         <span class="e2e-test-remove-prerequisite-skill"
-                          (click)="removePrerequisiteSkillId(skillId)"
-                          aria-hidden="true">
+                              (click)="removePrerequisiteSkillId(skillId)"
+                              aria-hidden="true">
                           <i class="fas fa-times md-18"></i>
                         </span>
                       </div>
@@ -315,22 +315,22 @@
 
         <mat-card class="oppia-page-card oppia-long-text story-node-card skill-requirements-card oppia-mobile-collapsible-card">
           <div class="story-node-header skill-requirements-header oppia-mobile-collapsible-card-header e2e-test-section-header-acquired-skills"
-            (click)="toggleAcquiredSkillsList()">
+               (click)="toggleAcquiredSkillsList()">
             <span>Acquired Skills</span>
             @if (!acquiredSkillIsShown) {
               <i class="fa fa-caret-down"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
             @if (acquiredSkillIsShown) {
               <i class="fa fa-caret-up"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
           </div>
           @if (acquiredSkillIsShown) {
             <div class="story-skill-requirements oppia-mobile-collapsible-card-content e2e-test-section-body-acquired-skills"
-              >
+            >
               <div>
                 <span class="oppia-input-box-subtitle">
                   <i>
@@ -361,17 +361,17 @@
     <div class="story-node-content-info">
       @if (!isSerialChapterFeatureFlagEnabled()) {
         <mat-card class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card"
-          >
+        >
           <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterTodoCard()">
             <span>To-Do List</span>
             @if (!chapterTodoCardIsShown) {
               <i class="fa fa-caret-down"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
             @if (chapterTodoCardIsShown) {
               <i class="fa fa-caret-up"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
           </div>
@@ -411,17 +411,17 @@
 
       @if (isSerialChapterFeatureFlagEnabled()) {
         <mat-card class="oppia-page-card checklist-container oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card"
-          >
+        >
           <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterTodoCard()">
             <span>Chapter Publication Checklist</span>
             @if (!chapterTodoCardIsShown) {
               <i class="fa fa-caret-down"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
             @if (chapterTodoCardIsShown) {
               <i class="fa fa-caret-up"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
           </div>

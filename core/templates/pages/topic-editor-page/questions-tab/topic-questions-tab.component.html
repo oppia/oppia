@@ -9,15 +9,15 @@
   <div class="select-skill-dropdown-container">
     @if (allSkillSummaries.length > 0) {
       <mat-form-field class="form-field e2e-test-select-skill-dropdown"
-        appearance="fill"
-        >
+                      appearance="fill"
+      >
         <mat-label>Select a skill to view question list or create a new question</mat-label>
         <mat-select [(value)]="selectedSkillId"
           (selectionChange)="reinitializeQuestionsList(selectedSkillId)"
           [oppiaFocusOn]="'selectSkillField'">
           @for (summary of allSkillSummaries; track summary) {
             <mat-option
-              [value]="summary.getId()">
+                        [value]="summary.getId()">
               {{ summary.getDescription() }}
             </mat-option>
           }

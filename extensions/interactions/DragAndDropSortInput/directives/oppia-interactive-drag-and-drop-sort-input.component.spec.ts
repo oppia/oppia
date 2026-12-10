@@ -462,7 +462,7 @@ describe('Drag and drop sort input interactive component', () => {
     });
 
     it('should be destroyed before the view is initialized', () => {
-      expect(() => fixture.destroy()).not.toThrow();
+      expect(() => fixture.destroy()).not.toThrowError();
     });
 
     it('should set focus on list items change until destroyed', () => {

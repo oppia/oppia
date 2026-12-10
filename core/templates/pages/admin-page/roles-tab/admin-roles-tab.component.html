@@ -6,11 +6,11 @@
       <div class="oppia-username-form">
         <mat-form-field class="example-form-field">
           <input matInput
-            class="e2e-test-username-for-role-editor"
-            type="text"
-            placeholder="Username"
+                 class="e2e-test-username-for-role-editor"
+                 type="text"
+                 placeholder="Username"
             [(ngModel)]="username"
-            [disabled]="rolesFetched">
+                 [disabled]="rolesFetched">
           @if (username) {
             <button matSuffix mat-icon-button aria-label="Clear" (click)="clearEditor()">
               <mat-icon>close</mat-icon>
@@ -19,9 +19,9 @@
         </mat-form-field>
         @if (username && !rolesFetched) {
           <button mat-icon-button
-            color="primary"
-            class="e2e-test-role-edit-button"
-            (click)="startEditing()">
+                  color="primary"
+                  class="e2e-test-role-edit-button"
+                  (click)="startEditing()">
             <mat-icon aria-label="Example icon-button with a heart icon">edit</mat-icon>
           </button>
         }
@@ -43,8 +43,8 @@
                 <div class="d-flex flex-column align-items-center">
                   <h3>User "{{ username }}" is banned from the application.</h3>
                   <button mat-raised-button
-                    class="oppia-red-button"
-                    (click)="unmarkUserBanned()">
+                          class="oppia-red-button"
+                          (click)="unmarkUserBanned()">
                     <div class="d-flex align-items-center">
                       <span class="me-3">Unban this user</span>
                       @if (bannedStatusChangeInProgress) {
@@ -60,8 +60,8 @@
                 <div class="d-flex justify-content-between">
                   <h3>Existing roles of "{{ username }}":</h3>
                   <a mat-button
-                    class="oppia-red-link"
-                    (click)="markUserBanned()">
+                     class="oppia-red-link"
+                     (click)="markUserBanned()">
                     <div class="d-flex align-items-center">
                       <span class="me-3">Ban this user</span>
                       @if (bannedStatusChangeInProgress) {
@@ -98,8 +98,8 @@
                               @if (VIEWABLE_ROLES.includes(role)) {
                                 <button
                                   matSuffix mat-icon-button
-                                  aria-label="Clear"
-                                  (click)="removeRole(role)">
+                                        aria-label="Clear"
+                                        (click)="removeRole(role)">
                                   <mat-icon matListIcon>close</mat-icon>
                                 </button>
                               }
@@ -127,10 +127,10 @@
                 </mat-list>
                 @if (!roleSelectorIsShown) {
                   <button mat-button
-                    class="oppia-add-role-button e2e-test-add-new-role-button"
-                    color="primary"
-                    (click)="showNewRoleSelector()"
-                    >
+                          class="oppia-add-role-button e2e-test-add-new-role-button"
+                          color="primary"
+                          (click)="showNewRoleSelector()"
+                  >
                     <div class="oppia-flex">
                       <mat-icon color="primary" aria-label="Example icon-button with a heart icon">add_circle</mat-icon>
                       <h4>Add role</h4>

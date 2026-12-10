@@ -7,9 +7,9 @@
       <div class="history-tab-header">
         <mat-paginator [length]="versionCheckboxArray.length"
           [pageSize]="VERSIONS_PER_PAGE"
-          class="pagination e2e-test-desktop-history-pagination"
+                       class="pagination e2e-test-desktop-history-pagination"
           [pageSizeOptions]="versionChoices"
-          (page)="paginator($event)">
+                       (page)="paginator($event)">
         </mat-paginator>
       </div>
       <div class="filter-container">
@@ -56,13 +56,13 @@
               <div ngbDropdownMenu class="dropdown-menu dropdown-menu-start" [attr.aria-label]="'dropdownMenuButton-' + index">
                 @if (metadata.versionNumber !== currentVersion && isEditable()) {
                   <a ngbDropdownItem class="dropdown-item e2e-test-revert-version"
-                    href="javascript:void(0)"
-                    (click)="showCheckRevertExplorationModal(metadata.versionNumber)">
+                     href="javascript:void(0)"
+                     (click)="showCheckRevertExplorationModal(metadata.versionNumber)">
                     Revert
                   </a>
                 }
                 <a ngbDropdownItem class="dropdown-item e2e-test-download-exploration" href="javascript:void(0)" (click)="downloadExplorationWithVersion(metadata.versionNumber)"
-                  title="Download exploration as a zip file.">
+                   title="Download exploration as a zip file.">
                   Download
                 </a>
               </div>
@@ -71,76 +71,76 @@
         </div>
       }
       <br>
-        <div class="pagination-mobile">
-          <mat-paginator [length]="versionCheckboxArray.length"
-            class="pagination e2e-test-mobile-history-pagination"
+      <div class="pagination-mobile">
+        <mat-paginator [length]="versionCheckboxArray.length"
+                       class="pagination e2e-test-mobile-history-pagination"
             [pageSize]="VERSIONS_PER_PAGE"
             [pageSizeOptions]="versionChoices"
-            (page)="paginator($event)">
-          </mat-paginator>
-        </div>
+                       (page)="paginator($event)">
+        </mat-paginator>
       </div>
-    </mat-card>
-    <mat-card class="oppia-editor-card oppia-mobile-collapsible-card">
-      <div class="compare-revision-header oppia-mobile-collapsible-card-header">
-        <h3 class="compare-header-text">Compare Revisions</h3>
-        <i class="fa fa-caret-down"
-          aria-hidden="true">
-        </i>
-      </div>
-      <div class="oppia-mobile-collapsible-card-content">
-        <div class="revision-container">
-          <div class="revision-select-container">
-            <mat-form-field appearance="fill" class="e2e-test-history-version-dropdown-first">
-              <mat-label>Revision #1 :</mat-label>
-              <mat-select [(value)]="firstVersion"
-                class="e2e-test-version-comparasion-select" disableRipple>
-                @for (choice of totalExplorationVersionMetadata ; track choice; let index = $index) {
-                  <mat-option
-                    [value]="choice"
-                    (click)="changeSelectedVersions(firstVersion, 1)">{{ choice.versionNumber }}
-                  </mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-          <div class="revision-select-container">
-            <mat-form-field appearance="fill" class="e2e-test-history-version-dropdown-second">
-              <mat-label>Revision #2 :</mat-label>
-              <mat-select [(value)]="secondVersion"
-                class="e2e-test-version-comparasion-select" disableRipple>
-                @for (choice of totalExplorationVersionMetadata ; track choice; let index = $index) {
-                  <mat-option
-                    [value]="choice"
-                    (click)="changeSelectedVersions(secondVersion, 2)">{{ choice.versionNumber }}
-                  </mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-          <button (click)="resetGraph()" class="btn btn-outline-secondary oppia-reset-button e2e-test-reset-graph">Reset</button>
+    </div>
+  </mat-card>
+  <mat-card class="oppia-editor-card oppia-mobile-collapsible-card">
+    <div class="compare-revision-header oppia-mobile-collapsible-card-header">
+      <h3 class="compare-header-text">Compare Revisions</h3>
+      <i class="fa fa-caret-down"
+         aria-hidden="true">
+      </i>
+    </div>
+    <div class="oppia-mobile-collapsible-card-content">
+      <div class="revision-container">
+        <div class="revision-select-container">
+          <mat-form-field appearance="fill" class="e2e-test-history-version-dropdown-first">
+            <mat-label>Revision #1 :</mat-label>
+            <mat-select [(value)]="firstVersion"
+                        class="e2e-test-version-comparasion-select" disableRipple>
+              @for (choice of totalExplorationVersionMetadata ; track choice; let index = $index) {
+                <mat-option
+                            [value]="choice"
+                            (click)="changeSelectedVersions(firstVersion, 1)">{{ choice.versionNumber }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
         </div>
-        @if (diffData && !hideHistoryGraph && explorationVersionMetadata) {
-          <div class="graph-diff-container e2e-test-graph-diff-container">
-            <h3>
-              Changes from version {{ compareVersionMetadata.earlierVersion.versionNumber }}
-              to version {{ compareVersionMetadata.laterVersion.versionNumber }}
-            </h3>
-            <div class="exploration-metadata-changes-container">
-              Changes in exploration metadata (title, category etc.):
-              <a class="link-primary view-metadata-changes-button e2e-test-view-metadata-history" (click)="showExplorationMetadataDiffModal()">
-                View metadata changes
-              </a>
-            </div>
-            <div class="state-changes-container">
-              <div>Changes in exploration states:</div>
-              <oppia-version-diff-visualization [diffData]="diffData"
+        <div class="revision-select-container">
+          <mat-form-field appearance="fill" class="e2e-test-history-version-dropdown-second">
+            <mat-label>Revision #2 :</mat-label>
+            <mat-select [(value)]="secondVersion"
+                        class="e2e-test-version-comparasion-select" disableRipple>
+              @for (choice of totalExplorationVersionMetadata ; track choice; let index = $index) {
+                <mat-option
+                            [value]="choice"
+                            (click)="changeSelectedVersions(secondVersion, 2)">{{ choice.versionNumber }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <button (click)="resetGraph()" class="btn btn-outline-secondary oppia-reset-button e2e-test-reset-graph">Reset</button>
+      </div>
+      @if (diffData && !hideHistoryGraph && explorationVersionMetadata) {
+        <div class="graph-diff-container e2e-test-graph-diff-container">
+          <h3>
+            Changes from version {{ compareVersionMetadata.earlierVersion.versionNumber }}
+            to version {{ compareVersionMetadata.laterVersion.versionNumber }}
+          </h3>
+          <div class="exploration-metadata-changes-container">
+            Changes in exploration metadata (title, category etc.):
+            <a class="link-primary view-metadata-changes-button e2e-test-view-metadata-history" (click)="showExplorationMetadataDiffModal()">
+              View metadata changes
+            </a>
+          </div>
+          <div class="state-changes-container">
+            <div>Changes in exploration states:</div>
+            <oppia-version-diff-visualization [diffData]="diffData"
                 [earlierVersionHeader]="earlierVersionHeader"
                 [laterVersionHeader]="laterVersionHeader">
-              </oppia-version-diff-visualization>
-            </div>
+            </oppia-version-diff-visualization>
           </div>
-        }
-      </div>
-    </mat-card>
-  </div>
+        </div>
+      }
+    </div>
+  </mat-card>
+</div>

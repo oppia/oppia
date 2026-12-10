@@ -11,7 +11,7 @@
   <div class="scrollable-content">
     @for (topicSummary of searchInTopics(topicFilterText); track topicSummary) {
       <a class="list-group-item e2e-test-topics-list-item"
-        (click)="selectOrDeselectTopic(topicSummary.id)"
+         (click)="selectOrDeselectTopic(topicSummary.id)"
         [ngClass]="{'list-group-item-success': topicSummary.isSelected}">
         <label class="list-group-item-heading e2e-test-topic-name-in-topic-select-modal">{{topicSummary.name}}</label>
         <p class="list-group-item-text">Uncategorized Skill Count: {{topicSummary.uncategorizedSkillCount}}</p>

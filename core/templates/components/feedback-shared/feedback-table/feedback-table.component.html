@@ -15,13 +15,13 @@
             </th>
             @if (feedbackCardConfig.showLesson) {
               <th
-                class="oppia-feedback-table-th oppia-feedback-table-col-lesson-title">
+                  class="oppia-feedback-table-th oppia-feedback-table-col-lesson-title">
                 Lesson
               </th>
             }
             @if (feedbackCardConfig.showCategory) {
               <th
-                class="oppia-feedback-table-th oppia-feedback-table-col-category">
+                  class="oppia-feedback-table-th oppia-feedback-table-col-category">
                 Category
               </th>
             }
@@ -30,11 +30,11 @@
         <tbody>
           @for (feedback of feedbackSummaries; track feedback) {
             <tr
-              class="oppia-feedback-table-row e2e-test-feedback-table-row"
-              (click)="rowClick.emit(feedback.id)">
+                class="oppia-feedback-table-row e2e-test-feedback-table-row"
+                (click)="rowClick.emit(feedback.id)">
               <td class="oppia-feedback-table-td oppia-feedback-table-col-status e2e-test-feedback-table-status">
                 <oppia-feedback-chip [value]="feedback.status"
-                  [type]="'status'">
+                                     [type]="'status'">
                 </oppia-feedback-chip>
               </td>
               <td class="oppia-feedback-table-td oppia-feedback-table-col-desc e2e-test-feedback-table-description">
@@ -43,7 +43,7 @@
                 </span>
                 @if (feedbackCardConfig.showNotificationSummary && getNotificationSummary(feedback); as notificationSummary) {
                   <span
-                    class="oppia-my-suggestions-notification-summary e2e-test-my-suggestions-notification-summary">
+                        class="oppia-my-suggestions-notification-summary e2e-test-my-suggestions-notification-summary">
                     {{ notificationSummary }}
                     <span class="oppia-my-suggestions-unread e2e-test-my-suggestions-unread">
                       {{ getUnreadResponseCount(feedback) }}
@@ -56,16 +56,16 @@
               </td>
               @if (feedbackCardConfig.showLesson) {
                 <td
-                  class="oppia-feedback-table-td oppia-feedback-table-col-lesson-title e2e-test-my-suggestions-lesson-title">
+                    class="oppia-feedback-table-td oppia-feedback-table-col-lesson-title e2e-test-my-suggestions-lesson-title">
                   {{ getLessonTitle(feedback) }}
                 </td>
               }
               @if (feedbackCardConfig.showCategory) {
                 <td
-                  class="oppia-feedback-table-td oppia-feedback-table-col-category">
+                    class="oppia-feedback-table-td oppia-feedback-table-col-category">
                   <span class="oppia-feedback-table-chip-category e2e-test-my-suggestions-category">
                     <oppia-feedback-chip [value]="getFeedbackCategory(feedback)"
-                      [type]="'category'">
+                                         [type]="'category'">
                     </oppia-feedback-chip>
                   </span>
                 </td>
@@ -80,13 +80,13 @@
         Page {{ currentPage }}
       </span>
       <button class="oppia-feedback-table-pagination-btn"
-        [disabled]="currentPage <= 1"
-        (click)="previousPage.emit()">
+              [disabled]="currentPage <= 1"
+              (click)="previousPage.emit()">
         <i class="fas fa-angle-left"></i> Prev
       </button>
       <button class="oppia-feedback-table-pagination-btn"
-        [disabled]="!moreFeedbackAvailable"
-        (click)="nextPage.emit()">
+              [disabled]="!moreFeedbackAvailable"
+              (click)="nextPage.emit()">
         Next
         <i class="fas fa-angle-right"></i>
       </button>

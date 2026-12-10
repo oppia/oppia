@@ -16,15 +16,15 @@
 </div>
 <div class="modal-footer">
   <button class="btn btn-secondary"
-    (click)="cancel()"
-    [disabled]="isAutomaticVoiceoverGenerating"
+          (click)="cancel()"
+          [disabled]="isAutomaticVoiceoverGenerating"
     [matTooltip]="isAutomaticVoiceoverGenerating ? 'Regenerating voiceover, please wait.' : null">
     Cancel
   </button>
 
   <button class="btn btn-success e2e-test-voiceover-regeneration-confirm"
-    (click)="regenerateAndClose()"
-    [disabled]="isAutomaticVoiceoverGenerating"
+          (click)="regenerateAndClose()"
+          [disabled]="isAutomaticVoiceoverGenerating"
     [matTooltip]="isAutomaticVoiceoverGenerating ? 'Regenerating voiceover, please wait.' : null">
     @if (!isAutomaticVoiceoverGenerating) {
       <span>{{buttonTextForGenerate}}</span>

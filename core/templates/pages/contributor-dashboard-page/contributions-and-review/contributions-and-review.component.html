@@ -12,20 +12,20 @@
         <div class="oppia-contributions-dropdown-list-container">
           @if (reviewTabs.length > 0) {
             <div class="oppia-contributions-option-group-label"
-              >
+            >
               Available Tasks
             </div>
           }
           @for (tab of reviewTabs; track tab) {
             <div class="oppia-contributions-dropdown-list-option e2e-test-mobile-contribution-dropdown-option"
-              (click)="switchToTab(TAB_TYPE_REVIEWS, tab.tabSubType)"
+                 (click)="switchToTab(TAB_TYPE_REVIEWS, tab.tabSubType)"
               [ngClass]="isActiveTab(TAB_TYPE_REVIEWS, tab.tabSubType) ? 'oppia-contributions-dropdown-list-option-selected' : ''">
               {{ tab.text }}
             </div>
           }
           @if (userIsLoggedIn) {
             <div class="oppia-contributions-option-group-label"
-              >
+            >
               Contributions
             </div>
           }
@@ -33,8 +33,8 @@
             <div class="oppia-contributions-dropdown-list-option">
               @if (tab && tab.enabled) {
                 <div
-                  class="e2e-test-mobile-contribution-dropdown-option"
-                  (click)="switchToTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType)"
+                     class="e2e-test-mobile-contribution-dropdown-option"
+                     (click)="switchToTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType)"
                   [ngClass]="isActiveTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType) ? 'oppia-contributions-dropdown-list-option-selected' : ''">
                   {{ tab.text }}
                 </div>
@@ -43,7 +43,7 @@
           }
           @if (userIsLoggedIn) {
             <div class="oppia-contributions-option-group-label e2e-test-accomplishments-tab-enabled-indicator"
-              >
+            >
               Accomplishments
             </div>
           }
@@ -51,8 +51,8 @@
             <div class="oppia-contributions-dropdown-list-option">
               @if (tab && tab.enabled) {
                 <div
-                  class="e2e-test-mobile-contribution-dropdown-option"
-                  (click)="switchToTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType)"
+                     class="e2e-test-mobile-contribution-dropdown-option"
+                     (click)="switchToTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType)"
                   [ngClass]="isActiveTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType) ? 'oppia-contributions-dropdown-list-option-selected' : ''">
                   {{ tab.text }}
                 </div>
@@ -71,7 +71,7 @@
           @for (tab of reviewTabs; track tab) {
             <div class="oppia-contributions-navbar-item e2e-test-review-buttons">
               <button class="oppia-contributions-navbar-button e2e-test-contribution-tab"
-                (click)="switchToTab(TAB_TYPE_REVIEWS, tab.tabSubType)"
+                      (click)="switchToTab(TAB_TYPE_REVIEWS, tab.tabSubType)"
                 [ngClass]="isActiveTab(TAB_TYPE_REVIEWS, tab.tabSubType) ? 'oppia-contributions-active-navbar' : ''">{{tab.text}}
               </button>
             </div>
@@ -86,8 +86,8 @@
             <div class="oppia-contributions-navbar-item">
               @if (tab && tab.enabled) {
                 <button
-                  class="oppia-contributions-navbar-button e2e-test-contribution-tab"
-                  (click)="switchToTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType)"
+                        class="oppia-contributions-navbar-button e2e-test-contribution-tab"
+                        (click)="switchToTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType)"
                   [ngClass]="isActiveTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType) ? 'oppia-contributions-active-navbar e2e-test-active' : ''">{{tab.text}}
                 </button>
               }
@@ -101,8 +101,8 @@
                 <div class="oppia-contributions-navbar-item">
                   @if (tab && tab.enabled) {
                     <button
-                      class="oppia-contributions-navbar-button e2e-test-contribution-tab"
-                      (click)="switchToTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType)"
+                            class="oppia-contributions-navbar-button e2e-test-contribution-tab"
+                            (click)="switchToTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType)"
                       [ngClass]="isActiveTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType) ? 'oppia-contributions-active-navbar e2e-test-active' : ''">{{tab.text}}
                     </button>
                   }
@@ -133,15 +133,15 @@
         <div class="oppia-contributions-tab-panel oppia-contributions-tab-panel-container" [hidden]="!isReviewQuestionsTab()">
           @if (isReviewQuestionsTab()) {
             <span class="sort-questions-select float-end"
-              >
+            >
               <p class="sort-by-text">Sort By</p>
               <select [(ngModel)]="reviewableQuestionsSortKey"
-                class="sort-options"
-                aria-label="Sort by"
-                (change)="setReviewableQuestionsSortKey(reviewableQuestionsSortKey)">
+                      class="sort-options"
+                      aria-label="Sort by"
+                      (change)="setReviewableQuestionsSortKey(reviewableQuestionsSortKey)">
                 @for (key of REVIEWABLE_QUESTIONS_SORT_KEYS; track key) {
                   <option
-                    [value]="key"
+                          [value]="key"
                     [innerHTML]="key">
                   </option>
                 }
@@ -172,8 +172,8 @@
             @if (isReviewTranslationsTab() && activeEntityType !== ENTITY_TYPE_SKILL) {
               <div class="oppia-contributions-back-to-lessons-container">
                 <button aria-label="Back to reviewable lessons"
-                  (click)="onClickBackToReviewableLessons()"
-                  class="oppia-contributions-back-button mat-raised-button e2e-test-back-to-lesson-button">
+                        (click)="onClickBackToReviewableLessons()"
+                        class="oppia-contributions-back-button mat-raised-button e2e-test-back-to-lesson-button">
                   <i class="fa fa-arrow-left oppia-vcenter arrow-left" aria-hidden="true"></i>
                 </button>
                 <div class="oppia-contributions-back-button-label">Back to lessons</div>

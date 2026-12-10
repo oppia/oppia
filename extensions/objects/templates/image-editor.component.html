@@ -2,18 +2,18 @@
   <div class="filepath-editor-main-container">
     @if (isImageUploaded()) {
       <div
-        class="filepath-editor-img-toolbar"
-        [attr.style]="getToolbarDynamicStyles()">
+           class="filepath-editor-img-toolbar"
+           [attr.style]="getToolbarDynamicStyles()">
         <div class="filepath-editor-img-toolbar-resize">
           Resize to:
           <span class="filepath-editor-button filepath-editor-decrease-size"
-            (click)="decreaseResizePercent(10)">-
+                (click)="decreaseResizePercent(10)">-
           </span>
           <span class="filepath-editor-resize-input">
             {{ getCurrentResizePercent() }} %
           </span>
           <span class="filepath-editor-button filepath-editor-increase-size"
-            (click)="increaseResizePercent(10)">+
+                (click)="increaseResizePercent(10)">+
           </span>
         </div>
         <div class="filepath-editor-img-toolbar-size">
@@ -23,63 +23,63 @@
           <span> {{ calculateTargetImageDimensions().height }} </span>
           @if (getImageSizeHelp() !== null) {
             <i class="fas fa-question-circle"
-              title="{{getImageSizeHelp()}}">
+               title="{{getImageSizeHelp()}}">
             </i>
           }
         </div>
       </div>
     }
     <div class="filepath-editor-image-container"
-      [attr.style]="getImageContainerDynamicStyles()">
+         [attr.style]="getImageContainerDynamicStyles()">
       @if (isNoImageUploaded()) {
         <div>
           <oppia-image-receiver (fileChanged)="onFileChanged($event)"
             [allowedImageFormats]="allowedImageFormats"
             [maxImageSizeInKB]="100"
-            >
+          >
           </oppia-image-receiver>
         </div>
       }
       @if (isImageUploaded()) {
         <div
-          class="filepath-editor-image-crop-container"
-          (mousemove)="onMouseMoveOnImageArea($event)">
+             class="filepath-editor-image-crop-container"
+             (mousemove)="onMouseMoveOnImageArea($event)">
           @if (isUserCropping()) {
             <div
-              class="filepath-editor-image-shade-overlay">
+                 class="filepath-editor-image-shade-overlay">
             </div>
           }
           @if (imageResizeRatio === 1 && isCropAllowed()) {
             <div class="filepath-editor-crop-area"
-              [attr.style]="getCropAreaDynamicStyles()"
-              (mousedown)="onMouseDownOnCropArea($event)"
-              (mouseup)="onMouseUpOnCropArea($event)">
+                 [attr.style]="getCropAreaDynamicStyles()"
+                 (mousedown)="onMouseDownOnCropArea($event)"
+                 (mouseup)="onMouseUpOnCropArea($event)">
             </div>
           }
           @if (isUserCropping()) {
             <div
-              class="filepath-editor-image-crop-button-bar"
-              [attr.style]="getCropButtonBarDynamicStyles()">
+                 class="filepath-editor-image-crop-button-bar"
+                 [attr.style]="getCropButtonBarDynamicStyles()">
               <div class="filepath-editor-button filepath-editor-crop-button"
-                (click)="confirmCropImage()">
+                   (click)="confirmCropImage()">
                 Crop
               </div>
               <div class="filepath-editor-button filepath-editor-crop-button"
-                (click)="cancelCropImage()">
+                   (click)="cancelCropImage()">
                 Cancel
               </div>
             </div>
           }
           <img [src]="data.metadata.uploadedImageData"
-            [attr.style]="getUploadedImageDynamicStyles()">
+               [attr.style]="getUploadedImageDynamicStyles()">
         </div>
       }
       @if (isImageSaved()) {
         <div>
           <div class="filepath-editor-saved-image-container">
             <i class="material-icons filepath-editor-trash"
-              (click)="resetFilePathEditor()"
-              title="Delete this image">
+               (click)="resetFilePathEditor()"
+               title="Delete this image">
               &#xE872;
             </i>
             <img [src]="data.metadata.savedImageUrl" [ngStyle]="imageContainerStyle">
@@ -91,34 +91,34 @@
       <div class="filepath-editor-save-box">
         @if (!imageIsUploading) {
           <button
-            type="button"
-            class="btn btn-success filepath-editor-use e2e-test-use-image"
-            (click)="saveUploadedFile()"
-            [disabled]="isUserCropping()">
+                  type="button"
+                  class="btn btn-success filepath-editor-use e2e-test-use-image"
+                  (click)="saveUploadedFile()"
+                  [disabled]="isUserCropping()">
             Use This Image
           </button>
         } @else {
           <button class="btn btn-success filepath-editor-use"
-            type="button"
-            disabled>
+                  type="button"
+                  disabled>
             <span class="spinner-border spinner-border-md"
-              role="status"
-              aria-hidden="true">
+                  role="status"
+                  aria-hidden="true">
             </span>
             Uploading..
           </button>
         }
         <button type="button"
-          class="btn btn-secondary filepath-editor-discard"
-          (click)="discardUploadedFile()"
-          [disabled]="isUserCropping()">
+                class="btn btn-secondary filepath-editor-discard"
+                (click)="discardUploadedFile()"
+                [disabled]="isUserCropping()">
           Discard
         </button>
       </div>
     }
     @if (invalidTagsAndAttributes.tags.length || invalidTagsAndAttributes.attrs.length) {
       <div
-        class="oppia-form-error oppia-unsupported-svg-tag-attribute-error"
+           class="oppia-form-error oppia-unsupported-svg-tag-attribute-error"
         [innerHTML]="'I18N_INVALID_TAGS_AND_ATTRIBUTES_ALERT' | translate: { issueURL: getIssueURL(invalidTagsAndAttributes) }"
       ></div>
     }

@@ -2,18 +2,18 @@
 
 @if (!feedbackEditorIsOpen && displayFeedback) {
   <div
-    title="{{ isEditable ? 'Edit feedback' : '' }}"
-    class="h-100">
+       title="{{ isEditable ? 'Edit feedback' : '' }}"
+       class="h-100">
     <div class="oppia-readonly-rule-tile e2e-test-edit-outcome-feedback-button"
       [ngClass]="{'oppia-editable-section': isEditable}">
       <div class="oppia-rule-preview oppia-transition-200">
         <!-- Mobile -->
         @if (onMobile && isEditable) {
           <div class="oppia-click-to-start-editing e2e-test-open-outcome-feedback-editor"
-            (click)="openFeedbackEditorModal()">
+               (click)="openFeedbackEditorModal()">
             @if (isEditable) {
               <i class="material-icons oppia-editor-edit-icon float-end"
-                title="Edit Feedback">&#xE254;
+                 title="Edit Feedback">&#xE254;
               </i>
             }
           </div>
@@ -21,11 +21,11 @@
         <!-- Desktop -->
         @if (!onMobile && isEditable) {
           <div class="oppia-click-to-start-editing e2e-test-open-outcome-feedback-editor"
-            (click)="openFeedbackEditor()">
+               (click)="openFeedbackEditor()">
             @if (isEditable) {
               <i tabindex="0" (keydown.enter)="openFeedbackEditor()"
-                class="fas fa-pen oppia-editor-edit-icon float-end"
-                title="Edit Feedback" type="button">
+                 class="fas fa-pen oppia-editor-edit-icon float-end"
+                 title="Edit Feedback" type="button">
               </i>
             }
           </div>
@@ -42,7 +42,7 @@
           }
           @if ((outcome && !isSelfLoopWithNoFeedback(outcome) && !outcome.hasNonemptyFeedback()) || (isSelfLoopWithNoFeedback(outcome) && areWarningsSuppressed)) {
             <span
-              class="oppia-nothing-text">
+                  class="oppia-nothing-text">
               <em tabindex="0">Nothing</em>
             </span>
           }
@@ -63,8 +63,8 @@
 @if (!onMobile && isEditable && feedbackEditorIsOpen) {
   <div>
     <form role="form"
-      class="d-flex align-items-center e2e-test-edit-outcome-feedback"
-      name="editOutcomeForm.editFeedbackForm">
+          class="d-flex align-items-center e2e-test-edit-outcome-feedback"
+          name="editOutcomeForm.editFeedbackForm">
       <oppia-outcome-feedback-editor [outcome]="outcome">
       </oppia-outcome-feedback-editor>
     </form>
@@ -76,14 +76,14 @@
     <div class="oppia-rule-save-cancel-buttons">
       <div class="float-end">
         <button type="button"
-          class="btn btn-secondary me-2"
-          (click)="cancelThisFeedbackEdit()">
+                class="btn btn-secondary me-2"
+                (click)="cancelThisFeedbackEdit()">
           Cancel
         </button>
         <button type="button"
-          class="btn btn-success e2e-test-save-outcome-feedback"
-          [disabled]="invalidStateAfterFeedbackSave() || isFeedbackLengthExceeded()"
-          (click)="saveThisFeedback()">
+                class="btn btn-success e2e-test-save-outcome-feedback"
+                [disabled]="invalidStateAfterFeedbackSave() || isFeedbackLengthExceeded()"
+                (click)="saveThisFeedback()">
           Save Feedback
         </button>
       </div>
@@ -94,197 +94,197 @@
 
 @if (displayFeedback) {
   <br>
-  }
+}
 
-  @if (!destinationEditorIsOpen && !isInQuestionMode()) {
-    <div
-      class="h-100"
-      title="{{ isEditable ? 'Change the destination card' : '' }}">
-      <div class="oppia-readonly-rule-tile e2e-test-edit-outcome-dest-button"
+@if (!destinationEditorIsOpen && !isInQuestionMode()) {
+  <div
+       class="h-100"
+       title="{{ isEditable ? 'Change the destination card' : '' }}">
+    <div class="oppia-readonly-rule-tile e2e-test-edit-outcome-dest-button"
         [ngClass]="{'oppia-editable-section': isEditable}">
-        <div class="oppia-rule-preview oppia-transition-200">
-          @if (isEditable) {
-            <div class="oppia-click-to-start-editing e2e-test-open-outcome-dest-editor"
-              (click)="openDestinationEditor()">
-              @if (isEditable) {
-                <i tabindex="0" class="fas fa-pen oppia-editor-edit-icon float-end e2e-test-edit-outcome-dest-pencil-button"
-                  title="Edit Destination" (keydown.enter)="openDestinationEditor()">
-                </i>
-              }
-            </div>
-          }
-          <div>
-            @if (displayFeedback) {
-              <strong class="oppia-outcome-heading" tabindex="0">And afterwards, directs the learner
-              to ... </strong>
-            }
-            @if (!displayFeedback) {
-              <strong class="oppia-outcome-heading" tabindex="0">Oppia directs the learner to ... </strong>
-            }
-            @if (outcome && !isSelfLoop(outcome)) {
-              <span class="position-relative e2e-test-current-outcome-dest" tabindex="0">
-                {{ outcome.dest }}
-              </span>
-            }
-            @if (isSelfLoop(outcome)) {
-              <span tabindex="0" class="position-relative">
-                @if (!outcome.refresherExplorationId) {
-                  <span>(try again)</span>
-                }
-                @if (outcome.refresherExplorationId) {
-                  <span>
-                    (try again, with refresher exploration "{{ outcome.refresherExplorationId }}")
-                  </span>
-                }
-              </span>
-            }
-            @if (outcome && outcome.missingPrerequisiteSkillId && canAddPrerequisiteSkill) {
-              <div tabindex="0" class="oppia-prerequisite-skill-text">
-                <strong class="oppia-outcome-heading"> Attached prerequisite skill for the current state: </strong>
-                {{ outcome.missingPrerequisiteSkillId }}
-              </div>
+      <div class="oppia-rule-preview oppia-transition-200">
+        @if (isEditable) {
+          <div class="oppia-click-to-start-editing e2e-test-open-outcome-dest-editor"
+               (click)="openDestinationEditor()">
+            @if (isEditable) {
+              <i tabindex="0" class="fas fa-pen oppia-editor-edit-icon float-end e2e-test-edit-outcome-dest-pencil-button"
+                 title="Edit Destination" (keydown.enter)="openDestinationEditor()">
+              </i>
             }
           </div>
+        }
+        <div>
+          @if (displayFeedback) {
+            <strong class="oppia-outcome-heading" tabindex="0">And afterwards, directs the learner
+            to ... </strong>
+          }
+          @if (!displayFeedback) {
+            <strong class="oppia-outcome-heading" tabindex="0">Oppia directs the learner to ... </strong>
+          }
+          @if (outcome && !isSelfLoop(outcome)) {
+            <span class="position-relative e2e-test-current-outcome-dest" tabindex="0">
+              {{ outcome.dest }}
+            </span>
+          }
+          @if (isSelfLoop(outcome)) {
+            <span tabindex="0" class="position-relative">
+              @if (!outcome.refresherExplorationId) {
+                <span>(try again)</span>
+              }
+              @if (outcome.refresherExplorationId) {
+                <span>
+                  (try again, with refresher exploration "{{ outcome.refresherExplorationId }}")
+                </span>
+              }
+            </span>
+          }
+          @if (outcome && outcome.missingPrerequisiteSkillId && canAddPrerequisiteSkill) {
+            <div tabindex="0" class="oppia-prerequisite-skill-text">
+              <strong class="oppia-outcome-heading"> Attached prerequisite skill for the current state: </strong>
+              {{ outcome.missingPrerequisiteSkillId }}
+            </div>
+          }
         </div>
       </div>
     </div>
-  }
+  </div>
+}
 
-  @if (isEditable && destinationEditorIsOpen && !isInQuestionMode()) {
-    <div>
-      <form role="form"
-        class="d-flex align-items-center e2e-test-edit-outcome-dest"
-        name="editOutcomeForm.editDestForm"
-        (submit)="saveThisDestination()">
-        <oppia-outcome-destination-editor [outcome]="outcome"
+@if (isEditable && destinationEditorIsOpen && !isInQuestionMode()) {
+  <div>
+    <form role="form"
+          class="d-flex align-items-center e2e-test-edit-outcome-dest"
+          name="editOutcomeForm.editDestForm"
+          (submit)="saveThisDestination()">
+      <oppia-outcome-destination-editor [outcome]="outcome"
           [outcomeHasFeedback]="displayFeedback"
           (addState)="addState($event)">
-        </oppia-outcome-destination-editor>
-      </form>
-      <div class="oppia-rule-save-cancel-buttons">
-        <div class="float-end">
-          <button type="button"
-            class="btn btn-secondary me-2 e2e-test-cancel-outcome-dest"
-            (click)="cancelThisDestinationEdit()">
-            Cancel
-          </button>
-          <button type="button"
-            class="btn btn-success e2e-test-save-outcome-dest"
-            [disabled]="invalidStateAfterDestinationSave()"
-            (click)="saveThisDestination()">
-            Save Destination
-          </button>
-        </div>
-        <div class="oppia-clear"></div>
+      </oppia-outcome-destination-editor>
+    </form>
+    <div class="oppia-rule-save-cancel-buttons">
+      <div class="float-end">
+        <button type="button"
+                class="btn btn-secondary me-2 e2e-test-cancel-outcome-dest"
+                (click)="cancelThisDestinationEdit()">
+          Cancel
+        </button>
+        <button type="button"
+                class="btn btn-success e2e-test-save-outcome-dest"
+                [disabled]="invalidStateAfterDestinationSave()"
+                (click)="saveThisDestination()">
+          Save Destination
+        </button>
       </div>
+      <div class="oppia-clear"></div>
     </div>
-  }
+  </div>
+}
 
-  @if (!destinationIfStuckEditorIsOpen && !isInQuestionMode() && outcome && shouldShowDestIfReallyStuck()) {
-    <div
-      class="h-100"
-      title="{{ isEditable ? 'Change the if stuck destination card' : '' }}">
-      <div class="oppia-readonly-rule-tile protractor-test-edit-outcome-dest-if-stuck-button"
+@if (!destinationIfStuckEditorIsOpen && !isInQuestionMode() && outcome && shouldShowDestIfReallyStuck()) {
+  <div
+       class="h-100"
+       title="{{ isEditable ? 'Change the if stuck destination card' : '' }}">
+    <div class="oppia-readonly-rule-tile protractor-test-edit-outcome-dest-if-stuck-button"
         [ngClass]="{'oppia-editable-section': isEditable}">
-        <div class="oppia-rule-preview oppia-transition-200">
-          @if (isEditable) {
-            <div class="oppia-click-to-start-editing protractor-test-open-outcome-dest-if-stuck-editor"
-              (click)="openDestinationIfStuckEditor()">
-              @if (isEditable) {
-                <i (keydown.enter)="openDestinationIfStuckEditor()" class="fas fa-pen oppia-editor-edit-icon float-end"
-                  title="Edit If Stuck Destination" tabindex="0">
-                </i>
-              }
-            </div>
-          }
-          <div>
-            @if (displayFeedback) {
-              <strong tabindex="0">(Optional) If the learner is really stuck, direct them to ... </strong>
-            }
-            @if (!displayFeedback) {
-              <strong tabindex="0">(Optional) Oppia directs the stuck learner to ... </strong>
-            }
-            @if (outcome && outcome.destIfReallyStuck !== null) {
-              <span tabindex="0" class="position-relative">
-                {{ outcome.destIfReallyStuck }}
-              </span>
-            }
-            @if (!outcome || outcome.destIfReallyStuck === null) {
-              <span tabindex="0" class="position-relative">(none)</span>
+      <div class="oppia-rule-preview oppia-transition-200">
+        @if (isEditable) {
+          <div class="oppia-click-to-start-editing protractor-test-open-outcome-dest-if-stuck-editor"
+               (click)="openDestinationIfStuckEditor()">
+            @if (isEditable) {
+              <i (keydown.enter)="openDestinationIfStuckEditor()" class="fas fa-pen oppia-editor-edit-icon float-end"
+                 title="Edit If Stuck Destination" tabindex="0">
+              </i>
             }
           </div>
+        }
+        <div>
+          @if (displayFeedback) {
+            <strong tabindex="0">(Optional) If the learner is really stuck, direct them to ... </strong>
+          }
+          @if (!displayFeedback) {
+            <strong tabindex="0">(Optional) Oppia directs the stuck learner to ... </strong>
+          }
+          @if (outcome && outcome.destIfReallyStuck !== null) {
+            <span tabindex="0" class="position-relative">
+              {{ outcome.destIfReallyStuck }}
+            </span>
+          }
+          @if (!outcome || outcome.destIfReallyStuck === null) {
+            <span tabindex="0" class="position-relative">(none)</span>
+          }
         </div>
       </div>
     </div>
-  }
+  </div>
+}
 
-  @if (isEditable && destinationIfStuckEditorIsOpen && !isInQuestionMode() && outcome) {
-    <div>
-      <form role="form"
-        class="d-flex align-items-center protractor-test-edit-outcome-dest-if-stuck"
-        name="editOutcomeForm.editDestIfStuckForm"
-        (submit)="saveThisIfStuckDestination()">
-        <oppia-outcome-if-stuck-destination-editor [outcome]="outcome"
+@if (isEditable && destinationIfStuckEditorIsOpen && !isInQuestionMode() && outcome) {
+  <div>
+    <form role="form"
+          class="d-flex align-items-center protractor-test-edit-outcome-dest-if-stuck"
+          name="editOutcomeForm.editDestIfStuckForm"
+          (submit)="saveThisIfStuckDestination()">
+      <oppia-outcome-if-stuck-destination-editor [outcome]="outcome"
           (addState)="addState($event)">
-        </oppia-outcome-if-stuck-destination-editor>
-      </form>
-      <div class="oppia-rule-save-cancel-buttons">
-        <div class="float-end">
-          <button type="button"
-            class="btn btn-secondary me-2 protractor-test-cancel-outcome-dest-if-stuck"
-            (click)="cancelThisIfStuckDestinationEdit()">
-            Cancel
-          </button>
-          <button type="button"
-            class="btn btn-success protractor-test-save-outcome-dest-if-stuck e2e-test-save-stuck-destination"
-            (click)="saveThisIfStuckDestination()">
-            Save Destination
-          </button>
-        </div>
-        <div class="oppia-clear"></div>
+      </oppia-outcome-if-stuck-destination-editor>
+    </form>
+    <div class="oppia-rule-save-cancel-buttons">
+      <div class="float-end">
+        <button type="button"
+                class="btn btn-secondary me-2 protractor-test-cancel-outcome-dest-if-stuck"
+                (click)="cancelThisIfStuckDestinationEdit()">
+          Cancel
+        </button>
+        <button type="button"
+                class="btn btn-success protractor-test-save-outcome-dest-if-stuck e2e-test-save-stuck-destination"
+                (click)="saveThisIfStuckDestination()">
+          Save Destination
+        </button>
       </div>
+      <div class="oppia-clear"></div>
     </div>
-  }
+  </div>
+}
 
-  @if (!isCurrentInteractionLinear()) {
-    <div class="oppia-correctness-label-editor">
-      @if (!isEditable) {
-        <div
-          title="{{ isEditable ? 'Edit correctness setting' : '' }}"
-          class="h-100">
-          <div class="oppia-readonly-rule-tile"
+@if (!isCurrentInteractionLinear()) {
+  <div class="oppia-correctness-label-editor">
+    @if (!isEditable) {
+      <div
+           title="{{ isEditable ? 'Edit correctness setting' : '' }}"
+           class="h-100">
+        <div class="oppia-readonly-rule-tile"
             [ngClass]="{'oppia-editable-section': isEditable}">
-            <div class="oppia-rule-details-header">
-              <strong class="oppia-outcome-heading">The answers falling under this group are
-                @if (outcome && outcome.labelledAsCorrect) {
-                  <span class="oppia-correct-text">
-                    correct
-                  </span>
-                }
-                @if (outcome && !outcome.labelledAsCorrect) {
-                  <span class="oppia-incorrect-text">
-                    incorrect
-                  </span>
-                }
-              </strong>
-            </div>
+          <div class="oppia-rule-details-header">
+            <strong class="oppia-outcome-heading">The answers falling under this group are
+              @if (outcome && outcome.labelledAsCorrect) {
+                <span class="oppia-correct-text">
+                  correct
+                </span>
+              }
+              @if (outcome && !outcome.labelledAsCorrect) {
+                <span class="oppia-incorrect-text">
+                  incorrect
+                </span>
+              }
+            </strong>
           </div>
         </div>
-      }
-      @if (isEditable) {
-        <div class="oppia-outcome-container">
-          @if (outcome) {
-            <div>
-              <input id="labelledAsCorrect"
-                class="me-2 e2e-test-editor-correctness-toggle"
-                type="checkbox"
-                [disabled]="isSelfLoop(savedOutcome)"
+      </div>
+    }
+    @if (isEditable) {
+      <div class="oppia-outcome-container">
+        @if (outcome) {
+          <div>
+            <input id="labelledAsCorrect"
+                   class="me-2 e2e-test-editor-correctness-toggle"
+                   type="checkbox"
+                   [disabled]="isSelfLoop(savedOutcome)"
                 [(ngModel)]="outcome.labelledAsCorrect"
-                (change)="onChangeCorrectnessLabel()">
-            </div>
-          }
-          <strong class="oppia-outcome-heading"><label for="labelledAsCorrect">The answers in this group are correct</label></strong>
-        </div>
-      }
-    </div>
-  }
+                   (change)="onChangeCorrectnessLabel()">
+          </div>
+        }
+        <strong class="oppia-outcome-heading"><label for="labelledAsCorrect">The answers in this group are correct</label></strong>
+      </div>
+    }
+  </div>
+}

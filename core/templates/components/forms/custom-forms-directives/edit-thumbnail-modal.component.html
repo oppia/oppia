@@ -18,7 +18,7 @@
         <oppia-image-receiver (fileChanged)="onFileChanged($event)"
           [allowedImageFormats]="allowedImageFormats"
           [maxImageSizeInKB]="100"
-          >
+        >
         </oppia-image-receiver>
       </div>
       @if (invalidImageWarningIsShown) {
@@ -33,7 +33,7 @@
       }
       @if (invalidTagsAndAttributes.tags.length || invalidTagsAndAttributes.attrs.length) {
         <div
-          class="oppia-form-error oppia-unsupported-svg-tag-attribute-error"
+             class="oppia-form-error oppia-unsupported-svg-tag-attribute-error"
           [innerHTML]="'I18N_INVALID_TAGS_AND_ATTRIBUTES_ALERT' | translate: { issueURL: getIssueURL(invalidTagsAndAttributes) }">
         </div>
       }
@@ -44,7 +44,7 @@
             @for (color of allowedBgColors; track color) {
               <div
                 [ngStyle]="{'background': color}"
-                (click)="updateBackgroundColor(color)">
+                   (click)="updateBackgroundColor(color)">
               </div>
             }
           </div>
@@ -65,10 +65,10 @@
             <div>
               @if (uploadedImage) {
                 <oppia-thumbnail-display
-                  [classes]="['oppia-thumbnail-image']"
+                                         [classes]="['oppia-thumbnail-image']"
                   [imgSrc]="uploadedImage"
                   [aspectRatio]="'16:9'"
-                  [background]="bgColor">
+                                         [background]="bgColor">
                 </oppia-thumbnail-display>
               }
               <div class="oppia-thumbnail-preview-title">
@@ -92,8 +92,8 @@
   <div class="modal-footer">
     <button class="btn btn-secondary" (click)="cancel()" [innerHTML]="'I18N_MODAL_CANCEL_BUTTON' | translate"></button>
     <button class="btn btn-success e2e-test-photo-upload-submit"
-      (click)="confirm()"
-      [disabled]="!uploadedImage || !thumbnailHasChanged">
+            (click)="confirm()"
+            [disabled]="!uploadedImage || !thumbnailHasChanged">
       Add Thumbnail
     </button>
   </div>

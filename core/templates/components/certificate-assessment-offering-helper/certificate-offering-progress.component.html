@@ -4,8 +4,8 @@
 <div class="oppia-certificate-offering-progress">
   <ul class="oppia-learner-group-progressbar">
     <li [ngClass]="progressStatuses[0]"
-      [attr.aria-current]="progressStatuses[0] === 'active' ? 'step' : null"
-      [attr.aria-label]="progressTabAriaLabels[0]">
+        [attr.aria-current]="progressStatuses[0] === 'active' ? 'step' : null"
+        [attr.aria-label]="progressTabAriaLabels[0]">
       @if (progressStatuses[0] != 'completed') {
         <span class="indicator" aria-hidden="true">1</span>
       }
@@ -15,8 +15,8 @@
       <span class="title">Add Certificate Details</span>
     </li>
     <li [ngClass]="progressStatuses[1]"
-      [attr.aria-current]="progressStatuses[1] === 'active' ? 'step' : null"
-      [attr.aria-label]="progressTabAriaLabels[1]">
+        [attr.aria-current]="progressStatuses[1] === 'active' ? 'step' : null"
+        [attr.aria-label]="progressTabAriaLabels[1]">
       @if (progressStatuses[1] != 'completed') {
         <span class="indicator" aria-hidden="true">2</span>
       }
@@ -26,8 +26,8 @@
       <span class="title">Add Certificate Topics</span>
     </li>
     <li [ngClass]="progressStatuses[2]"
-      [attr.aria-current]="progressStatuses[2] === 'active' ? 'step' : null"
-      [attr.aria-label]="progressTabAriaLabels[2]">
+        [attr.aria-current]="progressStatuses[2] === 'active' ? 'step' : null"
+        [attr.aria-label]="progressTabAriaLabels[2]">
       @if (progressStatuses[2] != 'completed') {
         <span class="indicator" aria-hidden="true">3</span>
       }

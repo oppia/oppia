@@ -6,7 +6,7 @@
         <ng-container cdkDropListGroup>
           @for (items of multipleItemsInSamePositionArray; track items; let idx = $index) {
             <div
-              class="child-dnd child-dnd-{{idx}}">
+                 class="child-dnd child-dnd-{{idx}}">
               <div cdkDrag
                 cdkDropList
                 [cdkDropListData]="items"
@@ -16,7 +16,7 @@
                  'child-dnd-borderless': !isChildElementHaveBorder(idx) || isChildElementHaveZeroHeight(idx),
                  'zero-height': isChildElementHaveZeroHeight(idx)
                }"
-                [class]="isChildElementHaveBorder(idx) ? 'child-dnd-border' : 'child-dnd-borderless'"
+                   [class]="isChildElementHaveBorder(idx) ? 'child-dnd-border' : 'child-dnd-borderless'"
                 (cdkDropListDropped)="dropItemInAnyList($event)">
                 <div class="root-dnd-placeholder"
                   [ngStyle]="{ 'height': (rootHeight-30) + 'px' }"
@@ -24,21 +24,21 @@
                 </div>
                 @if (isChildElementHaveBorder(idx) && items.length > 1) {
                   <div
-                    class="example-handle"
+                       class="example-handle"
                     cdkDragHandle
-                    (mouseover)="addHighlight(idx)"
-                    (mouseout)="removeHighlight()"
-                    (mousedown)="setRootPlaceHolderHeight(idx)">
+                       (mouseover)="addHighlight(idx)"
+                       (mouseout)="removeHighlight()"
+                       (mousedown)="setRootPlaceHolderHeight(idx)">
                   </div>
                 }
                 @for (item of items; track item; let i = $index) {
                   <div
-                    class="child-dnd-item-box"
-                    tabindex="0"
+                       class="child-dnd-item-box"
+                       tabindex="0"
                     [ngClass]="{'highlight-group': idx === highlightedGroup}"
                     cdkDrag
                     #listItem
-                    (keydown)="handleKeyDownMultipleItems($event, idx, i)">
+                       (keydown)="handleKeyDownMultipleItems($event, idx, i)">
                     <div class="child-dnd-placeholder" *cdkDragPlaceholder></div>
                     <oppia-rte-output-display [rteString]="item"></oppia-rte-output-display>
                   </div>
@@ -52,16 +52,16 @@
     <!-- Drag and drop, when we allow only single item in same position of list -->
     @if (!allowMultipleItemsInSamePosition) {
       <div
-        class="child-dnd-single-item"
+           class="child-dnd-single-item"
         (cdkDropListDropped)="dropItemInSameList($event)"
         cdkDropList>
         @for (item of singleItemInSamePositionArray; track item; let i = $index) {
           <div tabindex="0"
-            class="child-dnd-item-box e2e-test-drag-and-drop-sort-item"
+               class="child-dnd-item-box e2e-test-drag-and-drop-sort-item"
             cdkDrag
-            role="listitem"
+               role="listitem"
             #listItem
-            (keydown)="handleKeyDown($event, i)">
+               (keydown)="handleKeyDown($event, i)">
             <div class="child-dnd-single-item-placeholder" *cdkDragPlaceholder></div>
             <oppia-rte-output-display [rteString]="item"></oppia-rte-output-display>
           </div>

@@ -1,8 +1,8 @@
 <div class="card e2e-test-featured-translation-languages-editor">
   <div class="card-header">
     <button type="button"
-      class="btn btn-secondary e2e-test-toggle-featured-languages-editor"
-      (click)="toggleEditor()">
+            class="btn btn-secondary e2e-test-toggle-featured-languages-editor"
+            (click)="toggleEditor()">
       {{ isEditorOpen ? 'Hide' : 'Manage' }} featured translation languages
     </button>
   </div>
@@ -43,8 +43,8 @@
                   <td class="w-100 text-break">{{ language.explanation }}</td>
                   <td class="text-nowrap">
                     <button type="button"
-                      class="btn btn-secondary e2e-test-remove-featured-language"
-                      (click)="removeFeaturedLanguage(i)">
+                            class="btn btn-secondary e2e-test-remove-featured-language"
+                            (click)="removeFeaturedLanguage(i)">
                       Remove
                     </button>
                   </td>
@@ -57,12 +57,12 @@
             <div class="mb-3">
               <label for="featured-language-select" class="form-label">Language</label>
               <select id="featured-language-select"
-                class="form-select"
+                      class="form-select"
                 [(ngModel)]="newLanguageCode">
                 <option value="">Select language</option>
                 @for (option of availableLanguageOptions; track option) {
                   <option
-                    [value]="option.id">
+                          [value]="option.id">
                     {{ option.description }}
                   </option>
                 }
@@ -71,23 +71,23 @@
             <div class="mb-3">
               <label for="featured-language-explanation" class="form-label">Explanation</label>
               <textarea id="featured-language-explanation"
-                class="form-control"
-                rows="4"
+                        class="form-control"
+                        rows="4"
                 [(ngModel)]="newExplanation"
-                placeholder="Why should contributors prioritize this language? Contributors see this as a tooltip in the language selector.">
+                        placeholder="Why should contributors prioritize this language? Contributors see this as a tooltip in the language selector.">
               </textarea>
             </div>
             <button type="button"
-              class="btn btn-secondary e2e-test-add-featured-language"
-              [disabled]="!newLanguageCode || !newExplanation.trim()"
-              (click)="addFeaturedLanguage()">
+                    class="btn btn-secondary e2e-test-add-featured-language"
+                    [disabled]="!newLanguageCode || !newExplanation.trim()"
+                    (click)="addFeaturedLanguage()">
               Add language
             </button>
           </div>
           <button type="button"
-            class="btn btn-success e2e-test-save-featured-languages"
-            [disabled]="saveInProgress"
-            (click)="saveFeaturedTranslationLanguages()">
+                  class="btn btn-success e2e-test-save-featured-languages"
+                  [disabled]="saveInProgress"
+                  (click)="saveFeaturedTranslationLanguages()">
             Save
           </button>
         </div>

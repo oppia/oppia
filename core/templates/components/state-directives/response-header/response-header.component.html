@@ -44,7 +44,7 @@
   }
   @if (outcome && !isOutcomeLooping() && !isCreatingNewState() && !isInQuestionMode()) {
     <span
-      (click)="returnToState()" class="oppia-nested-link">
+          (click)="returnToState()" class="oppia-nested-link">
       {{outcome.dest}}
     </span>
   }
@@ -67,11 +67,11 @@
 
 @if (editabilityService.isEditable() && !defaultOutcome && !outcome) {
   <span class="oppia-delete-response-button oppia-transition-200 e2e-test-delete-response"
-    (keydown.enter)="deleteResponse($event)"
-    tabindex="0"
-    role="button"
-    aria-label="delete response"
-    (click)="deleteResponse($event)">
+        (keydown.enter)="deleteResponse($event)"
+        tabindex="0"
+        role="button"
+        aria-label="delete response"
+        (click)="deleteResponse($event)">
     <i class="material-icons md-18">&#xE5CD;</i>
   </span>
 }

@@ -25,8 +25,8 @@
 
   @if ((DEV_MODE && classroomSummaries.length === 0)) {
     <div
-      class="classroom-admin-banner"
-      >
+         class="classroom-admin-banner"
+    >
       <span>To create classrooms, visit the <a href="/classroom-admin">classroom admin</a> page.</span>
     </div>
   }
@@ -36,24 +36,24 @@
       <h1 class="classrooms-heading e2e-test-classroom-heading">Oppia Classrooms</h1>
       <div class="classrooms-main-content">
         <img alt="Illustration image for classrooms"
-          class="classrooms-illustration-image"
-          src="/assets/images/classroom/classrooms-page-illustration.svg">
-          <div class="description-container">
-            <p class="classrooms-description">
-              {{ 'I18N_MULTIPLE_CLASSROOMS_PAGE_DESCRIPTION' | translate }}
-            </p>
-          </div>
-          <div class="classroom-tile-container">
-            @for (classroomSummary of classroomSummaries; track classroomSummary) {
-              @if (classroomSummary.is_published) {
-                <oppia-classroom-summary-tile [classroomSummary]="classroomSummary" (click)="registerClassroomCardClickEvent(classroomSummary.name)"></oppia-classroom-summary-tile>
-              }
+             class="classrooms-illustration-image"
+             src="/assets/images/classroom/classrooms-page-illustration.svg">
+        <div class="description-container">
+          <p class="classrooms-description">
+            {{ 'I18N_MULTIPLE_CLASSROOMS_PAGE_DESCRIPTION' | translate }}
+          </p>
+        </div>
+        <div class="classroom-tile-container">
+          @for (classroomSummary of classroomSummaries; track classroomSummary) {
+            @if (classroomSummary.is_published) {
+              <oppia-classroom-summary-tile [classroomSummary]="classroomSummary" (click)="registerClassroomCardClickEvent(classroomSummary.name)"></oppia-classroom-summary-tile>
             }
-            @if (hasPublicClassrooms) {
-              <oppia-classroom-summary-tile [classroomSummary]="privateClassroomSummary"></oppia-classroom-summary-tile>
-            }
-          </div>
+          }
+          @if (hasPublicClassrooms) {
+            <oppia-classroom-summary-tile [classroomSummary]="privateClassroomSummary"></oppia-classroom-summary-tile>
+          }
         </div>
       </div>
     </div>
   </div>
+</div>

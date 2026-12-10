@@ -30,15 +30,15 @@
         <circle-progress class="e2e-test-progress-lesson" [percent]="progress"> </circle-progress>
         @if (statusIsPublished || isSavedSection || isCommunityLesson || !isSerialChapterFeatureLearnerFlagEnabled()) {
           <a [href]="lessonUrl"
-            class="align-items-center d-inline-flex justify-content-center lesson-card-button text-decoration-none e2e-test-resume-lesson-btn"
-            target="_self">
+             class="align-items-center d-inline-flex justify-content-center lesson-card-button text-decoration-none e2e-test-resume-lesson-btn"
+             target="_self">
             {{ getButtonTranslationKey() | translate }}
           </a>
         }
         @if (isSerialChapterFeatureLearnerFlagEnabled() && !statusIsPublished && !isSavedSection && !isCommunityLesson) {
           <span
-            class="align-items-center d-inline-flex justify-content-center lesson-card-button upcoming"
-            [attr.title]="isSerialChapterFeatureLearnerFlagEnabled() ? ('I18N_LEARNER_STORY_TILE_COMING_SOON_TOOLTIP' | translate) : null" >
+                class="align-items-center d-inline-flex justify-content-center lesson-card-button upcoming"
+                [attr.title]="isSerialChapterFeatureLearnerFlagEnabled() ? ('I18N_LEARNER_STORY_TILE_COMING_SOON_TOOLTIP' | translate) : null" >
             {{ 'I18N_LEARNER_STORY_TILE_COMING_SOON' | translate }}
           </span>
         }

@@ -9,12 +9,12 @@
             <div>
               <div class="question-filters">
                 <input type="text"
-                  class="e2e-test-question-text-input"
+                       class="e2e-test-question-text-input"
                   [(ngModel)]="questionTextFilter"
-                  (change)="applyFilters()">
+                       (change)="applyFilters()">
                 <select [(ngModel)]="interactionFilter"
-                  class="form-select"
-                  (change)="applyFilters()">
+                        class="form-select"
+                        (change)="applyFilters()">
                   @for (interaction of ALLOWED_QUESTION_INTERACTIONS; track interaction) {
                     <option [value]="interaction">
                       {{ interaction }}
@@ -24,7 +24,7 @@
               </div>
               @if (displayedQuestions.length === 0) {
                 <div
-                  class="no-questions-message e2e-test-no-questions-message">
+                     class="no-questions-message e2e-test-no-questions-message">
                   {{ PREVIEW_MESSAGES.NO_QUESTIONS_TO_DISPLAY }}
                 </div>
               }
@@ -67,13 +67,13 @@
             Page {{ currentPage + 1 }}
           </span>
           <button class="oppia-skill-preview-pagination-btn"
-            [disabled]="currentPage <= 0"
-            (click)="previousPage()">
+                  [disabled]="currentPage <= 0"
+                  (click)="previousPage()">
             <i class="fas fa-angle-left"></i> Prev
           </button>
           <button class="oppia-skill-preview-pagination-btn"
-            [disabled]="totalPageCountIsKnown && currentPage + 1 >= totalPageCount"
-            (click)="nextPage()">
+                  [disabled]="totalPageCountIsKnown && currentPage + 1 >= totalPageCount"
+                  (click)="nextPage()">
             Next
             <i class="fas fa-angle-right"></i>
           </button>
@@ -112,7 +112,7 @@
             }
             @if (isCurrentSupplementalCardNonEmpty() && canWindowShowTwoCards()) {
               <div
-                class="conversation-skin-supplemental-card-container">
+                   class="conversation-skin-supplemental-card-container">
                 <div class="supplemental-card-parent-container">
                   <oppia-supplemental-card [displayedCard]="displayedCard">
                   </oppia-supplemental-card>

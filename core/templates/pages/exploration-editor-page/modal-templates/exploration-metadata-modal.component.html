@@ -27,14 +27,14 @@
             <mat-option class="e2e-test-exploration-new-category-add">
               <ngx-mat-select-search ngModel
                 (ngModelChange)="filterChoices($event)"
-                (keydown.enter)="updateCategoryListWithUserData()"
+                                     (keydown.enter)="updateCategoryListWithUserData()"
                 placeholderLabel="Type new category here...">
               </ngx-mat-select-search>
             </mat-option>
             @for (option of filteredChoices; track option) {
               <mat-option (click)="updateCategoryListWithUserData()"
-                class="e2e-test-exploration-category-selector-choice"
-                [value]="option.id">
+                          class="e2e-test-exploration-category-selector-choice"
+                          [value]="option.id">
                 {{ option.text }}
               </mat-option>
             }
@@ -49,8 +49,8 @@
           <mat-select class="e2e-test-exploration-language-select-modal" [(ngModel)]="selectedExplorationLanguageCode" name="language">
             @for (value of getSupportedContentLanguages(); track value) {
               <mat-option
-                [value]="value.code"
-                class="e2e-test-exploration-language-select-lan">
+                          [value]="value.code"
+                          class="e2e-test-exploration-language-select-lan">
                 {{value.description}}
               </mat-option>
             }
@@ -70,9 +70,9 @@
               </mat-chip-row>
             }
             <input placeholder="Add a new tag (using lowercase letters and spaces)..."
-              pattern="[a-z]"
+                   pattern="[a-z]"
               [maxLength]="30"
-              class="e2e-test-chip-list-tags"
+                   class="e2e-test-chip-list-tags"
               [matChipInputFor]="chipList"
               [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
               [matChipInputAddOnBlur]="addOnBlur"
@@ -92,12 +92,12 @@
 
 <div class="modal-footer">
   <button class="btn btn-secondary"
-    (click)="cancel()">
+          (click)="cancel()">
     Cancel
   </button>
   <button class="btn btn-success e2e-test-confirm-pre-publication"
-    (click)="save()"
-    [disabled]="isSaving || !isSavingAllowed()">
+          (click)="save()"
+          [disabled]="isSaving || !isSavingAllowed()">
     {{ isSaving ? 'Saving...' : 'Save Changes' }}
   </button>
 </div>

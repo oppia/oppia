@@ -1,14 +1,14 @@
 @if (difficultyCount !== undefined) {
   <mat-radio-group [ngModel]="skillWithDifficulty.getDifficulty()"
-    (change)="updateSkillWithDifficulty($event)"
-    class="mat-radio-group-questions"
-    [class.single-option]="difficultyCount === 1"
-    >
+                   (change)="updateSkillWithDifficulty($event)"
+                   class="mat-radio-group-questions"
+                   [class.single-option]="difficultyCount === 1"
+  >
     @for (rubric of getRubricsForSkill(); track rubric; let idx = $index) {
       @if (rubric.getExplanations().length > 0) {
         <mat-radio-button
-          [value]="availableDifficultyValues[idx]"
-          class="e2e-test-skill-difficulty-{{rubric.getDifficulty().toLowerCase()}} mat-radio-button">
+                          [value]="availableDifficultyValues[idx]"
+                          class="e2e-test-skill-difficulty-{{rubric.getDifficulty().toLowerCase()}} mat-radio-button">
           <strong>{{ rubric.getDifficulty() }}</strong>
           <mat-list>
             @for (explanation of rubric.getExplanations(); track explanation) {
@@ -25,12 +25,12 @@
                     <span class="oppia-placeholder">This rubric has not yet been specified</span>
                   </div>
                 }
-              </div>
-            </mat-list-item>
+                </div>
+              </mat-list-item>
           }
-        </mat-list>
-      </mat-radio-button>
+          </mat-list>
+        </mat-radio-button>
     }
   }
-</mat-radio-group>
+  </mat-radio-group>
 }

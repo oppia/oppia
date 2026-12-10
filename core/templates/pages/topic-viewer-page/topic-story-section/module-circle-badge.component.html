@@ -1,6 +1,6 @@
 <span [class]="circleClass"
-  [attr.aria-label]="getAriaLabel()"
-  [attr.title]="getTooltipText()"
+      [attr.aria-label]="getAriaLabel()"
+      [attr.title]="getTooltipText()"
       [ngStyle]="{
         'background-color': backgroundColor,
         'border-color': borderColor,
@@ -8,15 +8,15 @@
       }">
   @if (hasIconImage) {
     <img
-      class="module-circle-badge-icon-image"
-      [src]="iconImageUrl"
-      alt=""
-      aria-hidden="true">
+         class="module-circle-badge-icon-image"
+         [src]="iconImageUrl"
+         alt=""
+         aria-hidden="true">
   }
   @if (hasIcon && !hasIconImage) {
     <i
-      class="material-icons"
-      aria-hidden="true">
+       class="material-icons"
+       aria-hidden="true">
       {{ iconName }}
     </i>
   }

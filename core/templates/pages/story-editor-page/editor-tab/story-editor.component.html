@@ -1,7 +1,7 @@
 <div class="e2e-test-story-editor">
   @if (publishedChaptersDropErrorIsShown) {
     <div
-      class="oppia-error-message-container e2e-test-published-chapters-drop-error">
+         class="oppia-error-message-container e2e-test-published-chapters-drop-error">
       The positions of published chapters cannot be changed.
     </div>
   }
@@ -25,12 +25,12 @@
             <h3 class="story-card-header">Story Card</h3>
             @if (!mainStoryCardIsShown) {
               <i class="fa fa-caret-down"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
             @if (mainStoryCardIsShown) {
               <i class="fa fa-caret-up"
-                aria-hidden="true">
+                 aria-hidden="true">
               </i>
             }
           </div>
@@ -42,7 +42,7 @@
                   <input id="storyTitle" type="text" class="form-control e2e-test-story-title-field"
                     [(ngModel)]="editableTitle" (blur)="updateStoryTitle(editableTitle)"
                     [ngModelOptions]="{standalone: true}"
-                    placeholder="Enter a title for the story." maxlength="{{ MAX_CHARS_IN_STORY_TITLE }}" ng-trim="false">
+                         placeholder="Enter a title for the story." maxlength="{{ MAX_CHARS_IN_STORY_TITLE }}" ng-trim="false">
                   <span class="oppia-input-box-subtitle">
                     <em>
                       Story title should be at most {{ MAX_CHARS_IN_STORY_TITLE }} characters.
@@ -52,12 +52,12 @@
                 <div class="story-description" [ngClass]="{'has-error': editableDescriptionIsEmpty && storyDescriptionChanged}">
                   <label for="storyDescription" class="form-heading">Description*</label>
                   <textarea type="text" class="form-control e2e-test-story-description-field"
-                    maxlength="{{ MAX_CHARS_IN_STORY_DESCRIPTION }}"
+                            maxlength="{{ MAX_CHARS_IN_STORY_DESCRIPTION }}"
                     [(ngModel)]="editableDescription"
                     [ngModelOptions]="{standalone: true}"
-                    (change)="updateStoryDescriptionStatus(editableDescription)"
-                    (blur)="updateStoryDescription(editableDescription)"
-                    placeholder="Enter the description of the story">
+                            (change)="updateStoryDescriptionStatus(editableDescription)"
+                            (blur)="updateStoryDescription(editableDescription)"
+                            placeholder="Enter the description of the story">
                   </textarea>
                   <span class="oppia-input-box-subtitle">
                     <em>
@@ -76,22 +76,22 @@
                   <textarea type="text" class="form-control e2e-test-story-meta-tag-content-field oppia-autofocus"
                     [(ngModel)]="editableMetaTagContent"
                     [ngModelOptions]="{standalone: true}"
-                    (blur)="updateStoryMetaTagContent(editableMetaTagContent)"
-                    placeholder="Enter the meta tag content for the story"
-                    maxlength="{{ MAX_CHARS_IN_META_TAG_CONTENT }}"
+                            (blur)="updateStoryMetaTagContent(editableMetaTagContent)"
+                            placeholder="Enter the meta tag content for the story"
+                            maxlength="{{ MAX_CHARS_IN_META_TAG_CONTENT }}"
                     [oppiaFocusOn]="'metaTagInputField'">
                   </textarea>
                 </div>
                 <url-fragment-editor-component label="Url Fragment"
-                  placeholder="Enter the URL fragment for the story."
+                                               placeholder="Enter the URL fragment for the story."
                   [maxLength]="MAX_CHARS_IN_STORY_URL_FRAGMENT"
                   fragmentType="story"
                   [generatedUrlPrefix]="generatedUrlPrefix"
                   [fragmentIsDuplicate]="storyUrlFragmentExists"
-                  [disabled]="false"
+                                               [disabled]="false"
                   [(urlFragment)]="editableUrlFragment"
                   (urlFragmentChange)="onStoryEditorUrlFragmentChange($event)"
-                  (blur)="updateStoryUrlFragment(editableUrlFragment)">
+                                               (blur)="updateStoryUrlFragment(editableUrlFragment)">
                 </url-fragment-editor-component>
                 <div class="story-thumbnail e2e-test-story-thumbnail">
                   <label class="form-heading">Thumbnail Image*</label>
@@ -113,10 +113,10 @@
                       <div>
                         <div (click)="openNotesEditor()" class="oppia-editable-section e2e-test-open-story-notes-editor-button">
                           <i class="fas fa-pen oppia-editor-edit-icon float-end story-editor-notes-edit-icon"
-                            title="Edit Story Notes">
+                             title="Edit Story Notes">
                           </i>
                           <div class="oppia-state-content-display oppia-transition-200 oppia-prevent-selection"
-                            title="Story notes">
+                               title="Story notes">
                             <span class="oppia-placeholder" [hidden]="!(editableNotes === '')">
                               Add notes about the story to help other contributors.
                             </span>
@@ -140,9 +140,9 @@
                         }
                         <div class="editor-buttons">
                           <button type="button"
-                            class="btn btn-success oppia-save-state-item-button float-end e2e-test-save-story-notes-button"
-                            [disabled]="!editableNotes || editableNotes.length > 4000"
-                            (click)="updateNotes(editableNotes)">
+                                  class="btn btn-success oppia-save-state-item-button float-end e2e-test-save-story-notes-button"
+                                  [disabled]="!editableNotes || editableNotes.length > 4000"
+                                  (click)="updateNotes(editableNotes)">
                             Save
                           </button>
                           <button type="button" class="btn btn-secondary float-end" (click)="closeNotesEditor()">Cancel</button>
@@ -176,8 +176,8 @@
                 <div>
                   <oppia-preview-thumbnail [name]="editableTitle"
                     [aspectRatio]="'16:9'"
-                    [description]="editableDescription"
-                    [filename]="story.getThumbnailFilename()"
+                                           [description]="editableDescription"
+                                           [filename]="story.getThumbnailFilename()"
                     [thumbnailBgColor]="story.getThumbnailBgColor()"
                     bgColor="#2F6687">
                   </oppia-preview-thumbnail>
@@ -193,16 +193,16 @@
           <mat-card class="oppia-page-card oppia-long-text content-card oppia-mobile-collapsible-card">
             <div class="story-node-editor">
               <div class="chapter-list-card-header oppia-mobile-collapsible-card-header e2e-test-mobile-add-chapter"
-                (click)="toggleChapterLists()">
+                   (click)="toggleChapterLists()">
                 <span>Chapters</span>
                 @if (!chaptersListIsShown) {
                   <i class="fa fa-caret-down"
-                    aria-hidden="true">
+                     aria-hidden="true">
                   </i>
                 }
                 @if (chaptersListIsShown) {
                   <i class="fa fa-caret-up"
-                    aria-hidden="true">
+                     aria-hidden="true">
                   </i>
                 }
               </div>
@@ -231,18 +231,18 @@
                             cdkDrag>
                             @if (isStoryEditorArcsFeatureFlagEnabled() && (idx === 0 || !isSameArc(idx))) {
                               <div
-                                class="inline-arc-boundary-row">
+                                   class="inline-arc-boundary-row">
                                 <div class="arc-boundary-header"
-                                  [style.background-color]="getArcColorForNode(node.getId()).headerBg"
-                                  [style.border-color]="getArcColorForNode(node.getId()).headerBorder">
+                                     [style.background-color]="getArcColorForNode(node.getId()).headerBg"
+                                     [style.border-color]="getArcColorForNode(node.getId()).headerBorder">
                                   <div class="arc-boundary-info">
                                     <div class="arc-boundary-title-row">
                                       <span class="arc-boundary-flag-badge"
-                                        [style.background-color]="getArcColorForNode(node.getId()).iconBg"
-                                        aria-hidden="true">
+                                            [style.background-color]="getArcColorForNode(node.getId()).iconBg"
+                                            aria-hidden="true">
                                         <img src="/assets/images/icons/menu-book.svg"
-                                          alt=""
-                                          class="arc-boundary-flag-badge-img">
+                                             alt=""
+                                             class="arc-boundary-flag-badge-img">
                                       </span>
                                       <span class="arc-boundary-title">
                                         {{ getArcForNode(node.getId()).getTitle() }}
@@ -259,13 +259,13 @@
                                   </div>
                                   <div class="arc-boundary-actions">
                                     <button type="button" class="btn btn-sm arc-edit-button"
-                                      (click)="onEditArcClick(node.getId());$event.stopPropagation()">
+                                            (click)="onEditArcClick(node.getId());$event.stopPropagation()">
                                       <i class="fas fa-pen" aria-hidden="true"></i>
                                       Edit Module
                                     </button>
                                     @if (!isFirstArc(node.getId())) {
                                       <button type="button" class="btn btn-sm arc-remove-button"
-                                        (click)="onRemoveArcClick(node.getId());$event.stopPropagation()">
+                                              (click)="onRemoveArcClick(node.getId());$event.stopPropagation()">
                                         <i class="far fa-trash-alt" aria-hidden="true"></i>
                                         Remove Module Boundary
                                       </button>
@@ -276,11 +276,11 @@
                             }
                             @if (isStoryEditorArcsFeatureFlagEnabled() && idx > 0 && isSameArc(idx)) {
                               <div
-                                class="inline-split-line-row">
+                                   class="inline-split-line-row">
                                 <div class="split-line-container">
                                   <div class="split-line"></div>
                                   <button type="button" class="btn btn-sm split-into-arc-button"
-                                    (click)="splitIntoArc(idx);$event.stopPropagation()">
+                                          (click)="splitIntoArc(idx);$event.stopPropagation()">
                                     <i class="fas fa-cut"></i>
                                     Split Into Module
                                   </button>
@@ -293,23 +293,23 @@
                         'selected-node': (node.getId() === idOfNodeToEdit),
                         'story-editor-node--no-bottom-border': isStoryEditorArcsFeatureFlagEnabled() && idx < linearNodesList.length - 1 && isSameArc(idx + 1)
                       }"
-                              (click)="navigateToChapterWithId(node.getId(), idx)">
+                                 (click)="navigateToChapterWithId(node.getId(), idx)">
                               <div class="story-editor-node-title">
                                 <span> {{ idx+1 }}. </span>
                                 <span class="e2e-test-chapter-title">{{ node.getTitle() }}</span>
                               </div>
                               <div class="edit-options-container">
                                 <i class="fa fa-ellipsis-v chapter-edit-toggle-button e2e-test-edit-options"
-                                  (click)="toggleChapterEditOptions(idx);$event.stopPropagation()"
-                                  aria-label="Chapter edit">
+                                   (click)="toggleChapterEditOptions(idx);$event.stopPropagation()"
+                                   aria-label="Chapter edit">
                                 </i>
                               </div>
                               @if (selectedChapterIndex === idx) {
                                 <div class="chapter-option-box"
-                                  (mouseleave)="toggleChapterEditOptions(-1)"
-                                  (click)="toggleChapterEditOptions(-1);$event.stopPropagation()">
+                                     (mouseleave)="toggleChapterEditOptions(-1)"
+                                     (click)="toggleChapterEditOptions(-1);$event.stopPropagation()">
                                   <div class="chapter-edit-option e2e-test-delete-chapter-button"
-                                    (click)="deleteNode(node.getId())">
+                                       (click)="deleteNode(node.getId())">
                                     <i class="fa fa-trash"></i>
                                     <span>Delete</span>
                                   </div>
@@ -330,11 +330,11 @@
 
       @if (isSerialChapterFeatureFlagEnabled() && !isStoryEditorArcsFeatureFlagEnabled()) {
         <div class="chapter-list-container"
-          >
+        >
           <mat-card class="oppia-page-card oppia-long-text content-card oppia-mobile-collapsible-card chapter-control-container">
             <div class="story-node-editor-container">
               <div class="chapter-list-card-header oppia-mobile-collapsible-card-header e2e-test-mobile-add-chapter"
-                (click)="toggleChapterLists()">
+                   (click)="toggleChapterLists()">
                 <span>Chapter Control</span>
                 @if (!chaptersListIsShown) {
                   <i class="fa fa-caret-down" aria-hidden="true"></i>
@@ -353,13 +353,13 @@
                         <span class="publish-upto-chapter-label">Publish up to Chapter ...</span>
                         <select [(ngModel)]="selectedChapterIndexInPublishUptoDropdown"
                           (ngModelChange)="updatePublishUptoChapterSelection(selectedChapterIndexInPublishUptoDropdown)"
-                          class="publish-upto-chapter-dropdown e2e-test-publish-up-to-chapter-dropdown"
-                          title="Publish up to chapter selector">
+                                class="publish-upto-chapter-dropdown e2e-test-publish-up-to-chapter-dropdown"
+                                title="Publish up to chapter selector">
                           <option [value]="-1">None</option>
                           @for (node of linearNodesList; track node; let idx = $index) {
                             <option
-                              [disabled]="!chapterIsPublishable[idx]"
-                              [value]="idx">{{ idx+1 }}
+                                    [disabled]="!chapterIsPublishable[idx]"
+                                    [value]="idx">{{ idx+1 }}
                             </option>
                           }
                         </select>
@@ -390,14 +390,14 @@
                           [ngClass]="{'published-node': node.getStatus() === 'Published',
                                      'ready-to-publish-node': node.getStatus() === 'Ready To Publish',
                                      'draft-node': node.getStatus() === 'Draft'}"
-                              (click)="navigateToChapterWithId(node.getId(), idx)"
+                                (click)="navigateToChapterWithId(node.getId(), idx)"
                               cdkDrag
                               [cdkDragDisabled]="isDragAndDropDisabled(node)"
                               [cdkDragData]="node">
                               <td class="drag-handler" (click)="$event.stopPropagation()">
                                 @if (node.getStatus() !== 'Published') {
                                   <span class="fas fa-grip-vertical draggable-icon-indicator"
-                                    >
+                                  >
                                   </span>
                                 }
                               </td>
@@ -423,31 +423,31 @@
                               </td>
                               <td class="edit-options-container">
                                 <i class="fa fa-ellipsis-v chapter-edit-toggle-button e2e-test-edit-options"
-                                  (click)="toggleChapterEditOptions(idx);$event.stopPropagation()"
-                                  aria-label="Chapter edit">
+                                   (click)="toggleChapterEditOptions(idx);$event.stopPropagation()"
+                                   aria-label="Chapter edit">
                                 </i>
                                 @if (selectedChapterIndex === idx) {
                                   <div class="chapter-option-box"
-                                    (mouseleave)="toggleChapterEditOptions(-1)"
-                                    (click)="toggleChapterEditOptions(-1);$event.stopPropagation()">
+                                       (mouseleave)="toggleChapterEditOptions(-1)"
+                                       (click)="toggleChapterEditOptions(-1);$event.stopPropagation()">
                                     @if (idx !== 0 && linearNodesList[idx-1].getStatus() !== 'Published' && linearNodesList[idx].getStatus() !== 'Published') {
                                       <div class="chapter-edit-option e2e-test-move-chapter-up-button"
-                                        (click)="moveNodeUpInStory(idx);$event.stopPropagation()">
+                                           (click)="moveNodeUpInStory(idx);$event.stopPropagation()">
                                         <span>Move Up</span>
                                       </div>
                                     }
                                     @if (idx !== linearNodesList.length-1 && node.getStatus() !== 'Published') {
                                       <div class="chapter-edit-option e2e-test-move-chapter-down-button"
-                                        (click)="moveNodeDownInStory(idx);$event.stopPropagation()">
+                                           (click)="moveNodeDownInStory(idx);$event.stopPropagation()">
                                         <span>Move Down</span>
                                       </div>
                                     }
                                     <div class="chapter-edit-option e2e-test-edit-chapter-button"
-                                      (click)="navigateToChapterWithId(node.getId(), idx)">
+                                         (click)="navigateToChapterWithId(node.getId(), idx)">
                                       <span>Edit</span>
                                     </div>
                                     <div class="chapter-edit-option e2e-test-delete-chapter-button"
-                                      (click)="deleteNode(node.getId());$event.stopPropagation()">
+                                         (click)="deleteNode(node.getId());$event.stopPropagation()">
                                       <span>Delete</span>
                                     </div>
                                   </div>
@@ -471,10 +471,10 @@
 
       @if (isSerialChapterFeatureFlagEnabled() && isStoryEditorArcsFeatureFlagEnabled()) {
         <div class="chapter-list-container arc-mode-container"
-          >
+        >
           <mat-card class="oppia-page-card chapter-control-container arc-mode-card">
             <div class="arc-mode-card-header oppia-mobile-collapsible-card-header e2e-test-mobile-add-chapter"
-              (click)="toggleChapterLists()">
+                 (click)="toggleChapterLists()">
               <span class="arc-mode-card-heading-text">Chapters</span>
               @if (!chaptersListIsShown) {
                 <i class="fa fa-caret-down" aria-hidden="true"></i>
@@ -491,13 +491,13 @@
                     <select id="arc-publish-upto"
                       [(ngModel)]="selectedChapterIndexInPublishUptoDropdown"
                       (ngModelChange)="updatePublishUptoChapterSelection(selectedChapterIndexInPublishUptoDropdown)"
-                      class="arc-mode-publish-select e2e-test-publish-up-to-chapter-dropdown"
-                      title="Publish up to chapter selector">
+                            class="arc-mode-publish-select e2e-test-publish-up-to-chapter-dropdown"
+                            title="Publish up to chapter selector">
                       <option [value]="-1">None</option>
                       @for (node of linearNodesList; track node; let idx = $index) {
                         <option
-                          [disabled]="!chapterIsPublishable[idx]"
-                          [value]="idx">{{ idx+1 }}
+                                [disabled]="!chapterIsPublishable[idx]"
+                                [value]="idx">{{ idx+1 }}
                         </option>
                       }
                     </select>
@@ -530,14 +530,14 @@
                             <tr class="arc-header-row">
                               <td colspan="7" class="arc-header-cell">
                                 <div class="arc-header-card"
-                                  [style.background-color]="getArcColorForNode(node.getId()).headerBg"
-                                  [style.border-color]="getArcColorForNode(node.getId()).headerBorder">
+                                     [style.background-color]="getArcColorForNode(node.getId()).headerBg"
+                                     [style.border-color]="getArcColorForNode(node.getId()).headerBorder">
                                   <div class="arc-header-left">
                                     <span class="arc-flag-badge"
-                                      [style.background-color]="getArcColorForNode(node.getId()).iconBg">
+                                          [style.background-color]="getArcColorForNode(node.getId()).iconBg">
                                       <img src="/assets/images/icons/menu-book.svg"
-                                        alt=""
-                                        class="arc-flag-badge-img">
+                                           alt=""
+                                           class="arc-flag-badge-img">
                                     </span>
                                     <div class="arc-header-text">
                                       <span class="arc-header-title">
@@ -545,7 +545,7 @@
                                       </span>
                                       @if (getArcForNode(node.getId()).getDescription()) {
                                         <span class="arc-header-description"
-                                          >
+                                        >
                                           {{ getArcForNode(node.getId()).getDescription() }}
                                         </span>
                                       }
@@ -556,12 +556,12 @@
                                   </div>
                                   <div class="arc-header-actions">
                                     <button type="button" class="arc-action-btn arc-edit-btn"
-                                      (click)="onEditArcClick(node.getId());$event.stopPropagation()">
+                                            (click)="onEditArcClick(node.getId());$event.stopPropagation()">
                                       <i class="fas fa-pen" aria-hidden="true"></i> Edit Module
                                     </button>
                                     @if (!isFirstArc(node.getId())) {
                                       <button type="button" class="arc-action-btn arc-remove-btn"
-                                        (click)="onRemoveArcClick(node.getId());$event.stopPropagation()">
+                                              (click)="onRemoveArcClick(node.getId());$event.stopPropagation()">
                                         <i class="far fa-trash-alt" aria-hidden="true"></i> Remove Module Boundary
                                       </button>
                                     }
@@ -576,7 +576,7 @@
                                 <div class="arc-split-line-container">
                                   <div class="arc-split-line"></div>
                                   <button type="button" class="arc-split-btn"
-                                    (click)="splitIntoArc(idx);$event.stopPropagation()">
+                                          (click)="splitIntoArc(idx);$event.stopPropagation()">
                                     <i class="fas fa-cut" aria-hidden="true"></i> Split Into Module
                                   </button>
                                   <div class="arc-split-line"></div>
@@ -588,15 +588,15 @@
                         [ngClass]="{
                           'arc-chapter-row--before-split': idx < linearNodesList.length - 1 && isSameArc(idx + 1)
                         }"
-                            [style.border-left-color]="getArcColorForNode(node.getId()).rowAccent"
-                            (click)="navigateToChapterWithId(node.getId(), idx)"
+                              [style.border-left-color]="getArcColorForNode(node.getId()).rowAccent"
+                              (click)="navigateToChapterWithId(node.getId(), idx)"
                             cdkDrag
                             [cdkDragDisabled]="isDragAndDropDisabled(node)"
                             [cdkDragData]="node">
                             <td class="col-drag arc-drag-handle" (click)="$event.stopPropagation()">
                               @if (node.getStatus() !== 'Published') {
                                 <span class="fas fa-grip-vertical draggable-icon-indicator"
-                                  >
+                                >
                                 </span>
                               }
                             </td>
@@ -624,31 +624,31 @@
                             </td>
                             <td class="col-actions" (click)="$event.stopPropagation()">
                               <i class="fa fa-ellipsis-v chapter-edit-toggle-button e2e-test-edit-options"
-                                (click)="toggleChapterEditOptions(idx);$event.stopPropagation()"
-                                aria-label="Chapter edit">
+                                 (click)="toggleChapterEditOptions(idx);$event.stopPropagation()"
+                                 aria-label="Chapter edit">
                               </i>
                               @if (selectedChapterIndex === idx) {
                                 <div class="chapter-option-box"
-                                  (mouseleave)="toggleChapterEditOptions(-1)"
-                                  (click)="toggleChapterEditOptions(-1);$event.stopPropagation()">
+                                     (mouseleave)="toggleChapterEditOptions(-1)"
+                                     (click)="toggleChapterEditOptions(-1);$event.stopPropagation()">
                                   @if (idx !== 0 && linearNodesList[idx-1].getStatus() !== 'Published' && node.getStatus() !== 'Published') {
                                     <div class="chapter-edit-option e2e-test-move-chapter-up-button"
-                                      (click)="moveNodeUpInStory(idx);$event.stopPropagation()">
+                                         (click)="moveNodeUpInStory(idx);$event.stopPropagation()">
                                       <span>Move Up</span>
                                     </div>
                                   }
                                   @if (idx !== linearNodesList.length-1 && node.getStatus() !== 'Published') {
                                     <div class="chapter-edit-option e2e-test-move-chapter-down-button"
-                                      (click)="moveNodeDownInStory(idx);$event.stopPropagation()">
+                                         (click)="moveNodeDownInStory(idx);$event.stopPropagation()">
                                       <span>Move Down</span>
                                     </div>
                                   }
                                   <div class="chapter-edit-option e2e-test-edit-chapter-button"
-                                    (click)="navigateToChapterWithId(node.getId(), idx)">
+                                       (click)="navigateToChapterWithId(node.getId(), idx)">
                                     <span>Edit</span>
                                   </div>
                                   <div class="chapter-edit-option e2e-test-delete-chapter-button"
-                                    (click)="deleteNode(node.getId());$event.stopPropagation()">
+                                       (click)="deleteNode(node.getId());$event.stopPropagation()">
                                     <span>Delete</span>
                                   </div>
                                 </div>

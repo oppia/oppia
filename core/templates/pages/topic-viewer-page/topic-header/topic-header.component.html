@@ -81,20 +81,20 @@
     } @else {
       @if (classroomName) {
         <a
-          [href]="getClassroomUrl()"
-          class="e2e-test-mobile-breadcrumbs-classroom">
+           [href]="getClassroomUrl()"
+           class="e2e-test-mobile-breadcrumbs-classroom">
           {{ 'I18N_BACK_TO_CLASSROOM' | translate: { classroomName: classroomName | capitalizePipe } }}
         </a>
       }
       @if (!classroomName && classroomUrlFragment) {
         <a
-          [href]="getClassroomUrl()">
+           [href]="getClassroomUrl()">
           {{ 'I18N_BACK_TO_CLASSROOM' | translate: { classroomName: classroomUrlFragment | capitalizePipe } }}
         </a>
       }
       @if (!classroomName && !classroomUrlFragment) {
         <a
-          href="/learn">
+           href="/learn">
           {{ 'I18N_BACK_TO_CLASSROOMS' | translate }}
         </a>
       }

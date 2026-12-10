@@ -8,7 +8,7 @@
             <schema-based-editor [schema]="getSchema(idx)" [disabled]="disabled"
               [ngModel]="localValue[property.name]"
               (ngModelChange)="updateValue($event, property.name)"
-              name="editor"
+                                 name="editor"
               [labelForFocusTarget]="idx === 0 ? getLabelForFocusTarget() : ''">
             </schema-based-editor>
           </div>

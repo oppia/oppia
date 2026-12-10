@@ -40,9 +40,9 @@
         </div>
       </div>
       <button class="btn oppia-diagnostic-test-start-button e2e-test-start-diagnostic-test"
-        (click)="startDiagnosticTest()"
-        [disabled]="isStartTestButtonDisabled"
-        translate="I18N_DIAGNOSTIC_TEST_START_BUTTON">
+              (click)="startDiagnosticTest()"
+              [disabled]="isStartTestButtonDisabled"
+              translate="I18N_DIAGNOSTIC_TEST_START_BUTTON">
       </button>
     </mat-card>
   }
@@ -98,7 +98,7 @@
             <div class="oppia-topic-recommendation-container">
               @for (topicSummary of recommendedTopicSummaries; track topicSummary) {
                 <div
-                  class="oppia-topic-summary-tile e2e-test-recommended-topic-summary-tile">
+                     class="oppia-topic-summary-tile e2e-test-recommended-topic-summary-tile">
                   <oppia-topic-summary-tile [topicSummary]="topicSummary"
                     [classroomUrlFragment]="classroomUrlFragment"
                     [isPublished]="topicSummary.isTopicPublished()">
@@ -106,7 +106,7 @@
                   <div class="oppia-start-button">
                     <button class="btn oppia-start-topic-button" (click)="getRecommendationAcceptanceEvent(topicSummary.getName())">
                       <a class="oppia-anchor-tag-under-button"
-                        [href]="getTopicUrlFromUrlFragment(topicSummary.getUrlFragment())">
+                         [href]="getTopicUrlFromUrlFragment(topicSummary.getUrlFragment())">
                         {{getTopicButtonText(topicSummary.getName())}}
                       </a>
                     </button>
@@ -121,8 +121,8 @@
             <div class="oppia-no-recommendation-header">
               <div class="oppia-result-page-image">
                 <img class="oppia-otter-image"
-                  [src]="OPPIA_AVATAR_IMAGE_URL"
-                  alt="Oppia avatar image">
+                     [src]="OPPIA_AVATAR_IMAGE_URL"
+                     alt="Oppia avatar image">
               </div>
               <h3 class="oppia-no-recommendation-header-text">
                 {{ 'I18N_DIAGNOSTIC_TEST_RESULT_HEADER_TEXT' | translate }}

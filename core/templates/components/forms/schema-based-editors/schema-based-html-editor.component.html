@@ -2,7 +2,7 @@
 focusManager to manage the focus activity automatically. -->
 @if (!disabled) {
   <ck-editor-4-rte class="e2e-test-ck-editor"
-    [value]="localValue"
+                   [value]="localValue"
     (valueChange)="updateValue($event)"
     [uiConfig]="$any(uiConfig)">
   </ck-editor-4-rte>

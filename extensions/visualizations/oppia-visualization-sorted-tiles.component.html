@@ -9,8 +9,8 @@
     <li tabindex="-1"
       [ngClass]="{'selected': isSelected[index]}">
       <div class="oppia-visualization-sorted-tile-content"
-        (mouseover)="select(index)"
-        (mouseleave)="unselect(index)">
+           (mouseover)="select(index)"
+           (mouseleave)="unselect(index)">
         <div class="oppia-visualization-sorted-tile-answer answer-{{ index }}"
           #oppiaVisualizationSortedTileAnswer>
           <oppia-interaction-display class="oppia-visualization-sorted-tile-answer-content"
@@ -18,9 +18,9 @@
           </oppia-interaction-display>
           @if (isAnswerTooLong(oppiaVisualizationSortedTileAnswer)) {
             <div class="more"
-              >
+            >
               <a href="#"
-                (click)="openAnswerContentModal(index)">
+                 (click)="openAnswerContentModal(index)">
                 ...more
               </a>
             </div>
@@ -41,7 +41,7 @@
         </div>
         @if (options.use_percentages && isSelected[index]) {
           <div class="oppia-visualization-sorted-tile-tooltip"
-            >
+          >
             <i class="arrow-up"></i>
             <p class="frequency" [ngPlural]="datum.frequency">
               <ng-template ngPluralCase="one">1 time</ng-template>

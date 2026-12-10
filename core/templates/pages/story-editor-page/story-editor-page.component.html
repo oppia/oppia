@@ -6,15 +6,15 @@
       </div>
       <div class="navbar-icons">
         <li [ngClass]="{'navbar-tab-active': isMainEditorTabSelected(), 'dropdown': getTotalWarningsCount()}"
-          [attr.dropdown]="getTotalWarningsCount()"
-          class="nav-item icon nav-list-item"
-          (click)="navigateToStoryEditor()">
+            [attr.dropdown]="getTotalWarningsCount()"
+            class="nav-item icon nav-list-item"
+            (click)="navigateToStoryEditor()">
           <a ngbTooltip="Main Editor" placement="bottom" class="nav-link navbar-tab">
             <i class="fas fa-pen navbar-tab-icon" [ngClass]="{'navbar-tab-active-icon': isMainEditorTabSelected()}"></i>
           </a>
           <div [hidden]="!getTotalWarningsCount()"
-            class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
-            (mouseover)="isWarningsAreShown(true)" (mouseleave)="isWarningsAreShown(false)">
+               class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
+               (mouseover)="isWarningsAreShown(true)" (mouseleave)="isWarningsAreShown(false)">
             <span class="oppia-editor-warnings-count e2e-test-warning-indicator">
               {{ getTotalWarningsCount() }}
             </span>
@@ -23,14 +23,14 @@
                 <span class="oppia-editor-warnings-header">Warnings</span>
                 @for (issue of validationIssues.concat(explorationValidationIssues); track issue) {
                   <li class="oppia-editor-warnings-text e2e-test-warnings-text"
-                    >
+                  >
                     <hr class="oppia-editor-warnings-separator">
                     {{ issue }}
                   </li>
                 }
                 @for (issue of prepublishValidationIssues; track issue) {
                   <li class="oppia-editor-warnings-text e2e-test-warnings-text"
-                    >
+                  >
                     <hr class="oppia-editor-warnings-separator">
                     {{ issue }}
                   </li>

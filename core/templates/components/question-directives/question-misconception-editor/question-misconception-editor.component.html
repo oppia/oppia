@@ -1,16 +1,16 @@
 @if (!misconceptionEditorIsOpen && misconceptionName && !outcome.labelledAsCorrect) {
   <div
-    title="{{ isEditable ? 'Edit Misconception' : '' }}"
-    class="oppia-misconception-editor-container">
+       title="{{ isEditable ? 'Edit Misconception' : '' }}"
+       class="oppia-misconception-editor-container">
     <div class="oppia-readonly-rule-tile e2e-test-edit-misconception-button"
       [ngClass]="{'oppia-editable-section': isEditable}">
       <div class="oppia-transition-200">
         @if (isEditable) {
           <div class="oppia-click-to-start-editing e2e-test-open-misconception-editor"
-            (click)="editMisconception()">
+               (click)="editMisconception()">
             @if (isEditable) {
               <i class="fas fa-pen oppia-editor-edit-icon float-end"
-                title="Edit Misconception">
+                 title="Edit Misconception">
               </i>
             }
           </div>
@@ -37,8 +37,8 @@
 }
 @if (!misconceptionName && isEditable && rules && !outcome.labelledAsCorrect && containsMisconceptions()) {
   <button type="button"
-    class="btn btn-primary btn-lg oppia-add-rule-button e2e-test-add-answer"
-    (click)="tagAnswerGroupWithMisconception()">
+          class="btn btn-primary btn-lg oppia-add-rule-button e2e-test-add-answer"
+          (click)="tagAnswerGroupWithMisconception()">
     Tag with misconception
   </button>
 }

@@ -22,14 +22,14 @@
     <div class="oppia-dashboard-view-tabs-container">
       <div class="oppia-dashboard-view-tabs">
         <div class="oppia-dashboard-view-tabs-item"
-          (click)="setActiveTab(VIEW_LEARNER_GROUP_TABS_I18N_IDS.OVERVIEW)"
+             (click)="setActiveTab(VIEW_LEARNER_GROUP_TABS_I18N_IDS.OVERVIEW)"
           [ngClass]="{'active': isTabActive(VIEW_LEARNER_GROUP_TABS_I18N_IDS.OVERVIEW)}">
           <span class="oppia-dashboard-view-tabs-item-text">
             {{ 'I18N_LEARNER_GROUP_OVERVIEW_TAB' | translate }}
           </span>
         </div>
         <div class="oppia-dashboard-view-tabs-item"
-          (click)="setActiveTab(VIEW_LEARNER_GROUP_TABS_I18N_IDS.ASSIGNED_SYLLABUS)"
+             (click)="setActiveTab(VIEW_LEARNER_GROUP_TABS_I18N_IDS.ASSIGNED_SYLLABUS)"
           [ngClass]="{'active': isTabActive(VIEW_LEARNER_GROUP_TABS_I18N_IDS.ASSIGNED_SYLLABUS)}">
           <span class="oppia-dashboard-view-tabs-item-text">
             {{ 'I18N_LEARNER_GROUP_ASSIGNED_SYLLABUS_TAB' | translate }}

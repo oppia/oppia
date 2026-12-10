@@ -46,39 +46,39 @@
                     <label>
                       @for (skill of searchInUntriagedSkillSummaries(skillFilterText); track skill) {
                         <mat-radio-button class="oppia-skills-list-item e2e-test-skills-list-item e2e-test-skill-selection-item" [value]="skill.id" [disabled]="!userCanEditSkills" attr.aria-label="{{ skill.description }}"><span class="oppia-mat-radio-button-label">{{ skill.description }}</span>
-                      </mat-radio-button>
-                    }
-                  </label>
-                </mat-card>
-              </div>
-            }
-          </mat-card>
-        }
-      </mat-radio-group>
-    </div>
-  </div>
-  <div class="list-group oppia-filter-list-group">
-    <div>
-      @if (allowSkillsFromOtherTopics) {
-        <mat-card class="list-view-item oppia-list-view-item">
-          <label>Filter By Topics</label>
-        </mat-card>
-      }
-      @if (allowSkillsFromOtherTopics) {
-        <div class="oppia-list-view-item-container">
-          @if (visibleTopicFilterList.length) {
-            <mat-card class="list-view-item ">
-              @for (topic of visibleTopicFilterList; track topic) {
-                <mat-checkbox class="oppia-skills-list-item"
-                  [(ngModel)]="topic.checked" (change)="updateSkillsListOnTopicFilterChange()">{{ topic.topicName }}
-                </mat-checkbox>
+                        </mat-radio-button>
+                      }
+                    </label>
+                  </mat-card>
+                </div>
               }
             </mat-card>
           }
-        </div>
-      }
+        </mat-radio-group>
+      </div>
     </div>
-    <br>
+    <div class="list-group oppia-filter-list-group">
+      <div>
+        @if (allowSkillsFromOtherTopics) {
+          <mat-card class="list-view-item oppia-list-view-item">
+            <label>Filter By Topics</label>
+          </mat-card>
+        }
+        @if (allowSkillsFromOtherTopics) {
+          <div class="oppia-list-view-item-container">
+            @if (visibleTopicFilterList.length) {
+              <mat-card class="list-view-item ">
+                @for (topic of visibleTopicFilterList; track topic) {
+                  <mat-checkbox class="oppia-skills-list-item"
+                  [(ngModel)]="topic.checked" (change)="updateSkillsListOnTopicFilterChange()">{{ topic.topicName }}
+                  </mat-checkbox>
+                }
+              </mat-card>
+            }
+          </div>
+        }
+      </div>
+      <br>
       <div>
         <mat-card class="list-view-item oppia-list-view-item">
           <label>Filter By Subtopic</label>
@@ -102,6 +102,6 @@
         <button class="btn btn-secondary" (click)="clearAllFilters()">Clear All Filters</button>
       </div>
       <br>
-      </div>
     </div>
   </div>
+</div>

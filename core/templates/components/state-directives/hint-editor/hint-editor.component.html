@@ -1,21 +1,21 @@
 <div class="h-100">
   @if (!hintEditorIsOpen) {
     <div
-      class="h-100"
-      [attr.title]="isEditable ? 'Edit hint' : ''">
+         class="h-100"
+         [attr.title]="isEditable ? 'Edit hint' : ''">
       <div class="oppia-readonly-rule-tile"
         [ngClass]="{'oppia-editable-section': isEditable}">
         <div class="oppia-rule-preview oppia-transition-200">
           @if (isEditable) {
             <div class="oppia-click-to-start-editing e2e-test-open-hint-editor"
-              (click)="openHintEditor()">
+                 (click)="openHintEditor()">
               @if (isEditable) {
                 <i
-                  tabindex="0"
-                  (keydown.enter)="openHintEditor()"
-                  aria-label="edit hint"
-                  class="fas fa-pen oppia-editor-edit-icon float-end"
-                  title="Edit Hint">
+                   tabindex="0"
+                   (keydown.enter)="openHintEditor()"
+                   aria-label="edit hint"
+                   class="fas fa-pen oppia-editor-edit-icon float-end"
+                   title="Edit Hint">
                 </i>
               }
             </div>
@@ -51,14 +51,14 @@
       <div class="oppia-rule-save-cancel-buttons">
         <div class="modal-footer">
           <button type="button"
-            class="btn btn-secondary e2e-test-cancel-hint-edit"
-            (click)="cancelThisHintEdit()">
+                  class="btn btn-secondary e2e-test-cancel-hint-edit"
+                  (click)="cancelThisHintEdit()">
             Cancel
           </button>
           <button type="button"
-            class="btn btn-success e2e-test-save-hint-edit"
-            [disabled]="!hint.hintContent.html || editHintForm.invalid || isHintLengthExceeded()"
-            (click)="saveThisHint()">
+                  class="btn btn-success e2e-test-save-hint-edit"
+                  [disabled]="!hint.hintContent.html || editHintForm.invalid || isHintLengthExceeded()"
+                  (click)="saveThisHint()">
             Save
           </button>
         </div>

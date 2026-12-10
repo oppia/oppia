@@ -1,15 +1,15 @@
 <div class="url-fragment-editor">
   <label class="form-heading">{{ label }}*</label>
   <input type="text"
-    class="form-control url-fragment-input e2e-test-url-fragment-field"
+         class="form-control url-fragment-input e2e-test-url-fragment-field"
     [(ngModel)]="urlFragment"
-    (blur)="onBlur()"
+         (blur)="onBlur()"
     [ngModelOptions]="{ standalone: true }"
-    placeholder="{{placeholder}}"
-    maxlength="{{maxLength}}"
-    [attr.disabled]="disabled?'':null"
+         placeholder="{{placeholder}}"
+         maxlength="{{maxLength}}"
+         [attr.disabled]="disabled?'':null"
     [ngClass]="{ 'is-invalid': shouldInvalidUrlFragmentMessageBeShown() }"
-    (change)="onChange()">
+         (change)="onChange()">
   <span class="oppia-input-box-subtitle">
     <em>
       The {{ fragmentType }} URL fragment is used to uniquely access the {{ fragmentType }} viewer page. It should consist of one or
@@ -20,7 +20,7 @@
     </em>
   </span>
   <div class="oppia-input-box-subtitle text-danger"
-    [hidden]="urlFragment === '' || validUrlFragmentRegex.test(urlFragment.trim())">
+       [hidden]="urlFragment === '' || validUrlFragmentRegex.test(urlFragment.trim())">
     <b>Please use only lowercase letters and hyphens.</b>
   </div>
   @if (fragmentIsDuplicate) {

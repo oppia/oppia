@@ -1,15 +1,15 @@
 <div class="conversation-skin-supplemental-card">
   @if (helpCardHtml) {
     <div
-      class="conversation-skin-help-card help-card-standard e2e-test-conversation-skin-help-card"
+         class="conversation-skin-help-card help-card-standard e2e-test-conversation-skin-help-card"
       [ngStyle]="!isHelpCardTall() ? {'top': helpCardBottomPosition + 'px'} : {}"
       #helpCard>
       <img class="conversation-skin-oppia-avatar"
-        [src]="OPPIA_AVATAR_IMAGE_URL"
-        alt="">
+           [src]="OPPIA_AVATAR_IMAGE_URL"
+           alt="">
       @if (!helpCardHasContinueButton) {
         <button type="button" class="conversation-skin-close-help-card-button e2e-test-close-help-card-button"
-          (click)="clearHelpCard()">
+                (click)="clearHelpCard()">
           <i class="fas fa-times"></i>
         </button>
       }
@@ -21,24 +21,24 @@
         </oppia-rte-output-display>
       </div>
       <br>
-        @if (helpCardHasContinueButton) {
-          <oppia-continue-button
+      @if (helpCardHasContinueButton) {
+        <oppia-continue-button
             [focusLabel]="CONTINUE_BUTTON_FOCUS_LABEL"
             [isLearnAgainButton]="isLearnAgainButton"
             (clickContinueButton)="onClickContinueButton()"
-            class="d-inline-block">
-          </oppia-continue-button>
-        }
-      </div>
-    }
+                               class="d-inline-block">
+        </oppia-continue-button>
+      }
+    </div>
+  }
 
     <!--This CSS class is essential for auto-scrolling in Drag and drop interaction to work
     correctly. More details about the class can be found in extensions/interactions/
     DragAndDropSortInput/directives/drag-and-drop-sort-input-interaction.component.html-->
-    <div class="conversation-skin-interaction-container" #interactionContainer>
-      <oppia-interaction-display classStr="e2e-test-conversation-input"
+  <div class="conversation-skin-interaction-container" #interactionContainer>
+    <oppia-interaction-display classStr="e2e-test-conversation-input"
         [parentScope]="this"
         [htmlData]="currentDisplayedCard.getInteractionHtml()">
-      </oppia-interaction-display>
-    </div>
+    </oppia-interaction-display>
   </div>
+</div>

@@ -20,9 +20,9 @@
       </div>
       <div>
         <mat-checkbox class="checkpoint-selection-checkbox e2e-test-checkpoint-selection-checkbox"
-          (change)="onChangeCardIsCheckpoint()"
+                      (change)="onChangeCardIsCheckpoint()"
           [(ngModel)]="stateCardIsCheckpointService.displayed"
-          [disabled]="!isEditable()">
+                      [disabled]="!isEditable()">
           Set as a checkpoint for learners
         </mat-checkbox>
       </div>

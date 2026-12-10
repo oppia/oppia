@@ -5,14 +5,14 @@
         <ul class="oppia-opportunities-tabs-list">
           @for (item of tabsDetails | keyvalue; track item) {
             <li [ngClass]="{'oppia-active-opportunities-tab e2e-test-active-tab': item.key === activeTabName}"
-              class="oppia-opportunities-tab-item e2e-test-contribution-tab"
-              [attr.aria-label]="item.value.ariaLabel">
+                class="oppia-opportunities-tab-item e2e-test-contribution-tab"
+                [attr.aria-label]="item.value.ariaLabel">
               @if (item.value.enabled) {
                 <div
-                  class="oppia-tabs-container">
+                     class="oppia-tabs-container">
                   <button type="button"
-                    (click)="onTabClick(item.key)"
-                    class="oppia-opportunities-tabs-button e2e-test-{{item.key}}">
+                          (click)="onTabClick(item.key)"
+                          class="oppia-opportunities-tabs-button e2e-test-{{item.key}}">
                     <span class="oppia-opportunities-tabs-text">{{item.value.tabName}}</span>
                   </button>
                   <div class="oppia-active-tab-highlighter"></div>
@@ -28,7 +28,7 @@
       <div class="oppia-opportunities-tab-customization-container">
         @if (activeTabName === 'myContributionTab') {
           <div class="oppia-opportunities-tab-header"
-            >
+          >
             <div class="oppia-outer-container">
               <div class="oppia-user-and-rights">
                 <div class="oppia-profile-details-container">
@@ -37,8 +37,8 @@
                       <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
                       <source type="image/png" [srcset]="profilePicturePngDataUrl">
                       <img [src]="profilePicturePngDataUrl"
-                        class="rounded-circle"
-                        alt="User Avatar">
+                           class="rounded-circle"
+                           alt="User Avatar">
                     </picture>
                   }
                   @if (!profilePicturePngDataUrl) {
@@ -49,116 +49,116 @@
                 </div>
                 <div class="oppia-contributor-username-and-review-rights-container">
                   @if (userIsLoggedIn && username.length <= 8) {
-                    <div class="oppia-short-contributor-username-container"
-                      [attr.data-tab-name]="'username'">
-                      <lazy-loading [hidden]="!userInfoIsLoading"></lazy-loading>
-                      <h1 class="e2e-test-username"
+                  <div class="oppia-short-contributor-username-container"
+                       [attr.data-tab-name]="'username'">
+                    <lazy-loading [hidden]="!userInfoIsLoading"></lazy-loading>
+                    <h1 class="e2e-test-username"
                         [hidden]="userInfoIsLoading">
-                        {{ username }}
-                      </h1>
-                    </div>
-                  }
-                  @if (userIsLoggedIn && username.length > 8) {
-                    <div class="oppia-long-contributor-username-container"
-                      [attr.data-tab-name]="'username'">
-                      <lazy-loading [hidden]="!userInfoIsLoading"></lazy-loading>
-                      <h1 class="e2e-test-username"
+                      {{ username }}
+                    </h1>
+                  </div>
+                }
+                @if (userIsLoggedIn && username.length > 8) {
+                  <div class="oppia-long-contributor-username-container"
+                       [attr.data-tab-name]="'username'">
+                    <lazy-loading [hidden]="!userInfoIsLoading"></lazy-loading>
+                    <h1 class="e2e-test-username"
                         [hidden]="userInfoIsLoading">
-                        {{ username }}
-                      </h1>
-                    </div>
-                  }
-                  @if (!userIsLoggedIn) {
-                    <div class="oppia-short-contributor-username-container"
-                      [attr.data-tab-name]="'username'">
-                      <lazy-loading [hidden]="!userInfoIsLoading"></lazy-loading>
-                      <h1 class="e2e-test-username"
+                      {{ username }}
+                    </h1>
+                  </div>
+                }
+                @if (!userIsLoggedIn) {
+                  <div class="oppia-short-contributor-username-container"
+                       [attr.data-tab-name]="'username'">
+                    <lazy-loading [hidden]="!userInfoIsLoading"></lazy-loading>
+                    <h1 class="e2e-test-username"
                         [hidden]="userInfoIsLoading">
-                        Guest
-                      </h1>
-                    </div>
-                  }
-                  @if (userIsReviewer) {
-                    <div class="oppia-review-right-details-container e2e-test-review-rights"
-                      tabindex="0"
-                      >
-                      <strong>Review rights:</strong>
-                      @if (userCanReviewTranslationSuggestionsInLanguages.length > 0) {
-                        <div>
-                          Translations in languages:
-                          <div class="oppia-language-container">
-                            @for (languageDescription of userCanReviewTranslationSuggestionsInLanguages; track languageDescription) {
-                              <span>
-                                <div class="oppia-review-item-detail-container e2e-test-translation-{{provideLanguageForProtractorClass(languageDescription)}}-reviewer">
-                                  {{languageDescription}}
-                                </div>
+                      Guest
+                    </h1>
+                  </div>
+                }
+                @if (userIsReviewer) {
+                  <div class="oppia-review-right-details-container e2e-test-review-rights"
+                       tabindex="0"
+                  >
+                    <strong>Review rights:</strong>
+                    @if (userCanReviewTranslationSuggestionsInLanguages.length > 0) {
+                      <div>
+                        Translations in languages:
+                        <div class="oppia-language-container">
+                          @for (languageDescription of userCanReviewTranslationSuggestionsInLanguages; track languageDescription) {
+                            <span>
+                              <div class="oppia-review-item-detail-container e2e-test-translation-{{provideLanguageForProtractorClass(languageDescription)}}-reviewer">
+                                {{languageDescription}}
+                              </div>
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    }
+                    @if (userCanReviewVoiceoverSuggestionsInLanguages.length > 0) {
+                      <div>
+                        Voiceovers in languages:
+                        <div class="oppia-language-container">
+                          @for (languageDescription of userCanReviewVoiceoverSuggestionsInLanguages; track languageDescription) {
+                            <span>
+                              <span class="oppia-review-item-detail-container e2e-test-voiceover-{{provideLanguageForProtractorClass(languageDescription)}}-reviewer">
+                                {{languageDescription}}
                               </span>
-                            }
-                          </div>
+                            </span>
+                          }
                         </div>
-                      }
-                      @if (userCanReviewVoiceoverSuggestionsInLanguages.length > 0) {
-                        <div>
-                          Voiceovers in languages:
-                          <div class="oppia-language-container">
-                            @for (languageDescription of userCanReviewVoiceoverSuggestionsInLanguages; track languageDescription) {
-                              <span>
-                                <span class="oppia-review-item-detail-container e2e-test-voiceover-{{provideLanguageForProtractorClass(languageDescription)}}-reviewer">
-                                  {{languageDescription}}
-                                </span>
-                              </span>
-                            }
-                          </div>
-                        </div>
-                      }
-                      @if (userCanReviewQuestions) {
-                        <div
-                          class="e2e-test-question-reviewer">
-                          Questions
-                        </div>
-                      }
+                      </div>
+                    }
+                    @if (userCanReviewQuestions) {
+                      <div
+                           class="e2e-test-question-reviewer">
+                        Questions
+                      </div>
+                    }
+                  </div>
+                }
+                </div>
+              </div>
+            @if (showTopicSelector() || showEntityTypeSelector()) {
+              <div class="oppia-dropdown-container"
+              >
+                <div class="oppia-dropdown-row">
+                  @if (showTopicSelector()) {
+                    <div class="oppia-dashboard-topic-container">
+                      <span class="oppia-dashboard-topic-container-label">Filter by Topic</span>
+                      <translation-topic-selector class="oppia-topic-selector"
+                          [activeTopicId]="topicId"
+                          [activeLanguageCode]="languageCode"
+                          (setActiveTopicId)="onChangeTopic($event)">
+                      </translation-topic-selector>
+                    </div>
+                  }
+                  @if (showEntityTypeSelector()) {
+                    <div class="oppia-dashboard-entity-type-container">
+                      <div class="oppia-dashboard-entity-type-container-label" tabindex="0">Content Type</div>
+                      <entity-type-selector class="oppia-entity-type-selector"
+                          [activeEntityType]="activeEntityType"
+                          (setActiveEntityType)="onChangeEntityType($event)">
+                      </entity-type-selector>
                     </div>
                   }
                 </div>
               </div>
-              @if (showTopicSelector() || showEntityTypeSelector()) {
-                <div class="oppia-dropdown-container"
-                  >
-                  <div class="oppia-dropdown-row">
-                    @if (showTopicSelector()) {
-                      <div class="oppia-dashboard-topic-container">
-                        <span class="oppia-dashboard-topic-container-label">Filter by Topic</span>
-                        <translation-topic-selector class="oppia-topic-selector"
-                          [activeTopicId]="topicId"
-                          [activeLanguageCode]="languageCode"
-                          (setActiveTopicId)="onChangeTopic($event)">
-                        </translation-topic-selector>
-                      </div>
-                    }
-                    @if (showEntityTypeSelector()) {
-                      <div class="oppia-dashboard-entity-type-container">
-                        <div class="oppia-dashboard-entity-type-container-label" tabindex="0">Content Type</div>
-                        <entity-type-selector class="oppia-entity-type-selector"
-                          [activeEntityType]="activeEntityType"
-                          (setActiveEntityType)="onChangeEntityType($event)">
-                        </entity-type-selector>
-                      </div>
-                    }
-                  </div>
-                </div>
-              }
+            }
             </div>
           </div>
         }
         @if (activeTabName !== 'myContributionTab') {
           <div class="oppia-opportunities-tab-header"
-            >
+          >
             <div class="oppia-outer-container">
               <div class="oppia-mascot-container">
                 <div class="oppia-mascot-avatar-container">
                   <img class="oppia-mascot-avatar"
-                    [src]="OPPIA_AVATAR_IMAGE_URL"
-                    alt="">
+                       [src]="OPPIA_AVATAR_IMAGE_URL"
+                       alt="">
                 </div>
                 <div class="oppia-explanation-container">
                   <div class="oppia-opportunities-tabs-explanation">
@@ -171,11 +171,11 @@
               </div>
               @if (showLanguageSelector() || showTopicSelector() || showEntityTypeSelector()) {
                 <div class="oppia-dropdown-container"
-                  >
+                >
                   <div class="oppia-dropdown-row">
                     @if (showLanguageSelector()) {
                       <div class="oppia-dashboard-language-container"
-                        >
+                      >
                         <div class="oppia-dashboard-language-container-label" tabindex="0">Translate to</div>
                         <translation-language-selector class="oppia-language-selector"
                           [activeLanguageCode]="languageCode"
@@ -219,14 +219,14 @@
   }
   @if (activeTabName === 'submitQuestionTab') {
     <div
-      class="oppia-opportunities">
+         class="oppia-opportunities">
       <oppia-question-opportunities>
       </oppia-question-opportunities>
     </div>
   }
   @if (activeTabName === 'translateTextTab') {
     <div
-      class="oppia-opportunities">
+         class="oppia-opportunities">
       <oppia-translation-opportunities [activeEntityType]="activeEntityType">
       </oppia-translation-opportunities>
     </div>

@@ -8,9 +8,9 @@
           </strong>
         </span>
         <select id="audioTranslationLanguageCodeField"
-          class="oppia-translation-language-selector e2e-test-translation-language-selector oppia-autofocus"
-          [attr.aria-label]="'Translation language selector'"
-          (change)="changeTranslationLanguage()"
+                class="oppia-translation-language-selector e2e-test-translation-language-selector oppia-autofocus"
+                [attr.aria-label]="'Translation language selector'"
+                (change)="changeTranslationLanguage()"
           [(ngModel)]="languageCode">
           @for (language of languageCodesAndDescriptions; track language) {
             <option [value]="language.id">
@@ -28,12 +28,12 @@
           </span>
           <mat-form-field class="language-selector-form">
             <mat-select (selectionChange)="changeTranslationLanguage()"
-              class="e2e-test-voiceover-language-selector"
+                        class="e2e-test-voiceover-language-selector"
               [(ngModel)]="languageCode">
               @for (language of languageCodesAndDescriptions; track language) {
                 <mat-option
-                  [value]="language.id"
-                  class="e2e-test-language-selector-option">
+                            [value]="language.id"
+                            class="e2e-test-language-selector-option">
                   <span>
                     {{language.description}}
                   </span>
@@ -53,11 +53,11 @@
             <mat-form-field class="language-selector-form">
               <mat-select [(value)]="selectedLanguageAccentCode"
                 (selectionChange)="updateLanguageAccentCode($event.value)"
-                class="e2e-test-voiceover-language-accent-selector">
+                          class="e2e-test-voiceover-language-accent-selector">
                 @for (languageAccentCodeToDescription of supportedLanguageAccentCodesToDescriptions | keyvalue; track languageAccentCodeToDescription) {
                   <mat-option
-                    [value]="languageAccentCodeToDescription.key"
-                    class="e2e-test-language-accent-selector-option">
+                              [value]="languageAccentCodeToDescription.key"
+                              class="e2e-test-language-accent-selector-option">
                     <span>
                       {{languageAccentCodeToDescription.value}}
                     </span>
@@ -77,16 +77,16 @@
         <label class="oppia-mode-change-label">Mode: </label>
         <button class="oppia-translation-tab-mode-changer oppia-translation-mode e2e-test-translation-mode"
           [ngbTooltip]="'Translation mode'"
-          placement="bottom"
+                placement="bottom"
           [ngClass]="{'oppia-active-mode' : inTranslationMode}"
-          (click)="changeActiveMode(TRANSLATION_MODE)">
+                (click)="changeActiveMode(TRANSLATION_MODE)">
           <i class="fas fa-language"></i>
         </button>
         <button class="oppia-translation-tab-mode-changer oppia-voiceover-mode e2e-test-voiceover-mode"
           [ngbTooltip]="'Voiceover mode'"
-          placement="bottom"
+                placement="bottom"
           [ngClass]="{'oppia-active-mode' : inVoiceoverMode}"
-          (click)="changeActiveMode(VOICEOVER_MODE)">
+                (click)="changeActiveMode(VOICEOVER_MODE)">
           <i class="fas fa-microphone"></i>
         </button>
       </div>

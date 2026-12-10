@@ -56,7 +56,7 @@
 
   @if (feedbackIsEnabled) {
     <div class="conversation-skin-oppia-feedback-container"
-      >
+    >
       @if (data.oppiaResponse) {
         <div [attr.dir]="'auto'">
           <oppia-rte-output-display [@fadeInOut] [rteString]="data.oppiaResponse" [class]="'oppia-rte-viewer conversation-skin-oppia-feedback-content ' + (bottomSection ? 'e2e-test-conversation-feedback-latest' : '')"
@@ -67,8 +67,8 @@
       } @else {
         @if (isCurrentCardAtEndOfTranscript()) {
           <div
-            class="e2e-test-input-response-loading-dots"
-            [attr.dir]="'auto'">
+               class="e2e-test-input-response-loading-dots"
+               [attr.dir]="'auto'">
             <div class="oppia-rte-viewer conversation-skin-oppia-feedback-content">
               <loading-dots></loading-dots>
             </div>

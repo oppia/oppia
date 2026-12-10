@@ -6,8 +6,8 @@
         <div class="oppia-profile-picture">
           @if (profileIsOfCurrentUser) {
             <a
-              href="/preferences"
-              class="oppia-profile-preferences">
+               href="/preferences"
+               class="oppia-profile-preferences">
               <div class="oppia-profile-picture-mask">
                 <div class="oppia-profile-picture-edit-prompt">
                   Edit avatar
@@ -20,8 +20,8 @@
             <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
             <source type="image/png" [srcset]="profilePicturePngDataUrl">
             <img [src]="profilePicturePngDataUrl"
-              class="oppia-profile-picture-fullsize e2e-test-profile-user-photo"
-              alt="User profile picture">
+                 class="oppia-profile-picture-fullsize e2e-test-profile-user-photo"
+                 alt="User profile picture">
           </picture>
         </div>
       </div>
@@ -30,22 +30,22 @@
         <h1 class="oppia-profile-username-large-screen">
           <span placement="right"
             [ngbPopover]="usernameIsLong ? username.helpText : undefined"
-            triggers="mouseenter:mouseleave">
+                triggers="mouseenter:mouseleave">
             <strong>{{ username.value | truncate:16 }}</strong>
           </span>
         </h1>
         <h1 class="oppia-profile-username-small-screen">
           <span placement="right"
             [ngbPopover]="username.helpText"
-            triggers="mouseenter:mouseleave">
+                triggers="mouseenter:mouseleave">
             <strong>{{ username.value | truncate:11 }}</strong>
           </span>
         </h1>
 
         @if (firstContributionMsec) {
           <p class="oppia-profile-first-contributed"
-            tabindex="0"
-            >
+             tabindex="0"
+          >
             Contributing since: {{ getLocaleDateString(firstContributionMsec) }}
           </p>
         }
@@ -57,7 +57,7 @@
         <div class="oppia-profile-user-stat">
           <div placement="right"
             [ngbPopover]="stat.helpText"
-            triggers="mouseenter:mouseleave">
+               triggers="mouseenter:mouseleave">
             <span class="oppia-stats-value-text e2e-test-profile-{{ stat.title | lowercase }}-stat">
               <strong>{{ stat.value || 0 }}</strong>
             </span>
@@ -93,7 +93,7 @@
       }
       @if (subjectInterests.length === 0) {
         <span
-          class="oppia-profile-no-interests-text e2e-test-profile-no-interest">
+              class="oppia-profile-no-interests-text e2e-test-profile-no-interest">
           <em>none specified</em>
         </span>
       }
@@ -105,7 +105,7 @@
         <div class="oppia-profile-user-stat">
           <div placement="right"
             [ngbPopover]="stat.helpText"
-            triggers="mouseenter:mouseleave">
+               triggers="mouseenter:mouseleave">
             <span class="oppia-stats-value-text"><strong>{{ stat.value || 0 }}</strong></span>
             <span>{{ stat.title }}</span>
           </div>
@@ -117,10 +117,10 @@
     @if (!isUserVisitingOwnProfile) {
       <div class="oppia-align-center">
         <button class="btn oppia-subscription-button oppia-transition-200 e2e-test-subscription-button"
-          (click)="changeSubscriptionStatus()"
-          placement="right"
+                (click)="changeSubscriptionStatus()"
+                placement="right"
           [ngbPopover]="subscriptionButtonPopoverText"
-          triggers="mouseenter:mouseleave">
+                triggers="mouseenter:mouseleave">
           @if (!isAlreadySubscribed) {
             <span class="e2e-test-subscribe-label">
               {{ 'I18N_SUBSCRIBE_BUTTON_TEXT' | translate }}
@@ -144,9 +144,9 @@
             [explorationId]="expl.id"
             [explorationTitle]="expl.title"
             [lastUpdatedMsec]="expl.lastUpdatedMsec"
-            [objective]="expl.objective"
-            [category]="expl.category"
-            [ratings]="expl.ratings"
+                                          [objective]="expl.objective"
+                                          [category]="expl.category"
+                                          [ratings]="expl.ratings"
             [thumbnailIconUrl]="expl.thumbnailIconUrl"
             [thumbnailBgColor]="expl.thumbnailBgColor"
             [numViews]="expl.numViews"
@@ -166,14 +166,14 @@
       @if (numUserPortfolioExplorations > 6) {
         <span class="oppia-profile-portfolio-pages">
           <button class="fas fa-arrow-left oppia-navigation-button"
-            [disabled]="startingExplorationNumber === 1"
-            (click)="goToPreviousPage()"
+                  [disabled]="startingExplorationNumber === 1"
+                  (click)="goToPreviousPage()"
             [ngClass]="{'oppia-navigation-mouse-pointer': startingExplorationNumber !== 1}">
           </button>
           Showing {{ startingExplorationNumber }} - {{ endingExplorationNumber }} of {{ numUserPortfolioExplorations }}
           <button class="fas fa-arrow-right oppia-navigation-button"
-            [disabled]="endingExplorationNumber >= numUserPortfolioExplorations"
-            (click)="goToNextPage()"
+                  [disabled]="endingExplorationNumber >= numUserPortfolioExplorations"
+                  (click)="goToNextPage()"
             [ngClass]="{'oppia-navigation-mouse-pointer': endingExplorationNumber < numUserPortfolioExplorations}">
           </button>
         </span>

@@ -25,10 +25,10 @@
             <!--TODO(#18384): Resume state, can only check if node is completed or not.-->
             @if (story.getAllNodes().length !== story.getCompletedNodeTitles().length && !isExpanded(story.getId())) {
               <a
-                class="oppia-learner-dash-button-sm oppia-learner-dash-button--goals-list align-self-end e2e-test-start-lesson-button"
+                 class="oppia-learner-dash-button-sm oppia-learner-dash-button--goals-list align-self-end e2e-test-start-lesson-button"
                 [ngClass]="getStartButtonClass(story, allCurrentNodes[i])"
-                [attr.href]="getStartButtonHref(story, allCurrentNodes[i])"
-                >
+                 [attr.href]="getStartButtonHref(story, allCurrentNodes[i])"
+              >
                 {{ getStartButtonLabel(story, allCurrentNodes[i]) | translate }}
               </a>
             }
@@ -51,10 +51,10 @@
                 </div>
                 @if (!story.isNodeCompleted(storyNode.getTitle())) {
                   <a
-                    class="oppia-learner-dash-button-sm oppia-learner-dash-button--goals-list"
+                     class="oppia-learner-dash-button-sm oppia-learner-dash-button--goals-list"
                     [ngClass]="getStartButtonClass(story, j)"
-                    [attr.href]="getStartButtonHref(story, j)"
-                    >
+                     [attr.href]="getStartButtonHref(story, j)"
+                  >
                     {{ getStartButtonLabel(story, j) | translate }}
                   </a>
                 }

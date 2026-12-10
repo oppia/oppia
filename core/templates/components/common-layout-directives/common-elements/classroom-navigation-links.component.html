@@ -13,27 +13,27 @@
             <p>{{ 'I18N_CLASSROOM_NAVIGATION_LINKS_DESCRIPTION' | translate }}</p>
           </div>
           <div class="classroom-grid"
-            [attr.data-classroom-count]="classroomSummaries.length"
+               [attr.data-classroom-count]="classroomSummaries.length"
              [ngClass]="{
                'classroom-grid-one-columns': classroomSummaries.length === 1,
                'classroom-grid-two-columns': classroomSummaries.length === 2
              }"
-            >
+          >
             @for (classroom of classroomSummaries; track classroom) {
               <div class="classroom-nav-item-container">
                 <div class="classroom-item" (click)="registerClassroomCardClickEvent(classroom.name)">
                   <div class="classroom-text-container">
                     @if (!isHackyClassroomNameTranslationDisplayed(classroom.name)) {
                       <a class="classroom-name e2e-mobile-test-classroom-link"
-                        [href]="'/learn/' + classroom.url_fragment"
-                        >
+                         [href]="'/learn/' + classroom.url_fragment"
+                      >
                         {{ classroom.name }}
                       </a>
                     }
                     @if (isHackyClassroomNameTranslationDisplayed(classroom.name)) {
                       <a class="classroom-name e2e-mobile-test-classroom-link"
-                        [href]="'/learn/' + classroom.url_fragment"
-                        >
+                         [href]="'/learn/' + classroom.url_fragment"
+                      >
                         {{ getClassroomNameTranslationkey(classroom.name) | translate }}
                       </a>
                     }
@@ -41,7 +41,7 @@
                   </div>
                   <div class="classroom-thumbnail">
                     <img alt="Classroom thumbnail image"
-                      [src]="getClassroomThumbnail(classroom.classroom_id, classroom.thumbnail_filename)">
+                         [src]="getClassroomThumbnail(classroom.classroom_id, classroom.thumbnail_filename)">
                   </div>
                 </div>
               </div>

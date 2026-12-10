@@ -22,7 +22,7 @@
       Topic Readiness
     </h3>
     <button type="button" class="btn btn-sm btn-outline-secondary mb-3"
-      [disabled]="isLoadingValidation" (click)="refreshValidationState()">
+            [disabled]="isLoadingValidation" (click)="refreshValidationState()">
       Refresh
     </button>
 
@@ -51,7 +51,7 @@
         <tbody>
           @for (row of topicReadinessRows; track row) {
             <tr
-              [class.oppia-certificate-review-row--fail]="!row.isReady">
+                [class.oppia-certificate-review-row--fail]="!row.isReady">
               <td>{{ row.topicName }}</td>
               <td [class.oppia-certificate-review-cell--fail]="!row.easySufficient">
                 {{ row.easyAvailable }} / {{ row.easyRequired }}
@@ -66,14 +66,14 @@
               <td>
                 @if (row.isReady) {
                   <span class="oppia-certificate-review-badge--pass"
-                    aria-label="Ready">
+                        aria-label="Ready">
                     <mat-icon>check_circle</mat-icon>
                     Ready
                   </span>
                 }
                 @if (!row.isReady) {
                   <span class="oppia-certificate-review-badge--fail"
-                    aria-label="Not Ready">
+                        aria-label="Not Ready">
                     <mat-icon>cancel</mat-icon>
                     Not Ready
                   </span>
@@ -139,11 +139,11 @@
       </div>
       <div class="oppia-certificate-review-actions">
         <button type="button" class="oppia-certificate-review-btn--back e2e-test-certificate-review-back-btn"
-          (click)="onBackClicked()">
+                (click)="onBackClicked()">
           ‹ Back
         </button>
         <button type="button" class="oppia-certificate-review-btn--save e2e-test-certificate-review-save-btn"
-          (click)="onSaveClicked()">
+                (click)="onSaveClicked()">
           Save Certificate
         </button>
       </div>
@@ -162,11 +162,11 @@
       </p>
       <div class="oppia-certificate-review-actions">
         <button type="button" class="oppia-certificate-review-btn--back e2e-test-certificate-review-back-btn"
-          (click)="onBackClicked()">
+                (click)="onBackClicked()">
           ‹ Back
         </button>
         <button type="button" class="oppia-certificate-review-btn--save e2e-test-certificate-review-save-btn"
-          (click)="onSaveClicked()">
+                (click)="onSaveClicked()">
           Save Certificate
         </button>
       </div>

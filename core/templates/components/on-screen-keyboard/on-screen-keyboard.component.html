@@ -52,16 +52,16 @@
           <button class="oppia-osk-btn-operator" (click)="insertSymbol('paren')">()</button>
           <button class="oppia-osk-btn-operator" (click)="insertString('abs')">||</button>
           @if (interactionType === 'MathEquationInput') {
-<button class="oppia-osk-btn-operator" (click)="insertString('=')">=</button>
-}
-      <img [src]="getStaticImageUrl('/icons/osk-exponent-2.svg')" class="oppia-osk-btn-shortcut" alt="^2" (click)="exponent('2')">
-      <img [src]="getStaticImageUrl('/icons/osk-exponent-3.svg')" class="oppia-osk-btn-shortcut" alt="^3" (click)="exponent('3')">
-      @for (function of functions; track function) {
-<button class="oppia-osk-btn-function" (click)="insertString(function)">{{function}}</button>
-}
-      <img [src]="getStaticImageUrl('/icons/osk-delete.svg')" class="oppia-osk-btn-delete" alt="delete" (click)="backspace()">
+            <button class="oppia-osk-btn-operator" (click)="insertString('=')">=</button>
+          }
+          <img [src]="getStaticImageUrl('/icons/osk-exponent-2.svg')" class="oppia-osk-btn-shortcut" alt="^2" (click)="exponent('2')">
+          <img [src]="getStaticImageUrl('/icons/osk-exponent-3.svg')" class="oppia-osk-btn-shortcut" alt="^3" (click)="exponent('3')">
+          @for (function of functions; track function) {
+            <button class="oppia-osk-btn-function" (click)="insertString(function)">{{function}}</button>
+          }
+          <img [src]="getStaticImageUrl('/icons/osk-delete.svg')" class="oppia-osk-btn-delete" alt="delete" (click)="backspace()">
+        </div>
+      }
     </div>
-}
   </div>
-</div>
 }

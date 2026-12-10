@@ -25,13 +25,13 @@
         <div class="topic-tile">
           <div class="recommended-topic-card">
             <img class="recommended-topic-thumbnail"
-              [src]="getTopicThumbnailUrl(topicSummary)"
-              alt="">
+                 [src]="getTopicThumbnailUrl(topicSummary)"
+                 alt="">
             <div class="recommended-topic-details">
               <div class="recommended-topic-title">{{ topicSummary.getName() }}</div>
               <div class="recommended-topic-lessons-count">
                 {{ topicSummary.getTotalPublishedNodeCount() }}
-              <span [innerHTML]="lessonsCountI18nKey | translate: {
+                <span [innerHTML]="lessonsCountI18nKey | translate: {
                   lessonCountValue: topicSummary.getTotalPublishedNodeCount(),
                   messageFormat: true
                 }">

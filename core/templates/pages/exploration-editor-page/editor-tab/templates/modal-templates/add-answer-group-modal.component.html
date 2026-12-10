@@ -11,85 +11,85 @@
 
     <oppia-rule-editor class="rule-editor-add-answer"
       [modalId]="modalId"
-      [rule]="tmpRule"
+                       [rule]="tmpRule"
       [isEditable]="isEditable"
       [isEditingRuleInline]="false">
     </oppia-rule-editor>
 
     <br>
 
-      @if (!feedbackEditorIsOpen) {
-        <div
-          title="Edit feedback" class="oppia-edit-feedback">
-          <div class="oppia-rule-details-header oppia-editable-section">
-            <div class="oppia-rule-preview oppia-transition-200">
-              <strong tabindex="0">Oppia tells the learner ...</strong>
-              <div class="oppia-click-to-start-editing" (click)="openFeedbackEditor()">
-                <i class="fa fa-pen oppia-editor-edit-icon e2e-test-open-feedback-editor" (keydown.enter)="openFeedbackEditor()" aria-label="edit feedback button" tabindex="0" title="Edit Feedback">&#xE254;</i>
-              </div>
-              <div class="position-relative">
-                <span class="oppia-nothing-text">
-                  <em>Nothing</em>
-                </span>
-              </div>
+    @if (!feedbackEditorIsOpen) {
+      <div
+           title="Edit feedback" class="oppia-edit-feedback">
+        <div class="oppia-rule-details-header oppia-editable-section">
+          <div class="oppia-rule-preview oppia-transition-200">
+            <strong tabindex="0">Oppia tells the learner ...</strong>
+            <div class="oppia-click-to-start-editing" (click)="openFeedbackEditor()">
+              <i class="fa fa-pen oppia-editor-edit-icon e2e-test-open-feedback-editor" (keydown.enter)="openFeedbackEditor()" aria-label="edit feedback button" tabindex="0" title="Edit Feedback">&#xE254;</i>
+            </div>
+            <div class="position-relative">
+              <span class="oppia-nothing-text">
+                <em>Nothing</em>
+              </span>
             </div>
           </div>
         </div>
-      }
+      </div>
+    }
 
-      @if (feedbackEditorIsOpen) {
-        <div>
-          <oppia-outcome-feedback-editor class="oppia-outcome-feedback-editor-add-answer" [outcome]="tmpOutcome">
-          </oppia-outcome-feedback-editor>
-        </div>
-      }
-      @if (isFeedbackLengthExceeded(tmpOutcome)) {
-        <div class="oppia-length-validation-error">
-          The feedback length is too long. Please use at most 500 characters.
-        </div>
-      }
-      <br>
+    @if (feedbackEditorIsOpen) {
+      <div>
+        <oppia-outcome-feedback-editor class="oppia-outcome-feedback-editor-add-answer" [outcome]="tmpOutcome">
+        </oppia-outcome-feedback-editor>
+      </div>
+    }
+    @if (isFeedbackLengthExceeded(tmpOutcome)) {
+      <div class="oppia-length-validation-error">
+        The feedback length is too long. Please use at most 500 characters.
+      </div>
+    }
+    <br>
 
-        @if (!questionModeEnabled) {
-          <oppia-outcome-destination-editor [outcome]="tmpOutcome"
+    @if (!questionModeEnabled) {
+      <oppia-outcome-destination-editor [outcome]="tmpOutcome"
             [outcomeHasFeedback]="true"
             (getChanges)="validateChanges($event)"
             (addState)="updateState($event)">
-          </oppia-outcome-destination-editor>
-        }
+      </oppia-outcome-destination-editor>
+    }
 
-        @if (!questionModeEnabled) {
-          <oppia-outcome-if-stuck-destination-editor [outcome]="tmpOutcome"
+    @if (!questionModeEnabled) {
+      <oppia-outcome-if-stuck-destination-editor [outcome]="tmpOutcome"
             (getChanges)="validateChanges($event)"
             (addState)="updateState($event)">
-          </oppia-outcome-if-stuck-destination-editor>
-        }
-      </form>
+      </oppia-outcome-if-stuck-destination-editor>
+    }
+  </form>
 
-      @if (!isCurrentInteractionLinear()) {
-        <div class="oppia-correctness-label-editor">
-          <input id="labelledAsCorrectForAnswerGroupModal"
-            class="e2e-test-editor-correctness-toggle me-2"
-            type="checkbox"
+  @if (!isCurrentInteractionLinear()) {
+    <div class="oppia-correctness-label-editor">
+      <input id="labelledAsCorrectForAnswerGroupModal"
+             class="e2e-test-editor-correctness-toggle me-2"
+             type="checkbox"
             [(ngModel)]="tmpOutcome.labelledAsCorrect">
-          <strong><label for="labelledAsCorrectForAnswerGroupModal">The answers in this group are correct</label></strong>
-        </div>
-      }
+      <strong><label for="labelledAsCorrectForAnswerGroupModal">The answers in this group are correct</label></strong>
+    </div>
+  }
 
-      @if (questionModeEnabled || tagMisconceptionsFeatureFlagIsEnabled) {
-        <oppia-question-misconception-editor
+  @if (questionModeEnabled || tagMisconceptionsFeatureFlagIsEnabled) {
+    <oppia-question-misconception-editor
           (saveTaggedMisconception)="updateTaggedMisconception($event)"
           (saveAnswerGroupFeedback)="updateAnswerGroupFeedback($event)"
           [isEditable]="true"
-          [outcome]="misconceptionOutcome"
-          [rules]="tmpRule"
+                                         [outcome]="misconceptionOutcome"
+                                         [rules]="tmpRule"
           [taggedSkillMisconceptionId]="tmpTaggedSkillMisconceptionId">
-        </oppia-question-misconception-editor>
-      }
-    </div>
+    </oppia-question-misconception-editor>
+  }
+</div>
 
-    <div class="modal-footer">
-      <button class="btn btn-secondary e2e-test-close-add-response-modal" (click)="cancel()">Cancel</button>
-      <button class="btn btn-success e2e-test-add-new-response" (click)="saveResponse(false)" [disabled]="(isInvalid || validation) || isSelfLoopWithNoFeedback(tmpOutcome) || isFeedbackLengthExceeded(tmpOutcome) || !isRuleValid()">Save Response</button>
-      <button class="btn btn-success e2e-test-add-another-response" (click)="saveResponse(true)" [disabled]="(isInvalid || validation) || isSelfLoopWithNoFeedback(tmpOutcome) || isFeedbackLengthExceeded(tmpOutcome) || !isRuleValid()">Save and Add Another</button>
-    </div>
+<div class="modal-footer">
+  <button class="btn btn-secondary e2e-test-close-add-response-modal" (click)="cancel()">Cancel</button>
+  <button class="btn btn-success e2e-test-add-new-response" (click)="saveResponse(false)" [disabled]="(isInvalid || validation) || isSelfLoopWithNoFeedback(tmpOutcome) || isFeedbackLengthExceeded(tmpOutcome) || !isRuleValid()">Save Response</button>
+  <button class="btn btn-success e2e-test-add-another-response" (click)="saveResponse(true)" [disabled]="(isInvalid || validation) || isSelfLoopWithNoFeedback(tmpOutcome) || isFeedbackLengthExceeded(tmpOutcome) || !isRuleValid()">Save and Add Another</button>
+</div>

@@ -2,15 +2,15 @@
   <div class="mb-3">
     <b>{{ 'I18N_LEARNER_GROUP_DETAILS_GROUP_TITLE' | translate }}<span class="required-field">*</span></b>
     <input class="form-control"
-      type="text"
+           type="text"
       [(ngModel)]="learnerGroupTitle"
       (ngModelChange)="updateGroupTitle($event)"
-      tabindex="0"
-      [attr.aria-invalid]="false"
-      required="true"
-      placeholder="Enter a title for the Group."
-      [maxlength]="MAX_CHARS_IN_GROUP_TITLE"
-      [readonly]="isReadOnlyModeActive()">
+           tabindex="0"
+           [attr.aria-invalid]="false"
+           required="true"
+           placeholder="Enter a title for the Group."
+           [maxlength]="MAX_CHARS_IN_GROUP_TITLE"
+           [readonly]="isReadOnlyModeActive()">
     <small class="form-text text-muted">
       <em> Group title should be at most {{MAX_CHARS_IN_GROUP_TITLE}} characters.</em>
       @if (learnerGroupTitle?.length > 0) {
@@ -23,15 +23,15 @@
   <div class="mb-3 oppia-long-text">
     <b>{{ 'I18N_LEARNER_GROUP_DETAILS_GROUP_DESCRIPTION' | translate }}<span class="required-field">*</span></b>
     <textarea rows="3"
-      cols="50"
-      [maxlength]="MAX_CHARS_IN_GROUP_DESCRIPTION"
+              cols="50"
+              [maxlength]="MAX_CHARS_IN_GROUP_DESCRIPTION"
       [(ngModel)]="learnerGroupDescription"
       (ngModelChange)="updateGroupDescription($event)"
-      class="form-control"
-      autofocus
-      required="true"
-      placeholder="Enter a learner Group Description."
-      [readonly]="isReadOnlyModeActive()">
+              class="form-control"
+              autofocus
+              required="true"
+              placeholder="Enter a learner Group Description."
+              [readonly]="isReadOnlyModeActive()">
     </textarea>
     <small class="form-text text-muted">
       <em> Group description should be at most {{MAX_CHARS_IN_GROUP_DESCRIPTION}} characters.</em>

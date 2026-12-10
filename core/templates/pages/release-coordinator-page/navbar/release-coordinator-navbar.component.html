@@ -3,13 +3,13 @@
     <div class="navbar-container oppia-navbar-container">
       <div class="navbar-header e2e-test-navbar-header float-start">
         <a class="oppia-navbar-brand-name oppia-transition-200 float-start"
-          href="/community-library">
+           href="/community-library">
           <picture>
             <source type="image/webp" [srcset]="logoWebpImageSrc">
             <source type="image/png" [srcset]="logoPngImageSrc">
             <img [src]="logoPngImageSrc"
-              class="oppia-logo oppia-logo-wide"
-              alt="Oppia Logo">
+                 class="oppia-logo oppia-logo-wide"
+                 alt="Oppia Logo">
           </picture>
           Return to Oppia Library Page
         </a>
@@ -25,41 +25,41 @@
             <ul class="nav oppia-navbar-tabs-release-coordinator oppia-release-coordinator-page-dropdown">
               <li ngbDropdown class="nav-item dropdown float-end" [ngClass]="{'open' : dropdownMenuIsActive}">
                 <a ngbDropdownToggle class="nav-link dropdown-toggle oppia-navbar-tab oppia-navbar-dropdown-toggle e2e-test-navbar-dropdown-toggle"
-                  (mouseenter)="activateDropdownMenu()"
-                  (mouseleave)="deactivateDropdownMenu()">
+                   (mouseenter)="activateDropdownMenu()"
+                   (mouseleave)="deactivateDropdownMenu()">
                   <i class="fa fa-bars oppia-release-coordinator-page-dropdown-icon"></i>
                 </a>
                 <ul ngbDropdownMenu class="dropdown-menu dropdown-menu oppia-navbar-dropdown"
-                  role="menu"
-                  (mouseenter)="activateDropdownMenu()"
-                  (mouseleave)="deactivateDropdownMenu()">
+                    role="menu"
+                    (mouseenter)="activateDropdownMenu()"
+                    (mouseleave)="deactivateDropdownMenu()">
                   <li>
                     <button type="button" class="dropdown-item oppia-dropdown-item-text nav-link oppia-navbar-tab e2e-test-beam-jobs-mobile"
-                      (click)="switchTab(TAB_ID_BEAM_JOBS)"
+                            (click)="switchTab(TAB_ID_BEAM_JOBS)"
                       [ngClass]="{ 'active': activeTab == TAB_ID_BEAM_JOBS }"
                       ngbTooltip="Jobs"
-                      placement="bottom"
-                      container="body">
+                            placement="bottom"
+                            container="body">
                       Beam Jobs
                     </button>
                   </li>
                   <li>
                     <button type="button" class="dropdown-item oppia-dropdown-item-text nav-link oppia-navbar-tab e2e-test-features-tab-mobile"
-                      (click)="switchTab(TAB_ID_FEATURES)"
+                            (click)="switchTab(TAB_ID_FEATURES)"
                       [ngClass]="{ 'active': activeTab == TAB_ID_FEATURES }"
                       ngbTooltip="Features"
-                      placement="bottom"
-                      container="body">
+                            placement="bottom"
+                            container="body">
                       Features
                     </button>
                   </li>
                   <li>
                     <button type="button" class="dropdown-item oppia-dropdown-item-text nav-link oppia-navbar-tab e2e-test-misc-tab-mobile"
-                      (click)="switchTab(TAB_ID_MISC)"
+                            (click)="switchTab(TAB_ID_MISC)"
                       [ngClass]="{ 'active': activeTab == TAB_ID_MISC }"
                       ngbTooltip="Miscellaneous"
-                      placement="bottom"
-                      container="body">
+                            placement="bottom"
+                            container="body">
                       Misc
                     </button>
                   </li>
@@ -71,31 +71,31 @@
             <ul class="nav oppia-navbar-tabs-release-coordinator oppia-hide-in-small-width-screens">
               <li class="nav-item oppia-clickable-navbar-element float-end">
                 <button type="button" class="nav-link oppia-navbar-tab e2e-test-beam-jobs"
-                  (click)="switchTab(TAB_ID_BEAM_JOBS)"
+                        (click)="switchTab(TAB_ID_BEAM_JOBS)"
                   [ngClass]="{ 'active': activeTab == TAB_ID_BEAM_JOBS }"
                   ngbTooltip="Jobs"
-                  placement="bottom"
-                  container="body">
+                        placement="bottom"
+                        container="body">
                   Beam Jobs
                 </button>
               </li>
               <li class="nav-item oppia-clickable-navbar-element float-end e2e-test-features-tab">
                 <button type="button" class="nav-link oppia-navbar-tab"
-                  (click)="switchTab(TAB_ID_FEATURES)"
+                        (click)="switchTab(TAB_ID_FEATURES)"
                   [ngClass]="{ 'active': activeTab == TAB_ID_FEATURES }"
                   ngbTooltip="Features"
-                  placement="bottom"
-                  container="body">
+                        placement="bottom"
+                        container="body">
                   Features
                 </button>
               </li>
               <li class="nav-item oppia-clickable-navbar-element float-end">
                 <button type="button" class="nav-link oppia-navbar-tab"
-                  (click)="switchTab(TAB_ID_MISC)"
+                        (click)="switchTab(TAB_ID_MISC)"
                   [ngClass]="{ 'active': activeTab == TAB_ID_MISC }"
                   ngbTooltip="Miscellaneous"
-                  placement="bottom"
-                  container="body">
+                        placement="bottom"
+                        container="body">
                   Misc
                 </button>
               </li>
@@ -105,15 +105,15 @@
             <ul class="nav oppia-navbar-tabs-release-coordinator">
               <li ngbDropdown class="nav-item dropdown float-end" [ngClass]="{'open' : profileDropdownIsActive}">
                 <a ngbDropdownToggle class="nav-link oppia-navbar-dropdown-toggle e2e-test-navbar-dropdown-toggle"
-                  (mouseenter)="activateProfileDropdown()"
-                  (mouseleave)="deactivateProfileDropdown()">
+                   (mouseenter)="activateProfileDropdown()"
+                   (mouseleave)="deactivateProfileDropdown()">
                   @if (profilePicturePngDataUrl) {
                     <picture>
                       <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
                       <source type="image/png" [srcset]="profilePicturePngDataUrl">
                       <img [src]="profilePicturePngDataUrl"
-                        class="oppia-navbar-profile-picture rounded-circle"
-                        alt="User profile picture">
+                           class="oppia-navbar-profile-picture rounded-circle"
+                           alt="User profile picture">
                     </picture>
                   }
                   @if (!profilePicturePngDataUrl) {
@@ -123,32 +123,32 @@
                   }
                 </a>
                 <ul ngbDropdownMenu class="dropdown-menu dropdown-menu oppia-navbar-dropdown"
-                  role="menu"
-                  (mouseenter)="activateProfileDropdown()"
-                  (mouseleave)="deactivateProfileDropdown()">
+                    role="menu"
+                    (mouseenter)="activateProfileDropdown()"
+                    (mouseleave)="deactivateProfileDropdown()">
                   <li>
                     <a [href]="profileUrl"
-                      class="dropdown-item oppia-dropdown-item-text">
+                       class="dropdown-item oppia-dropdown-item-text">
                       <strong>{{ username }}</strong>
                     </a>
                   </li>
                   <hr class="oppia-top-right-menu-item-separator">
                   <li>
                     <a href="/creator-dashboard"
-                      class="dropdown-item oppia-dropdown-item-text">
+                       class="dropdown-item oppia-dropdown-item-text">
                       Creator Dashboard
                     </a>
                   </li>
                   <li>
                     <a href="/preferences"
-                      class="dropdown-item oppia-dropdown-item-text">
+                       class="dropdown-item oppia-dropdown-item-text">
                       Preferences
                     </a>
                   </li>
                   <hr class="oppia-top-right-menu-item-separator">
                   <li>
                     <a [href]="logoutUrl"
-                      class="dropdown-item oppia-dropdown-item-text">
+                       class="dropdown-item oppia-dropdown-item-text">
                       Logout
                     </a>
                   </li>

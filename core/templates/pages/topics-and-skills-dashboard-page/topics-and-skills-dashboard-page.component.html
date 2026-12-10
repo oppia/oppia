@@ -3,7 +3,7 @@
   <div>
     @if ((totalTopicSummaries.length === 0 && untriagedSkillSummaries.length === 0)) {
       <h2 class="dashboard-title"
-        >
+      >
         {{ 'I18N_DASHBOARD_TOPICS_AND_SKILLS_DASHBOARD' | translate }}
       </h2>
     }
@@ -11,13 +11,13 @@
       <div class="create-buttons">
         @if (userCanCreateTopic) {
           <button (click)="createTopic()"
-            class="btn oppia-navbar-button oppia-transition-200">
+                  class="btn oppia-navbar-button oppia-transition-200">
             <span class="oppia-navbar-tab-content">Create Topic</span>
           </button>
         }
         @if (userCanCreateSkill) {
           <button (click)="createSkill()"
-            class="btn oppia-navbar-button oppia-transition-200">
+                  class="btn oppia-navbar-button oppia-transition-200">
             <span class="oppia-navbar-tab-content">Create Skill</span>
           </button>
         }
@@ -48,13 +48,13 @@
             <ul class="dashboard-tabs e2e-test-topics-tab">
               <li [ngClass]="{'dashboard-tabs-active': activeTab === TAB_NAME_TOPICS}">
                 <a class="dashboard-tabs-text e2e-test-topics-tab"
-                  (click)="setActiveTab(TAB_NAME_TOPICS)">
+                   (click)="setActiveTab(TAB_NAME_TOPICS)">
                   Topics
                 </a>
               </li>
               <li [ngClass]="{'dashboard-tabs-active': activeTab === TAB_NAME_SKILLS}">
                 <a class="dashboard-tabs-text e2e-test-skills-tab"
-                  (click)="setActiveTab(TAB_NAME_SKILLS)">
+                   (click)="setActiveTab(TAB_NAME_SKILLS)">
                   Skills
                 </a>
               </li>
@@ -87,9 +87,9 @@
                   <div>
                     <span>Items Per Page: </span>
                     <select [(ngModel)]="itemsPerPage"
-                      (change)="refreshPagination()"
-                      aria-label="Items Per Page"
-                      class="e2e-test-select-items-per-page-dropdown">
+                            (change)="refreshPagination()"
+                            aria-label="Items Per Page"
+                            class="e2e-test-select-items-per-page-dropdown">
                       @for (choice of itemsPerPageChoice; track choice) {
                         <option [value]="choice">{{ choice }}</option>
                       }
@@ -100,7 +100,7 @@
                       <i class="fa fa-angle-left topic-pagination-arrow" (click)="changePageByOne(MOVE_TO_PREV_PAGE)"></i>
                       @for ( n of generateNumbersTillRange(currentCount/itemsPerPage); track  n; let idx = $index) {
                         <span class="dashboard-list-pagination-value"
-                          (click)="goToPageNumber(idx)">
+                              (click)="goToPageNumber(idx)">
                           @if (pageNumber === idx) {
                             <span class="dashboard-list-pagination-active">
                               <span>{{ idx + 1 }}</span>
@@ -112,7 +112,7 @@
                         </span>
                       }
                       <i class="fa fa-angle-right topic-pagination-arrow e2e-test-topics-next-page-button"
-                        (click)="changePageByOne(MOVE_TO_NEXT_PAGE)">
+                         (click)="changePageByOne(MOVE_TO_NEXT_PAGE)">
                       </i>
                     </div>
                   }
@@ -171,7 +171,7 @@
                   <i class="fa fa-angle-left topic-pagination-arrow" (click)="changePageByOne(MOVE_TO_PREV_PAGE)"></i>
                   @for (n of generateNumbersTillRange(currentCount/itemsPerPage); track n; let idx = $index) {
                     <span class="dashboard-list-pagination-value"
-                      (click)="goToPageNumber(idx)">
+                          (click)="goToPageNumber(idx)">
                       @if (pageNumber === idx) {
                         <span class="dashboard-list-pagination-active">{{ idx + 1 }}</span>
                       }
@@ -206,16 +206,16 @@
             <div class="create-topic-skill">
               @if (activeTab === TAB_NAME_TOPICS && userCanCreateTopic) {
                 <div tabindex="0"
-                  (click)="createTopic()"
-                  (keydown.enter)="createTopic()"
-                  class="e2e-test-create-topic-button create-topic-button oppia-autofocus"
+                     (click)="createTopic()"
+                     (keydown.enter)="createTopic()"
+                     class="e2e-test-create-topic-button create-topic-button oppia-autofocus"
                   oppiaFocusOn="createTopicBtn">
                   <i class="fa fa-plus-circle"></i>
                   <span>Create New Topic</span>
                 </div>
               }
               @if (activeTab === TAB_NAME_SKILLS && userCanCreateSkill) {
-<div  (click)="createSkill()" class="e2e-test-create-skill-button-circle create-skill-button
+                <div  (click)="createSkill()" class="e2e-test-create-skill-button-circle create-skill-button
             oppia-autofocus" oppiaFocusOn="createSkillBtn">
                   <i class="fa fa-plus-circle"></i>
                   <span>Create New Skill</span>
@@ -250,10 +250,10 @@
                     @if (activeTab === TAB_NAME_TOPICS) {
                       <div>
                         <oppia-filtered-choices-field class="e2e-test-select-topic-status-dropdown"
-                          [choices]="statusOptions"
-                          placeholder="Status Options"
+                                                      [choices]="statusOptions"
+                                                      placeholder="Status Options"
                           searchLabel="Search"
-                          [selection]="filterObject.status"
+                                                      [selection]="filterObject.status"
                           (selectionChange)="onStatusFilterChanged($event)">
                         </oppia-filtered-choices-field>
                       </div>
@@ -261,10 +261,10 @@
                     @if (activeTab === TAB_NAME_SKILLS) {
                       <div>
                         <oppia-filtered-choices-field class="e2e-test-select-skill-status-dropdown"
-                          [choices]="skillStatusOptions"
-                          placeholder="Status Options"
+                                                      [choices]="skillStatusOptions"
+                                                      placeholder="Status Options"
                           searchLabel="Search"
-                          [selection]="filterObject.status"
+                                                      [selection]="filterObject.status"
                           (selectionChange)="onStatusFilterChanged($event)">
                         </oppia-filtered-choices-field>
                       </div>
@@ -279,10 +279,10 @@
                     <div class="topic-skill-filter-value">
                       <div>
                         <oppia-filtered-choices-field class="e2e-test-select-classroom-dropdown"
-                          [choices]="classrooms"
-                          placeholder="Classrooms"
+                                                      [choices]="classrooms"
+                                                      placeholder="Classrooms"
                           searchLabel="Search"
-                          [(selection)]="filterObject.classroom"
+                                                      [(selection)]="filterObject.classroom"
                           (selectionChange)="applyFilters()">
                         </oppia-filtered-choices-field>
                       </div>
@@ -296,11 +296,11 @@
                   <div class="topic-skill-filter-value">
                     <div>
                       <oppia-filtered-choices-field class="e2e-test-select-sort-dropdown"
-                        [choices]="sortOptions"
-                        placeholder="Sort Options"
+                                                    [choices]="sortOptions"
+                                                    placeholder="Sort Options"
                         [isSearchable]="false"
                         searchLabel="Search"
-                        [selection]="filterObject.sort"
+                                                    [selection]="filterObject.sort"
                         (selectionChange)="onSortFilterChanged($event)">
                       </oppia-filtered-choices-field>
                     </div>
@@ -313,9 +313,9 @@
                   <div class="topic-skill-filter-value">
                     <div>
                       <oppia-multi-selection-field class="e2e-test-select-keyword-dropdown"
-                        label="Keywords"
-                        [(selections)]="filterObject.keywords"
-                        placeholder="Multiple allowed"
+                                                   label="Keywords"
+                                                   [(selections)]="filterObject.keywords"
+                                                   placeholder="Multiple allowed"
                         (selectionsChange)="applyFilters()">
                       </oppia-multi-selection-field>
                     </div>
@@ -337,15 +337,15 @@
         </p>
         @if (userCanCreateTopic) {
           <button class="btn oppia-dashboard-intro-button oppia-transition-200 oppia-create-button-text  oppia-create-topic-btn e2e-test-create-topic-button"
-            (click)="createTopic()"
-            >
+                  (click)="createTopic()"
+          >
             Create Topic
           </button>
         }
         @if (userCanCreateSkill) {
           <button class="btn oppia-dashboard-intro-button oppia-transition-200 oppia-create-button-text e2e-test-create-skill-button"
-            (click)="createSkill()"
-            >
+                  (click)="createSkill()"
+          >
             Create Skill
           </button>
         }

@@ -14,13 +14,13 @@
           <div class="number-skills-container">
             @if (uncategorizedSkillSummaries?.length === 1) {
               <span
-                class="number-skills-text">
+                    class="number-skills-text">
                 {{ uncategorizedSkillSummaries?.length }} Skill
               </span>
             }
             @if (!(uncategorizedSkillSummaries?.length === 1)) {
               <span
-                class="number-skills-text">
+                    class="number-skills-text">
                 {{ uncategorizedSkillSummaries.length }} Skills
               </span>
             }
@@ -36,10 +36,10 @@
                 <div class="skill-card e2e-test-uncategorized-skill-card">
                   @if (!isSkillDeleted(skillSummary)) {
                     <a
-                      class="skill-name"
-                      [href]="getSkillEditorUrl(skillSummary.getId())"
-                      target="_blank"
-                      rel="noopener">
+                       class="skill-name"
+                       [href]="getSkillEditorUrl(skillSummary.getId())"
+                       target="_blank"
+                       rel="noopener">
                       {{ skillSummary.getDescription() }}
                     </a>
                   }
@@ -48,7 +48,7 @@
             }
             @if (uncategorizedSkillSummaries?.length === 0) {
               <p class="intro-card-message e2e-test-no-uncategorized-skills"
-                >
+              >
                 There are no unassigned skills left in the topic.
               </p>
             }
@@ -57,71 +57,71 @@
       </div>
       @for (subtopic of subtopics; track subtopic) {
         <div
-          class="item-flex-container">
+             class="item-flex-container">
           <mat-card class="subtopic item-container">
             <div class="subtopic-header"
-              (click)="editNameOfSubtopicWithId(subtopic.getId())">
+                 (click)="editNameOfSubtopicWithId(subtopic.getId())">
               @if (subtopic?.getTitle()?.length < 25) {
-                <strong [ngbTooltip]="subtopic.getTitle()"
-                  placement="bottom"
-                  >
+              <strong [ngbTooltip]="subtopic.getTitle()"
+                      placement="bottom"
+              >
                   {{ subtopic.getTitle() }} <mat-icon class="edit-icon-style">edit</mat-icon>
-                </strong>
-              }
-              @if (subtopic?.getTitle().length >= 25) {
-                <strong [ngbTooltip]="$safeNavigationMigration(subtopic?.getTitle())"
-                  placement="bottom"
-                  >
-                  {{ subtopic?.getTitle().substring(0,15) }}...
-                </strong>
-              }
-              <div class="number-skills-container">
-                @if (subtopic.getSkillSummaries().length === 1) {
-                  <span
-                    class="number-skills-text">
-                    {{ subtopic?.getSkillSummaries().length }} Skill
-                  </span>
-                }
-                @if (!(subtopic?.getSkillSummaries().length === 1)) {
-                  <span
-                    class="number-skills-text">
-                    {{ subtopic?.getSkillSummaries().length }} Skills
-                  </span>
-                }
-              </div>
-            </div>
-            @if (subtopic.getId() === selectedSubtopicId) {
-              <div>
-                <input type="text" class="e2e-test-rename-subtopic-field" [(ngModel)]="editableName" maxlength="{{maxCharsInSubtopicTitle}}">
-                <button class="btn btn-secondary"
-                  (click)="editNameOfSubtopicWithId(null)">
-                  Cancel
-                </button>
-                <button class="btn btn-primary e2e-test-save-reassignments"
-                  (click)="updateSubtopicTitle(subtopic.getId())">
-                  Save
-                </button>
-              </div>
+              </strong>
             }
-            <div class="subtopic-container outside-container e2e-test-subtopic-column"
+            @if (subtopic?.getTitle().length >= 25) {
+              <strong [ngbTooltip]="$safeNavigationMigration(subtopic?.getTitle())"
+                      placement="bottom"
+              >
+                {{ subtopic?.getTitle().substring(0,15) }}...
+              </strong>
+            }
+            <div class="number-skills-container">
+              @if (subtopic.getSkillSummaries().length === 1) {
+                <span
+                      class="number-skills-text">
+                  {{ subtopic?.getSkillSummaries().length }} Skill
+                </span>
+              }
+              @if (!(subtopic?.getSkillSummaries().length === 1)) {
+                <span
+                      class="number-skills-text">
+                  {{ subtopic?.getSkillSummaries().length }} Skills
+                </span>
+              }
+            </div>
+            </div>
+          @if (subtopic.getId() === selectedSubtopicId) {
+            <div>
+              <input type="text" class="e2e-test-rename-subtopic-field" [(ngModel)]="editableName" maxlength="{{maxCharsInSubtopicTitle}}">
+              <button class="btn btn-secondary"
+                      (click)="editNameOfSubtopicWithId(null)">
+                Cancel
+              </button>
+              <button class="btn btn-primary e2e-test-save-reassignments"
+                      (click)="updateSubtopicTitle(subtopic.getId())">
+                Save
+              </button>
+            </div>
+          }
+          <div class="subtopic-container outside-container e2e-test-subtopic-column"
               cdkDropList
               [cdkDropListData]="$safeNavigationMigration(subtopic?.getSkillSummaries())"
               (cdkDropListDropped)="onMoveSkillEnd($event, subtopic.getId())">
-              @for (skillSummary of subtopic.getSkillSummaries(); track skillSummary) {
-                <div class="skill-id"
+            @for (skillSummary of subtopic.getSkillSummaries(); track skillSummary) {
+              <div class="skill-id"
                   cdkDrag
                   (cdkDragStarted)="onMoveSkillStart(subtopic.getId(), skillSummary)">
-                  <div class="skill-card">
-                    <a [href]="getSkillEditorUrl($safeNavigationMigration(skillSummary?.getId()))"
-                      class="skill-name e2e-test-subtopic-skill-description"
-                      target="_blank"
-                      rel="noopener">
-                      {{ skillSummary.getDescription() }}
-                    </a>
-                  </div>
+                <div class="skill-card">
+                  <a [href]="getSkillEditorUrl($safeNavigationMigration(skillSummary?.getId()))"
+                     class="skill-name e2e-test-subtopic-skill-description"
+                     target="_blank"
+                     rel="noopener">
+                    {{ skillSummary.getDescription() }}
+                  </a>
                 </div>
-              }
-            </div>
+              </div>
+            }
+          </div>
           </mat-card>
         </div>
       }
@@ -129,11 +129,11 @@
   </div>
   <div class="modal-footer">
     <button class="btn btn-secondary"
-      (click)="cancel()">
+            (click)="cancel()">
       Cancel
     </button>
     <button class="btn btn-success e2e-test-save-rearrange-skills"
-      (click)="confirm()">
+            (click)="confirm()">
       Save
     </button>
   </div>

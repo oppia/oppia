@@ -95,10 +95,10 @@
       <div class="oppia-about-features-list oppia-about-non-desktop-content">
         @for (panel of featuresData; track panel; let i = $index) {
           <div
-            class="oppia-about-accordion-item">
+               class="oppia-about-accordion-item">
             @if (featuresData[i].panelIsCollapsed) {
               <button (click)="expandPanel(i)"
-                class="oppia-about-accordion-title-container e2e-test-about-page-features-panel-title-mobile"
+                      class="oppia-about-accordion-title-container e2e-test-about-page-features-panel-title-mobile"
                 [ngClass]="panel.customTitleClassNames">
                 <p class="oppia-about-platform-subtext"> {{ panel.title | translate }} </p>
                 <i class="fas fa-plus accordion-icon"></i>
@@ -109,8 +109,8 @@
               <div class="oppia-about-accordion-title-container ">
                 <p class="oppia-about-accordion-panel-title oppia-about-platform-subtext"> {{ panel.title | translate }} </p>
                 <button (click)="closePanel(i)"
-                  class="e2e-test-about-page-features-panel-close-button"
-                  [attr.aria-label]="'I18N_ABOUT_PAGE_FEATURE_PANEL_CLOSE_BUTTON' | translate">
+                        class="e2e-test-about-page-features-panel-close-button"
+                        [attr.aria-label]="'I18N_ABOUT_PAGE_FEATURE_PANEL_CLOSE_BUTTON' | translate">
                   <i class="fas fa-minus accordion-icon"></i>
                 </button>
               </div>
@@ -121,7 +121,7 @@
                     <source type="image/webp" [srcset]="getStaticImageUrl(panel.image + '.webp')">
                     <source type="image/png" [srcset]="getStaticImageUrl(panel.image + '.png')">
                     <img [src]="getStaticImageUrl(panel.image + '.png')"
-                      [alt]="panel.altText">
+                         [alt]="panel.altText">
                   </picture>
                 </div>
               }

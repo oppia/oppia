@@ -6,25 +6,25 @@
 
 <div class="modal-body">
   <oppia-concept-card [skillIds]="skillIds"
-    [index]="index"
+                      [index]="index"
     (skillDescriptionLoaded)="onSkillDescriptionLoaded($event)">
   </oppia-concept-card>
 </div>
 
 <div class="modal-footer">
   <button class="btn btn-secondary"
-    (click)="cancel()">
+          (click)="cancel()">
     Close
   </button>
   @if (!isLastConceptCard()) {
     <button class="btn btn-success"
-      (click)="goToNextConceptCard()">
+            (click)="goToNextConceptCard()">
       Next
     </button>
   }
   @if (isLastConceptCard()) {
     <button class="btn btn-success"
-      (click)="retryTest()">
+            (click)="retryTest()">
       Retry Test
     </button>
   }

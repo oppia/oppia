@@ -10,14 +10,14 @@
           <oppia-image-receiver (fileChanged)="onFileChanged($event)"
             [allowedImageFormats]="allowedImageFormats"
             [maxImageSizeInKB]="100"
-            >
+          >
           </oppia-image-receiver>
         </div>
       }
 
       @if (invalidImageWarningIsShown) {
         <div class="oppia-form-error oppia-form-error-text"
-          >
+        >
           {{ 'I18N_PREFERENCES_PROFILE_PICTURE_ERROR' | translate }}
         </div>
       }
@@ -33,7 +33,7 @@
           </div>
           @if (invalidTagsAndAttributes.tags.length || invalidTagsAndAttributes.attrs.length) {
             <div
-              class="oppia-unsupported-svg-tag-attribute-error"
+                 class="oppia-unsupported-svg-tag-attribute-error"
               [innerHTML]="'I18N_INVALID_TAGS_AND_ATTRIBUTES_ALERT' | translate: { issueURL: getIssueURL(invalidTagsAndAttributes) }"
             ></div>
           }
@@ -44,12 +44,12 @@
 
   <div class="modal-footer">
     <button class="btn btn-secondary e2e-test-photo-upload-cancel"
-      (click)="cancel()">
+            (click)="cancel()">
       {{ 'I18N_PREFERENCES_CANCEL_BUTTON' | translate }}
     </button>
     <button class="btn btn-success e2e-test-photo-upload-submit"
-      (click)="confirm()"
-      [disabled]="!uploadedImage">
+            (click)="confirm()"
+            [disabled]="!uploadedImage">
       {{ 'I18N_PREFERENCES_PROFILE_PICTURE_ADD' | translate }}
     </button>
   </div>

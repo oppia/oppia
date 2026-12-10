@@ -4,12 +4,12 @@
       <div class="overview-tab-sections-header">
         <div class="overview-tab-sections-header-title"
           [ngClass]="{'active': isTabActive(EDIT_OVERVIEW_SECTIONS_I18N_IDS.SKILLS_ANALYSIS)}"
-          (click)="setActiveTab(EDIT_OVERVIEW_SECTIONS_I18N_IDS.SKILLS_ANALYSIS)">
+             (click)="setActiveTab(EDIT_OVERVIEW_SECTIONS_I18N_IDS.SKILLS_ANALYSIS)">
           <span translate="I18N_LEARNER_GROUP_SKILLS_ANALYSIS_SECTION"></span>
         </div>
         <div class="overview-tab-sections-header-title"
           [ngClass]="{'active': isTabActive(EDIT_OVERVIEW_SECTIONS_I18N_IDS.PROGRESS_IN_STORIES)}"
-          (click)="setActiveTab(EDIT_OVERVIEW_SECTIONS_I18N_IDS.PROGRESS_IN_STORIES)">
+             (click)="setActiveTab(EDIT_OVERVIEW_SECTIONS_I18N_IDS.PROGRESS_IN_STORIES)">
           <span translate="I18N_LEARNER_GROUP_PROGRESS_IN_STORIES_SECTION"></span>
         </div>
       </div>
@@ -46,52 +46,52 @@
                               <div>
                                 <div class="subtopic-progress-card">
                                   @if (subtopicProgress.subtopicMastery && subtopicProgress.subtopicMastery < 0.6) {
-                                    <div class="struggling-with-subtopic">
-                                      <span [innerHTML]="'I18N_STRUGGLING_WITH_SKILL' | translate: { username: learnerProgress.username }"></span>
-                                    </div>
-                                  }
-                                  <div class="subtopic-progress-info">
-                                    <div class="subtopic-title">{{ subtopicProgress.subtopicTitle }}</div>
-                                    <div class="subtopic-progress" [ngClass]="{'no-progress': !subtopicProgress.subtopicMastery}">
-                                      @if (!subtopicProgress.subtopicMastery) {
-                                        <div>
+                                  <div class="struggling-with-subtopic">
+                                    <span [innerHTML]="'I18N_STRUGGLING_WITH_SKILL' | translate: { username: learnerProgress.username }"></span>
+                                  </div>
+                                }
+                                <div class="subtopic-progress-info">
+                                  <div class="subtopic-title">{{ subtopicProgress.subtopicTitle }}</div>
+                                  <div class="subtopic-progress" [ngClass]="{'no-progress': !subtopicProgress.subtopicMastery}">
+                                    @if (!subtopicProgress.subtopicMastery) {
+                                      <div>
                                           &#8212; {{ 'I18N_LEARNER_GROUP_SYLLABUS_ITEM_NOT_STARTED_YET' | translate }} &#8212;
-                                        </div>
-                                      }
-                                      @if (subtopicProgress.subtopicMastery) {
-                                        <div class="subtopic-progress-bar">
-                                          <div class="subtopic-progress-bar-fill" [ngStyle]="{'width': (subtopicProgress.subtopicMastery*100) + '%'}"></div>
-                                        </div>
-                                      }
-                                      @if (subtopicProgress.subtopicMastery) {
-                                        <span>
-                                          @if (subtopicProgress.subtopicMastery === 1) {
-                                            <span translate="I18N_SKILL_LEVEL_PROFICIENT"></span>
-                                          }
+                                      </div>
+                                    }
+                                    @if (subtopicProgress.subtopicMastery) {
+                                      <div class="subtopic-progress-bar">
+                                        <div class="subtopic-progress-bar-fill" [ngStyle]="{'width': (subtopicProgress.subtopicMastery*100) + '%'}"></div>
+                                      </div>
+                                    }
+                                    @if (subtopicProgress.subtopicMastery) {
+                                      <span>
+                                        @if (subtopicProgress.subtopicMastery === 1) {
+                                          <span translate="I18N_SKILL_LEVEL_PROFICIENT"></span>
+                                        }
                                           @if (subtopicProgress.subtopicMastery < 0.6) {
-                                            <span translate="I18N_SKILL_LEVEL_NEEDS_WORK"></span>
-                                          }
-                                          @if (subtopicProgress.subtopicMastery >= 0.6 && subtopicProgress.subtopicMastery < 0.8) {
-                                            <span translate="I18N_SKILL_LEVEL_BEGINNER"></span>
-                                          }
-                                          @if (subtopicProgress.subtopicMastery >= 0.8 && subtopicProgress.subtopicMastery < 1) {
-                                            <span translate="I18N_SKILL_LEVEL_INTERMIDIATE"></span>
-                                          }
-                                        </span>
+                                        <span translate="I18N_SKILL_LEVEL_NEEDS_WORK"></span>
                                       }
-                                    </div>
+                                          @if (subtopicProgress.subtopicMastery >= 0.6 && subtopicProgress.subtopicMastery < 0.8) {
+                                      <span translate="I18N_SKILL_LEVEL_BEGINNER"></span>
+                                    }
+                                          @if (subtopicProgress.subtopicMastery >= 0.8 && subtopicProgress.subtopicMastery < 1) {
+                                    <span translate="I18N_SKILL_LEVEL_INTERMIDIATE"></span>
+                                  }
+                                      </span>
+                              }
                                   </div>
                                 </div>
+                                </div>
                               </div>
-                            }
+                    }
                           </div>
-                        }
+                  }
                       </mat-expansion-panel>
                     </mat-accordion>
                   </div>
-                }
-              </div>
             }
+              </div>
+          }
           </div>
         </div>
       }
@@ -131,7 +131,7 @@
                               <div class="chapter-progress-container">
                                 @if (getVisitedCheckpointsCount(storyIndex, idx) > 0) {
                                   <span
-                                    class="chapter-progress-percentage">
+                                        class="chapter-progress-percentage">
                                     {{ getCompletedProgressBarWidth(storyIndex, idx) }}%
                                     <span translate="I18N_LEARNER_GROUP_SYLLABUS_COMPLETION"></span>
                                     &nbsp;
@@ -139,9 +139,9 @@
                                 }
                                 @if (getVisitedCheckpointsCount(storyIndex, idx) > 0) {
                                   <div
-                                    class="chapter-progress-bar">
+                                       class="chapter-progress-bar">
                                     <div class="chapter-progress-bar-fill"
-                                      [style.width.%]="getCompletedProgressBarWidth(storyIndex, idx)">
+                                         [style.width.%]="getCompletedProgressBarWidth(storyIndex, idx)">
                                     </div>
                                   </div>
                                 }

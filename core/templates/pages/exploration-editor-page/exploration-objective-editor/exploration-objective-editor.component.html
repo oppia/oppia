@@ -3,14 +3,14 @@
   <mat-form-field class="example-full-width" appearance="fill">
     <mat-label>{{ labelText }}</mat-label>
     <input matInput
-      id="explorationObjective"
-      type="text"
+           id="explorationObjective"
+           type="text"
       [ngClass]="objectiveEditorClass"
       [(ngModel)]="explorationObjectiveService.displayed"
       [ngModelOptions]="{standalone: true}"
-      (blur)="inputFieldBlur()"
-      placeholder="Learn how to..."
-      width="100%"
+           (blur)="inputFieldBlur()"
+           placeholder="Learn how to..."
+           width="100%"
       #explorationObjective="ngModel">
     <mat-hint>
       <span class="form-text d-block e2e-test-exploration-objective-warning">

@@ -1,28 +1,28 @@
 @if (topic && topicRights.canEditTopic()) {
   <ul class="oppia-navbar-desktop nav navbar-nav oppina-navbar-nav float-end"
-    >
+  >
     <li class="oppia-navbar-dropdown-menu d-inline-flex align-items-center">
       <div class="d-inline-block position-relative"
         [matTooltip]="getAllTopicWarnings()"
         matTooltipClass="oppia-mat-tooltip-list"
         [matTooltipDisabled]="isWarningTooltipDisabled()">
         <span aria-label="List that shows issues preventing to save changes to the topic"
-          class="w-100">
+              class="w-100">
           <button type="button"
-            class="btn btn-light oppia-save-changes-button e2e-test-save-topic-button float-start"
+                  class="btn btn-light oppia-save-changes-button e2e-test-save-topic-button float-start"
             [ngClass]="{'btn-success': topicIsSaveable}"
-            (click)="saveChanges()"
-            [disabled]="!topicIsSaveable"
-            [style.pointer-events]="!topicIsSaveable ? 'none' : 'auto'">
+                  (click)="saveChanges()"
+                  [disabled]="!topicIsSaveable"
+                  [style.pointer-events]="!topicIsSaveable ? 'none' : 'auto'">
             @if (!isSaveInProgress()) {
               <span>
                 <i class="fas fa-save md-18 md-dark oppia-save-publish-button-icon oppia-topic-editor-save-icon"
-                  alt="Save Topic">
+                   alt="Save Topic">
                 </i>
                 <span class="oppia-save-publish-button-label float-start">Save Changes</span>
                 @if (changeListLength) {
                   <span class="d-none d-md-block float-start oppia-change-count"
-                    >
+                  >
                     ({{ changeListLength }})
                   </span>
                 }
@@ -38,18 +38,18 @@
         </span>
         <div ngbDropdown class="d-inline-block">
           <button type="button"
-            class="btn btn-light dropdown-toggle dropdown-toggle oppia-dropdown-toggle-button"
-            [disabled]="!changeListLength"
-            aria-label="Dropdown toggle"
+                  class="btn btn-light dropdown-toggle dropdown-toggle oppia-dropdown-toggle-button"
+                  [disabled]="!changeListLength"
+                  aria-label="Dropdown toggle"
             ngbDropdownToggle>
           </button>
           <ul ngbDropdownMenu role="menu"
-            class="oppia-dropdown-menu"
+              class="oppia-dropdown-menu"
             [ngStyle]="{ width: changeListLength && topicRights.isPublished() ? '150px' : '120px' }">
             <li title="Discard all pending changes">
               <a (click)="discardChanges()"
                 [ngClass]="{'oppia-disabled-link': !changeListLength}"
-                class="dropdown-item">
+                 class="dropdown-item">
                 Discard Draft
               </a>
             </li>
@@ -60,12 +60,12 @@
     <li class="oppia-editor-publish-button-container">
       @if (!topicRights.isPublished()) {
         <button type="button"
-          class="btn btn-light oppia-editor-publish-button e2e-test-publish-topic-button"
-          (click)="publishTopic()"
+                class="btn btn-light oppia-editor-publish-button e2e-test-publish-topic-button"
+                (click)="publishTopic()"
           [ngClass]="{'btn-success': !topicIsSaveable && getWarningsCount() === 0 && prepublishValidationIssues.length === 0}"
-          [disabled]="topicIsSaveable || getWarningsCount() > 0 || prepublishValidationIssues.length > 0">
+                [disabled]="topicIsSaveable || getWarningsCount() > 0 || prepublishValidationIssues.length > 0">
           <i class="fas fa-cloud-upload-alt md-18 md-dark oppia-save-publish-button-icon"
-            alt="Publish to Oppia Library">
+             alt="Publish to Oppia Library">
           </i>
           <span class="oppia-save-publish-button-label">
             Publish Topic
@@ -74,9 +74,9 @@
       }
       @if (topicRights.isPublished() && topicRights.canPublishTopic()) {
         <button type="button"
-          (click)="unpublishTopic()"
-          class="btn btn-light e2e-test-unpublish-topic-button"
-          [disabled]="topicIsSaveable">
+                (click)="unpublishTopic()"
+                class="btn btn-light e2e-test-unpublish-topic-button"
+                [disabled]="topicIsSaveable">
           Unpublish Topic
         </button>
       }
@@ -89,13 +89,13 @@
       <div class="oppia-topic-nav-dropdown-container">
         @if (showNavigationOptions) {
           <div class="oppia-topic-nav-topic-nav-dropdown-options"
-            >
+          >
             <div class="oppia-topic-nav-dropdown-option" (click)="selectMainTab()">
               <i class="fas fa-pen"></i><span>Editor</span>
             </div>
             @if (getActiveTabName() !== 'subtopic_preview' && getActiveTabName() !== 'subtopic_editor') {
               <div
-                class="oppia-topic-nav-dropdown-option e2e-test-mobile-questions-tab" (click)="selectQuestionsTab()">
+                   class="oppia-topic-nav-dropdown-option e2e-test-mobile-questions-tab" (click)="selectQuestionsTab()">
                 <i class="fas fa-book-open"></i><span>Questions</span>
               </div>
             }
@@ -127,17 +127,17 @@
           <div class="oppia-topic-nav-dropdown-text" (click)="toggleWarningText()">
             @if (!getTotalWarningsCount() && (getActiveTabName() === 'main' || getActiveTabName() === 'subtopic_editor')) {
               <i
-                class="fas fa-pen">&#xE254;
+                 class="fas fa-pen">&#xE254;
               </i>
             }
             @if (!getTotalWarningsCount() && getActiveTabName() === 'questions') {
               <i
-                class="fas fa-book-open">&#xE254;
+                 class="fas fa-book-open">&#xE254;
               </i>
             }
             @if (!getTotalWarningsCount() && (getActiveTabName() === 'topic_preview' || getActiveTabName() === 'subtopic_preview')) {
               <i
-                class="fas fa-play">&#xE254;
+                 class="fas fa-play">&#xE254;
               </i>
             }
             <span>{{ activeTab }}</span>
@@ -146,7 +146,7 @@
             </span>
           </div>
           <div class="oppia-topic-nav-dropdown-icon e2e-test-mobile-navbar-dropdown"
-            (click)="toggleNavigationOptions()">
+               (click)="toggleNavigationOptions()">
             <i class="fa fa-caret-down"></i>
           </div>
         </div>
@@ -161,17 +161,17 @@
             <div class="oppia-topic-nav-dropdown-option">
               @if (!topicRights.isPublished()) {
                 <div
-                  class="e2e-test-mobile-publish-topic-button"
-                  (click)="publishTopic()"
-                  [attr.disabled]="topicIsSaveable || getWarningsCount() > 0 || prepublishValidationIssues.length > 0">
+                     class="e2e-test-mobile-publish-topic-button"
+                     (click)="publishTopic()"
+                     [attr.disabled]="topicIsSaveable || getWarningsCount() > 0 || prepublishValidationIssues.length > 0">
                   <i class="fas fa-pen"></i>
                   <span>Publish Topic</span>
                 </div>
               }
               @if (topicRights.isPublished() && topicRights.canPublishTopic()) {
                 <div (click)="unpublishTopic()"
-                  class="e2e-test-mobile-unpublish-topic-button"
-                  [attr.disabled]="topicIsSaveable">
+                     class="e2e-test-mobile-unpublish-topic-button"
+                     [attr.disabled]="topicIsSaveable">
                   <i class="fas fa-pen"></i>
                   <span>Unpublish Topic</span>
                 </div>
@@ -181,7 +181,7 @@
         }
         <div class="oppia-topic-nav-dropdown-content oppia-right-container">
           <div class="oppia-topic-nav-dropdown-text e2e-test-mobile-save-topic-button"
-            (click)="saveChanges()">
+               (click)="saveChanges()">
             @if (isSaveInProgress()) {
               <span>
                 <span>Saving</span>
@@ -197,7 +197,7 @@
             </span>
           </div>
           <div class="oppia-topic-nav-dropdown-icon e2e-test-mobile-save-topic-dropdown"
-            (click)="toggleTopicEditOptions()">
+               (click)="toggleTopicEditOptions()">
             <i class="fa fa-caret-down"></i>
           </div>
         </div>

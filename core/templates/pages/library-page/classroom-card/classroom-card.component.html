@@ -3,7 +3,7 @@
   <a [href]="getClassroomUrl()" class="classroom-content" [ngClass]="{'classroom-content-big': !usedInCarousel, 'classroom-content-small': usedInCarousel}">
     <img alt="Classroom thumbnail image" class="classroom-thumbnail"
       [ngClass]="{'classroom-thumbnail-big': !usedInCarousel, 'classroom-thumbnail-small': usedInCarousel}"
-      [src]="classroomThumbnailUrl">
+         [src]="classroomThumbnailUrl">
     <div class="classroom-text-container">
       @if (!isHackyClassroomNameTranslationDisplayed()) {
         <span class="classroom-name" [attr.title]="getName()" [attr.aria-label]="getName()">{{ getName() }}</span>

@@ -81,10 +81,10 @@
                                       <div class="row">
                                         <div class="col-4">
                                           <select [(ngModel)]="filter.type"
-                                            (change)="clearFilterConditions(filter)">
+                                                  (change)="clearFilterConditions(filter)">
                                             @for (filterType of availableFilterTypes; track filterType) {
                                               <option
-                                                [value]="filterType.toString()">
+                                                      [value]="filterType.toString()">
                                                 {{filterTypeToContext[filterType].displayName}}
                                               </option>
                                             }
@@ -115,7 +115,7 @@
                                                       <select [(ngModel)]="filter.conditions[conditionIndex][0]">
                                                         @for (op of filterTypeToContext[filter.type].operators; track op) {
                                                           <option
-                                                            [value]="op">
+                                                                  [value]="op">
                                                             {{op}}
                                                           </option>
                                                         }
@@ -126,7 +126,7 @@
                                                         @for (option of filterTypeToContext[filter.type].options; track option) {
                                                           @if (!filterTypeToContext[filter.type].optionFilter || filterTypeToContext[filter.type].optionFilter(platformParameter, option)) {
                                                             <option
-                                                              [value]="option">
+                                                                    [value]="option">
                                                               {{option}}
                                                             </option>
                                                           }
@@ -135,12 +135,12 @@
                                                     }
                                                     @if (!filterTypeToContext[filter.type].options) {
                                                       <input [(ngModel)]="filter.conditions[conditionIndex][1]"
-                                                        [placeholder]="filterTypeToContext[filter.type].placeholder"
-                                                        class="oppia-condition-input">
+                                                             [placeholder]="filterTypeToContext[filter.type].placeholder"
+                                                             class="oppia-condition-input">
                                                       @if (filterTypeToContext[filter.type].inputRegex) {
                                                         @if (!filterTypeToContext[filter.type].inputRegex.test(filter.conditions[conditionIndex][1])) {
                                                           <span class="oppia-input-error"
-                                                            >
+                                                          >
                                                             <div class="input-error-symbol">!</div>
                                                             <div class="tooltip">
                                                               Expected to match {{filterTypeToContext[filter.type].inputRegex}}
@@ -198,88 +198,88 @@
                           @if (ruleIndex > 0) {
                             <div class="col-4 oppia-rule-moving-buttons-container">
                               <button class="btn btn-secondary"
-                                (click)="moveRuleUp(platformParameter, ruleIndex)">
+                                      (click)="moveRuleUp(platformParameter, ruleIndex)">
                                 ↑
                               </button>
                             </div>
                           }
                           @if (ruleIndex + 1 < platformParameter.rules.length) {
-                            <div class="col-4 oppia-rule-moving-buttons-container">
-                              <button class="btn btn-secondary"
-                                (click)="moveRuleDown(platformParameter, ruleIndex)">
-                                ↓
-                              </button>
-                            </div>
-                          }
-                          <div class="col-4 oppia-flex-vertical-center">
-                            <button class="btn btn-secondary e2e-test-remove-rule-button"
-                              (click)="removeRule(platformParameter, ruleIndex)">
-                              <i class="fas fa-times"></i>
+                          <div class="col-4 oppia-rule-moving-buttons-container">
+                            <button class="btn btn-secondary"
+                                    (click)="moveRuleDown(platformParameter, ruleIndex)">
+                              ↓
                             </button>
                           </div>
+                        }
+                        <div class="col-4 oppia-flex-vertical-center">
+                          <button class="btn btn-secondary e2e-test-remove-rule-button"
+                                  (click)="removeRule(platformParameter, ruleIndex)">
+                            <i class="fas fa-times"></i>
+                          </button>
+                        </div>
                         </div>
                       </div>
                     </div>
                   </div>
-                }
+              }
               </div>
             </div>
-          }
+        }
         </div>
       </div>
     </div>
+  @if (platformParametersInEditMode.get(platformParameter.name)) {
+    <div class="oppia-flex-center oppia-parameter-bottom-margin">
+      <button class="btn btn-secondary e2e-test-parameter-add-rule-button"
+              (click)="addNewRuleToBottom(platformParameter)">
+        Add Rule
+      </button>
+    </div>
+  }
+  <div class="row oppia-parameter-top-margin e2e-test-platform-param-default-value-container">
+    <div class="col-2"><b>Default value:</b></div>
     @if (platformParametersInEditMode.get(platformParameter.name)) {
-      <div class="oppia-flex-center oppia-parameter-bottom-margin">
-        <button class="btn btn-secondary e2e-test-parameter-add-rule-button"
-          (click)="addNewRuleToBottom(platformParameter)">
-          Add Rule
-        </button>
+      <div class="col-9">
+        <schema-based-editor [schema]="getPlatformParamSchema(platformParameter.dataType, platformParameter.name)" [(ngModel)]="platformParameter.defaultValue">
+        </schema-based-editor>
       </div>
     }
-    <div class="row oppia-parameter-top-margin e2e-test-platform-param-default-value-container">
-      <div class="col-2"><b>Default value:</b></div>
-      @if (platformParametersInEditMode.get(platformParameter.name)) {
-        <div class="col-9">
-          <schema-based-editor [schema]="getPlatformParamSchema(platformParameter.dataType, platformParameter.name)" [(ngModel)]="platformParameter.defaultValue">
-          </schema-based-editor>
-        </div>
-      }
-      @if (!platformParametersInEditMode.get(platformParameter.name)) {
-        <div class="col-10 e2e-test-param-default-value">{{platformParameter.defaultValue}}</div>
-      }
-    </div>
-    <div class="row oppia-control-buttons-container oppia-parameter-top-margin">
+    @if (!platformParametersInEditMode.get(platformParameter.name)) {
+      <div class="col-10 e2e-test-param-default-value">{{platformParameter.defaultValue}}</div>
+    }
+  </div>
+  <div class="row oppia-control-buttons-container oppia-parameter-top-margin">
       <!-- Control Buttons -->
-      <button
-        class="btn btn-secondary"
-        (click)="clearChanges(platformParameter); shiftToReadMode(platformParameter)">
-        Cancel
+    <button
+            class="btn btn-secondary"
+            (click)="clearChanges(platformParameter); shiftToReadMode(platformParameter)">
+      Cancel
+    </button>
+    <div class="save-button-container w-auto" (mouseover)="setWarningsAreShown(true)" (mouseleave)="setWarningsAreShown(false)">
+      <button class="btn btn-primary"
+              (click)="updateParameterRulesAsync(platformParameter) && shiftToReadMode(platformParameter)"
+              [disabled]="!isPlatformParamChanged(platformParameter) || getWarnings(platformParameter).length > 0">
+        Save
       </button>
-      <div class="save-button-container w-auto" (mouseover)="setWarningsAreShown(true)" (mouseleave)="setWarningsAreShown(false)">
-        <button class="btn btn-primary"
-          (click)="updateParameterRulesAsync(platformParameter) && shiftToReadMode(platformParameter)"
-          [disabled]="!isPlatformParamChanged(platformParameter) || getWarnings(platformParameter).length > 0">
-          Save
-        </button>
-        <li ngbDropdown class="dropdown icon nav-list-item">
-          @if (warningsAreShown && getWarnings(platformParameter).length > 0) {
-            <ul ngbDropdownMenu class="oppia-editor-warnings-box dropdown-menu warning-box">
-              <span class="oppia-editor-warnings-header">Please fix the errors below before saving</span>
-              @for (warning of getWarnings(platformParameter); track warning; let index = $index) {
-                <li class="oppia-editor-warnings-text">
-                  <hr class="oppia-editor-warnings-separator">
-                  @if (warning) {
-                    <span>
-                      {{ warning }}
-                    </span>
-                  }
-                </li>
-              }
-            </ul>
-          }
-        </li>
-      </div>
+      <li ngbDropdown class="dropdown icon nav-list-item">
+        @if (warningsAreShown && getWarnings(platformParameter).length > 0) {
+          <ul ngbDropdownMenu class="oppia-editor-warnings-box dropdown-menu warning-box">
+            <span class="oppia-editor-warnings-header">Please fix the errors below before saving</span>
+            @for (warning of getWarnings(platformParameter); track warning; let index = $index) {
+              <li class="oppia-editor-warnings-text">
+                <hr class="oppia-editor-warnings-separator">
+                @if (warning) {
+                  <span>
+                    {{ warning }}
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </li>
     </div>
+  </div>
   </div>
 }
 

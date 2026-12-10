@@ -47,13 +47,13 @@
                 <div class="assigned-syllabus-card-description">
                   @if (storySummaries[getIndexToDisplay(displayedItem)].getCompletedNodeTitles().length == 0) {
                     <a [href]="getStoryNodeLink(storySummaries[getIndexToDisplay(displayedItem)])"
-                      class="btn-primary">
+                       class="btn-primary">
                       <span translate="I18N_GET_STARTED_PAGE_HEADING"></span>
                     </a>
                   }
                   @if (storySummaries[getIndexToDisplay(displayedItem)].getCompletedNodeTitles().length > 0) {
                     <a [href]="getStoryNodeLink(storySummaries[getIndexToDisplay(displayedItem)])"
-                      class="btn-primary">
+                       class="btn-primary">
                       <span translate="I18N_PLAYER_CONTINUE_BUTTON"></span>
                     </a>
                   }
@@ -88,7 +88,7 @@
                 </div>
                 <div class="assigned-syllabus-card-description">
                   <a [href]="getPracticeSessionLink(subtopicSummaries[getIndexToDisplay(displayedItem)])"
-                    class="btn-primary">
+                     class="btn-primary">
                     <span translate="I18N_PRACTICE_SESSION_START_BUTTON_TEXT"></span>
                   </a>
                 </div>

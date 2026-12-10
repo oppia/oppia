@@ -1,13 +1,13 @@
 
 <div [(ngbCollapse)]="listIsCollapsed"
-  [animation]="false"
-  class="collapse-container"
+     [animation]="false"
+     class="collapse-container"
   [ngClass]="listContainerCustomClasses">
 
   @for (panel of accordionData; track panel; let i = $index) {
     <button
-      (click)="expandPanel(i)"
-      class="title-container"
+            (click)="expandPanel(i)"
+            class="title-container"
       [ngClass]="panel.customTitleClassNames">
       <p> {{ panel.title | translate }} </p>
       <i class="fas fa-plus accordion-icon"></i>
@@ -17,8 +17,8 @@
 </div>
 
 <div [(ngbCollapse)]="panelIsCollapsed"
-  [animation]="false"
-  class="collapse-container"
+     [animation]="false"
+     class="collapse-container"
   [ngClass]="accordionData[activeIndex].customPanelClassNames">
 
   <div class="title-container">
@@ -26,7 +26,7 @@
       {{ accordionData[activeIndex].title | translate }}
     </p>
     <button (click)="closePanel()"
-      [attr.aria-label]="'I18N_ABOUT_PAGE_FEATURE_PANEL_CLOSE_BUTTON' | translate">
+            [attr.aria-label]="'I18N_ABOUT_PAGE_FEATURE_PANEL_CLOSE_BUTTON' | translate">
       <i class="fas fa-minus accordion-icon"></i>
     </button>
   </div>
@@ -37,7 +37,7 @@
         <source type="image/webp" [srcset]="getStaticImageUrl(accordionData[activeIndex].image +  '.webp')">
         <source type="image/png" [srcset]="getStaticImageUrl(accordionData[activeIndex].image + '.png')">
         <img [src]="getStaticImageUrl(accordionData[activeIndex].image + '.png')"
-          [alt]="accordionData[activeIndex].altText">
+             [alt]="accordionData[activeIndex].altText">
       </picture>
     </div>
   }

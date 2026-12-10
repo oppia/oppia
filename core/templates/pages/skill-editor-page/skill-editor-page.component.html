@@ -7,31 +7,31 @@
       <div class="navbar-tabs navbar-icons">
         <ul>
           <li [ngClass]="{'dropdown': getWarningsCount(), 'navbar-tab-active': getActiveTabName() === 'main'}"
-            (click)="selectMainTab()"
-            class="navbar-tab nav-list-item">
+              (click)="selectMainTab()"
+              class="navbar-tab nav-list-item">
             <a ngbTooltip="Main Editor"
-              placement="bottom"
-              class="e2e-test-main-tab">
+               placement="bottom"
+               class="e2e-test-main-tab">
               <i class="fas fa-pen navbar-tab-icon"
                 [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'main'}">
               </i>
             </a>
             <div [hidden]="!getWarningsCount()"
-              class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
-              (mouseover)="warningsAreShown"
-              (mouseleave)="!warningsAreShown">
+                 class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
+                 (mouseover)="warningsAreShown"
+                 (mouseleave)="!warningsAreShown">
               <span class="oppia-editor-warnings-count">
                 {{getWarningsCount()}}
               </span>
             </div>
             @if (warningsAreShown) {
               <ul ngbDropdownMenu
-                class="dropdown-menu oppia-editor-warnings-box skill-editor-warning-box"
-                >
+                  class="dropdown-menu oppia-editor-warnings-box skill-editor-warning-box"
+              >
                 <span class="oppia-editor-warnings-header">Warnings</span>
                 @for (issue of skill.getValidationIssues(); track issue) {
                   <li class="oppia-editor-warnings-text"
-                    >
+                  >
                     <hr class="oppia-editor-warnings-separator">
                     {{issue}}
                   </li>
@@ -41,9 +41,9 @@
           </li>
           <li class="navbar-tab icon nav-list-item e2e-test-questions-tab"
             [ngClass]="{'navbar-tab-active': getActiveTabName() === 'questions'}"
-            (click)="selectQuestionsTab()">
+              (click)="selectQuestionsTab()">
             <a ngbTooltip="Questions"
-              placement="bottom">
+               placement="bottom">
               <i class="fas fa-book-open navbar-tab-icon"
                 [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'questions'}">
               </i>
@@ -51,10 +51,10 @@
           </li>
           <li class="navbar-tab icon nav-list-item e2e-test-question-preview-tab"
             [ngClass]="{'navbar-tab-active': getActiveTabName() === 'preview'}"
-            (click)="selectPreviewTab()" >
+              (click)="selectPreviewTab()" >
             <a class="nav-link"
               ngbTooltip="Preview"
-              placement="bottom">
+               placement="bottom">
               <i class="fas fa-play navbar-tab-icon"
                 [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'preview'}">
               </i>

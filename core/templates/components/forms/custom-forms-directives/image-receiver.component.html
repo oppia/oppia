@@ -4,7 +4,7 @@
   <div class="image-receiver-text e2e-test-screenshot-dropzone-text">{{ 'I18N_DIRECTIVES_DRAG_IMAGE_HERE' | translate }}</div>
   @if (errorMessage) {
     <span
-      class="image-receiver-error-message e2e-test-upload-error">
+          class="image-receiver-error-message e2e-test-upload-error">
       <i class="fas fa-exclamation-triangle"></i>
       {{ errorMessage }}
     </span>
@@ -18,9 +18,9 @@
     </ul>
   </span>
   <input type="file" id="image-file-input" (click)="this.imageInputRef.nativeElement.value = null"
-    (change)="handleFile()"
-    class="image-receiver-file-input e2e-test-photo-upload-input"
-    accept=".jpg,.jpeg,.png,.svg"
+         (change)="handleFile()"
+         class="image-receiver-file-input e2e-test-photo-upload-input"
+         accept=".jpg,.jpeg,.png,.svg"
     [ngClass]="fileInputClassName" #imageInput>
   <label for="image-file-input" class="image-receiver-upload-label-button e2e-test-image-upload-label">{{ 'I18N_DIRECTIVES_UPLOAD_A_FILE' | translate }}</label>
 </div>

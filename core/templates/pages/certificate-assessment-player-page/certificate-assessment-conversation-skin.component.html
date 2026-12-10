@@ -32,7 +32,7 @@
 
     @if (interactionHtml) {
       <div
-        class="certificate-assessment-interaction conversation-skin-interaction-container">
+           class="certificate-assessment-interaction conversation-skin-interaction-container">
         <oppia-interaction-display
           classStr="e2e-test-conversation-input"
           [htmlData]="interactionHtml"
@@ -45,9 +45,9 @@
   <div class="certificate-assessment-actions">
     @if (currentQuestionIndex > 0) {
       <button
-        type="button"
-        class="certificate-assessment-navigation-link"
-        (click)="onPreviousQuestion()">
+              type="button"
+              class="certificate-assessment-navigation-link"
+              (click)="onPreviousQuestion()">
         <span class="certificate-assessment-navigation-arrow">&#8592;</span>
         {{
         'I18N_CERTIFICATE_ASSESSMENT_CONVERSATION_SKIN_BACK_BUTTON'
@@ -61,8 +61,8 @@
 
     @if (!isLastQuestion) {
       <button type="button"
-        class="certificate-assessment-navigation-link"
-        (click)="onNextQuestion()">
+              class="certificate-assessment-navigation-link"
+              (click)="onNextQuestion()">
         {{
         'I18N_CERTIFICATE_ASSESSMENT_CONVERSATION_SKIN_NEXT_BUTTON'
         | translate
@@ -72,8 +72,8 @@
     }
     @if (isLastQuestion) {
       <button type="submit"
-        class="btn certificate-assessment-primary-button"
-        (click)="onSubmitAssessment()">
+              class="btn certificate-assessment-primary-button"
+              (click)="onSubmitAssessment()">
         {{
         'I18N_CERTIFICATE_ASSESSMENT_CONVERSATION_SKIN_SUBMIT_ASSESSMENT_BUTTON'
         | translate

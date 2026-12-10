@@ -18,9 +18,9 @@
     <div class="bannerImg">
       <picture>
         <source type="image/webp"
-          [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(bannerImgPath))">
+                [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(bannerImgPath))">
         <source type="image/png"
-          [srcset]="this.getStaticImageUrl(bannerImgPath)">
+                [srcset]="this.getStaticImageUrl(bannerImgPath)">
         <img alt="Volunteer page banner image - Desktop view" [src]="this.getStaticImageUrl(bannerImgPath)">
       </picture>
     </div>
@@ -55,8 +55,8 @@
     <div class="oppia-volunteer-tabs">
       @if (screenType !== 'desktop') {
         <button class="oppia-volunteer-tab-prev-btn e2e-test-volunteer-page-tabs-prev-btn"
-          [disabled]="activeTabGroupIndex === 0"
-          (click)="decrementTabGroupIndex()">
+                [disabled]="activeTabGroupIndex === 0"
+                (click)="decrementTabGroupIndex()">
           <i class="oppia-volunteer-chevron-icon fas"
            [ngClass]="{
             'fa-chevron-left': !isLanguageRTL(), 'fa-chevron-right': isLanguageRTL(),
@@ -97,9 +97,9 @@
                           <div class="oppia-carousel-wrapper">
                             <picture>
                               <source type="image/webp"
-                                [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(image))">
+                                      [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(image))">
                               <source type="image/png"
-                                [srcset]="this.getStaticImageUrl(image)">
+                                      [srcset]="this.getStaticImageUrl(image)">
                               <img [src]="this.getStaticImageUrl(image)" alt="Volunteer profile image">
                             </picture>
                           </div>
@@ -141,7 +141,7 @@
                       @for (skillSet of outreachSkills; track skillSet) {
                         <div class="oppia-volunteer-tab-skill-box"
                           [ngStyle]="{'width': screenType==='smallMobile' ? '100%' : (outreachSkills.length === 1  ? '75%' : 'calc(50% - 12px)') }"
-                          >
+                        >
                           <p class="oppia-volunteer-subtext oppia-volunteer-tab-heading">{{ skillSet.title | translate }}</p>
                           <ul>
                             @for (skill of skillSet.skills; track skill) {
@@ -190,9 +190,9 @@
                           <div class="oppia-carousel-wrapper">
                             <picture>
                               <source type="image/webp"
-                                [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(image))">
+                                      [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(image))">
                               <source type="image/png"
-                                [srcset]="this.getStaticImageUrl(image)">
+                                      [srcset]="this.getStaticImageUrl(image)">
                               <img [src]="this.getStaticImageUrl(image)" alt="Volunteer profile image">
                             </picture>
                           </div>
@@ -234,7 +234,7 @@
                       @for (skillSet of softwareSkills; track skillSet) {
                         <div class="oppia-volunteer-tab-skill-box"
                           [ngStyle]="{'width': screenType==='smallMobile' ? '100%' : (softwareSkills.length === 1  ? '75%' : 'calc(50% - 12px)') }"
-                          >
+                        >
                           <p class="oppia-volunteer-subtext oppia-volunteer-tab-heading">{{ skillSet.title | translate }}</p>
                           <ul>
                             @for (skill of skillSet.skills; track skill) {
@@ -281,9 +281,9 @@
                           <div class="oppia-carousel-wrapper">
                             <picture>
                               <source type="image/webp"
-                                [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(image))">
+                                      [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(image))">
                               <source type="image/png"
-                                [srcset]="this.getStaticImageUrl(image)">
+                                      [srcset]="this.getStaticImageUrl(image)">
                               <img [src]="this.getStaticImageUrl(image)" alt="Volunteer profile image">
                             </picture>
                           </div>
@@ -325,7 +325,7 @@
                       @for (skillSet of artAndDesignSkills; track skillSet) {
                         <div class="oppia-volunteer-tab-skill-box"
                           [ngStyle]="{'width': screenType==='smallMobile' ? '100%' : (artAndDesignSkills.length === 1  ? '75%' : 'calc(50% - 12px)') }"
-                          >
+                        >
                           <p class="oppia-volunteer-subtext oppia-volunteer-tab-heading">{{ skillSet.title | translate }}</p>
                           <ul>
                             @for (skill of skillSet.skills; track skill) {
@@ -374,9 +374,9 @@
                           <div class="oppia-carousel-wrapper">
                             <picture>
                               <source type="image/webp"
-                                [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(image))">
+                                      [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(image))">
                               <source type="image/png"
-                                [srcset]="this.getStaticImageUrl(image)">
+                                      [srcset]="this.getStaticImageUrl(image)">
                               <img [src]="this.getStaticImageUrl(image)" alt="Volunteer profile image">
                             </picture>
                           </div>
@@ -418,7 +418,7 @@
                       @for (skillSet of translationSkills; track skillSet) {
                         <div class="oppia-volunteer-tab-skill-box"
                           [ngStyle]="{'width': screenType==='smallMobile' ? '100%' : (translationSkills.length === 1  ? '75%' : 'calc(50% - 12px)') }"
-                          >
+                        >
                           <p class="oppia-volunteer-subtext oppia-volunteer-tab-heading">{{ skillSet.title | translate }}</p>
                           <ul>
                             @for (skill of skillSet.skills; track skill) {
@@ -467,9 +467,9 @@
                           <div class="oppia-carousel-wrapper">
                             <picture>
                               <source type="image/webp"
-                                [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(image))">
+                                      [srcset]="this.getStaticImageUrl(this.getWebpExtendedName(image))">
                               <source type="image/png"
-                                [srcset]="this.getStaticImageUrl(image)">
+                                      [srcset]="this.getStaticImageUrl(image)">
                               <img [src]="this.getStaticImageUrl(image)" alt="Volunteer profile image">
                             </picture>
                           </div>
@@ -511,7 +511,7 @@
                       @for (skillSet of lessonCreationSkills; track skillSet) {
                         <div class="oppia-volunteer-tab-skill-box"
                           [ngStyle]="{'width': screenType==='smallMobile' ? '100%' : (lessonCreationSkills.length === 1  ? '75%' : 'calc(50% - 12px)') }"
-                          >
+                        >
                           <p class="oppia-volunteer-subtext oppia-volunteer-tab-heading">{{ skillSet.title | translate }}</p>
                           <ul>
                             @for (skill of skillSet.skills; track skill) {
@@ -533,8 +533,8 @@
 
       @if (screenType !== 'desktop') {
         <button class="oppia-volunteer-tab-next-btn e2e-test-volunteer-page-tabs-next-btn"
-          [disabled]="activeTabGroupIndex === tabGroups[screenType].length - 1"
-          (click)="incrementTabGroupIndex()">
+                [disabled]="activeTabGroupIndex === tabGroups[screenType].length - 1"
+                (click)="incrementTabGroupIndex()">
           <i class="oppia-volunteer-chevron-icon fas"
            [ngClass]="{
             'fa-chevron-right': !isLanguageRTL(), 'fa-chevron-left': isLanguageRTL(),
@@ -547,9 +547,9 @@
   </div>
 
   <div class="oppia-volunteer-footer"
-    [style.background-image]="'url(' + getStaticImageUrl(getWebpExtendedName(footerImgPath)) + '), url(' + getStaticImageUrl(footerImgPath) + ')'"
-    [style.background-position]="'center center'"
-    [style.background-size]="'cover'">
+       [style.background-image]="'url(' + getStaticImageUrl(getWebpExtendedName(footerImgPath)) + '), url(' + getStaticImageUrl(footerImgPath) + ')'"
+       [style.background-position]="'center center'"
+       [style.background-size]="'cover'">
     <p class="oppia-volunteer-subtext" >{{ 'I18N_VOLUNTEER_PAGE_FOOTER' | translate }}</p>
 
     <oppia-primary-button

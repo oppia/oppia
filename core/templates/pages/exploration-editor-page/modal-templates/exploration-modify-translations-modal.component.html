@@ -18,9 +18,9 @@
                 <div class="content-translation-language">
                   <span>
                     <input type="checkbox"
-                      name="checkbox-{{item.key}}"
+                           name="checkbox-{{item.key}}"
                       [(ngModel)]="languageIsCheckedStatusDict[item.key]"
-                      class="e2e-test-{{ item.key }}-translation-checkbox">
+                           class="e2e-test-{{ item.key }}-translation-checkbox">
                     <p>{{ getLanguageName(item.key) }}</p>
                     @if (!languageIsCheckedStatusDict[item.key]) {
                       <div  class="re-translation-indicator">
@@ -34,7 +34,7 @@
                   @if (item.value.dataFormat === 'html' || item.value.dataFormat === 'unicode') {
                     <oppia-rte-output-display
                       [rteString]="getTranslationString(item.value.translation)"
-                      class="translations-rte-output-display">
+                                              class="translations-rte-output-display">
                     </oppia-rte-output-display>
                   }
                   @if (isSetOfStringDataFormat()) {

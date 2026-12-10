@@ -7,9 +7,9 @@
             <strong tabindex="0" [attr.aria-label]="'State name: ' + activeStateName" class="oppia-state-name-text e2e-test-state-name-text">{{activeStateName}}</strong>
             @if (editabilityService.isEditable()) {
               <button class="fas fa-pen oppia-editor-edit-icon oppia-autofocus"
-                (keydown.enter)="openStateNameEditor()"
-                aria-label="Edit State Name"
-                title="Edit State Name">&#xE254;
+                      (keydown.enter)="openStateNameEditor()"
+                      aria-label="Edit State Name"
+                      title="Edit State Name">&#xE254;
               </button>
             }
           </span>

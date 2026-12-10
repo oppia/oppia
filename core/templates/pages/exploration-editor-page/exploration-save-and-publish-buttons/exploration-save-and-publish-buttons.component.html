@@ -8,16 +8,16 @@
     <li class="nav-item d-sm-block">
       <div class="btn-group oppia-publish-button-container"
         ngbTooltip="{{ getPublishExplorationButtonTooltip() }}"
-        placement="bottom"
+           placement="bottom"
         [ngClass]="{'disable-publish-button': !connectedToInternet || isExplorationLockedForEditing() || countWarnings()}">
         <button type="button" class="btn btn-light oppia-editor-publish-button e2e-test-publish-exploration"
           [ngClass]="{'btn-success': connectedToInternet && !isExplorationLockedForEditing() && !countWarnings()}"
-          (click)="showPublishExplorationModal()"
-          [disabled]="!connectedToInternet || isExplorationLockedForEditing() || countWarnings()">
+                (click)="showPublishExplorationModal()"
+                [disabled]="!connectedToInternet || isExplorationLockedForEditing() || countWarnings()">
           @if (!publishIsInProcess) {
             <span>
               <i class="fas fa-cloud-upload-alt oppia-save-publish-button-icon"
-                alt="Publish to Oppia Library">
+                 alt="Publish to Oppia Library">
               </i>
               <span class="oppia-save-publish-button-label">Publish</span>
             </span>
@@ -25,7 +25,7 @@
           @if (publishIsInProcess) {
             <span>
               <i class="oppia-save-publish-loading oppia-save-publish-button-icon"
-                alt="Publish to Oppia Library">
+                 alt="Publish to Oppia Library">
                 <loading-dots [hidden]="!loadingDotsAreShown"></loading-dots>
               </i>
               <span class="oppia-save-publish-button-label">
@@ -42,17 +42,17 @@
   @if (isEditableOutsideTutorialMode()) {
     <li class="nav-item d-sm-block">
       <div class="btn-group oppia-publish-button-container"
-        title="{{ getSaveButtonTooltip() }}" [ngClass]="{'disable-save-button': !connectedToInternet || !isExplorationSaveable() || isLockedByAdmin()}">
+           title="{{ getSaveButtonTooltip() }}" [ngClass]="{'disable-save-button': !connectedToInternet || !isExplorationSaveable() || isLockedByAdmin()}">
         <button id="tutorialSaveButton"
-          class="btn btn-light oppia-save-draft-button e2e-test-save-changes"
+                class="btn btn-light oppia-save-draft-button e2e-test-save-changes"
           [ngClass]="{'btn-success': connectedToInternet && isExplorationSaveable() && !isLockedByAdmin()}"
-          (click)="saveChanges()" [disabled]="!connectedToInternet || !isExplorationSaveable() || isLockedByAdmin()">
+                (click)="saveChanges()" [disabled]="!connectedToInternet || !isExplorationSaveable() || isLockedByAdmin()">
           @if (!saveIsInProcess) {
             <span>
               @if (isPrivate()) {
                 <span class="oppia-draft-label-container">
                   <i class="fas fa-save oppia-save-publish-button-icon"
-                    alt="Save Draft">
+                     alt="Save Draft">
                   </i>
                   <span class="oppia-save-draft-button-label oppia-save-publish-button-label e2e-test-save-draft-message" id="editorTabTourSaveDraft">Save Draft</span>
                   @if (getChangeListLength()) {
@@ -63,7 +63,7 @@
               @if (!isPrivate()) {
                 <span class="oppia-publish-label-container" title="Publish Changes">
                   <i class="fas fa-cloud-upload-alt md-18 oppia-save-publish-button-icon"
-                    alt="Publish Changes">
+                     alt="Publish Changes">
                   </i>
                   <span class="oppia-save-publish-button-label e2e-test-publish-changes-message">Publish Changes</span>
                   @if (getChangeListLength()) {
@@ -90,7 +90,7 @@
           }
         </button>
         <button [matMenuTriggerFor]="discardButton" type="button" class="btn btn-light oppia-discard-button e2e-test-save-discard-toggle dropdown-toggle"
-          [disabled]="!connectedToInternet || !getChangeListLength() || autosaveIsInProgress" aria-label="Discard Draft">
+                [disabled]="!connectedToInternet || !getChangeListLength() || autosaveIsInProgress" aria-label="Discard Draft">
         </button>
         <mat-menu #discardButton="matMenu" [ngStyle]="{ width: getChangeListLength() && !isPrivate() ? '150px' : '120px' }">
           <button mat-menu-item title="Discard all pending changes" (click)="discardChanges()" [disabled]="!connectedToInternet || !getChangeListLength() || autosaveIsInProgress"><span [ngClass]="{'oppia-disabled-link': !connectedToInternet || !getChangeListLength() || autosaveIsInProgress}" class="dropdown-item nav-item e2e-test-discard-changes">Discard Draft</span></button>

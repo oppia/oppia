@@ -18,7 +18,7 @@
                 [headingI18n]="'I18N_LEARNER_DASHBOARD_HOME_PROGRESS_SECTION'"
                 [numCards]="getTotalInProgressLessons()"
                 [displayMaxWidth]="'fit-content'"
-                class="e2e-test-continue-where-you-left-off">
+                                  class="e2e-test-continue-where-you-left-off">
                 @for (topicSummaryTile of partiallyLearntTopicsList; track topicSummaryTile) {
                   @for (storySummaryTile of topicSummaryTile.canonicalStorySummaryDicts; track storySummaryTile) {
                     <lesson-card [story]="storySummaryTile" [topic]="topicSummaryTile.name" [isGoal]="currentGoalIds.has(topicSummaryTile.id)" (lessonLoaded)="onLessonLoaded()" > </lesson-card>
@@ -34,17 +34,17 @@
             }
             <!--TODO(#18384): Learner Group (Recommended cards)Styling: https://www.figma.com/design/YWe7SqfUVjxlJLKTUn0UZa/Project-2?node-id=4405-61681&t=8H8GSGQJk3lUxOBc-0 (links to Figma frame) -->
             @if (hasMultipleUnfinishedPublished &&
-              storySummariesWithAvailableNodes.size > 0) {
-              <oppia-card-display class="e2e-test-learner-dash-recommended-section" [headingI18n]="'I18N_LEARNER_DASHBOARD_HOME_RECOMMEND_SECTION'" [numCards]="storySummariesWithAvailableNodes.size" [displayMaxWidth]="'fit-content'">
-                @for (topicSummaryTile of continueWhereYouLeftOffList; track topicSummaryTile) {
-                  @for (storySummaryTile of topicSummaryTile.canonicalStorySummaryDicts; track storySummaryTile) {
-                    @if (storySummariesWithAvailableNodes.has(storySummaryTile.getId())) {
-                      <lesson-card [story]="storySummaryTile" [topic]="topicSummaryTile.name" [isGoal]="currentGoalIds.has(topicSummaryTile.id)" [isRecommendation]="true" (lessonLoaded)="onLessonLoaded()"> </lesson-card>
-                    }
+            storySummariesWithAvailableNodes.size > 0) {
+            <oppia-card-display class="e2e-test-learner-dash-recommended-section" [headingI18n]="'I18N_LEARNER_DASHBOARD_HOME_RECOMMEND_SECTION'" [numCards]="storySummariesWithAvailableNodes.size" [displayMaxWidth]="'fit-content'">
+              @for (topicSummaryTile of continueWhereYouLeftOffList; track topicSummaryTile) {
+                @for (storySummaryTile of topicSummaryTile.canonicalStorySummaryDicts; track storySummaryTile) {
+                  @if (storySummariesWithAvailableNodes.has(storySummaryTile.getId())) {
+                    <lesson-card [story]="storySummaryTile" [topic]="topicSummaryTile.name" [isGoal]="currentGoalIds.has(topicSummaryTile.id)" [isRecommendation]="true" (lessonLoaded)="onLessonLoaded()"> </lesson-card>
                   }
                 }
-              </oppia-card-display>
-            }
+              }
+            </oppia-card-display>
+          }
           </div>
         </div>
       }
@@ -66,7 +66,7 @@
       }
       @if (!isNonemptyObject(untrackedTopics) && continueWhereYouLeftOffList.length === 0) {
         <div class="oppia-learner-dash-section px-3 py-4 w-100 e2e-test-learner-dash-section"
-          >
+        >
           <p class="oppia-learner-dash-section-heading"> {{ 'I18N_LEARNER_DASHBOARD_LEARN_SOMETHING_NEW_SECTION' | translate }} </p>
           <div class="empty-suggested-for-you-section e2e-test-home-tab-empty-suggestions">
             <p> {{ 'I18N_LEARNER_DASHBOARD_EMPTY_SUGGESTED_FOR_YOU_SECTION' | translate }} </p>

@@ -6,10 +6,10 @@
     <!--TODO(#18384): Topic name translate keys-->
     @for (topic of getPublishedTopics() | keyvalue; track topic) {
       <mat-checkbox color="primary"
-        class="oppia-learner-dash-goals-checkbox"
-        (change)="onChange(topic.key)"
-        [checked]="checkedTopics.has(topic.key) || completedTopics.has(topic.key)"
-        [disabled]="isCheckboxDisabled(topic.key)">
+                    class="oppia-learner-dash-goals-checkbox"
+                    (change)="onChange(topic.key)"
+                    [checked]="checkedTopics.has(topic.key) || completedTopics.has(topic.key)"
+                    [disabled]="isCheckboxDisabled(topic.key)">
         <span class="oppia-learner-dash-goals-checkbox-text"> {{ topic.value }} </span>
       </mat-checkbox>
     }

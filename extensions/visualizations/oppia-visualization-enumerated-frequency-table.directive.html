@@ -12,7 +12,7 @@
       <td>
         <a class="answer-rank" (click)="toggleAnswerVisibility(index)">Answer Set #{{ index + 1 }}</a>
         <table class="item table item-table"
-          [hidden]="!answerVisible[index]">
+               [hidden]="!answerVisible[index]">
           @for (item of getAnswerList(row.answer); track item) {
             <tr>
               <td class="answers">

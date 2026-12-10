@@ -1,7 +1,7 @@
 <mat-form-field class="oppia-html-select" appearance="fill">
   <mat-label>Parameter:</mat-label>
   <mat-select class="e2e-test-main-html-select-selector"
-    [(value)]="selection"
+              [(value)]="selection"
     (selectionChange)="updatedSelection()"
     disableRipple>
     <mat-select-trigger>
@@ -11,7 +11,7 @@
     </mat-select-trigger>
     @for (choice of options; track choice; let index = $index) {
       <mat-option class="e2e-test-html-select-selector"
-        [value]="choice">
+                  [value]="choice">
         <oppia-rte-output-display class="oppia-html-select-option"
           [rteString]="choice.val">
         </oppia-rte-output-display>

@@ -21,18 +21,18 @@ Off-screen preview of the learner view card in order to check if the height of t
     }
     @if (isContentEditable()) {
       <div
-        class="e2e-test-edit-content oppia-editable-section e2e-test-edit-content-pencil-button"
-        (click)="openStateContentEditor()">
+           class="e2e-test-edit-content oppia-editable-section e2e-test-edit-content-pencil-button"
+           (click)="openStateContentEditor()">
         <button class="fas fa-pen oppia-editor-edit-icon oppia-editor-edit-icon-position e2e-test-edit-content-pencil-button" title="Edit Card Content"></button>
         <div class="oppia-prevent-selection oppia-state-content-display oppia-transition-200 e2e-test-actual-state-content"
-          title="Card Content">
+             title="Card Content">
           <span [hidden]="!stateContentService.savedMemento.isEmpty()" tabindex="0" class="oppia-placeholder">
             {{ stateContentPlaceholder }}
           </span>
           <span>
             <oppia-rte-output-display [rteString]="stateContentService.savedMemento.html"
-              tabindex="0"
-              class="oppia-rte-editor e2e-test-state-content-display">
+                                      tabindex="0"
+                                      class="oppia-rte-editor e2e-test-state-content-display">
             </oppia-rte-output-display>
           </span>
         </div>
@@ -43,16 +43,16 @@ Off-screen preview of the learner view card in order to check if the height of t
     }
     @if (!isContentEditable()) {
       <div
-        class="e2e-test-edit-content">
+           class="e2e-test-edit-content">
         <div class="oppia-prevent-selection oppia-state-content-display oppia-transition-200"
-          tabindex="0"
-          title="Card Content">
+             tabindex="0"
+             title="Card Content">
           <span [hidden]="!stateContentService.savedMemento.isEmpty()" class="oppia-placeholder">
             {{ stateContentPlaceholder }}
           </span>
           <span>
             <oppia-rte-output-display [rteString]="stateContentService.savedMemento.html"
-              class="oppia-rte-editor e2e-test-state-content-display">
+                                      class="oppia-rte-editor e2e-test-state-content-display">
             </oppia-rte-output-display>
           </span>
         </div>
@@ -71,7 +71,7 @@ Off-screen preview of the learner view card in order to check if the height of t
     </schema-based-editor>
     @if (isFormulaAsText(stateContentService.displayed._html)) {
       <div
-        class="alert alert-warning e2e-test-formula-as-text-warning mt-2 d-flex justify-content-between"
+           class="alert alert-warning e2e-test-formula-as-text-warning mt-2 d-flex justify-content-between"
         [ngClass]="mathWarningIsMinimized ? 'align-items-center' : 'align-items-start'">
         @if (!mathWarningIsMinimized) {
           <div>
@@ -87,8 +87,8 @@ Off-screen preview of the learner view card in order to check if the height of t
         }
         <i class="fas"
           [ngClass]="mathWarningIsMinimized ? 'fa-angle-down' : 'fa-angle-up'"
-          (click)="toggleMathWarning()"
-          [title]="mathWarningIsMinimized ? 'Expand warning' : 'Minimize warning'">
+           (click)="toggleMathWarning()"
+           [title]="mathWarningIsMinimized ? 'Expand warning' : 'Minimize warning'">
         </i>
       </div>
     }
@@ -106,9 +106,9 @@ Off-screen preview of the learner view card in order to check if the height of t
         </div>
       }
       <button type="button"
-        [disabled]="isCardContentLengthLimitReached()"
-        class="btn btn-success oppia-save-state-item-button e2e-test-save-state-content float-end"
-        (click)="onSaveContentButtonClicked()">
+              [disabled]="isCardContentLengthLimitReached()"
+              class="btn btn-success oppia-save-state-item-button e2e-test-save-state-content float-end"
+              (click)="onSaveContentButtonClicked()">
         {{ stateContentSaveButtonPlaceholder }}
       </button>
       <button type="button" class="btn btn-secondary float-end" (click)="cancelEdit()">Cancel</button>

@@ -5,30 +5,30 @@
       <i>This is the name of the skill as visible to learners and other creators.</i>
     </div>
     <br>
-      <div [ngClass]="{'has-error': !(tmpSkillDescription.length > 0)}">
-        @if (canEditSkillDescription()) {
-          <input type="text" aria-label="Skill Description" class="form-control e2e-test-skill-description-field"
+    <div [ngClass]="{'has-error': !(tmpSkillDescription.length > 0)}">
+      @if (canEditSkillDescription()) {
+        <input type="text" aria-label="Skill Description" class="form-control e2e-test-skill-description-field"
             [(ngModel)]="tmpSkillDescription" (change)="resetErrorMsg()" (blur)="saveSkillDescription(tmpSkillDescription)"
-            [attr.maxlength]="MAX_CHARS_IN_SKILL_DESCRIPTION" ng-trim="false">
-        }
-        @if (canEditSkillDescription()) {
-          <span class="oppia-input-box-subtitle">
-            <i>
-              Skill description should be at most {{ MAX_CHARS_IN_SKILL_DESCRIPTION }} characters.
-            </i>
-          </span>
-        }
-        @if (errorMsg) {
-          <span class="skill-description-error-message">
-            <i>
-              {{ errorMsg }}
-            </i>
-          </span>
-        }
-      </div>
-      <div [ngClass]="{'skill-editor-spacing': canEditSkillDescription() }"></div>
-      @if (!canEditSkillDescription()) {
-        <div>{{ tmpSkillDescription }}</div>
+               [attr.maxlength]="MAX_CHARS_IN_SKILL_DESCRIPTION" ng-trim="false">
+      }
+      @if (canEditSkillDescription()) {
+        <span class="oppia-input-box-subtitle">
+          <i>
+            Skill description should be at most {{ MAX_CHARS_IN_SKILL_DESCRIPTION }} characters.
+          </i>
+        </span>
+      }
+      @if (errorMsg) {
+        <span class="skill-description-error-message">
+          <i>
+            {{ errorMsg }}
+          </i>
+        </span>
       }
     </div>
+    <div [ngClass]="{'skill-editor-spacing': canEditSkillDescription() }"></div>
+    @if (!canEditSkillDescription()) {
+      <div>{{ tmpSkillDescription }}</div>
+    }
   </div>
+</div>

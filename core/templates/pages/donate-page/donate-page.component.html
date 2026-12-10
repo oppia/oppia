@@ -99,7 +99,7 @@
               <p> {{ 'I18N_DONATE_PAGE_CONTENT_HEADING_4' | translate }} </p>
               <div class="donate-learner-container e2e-donate-page-learner-carousel">
                 <button class="donate-learner-carousel-prev-btn e2e-test-donate-page-learner-carousel-prev-btn"
-                  (click)="moveLearnerCarouselToPreviousSlide()">
+                        (click)="moveLearnerCarouselToPreviousSlide()">
                   <i class="donate-learner-testimonial-carousel-prev-icon fas"
                     [ngClass]="{'fa-chevron-left': !isLanguageRTL(), 'fa-chevron-right': isLanguageRTL()}">
                   </i>
@@ -120,9 +120,9 @@
                         <div class="donate-learners-text">
                           @for (quoteLearner of learners; track quoteLearner) {
                             <p
-                              class="donate-learners-quote"
+                               class="donate-learners-quote"
                               [ngClass]="{'donate-learners-quote-hidden': quoteLearner !== learner}"
-                              [attr.aria-hidden]="quoteLearner !== learner ? 'true' : null">
+                               [attr.aria-hidden]="quoteLearner !== learner ? 'true' : null">
                               {{ quoteLearner.text | translate }}
                             </p>
                           }
@@ -133,7 +133,7 @@
                   }
                 </ngb-carousel>
                 <button class="donate-learner-carousel-next-btn e2e-test-donate-page-learner-carousel-next-btn"
-                  (click)="moveLearnerCarouselToNextSlide()">
+                        (click)="moveLearnerCarouselToNextSlide()">
                   <i class="donate-learner-testimonial-carousel-next-icon fas"
                     [ngClass]="{'fa-chevron-right': !isLanguageRTL(), 'fa-chevron-left': isLanguageRTL()}">
                   </i>
@@ -142,12 +142,12 @@
                 <div class="donate-learner-carousel-indicators">
                   @for (learner of learners; track learner; let i = $index) {
                     <button
-                      type="button"
-                      class="donate-learner-carousel-indicator e2e-test-donate-page-learner-carousel-indicator"
+                            type="button"
+                            class="donate-learner-carousel-indicator e2e-test-donate-page-learner-carousel-indicator"
                       [ngClass]="{'active': i === activeLearnerSlideIndex}"
-                      [attr.aria-label]="'Go to slide ' + (i + 1)"
-                      [attr.aria-current]="i === activeLearnerSlideIndex"
-                      (click)="selectLearnerSlide(i)">
+                            [attr.aria-label]="'Go to slide ' + (i + 1)"
+                            [attr.aria-current]="i === activeLearnerSlideIndex"
+                            (click)="selectLearnerSlide(i)">
                     </button>
                   }
                 </div>
