@@ -17,6 +17,7 @@
  */
 
 import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {FormsModule} from '@angular/forms';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {TestBed, fakeAsync, tick, flushMicrotasks} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
@@ -43,7 +44,7 @@ describe('Android page', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [HttpClientTestingModule, FormsModule],
       declarations: [AndroidPageComponent, MockTranslatePipe],
       providers: [
         AlertsService,
@@ -208,4 +209,120 @@ describe('Android page', () => {
       10000
     );
   }));
+
+  it('should render carousel indicator buttons with feature aria-labels and pressed state', () => {
+    const fixture = TestBed.createComponent(AndroidPageComponent);
+    const carouselComponent = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const indicatorButtons: NodeListOf<HTMLElement> =
+      fixture.nativeElement.querySelectorAll('.oppia-android-carousel-item');
+    // Four indicators are rendered in the tablet carousel and four in the
+    // web carousel.
+    expect(indicatorButtons.length).toBe(8);
+
+    const expectedLabels = carouselComponent.FEATURE_TEXT_KEYS;
+    [0, 4].forEach(groupStart => {
+      for (let i = 0; i < expectedLabels.length; i++) {
+        const button = indicatorButtons[groupStart + i];
+        expect(button.getAttribute('aria-label')).toBe(expectedLabels[i]);
+        expect(button.getAttribute('aria-pressed')).toBe(
+          i === carouselComponent.featuresShown ? 'true' : 'false'
+        );
+      }
+    });
+  });
+
+  it('should update carousel indicator aria-pressed when feature selection changes', () => {
+    const fixture = TestBed.createComponent(AndroidPageComponent);
+    const carouselComponent = fixture.componentInstance;
+    fixture.detectChanges();
+
+    carouselComponent.changeFeaturesShown(2);
+    fixture.detectChanges();
+
+    const indicatorButtons: NodeListOf<HTMLElement> =
+      fixture.nativeElement.querySelectorAll('.oppia-android-carousel-item');
+    expect(indicatorButtons[2].getAttribute('aria-pressed')).toBe('true');
+    expect(indicatorButtons[3].getAttribute('aria-pressed')).toBe('false');
+    expect(indicatorButtons[6].getAttribute('aria-pressed')).toBe('true');
+    expect(indicatorButtons[7].getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('should set aria-labels on carousel previous and next buttons', () => {
+    const fixture = TestBed.createComponent(AndroidPageComponent);
+    fixture.detectChanges();
+
+    const carouselButtons: NodeListOf<HTMLElement> =
+      fixture.nativeElement.querySelectorAll('.oppia-android-carousel-button');
+    expect(carouselButtons.length).toBe(2);
+    expect(carouselButtons[0].getAttribute('aria-label')).toBe(
+      'I18N_ANDROID_PAGE_CAROUSEL_PREVIOUS_BUTTON_LABEL'
+    );
+    expect(carouselButtons[1].getAttribute('aria-label')).toBe(
+      'I18N_ANDROID_PAGE_CAROUSEL_NEXT_BUTTON_LABEL'
+    );
+  });
+
+  it('should associate updates form labels with their inputs via for and id attributes', () => {
+    const fixture = TestBed.createComponent(AndroidPageComponent);
+    fixture.detectChanges();
+
+    const nameInput: HTMLElement | null = fixture.nativeElement.querySelector(
+      '#oppia-android-updates-name'
+    );
+    const emailInput: HTMLElement | null = fixture.nativeElement.querySelector(
+      '#oppia-android-updates-email'
+    );
+    const consentInput: HTMLElement | null =
+      fixture.nativeElement.querySelector('#oppia-android-updates-consent');
+
+    expect(nameInput).toBeTruthy();
+    expect(emailInput).toBeTruthy();
+    expect(consentInput).toBeTruthy();
+    expect(nameInput?.getAttribute('aria-label')).toBeNull();
+    expect(emailInput?.getAttribute('aria-label')).toBeNull();
+    expect(consentInput?.getAttribute('aria-label')).toBeNull();
+
+    expect(
+      fixture.nativeElement.querySelector(
+        'label[for=oppia-android-updates-name]'
+      )
+    ).toBeTruthy();
+    expect(
+      fixture.nativeElement.querySelector(
+        'label[for=oppia-android-updates-email]'
+      )
+    ).toBeTruthy();
+    expect(
+      fixture.nativeElement.querySelector(
+        'label[for=oppia-android-updates-consent]'
+      )
+    ).toBeTruthy();
+  });
+
+  it('should associate the consent label with the checkbox', () => {
+    const fixture = TestBed.createComponent(AndroidPageComponent);
+    const formComponent = fixture.componentInstance;
+    fixture.detectChanges();
+
+    document.body.appendChild(fixture.nativeElement);
+    const consentLabel = fixture.nativeElement.querySelector(
+      'label[for=oppia-android-updates-consent]'
+    ) as HTMLLabelElement;
+    const consentInput = fixture.nativeElement.querySelector(
+      '#oppia-android-updates-consent'
+    ) as HTMLInputElement;
+    expect(consentLabel).toBeTruthy();
+    expect(consentInput).toBeTruthy();
+    expect(consentLabel.htmlFor).toBe('oppia-android-updates-consent');
+    expect(consentLabel.control).toBe(consentInput);
+    expect(formComponent.userCanSubscribe).toBeFalse();
+
+    consentInput.click();
+    fixture.detectChanges();
+    expect(consentInput.checked).toBeTrue();
+    expect(formComponent.userCanSubscribe).toBeTrue();
+    document.body.removeChild(fixture.nativeElement);
+  });
 });

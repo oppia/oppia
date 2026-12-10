@@ -288,7 +288,7 @@
 }
 
 .partner-container h3 {
-  color: #047c74;
+  color: #03655f;
   font-family: "Capriola", "Roboto", Arial, sans-serif;
   font-size: 1.3em;
 }
@@ -324,7 +324,7 @@
 }
 
 .partner-container a {
-  color: #047c74;
+  color: #03655f;
   font-family: "Roboto", Arial, sans-serif;
   font-size: 1.1em;
   font-weight: bold;
@@ -573,7 +573,7 @@
 }
 
 .oppia-partnerships-faq-card mat-divider {
-  background-color: #047c74;
+  background-color: #03655f;
   height: 2px;
 }
 
