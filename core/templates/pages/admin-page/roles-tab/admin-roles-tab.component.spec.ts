@@ -18,9 +18,10 @@
 
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
-import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {NO_ERRORS_SCHEMA, provideZonelessChangeDetection} from '@angular/core';
 import {
   ComponentFixture,
+  ComponentFixtureAutoDetect,
   fakeAsync,
   TestBed,
   tick,
@@ -110,6 +111,8 @@ describe('Admin roles tab component ', function () {
       schemas: [NO_ERRORS_SCHEMA],
       imports: [FormsModule],
       providers: [
+        provideZonelessChangeDetection(),
+        {provide: ComponentFixtureAutoDetect, useValue: false},
         AdminBackendApiService,
         AdminDataService,
         AlertsService,
@@ -138,7 +141,7 @@ describe('Admin roles tab component ', function () {
 
       component.ngOnInit();
       tick();
-      fixture.detectChanges();
+      fixture.changeDetectorRef.detectChanges();
 
       expect(component.UPDATABLE_ROLES).toEqual(adminPageData.updatableRoles);
       expect(component.roleToActions).toEqual(adminPageData.roleToActions);
@@ -169,6 +172,44 @@ describe('Admin roles tab component ', function () {
         banned: false,
         coordinated_language_ids: [],
       });
+    });
+
+    it('should render the Add role button after the role lookup completes', async () => {
+      let finishRoleLookup: (
+        roles: UserRolesBackendResponse
+      ) => void = () => {};
+      const pendingRoleLookup = new Promise<UserRolesBackendResponse>(
+        resolve => {
+          finishRoleLookup = resolve;
+        }
+      );
+      spyOn(adminDataService, 'getDataAsync').and.resolveTo(adminPageData);
+      spyOn(adminBackendApiService, 'viewUsersRoleAsync').and.returnValue(
+        pendingRoleLookup
+      );
+      component.username = 'superAdm';
+      fixture.changeDetectorRef.detectChanges();
+      fixture.autoDetectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      root
+        .querySelector<HTMLButtonElement>('.e2e-test-role-edit-button')!
+        .click();
+      await fixture.whenStable();
+
+      expect(root.querySelector('.e2e-test-add-new-role-button')).toBeNull();
+
+      finishRoleLookup({
+        roles: ['FULL_USER'],
+        managed_topic_ids: [],
+        banned: false,
+        coordinated_language_ids: [],
+      });
+      await pendingRoleLookup;
+      await fixture.whenStable();
+
+      expect(
+        root.querySelector('.e2e-test-add-new-role-button')
+      ).not.toBeNull();
     });
 
     it('should enable roleIsCurrentlyBeingEdited', fakeAsync(() => {

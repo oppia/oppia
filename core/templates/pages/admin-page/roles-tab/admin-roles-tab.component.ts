@@ -17,6 +17,7 @@
  */
 
 import {
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   OnInit,
@@ -74,7 +75,8 @@ export class AdminRolesTabComponent implements OnInit {
     private adminDataService: AdminDataService,
     private adminBackendApiService: AdminBackendApiService,
     private alertsService: AlertsService,
-    private modalService: NgbModal
+    private modalService: NgbModal,
+    private changeDetectorRef: ChangeDetectorRef
   ) {}
 
   addWarning(errorMessage: string): void {
@@ -92,9 +94,12 @@ export class AdminRolesTabComponent implements OnInit {
         this.managedTopicIds = userRoles.managed_topic_ids;
         this.coordinatedLanguageIds = userRoles.coordinated_language_ids;
         this.userIsBanned = userRoles.banned;
+        // Promise callbacks need to schedule a render in zoneless Angular.
+        this.changeDetectorRef.markForCheck();
       },
       errorResponse => {
         this.roleIsCurrentlyBeingEdited = false;
+        this.changeDetectorRef.markForCheck();
         this.setStatusMessage.emit(errorResponse);
       }
     );
@@ -122,6 +127,7 @@ export class AdminRolesTabComponent implements OnInit {
         }
         this.userRoles.splice(roleIndex, 1);
         this.roleCurrentlyBeingUpdatedInBackend = null;
+        this.changeDetectorRef.markForCheck();
       });
   }
 
@@ -142,6 +148,7 @@ export class AdminRolesTabComponent implements OnInit {
         this.userRoles.push('TOPIC_MANAGER');
       }
       this.roleSelectorIsShown = false;
+      this.changeDetectorRef.markForCheck();
     });
   }
 
@@ -166,6 +173,7 @@ export class AdminRolesTabComponent implements OnInit {
         this.userRoles.push('TRANSLATION_COORDINATOR');
       }
       this.roleSelectorIsShown = false;
+      this.changeDetectorRef.markForCheck();
     });
   }
 
@@ -188,6 +196,7 @@ export class AdminRolesTabComponent implements OnInit {
       .addUserRoleAsync(role, this.username)
       .then(() => {
         this.roleCurrentlyBeingUpdatedInBackend = null;
+        this.changeDetectorRef.markForCheck();
       }, this.addWarning.bind(this));
   }
 
@@ -197,6 +206,7 @@ export class AdminRolesTabComponent implements OnInit {
       this.bannedStatusChangeInProgress = false;
       this.userIsBanned = true;
       this.userRoles = [];
+      this.changeDetectorRef.markForCheck();
     }, this.addWarning.bind(this));
   }
 
@@ -231,6 +241,7 @@ export class AdminRolesTabComponent implements OnInit {
       this.HUMAN_READABLE_ROLES = adminDataObject.humanReadableRoles;
       this.topicSummaries = adminDataObject.topicSummaries;
       this.roleToActions = adminDataObject.roleToActions;
+      this.changeDetectorRef.markForCheck();
     });
   }
 }

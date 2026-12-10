@@ -83,6 +83,23 @@ describe('CtaSectionComponent', () => {
     expect(component).toBeDefined();
   });
 
+  it('should reveal the mobile volunteer carousel when the accordion opens', () => {
+    fixture.componentRef.setInput('screenType', 'mobile');
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const carouselSelector = '.e2e-test-about-page-volunteer-carousel-mobile';
+    const volunteerButton = root.querySelector<HTMLButtonElement>(
+      '.e2e-test-about-page-volunteer-mobile-tab'
+    )!;
+    expect(root.querySelector(carouselSelector)).toBeNull();
+
+    volunteerButton.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector(carouselSelector)).not.toBeNull();
+    expect(component.volunteerCarouselMobile).toBeDefined();
+  });
+
   it('should move the correct volunteer carousel to the previous slide', () => {
     component.volunteerCarouselMobile = jasmine.createSpyObj('NgbCarousel', [
       'prev',

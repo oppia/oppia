@@ -17,8 +17,6 @@
  */
 
 import {AppConstants} from 'app.constants';
-import 'midi/build/MIDI.js';
-window.Base64Binary = require('midi/inc/shim/Base64binary.js');
 
 var soundfontPath: string;
 
@@ -36,10 +34,18 @@ const ready = (fn: () => void): void => {
   }
 };
 
-ready(() => {
-  MIDI.loadPlugin({
-    soundfontUrl: soundfontPath,
-    instrument: 'acoustic_grand_piano',
-    callback: () => {},
+if (typeof window !== 'undefined') {
+  // MIDI.js assigns to a bare global, which throws under strict-mode bundling
+  // unless the global already exists.
+  globalThis.MIDI ??= {} as MIDI;
+  window.Base64Binary = require('midi/inc/shim/Base64binary.js');
+  require('midi/build/MIDI.js');
+
+  ready(() => {
+    MIDI.loadPlugin({
+      soundfontUrl: soundfontPath,
+      instrument: 'acoustic_grand_piano',
+      callback: () => {},
+    });
   });
-});
+}

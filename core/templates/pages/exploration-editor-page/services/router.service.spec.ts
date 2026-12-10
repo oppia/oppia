@@ -18,6 +18,7 @@
 
 // @ts-nocheck
 
+import {computed} from '@angular/core';
 import {RouterService} from './router.service';
 import {Subscription} from 'rxjs';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
@@ -218,13 +219,14 @@ describe('Router Service', () => {
     expect(translationLanguageService.getActiveLanguageCode()).toBe('ak');
   }));
 
-  it('should navigate to preview tab', fakeAsync(() => {
-    expect(routerService.getActiveTabName()).toBe('main');
+  it('should notify consumers when navigating to the preview tab', fakeAsync(() => {
+    const activeTab = computed(() => routerService.getActiveTabName());
+    expect(activeTab()).toBe('main');
     routerService.navigateToPreviewTab();
 
     tick(300);
 
-    expect(routerService.getActiveTabName()).toBe('preview');
+    expect(activeTab()).toBe('preview');
 
     flush();
     discardPeriodicTasks();
@@ -365,8 +367,6 @@ describe('Router Service', () => {
       _savePendingChanges: () => void;
       _getCurrentStateFromLocationPath: () => string;
       _actuallyNavigate: (slug: string, state: string | null) => void;
-      _activeTabName: string;
-      TABS: {MAIN: {name: string}};
       SLUG_GUI: string;
       navigateToMainTab: (state: string | null) => void;
     };
@@ -376,8 +376,6 @@ describe('Router Service', () => {
       '/oldState'
     );
     const navigateSpy = spyOn(service, '_actuallyNavigate');
-
-    service._activeTabName = service.TABS.MAIN.name;
 
     // Create a fake container.
     const container = document.createElement('div');

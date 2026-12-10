@@ -16,25 +16,25 @@
  * @fileoverview Service for checking the ability to edit an exploration.
  */
 
-import {Injectable} from '@angular/core';
+import {Injectable, signal} from '@angular/core';
 
 @Injectable({
   providedIn: 'root',
 })
 export class EditabilityService {
-  static isEditable: boolean = false;
-  static isTranslatable: boolean = false;
-  static inTutorialMode: boolean = false;
-  static isLockedByAdmin: boolean = false;
+  private static readonly isEditable = signal(false);
+  private static readonly isTranslatable = signal(false);
+  private static readonly inTutorialMode = signal(false);
+  private static readonly isLockedByAdmin = signal(false);
 
   /**
    * @return {boolean} Whether the service is editable.
    */
   isEditable(): boolean {
     return (
-      EditabilityService.isEditable &&
-      !EditabilityService.inTutorialMode &&
-      !EditabilityService.isLockedByAdmin
+      EditabilityService.isEditable() &&
+      !EditabilityService.inTutorialMode() &&
+      !EditabilityService.isLockedByAdmin()
     );
   }
 
@@ -43,7 +43,8 @@ export class EditabilityService {
    */
   isTranslatable(): boolean {
     return (
-      EditabilityService.isTranslatable && !EditabilityService.inTutorialMode
+      EditabilityService.isTranslatable() &&
+      !EditabilityService.inTutorialMode()
     );
   }
 
@@ -51,56 +52,56 @@ export class EditabilityService {
    * @return {boolean} Whether the service is in tutorial mode.
    */
   inTutorialMode(): boolean {
-    return EditabilityService.inTutorialMode;
+    return EditabilityService.inTutorialMode();
   }
 
   /**
    * @return {boolean} Whether the service is editable outside tutorial mode.
    */
   isEditableOutsideTutorialMode(): boolean {
-    return EditabilityService.isEditable;
+    return EditabilityService.isEditable();
   }
 
   /**
    * Mark the service's editability outside tutorial mode to true.
    */
   markEditable(): void {
-    EditabilityService.isEditable = true;
+    EditabilityService.isEditable.set(true);
   }
 
   /**
    * Mark the serivce's translatability outside tutorial mode to true.
    */
   markTranslatable(): void {
-    EditabilityService.isTranslatable = true;
+    EditabilityService.isTranslatable.set(true);
   }
 
   /**
    * Mark the service's editability outside tutorial mode to false.
    */
   markNotEditable(): void {
-    EditabilityService.isEditable = false;
+    EditabilityService.isEditable.set(false);
   }
 
   /**
    * Set the service's tutorial mode status to false when tutorial mode ends.
    */
   onEndTutorial(): void {
-    EditabilityService.inTutorialMode = false;
+    EditabilityService.inTutorialMode.set(false);
   }
 
   /**
    * Set the service's tutorial mode status to true when tutorial mode starts.
    */
   onStartTutorial(): void {
-    EditabilityService.inTutorialMode = true;
+    EditabilityService.inTutorialMode.set(true);
   }
 
   lockExploration(explorationIsLocked: boolean): void {
-    EditabilityService.isLockedByAdmin = explorationIsLocked;
+    EditabilityService.isLockedByAdmin.set(explorationIsLocked);
   }
 
   isLockedByAdmin(): boolean {
-    return EditabilityService.isLockedByAdmin;
+    return EditabilityService.isLockedByAdmin();
   }
 }

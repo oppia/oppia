@@ -18,6 +18,7 @@
  */
 
 import {
+  ChangeDetectorRef,
   Component,
   OnInit,
   OnDestroy,
@@ -90,7 +91,8 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
     private entityVoiceoversService: EntityVoiceoversService,
     private conversationFlowService: ConversationFlowService,
     private changeListService: ChangeListService,
-    private entityTranslationsService: EntityTranslationsService
+    private entityTranslationsService: EntityTranslationsService,
+    private changeDetectorRef: ChangeDetectorRef
   ) {}
 
   getManualParamChanges(
@@ -155,6 +157,7 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
       manualParamChanges as ParamChange[]
     );
     this.isExplorationPopulated = true;
+    this.changeDetectorRef.markForCheck();
   }
 
   resetPreview(): void {
@@ -204,6 +207,7 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
     this.directiveSubscriptions.add(
       this.conversationFlowService.onPlayerStateChange.subscribe(() => {
         this.allParams = this.learnerParamsService.getAllParams();
+        this.changeDetectorRef.markForCheck();
       })
     );
 
@@ -275,6 +279,7 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
         this.entityVoiceoversService.fetchEntityVoiceovers().then(() => {
           this.updateManualVoiceoverWithChangeList();
           this.voiceoversAreLoaded = true;
+          this.changeDetectorRef.markForCheck();
         });
       });
   }

@@ -17,6 +17,7 @@
  */
 
 import {
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   Input,
@@ -81,7 +82,8 @@ export class OutcomeDestinationEditorComponent implements OnInit {
     private focusManagerService: FocusManagerService,
     private stateEditorService: StateEditorService,
     private stateGraphLayoutService: StateGraphLayoutService,
-    private userService: UserService
+    private userService: UserService,
+    private changeDetectorRef: ChangeDetectorRef
   ) {}
 
   isSelfLoop(): boolean {
@@ -197,6 +199,8 @@ export class OutcomeDestinationEditorComponent implements OnInit {
         id: this.PLACEHOLDER_OUTCOME_DEST,
         text: 'A New Card Called...',
       });
+      // Timers do not schedule a render in zoneless Angular.
+      this.changeDetectorRef.markForCheck();
       // This value of 10ms is arbitrary, it has no significance.
     }, 10);
   }
