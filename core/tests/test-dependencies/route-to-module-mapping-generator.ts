@@ -18,7 +18,7 @@
 
 import path from 'path';
 import fs from 'fs';
-import {Route} from '@angular/router';
+import type {Route} from '@angular/router';
 import {
   CallExpression,
   ObjectLiteralExpression,
