@@ -30,6 +30,20 @@ const baseUrl = testConstants.URLs.BaseURL;
 const classroomsPageUrl = testConstants.URLs.ClassroomsPage;
 const communityLibraryUrl = testConstants.URLs.CommunityLibrary;
 const homeUrl = testConstants.URLs.Home;
+const privacyPolicyUrl = testConstants.URLs.PrivacyPolicy;
+const allAboutCookiesUrl = testConstants.URLs.ExternalLink.AboutCookies;
+// The Privacy Policy page links to this address, which redirects to
+// testConstants.URLs.GoogleAnalytics.PartnerPolicies.
+const googleAnalyticsPartnersLinkOnPrivacyPolicyPage =
+  'https://www.google.com/policies/privacy/partners/';
+const privacyPolicyPageLinks = '.e2e-test-privacy-page a';
+const googleAnalyticsOptOutUrl = testConstants.URLs.GoogleAnalytics.OptOut;
+const termsUrl = testConstants.URLs.Terms;
+const oppiaAnnounceGoogleGroupUrl = testConstants.URLs.OppiaAnnounceGoogleGroup;
+const privacyPolicyLinkInTermsPage = '.e2e-test-privacy-policy-link';
+const googleGroupSignUpLinkInTermsPage =
+  '.e2e-test-oppia-announce-google-group-link';
+const bookmarkMenuInTermsPage = '.oppia-terms-right-menu';
 
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const signUpUsernameInputField = 'input.e2e-test-username-input';
@@ -3958,6 +3972,116 @@ export class LoggedOutUser extends BaseUser {
    */
   async navigateToBlogPage(): Promise<void> {
     await this.goto(blogUrl);
+  }
+
+  /**
+   * Navigates to the Privacy Policy page.
+   */
+  async navigateToPrivacyPolicyPage(): Promise<void> {
+    await this.goto(privacyPolicyUrl);
+  }
+
+  /**
+   * Clicks the link to the Oppia home page on the Privacy Policy page and
+   * checks that it lands on the home page.
+   */
+  async clickLinkToHomePageOnPrivacyPolicyPage(): Promise<void> {
+    await this.clickAndWaitForNavigation('https://www.oppia.org');
+    await expect(this.page).toHaveURL(homeUrl);
+  }
+
+  /**
+   * Checks that the link about managing cookies on the Privacy Policy page
+   * points to the expected page. The link is not opened, since it leads to an
+   * external site.
+   */
+  async expectCookiesLinkOnPrivacyPolicyPageToBeCorrect(): Promise<void> {
+    await this.openExternalLinkBySelectorAndText(
+      privacyPolicyPageLinks,
+      allAboutCookiesUrl,
+      allAboutCookiesUrl
+    );
+  }
+
+  /**
+   * Checks that the link about Google Analytics partner policies on the
+   * Privacy Policy page points to the expected page. The link is not opened,
+   * since it leads to an external site.
+   */
+  async expectGoogleAnalyticsLinkOnPrivacyPolicyPageToBeCorrect(): Promise<void> {
+    await this.openExternalLinkBySelectorAndText(
+      privacyPolicyPageLinks,
+      googleAnalyticsPartnersLinkOnPrivacyPolicyPage,
+      googleAnalyticsPartnersLinkOnPrivacyPolicyPage
+    );
+  }
+
+  /**
+   * Checks that the link to opt out of Google Analytics on the Privacy Policy
+   * page points to the expected page. The link is not opened, since it leads
+   * to an external site.
+   */
+  async expectGoogleAnalyticsOptOutLinkOnPrivacyPolicyPageToBeCorrect(): Promise<void> {
+    await this.openExternalLinkBySelectorAndText(
+      privacyPolicyPageLinks,
+      googleAnalyticsOptOutUrl,
+      googleAnalyticsOptOutUrl
+    );
+  }
+
+  /**
+   * Navigates to the Terms of Use page.
+   */
+  async navigateToTermsPage(): Promise<void> {
+    await this.goto(termsUrl);
+  }
+
+  /**
+   * Checks that the "oppia-announce" Google Group sign-up link on the Terms
+   * page points to the expected page. The link is not opened, since it leads
+   * to an external site.
+   */
+  async expectGoogleGroupSignUpLinkInTermsPageToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      googleGroupSignUpLinkInTermsPage,
+      oppiaAnnounceGoogleGroupUrl
+    );
+  }
+
+  /**
+   * Clicks the Privacy Policy link on the Terms page and checks that it opens
+   * the Privacy Policy page.
+   */
+  async clickPrivacyPolicyLinkInTermsPage(): Promise<void> {
+    await this.expectElementToBeVisible(privacyPolicyLinkInTermsPage);
+    await this.clickButtonToNavigateToNewPage(
+      privacyPolicyLinkInTermsPage,
+      privacyPolicyUrl
+    );
+  }
+
+  /**
+   * Clicks a bookmark in the "Terms of Use" menu on the Terms page and checks
+   * that the page scrolls to the corresponding section.
+   * @param {string} bookmark - The text of the bookmark to click.
+   */
+  async clickBookmarkInTermsPage(bookmark: string): Promise<void> {
+    const bookmarkLink = this.page
+      .locator(bookmarkMenuInTermsPage)
+      .getByText(bookmark, {exact: true});
+    await expect(bookmarkLink).toBeVisible();
+    await bookmarkLink.click();
+
+    // The "Hosted Created Content and IP" bookmark has a shorter label than
+    // the heading of its section.
+    const heading =
+      bookmark === 'Hosted Created Content and IP'
+        ? 'Hosted Created Content and Intellectual Property'
+        : bookmark;
+    await expect(
+      this.page.getByRole('heading', {level: 2, name: heading, exact: true})
+    ).toBeInViewport({ratio: 1});
+    showMessage(`Scrolled successfully to the bookmark: ${bookmark}`);
   }
 
   /**
