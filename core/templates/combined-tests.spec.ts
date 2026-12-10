@@ -33,13 +33,11 @@ import {
 import {AppConstants} from 'app.constants';
 import {PageContextService} from 'services/page-context.service';
 
-// First, initialize the Angular testing environment.
+// Use TestBed's default teardown to release fixtures and service listeners
+// at the end of each spec.
 getTestBed().initTestEnvironment(
   BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting(),
-  {
-    teardown: {destroyAfterEach: false},
-  }
+  platformBrowserDynamicTesting()
 );
 
 // Angular 21 makes the TestBed zoneless by default. The application still uses

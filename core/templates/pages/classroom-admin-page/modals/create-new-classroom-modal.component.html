@@ -8,9 +8,9 @@
     <span class="col-lg-3 col-md-3 col-sm-3 classroom-name-label">Name</span>
     <div class="new-classroom-name-input">
       <input [(ngModel)]="tempClassroom._name"
-        rows="1"
-        class="e2e-test-new-classroom-name form-control required"
-        (ngModelChange)="validateClassroom(tempClassroom, classroom)">
+             rows="1"
+             class="e2e-test-new-classroom-name form-control required"
+             (ngModelChange)="validateClassroom(tempClassroom, classroom)">
       @if (nameValidationError.length > 0) {
         <p class="oppia-warning-text">
           {{ nameValidationError }}
@@ -23,9 +23,9 @@
     <span class="col-lg-3 col-md-3 col-sm-3 classroom-url-fragment-label">URL Fragment</span>
     <div class="new-classroom-name-input">
       <input [(ngModel)]="tempClassroom._urlFragment"
-        rows="1"
-        class="e2e-test-new-classroom-url-fragment form-control required"
-        (ngModelChange)="validateClassroom(tempClassroom, classroom)">
+             rows="1"
+             class="e2e-test-new-classroom-url-fragment form-control required"
+             (ngModelChange)="validateClassroom(tempClassroom, classroom)">
       @if (urlValidationError.length > 0) {
         <p class="oppia-warning-text">
           {{ urlValidationError }}
@@ -38,10 +38,10 @@
     <span class="col-lg-3 col-md-3 col-sm-3 classroom-url-fragment-label">Feedback Recipient Email</span>
     <div class="new-classroom-name-input">
       <input [(ngModel)]="tempClassroom._feedbackRecipientEmail"
-        rows="1"
-        type="email"
-        class="e2e-test-new-classroom-feedback-recipient form-control required"
-        (ngModelChange)="validateClassroom(tempClassroom, classroom)">
+             rows="1"
+             type="email"
+             class="e2e-test-new-classroom-feedback-recipient form-control required"
+             (ngModelChange)="validateClassroom(tempClassroom, classroom)">
       @if (feedbackRecipientEmailValidationError.length > 0) {
         <p class="oppia-warning-text">
           {{ feedbackRecipientEmailValidationError }}
@@ -52,20 +52,19 @@
 </div>
 <div class="modal-footer">
   <button class="btn btn-secondary"
-    (click)="cancel()"
-    [disabled]="newClassroomCreationInProgress">
+          (click)="cancel()"
+          [disabled]="newClassroomCreationInProgress">
     Cancel
   </button>
   <button class="btn btn-success e2e-test-create-new-classroom"
-    (click)="createClassroom()"
-    [disabled]="!tempClassroom.isClassroomDataValid()">
+          (click)="createClassroom()"
+          [disabled]="!tempClassroom.isClassroomDataValid()">
     @if (!newClassroomCreationInProgress) {
       <span>Create</span>
     }
     @if (newClassroomCreationInProgress) {
-      <mat-spinner
-        class="oppia-create-classroom-spinning-button"
-        [diameter]="22">
+      <mat-spinner class="oppia-create-classroom-spinning-button"
+                   [diameter]="22">
       </mat-spinner>
     }
   </button>

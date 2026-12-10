@@ -71,7 +71,7 @@ export class InteractiveDragAndDropSortInputComponent implements OnInit {
   rootHeight: number = 40;
   activeGroup!: number;
   activeItem!: number;
-  listSubscription!: Subscription;
+  private readonly listSubscription = new Subscription();
   @ViewChildren('listItem') listItems!: QueryList<ElementRef<HTMLDivElement>>;
   maxGroups!: number;
 
@@ -83,9 +83,11 @@ export class InteractiveDragAndDropSortInputComponent implements OnInit {
   ) {}
 
   ngAfterViewInit(): void {
-    this.listSubscription = this.listItems.changes.subscribe(_ => {
-      this.setFocus();
-    });
+    this.listSubscription.add(
+      this.listItems.changes.subscribe(() => {
+        this.setFocus();
+      })
+    );
   }
 
   ngOnDestroy(): void {

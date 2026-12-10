@@ -3,9 +3,8 @@
   <p class="hint">Drag the classroom tiles to change the order in which they appear to learners on the classrooms page, community library, and in the navigation bar.</p>
   <div cdkDropList (cdkDropListDropped)="drop($event)">
     @for (classroom of classroomIdToClassroomNameIndex; track classroom) {
-      <div
-        class="classroom-tile e2e-test-movable-classroom-tile"
-        cdkDrag
+      <div class="classroom-tile e2e-test-movable-classroom-tile"
+           cdkDrag
         >
         {{ classroom.classroom_name }}
       </div>

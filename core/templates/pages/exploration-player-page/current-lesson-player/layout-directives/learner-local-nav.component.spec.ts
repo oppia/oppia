@@ -127,9 +127,9 @@ describe('Learner Local Nav Component ', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [LearnerLocalNavComponent, MockTranslatePipe, NgbPopover],
+      declarations: [LearnerLocalNavComponent, MockTranslatePipe],
       schemas: [NO_ERRORS_SCHEMA],
-      imports: [],
+      imports: [NgbPopover],
       providers: [
         AlertsService,
         AttributionService,

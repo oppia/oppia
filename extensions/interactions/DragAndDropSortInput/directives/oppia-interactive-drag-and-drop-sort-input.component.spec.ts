@@ -461,7 +461,11 @@ describe('Drag and drop sort input interactive component', () => {
       expect(component.dragStarted).toBe(true);
     });
 
-    it('should set focus on list items change', () => {
+    it('should be destroyed before the view is initialized', () => {
+      expect(() => fixture.destroy()).not.toThrow();
+    });
+
+    it('should set focus on list items change until destroyed', () => {
       spyOn(component, 'setFocus');
       component.listItems = new QueryList<ElementRef<HTMLDivElement>>();
       component.listItems.reset([
@@ -474,7 +478,12 @@ describe('Drag and drop sort input interactive component', () => {
 
       component.listItems.notifyOnChanges();
 
-      expect(component.setFocus).toHaveBeenCalled();
+      expect(component.setFocus).toHaveBeenCalledTimes(1);
+
+      fixture.destroy();
+      component.listItems.notifyOnChanges();
+
+      expect(component.setFocus).toHaveBeenCalledTimes(1);
     });
 
     it('should focus on the active item', () => {

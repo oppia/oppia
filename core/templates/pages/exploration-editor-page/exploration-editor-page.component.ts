@@ -22,6 +22,7 @@ import {
   OnDestroy,
   OnInit,
   ChangeDetectionStrategy,
+  signal,
 } from '@angular/core';
 import {Subscription} from 'rxjs';
 import {WelcomeModalComponent} from './modal-templates/welcome-modal.component';
@@ -137,7 +138,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   improvementsTabIsEnabled: boolean = false;
   reconnectedMessageTimeoutMilliseconds: number = 4000;
   disconnectedMessageTimeoutMilliseconds: number = 5000;
-  autosaveIsInProgress: boolean = false;
+  readonly autosaveIsInProgress = signal(false);
   connectedToInternet: boolean = true;
   explorationEditorPageHasInitialized: boolean = false;
   activeThread: string = '';
@@ -758,7 +759,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
     this.directiveSubscriptions.add(
       this.changeListService.autosaveIsInProgress$.subscribe(
         autosaveIsInProgress => {
-          this.autosaveIsInProgress = autosaveIsInProgress;
+          this.autosaveIsInProgress.set(autosaveIsInProgress);
         }
       )
     );

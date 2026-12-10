@@ -12,33 +12,33 @@
   <div class="preferences-tab-sections">
     <div class="preferences-tab-sections-header">
       <div class="preferences-tab-sections-header-title"
-        [ngClass]="{'active': isTabActive(EDIT_PREFERENCES_SECTIONS_I18N_IDS.GROUP_DETAILS)}"
-        (click)="setActiveTab(EDIT_PREFERENCES_SECTIONS_I18N_IDS.GROUP_DETAILS)">
+           [ngClass]="{'active': isTabActive(EDIT_PREFERENCES_SECTIONS_I18N_IDS.GROUP_DETAILS)}"
+           (click)="setActiveTab(EDIT_PREFERENCES_SECTIONS_I18N_IDS.GROUP_DETAILS)">
         <span translate="I18N_LEARNER_GROUP_GROUP_DETAILS_SECTION"></span>
       </div>
       <div class="preferences-tab-sections-header-title"
-        [ngClass]="{'active': isTabActive(EDIT_PREFERENCES_SECTIONS_I18N_IDS.GROUP_LEARNERS)}"
-        (click)="setActiveTab(EDIT_PREFERENCES_SECTIONS_I18N_IDS.GROUP_LEARNERS)">
+           [ngClass]="{'active': isTabActive(EDIT_PREFERENCES_SECTIONS_I18N_IDS.GROUP_LEARNERS)}"
+           (click)="setActiveTab(EDIT_PREFERENCES_SECTIONS_I18N_IDS.GROUP_LEARNERS)">
         <span [innerHTML]="'I18N_LEARNER_GROUP_LEARNERS_SECTION' | translate: {learnersCount: 0, messageFormat: true}"></span>
       </div>
     </div>
     @if (isTabActive(EDIT_PREFERENCES_SECTIONS_I18N_IDS.GROUP_DETAILS)) {
       <div class="edit-learner-group-details-section">
         <oppia-learner-group-details [learnerGroupTitle]="learnerGroup.title"
-          [learnerGroupDescription]="learnerGroup.description"
-          [readOnlyMode]="isReadOnlyModeActive()"
-          (updateLearnerGroupTitle)="updateLearnerGroupTitle($event)"
-          (updateLearnerGroupDesc)="updateLearnerGroupDesc($event)">
+                                     [learnerGroupDescription]="learnerGroup.description"
+                                     [readOnlyMode]="isReadOnlyModeActive()"
+                                     (updateLearnerGroupTitle)="updateLearnerGroupTitle($event)"
+                                     (updateLearnerGroupDesc)="updateLearnerGroupDesc($event)">
         </oppia-learner-group-details>
         @if (isReadOnlyModeActive()) {
           <button class="btn btn-primary group-details-edit-button"
-            (click)="toggleReadOnlyMode()">
+                  (click)="toggleReadOnlyMode()">
             <span translate="I18N_PLAYER_EDIT_TOOLTIP"></span>
           </button>
         }
         @if (!isReadOnlyModeActive()) {
           <button class="btn btn-primary group-details-save-button"
-            (click)="saveLearnerGroupInfo()">
+                  (click)="saveLearnerGroupInfo()">
             <span translate="I18N_ADD_NEW_SYLLABUS_DONE_BUTTON_TEXT"></span>
           </button>
         }
@@ -47,7 +47,7 @@
     @if (isTabActive(EDIT_PREFERENCES_SECTIONS_I18N_IDS.GROUP_LEARNERS)) {
       <div class="edit-learner-group-learners-section">
         <button class="btn btn-primary add-new-learner-button"
-          (click)="openInviteLearnersModal()">
+                (click)="openInviteLearnersModal()">
           + <span translate="I18N_LEARNER_GROUP_INVITE_LEARNERS"></span>
         </button>
         @if (learnerGroup) {
@@ -58,11 +58,11 @@
                 <div class="group-learners-card-info">
                   <picture>
                     <source type="image/webp"
-                      [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
+                            [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
                     <source type="image/png"
-                      [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
+                            [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
                     <img class="group-learners-card-avatar"
-                      [src]="getProfileImagePngDataUrl(learnerInfo.username)">
+                         [src]="getProfileImagePngDataUrl(learnerInfo.username)">
                   </picture>
                   <span>{{learnerInfo.username}}</span>
                 </div>
@@ -91,12 +91,12 @@
                 <div class="group-learners-card-info">
                   <picture>
                     <source type="image/webp"
-                      [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
+                            [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
                     <source type="image/png"
-                      [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
+                            [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
                     <img class="group-learners-card-avatar"
-                      [src]="getProfileImagePngDataUrl(learnerInfo.username)"
-                      alt="User profile picture">
+                         [src]="getProfileImagePngDataUrl(learnerInfo.username)"
+                         alt="User profile picture">
                   </picture>
                   <span>{{learnerInfo.username}}</span>
                 </div>

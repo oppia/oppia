@@ -16,7 +16,7 @@
  * @fileoverview Browser module for the full application.
  */
 
-import {NgModule} from '@angular/core';
+import {NgModule, provideZoneChangeDetection} from '@angular/core';
 import {
   AngularFireAuth,
   AngularFireAuthModule,
@@ -41,6 +41,8 @@ export {toastrConfig} from './app-browser.module';
   ],
   bootstrap: [OppiaRootComponent],
   providers: [
+    // Legacy feature modules update view state from asynchronous callbacks.
+    provideZoneChangeDetection(),
     AngularFireAuth,
     {
       provide: USE_EMULATOR,

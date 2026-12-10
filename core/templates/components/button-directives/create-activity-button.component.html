@@ -1,11 +1,10 @@
 <div class="btn-group"
-  [ngClass]="checkTabletView() ? 'oppia-button-display' : 'float-end'">
+     [ngClass]="checkTabletView() ? 'oppia-button-display' : 'float-end'">
   <!-- User must complete the registration process. -->
   @if (userIsLoggedIn === false) {
-    <oppia-primary-button
-      [customClasses]="['oppia-creator-dashboard-intro-button', 'oppia-transition-200', 'e2e-test-create-activity', 'e2e-test-create-new-exploration-button', 'oppia-autofocus']"
-      (onClickPrimaryButton)="onRedirectToLogin('/creator-dashboard?mode=create')"
-      [buttonText]="'+ ' + ('I18N_CREATE_EXPLORATION' | translate)"
+    <oppia-primary-button [customClasses]="['oppia-creator-dashboard-intro-button', 'oppia-transition-200', 'e2e-test-create-activity', 'e2e-test-create-new-exploration-button', 'oppia-autofocus']"
+                          (onClickPrimaryButton)="onRedirectToLogin('/creator-dashboard?mode=create')"
+                          [buttonText]="'+ ' + ('I18N_CREATE_EXPLORATION' | translate)"
       >
       <!-- "userIsLoggedIn === false" is needed because we want to show the button when we know that user is not logged in
       when userIsLoggedIn is undefined or null we don't want to show the button thus we can't use ""userIsLoggedIn"!-->
@@ -13,17 +12,17 @@
   }
   @if (userIsLoggedIn) {
     <oppia-primary-button [customClasses]="['oppia-creator-dashboard-intro-button', 'oppia-transition-200', 'e2e-test-create-activity', 'e2e-test-create-new-exploration-button', 'oppia-autofocus']"
-      (onClickPrimaryButton)="initCreationProcess()"
-      [buttonText]="'+ ' + ('I18N_CREATE_EXPLORATION' | translate)">
+                          (onClickPrimaryButton)="initCreationProcess()"
+                          [buttonText]="'+ ' + ('I18N_CREATE_EXPLORATION' | translate)">
     </oppia-primary-button>
   }
   @if (allowYamlFileUpload && userIsLoggedIn) {
     <button class="btn nav-link oppia-navbar-button oppia-navbar-hide-on-small-width oppia-transition-200"
-      (click)="showUploadExplorationModal()"
-      [disabled]="creationInProgress"
+            (click)="showUploadExplorationModal()"
+            [disabled]="creationInProgress"
       >
       <span class="oppia-navbar-tab-content"
-        [innerHTML]="'I18N_CREATE_EXPLORATION_UPLOAD' | translate">
+            [innerHTML]="'I18N_CREATE_EXPLORATION_UPLOAD' | translate">
       </span>
     </button>
   }

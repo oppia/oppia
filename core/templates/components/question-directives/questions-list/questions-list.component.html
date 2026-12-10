@@ -5,21 +5,20 @@
         <div class="difficulty-card-header oppia-mobile-collapsible-card-header e2e-test-question-difficulty-header" (click)="toggleDifficultyCard()">
           <h3>Difficulty
             @if (difficultyCount === 1) {
-              <img
-                class="info-icon"
-                src="/assets/images/learner_dashboard/info.svg"
-                matTooltip="The difficulty level of this question cannot be changed because the skill specifies only one difficulty option."
-                aria-label="Locked to one difficulty level: This skill only has one difficulty setting.">
+              <img class="info-icon"
+                   src="/assets/images/learner_dashboard/info.svg"
+                   matTooltip="The difficulty level of this question cannot be changed because the skill specifies only one difficulty option."
+                   aria-label="Locked to one difficulty level: This skill only has one difficulty setting.">
             }
           </h3>
           @if (!difficultyCardIsShown) {
             <i class="fa fa-caret-down"
-              aria-hidden="true">
+               aria-hidden="true">
             </i>
           }
           @if (difficultyCardIsShown) {
             <i class="fa fa-caret-up"
-              aria-hidden="true">
+               aria-hidden="true">
             </i>
           }
         </div>
@@ -30,14 +29,13 @@
                 <h4>Select Difficulty</h4>
               }
               @for (skillWithDifficulty of linkedSkillsWithDifficulty; track skillWithDifficulty; let index = $index) {
-                <div
-                  [class.single-option]="difficultyCount === 1"
-                  class="difficulty-selection-container">
+                <div [class.single-option]="difficultyCount === 1"
+                     class="difficulty-selection-container">
                   <label class="list-group-item-heading">{{skillWithDifficulty.getDescription()}}</label>
                   <oppia-question-difficulty-selector [skillIdToRubricsObject]="skillIdToRubricsObject"
-                    [skillWithDifficulty]="skillWithDifficulty"
-                    [difficultyCount]="difficultyCount"
-                    (skillWithDifficultyChange)="updateSkillWithDifficulty($event, index)">
+                                                      [skillWithDifficulty]="skillWithDifficulty"
+                                                      [difficultyCount]="difficultyCount"
+                                                      (skillWithDifficultyChange)="updateSkillWithDifficulty($event, index)">
                   </oppia-question-difficulty-selector>
                 </div>
               }
@@ -60,16 +58,16 @@
               </div>
             </mat-card>
           }
-          @if (associatedSkillSummaries.length < MAX_SKILLS_PER_QUESTION) {
+          @if (MAX_SKILLS_PER_QUESTION > associatedSkillSummaries.length) {
             <button type="button" class="btn btn-success btn-sm e2e-test-link-another-skill-button" (click)="addSkill()">Link Another Skill</button>
           }
         </div>
       }
       <oppia-question-editor [questionId]="questionId"
-        [misconceptionsBySkill]="misconceptionsBySkill"
-        [questionStateData]="questionStateData"
-        [question]="question"
-        [userCanEditQuestion]="canEditQuestion">
+                             [misconceptionsBySkill]="misconceptionsBySkill"
+                             [questionStateData]="questionStateData"
+                             [question]="question"
+                             [userCanEditQuestion]="canEditQuestion">
       </oppia-question-editor>
       @if (question.getStateData().interaction.id && questionValidationService.getValidationErrorMessage(question)) {
         <div class="alert alert-danger">
@@ -96,21 +94,19 @@
             @for (questionSummaryForOneSkill of questionSummariesForOneSkill; track questionSummaryForOneSkill; let index = $index) {
               <div class="question-list-item e2e-test-question-list-item">
                 @if (!deletedQuestionIds.includes(questionSummaryForOneSkill.getQuestionSummary().getQuestionId())) {
-                  <div
-                    (click)="editQuestion(questionSummaryForOneSkill.getQuestionSummary(), questionSummaryForOneSkill.getSkillDescription(), questionSummaryForOneSkill.getSkillDifficulty())">
+                  <div (click)="editQuestion(questionSummaryForOneSkill.getQuestionSummary(), questionSummaryForOneSkill.getSkillDescription(), questionSummaryForOneSkill.getSkillDifficulty())">
                     <div class="question-data e2e-test-edit-question-button">
                       <oppia-rte-output-display class="e2e-test-question-text question-text"
-                        [rteString]="questionSummaryForOneSkill.getQuestionSummary().getQuestionContent()">
+                                                [rteString]="questionSummaryForOneSkill.getQuestionSummary().getQuestionContent()">
                       </oppia-rte-output-display>
                       @if (!showUnaddressedSkillMisconceptionWarning(questionSummaryForOneSkill.getQuestionSummary().getMisconceptionIds())) {
-                        <span
-                          matTooltip="Unaddressed skill misconceptions"
-                          matTooltipClass="oppia-mat-tooltip-list">
+                        <span matTooltip="Unaddressed skill misconceptions"
+                              matTooltipClass="oppia-mat-tooltip-list">
                           ⚠️
                         </span>
                       }
                       <span (click)="removeQuestionFromSkill(questionSummaryForOneSkill.getQuestionSummary().getQuestionId(),questionSummaryForOneSkill.getSkillDifficulty());$event.stopPropagation();"
-                        class="link-off-icon">
+                            class="link-off-icon">
                         <i class="fas fa-trash"></i>
                       </span>
                     </div>
@@ -127,93 +123,94 @@
           <div class="page-navigation-arrows">
             @if (getCurrentPageNumber() !== 0) {
               <i class="fas fa-arrow-left md-18"
-                (click)="goToPreviousPage()">
+                 (click)="goToPreviousPage()">
               </i>
-              } Page {{getCurrentPageNumber() + 1}}
-              @if (!isLastPage()) {
-                <i class="fas fa-arrow-right md-18" (click)="goToNextPage()"></i>
-              }
+            }
+            Page {{getCurrentPageNumber() + 1}}
+            @if (!isLastPage()) {
+              <i class="fas fa-arrow-right md-18" (click)="goToNextPage()"></i>
+            }
+          </div>
+        }
+      </div>
+    </mat-card>
+  }
+  @if (editorIsOpen) {
+    <mat-card class="question-data-container question-editor-open-container">
+      <div class="save-question-container">
+        <div>
+          <div class="list-header">
+            <h3>New Question</h3>
+          </div>
+          <div class="checklist-item">
+            <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': linkedSkillsWithDifficulty.length}"><span>1</span></div>
+            <div class="checklist-item-text">Difficulty</div>
+          </div>
+          <div class="checklist-item-separator"></div>
+          <div class="checklist-item">
+            <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': question.getStateData().content.html.length}">2</div>
+            <div class="checklist-item-text">Problem</div>
+          </div>
+          <div class="checklist-item-separator"></div>
+          <div class="checklist-item">
+            <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': question.getStateData().interaction.id}">3</div>
+            <div class="checklist-item-text">Interaction</div>
+          </div>
+          <div class="checklist-item-separator"></div>
+          <div class="checklist-item">
+            <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': question.getStateData().interaction.answerGroups.length}">4</div>
+            <div class="checklist-item-text">Answers and Responses</div>
+          </div>
+          <div class="checklist-item-separator"></div>
+          <div class="checklist-item">
+            <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': question.getStateData().interaction.hints.length}">5</div>
+            <div class="checklist-item-text">Hints</div>
+          </div>
+          @if (showSolutionCheckpoint()) {
+            <div class="checklist-item-separator"></div>
+          }
+          @if (showSolutionCheckpoint()) {
+            <div class="checklist-item">
+              <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': question.getStateData().interaction.solution}">6</div>
+              <div class="checklist-item-text">Solution</div>
             </div>
           }
         </div>
-      </mat-card>
-    }
-    @if (editorIsOpen) {
-      <mat-card class="question-data-container question-editor-open-container">
-        <div class="save-question-container">
-          <div>
-            <div class="list-header">
-              <h3>New Question</h3>
-            </div>
-            <div class="checklist-item">
-              <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': linkedSkillsWithDifficulty.length}"><span>1</span></div>
-              <div class="checklist-item-text">Difficulty</div>
-            </div>
-            <div class="checklist-item-separator"></div>
-            <div class="checklist-item">
-              <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': question.getStateData().content.html.length}">2</div>
-              <div class="checklist-item-text">Problem</div>
-            </div>
-            <div class="checklist-item-separator"></div>
-            <div class="checklist-item">
-              <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': question.getStateData().interaction.id}">3</div>
-              <div class="checklist-item-text">Interaction</div>
-            </div>
-            <div class="checklist-item-separator"></div>
-            <div class="checklist-item">
-              <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': question.getStateData().interaction.answerGroups.length}">4</div>
-              <div class="checklist-item-text">Answers and Responses</div>
-            </div>
-            <div class="checklist-item-separator"></div>
-            <div class="checklist-item">
-              <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': question.getStateData().interaction.hints.length}">5</div>
-              <div class="checklist-item-text">Hints</div>
-            </div>
-            @if (showSolutionCheckpoint()) {
-              <div class="checklist-item-separator"></div>
-            }
-            @if (showSolutionCheckpoint()) {
-              <div class="checklist-item">
-                <div class="checklist-item-number" [ngClass]="{'checklist-item-number-active': question.getStateData().interaction.solution}">6</div>
-                <div class="checklist-item-text">Solution</div>
-              </div>
-            }
-          </div>
-        </div>
-        <div class="save-question-button-container">
-          <button type="button" class="btn question-edit-cancel-button e2e-test-cancel-question-button" (click)="cancel()">CANCEL</button>
-          <span matTooltip="To Save please add: interaction, hint, solution and address all misconceptions"
-            matTooltipClass="oppia-mat-tooltip-list"
-            [matTooltipDisabled]="isQuestionSavable()"
-            class="w-100">
-            <button class="btn add-question-btn question-edit-save-button e2e-test-save-question-button"
-              (click)="saveQuestion()"
-              [disabled]="!isQuestionSavable() || questionIsBeingSaved">
-              @if (!isQuestionSavable()) {
-                <i class="fas fa-exclamation-triangle story-save-draft-warning"
-                  >
-                </i>
-              }
-              SAVE
-            </button>
-          </span>
-        </div>
-      </mat-card>
-    }
-    @if (!editorIsOpen) {
-      <div class="create-question-container">
-        <mat-card class="oppia-page-card">
-          <div>
-            <div class="list-header create-question-header">
-              <h3>Create a new question</h3>
-            </div>
-            <button class="btn add-question-btn e2e-test-create-question-button oppia-autofocus"
-              [disabled]="selectSkillModalIsShown && !selectedSkillId"
-              (click)="createQuestion()" focus-on="newQuestionBtn">
-              + ADD QUESTION
-            </button>
-          </div>
-        </mat-card>
       </div>
-    }
-  </div>
+      <div class="save-question-button-container">
+        <button type="button" class="btn question-edit-cancel-button e2e-test-cancel-question-button" (click)="cancel()">CANCEL</button>
+        <span matTooltip="To Save please add: interaction, hint, solution and address all misconceptions"
+              matTooltipClass="oppia-mat-tooltip-list"
+              [matTooltipDisabled]="isQuestionSavable()"
+              class="w-100">
+          <button class="btn add-question-btn question-edit-save-button e2e-test-save-question-button"
+                  (click)="saveQuestion()"
+                  [disabled]="!isQuestionSavable() || questionIsBeingSaved">
+            @if (!isQuestionSavable()) {
+              <i class="fas fa-exclamation-triangle story-save-draft-warning"
+                  >
+              </i>
+            }
+              SAVE
+          </button>
+        </span>
+      </div>
+    </mat-card>
+  }
+  @if (!editorIsOpen) {
+    <div class="create-question-container">
+      <mat-card class="oppia-page-card">
+        <div>
+          <div class="list-header create-question-header">
+            <h3>Create a new question</h3>
+          </div>
+          <button class="btn add-question-btn e2e-test-create-question-button oppia-autofocus"
+                  [disabled]="selectSkillModalIsShown && !selectedSkillId"
+                  (click)="createQuestion()" focus-on="newQuestionBtn">
+              + ADD QUESTION
+          </button>
+        </div>
+      </mat-card>
+    </div>
+  }
+</div>

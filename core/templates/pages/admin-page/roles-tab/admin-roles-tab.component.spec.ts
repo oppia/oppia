@@ -191,9 +191,13 @@ describe('Admin roles tab component ', function () {
       fixture.changeDetectorRef.detectChanges();
       fixture.autoDetectChanges();
       const root: HTMLElement = fixture.nativeElement;
-      root
-        .querySelector<HTMLButtonElement>('.e2e-test-role-edit-button')!
-        .click();
+      const editButton = root.querySelector<HTMLButtonElement>(
+        '.e2e-test-role-edit-button'
+      );
+      if (!editButton) {
+        throw new Error('Expected the role edit button');
+      }
+      editButton.click();
       await fixture.whenStable();
 
       expect(root.querySelector('.e2e-test-add-new-role-button')).toBeNull();

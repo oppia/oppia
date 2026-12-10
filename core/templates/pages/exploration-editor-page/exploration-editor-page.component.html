@@ -6,7 +6,7 @@
   <div class="navbar-tabs">
     <div class="navbar-text">
       <h1>{{ getNavbarText() }}</h1>
-      @if (autosaveIsInProgress) {
+      @if (autosaveIsInProgress()) {
         <span class="e2e-test-autosave-indicator autosave-indicator">
           &emsp;Auto Saving ...
         </span>

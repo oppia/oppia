@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
+import {EventEmitter, NgZone, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   TestBed,
   fakeAsync,
@@ -962,12 +962,21 @@ describe('Exploration editor page component', () => {
       component.ngOnDestroy();
     });
 
-    it('should change the value of autosavingIsInProgress', fakeAsync(() => {
-      autosaveIsInProgress.emit(true);
-      tick();
+    it('should show and clear the autosave indicator as autosave progresses', async () => {
+      const indicatorSelector = '.e2e-test-autosave-indicator';
+      const ngZone = TestBed.inject(NgZone);
+      fixture.autoDetectChanges();
 
-      component.autosaveIsInProgress = true;
-    }));
+      ngZone.runOutsideAngular(() => autosaveIsInProgress.emit(true));
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector(indicatorSelector)
+      ).not.toBeNull();
+
+      ngZone.runOutsideAngular(() => autosaveIsInProgress.emit(false));
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector(indicatorSelector)).toBeNull();
+    });
 
     it('should have component properties correspond to backend data', () => {
       expect(component.explorationUrl).toBe('/create/' + explorationId);

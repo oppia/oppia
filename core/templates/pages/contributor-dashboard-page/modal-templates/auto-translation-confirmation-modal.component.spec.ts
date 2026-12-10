@@ -23,6 +23,7 @@ import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {Subject} from 'rxjs';
 import {TranslateModule} from '@ngx-translate/core';
+import {PlatformFeatureService} from 'services/platform-feature.service';
 
 import {AutoTranslationConfirmationModalComponent} from './auto-translation-confirmation-modal.component';
 
@@ -39,6 +40,16 @@ describe('AutoTranslationConfirmationModalComponent', () => {
       ],
       providers: [
         NgbActiveModal,
+        {
+          provide: PlatformFeatureService,
+          useValue: {
+            status: {
+              HighlightSentencesDuringAutomaticVoiceoverPlayback: {
+                isEnabled: false,
+              },
+            },
+          },
+        },
         {provide: MatBottomSheetRef, useValue: null},
         provideHttpClient(),
         provideHttpClientTesting(),

@@ -34,8 +34,8 @@
         @if (manualVoiceover) {
           <div class="voiceovers-component">
             <button class="btn btn-secondary audio-button e2e-test-play-voiceover-button"
-              [attr.aria-label]="isManualVoiceoverPlaying ? 'Pause recorded audio' : 'Play recorded audio'"
-              (click)="playAndPauseVoiceover(manualVoiceover.filename, 'manual')">
+                    [attr.aria-label]="isManualVoiceoverPlaying ? 'Pause recorded audio' : 'Play recorded audio'"
+                    (click)="playAndPauseVoiceover(manualVoiceover.filename, 'manual')">
               @if (!isManualVoiceoverPlaying && !manualVoiceoverIsLoading) {
                 <mat-icon matTooltip="Play" class="e2e-test-play">play_arrow</mat-icon>
               }
@@ -47,20 +47,20 @@
               }
             </button>
             <mat-progress-bar mode="determinate"
-              [value]="manualVoiceoverProgress"
-              class="voiceover-progress e2e-test-voiceover-progress-bar">
+                              [value]="manualVoiceoverProgress"
+                              class="voiceover-progress e2e-test-voiceover-progress-bar">
             </mat-progress-bar>
             <span class="voiceover-timer">
               {{roundedManualVoiceoverCurrentDuration | formatTime}} / {{manualVoiceoverTotalDuration | formatTime}}
             </span>
             <div class="voiceover-action-buttons">
               <button (click)="toggleAudioNeedsUpdate()"
-                class="e2e-test-audio-status-update-button"
-                [disabled]="doesTranslationForActiveContentNeedsUpdate()"
-                [ngClass]="manualVoiceover.needsUpdate == true ? 'needs-update-button-icon' : 'does-not-needs-update-button-icon'">
+                      class="e2e-test-audio-status-update-button"
+                      [disabled]="doesTranslationForActiveContentNeedsUpdate()"
+                      [ngClass]="manualVoiceover.needsUpdate == true ? 'needs-update-button-icon' : 'does-not-needs-update-button-icon'">
                 @if (manualVoiceover.needsUpdate) {
                   <mat-icon matTooltip="Audio needs update"
-                    class="warning-icon">
+                            class="warning-icon">
                     warning
                   </mat-icon>
                 }
@@ -72,7 +72,7 @@
                 }
               </button>
               <button (click)="deleteManualVoiceover()"
-                class="delete-manual-voiceover-icon e2e-test-delete-voiceover-button">
+                      class="delete-manual-voiceover-icon e2e-test-delete-voiceover-button">
                 <mat-icon matTooltip="Delete voiceover">delete</mat-icon>
               </button>
             </div>
@@ -88,8 +88,8 @@
         @if (!manualVoiceover) {
           <div class="add-voiceover-button-container">
             <button (click)="addManualVoiceover()"
-              class="add-manual-voiceover-button e2e-test-voiceover-upload-audio"
-              [disabled]="!contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()">
+                    class="add-manual-voiceover-button e2e-test-voiceover-upload-audio"
+                    [disabled]="!contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()">
               <mat-icon>attach_file</mat-icon>
               ADD MANUAL VOICEOVER
             </button>
@@ -116,16 +116,16 @@
                     }
                   </button>
                   <mat-progress-bar mode="determinate"
-                    [value]="automaticVoiceoverProgress"
-                    class="voiceover-progress">
+                                    [value]="automaticVoiceoverProgress"
+                                    class="voiceover-progress">
                   </mat-progress-bar>
                   <span class="voiceover-timer">
                     {{roundedAutomaticVoiceoverCurrentDuration | formatTime}} / {{automaticVoiceoverTotalDuration | formatTime}}
                   </span>
                   <div class="voiceover-action-buttons">
                     <button (click)="generateVoiceover()"
-                      [disabled]="!isGenerateAutomaticVoiceoverOptionEnabled || !contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()"
-                      class="regenerate-voiceover-button">
+                            [disabled]="!isGenerateAutomaticVoiceoverOptionEnabled || !contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()"
+                            class="regenerate-voiceover-button">
                       @if (!isAutomaticVoiceoverGenerating) {
                         <mat-icon matTooltip="Regenerate voiceover">
                           sync
@@ -147,15 +147,15 @@
                       <mat-icon matTooltip="Play">play_arrow</mat-icon>
                     </button>
                     <mat-progress-bar mode="indeterminate"
-                      class="voiceover-progress">
+                                      class="voiceover-progress">
                     </mat-progress-bar>
                     <span class="voiceover-timer">
                       00:00 / 00:00
                     </span>
                     <div class="voiceover-action-buttons">
                       <button (click)="generateVoiceover()"
-                        [disabled]="true"
-                        class="regenerate-voiceover-button">
+                              [disabled]="true"
+                              class="regenerate-voiceover-button">
                         <mat-icon>sync</mat-icon>
                       </button>
                     </div>
@@ -172,8 +172,8 @@
                 <div class="add-voiceover-button-container"
                   >
                   <button (click)="generateVoiceover()"
-                    class="add-automatic-voiceover-button e2e-test-regenerate-voiceover"
-                    [disabled]="!isGenerateAutomaticVoiceoverOptionEnabled || !contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()">
+                          class="add-automatic-voiceover-button e2e-test-regenerate-voiceover"
+                          [disabled]="!isGenerateAutomaticVoiceoverOptionEnabled || !contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()">
                     @if (!isAutomaticVoiceoverGenerating) {
                       <span>
                         <mat-icon>sync</mat-icon>

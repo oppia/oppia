@@ -15,9 +15,9 @@
       @for (node of nodeList; track node) {
         <g class="node e2e-test-topic-node">
           <rect [attr.rx]="2" [attr.ry]="2" [attr.height]="node.height" [attr.width]="node.width"
-            [attr.x]="node.x0" [attr.y]="node.y0"
-            [ngClass]="{'clickable': false}"
-            [attr.aria-label]="'Topics node'">
+                [attr.x]="node.x0" [attr.y]="node.y0"
+                [ngClass]="{'clickable': false}"
+                [attr.aria-label]="'Topics node'">
           </rect>
           <text text-anchor="middle" [attr.x]="node.xLabel" [attr.y]="node.yLabel">
             <tspan>
@@ -29,7 +29,7 @@
     </g>
     <defs>
       <marker id="arrowhead" viewBox="0 0 18 18" refX="10" refY="3"
-        markerWidth="10" markerHeight="6" orient="auto">
+              markerWidth="10" markerHeight="6" orient="auto">
         <path d="M 0 0 L 10 4 L 0 8 z" fill="grey"></path>
       </marker>
     </defs>
@@ -37,7 +37,7 @@
 </div>
 <div class="modal-footer">
   <button class="btn btn-secondary e2e-test-close-topic-dependency-modal"
-    (click)="cancel()">
+          (click)="cancel()">
     Cancel
   </button>
 </div>

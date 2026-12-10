@@ -78,6 +78,7 @@ class MockWindowRef {
     },
     gtag: () => {},
     onhashchange: () => {},
+    removeEventListener: () => {},
     addEventListener: (
       type: string,
       listener: EventListenerOrEventListenerObject,

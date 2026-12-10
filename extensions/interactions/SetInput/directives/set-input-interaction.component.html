@@ -6,16 +6,15 @@
 
 <div>
   <schema-based-editor [schema]="getSchema()"
-    [localValue]="answer"
-    [labelForFocusTarget]="getLabelForFocusTarget()"
-    (localValueChange)="updateAnswer($event)">
+                       [localValue]="answer"
+                       [labelForFocusTarget]="getLabelForFocusTarget()"
+                       (localValueChange)="updateAnswer($event)">
   </schema-based-editor>
 </div>
 
 @if (errorMessage) {
-  <div
-    class="oppia-form-error e2e-test-form-error-container"
-    aria-live="assertive"
-    [innerHTML]="errorMessage | translate">
+  <div class="oppia-form-error e2e-test-form-error-container"
+       aria-live="assertive"
+       [innerHTML]="errorMessage | translate">
   </div>
 }

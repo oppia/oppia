@@ -1,175 +1,169 @@
 @if (!isSerialChapterLaunchFeatureEnabled()) {
-  <table
-    class="dashboard-table e2e-test-story-list-table">
+  <table class="dashboard-table e2e-test-story-list-table">
     <colgroup>
-    <col class="oppia-colgroup-col-1">
-    <col class="oppia-colgroup-col-2">
-    <col class="oppia-colgroup-col-3">
-  </colgroup>
-  <tr>
-    @for (key of STORY_TABLE_COLUMN_HEADINGS; track key) {
-      <th
-        class="dashboard-table-headings">
-        @if (key === 'title') {
-          <p class="text-start">Title</p>
-        }
-        @if (key === 'node_count') {
-          <p class="text-center">Chapters</p>
-        }
-        @if (key === 'publication_status') {
-          <p class="text-center">Published?</p>
-        }
-      </th>
-    }
-  </tr>
-  <tbody cdkDropList
-    (cdkDropListDropped)="drop($event)">
-    @for (summary of storySummaries; track summary; let idx = $index) {
-      <tr
-        class="list-item e2e-test-list-view-item-item e2e-test-story-list-item"
-        cdkDrag>
-        <td>
-          <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" tabindex="0"  (keydown.enter)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" [attr.aria-label]="'Story title: ' + summary.getTitle()" class="list-summary text-start">
-            <span class="e2e-test-story-title"> {{ summary.getTitle() }} </span>
-          </a>
-        </td>
-        <td>
-          <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" tabindex="0" (keydown.enter)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" [attr.aria-label]="'Number of chapters: ' + summary.getNodeTitles().length" class="list-summary text-center">
-            <span> {{ summary.getNodeTitles().length }} </span>
-          </a>
-        </td>
-        <td>
-          <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" tabindex="0" (keydown.enter)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" [attr.aria-label]="summary.isStoryPublished() ? 'Story is published' : 'Story is not published'" class="list-summary text-center">
-            <span class="e2e-test-story-publication-status"> {{ summary.isStoryPublished() ? "Yes" : "No" }} </span>
-          </a>
-        </td>
-        <td>
-          <a (click)="deleteCanonicalStory(summary.getId())" tabindex="0" (keydown.enter)="deleteCanonicalStory(summary.getId())" aria-label="Delete story" class="list-summary text-center">
-            @if (topicRights.canEditTopic()) {
-              <span class="fas fa-trash-alt e2e-test-delete-story-button"></span>
-            }
-          </a>
-        </td>
-      </tr>
-    }
-  </tbody>
-</table>
+      <col class="oppia-colgroup-col-1">
+      <col class="oppia-colgroup-col-2">
+      <col class="oppia-colgroup-col-3">
+    </colgroup>
+    <tr>
+      @for (key of STORY_TABLE_COLUMN_HEADINGS; track key) {
+        <th class="dashboard-table-headings">
+          @if (key === 'title') {
+            <p class="text-start">Title</p>
+          }
+          @if (key === 'node_count') {
+            <p class="text-center">Chapters</p>
+          }
+          @if (key === 'publication_status') {
+            <p class="text-center">Published?</p>
+          }
+        </th>
+      }
+    </tr>
+    <tbody cdkDropList
+           (cdkDropListDropped)="drop($event)">
+      @for (summary of storySummaries; track summary; let idx = $index) {
+        <tr class="list-item e2e-test-list-view-item-item e2e-test-story-list-item"
+            cdkDrag>
+          <td>
+            <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" tabindex="0"  (keydown.enter)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" [attr.aria-label]="'Story title: ' + summary.getTitle()" class="list-summary text-start">
+              <span class="e2e-test-story-title"> {{ summary.getTitle() }} </span>
+            </a>
+          </td>
+          <td>
+            <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" tabindex="0" (keydown.enter)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" [attr.aria-label]="'Number of chapters: ' + summary.getNodeTitles().length" class="list-summary text-center">
+              <span> {{ summary.getNodeTitles().length }} </span>
+            </a>
+          </td>
+          <td>
+            <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" tabindex="0" (keydown.enter)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" [attr.aria-label]="summary.isStoryPublished() ? 'Story is published' : 'Story is not published'" class="list-summary text-center">
+              <span class="e2e-test-story-publication-status"> {{ summary.isStoryPublished() ? "Yes" : "No" }} </span>
+            </a>
+          </td>
+          <td>
+            <a (click)="deleteCanonicalStory(summary.getId())" tabindex="0" (keydown.enter)="deleteCanonicalStory(summary.getId())" aria-label="Delete story" class="list-summary text-center">
+              @if (topicRights.canEditTopic()) {
+                <span class="fas fa-trash-alt e2e-test-delete-story-button"></span>
+              }
+            </a>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
 }
 
 @if (isSerialChapterLaunchFeatureEnabled()) {
-  <table
-    class="dashboard-table story-dashboard-table e2e-test-story-list-table">
+  <table class="dashboard-table story-dashboard-table e2e-test-story-list-table">
     <colgroup>
-    <col class="oppia-colgroup-column-1">
-    <col class="oppia-colgroup-column-2">
-    <col class="oppia-colgroup-column-3">
-    <col class="oppia-colgroup-column-4">
-  </colgroup>
-  <tr>
-    @for (key of STORY_TABLE_COLUMN_HEADINGS; track key) {
-      <th
-        class="story-dashboard-table-headings">
-        @if (key === 'title') {
-          <p class="text-center">Title</p>
-        }
-        @if (key === 'publication_status') {
-          <p class="text-center">Status</p>
-        }
-        @if (key === 'node_count') {
-          <p class="text-center">Chapters</p>
-        }
-        @if (key === 'notifications') {
-          <p class="text-center">Chapter Publication Notifications  </p>
-        }
-      </th>
-    }
-  </tr>
-  <tbody cdkDropList
-    (cdkDropListDropped)="drop($event)">
-    @for (summary of storySummaries; track summary; let idx = $index) {
-      <tr
-        class="story-list-item e2e-test-list-view-item-item e2e-test-story-list-item"
-        cdkDrag>
-        <td>
-          <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" class="story-list-summary text-start">
-            <span class="e2e-test-story-title"> {{ summary.getTitle() }} </span>
-          </a>
-        </td>
-        <td>
-          <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" class="story-list-summary text-center">
-            @if (summary.getPublishedChaptersCount() != 0 && areChaptersAwaitingPublication(summary)) {
-              <span>
+      <col class="oppia-colgroup-column-1">
+      <col class="oppia-colgroup-column-2">
+      <col class="oppia-colgroup-column-3">
+      <col class="oppia-colgroup-column-4">
+    </colgroup>
+    <tr>
+      @for (key of STORY_TABLE_COLUMN_HEADINGS; track key) {
+        <th class="story-dashboard-table-headings">
+          @if (key === 'title') {
+            <p class="text-center">Title</p>
+          }
+          @if (key === 'publication_status') {
+            <p class="text-center">Status</p>
+          }
+          @if (key === 'node_count') {
+            <p class="text-center">Chapters</p>
+          }
+          @if (key === 'notifications') {
+            <p class="text-center">Chapter Publication Notifications  </p>
+          }
+        </th>
+      }
+    </tr>
+    <tbody cdkDropList
+           (cdkDropListDropped)="drop($event)">
+      @for (summary of storySummaries; track summary; let idx = $index) {
+        <tr class="story-list-item e2e-test-list-view-item-item e2e-test-story-list-item"
+            cdkDrag>
+          <td>
+            <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" class="story-list-summary text-start">
+              <span class="e2e-test-story-title"> {{ summary.getTitle() }} </span>
+            </a>
+          </td>
+          <td>
+            <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" class="story-list-summary text-center">
+              @if (summary.getPublishedChaptersCount() != 0 && areChaptersAwaitingPublication(summary)) {
+                <span>
                 Partially Published
-              </span>
-            }
-            @if (summary.getPublishedChaptersCount() == 0) {
-              <span>
+                </span>
+              }
+              @if (summary.getPublishedChaptersCount() == 0) {
+                <span>
                 Not Published
-              </span>
-            }
-            @if (summary.getPublishedChaptersCount() != 0 && !areChaptersAwaitingPublication(summary)) {
-              <span>
+                </span>
+              }
+              @if (summary.getPublishedChaptersCount() != 0 && !areChaptersAwaitingPublication(summary)) {
+                <span>
                 Fully Published
-              </span>
-            }
-          </a>
-        </td>
-        <td>
-          <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" class="story-list-summary chapter-count text-center">
-            <span> {{ summary.getPublishedChaptersCount() }} Published</span>
-            @if (areChaptersAwaitingPublication(summary)) {
-              <span> {{ summary.getTotalChaptersCount() - summary.getPublishedChaptersCount() }} Awaiting Publication</span>
-            }
-          </a>
-        </td>
-        <td>
-          <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" class="story-list-summary text-start">
-            @if (summary.getUpcomingChaptersCount() == 1) {
-              <span>
+                </span>
+              }
+            </a>
+          </td>
+          <td>
+            <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" class="story-list-summary chapter-count text-center">
+              <span> {{ summary.getPublishedChaptersCount() }} Published</span>
+              @if (areChaptersAwaitingPublication(summary)) {
+                <span> {{ summary.getTotalChaptersCount() - summary.getPublishedChaptersCount() }} Awaiting Publication</span>
+              }
+            </a>
+          </td>
+          <td>
+            <a (click)="topicRights.canEditTopic() && openStoryEditor(summary.getId())" class="story-list-summary text-start">
+              @if (summary.getUpcomingChaptersCount() == 1) {
+                <span>
                 {{ summary.getUpcomingChaptersCount() }} upcoming launch (next {{ summary.getUpcomingChaptersExpectedDays()[0] }}
-                @if (summary.getUpcomingChaptersExpectedDays()[0] > 1) {
-                  <span> days</span>
-                }
-                @if (summary.getUpcomingChaptersExpectedDays()[0] == 1) {
-                  <span> day</span>
-                }
+                  @if (summary.getUpcomingChaptersExpectedDays()[0] > 1) {
+                    <span> days</span>
+                  }
+                  @if (summary.getUpcomingChaptersExpectedDays()[0] == 1) {
+                    <span> day</span>
+                  }
                 )
-              </span>
-            }
-            @if (summary.getUpcomingChaptersCount() > 1) {
-              <span>
+                </span>
+              }
+              @if (summary.getUpcomingChaptersCount() > 1) {
+                <span>
                 {{ summary.getUpcomingChaptersCount() }} upcoming launches (next
-                @for (day of summary.getUpcomingChaptersExpectedDays(); track day; let id = $index) {
-                  <span>
+                  @for (day of summary.getUpcomingChaptersExpectedDays(); track day; let id = $index) {
+                    <span>
                     {{ day }}
-                    @if (id != summary.getUpcomingChaptersExpectedDays().length - 1) {
-                      <span>,</span>
-                    }
-                  </span>
-                }
+                      @if (id != summary.getUpcomingChaptersExpectedDays().length - 1) {
+                        <span>,</span>
+                      }
+                    </span>
+                  }
                 days)
-              </span>
-            }
-            @if (summary.getOverdueChaptersCount() == 1) {
-              <span> {{ summary.getOverdueChaptersCount() }} launch behind schedule</span>
-            }
-            @if (summary.getOverdueChaptersCount() > 1) {
-              <span> {{ summary.getOverdueChaptersCount() }} launches behind schedule</span>
-            }
-            @if (isChapterNotificationsEmpty(summary)) {
-              <span>-</span>
-            }
-          </a>
-        </td>
-        <td class="delete-story-icon">
-          <a (click)="deleteCanonicalStory(summary.getId())" class="story-list-summary text-center">
-            @if (topicRights.canEditTopic()) {
-              <span class="fas fa-trash-alt"></span>
-            }
-          </a>
-        </td>
-      </tr>
-    }
-  </tbody>
-</table>
+                </span>
+              }
+              @if (summary.getOverdueChaptersCount() == 1) {
+                <span> {{ summary.getOverdueChaptersCount() }} launch behind schedule</span>
+              }
+              @if (summary.getOverdueChaptersCount() > 1) {
+                <span> {{ summary.getOverdueChaptersCount() }} launches behind schedule</span>
+              }
+              @if (isChapterNotificationsEmpty(summary)) {
+                <span>-</span>
+              }
+            </a>
+          </td>
+          <td class="delete-story-icon">
+            <a (click)="deleteCanonicalStory(summary.getId())" class="story-list-summary text-center">
+              @if (topicRights.canEditTopic()) {
+                <span class="fas fa-trash-alt"></span>
+              }
+            </a>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
 }

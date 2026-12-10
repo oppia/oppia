@@ -4,24 +4,24 @@
       <mat-card class="oppia-editor-card-with-avatar oppia-mobile-collapsible-card">
         <div class="oppia-editor-card-body">
           <div class="state-hints-header-container oppia-mobile-collapsible-card-header"
-            (click)="toggleHintCard()"
-            (keydown.enter)="toggleHintCard()">
+               (click)="toggleHintCard()"
+               (keydown.enter)="toggleHintCard()">
             <div class="state-hints-header">
               <h3 class="oppia-exp-hints-card-header" tabindex="0">Hints</h3>
               @if (!hintCardIsShown) {
                 <i class="fa fa-caret-down"
-                  tabindex="0"
-                  role="button"
-                  aria-label="Expand hint card"
-                  [attr.aria-hidden]="hintCardIsShown ? 'true' : 'false'">
+                   tabindex="0"
+                   role="button"
+                   aria-label="Expand hint card"
+                   [attr.aria-hidden]="hintCardIsShown ? 'true' : 'false'">
                 </i>
               }
               @if (hintCardIsShown) {
                 <i class="fa fa-caret-up"
-                  tabindex="0"
-                  role="button"
-                  aria-label="collapse hint card"
-                  [attr.aria-hidden]="hintCardIsShown ? 'false' : 'true'">
+                   tabindex="0"
+                   role="button"
+                   aria-label="collapse hint card"
+                   [attr.aria-hidden]="hintCardIsShown ? 'false' : 'true'">
                 </i>
               }
             </div>
@@ -32,10 +32,10 @@
                 @if (isEditableOutsideTutorialMode && isEditable) {
                   <div>
                     <button type="button"
-                      aria-label="Add hint"
-                      class="btn btn-primary oppia-add-hint-button e2e-test-oppia-add-hint-button"
-                      (click)="openAddHintModal()"
-                      [disabled]="displayedHints.length >= 5">
+                            aria-label="Add hint"
+                            class="btn btn-primary oppia-add-hint-button e2e-test-oppia-add-hint-button"
+                            (click)="openAddHintModal()"
+                            [disabled]="displayedHints.length >= 5">
                       {{getHintButtonText()}}
                     </button>
                   </div>
@@ -44,16 +44,16 @@
               @if (displayedHints.length > 0) {
                 <div>
                   <div cdkDropList
-                    (cdkDropListDropped)="drop($event)"
-                    class="oppia-option-list-hint nav-stacked nav-pills">
+                       (cdkDropListDropped)="drop($event)"
+                       class="oppia-option-list-hint nav-stacked nav-pills">
                     @for (hint of displayedHints; track hint; let index = $index) {
                       <div [cdkDragDisabled]="activeHintIndex === index ? true : false"
-                        cdkDrag
-                        ngClass="{'active': activeHintIndex === index}"
-                        class="oppia-rule-block oppia-sortable-hint oppia-prevent-selection">
+                           cdkDrag
+                           ngClass="{'active': activeHintIndex === index}"
+                           class="oppia-rule-block oppia-sortable-hint oppia-prevent-selection">
                         @if (displayedHints.length > 1) {
                           <span class="oppia-hint-sort-handle"
-                            (mousedown)="changeActiveHintIndex(null)">
+                                (mousedown)="changeActiveHintIndex(null)">
                             @if (isEditable) {
                               <picture>
                                 <source type="image/webp" [src]="getStaticImageUrl('/general/drag_dots.webp')">
@@ -64,25 +64,25 @@
                           </span>
                         }
                         <a (click)="changeActiveHintIndex(index)"
-                          tabindex="0"
-                          (keydown.enter)="changeActiveHintIndex(index)"
-                          class="oppia-rule-tab e2e-test-hint-tab"
-                          ngClass="{'oppia-rule-tab-active': activeHintIndex === index}">
+                           tabindex="0"
+                           (keydown.enter)="changeActiveHintIndex(index)"
+                           class="oppia-rule-tab e2e-test-hint-tab"
+                           ngClass="{'oppia-rule-tab-active': activeHintIndex === index}">
                           <oppia-response-header class="oppia-response-header-center e2e-test-current-hint-box"
-                            [defaultOutcome]="false"
-                            [index]="index"
-                            [summary]="getHintSummary(hint)"
-                            [shortSummary]="getHintSummary(hint)"
-                            [isActive]="index === activeHintIndex"
-                            (delete)="deleteHint($event)">
+                                                 [defaultOutcome]="false"
+                                                 [index]="index"
+                                                 [summary]="getHintSummary(hint)"
+                                                 [shortSummary]="getHintSummary(hint)"
+                                                 [isActive]="index === activeHintIndex"
+                                                 (delete)="deleteHint($event)">
                           </oppia-response-header>
                         </a>
                         @if (activeHintIndex === index) {
                           <div>
                             <div class="oppia-editor-card-section e2e-test-hint-body-{{index}}">
                               <oppia-hint-editor [hint]="hint"
-                                [indexPlusOne]="index + 1"
-                                (saveHint)="onSaveInlineHint()">
+                                                 [indexPlusOne]="index + 1"
+                                                 (saveHint)="onSaveInlineHint()">
                               </oppia-hint-editor>
                             </div>
                           </div>

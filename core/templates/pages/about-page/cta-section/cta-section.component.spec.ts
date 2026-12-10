@@ -90,7 +90,10 @@ describe('CtaSectionComponent', () => {
     const carouselSelector = '.e2e-test-about-page-volunteer-carousel-mobile';
     const volunteerButton = root.querySelector<HTMLButtonElement>(
       '.e2e-test-about-page-volunteer-mobile-tab'
-    )!;
+    );
+    if (!volunteerButton) {
+      throw new Error('Expected the mobile volunteer accordion button');
+    }
     expect(root.querySelector(carouselSelector)).toBeNull();
 
     volunteerButton.click();

@@ -97,6 +97,7 @@ describe('Question Player Component', () => {
         hash: null,
       },
       addEventListener: () => {},
+      removeEventListener: () => {},
       gtag: () => {},
     };
   }

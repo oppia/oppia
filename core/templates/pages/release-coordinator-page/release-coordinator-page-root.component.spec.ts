@@ -17,7 +17,11 @@
  */
 
 import {provideHttpClientTesting} from '@angular/common/http/testing';
-import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
+import {
+  NO_ERRORS_SCHEMA,
+  EventEmitter,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -62,6 +66,7 @@ describe('Release Coordinator Page Root', () => {
       schemas: [NO_ERRORS_SCHEMA],
       imports: [],
       providers: [
+        provideZonelessChangeDetection(),
         PageHeadService,
         MetaTagCustomizationService,
         {
@@ -90,15 +95,27 @@ describe('Release Coordinator Page Root', () => {
   });
 
   it('should initialize and show page when access is valid', fakeAsync(() => {
+    let allowAccess = () => {};
+    const pendingAccess = new Promise<void>(resolve => {
+      allowAccess = resolve;
+    });
     spyOn(
       accessValidationBackendApiService,
       'validateAccessToReleaseCoordinatorPage'
-    ).and.returnValue(Promise.resolve());
+    ).and.returnValue(pendingAccess);
     spyOn(loaderService, 'showLoadingScreen');
     spyOn(loaderService, 'hideLoadingScreen');
 
-    component.ngOnInit();
-    tick();
+    fixture.autoDetectChanges();
+
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('oppia-release-coordinator-page')).toBeNull();
+
+    allowAccess();
+    // Flush the access check and the render it schedules.
+    tick(16);
+
+    expect(root.querySelector('oppia-release-coordinator-page')).not.toBeNull();
 
     expect(loaderService.showLoadingScreen).toHaveBeenCalled();
     expect(
@@ -110,15 +127,19 @@ describe('Release Coordinator Page Root', () => {
   }));
 
   it('should initialize and show error page when server respond with error', fakeAsync(() => {
+    const deniedAccess = Promise.reject(new Error('Access denied'));
     spyOn(
       accessValidationBackendApiService,
       'validateAccessToReleaseCoordinatorPage'
-    ).and.returnValue(Promise.reject());
+    ).and.returnValue(deniedAccess);
     spyOn(loaderService, 'showLoadingScreen');
     spyOn(loaderService, 'hideLoadingScreen');
 
-    component.ngOnInit();
-    tick();
+    fixture.autoDetectChanges();
+    tick(16);
+
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('oppia-error-page-root')).not.toBeNull();
 
     expect(loaderService.showLoadingScreen).toHaveBeenCalled();
     expect(

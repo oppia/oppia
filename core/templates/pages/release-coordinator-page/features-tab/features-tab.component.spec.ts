@@ -16,7 +16,12 @@
  * @fileoverview Unit tests for the feature tab in release coordinator page.
  */
 
-import {NO_ERRORS_SCHEMA, ElementRef, QueryList} from '@angular/core';
+import {
+  NO_ERRORS_SCHEMA,
+  ElementRef,
+  QueryList,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
@@ -956,4 +961,37 @@ describe('Release coordinator page feature tab', function () {
       expect(dummyApiSpy).toHaveBeenCalled();
     }));
   });
+});
+
+describe('Release coordinator feature tab rendering', () => {
+  it('should render the empty state when the feature flag request completes', fakeAsync(() => {
+    TestBed.configureTestingModule({
+      declarations: [FeaturesTabComponent],
+      imports: [FormsModule, MatAutocompleteModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+        {
+          provide: PlatformFeatureService,
+          useClass: MockPlatformFeatureService,
+        },
+      ],
+    });
+    mockDummyFeatureFlagForE2ETestsStatus(false);
+    spyOn(
+      TestBed.inject(FeatureFlagBackendApiService),
+      'getFeatureFlags'
+    ).and.resolveTo({featureFlags: [], serverStage: 'dev', userGroups: []});
+
+    const fixture = TestBed.createComponent(FeaturesTabComponent);
+    const root: HTMLElement = fixture.nativeElement;
+    fixture.autoDetectChanges();
+    expect(root.querySelector('.e2e-test-no-feature')).toBeNull();
+
+    // Flush the request and the render it schedules.
+    tick(16);
+    expect(root.querySelector('.e2e-test-no-feature')).not.toBeNull();
+  }));
 });

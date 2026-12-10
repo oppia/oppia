@@ -26,6 +26,7 @@ import {
   Output,
   QueryList,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import cloneDeep from 'lodash/cloneDeep';
@@ -84,7 +85,8 @@ export class FeaturesTabComponent implements OnInit {
     private apiService: FeatureFlagBackendApiService,
     private featureService: PlatformFeatureService,
     private dummyApiService: FeatureFlagDummyBackendApiService,
-    private loaderService: LoaderService
+    private loaderService: LoaderService,
+    private changeDetectorRef: ChangeDetectorRef
   ) {}
 
   async reloadFeatureFlagViewModelsAsync(): Promise<void> {
@@ -104,6 +106,7 @@ export class FeaturesTabComponent implements OnInit {
       ])
     );
     this.loaderService.hideLoadingScreen();
+    this.changeDetectorRef.markForCheck();
   }
 
   filterUserGroups(featureFlagVM: FeatureFlagViewModel): void {

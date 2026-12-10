@@ -1,19 +1,18 @@
 <div class="h-100">
   @if (!explanationEditorIsOpen) {
-    <div
-      class="h-100"
-      [attr.title]="isEditable ? 'Edit explanation' : ''">
+    <div class="h-100"
+         [attr.title]="isEditable ? 'Edit explanation' : ''">
       <div class="oppia-readonly-rule-tile"
-        [ngClass]="{'oppia-editable-section': isEditable}">
+           [ngClass]="{'oppia-editable-section': isEditable}">
         <div class="oppia-rule-preview oppia-transition-200">
           @if (isEditable) {
             <div class="oppia-click-to-start-editing e2e-test-edit-solution-explanation"
-              (click)="openExplanationEditor()">
+                 (click)="openExplanationEditor()">
               <i class="material-icons oppia-editor-edit-icon float-end"
-                (keydown.enter)="openExplanationEditor()"
-                tabindex="0"
-                aria-label="Edit Explanation"
-                title="Edit Explanation">&#xE254;
+                 (keydown.enter)="openExplanationEditor()"
+                 tabindex="0"
+                 aria-label="Edit Explanation"
+                 title="Edit Explanation">&#xE254;
               </i>
             </div>
           }
@@ -33,8 +32,8 @@
         <strong tabindex="0">Explanation:</strong>
         <!-- TODO(sll): Find a way to do this without resorting to private properties like _html -->
         <schema-based-editor [schema]="getSchema()"
-          [localValue]="displayedSolution.explanation._html"
-          (localValueChange)="updateExplanationHtml($event)">
+                             [localValue]="displayedSolution.explanation._html"
+                             (localValueChange)="updateExplanationHtml($event)">
         </schema-based-editor>
       </div>
       @if (isSolutionExplanationLengthExceeded()) {
@@ -45,14 +44,14 @@
       <div class="oppia-rule-save-cancel-buttons">
         <div class="modal-footer">
           <button type="button"
-            class="btn btn-secondary"
-            (click)="cancelThisExplanationEdit()">
+                  class="btn btn-secondary"
+                  (click)="cancelThisExplanationEdit()">
             Cancel
           </button>
           <button type="button"
-            class="btn btn-success e2e-test-save-solution-explanation-edit"
-            [disabled]="!displayedSolution.explanation.html || isSolutionExplanationLengthExceeded()"
-            (click)="saveThisExplanation()">
+                  class="btn btn-success e2e-test-save-solution-explanation-edit"
+                  [disabled]="!displayedSolution.explanation.html || isSolutionExplanationLengthExceeded()"
+                  (click)="saveThisExplanation()">
             Save
           </button>
         </div>

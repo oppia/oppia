@@ -27,12 +27,7 @@ import {
   discardPeriodicTasks,
   waitForAsync,
 } from '@angular/core/testing';
-import {
-  NO_ERRORS_SCHEMA,
-  Pipe,
-  EventEmitter,
-  PipeTransform,
-} from '@angular/core';
+import {NO_ERRORS_SCHEMA, Pipe, PipeTransform} from '@angular/core';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {AudioPlayerService} from 'services/audio-player.service';
 import {PageContextService} from 'services/page-context.service';
@@ -154,26 +149,6 @@ describe('Voiceover card component', () => {
     voiceoverRegenerationJobService = TestBed.inject(
       VoiceoverRegenerationJobService
     );
-
-    spyOn(
-      translationLanguageService,
-      'onActiveLanguageChanged'
-    ).and.returnValue(new EventEmitter<void>());
-    spyOn(
-      translationTabActiveContentIdService,
-      'onActiveContentIdChanged'
-    ).and.returnValue(new EventEmitter<string>());
-    spyOn(
-      translationLanguageService,
-      'onActiveLanguageAccentChanged'
-    ).and.returnValue(new EventEmitter<void>());
-    spyOn(
-      voiceoverRegenerationJobService,
-      'onNewRegenerationRequest'
-    ).and.returnValue(new EventEmitter<void>());
-    spyOn(entityVoiceoversService, 'onVoiceoverLoad').and.returnValue(
-      new EventEmitter<void>()
-    );
   });
 
   it('should be able to initialize the voiceover card component', fakeAsync(() => {
@@ -184,11 +159,6 @@ describe('Voiceover card component', () => {
     spyOn(component, 'updateLanguageCode');
     spyOn(component, 'updateActiveContent');
     spyOn(component, 'updateLanguageAccentCode');
-    let questionSummariesInitializedEmitter = new EventEmitter();
-    spyOn(
-      translationLanguageService,
-      'onActiveLanguageChanged'
-    ).and.returnValue(questionSummariesInitializedEmitter);
     spyOn(
       voiceoverLanguageManagementService,
       'getAutogeneratableLanguageAccents'

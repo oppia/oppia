@@ -28,7 +28,6 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
-import {EventEmitter} from '@angular/core';
 import {
   OppiaRteNode,
   OppiaRteParserService,
@@ -105,11 +104,6 @@ describe('RTE display component', () => {
     localStorageService = TestBed.inject(LocalStorageService);
     audioplayerService = TestBed.inject(AudioPlayerService);
     component = fixture.componentInstance;
-
-    spyOn(
-      entityVoiceoversService,
-      'onLanguageAccentCodeChange'
-    ).and.returnValue(new EventEmitter<void>());
   }));
   const createElementCollection = (
     elements: HTMLElement[]

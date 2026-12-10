@@ -8,12 +8,11 @@
     <div class="oppia-certificate-offering-selected-topics">
       @if (selectedTopics.length > 0) {
         @for (topic of selectedTopics; track topic) {
-          <div
-            class="oppia-certificate-offering-selected-topic-card">
+          <div class="oppia-certificate-offering-selected-topic-card">
             <div class="oppia-certificate-offering-topic-thumbnail">
               <img alt=""
-                class="oppia-certificate-offering-topic-thumbnail-image"
-                [src]="topic.thumbnailUrl">
+                   class="oppia-certificate-offering-topic-thumbnail-image"
+                   [src]="topic.thumbnailUrl">
             </div>
             <div class="oppia-certificate-offering-selected-topic-info">
               <div class="oppia-certificate-offering-topic-meta">
@@ -21,7 +20,7 @@
               </div>
             </div>
             <button type="button" class="oppia-certificate-offering-remove-topic" aria-label="Remove topic"
-              (click)="removeSelectedTopic(topic.id)">
+                    (click)="removeSelectedTopic(topic.id)">
               &times;
             </button>
           </div>
@@ -36,7 +35,7 @@
 
     <div class="oppia-certificate-offering-search">
       <input class="oppia-certificate-offering-search-input" type="text" placeholder="Search for topics e.g. Fractions, Geometry"
-        [(ngModel)]="searchQuery" [disabled]="isLoadingTopics" aria-label="Search topics">
+             [(ngModel)]="searchQuery" [disabled]="isLoadingTopics" aria-label="Search topics">
     </div>
 
     <div class="oppia-certificate-offering-topic-list-wrap">
@@ -63,17 +62,17 @@
               <div class="oppia-certificate-offering-topic-row-left">
                 <div class="oppia-certificate-offering-topic-thumbnail">
                   <img alt=""
-                    class="oppia-certificate-offering-topic-thumbnail-image"
-                    [src]="topic.thumbnailUrl">
+                       class="oppia-certificate-offering-topic-thumbnail-image"
+                       [src]="topic.thumbnailUrl">
                 </div>
                 <div class="oppia-certificate-offering-topic-meta">
                   <div class="oppia-certificate-offering-topic-title">{{ topic.title }}</div>
                 </div>
               </div>
               <button type="button" class="oppia-certificate-offering-topic-toggle"
-                [disabled]="selectedTopicIds.has(topic.id)"
-                [attr.aria-disabled]="selectedTopicIds.has(topic.id)"
-                (click)="toggleTopic(topic)">
+                      [disabled]="selectedTopicIds.has(topic.id)"
+                      [attr.aria-disabled]="selectedTopicIds.has(topic.id)"
+                      (click)="toggleTopic(topic)">
                 {{ selectedTopicIds.has(topic.id) ? 'Added' : 'Add' }}
               </button>
             </div>
@@ -87,15 +86,15 @@
 
     <div class="oppia-certificate-offering-actions">
       <button type="button" class="oppia-certificate-offering-secondary-button" [disabled]="isLoadingTopics"
-        (click)="onBackClicked()">
+              (click)="onBackClicked()">
         &lt; Back
       </button>
       <!-- The Next button is disabled until at least one topic is added, so
       aria-disabled is applied to communicate its disabled state. -->
       <button type="button" class="oppia-certificate-offering-primary-button"
-        [disabled]="selectedTopics.length === 0 || isLoadingTopics"
-        [attr.aria-disabled]="selectedTopics.length === 0 || isLoadingTopics"
-        (click)="onNextClicked()">
+              [disabled]="selectedTopics.length === 0 || isLoadingTopics"
+              [attr.aria-disabled]="selectedTopics.length === 0 || isLoadingTopics"
+              (click)="onNextClicked()">
         Next
       </button>
     </div>

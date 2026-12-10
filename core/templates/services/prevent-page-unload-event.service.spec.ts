@@ -56,8 +56,11 @@ describe('Prevent page unload event service', function () {
   // Mocking window object here because beforeunload requres the
   // full page to reload. Page reloads raise an error in karma.
   var mockWindow = {
-    addEventListener: function (eventname: string, callback: () => {}) {
-      document.addEventListener('mock' + eventname, callback);
+    addEventListener: (eventName: string, callback: EventListener) => {
+      document.addEventListener('mock' + eventName, callback);
+    },
+    removeEventListener: (eventName: string, callback: EventListener) => {
+      document.removeEventListener('mock' + eventName, callback);
     },
     location: {
       reload: (val = true) => {

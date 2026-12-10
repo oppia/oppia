@@ -206,6 +206,7 @@ describe('Beam Jobs Tab Component', () => {
     const autocomplete = await loader.getHarness(MatAutocompleteHarness);
     const table = await loader.getHarness(MatTableHarness);
 
+    await input.focus();
     await input.setValue('Fo');
     fixture.detectChanges();
 
@@ -215,7 +216,7 @@ describe('Beam Jobs Tab Component', () => {
     await input.setValue('Fob');
     fixture.detectChanges();
 
-    expect((await autocomplete.getOptions()).length).toEqual(0);
+    expect(await autocomplete.isOpen()).toBeFalse();
     expect((await table.getRows()).length).toEqual(0);
 
     await input.setValue('Ba');

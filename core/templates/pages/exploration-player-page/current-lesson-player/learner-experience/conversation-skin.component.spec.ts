@@ -107,6 +107,7 @@ class MockWindowRef {
       reload: () => {},
     },
     onresize: () => {},
+    removeEventListener: () => {},
     addEventListener(
       event: string,
       callback: (event: {returnValue: null; preventDefault: () => void}) => void

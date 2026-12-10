@@ -41,9 +41,8 @@
                   </span>
                   <span class="language-accent-autogeneration-status">
                     @if (!isAutogenerationSupportedByCloudService(languageAccentCodeToDescription.key)) {
-                      <span
-                        matTooltip="This language accent does not support autogeneration functionality."
-                        matTooltipPosition="after">
+                      <span matTooltip="This language accent does not support autogeneration functionality."
+                            matTooltipPosition="after">
                         <span class="autogeneration-disabled-text">N/A</span>
                         <span>
                           <mat-icon>info</mat-icon>
@@ -51,12 +50,10 @@
                       </span>
                     }
                     @if (isAutogenerationSupportedByCloudService(languageAccentCodeToDescription.key)) {
-                      <mat-form-field
-                        class="autogeneration-select-field">
-                        <mat-select
-                          [(ngModel)]="languageAccentCodesToSupportsAutogeneration[languageAccentCodeToDescription.key]"
-                          (selectionChange)="updateSupportsAutogenerationField(languageAccentCodeToDescription.key, $event.value)"
-                          [ngClass]="'e2e-test-' + languageAccentCodeToDescription.key + '-supports-autogeneration-select'">
+                      <mat-form-field class="autogeneration-select-field">
+                        <mat-select [(ngModel)]="languageAccentCodesToSupportsAutogeneration[languageAccentCodeToDescription.key]"
+                                    (selectionChange)="updateSupportsAutogenerationField(languageAccentCodeToDescription.key, $event.value)"
+                                    [ngClass]="'e2e-test-' + languageAccentCodeToDescription.key + '-supports-autogeneration-select'">
                           <mat-option class="e2e-test-autogeneration-option-selector" [value]="true">Yes</mat-option>
                           <mat-option class="e2e-test-autogeneration-option-selector" [value]="false">No</mat-option>
                         </mat-select>
@@ -64,7 +61,7 @@
                     }
                   </span>
                   <button (click)="removeLanguageAccentCodeSupport(languageAccentCodeToDescription.key)"
-                    mat-icon-button>
+                          mat-icon-button>
                     <mat-icon>close</mat-icon>
                   </button>
                 </div>
@@ -77,11 +74,10 @@
             <mat-form-field class="oppia-language-accent-dropdown-selector">
               <mat-label>Language Accent pair</mat-label>
               <mat-select (selectionChange)="addLanguageAccentCodeSupport($event.value)"
-                class="e2e-test-language-accent-dropdown-selector">
+                          class="e2e-test-language-accent-dropdown-selector">
                 @for (languageAccentDescriptionToCode of availableLanguageAccentDescriptionsToCodes | keyvalue; track languageAccentDescriptionToCode) {
-                  <mat-option
-                    [value]="languageAccentDescriptionToCode.value"
-                    class="e2e-test-language-accent-selector-option">
+                  <mat-option [value]="languageAccentDescriptionToCode.value"
+                              class="e2e-test-language-accent-selector-option">
                     <span>
                       {{languageAccentDescriptionToCode.key}}
                     </span>
@@ -90,8 +86,8 @@
               </mat-select>
             </mat-form-field>
             <button (click)="removeLanguageAccentDropdown()"
-              mat-icon-button
-              class="btn btn-secondary oppia-cancel-language-accent-dropdown">
+                    mat-icon-button
+                    class="btn btn-secondary oppia-cancel-language-accent-dropdown">
               Cancel
             </button>
           </div>
@@ -99,7 +95,7 @@
         <div class="oppia-first-card-bottom-buttons">
           @if (!languageAccentDropdownIsShown) {
             <button (click)="showLanguageAccentDropdown()"
-              class="e2e-test-add-new-language-accent-button btn btn-secondary">
+                    class="e2e-test-add-new-language-accent-button btn btn-secondary">
               <mat-icon>add</mat-icon>
               <span> Add new language accent support</span>
             </button>
@@ -123,8 +119,8 @@
         <input class="exploration-id-input" [(ngModel)]="explorationIDForVoiceoverRegeneration" type="text">
         @if (!explorationDataResponseForVoiceoverRegeneration) {
           <button class="btn btn-primary exploration-data-request-button"
-            (click)="fetchExplorationDataForVoiceoverRegeneration()"
-            [disabled]="explorationIDForVoiceoverRegeneration?.length === 0">
+                  (click)="fetchExplorationDataForVoiceoverRegeneration()"
+                  [disabled]="explorationIDForVoiceoverRegeneration?.length === 0">
             @if (!explorationDataForVoiceoverRegenerationIsLoading) {
               <span>
                 Get Data
@@ -162,11 +158,10 @@
           <mat-form-field>
             <mat-label>Language Accent pair</mat-label>
             <mat-select [formControl]="languageAccentControl"
-              (selectionChange)="updateLanguageAccentForVoiceoverRegenerationChoice($event.value)"
-              class="e2e-test-language-accent-for-voiceover-regeneration-selector">
+                        (selectionChange)="updateLanguageAccentForVoiceoverRegenerationChoice($event.value)"
+                        class="e2e-test-language-accent-for-voiceover-regeneration-selector">
               @for (choice of autogeneratableLanguageAccentCodes; track choice) {
-                <mat-option
-                  [value]="choice">
+                <mat-option [value]="choice">
                   {{languageAccentCodesToDescriptionsMasterList[choice]}}
                 </mat-option>
               }
@@ -183,16 +178,15 @@
       </div>
       <div>
         <button class="btn btn-primary generate-voiceover-button"
-          (click)="generateVoiceoversForExploration()"
-          [disabled]="!selectedLanguageAccentForExplorationVoiceoverRegeneration">
+                (click)="generateVoiceoversForExploration()"
+                [disabled]="!selectedLanguageAccentForExplorationVoiceoverRegeneration">
           Generate
         </button>
       </div>
     </div>
   }
   @if (explorationDataResponseForVoiceoverRegeneration && explorationIDForVoiceoverRegeneration.length > 0) {
-    <div
-      class="exploration-data-response-message-container">
+    <div class="exploration-data-response-message-container">
       <p>{{explorationDataResponseForVoiceoverRegeneration}}</p>
     </div>
   }
@@ -230,7 +224,7 @@
         </mat-form-field>
 
         <button (click)="fetchVoiceoverRegenerationRecord()"
-          class="btn btn-primary apply-datepicker-button">
+                class="btn btn-primary apply-datepicker-button">
           Apply
         </button>
       </div>
@@ -268,9 +262,9 @@
           <th mat-header-cell *matHeaderCellDef> State </th>
           <td mat-cell *matCellDef="let element">
             <mat-icon class="job-status-mat-icon"
-              [matTooltip]="element.getJobStatusTooltipString()"
-              [color]="element.getJobStatusMaterialThemeColor()"
-              [ngClass]="{'error-icon': element.getJobStatusMaterialIconCode() === 'error'}">
+                      [matTooltip]="element.getJobStatusTooltipString()"
+                      [color]="element.getJobStatusMaterialThemeColor()"
+                      [ngClass]="{'error-icon': element.getJobStatusMaterialIconCode() === 'error'}">
               {{ element.getJobStatusMaterialIconCode() }}
             </mat-icon>
           </td>
