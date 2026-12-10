@@ -129,9 +129,9 @@
                       <div class="oppia-dashboard-topic-container">
                         <span class="oppia-dashboard-topic-container-label">Filter by Topic</span>
                         <translation-topic-selector class="oppia-topic-selector"
-                          [activeTopicName]="topicName"
+                          [activeTopicId]="topicId"
                           [activeLanguageCode]="languageCode"
-                          (setActiveTopicName)="onChangeTopic($event)">
+                          (setActiveTopicId)="onChangeTopic($event)">
                         </translation-topic-selector>
                       </div>
                     }
@@ -187,9 +187,9 @@
                       <div class="oppia-dashboard-topic-container">
                         <div class="oppia-dashboard-topic-container-label" tabindex="0">Subject</div>
                         <translation-topic-selector class="oppia-topic-selector"
-                          [activeTopicName]="topicName"
+                          [activeTopicId]="topicId"
                           [activeLanguageCode]="languageCode"
-                          (setActiveTopicName)="onChangeTopic($event)">
+                          (setActiveTopicId)="onChangeTopic($event)">
                         </translation-topic-selector>
                       </div>
                     }
@@ -213,7 +213,7 @@
   </div>
   @if (activeTabName === 'myContributionTab' || !activeTabName) {
     <div>
-      <oppia-contributions-and-review [activeTopicName]="topicName" [activeEntityType]="activeEntityType">
+      <oppia-contributions-and-review [activeTopicId]="topicId" [activeEntityType]="activeEntityType">
       </oppia-contributions-and-review>
     </div>
   }

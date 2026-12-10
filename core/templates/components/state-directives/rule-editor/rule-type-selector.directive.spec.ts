@@ -17,6 +17,7 @@
  */
 
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {By} from '@angular/platform-browser';
 import {StateInteractionIdService} from 'components/state-editor/state-editor-properties-services/state-interaction-id.service';
 import {RuleTypeSelectorDirectiveModule} from 'components/shared_parts/rule-type-selector-directive.module';
 import {RuleTypeSelector} from './rule-type-selector.directive';
@@ -63,12 +64,21 @@ describe('Rule Type Selector', () => {
     expect(component.onSelectionChange.emit).toHaveBeenCalledWith('Equals');
   });
 
-  it('should emit the selected rule type', () => {
-    component.localValue = 'Equals';
+  // A rule selected via the keyboard does not fire a click event on the
+  // option, so the change must be propagated from the mat-select's
+  // selectionChange event, which fires for both mouse and keyboard
+  // selections.
+  it('should emit the new rule type when the mat-select selection changes', () => {
+    fixture.detectChanges();
     spyOn(component.onSelectionChange, 'emit');
 
-    component.selectedRule(new Event('click'));
+    component.localValue = 'ContainsAtLeastOneOf';
+    fixture.debugElement
+      .query(By.css('mat-select'))
+      .triggerEventHandler('selectionChange', {value: 'ContainsAtLeastOneOf'});
 
-    expect(component.onSelectionChange.emit).toHaveBeenCalledWith('Equals');
+    expect(component.onSelectionChange.emit).toHaveBeenCalledWith(
+      'ContainsAtLeastOneOf'
+    );
   });
 });
