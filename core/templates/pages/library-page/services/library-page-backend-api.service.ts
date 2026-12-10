@@ -17,6 +17,7 @@
  * backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -96,16 +97,18 @@ export class LibraryPageBackendApiService {
   }
 
   async fetchLibraryIndexDataAsync(): Promise<LibraryIndexData> {
-    return this.http
-      .get<LibraryIndexData>(this.LIBRARY_INDEX_HANDLER, {
+    return lastValueFrom(
+      this.http.get<LibraryIndexData>(this.LIBRARY_INDEX_HANDLER, {
         params: this.getDisplayLanguageParams(),
       })
-      .toPromise();
+    );
   }
 
   async fetchCreatorDashboardDataAsync(): Promise<CreatorDashboardData> {
-    return this.http
-      .get<CreatorDashboardDataBackendDict>(this.CREATOR_DASHBOARD_HANDLER)
-      .toPromise();
+    return lastValueFrom(
+      this.http.get<CreatorDashboardDataBackendDict>(
+        this.CREATOR_DASHBOARD_HANDLER
+      )
+    );
   }
 }

@@ -28,14 +28,14 @@
                 @if (!lostChange.isNewValueEmpty()) {
                   <div class="state-edit-desc">
                     <strong>Edited content: </strong>
-                    <div class="content" [innerHTML]="lostChange.newValue.html">
+                    <div class="content" [innerHTML]="getContentHtml(lostChange.newValue)">
                     </div>
                   </div>
                 }
                 @if (lostChange.isNewValueEmpty()) {
                   <div class="state-edit-desc">
                     <strong>Removed content: </strong>
-                    <div class="content" [innerHTML]="lostChange.oldValue.html">
+                    <div class="content" [innerHTML]="getContentHtml(lostChange.oldValue)">
                     </div>
                   </div>
                 }
@@ -106,12 +106,12 @@
                   <div class="state-edit-desc default-outcome">
                     Added default outcome:
                     <p class="sub-edit">
-                      <i>Destination: </i>{{ lostChange.newValue.dest }}
+                      <i>Destination: </i>{{ getDestination(lostChange.newValue) }}
                     </p>
                     <div class="sub-edit">
                       <i>Feedback: </i>
                       <div class="feedback">
-                        {{ lostChange.newValue.feedback.html }}
+                        {{ getFeedbackHtml(lostChange.newValue) }}
                       </div>
                     </div>
                   </div>
@@ -121,14 +121,14 @@
                     Edited default outcome:
                     @if (!lostChange.isDestEqual()) {
                       <p class="sub-edit">
-                        <i>Destination: </i>{{ lostChange.newValue.dest }}
+                        <i>Destination: </i>{{ getDestination(lostChange.newValue) }}
                       </p>
                     }
                     @if (!lostChange.isFeedbackEqual()) {
                       <div class="sub-edit">
                         <i>Feedback: </i>
                         <div class="feedback">
-                          {{ lostChange.newValue.feedback.html }}
+                          {{ getFeedbackHtml(lostChange.newValue) }}
                         </div>
                       </div>
                     }
@@ -147,7 +147,7 @@
                   <div>
                     Added hints
                     <ul>
-                      @for (hint of lostChange.newValue; track hint) {
+                      @for (hint of getHints(lostChange.newValue); track hint) {
                         <li [innerHTML]="hint.hint_content.html"></li>
                       }
                     </ul>
@@ -157,7 +157,7 @@
                   <span>
                     Edited hints
                     <ul>
-                      @for (hint of lostChange.newValue; track hint) {
+                      @for (hint of getHints(lostChange.newValue); track hint) {
                         <li [innerHTML]="hint.hint_content.html"></li>
                       }
                     </ul>
@@ -171,22 +171,23 @@
               </div>
             }
             @if (lostChange.propertyName === 'solution') {
+              @let solution = getSolution(lostChange.newValue);
               <div  class="state-edit-desc">
                 @if (lostChange.isOldValueEmpty()) {
                   <div class="state-edit-desc">
                     <strong>Added Solution: </strong>
                     <div class="sub-edit">
-                      <i>Answer is exclusive: </i>{{ lostChange.newValue.answer_is_exclusive }}
+                      <i>Answer is exclusive: </i>{{ solution?.answer_is_exclusive }}
                     </div>
                     <div class="sub-edit">
                       <i>Correct Answer: </i>
                       <div class="correct_answer">
-                        {{ lostChange.newValue.correct_answer }}
+                        {{ solution?.correct_answer }}
                       </div>
                     </div>
                     <div class="sub-edit">
                       <i>Explanation: </i>
-                      <div class="explanation" [innerHTML]="lostChange.newValue.explanation.html">
+                      <div class="explanation" [innerHTML]="solution?.explanation?.html">
                       </div>
                     </div>
                   </div>
@@ -195,17 +196,17 @@
                   <div class="state-edit-desc">
                     <strong>Edited solution: </strong>
                     <div class="sub-edit" >
-                      <i>Answer is exclusive: </i>{{ lostChange.newValue.answer_is_exclusive }}
+                      <i>Answer is exclusive: </i>{{ solution?.answer_is_exclusive }}
                     </div>
                     <div class="sub-edit">
                       <i>Correct Answer: </i>
                       <div class="correct_answer">
-                        {{ lostChange.newValue.correct_answer }}
+                        {{ solution?.correct_answer }}
                       </div>
                     </div>
                     <div class="sub-edit">
                       <i>Explanation: </i>
-                      <div class="explanation" [innerHTML]="lostChange.newValue.explanation.html">
+                      <div class="explanation" [innerHTML]="solution?.explanation?.html">
                       </div>
                     </div>
                   </div>

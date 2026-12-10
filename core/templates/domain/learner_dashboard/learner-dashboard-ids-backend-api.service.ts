@@ -17,6 +17,7 @@
  * activities present in the learner dashboard.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -37,23 +38,22 @@ export class LearnerDashboardIdsBackendApiService {
 
   async _fetchLearnerDashboardIdsAsync(): Promise<LearnerDashboardActivityIds> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<LearnerDashboardIdsBackendResponse>(
+      lastValueFrom(
+        this.http.get<LearnerDashboardIdsBackendResponse>(
           '/learnerdashboardidshandler/data'
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(
-              LearnerDashboardActivityIds.createFromBackendDict(
-                response.learner_dashboard_activity_ids
-              )
-            );
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(
+            LearnerDashboardActivityIds.createFromBackendDict(
+              response.learner_dashboard_activity_ids
+            )
+          );
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 

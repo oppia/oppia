@@ -175,16 +175,14 @@ describe('Voiceover regeneration task mapping service', () => {
       voiceoverRegenerationJobService.languageAccentToContentStatusMap
     ).toEqual(status2);
 
-    let emittedValue = null;
-    voiceoverRegenerationJobService.statusSubject.subscribe(
-      v => (emittedValue = v)
-    );
+    const statusListener = jasmine.createSpy('statusListener');
+    voiceoverRegenerationJobService.statusSubject.subscribe(statusListener);
 
     tick(5000);
     tick();
     discardPeriodicTasks();
 
-    expect(emittedValue).toEqual(status2);
+    expect(statusListener).toHaveBeenCalledWith(status2);
   }));
 
   it('should be able to update newly added regeneration tasks', () => {

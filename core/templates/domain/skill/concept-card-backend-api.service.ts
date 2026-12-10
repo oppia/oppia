@@ -17,6 +17,7 @@
  * about the concept card of a skill from the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 
@@ -67,27 +68,26 @@ export class ConceptCardBackendApiService {
       params.language_code = languageCode;
     }
 
-    this.http
-      .get<ConceptCardBackendDicts>(conceptCardDataUrl, {params})
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            var conceptCardDicts = response.concept_card_dicts;
-            conceptCardDicts.forEach(conceptCardDict => {
-              conceptCardObjects.push(
-                ConceptCard.createFromBackendDict(conceptCardDict)
-              );
-            });
-            successCallback(conceptCardObjects);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(
+      this.http.get<ConceptCardBackendDicts>(conceptCardDataUrl, {params})
+    ).then(
+      response => {
+        if (successCallback) {
+          var conceptCardDicts = response.concept_card_dicts;
+          conceptCardDicts.forEach(conceptCardDict => {
+            conceptCardObjects.push(
+              ConceptCard.createFromBackendDict(conceptCardDict)
+            );
+          });
+          successCallback(conceptCardObjects);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   // Concept cards are cached per language, since the same skill renders

@@ -16,6 +16,7 @@
  * @fileoverview Service to get data of Practice Sessions page.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -33,17 +34,16 @@ export class PracticeSessionsBackendApiService {
   async _fetchPracticeSessionsData(
     practiceSessionsDataUrl: string
   ): Promise<PracticeSessionsData> {
-    return this.http
-      .get<PracticeSessionsData>(practiceSessionsDataUrl)
-      .toPromise()
-      .then(
-        backendResponse => {
-          return backendResponse;
-        },
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    return lastValueFrom(
+      this.http.get<PracticeSessionsData>(practiceSessionsDataUrl)
+    ).then(
+      backendResponse => {
+        return backendResponse;
+      },
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   async fetchPracticeSessionsData(

@@ -504,7 +504,11 @@ export class RteOutputDisplayComponent implements OnInit, AfterViewInit {
     let dom = domparser.parseFromString(this.rteString, 'text/html').body;
     try {
       this.node = this.oppiaHtmlParserService.constructFromDomParser(dom);
-    } catch (e) {
+    } catch (caughtError) {
+      const e =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const additionalInfo = '\nRTE String: ' + this.rteString;
       e.message += additionalInfo;
       throw e;

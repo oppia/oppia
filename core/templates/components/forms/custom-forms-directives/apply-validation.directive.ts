@@ -20,14 +20,25 @@ import {Directive, Input} from '@angular/core';
 import {
   NG_VALIDATORS,
   Validator,
+  ValidatorFn,
   AbstractControl,
   ValidationErrors,
 } from '@angular/forms';
 import {NumberConversionService} from 'services/number-conversion.service';
 import {UnderscoresToCamelCasePipe} from 'filters/string-utility-filters/underscores-to-camel-case.pipe';
-import {Validator as OppiaValidator} from 'interactions/TextInput/directives/text-input-validation.service';
-import cloneDeep from 'lodash/cloneDeep';
 import {SchemaValidators} from '../validators/schema-validators';
+
+interface SchemaValidatorSpec {
+  id: string;
+  min_value?: number;
+  minValue?: number;
+  max_value?: number;
+  maxValue?: number;
+  regex_pattern?: string;
+  regexPattern?: string;
+  char_limit?: number;
+  charLimit?: number;
+}
 
 @Directive({
   selector: '[applyValidation]',
@@ -41,7 +52,7 @@ import {SchemaValidators} from '../validators/schema-validators';
   standalone: false,
 })
 export class ApplyValidationDirective implements Validator {
-  @Input() validators!: OppiaValidator[];
+  @Input() validators!: SchemaValidatorSpec[];
   underscoresToCamelCasePipe = new UnderscoresToCamelCasePipe();
   constructor(private numberConversionService: NumberConversionService) {}
   validate(control: AbstractControl): ValidationErrors | null {
@@ -51,32 +62,52 @@ export class ApplyValidationDirective implements Validator {
     let errorsPresent = false;
     let allValidationErrors: ValidationErrors = {};
     for (const validatorSpec of this.validators) {
-      const validatorName = this.underscoresToCamelCasePipe.transform(
-        validatorSpec.id
-      );
-      const filterArgs: Record<string, string | number> = {};
-      for (let key in validatorSpec) {
-        if (key !== 'id') {
-          filterArgs[this.underscoresToCamelCasePipe.transform(key)] =
-            cloneDeep(validatorSpec[key as keyof OppiaValidator]);
-        }
-      }
-      if (SchemaValidators[validatorName as keyof typeof SchemaValidators]) {
-        const error = SchemaValidators[validatorName](
-          filterArgs,
-          this.numberConversionService
-        )(control);
-        if (error !== null) {
-          errorsPresent = true;
-          allValidationErrors = {...allValidationErrors, ...error};
-        }
-      } else {
-        // TODO(#15190): Throw an error if validator not found.
+      const error = this.createValidator(validatorSpec)?.(control);
+      if (error) {
+        errorsPresent = true;
+        allValidationErrors = {...allValidationErrors, ...error};
       }
     }
     if (!errorsPresent) {
       return null;
     }
     return allValidationErrors;
+  }
+
+  private createValidator(spec: SchemaValidatorSpec): ValidatorFn | undefined {
+    const minValue = spec.min_value ?? spec.minValue ?? NaN;
+    const maxValue = spec.max_value ?? spec.maxValue ?? NaN;
+    switch (this.underscoresToCamelCasePipe.transform(spec.id)) {
+      case 'hasLengthAtLeast':
+        return SchemaValidators.hasLengthAtLeast({minValue});
+      case 'hasLengthAtMost':
+        return SchemaValidators.hasLengthAtMost({maxValue});
+      case 'isAtLeast':
+        return SchemaValidators.isAtLeast(
+          {minValue},
+          this.numberConversionService
+        );
+      case 'isAtMost':
+        return SchemaValidators.isAtMost(
+          {maxValue},
+          this.numberConversionService
+        );
+      case 'isFloat':
+        return SchemaValidators.isFloat(null, this.numberConversionService);
+      case 'isInteger':
+        return SchemaValidators.isInteger();
+      case 'isNonempty':
+        return SchemaValidators.isNonempty();
+      case 'isRegexMatched':
+        return SchemaValidators.isRegexMatched({
+          regexPattern: spec.regex_pattern ?? spec.regexPattern ?? '',
+        });
+      case 'isUrlFragment':
+        return SchemaValidators.isUrlFragment({
+          charLimit: spec.char_limit ?? spec.charLimit ?? NaN,
+        });
+      default:
+        return undefined;
+    }
   }
 }

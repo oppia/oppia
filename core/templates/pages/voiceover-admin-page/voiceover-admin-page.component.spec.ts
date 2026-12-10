@@ -450,7 +450,7 @@ describe('Voiceover Admin Page component ', () => {
 
     component.updateLanguageAccentForVoiceoverRegenerationChoice('en-US');
 
-    expect(
+    expect<string | null>(
       component.selectedLanguageAccentForExplorationVoiceoverRegeneration
     ).toBe('en-US');
   });
@@ -504,9 +504,9 @@ describe('Voiceover Admin Page component ', () => {
       'en-US',
       'hi-IN',
     ]);
-    expect(component.explorationTitleForVoiceoverRegeneration).toBe(
-      'Test Exploration'
-    );
+    expect<string | null>(
+      component.explorationTitleForVoiceoverRegeneration
+    ).toBe('Test Exploration');
   }));
 
   it('should get frontend function id text', () => {

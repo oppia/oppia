@@ -16,6 +16,7 @@
  * @fileoverview Service to send changes to a collection to the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -66,22 +67,21 @@ export class EditableCollectionBackendApiService {
       }
     );
 
-    this.http
-      .get<EditableCollectionBackendResponse>(collectionDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          var collectionObject = Collection.create(response.collection_dict);
-          if (successCallback) {
-            successCallback(collectionObject);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(
+      this.http.get<EditableCollectionBackendResponse>(collectionDataUrl)
+    ).then(
+      response => {
+        var collectionObject = Collection.create(response.collection_dict);
+        if (successCallback) {
+          successCallback(collectionObject);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   private _updateCollection(
@@ -104,34 +104,33 @@ export class EditableCollectionBackendApiService {
       commit_message: commitMessage,
       change_list: changeList,
     };
-    this.http
-      .put<EditableCollectionBackendResponse>(
+    lastValueFrom(
+      this.http.put<EditableCollectionBackendResponse>(
         editableCollectionDataUrl,
         putData
       )
-      .toPromise()
-      .then(
-        response => {
-          // The returned data is an updated collection dict.
-          var collectionObject = Collection.create(response.collection_dict);
+    ).then(
+      response => {
+        // The returned data is an updated collection dict.
+        var collectionObject = Collection.create(response.collection_dict);
 
-          // Update the ReadOnlyCollectionBackendApiService's cache with the new
-          // collection.
-          this.readOnlyCollectionService.cacheCollection(
-            collectionId,
-            collectionObject
-          );
+        // Update the ReadOnlyCollectionBackendApiService's cache with the new
+        // collection.
+        this.readOnlyCollectionService.cacheCollection(
+          collectionId,
+          collectionObject
+        );
 
-          if (successCallback) {
-            successCallback(collectionObject);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+        if (successCallback) {
+          successCallback(collectionObject);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   async fetchCollectionAsync(collectionId: string): Promise<Collection> {

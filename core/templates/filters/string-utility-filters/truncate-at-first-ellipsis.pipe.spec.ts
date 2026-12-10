@@ -25,7 +25,7 @@ describe('Testing filters', function () {
   });
 
   it('should have all expected filters', () => {
-    expect(truncateAtFirstEllipsisPipe).not.toEqual(null);
+    expect(truncateAtFirstEllipsisPipe).not.toBeNull();
   });
 
   it("should truncate a string when it first sees a '...'", () => {

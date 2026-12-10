@@ -17,6 +17,7 @@
  *    backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -34,8 +35,8 @@ export class ExplorationStatsBackendApiService {
   ) {}
 
   async fetchExplorationStatsAsync(expId: string): Promise<ExplorationStats> {
-    return this.http
-      .get<ExplorationStatsBackendDict>(
+    return lastValueFrom(
+      this.http.get<ExplorationStatsBackendDict>(
         this.urlInterpolationService.interpolateUrl(
           '/createhandler/statistics/<exploration_id>',
           {
@@ -43,9 +44,8 @@ export class ExplorationStatsBackendApiService {
           }
         )
       )
-      .toPromise()
-      .then((dict: ExplorationStatsBackendDict) => {
-        return ExplorationStats.createFromBackendDict(dict);
-      });
+    ).then((dict: ExplorationStatsBackendDict) => {
+      return ExplorationStats.createFromBackendDict(dict);
+    });
   }
 }

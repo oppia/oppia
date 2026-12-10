@@ -17,6 +17,7 @@
  * from backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -80,14 +81,13 @@ export class LearnerGroupSyllabusBackendApiService {
         learner_group_id: syllabusFilter.learnerGroupId,
       };
 
-      this.http
-        .get<LearnerGroupSyllabusBackendDict>(learnerGroupUrl, {
+      lastValueFrom(
+        this.http.get<LearnerGroupSyllabusBackendDict>(learnerGroupUrl, {
           params: filterData,
         })
-        .toPromise()
-        .then(matchingSyllabus => {
-          resolve(LearnerGroupSyllabus.createFromBackendDict(matchingSyllabus));
-        });
+      ).then(matchingSyllabus => {
+        resolve(LearnerGroupSyllabus.createFromBackendDict(matchingSyllabus));
+      });
     });
   }
 
@@ -103,20 +103,19 @@ export class LearnerGroupSyllabusBackendApiService {
         }
       );
 
-      this.http
-        .get<LearnerGroupUserProgressBackendDict[]>(learnerGroupUrl, {
+      lastValueFrom(
+        this.http.get<LearnerGroupUserProgressBackendDict[]>(learnerGroupUrl, {
           params: {
             learner_usernames: JSON.stringify(learnerUsernames),
           },
         })
-        .toPromise()
-        .then(usersProgressInfo => {
-          resolve(
-            usersProgressInfo.map(progressInfo =>
-              LearnerGroupUserProgress.createFromBackendDict(progressInfo)
-            )
-          );
-        });
+      ).then(usersProgressInfo => {
+        resolve(
+          usersProgressInfo.map(progressInfo =>
+            LearnerGroupUserProgress.createFromBackendDict(progressInfo)
+          )
+        );
+      });
     });
   }
 
@@ -132,12 +131,11 @@ export class LearnerGroupSyllabusBackendApiService {
         }
       );
 
-      this.http
-        .get<LearnerGroupUserProgressBackendDict>(learnerGroupUrl)
-        .toPromise()
-        .then(progressInfo => {
-          resolve(LearnerGroupUserProgress.createFromBackendDict(progressInfo));
-        });
+      lastValueFrom(
+        this.http.get<LearnerGroupUserProgressBackendDict>(learnerGroupUrl)
+      ).then(progressInfo => {
+        resolve(LearnerGroupUserProgress.createFromBackendDict(progressInfo));
+      });
     });
   }
 
@@ -152,12 +150,11 @@ export class LearnerGroupSyllabusBackendApiService {
         }
       );
 
-      this.http
-        .get<LearnerGroupSyllabusBackendDict>(learnerGroupUrl)
-        .toPromise()
-        .then(syllabusInfo => {
-          resolve(LearnerGroupSyllabus.createFromBackendDict(syllabusInfo));
-        });
+      lastValueFrom(
+        this.http.get<LearnerGroupSyllabusBackendDict>(learnerGroupUrl)
+      ).then(syllabusInfo => {
+        resolve(LearnerGroupSyllabus.createFromBackendDict(syllabusInfo));
+      });
     });
   }
 }

@@ -149,7 +149,9 @@ describe('Collection node editor component ', () => {
         collectionLinearizerService,
         'removeCollectionNode'
       ).and.returnValue(false);
-      let alertsSpy = spyOn(alertsService, 'fatalWarning').and.returnValue();
+      let alertsSpy = spyOn(alertsService, 'fatalWarning').and.returnValue(
+        undefined
+      );
 
       component.deleteNode();
 
@@ -173,7 +175,9 @@ describe('Collection node editor component ', () => {
 
   it('should not shift node to left in case ' + 'of backend error', () => {
     spyOn(collectionLinearizerService, 'shiftNodeLeft').and.returnValue(false);
-    let alertsSpy = spyOn(alertsService, 'fatalWarning').and.returnValue();
+    let alertsSpy = spyOn(alertsService, 'fatalWarning').and.returnValue(
+      undefined
+    );
 
     component.shiftNodeLeft();
 
@@ -196,7 +200,9 @@ describe('Collection node editor component ', () => {
 
   it('should not shift node to right in case ' + 'of backend error', () => {
     spyOn(collectionLinearizerService, 'shiftNodeRight').and.returnValue(false);
-    let alertsSpy = spyOn(alertsService, 'fatalWarning').and.returnValue();
+    let alertsSpy = spyOn(alertsService, 'fatalWarning').and.returnValue(
+      undefined
+    );
 
     component.shiftNodeRight();
 

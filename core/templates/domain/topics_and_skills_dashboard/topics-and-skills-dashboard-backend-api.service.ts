@@ -17,6 +17,7 @@
   from the backend and to merge skills from the dashboard.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {EventEmitter, Injectable} from '@angular/core';
 
@@ -146,88 +147,85 @@ export class TopicsAndSkillsDashboardBackendApiService {
     new EventEmitter<boolean>();
 
   async fetchDashboardDataAsync(): Promise<TopicsAndSkillDashboardData> {
-    return this.http
-      .get<TopicsAndSkillsDashboardDataBackendDict>(
+    return lastValueFrom(
+      this.http.get<TopicsAndSkillsDashboardDataBackendDict>(
         '/topics_and_skills_dashboard/data'
       )
-      .toPromise()
-      .then(
-        response => {
-          let categorizedSkills: CategorizedSkills = {};
-          for (let topic in response.categorized_skills_dict) {
-            let subtopicSkillsDict = response.categorized_skills_dict[topic];
-            let subtopicSkills: SubtopicSkills = {
-              uncategorized: [],
-            };
-            for (let subtopic in subtopicSkillsDict) {
-              subtopicSkills[subtopic] = subtopicSkillsDict[subtopic].map(
-                backendDict =>
-                  ShortSkillSummary.createFromBackendDict(backendDict)
-              );
-            }
-            categorizedSkills[topic] = subtopicSkills;
-          }
-
-          return {
-            allClassroomNames: response.all_classroom_names,
-            canCreateSkill: response.can_create_skill,
-            canCreateTopic: response.can_create_topic,
-            canDeleteSkill: response.can_delete_skill,
-            canDeleteTopic: response.can_delete_topic,
-            untriagedSkillSummaries: response.untriaged_skill_summary_dicts.map(
-              backendDict => SkillSummary.createFromBackendDict(backendDict)
-            ),
-            mergeableSkillSummaries: response.mergeable_skill_summary_dicts.map(
-              backendDict => SkillSummary.createFromBackendDict(backendDict)
-            ),
-            totalSkillCount: response.total_skill_count,
-            topicSummaries: response.topic_summary_dicts.map(backendDict =>
-              CreatorTopicSummary.createFromBackendDict(backendDict)
-            ),
-            categorizedSkillsDict: categorizedSkills,
+    ).then(
+      response => {
+        let categorizedSkills: CategorizedSkills = {};
+        for (let topic in response.categorized_skills_dict) {
+          let subtopicSkillsDict = response.categorized_skills_dict[topic];
+          let subtopicSkills: SubtopicSkills = {
+            uncategorized: [],
           };
-        },
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
+          for (let subtopic in subtopicSkillsDict) {
+            subtopicSkills[subtopic] = subtopicSkillsDict[subtopic].map(
+              backendDict =>
+                ShortSkillSummary.createFromBackendDict(backendDict)
+            );
+          }
+          categorizedSkills[topic] = subtopicSkills;
         }
-      );
+
+        return {
+          allClassroomNames: response.all_classroom_names,
+          canCreateSkill: response.can_create_skill,
+          canCreateTopic: response.can_create_topic,
+          canDeleteSkill: response.can_delete_skill,
+          canDeleteTopic: response.can_delete_topic,
+          untriagedSkillSummaries: response.untriaged_skill_summary_dicts.map(
+            backendDict => SkillSummary.createFromBackendDict(backendDict)
+          ),
+          mergeableSkillSummaries: response.mergeable_skill_summary_dicts.map(
+            backendDict => SkillSummary.createFromBackendDict(backendDict)
+          ),
+          totalSkillCount: response.total_skill_count,
+          topicSummaries: response.topic_summary_dicts.map(backendDict =>
+            CreatorTopicSummary.createFromBackendDict(backendDict)
+          ),
+          categorizedSkillsDict: categorizedSkills,
+        };
+      },
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   async fetchCategorizedAndUntriagedSkillsDataAsync(): Promise<CategorizedAndUntriagedSkillsData> {
-    return this.http
-      .get<CategorizedAndUntriagedSkillsDataBackendDict>(
+    return lastValueFrom(
+      this.http.get<CategorizedAndUntriagedSkillsDataBackendDict>(
         '/topics_and_skills_dashboard/categorized_and_untriaged_skills_data'
       )
-      .toPromise()
-      .then(
-        response => {
-          let categorizedSkills: CategorizedSkills = {};
-          for (let topic in response.categorized_skills_dict) {
-            let subtopicSkillsDict = response.categorized_skills_dict[topic];
-            let subtopicSkills: SubtopicSkills = {
-              uncategorized: [],
-            };
-            for (let subtopic in subtopicSkillsDict) {
-              subtopicSkills[subtopic] = subtopicSkillsDict[subtopic].map(
-                backendDict =>
-                  ShortSkillSummary.createFromBackendDict(backendDict)
-              );
-            }
-            categorizedSkills[topic] = subtopicSkills;
-          }
-
-          return {
-            untriagedSkillSummaries: response.untriaged_skill_summary_dicts.map(
+    ).then(
+      response => {
+        let categorizedSkills: CategorizedSkills = {};
+        for (let topic in response.categorized_skills_dict) {
+          let subtopicSkillsDict = response.categorized_skills_dict[topic];
+          let subtopicSkills: SubtopicSkills = {
+            uncategorized: [],
+          };
+          for (let subtopic in subtopicSkillsDict) {
+            subtopicSkills[subtopic] = subtopicSkillsDict[subtopic].map(
               backendDict =>
                 ShortSkillSummary.createFromBackendDict(backendDict)
-            ),
-            categorizedSkillsDict: categorizedSkills,
-          };
-        },
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
+            );
+          }
+          categorizedSkills[topic] = subtopicSkills;
         }
-      );
+
+        return {
+          untriagedSkillSummaries: response.untriaged_skill_summary_dicts.map(
+            backendDict => ShortSkillSummary.createFromBackendDict(backendDict)
+          ),
+          categorizedSkillsDict: categorizedSkills,
+        };
+      },
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   async fetchTopicAssignmentsForSkillAsync(
@@ -239,19 +237,18 @@ export class TopicsAndSkillsDashboardBackendApiService {
         skill_id: skillId,
       }
     );
-    return this.http
-      .get<AssignedSkillDataBackendDict>(assignSkillDataUrl)
-      .toPromise()
-      .then(
-        dict => {
-          return dict.topic_assignment_dicts.map(backendDict =>
-            AssignedSkill.createFromBackendDict(backendDict)
-          );
-        },
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    return lastValueFrom(
+      this.http.get<AssignedSkillDataBackendDict>(assignSkillDataUrl)
+    ).then(
+      dict => {
+        return dict.topic_assignment_dicts.map(backendDict =>
+          AssignedSkill.createFromBackendDict(backendDict)
+        );
+      },
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   private _fetchTopicIdToDiagnosticTestSkillIdsAsync(
@@ -266,24 +263,23 @@ export class TopicsAndSkillsDashboardBackendApiService {
         comma_separated_topic_ids: topicIds.join(','),
       }
     );
-    this.http
-      .get<FetchTopicIdToDiagnosticTestSkillIdsBackendResponse>(
+    lastValueFrom(
+      this.http.get<FetchTopicIdToDiagnosticTestSkillIdsBackendResponse>(
         topicIdToSkillIdsUrl
       )
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback({
-              topicIdToDiagnosticTestSkillIds:
-                response.topic_id_to_diagnostic_test_skill_ids,
-            });
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error.error);
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback({
+            topicIdToDiagnosticTestSkillIds:
+              response.topic_id_to_diagnostic_test_skill_ids,
+          });
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error.error);
+      }
+    );
   }
 
   async fetchTopicIdToDiagnosticTestSkillIdsAsync(
@@ -303,8 +299,8 @@ export class TopicsAndSkillsDashboardBackendApiService {
     itemsPerPage: number,
     nextCursor: string | null
   ): Promise<SkillsDashboardData> {
-    return this.http
-      .post<SkillsDashboardDataBackendDict>(
+    return lastValueFrom(
+      this.http.post<SkillsDashboardDataBackendDict>(
         TopicsAndSkillsDashboardDomainConstants.SKILL_DASHBOARD_DATA_URL,
         {
           classroom_name: filter.classroom,
@@ -315,21 +311,20 @@ export class TopicsAndSkillsDashboardBackendApiService {
           next_cursor: nextCursor,
         }
       )
-      .toPromise()
-      .then(
-        response => {
-          return {
-            skillSummaries: response.skill_summary_dicts.map(backendDict =>
-              AugmentedSkillSummary.createFromBackendDict(backendDict)
-            ),
-            nextCursor: response.next_cursor,
-            more: response.more,
-          };
-        },
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    ).then(
+      response => {
+        return {
+          skillSummaries: response.skill_summary_dicts.map(backendDict =>
+            AugmentedSkillSummary.createFromBackendDict(backendDict)
+          ),
+          nextCursor: response.next_cursor,
+          more: response.more,
+        };
+      },
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   async mergeSkillsAsync(
@@ -340,18 +335,17 @@ export class TopicsAndSkillsDashboardBackendApiService {
       old_skill_id: oldSkillId,
       new_skill_id: newSkillId,
     };
-    return this.http
-      .post<void>(
+    return lastValueFrom(
+      this.http.post<void>(
         TopicsAndSkillsDashboardDomainConstants.MERGE_SKILLS_URL,
         mergeSkillsData
       )
-      .toPromise()
-      .then(
-        response => response,
-        erroResponse => {
-          throw new Error(erroResponse.error.error);
-        }
-      );
+    ).then(
+      response => response,
+      erroResponse => {
+        throw new Error(erroResponse.error.error);
+      }
+    );
   }
 
   get onTopicsAndSkillsDashboardReinitialized(): EventEmitter<boolean> {

@@ -2919,7 +2919,11 @@ export class ExplorationEditor extends BaseUser {
 
     try {
       return await confirmPublish();
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       showMessage('Failed to publish the exploration.\n' + error.stack);
 
       const errorSavingExplorationElement = await this.page.$(
@@ -3417,7 +3421,11 @@ export class ExplorationEditor extends BaseUser {
       } else {
         throw new Error('The goal does not match the expected goal.');
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error('Error:', error.message);
       throw error;
     }
@@ -4398,7 +4406,11 @@ export class ExplorationEditor extends BaseUser {
         currentCardNameContainerSelector,
         headingName
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       if (retry) {
         showMessage(`Unable to navigate to the card ${cardName}. Retrying...`);
         await this.navigateToCard(cardName, false);
@@ -5264,7 +5276,11 @@ export class ExplorationEditor extends BaseUser {
         expectedCardContent,
         matchCase
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       throw new Error(
         `Card content ${matchCase ? 'did not' : 'did'} match expected content.\n` +
           `Original Error: ${error.stack}`

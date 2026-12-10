@@ -307,7 +307,7 @@ describe('Topic editor tab directive', () => {
 
   it('should toggle the subtopic card', () => {
     let index = 1;
-    expect(component.subtopicCardSelectedIndexes[index]).toEqual(undefined);
+    expect(component.subtopicCardSelectedIndexes[index]).toBeUndefined();
     component.toggleSubtopicCard(index);
     expect(component.subtopicCardSelectedIndexes[index]).toEqual(true);
     component.toggleSubtopicCard(index);
@@ -919,7 +919,7 @@ describe('Topic editor tab directive', () => {
   it('should return early from initEditor when entityType is null', () => {
     const mockPageContextService = TestBed.inject(PageContextService);
     const imageUploadHelperService = TestBed.inject(ImageUploadHelperService);
-    spyOn(mockPageContextService, 'getEntityType').and.returnValue(null);
+    spyOn(mockPageContextService, 'getEntityType').and.returnValue(undefined);
     const getTrustedResourceUrlSpy = spyOn(
       imageUploadHelperService,
       'getTrustedResourceUrlForThumbnailFilename'

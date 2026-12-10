@@ -350,7 +350,7 @@ describe('Admin roles tab component ', function () {
     }));
 
     it('should open topic manager modal on adding topic manager role', () => {
-      spyOn(component, 'openTopicManagerRoleEditor').and.returnValue();
+      spyOn(component, 'openTopicManagerRoleEditor').and.returnValue(undefined);
 
       component.addNewRole('TOPIC_MANAGER');
 
@@ -364,7 +364,7 @@ describe('Admin roles tab component ', function () {
         spyOn(
           component,
           'openTranslationCoordinatorRoleEditor'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
 
         component.addNewRole('TRANSLATION_COORDINATOR');
 

@@ -471,8 +471,8 @@ describe('State Responses Component', () => {
       spyOn(component, 'openAddAnswerGroupModal');
 
       expect(component.answerGroups).toEqual([]);
-      expect(component.defaultOutcome).toEqual(undefined);
-      expect(component.activeAnswerGroupIndex).toBe(undefined);
+      expect(component.defaultOutcome).toBeUndefined();
+      expect(component.activeAnswerGroupIndex).toBeUndefined();
 
       component.ngOnInit();
       onInteractionIdChangedEmitter.emit('ImageClickInput');
@@ -597,7 +597,7 @@ describe('State Responses Component', () => {
       skill1: [Misconception.create(1, 'Misconception 1', 'note', '', false)],
     });
 
-    expect(component.misconceptionsBySkill).toBe(undefined);
+    expect(component.misconceptionsBySkill).toBeUndefined();
     expect(component.containsOptionalMisconceptions).toBeFalse();
 
     component.ngOnInit();
@@ -620,7 +620,7 @@ describe('State Responses Component', () => {
       skill1: [Misconception.create(1, 'Misconception 1', 'note', '', false)],
     });
 
-    expect(component.misconceptionsBySkill).toBe(undefined);
+    expect(component.misconceptionsBySkill).toBeUndefined();
     expect(component.containsOptionalMisconceptions).toBeFalse();
 
     component.ngOnInit();

@@ -53,7 +53,7 @@ describe('Add Or Update Solution Modal Component', () => {
   let generateContentIdService: GenerateContentIdService;
 
   let answerEditorHtml: Solution;
-  let mockInteractionRule: InteractionRulesService;
+  const mockInteractionRule: InteractionRulesService = {};
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({

@@ -52,7 +52,7 @@ describe('Exploration Property Service', () => {
     editExplorationPropertySpy = spyOn(
       changeListService,
       'editExplorationProperty'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
   });
 
   it('should create a new exploration properties object', function () {
@@ -205,7 +205,7 @@ describe('Exploration Property Service', () => {
       let subscription =
         explorationPropertyService.onExplorationPropertyChanged;
       subscription.subscribe(event => {
-        expect(event).toBe(null);
+        expect(event).toBeNull();
         count++;
       });
 

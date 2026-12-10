@@ -51,11 +51,8 @@ let skillSummaryBackendDict: SkillSummaryBackendDict = {
   skill_model_last_updated: 3,
 };
 
-let categorizedSkillsDictData: {
-  topicName: {
-    uncategorized: [];
-    test: [];
-  };
+const categorizedSkillsDictData = {
+  topicName: {uncategorized: [], test: []},
 };
 
 let skillIdToRubricsObject = {};

@@ -119,7 +119,7 @@ describe('Outcome Editor Component', () => {
 
     expect(component.savedOutcome).toEqual(outcome);
     expect(windowResizeSpy).toHaveBeenCalled();
-    expect(component.resizeSubscription).not.toBe(undefined);
+    expect(component.resizeSubscription).not.toBeUndefined();
     expect(component.onMobile).toBeTrue();
   });
 

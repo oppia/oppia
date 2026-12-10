@@ -898,7 +898,7 @@ describe('Story editor navbar component', () => {
     let loadStorySpy = spyOn(
       storyEditorStateService,
       'loadStory'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     let alertServiceSpy = spyOn(
       alertsService,
       'addInfoMessage'
@@ -986,7 +986,7 @@ describe('Story editor navbar component', () => {
     let loadStorySpy = spyOn(
       storyEditorStateService,
       'loadStory'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     let alertServiceSpy = spyOn(
       alertsService,
       'addInfoMessage'

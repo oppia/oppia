@@ -54,13 +54,6 @@ describe('InteractiveCodeReplComponent', () => {
     }
   }
 
-  interface SkulptConfigurationArgs {
-    output: Function;
-    read: Function;
-    timeoutMsg: Function;
-    execLimit: number;
-  }
-
   let mockCurrentInteractionService = {
     onSubmit: (
       answer: InteractionAnswer,
@@ -181,7 +174,7 @@ describe('InteractiveCodeReplComponent', () => {
 
   it('should update output when the code completes execution', () => {
     spyOn(currentInteractionService, 'registerCurrentInteraction').and.stub();
-    spyOn(Sk, 'configure').and.callFake((obj: SkulptConfigurationArgs) => {
+    spyOn(Sk, 'configure').and.callFake(obj => {
       obj.output('hello');
     });
 
@@ -194,7 +187,7 @@ describe('InteractiveCodeReplComponent', () => {
   });
 
   it('should dispay a timeout message when the code takes too long to run', () => {
-    spyOn(Sk, 'configure').and.callFake((obj: SkulptConfigurationArgs) => {
+    spyOn(Sk, 'configure').and.callFake(obj => {
       obj.read('src/builtin/sys.js');
       obj.timeoutMsg();
     });
@@ -206,7 +199,7 @@ describe('InteractiveCodeReplComponent', () => {
   });
 
   it('should throw error when builtin module is not found', () => {
-    spyOn(Sk, 'configure').and.callFake((obj: SkulptConfigurationArgs) => {
+    spyOn(Sk, 'configure').and.callFake(obj => {
       obj.read('test');
       obj.timeoutMsg();
     });
@@ -300,10 +293,10 @@ describe('InteractiveCodeReplComponent', () => {
       codeMirror: {
         getDoc: () => {
           return {
-            markText: (obj1, obj2, obj3) => {},
+            markText: () => {},
           };
         },
-        addLineClass: (num, txt1, txt2) => {},
+        addLineClass: () => {},
       } as unknown as CodeMirror.Editor,
     };
 

@@ -16,6 +16,7 @@
  * @fileoverview Backend Api Service for the Oppia moderator page.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {ThreadMessageBackendDict} from 'domain/feedback_message/ThreadMessage.model';
@@ -71,38 +72,40 @@ export class ModeratorPageBackendApiService {
   async saveFeaturedActivityReferencesAsync(
     activityReferencesToSave: ActivityIdTypeDict[]
   ): Promise<Object> {
-    return this.httpClient
-      .post(
+    return lastValueFrom(
+      this.httpClient.post(
         '/moderatorhandler/featured',
         {
           featured_activity_reference_dicts: activityReferencesToSave,
         },
         {}
       )
-      .toPromise();
+    );
   }
 
   async getRecentCommitsAsync(): Promise<RecentCommitResponse> {
     let options = {
       params: new HttpParams().set('query_type', 'all_non_private_commits'),
     };
-    return this.httpClient
-      .get<RecentCommitResponse>(
+    return lastValueFrom(
+      this.httpClient.get<RecentCommitResponse>(
         '/recentcommitshandler/recent_commits',
         options
       )
-      .toPromise();
+    );
   }
 
   async getRecentFeedbackMessagesAsync(): Promise<RecentFeedbackMessages> {
-    return this.httpClient
-      .get<RecentFeedbackMessages>('/recent_feedback_messages')
-      .toPromise();
+    return lastValueFrom(
+      this.httpClient.get<RecentFeedbackMessages>('/recent_feedback_messages')
+    );
   }
 
   async getFeaturedActivityReferencesAsync(): Promise<FeaturedActivityResponse> {
-    return this.httpClient
-      .get<FeaturedActivityResponse>('/moderatorhandler/featured')
-      .toPromise();
+    return lastValueFrom(
+      this.httpClient.get<FeaturedActivityResponse>(
+        '/moderatorhandler/featured'
+      )
+    );
   }
 }

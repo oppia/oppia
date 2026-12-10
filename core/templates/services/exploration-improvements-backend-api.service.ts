@@ -16,6 +16,7 @@
  * @fileoverview Service for fetching improvement tasks from the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -74,22 +75,19 @@ export class ExplorationImprovementsBackendApiService {
           exploration_id: expId,
         }
       );
-    return this.http
-      .get<ExplorationImprovementsResponseBackendDict>(
+    return lastValueFrom(
+      this.http.get<ExplorationImprovementsResponseBackendDict>(
         explorationImprovementsUrl
       )
-      .toPromise()
-      .then(
-        backendDict =>
-          new ExplorationImprovementsResponse(
-            backendDict.open_tasks.map(d =>
-              ExplorationTaskModel.createFromBackendDict(d)
-            ),
-            new Map(
-              Object.entries(backendDict.resolved_task_types_by_state_name)
-            )
-          )
-      );
+    ).then(
+      backendDict =>
+        new ExplorationImprovementsResponse(
+          backendDict.open_tasks.map(d =>
+            ExplorationTaskModel.createFromBackendDict(d)
+          ),
+          new Map(Object.entries(backendDict.resolved_task_types_by_state_name))
+        )
+    );
   }
 
   async postTasksAsync(expId: string, tasks: ExplorationTask[]): Promise<void> {
@@ -103,11 +101,11 @@ export class ExplorationImprovementsBackendApiService {
           exploration_id: expId,
         }
       );
-    return this.http
-      .post<void>(explorationImprovementsUrl, {
+    return lastValueFrom(
+      this.http.post<void>(explorationImprovementsUrl, {
         task_entries: tasks.map(t => t.toPayloadDict()),
       })
-      .toPromise();
+    );
   }
 
   async getHistoryPageAsync(
@@ -125,22 +123,21 @@ export class ExplorationImprovementsBackendApiService {
     if (cursor) {
       params = params.append('cursor', cursor);
     }
-    return this.http
-      .get<ExplorationImprovementsHistoryResponseBackendDict>(
+    return lastValueFrom(
+      this.http.get<ExplorationImprovementsHistoryResponseBackendDict>(
         explorationImprovementsHistoryUrl,
         {params}
       )
-      .toPromise()
-      .then(
-        backendDict =>
-          new ExplorationImprovementsHistoryResponse(
-            backendDict.results.map(d =>
-              ExplorationTaskModel.createFromBackendDict(d)
-            ),
-            backendDict.cursor,
-            backendDict.more
-          )
-      );
+    ).then(
+      backendDict =>
+        new ExplorationImprovementsHistoryResponse(
+          backendDict.results.map(d =>
+            ExplorationTaskModel.createFromBackendDict(d)
+          ),
+          backendDict.cursor,
+          backendDict.more
+        )
+    );
   }
 
   async getConfigAsync(expId: string): Promise<ExplorationImprovementsConfig> {
@@ -151,13 +148,12 @@ export class ExplorationImprovementsBackendApiService {
           exploration_id: expId,
         }
       );
-    return this.http
-      .get<ExplorationImprovementsConfigBackendDict>(
+    return lastValueFrom(
+      this.http.get<ExplorationImprovementsConfigBackendDict>(
         explorationImprovementsConfigUrl
       )
-      .toPromise()
-      .then(backendDict =>
-        ExplorationImprovementsConfig.createFromBackendDict(backendDict)
-      );
+    ).then(backendDict =>
+      ExplorationImprovementsConfig.createFromBackendDict(backendDict)
+    );
   }
 }

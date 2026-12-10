@@ -17,6 +17,7 @@
  * backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {InteractionAnswer} from 'interactions/answer-defs';
@@ -37,6 +38,8 @@ export class TeachOppiaModalBackendApiService {
     urlFragment: string,
     params: object
   ): Promise<TeachOppiaModalData> {
-    return this.http.get<TeachOppiaModalData>(urlFragment, params).toPromise();
+    return lastValueFrom(
+      this.http.get<TeachOppiaModalData>(urlFragment, params)
+    );
   }
 }

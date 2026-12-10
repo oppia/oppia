@@ -17,6 +17,7 @@
  * backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -41,49 +42,46 @@ export class ProfilePageBackendApiService {
   ) {}
 
   async _postSubscribeAsync(creatorUsername: string): Promise<void> {
-    return this.http
-      .post<void>(ProfilePageDomainConstants.PROFILE_SUBSCRIBE_URL, {
+    return lastValueFrom(
+      this.http.post<void>(ProfilePageDomainConstants.PROFILE_SUBSCRIBE_URL, {
         creator_username: creatorUsername,
       })
-      .toPromise()
-      .then(
-        () => {},
-        errorResponse => {
-          console.error(errorResponse.error.error);
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    ).then(
+      () => {},
+      errorResponse => {
+        console.error(errorResponse.error.error);
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   async _postUnsubscribeAsync(creatorUsername: string): Promise<void> {
-    return this.http
-      .post<void>(ProfilePageDomainConstants.PROFILE_UNSUBSCRIBE_URL, {
+    return lastValueFrom(
+      this.http.post<void>(ProfilePageDomainConstants.PROFILE_UNSUBSCRIBE_URL, {
         creator_username: creatorUsername,
       })
-      .toPromise()
-      .then(
-        () => {},
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    ).then(
+      () => {},
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   async _fetchProfileDataAsync(): Promise<UserProfile> {
-    return this.http
-      .get<UserProfileBackendDict>(
+    return lastValueFrom(
+      this.http.get<UserProfileBackendDict>(
         this.urlInterpolationService.interpolateUrl(
           ProfilePageDomainConstants.PROFILE_DATA_URL,
           {username: this.urlService.getUsernameFromProfileUrl()}
         )
       )
-      .toPromise()
-      .then(
-        userProfileDict => UserProfile.createFromBackendDict(userProfileDict),
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    ).then(
+      userProfileDict => UserProfile.createFromBackendDict(userProfileDict),
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   /**

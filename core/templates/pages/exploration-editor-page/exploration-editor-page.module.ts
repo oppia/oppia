@@ -76,6 +76,7 @@ import {AutomaticVoiceoverRegenerationConfirmModalComponent} from './translation
 import {ToastrModule} from 'ngx-toastr';
 import {toastrConfig} from 'pages/oppia-root/app.module';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {DragDropModule} from '@angular/cdk/drag-drop';
 import {OppiaCkEditorCopyToolBarModule} from 'components/ck-editor-helpers/ck-editor-copy-toolbar/ck-editor-copy-toolbar.module';
 import {ExplorationPlayerViewerCommonModule} from 'pages/exploration-player-page/current-lesson-player/exploration-player-viewer-common.module';
 import {StateVersionHistoryModalComponent} from './modal-templates/state-version-history-modal.component';
@@ -320,6 +321,7 @@ import {VersionDiffVisualizationModule} from 'components/shared_parts/version-di
     InteractionExtensionsModule,
     MatAutocompleteModule,
     ReactiveFormsModule,
+    DragDropModule,
     MatMenuModule,
     FormsModule,
     MatPaginatorModule,

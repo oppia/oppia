@@ -2928,7 +2928,11 @@ export class LoggedOutUser extends BaseUser {
         {},
         bookmark
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       error.message =
         `Failed to scroll to bookmark: ${bookmark}. ` + error.message;
       throw error;
@@ -3617,7 +3621,11 @@ export class LoggedOutUser extends BaseUser {
         await this.page.waitForFunction(
           `document.querySelectorAll("${donateModalIframeSelector}").length === 2`
         );
-      } catch (error) {
+      } catch (caughtError) {
+        const error =
+          caughtError instanceof Error
+            ? caughtError
+            : new Error(String(caughtError));
         const newError = new Error(
           `Failed to find the donate modal after clicking the donate button.
           Original error: ${error.message}`
@@ -4128,7 +4136,11 @@ export class LoggedOutUser extends BaseUser {
       throw new Error(
         `Exploration "${expectedExplorationName}" not found in exploration titles.`
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to check rating of exploration: ${error}`
       );
@@ -4156,7 +4168,11 @@ export class LoggedOutUser extends BaseUser {
           throw new Error(`Topic "${expectedName}" not found in topic names.`);
         }
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(`Failed to check for topics: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -4190,7 +4206,11 @@ export class LoggedOutUser extends BaseUser {
       }
 
       throw new Error(`Topic "${topicName}" not found in topic names.`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(`Failed to select and open topic: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -4422,7 +4442,11 @@ export class LoggedOutUser extends BaseUser {
       }
 
       throw new Error(`Story "${storyName}" not found in story titles.`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to select and open chapter within story: ${error}`
       );
@@ -4463,7 +4487,11 @@ export class LoggedOutUser extends BaseUser {
       }
 
       throw new Error(`Chapter "${chapterName}" not found.`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(`Failed to play chapter: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -4562,7 +4590,11 @@ export class LoggedOutUser extends BaseUser {
       }
 
       throw new Error(`No subtopic found with the name: ${subtopicName}`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(`Failed to select review card: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -4602,7 +4634,11 @@ export class LoggedOutUser extends BaseUser {
           'Expected review card description to be present on the page, but it was not found'
         );
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to verify content of review card: ${error}`
       );
@@ -4651,7 +4687,11 @@ export class LoggedOutUser extends BaseUser {
           }
         }
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to verify asections of study guide: ${error}`
       );
@@ -4784,7 +4824,11 @@ export class LoggedOutUser extends BaseUser {
         {hidden: true}
       );
       showMessage(`Lesson "${lessonTitle}" opened from search results.`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to open lesson from search results: ${error}`
       );
@@ -5334,14 +5378,18 @@ export class LoggedOutUser extends BaseUser {
     await this.waitForStaticAssetsToLoad();
     try {
       await this.page.waitForSelector(signInButton, {timeout: 5000});
-    } catch (error) {
+    } catch {
       try {
         await this.page.waitForSelector(singInButtonInProgressModal, {
           timeout: 5000,
         });
 
         showMessage('Sign-in button present.');
-      } catch (error) {
+      } catch (caughtError) {
+        const error =
+          caughtError instanceof Error
+            ? caughtError
+            : new Error(String(caughtError));
         if (error instanceof puppeteer.errors.TimeoutError && !present) {
           showMessage('Sign-in button not present.');
           return;
@@ -5976,7 +6024,11 @@ export class LoggedOutUser extends BaseUser {
       } else {
         throw new Error('Voiceover is playing, expected to be paused.');
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       if (shouldBePlaying) {
         error.message =
           'Voiceover is not playing, expected to be playing.\n' + error.message;

@@ -16,6 +16,7 @@
  * @fileoverview A backend api service for handling question suggestions.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {ImageData} from 'domain/skill/skill-creation-backend-api.service';
@@ -59,6 +60,6 @@ export class QuestionSuggestionBackendApiService {
 
     let body: FormData = new FormData();
     body.append('payload', JSON.stringify(postData));
-    return this.httpClient.post<Object>(url, body).toPromise();
+    return lastValueFrom(this.httpClient.post<Object>(url, body));
   }
 }

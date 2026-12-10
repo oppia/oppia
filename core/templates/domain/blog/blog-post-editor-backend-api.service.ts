@@ -16,6 +16,7 @@
  * @fileoverview Service to send changes to a blog post to the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 import {BlogPostBackendDict, BlogPostData} from 'domain/blog/blog-post.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -73,24 +74,23 @@ export class BlogPostEditorBackendApiService {
           blog_post_id: blogPostId,
         }
       );
-      this.http
-        .get<BlogPostEditorBackendResponse>(blogPostDataUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              displayedAuthorName: response.displayed_author_name,
-              blogPostDict: BlogPostData.createFromBackendDict(
-                response.blog_post_dict
-              ),
-              maxNumOfTags: response.max_no_of_tags,
-              listOfDefaulTags: response.list_of_default_tags,
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.status);
-          }
-        );
+      lastValueFrom(
+        this.http.get<BlogPostEditorBackendResponse>(blogPostDataUrl)
+      ).then(
+        response => {
+          resolve({
+            displayedAuthorName: response.displayed_author_name,
+            blogPostDict: BlogPostData.createFromBackendDict(
+              response.blog_post_dict
+            ),
+            maxNumOfTags: response.max_no_of_tags,
+            listOfDefaulTags: response.list_of_default_tags,
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.status);
+        }
+      );
     });
   }
 
@@ -103,17 +103,16 @@ export class BlogPostEditorBackendApiService {
         }
       );
 
-      this.http
-        .delete<DeleteBlogPostBackendResponse>(blogPostDataUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.status);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.delete<DeleteBlogPostBackendResponse>(blogPostDataUrl)
+      ).then(
+        response => {
+          resolve(response.status);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -135,21 +134,20 @@ export class BlogPostEditorBackendApiService {
         change_dict: changeDict,
       };
 
-      this.http
-        .put<BlogPostUpdateBackendDict>(blogPostDataUrl, putData)
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              blogPostDict: BlogPostData.createFromBackendDict(
-                response.blog_post_dict
-              ),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.put<BlogPostUpdateBackendDict>(blogPostDataUrl, putData)
+      ).then(
+        response => {
+          resolve({
+            blogPostDict: BlogPostData.createFromBackendDict(
+              response.blog_post_dict
+            ),
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -173,17 +171,14 @@ export class BlogPostEditorBackendApiService {
         body.append('image', imageBlob);
       }
       body.append('payload', JSON.stringify(payload));
-      this.http
-        .post(blogPostDataUrl, body)
-        .toPromise()
-        .then(
-          () => {
-            resolve();
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(this.http.post(blogPostDataUrl, body)).then(
+        () => {
+          resolve();
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -198,21 +193,23 @@ export class BlogPostEditorBackendApiService {
       }
     );
     return new Promise((resolve, reject) => {
-      this.http
-        .get<DoesBlogPostWithTitleExistBackendResponse>(blogPostDataUrl, {
-          params: {
-            title: title,
-          },
-        })
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.blog_post_exists);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
+      lastValueFrom(
+        this.http.get<DoesBlogPostWithTitleExistBackendResponse>(
+          blogPostDataUrl,
+          {
+            params: {
+              title: title,
+            },
           }
-        );
+        )
+      ).then(
+        response => {
+          resolve(response.blog_post_exists);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 }

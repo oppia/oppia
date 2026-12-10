@@ -1384,7 +1384,11 @@ export class BaseUser {
             )
           : path.join(testPath, dirName, 'new-snapshots'),
       });
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       var errorMessage = error.message;
       if (runningInCI) {
         errorMessage +=
@@ -1428,7 +1432,11 @@ export class BaseUser {
   ): Promise<void> {
     try {
       await page.waitForNetworkIdle(options);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       if (error.message.includes('Timeout')) {
         showMessage(
           'Network did not become idle within the specified timeout, but we can continue.'
@@ -1693,7 +1701,11 @@ export class BaseUser {
       );
 
       showMessage(`Text content of "${selector}" is "${text}".`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const actualTextContent = await this.page.evaluate(
         (selector: string, context: HTMLElement | null) => {
           const element = context
@@ -1764,7 +1776,11 @@ export class BaseUser {
         selector,
         text
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const actualText = await this.page.evaluate((selector: string) => {
         const element = document.querySelector(selector);
         return element?.textContent?.trim();
@@ -1819,7 +1835,11 @@ export class BaseUser {
         selector,
         value
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       throw new Error(
         `Element ${selector} does not have the expected value "${value}". ` +
           `Found "${await selector.evaluate(el => (el as HTMLInputElement).value)}".\n` +
@@ -2081,7 +2101,11 @@ export class BaseUser {
 
       // Verify the value of the select is updated.
       await this.expectTextContentToBe(selector, value);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(`Failed to update mat-option: ${error}`);
       newError.stack = error.stack;
       throw newError;

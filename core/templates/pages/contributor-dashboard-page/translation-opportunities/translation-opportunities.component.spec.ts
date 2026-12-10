@@ -674,7 +674,7 @@ describe('Translation opportunities component', () => {
       'getTranslationOpportunitiesCountAsync'
     ).and.returnValue(Promise.resolve(5));
 
-    let resolvedCount = null;
+    let resolvedCount = -1;
     component.loadOpportunitiesCountAsync().then(count => {
       resolvedCount = count;
     });
@@ -684,6 +684,6 @@ describe('Translation opportunities component', () => {
     expect(
       contributionOpportunitiesService.getTranslationOpportunitiesCountAsync
     ).toHaveBeenCalledWith('en', undefined, 'all');
-    expect(resolvedCount).toEqual(5);
+    expect(resolvedCount).toBe(5);
   }));
 });

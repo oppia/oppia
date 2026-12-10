@@ -23,6 +23,7 @@
 // eslint-disable-next-line oppia/disallow-httpclient
 import {HttpClient} from '@angular/common/http';
 import {ErrorHandler} from '@angular/core';
+import {lastValueFrom} from 'rxjs';
 import {LoggerService} from 'services/contextual/logger.service';
 
 interface ErrorWithCode extends Error {
@@ -97,7 +98,9 @@ export class AppErrorHandler extends ErrorHandler {
       try {
         throw new Error(`${error}`);
       } catch (errorInstance) {
-        error = errorInstance;
+        if (errorInstance instanceof Error) {
+          error = errorInstance;
+        }
       }
     }
 
@@ -111,19 +114,18 @@ export class AppErrorHandler extends ErrorHandler {
     // To prevent an overdose of errors, throttle to at most 1 error
     // every MIN_TIME_BETWEEN_ERRORS_MSEC.
     if (timeDifference > this.MIN_TIME_BETWEEN_ERRORS_MSEC) {
-      this.http
-        .post('/frontend_errors', {
+      lastValueFrom(
+        this.http.post('/frontend_errors', {
           error: messageAndStackTrace,
         })
-        .toPromise()
-        .then(
-          () => {
-            this.timeOfLastPostedError = Date.now();
-          },
-          () => {
-            this.loggerService.warn('Error logging failed.');
-          }
-        );
+      ).then(
+        () => {
+          this.timeOfLastPostedError = Date.now();
+        },
+        () => {
+          this.loggerService.warn('Error logging failed.');
+        }
+      );
     }
 
     this.loggerService.error(error.message);

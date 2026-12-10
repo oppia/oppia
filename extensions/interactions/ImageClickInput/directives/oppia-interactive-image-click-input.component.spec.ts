@@ -352,7 +352,7 @@ describe('InteractiveImageClickInput', () => {
       mockNewCardAvailableEmitter.emit();
 
       expect(component.interactionIsActive).toBe(false);
-      expect(component.lastAnswer).toEqual({
+      expect<ImageClickAnswer | null>(component.lastAnswer).toEqual({
         clickPosition: [1, 2],
         clickedRegions: [],
       });

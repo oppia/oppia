@@ -399,3 +399,22 @@ class CustomHTMLParserTests(test_utils.LinterTestBase):
 
         parser.handle_data('  {% endblock %}\n')
         self.assertEqual(parser.indentation_level, 0)
+
+    def test_angular_control_flow_indents_nested_tags(self) -> None:
+        template = (
+            '@if (visible) {\n'
+            '  @for (item of items; track item) {\n'
+            '    <span>{{ item }}</span>\n'
+            '  } @empty {\n'
+            '    <span>Empty</span>\n'
+            '  }\n'
+            '}\n'
+            '<div></div>\n'
+        )
+        parser = html_linter.CustomHTMLParser(
+            filepath='test.component.html',
+            file_lines=tuple(template.splitlines()),
+        )
+        parser.feed(template)
+        self.assertEqual(parser.error_messages, [])
+        self.assertEqual(parser.indentation_level, 0)

@@ -17,6 +17,7 @@
  * or the exploration metadata at a particular version of the exploration.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {
@@ -81,9 +82,7 @@ export class VersionHistoryBackendApiService {
       }
     );
 
-    return this.http
-      .get<StateVersionHistoryBackendResponse>(url)
-      .toPromise()
+    return lastValueFrom(this.http.get<StateVersionHistoryBackendResponse>(url))
       .then(response => {
         let stateInPreviousVersion: State | null = null;
         if (response.state_dict_in_previous_version) {
@@ -116,9 +115,9 @@ export class VersionHistoryBackendApiService {
         version: version.toString(),
       }
     );
-    return this.http
-      .get<MetadataVersionHistoryBackendResponse>(url)
-      .toPromise()
+    return lastValueFrom(
+      this.http.get<MetadataVersionHistoryBackendResponse>(url)
+    )
       .then(response => {
         let metadataInPreviousVersion: ExplorationMetadata | null = null;
         if (response.metadata_dict_in_previous_version) {

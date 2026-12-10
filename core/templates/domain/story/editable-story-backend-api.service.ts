@@ -16,6 +16,7 @@
  * @fileoverview Service to send changes to a story to the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 
@@ -91,28 +92,27 @@ export class EditableStoryBackendApiService {
       }
     );
 
-    this.http
-      .get<FetchStoryBackendResponse>(editableStoryDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback({
-              story: response.story_dict,
-              topicName: response.topic_name,
-              storyIsPublished: response.story_is_published,
-              skillSummaries: response.skill_summaries,
-              topicUrlFragment: response.topic_url_fragment,
-              classroomUrlFragment: response.classroom_url_fragment,
-            });
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(
+      this.http.get<FetchStoryBackendResponse>(editableStoryDataUrl)
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback({
+            story: response.story_dict,
+            topicName: response.topic_name,
+            storyIsPublished: response.story_is_published,
+            skillSummaries: response.skill_summaries,
+            topicUrlFragment: response.topic_url_fragment,
+            classroomUrlFragment: response.classroom_url_fragment,
+          });
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   private _updateStory(
@@ -136,13 +136,12 @@ export class EditableStoryBackendApiService {
       change_dicts: changeList,
     };
 
-    this.http
-      .put<UpdateStoryBackendResponse>(editableStoryDataUrl, putData)
-      .toPromise()
-      .then(
-        response => successCallback(response.story_dict),
-        errorResponse => errorCallback(errorResponse.error.error)
-      );
+    lastValueFrom(
+      this.http.put<UpdateStoryBackendResponse>(editableStoryDataUrl, putData)
+    ).then(
+      response => successCallback(response.story_dict),
+      errorResponse => errorCallback(errorResponse.error.error)
+    );
   }
 
   private _changeStoryPublicationStatus(
@@ -160,13 +159,10 @@ export class EditableStoryBackendApiService {
     const putData: ChangeStoryPublicationStatusRequest = {
       story_publication_action: publicationAction,
     };
-    this.http
-      .put(storyPublishUrl, putData)
-      .toPromise()
-      .then(
-        response => successCallback(),
-        errorResponse => errorCallback(errorResponse.error.error)
-      );
+    lastValueFrom(this.http.put(storyPublishUrl, putData)).then(
+      response => successCallback(),
+      errorResponse => errorCallback(errorResponse.error.error)
+    );
   }
 
   private _validateExplorations(
@@ -182,17 +178,19 @@ export class EditableStoryBackendApiService {
       }
     );
 
-    this.http
-      .get<ValidationExplorationBackendResponse>(validateExplorationsUrl, {
-        params: {
-          comma_separated_exp_ids: expIds.join(','),
-        },
-      })
-      .toPromise()
-      .then(
-        response => successCallback(response.validation_error_messages),
-        errorResponse => errorCallback(errorResponse.error.error)
-      );
+    lastValueFrom(
+      this.http.get<ValidationExplorationBackendResponse>(
+        validateExplorationsUrl,
+        {
+          params: {
+            comma_separated_exp_ids: expIds.join(','),
+          },
+        }
+      )
+    ).then(
+      response => successCallback(response.validation_error_messages),
+      errorResponse => errorCallback(errorResponse.error.error)
+    );
   }
 
   private _deleteStory(
@@ -207,21 +205,18 @@ export class EditableStoryBackendApiService {
       }
     );
 
-    this.http
-      .delete(storyDataUrl, {observe: 'response'})
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback(response.status);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(this.http.delete(storyDataUrl, {observe: 'response'})).then(
+      response => {
+        if (successCallback) {
+          successCallback(response.status);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   private _doesStoryWithUrlFragmentExist(
@@ -235,21 +230,20 @@ export class EditableStoryBackendApiService {
         story_url_fragment: storyUrlFragment,
       }
     );
-    this.http
-      .get<StoryUrlFragmentExistsBackendResponse>(storyUrlFragmentUrl)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback(response.story_url_fragment_exists);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse);
-          }
+    lastValueFrom(
+      this.http.get<StoryUrlFragmentExistsBackendResponse>(storyUrlFragmentUrl)
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback(response.story_url_fragment_exists);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse);
+        }
+      }
+    );
   }
 
   async fetchStoryAsync(storyId: string): Promise<FetchStoryResponse> {

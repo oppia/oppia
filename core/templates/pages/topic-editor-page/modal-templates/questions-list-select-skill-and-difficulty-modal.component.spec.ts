@@ -75,7 +75,7 @@ describe('Questions List Select Skill And Difficulty Modal Component', () => {
     },
   ];
   let countOfSkillsToPrioritize = 2;
-  let currentMode: string;
+  const currentMode = '';
   let linkedSkillsWithDifficulty: SkillDifficulty[] = [];
   let skillIdToRubricsObject = {};
 

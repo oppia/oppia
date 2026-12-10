@@ -17,6 +17,7 @@
  * for the exploration settings.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -45,8 +46,8 @@ export class UserEmailPreferencesBackendApiService {
         exploration_id: this.explorationDataService.explorationId,
       }
     );
-    return this.http
-      .put<EmailPreferencesData>(emailPreferencesUrl, requestParams)
-      .toPromise();
+    return lastValueFrom(
+      this.http.put<EmailPreferencesData>(emailPreferencesUrl, requestParams)
+    );
   }
 }

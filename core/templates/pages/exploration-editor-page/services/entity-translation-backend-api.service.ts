@@ -16,6 +16,7 @@
  * @fileoverview Service to fetch entity-translation from the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {
@@ -58,19 +59,18 @@ export class EntityTranslationBackendApiService {
     languageCode: string
   ): Promise<EntityTranslation> {
     return new Promise((resolve, reject) => {
-      this.httpClient
-        .get<EntityTranslationBackendDict>(
+      lastValueFrom(
+        this.httpClient.get<EntityTranslationBackendDict>(
           this._getUrl(entityId, entityType, entityVersion, languageCode)
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(EntityTranslation.createFromBackendDict(response));
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(EntityTranslation.createFromBackendDict(response));
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 }

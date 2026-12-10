@@ -16,6 +16,7 @@
  * @fileoverview Backend Api Service for learner local nav.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -53,10 +54,10 @@ export class LearnerLocalNavBackendApiService {
       result.report_type +
       ')' +
       result.report_text;
-    return this.httpClient
-      .post(this.flagExplorationUrl, {
+    return lastValueFrom(
+      this.httpClient.post(this.flagExplorationUrl, {
         report_text: report,
       })
-      .toPromise();
+    );
   }
 }

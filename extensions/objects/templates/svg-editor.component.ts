@@ -16,6 +16,7 @@
  * @fileoverview Component for svg editor.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {
   ChangeDetectorRef,
   Component,
@@ -426,9 +427,14 @@ export class SvgEditorComponent implements OnInit {
     dimensions: Dimensions,
     resampledFile: Blob
   ): Promise<{filename: string}> {
-    return this.svgFileFetcherBackendApiService
-      .postSvgFile(resampledFile, dimensions, this.entityType, this.entityId)
-      .toPromise();
+    return lastValueFrom(
+      this.svgFileFetcherBackendApiService.postSvgFile(
+        resampledFile,
+        dimensions,
+        this.entityType,
+        this.entityId
+      )
+    );
   }
 
   saveImageToLocalStorage(dimensions: Dimensions, svgDataURI: string): void {

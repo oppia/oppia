@@ -207,7 +207,7 @@ describe('Upload Blog Post Thumbnail Component', () => {
     spyOn(componentInstance.cancelThumbnailUpload, 'emit');
     (componentInstance.uploadedImage = true), componentInstance.cancel();
 
-    expect(componentInstance.uploadedImage).toEqual(null);
+    expect(componentInstance.uploadedImage).toBeNull();
     expect(componentInstance.cancelThumbnailUpload.emit).toHaveBeenCalled();
   });
 });

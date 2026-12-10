@@ -376,7 +376,7 @@ describe('HintAndSolutionButtonsComponent', () => {
       result: Promise.resolve('success'),
     } as NgbModalRef);
 
-    expect(component.activeHintIndex).toBe(undefined);
+    expect(component.activeHintIndex).toBeUndefined();
     expect(component.isVisible).toBe(true);
 
     component.displayHintModal(0);
@@ -393,7 +393,7 @@ describe('HintAndSolutionButtonsComponent', () => {
         result: Promise.reject('failure'),
       } as NgbModalRef);
 
-      expect(component.activeHintIndex).toBe(undefined);
+      expect(component.activeHintIndex).toBeUndefined();
       expect(component.isVisible).toBe(true);
 
       component.displayHintModal(0);

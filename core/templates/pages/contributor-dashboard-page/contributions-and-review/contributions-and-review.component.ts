@@ -958,7 +958,7 @@ export class ContributionsAndReview implements OnInit, OnDestroy, OnChanges {
   }
 
   @HostListener('document:click', ['$event'])
-  closeDropdownWhenClickedOutside(clickEvent: {target: Node}): void {
+  closeDropdownWhenClickedOutside(clickEvent: Pick<Event, 'target'>): void {
     const dropdown = document.querySelector(
       '.oppia-contributions-dropdown-container'
     );
@@ -966,7 +966,8 @@ export class ContributionsAndReview implements OnInit, OnDestroy, OnChanges {
       return;
     }
 
-    const clickOccurredWithinDropdown = dropdown.contains(clickEvent.target);
+    const clickOccurredWithinDropdown =
+      clickEvent.target instanceof Node && dropdown.contains(clickEvent.target);
     if (clickOccurredWithinDropdown) {
       return;
     }

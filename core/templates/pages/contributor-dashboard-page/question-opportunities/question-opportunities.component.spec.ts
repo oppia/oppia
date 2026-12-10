@@ -175,7 +175,7 @@ describe('Question opportunities component', () => {
       'getSkillOpportunitiesCountAsync'
     ).and.returnValue(Promise.resolve(5));
 
-    let resolvedCount = null;
+    let resolvedCount = -1;
     component.loadOpportunitiesCount('query').then(count => {
       resolvedCount = count;
     });
@@ -185,7 +185,7 @@ describe('Question opportunities component', () => {
     expect(
       contributionOpportunitiesService.getSkillOpportunitiesCountAsync
     ).toHaveBeenCalledWith('query');
-    expect(resolvedCount).toEqual(5);
+    expect(resolvedCount).toBe(5);
   }));
 
   it(

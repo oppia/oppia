@@ -169,12 +169,12 @@ describe('State Interaction component', () => {
     'should keep non-empty content when setting an interaction ' +
       'and throw error if state is undefined',
     () => {
-      spyOn(component, 'throwError').and.stub();
+      const throwError = spyOn(component, 'throwError').and.stub();
       stateEditorService.onStateEditorInitialized.emit(
         undefined as unknown as State
       );
 
-      expect(component.throwError).toHaveBeenCalledWith(undefined);
+      expect(throwError.calls.mostRecent().args[0]).toBeUndefined();
       expect(component.interactionIsDisabled).toBe(false);
     }
   );

@@ -16,6 +16,7 @@
  * @fileoverview Service to change the rights of topic in the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -57,17 +58,16 @@ export class TopicRightsBackendApiService {
       }
     );
 
-    this.httpClient
-      .get<TopicRightsBackendDict>(topicRightsUrl)
-      .toPromise()
-      .then(
-        response => {
-          successCallback(response);
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error.error);
-        }
-      );
+    lastValueFrom(
+      this.httpClient.get<TopicRightsBackendDict>(topicRightsUrl)
+    ).then(
+      response => {
+        successCallback(response);
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error.error);
+      }
+    );
   }
 
   private _setTopicStatus(
@@ -87,18 +87,20 @@ export class TopicRightsBackendApiService {
       publish_status: publishStatus,
     };
 
-    this.httpClient
-      .put<TopicRightsBackendResponse>(changeTopicStatusUrl, putParams)
-      .toPromise()
-      .then(
-        response => {
-          this.topicRightsCache[topicId] = response;
-          successCallback(response);
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error.error);
-        }
-      );
+    lastValueFrom(
+      this.httpClient.put<TopicRightsBackendResponse>(
+        changeTopicStatusUrl,
+        putParams
+      )
+    ).then(
+      response => {
+        this.topicRightsCache[topicId] = response;
+        successCallback(response);
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error.error);
+      }
+    );
   }
 
   private _sendMail(
@@ -118,17 +120,14 @@ export class TopicRightsBackendApiService {
       topic_name: topicName,
     };
 
-    this.httpClient
-      .put(sendMailUrl, putParams)
-      .toPromise()
-      .then(
-        response => {
-          successCallback();
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error.error);
-        }
-      );
+    lastValueFrom(this.httpClient.put(sendMailUrl, putParams)).then(
+      response => {
+        successCallback();
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error.error);
+      }
+    );
   }
 
   private _isCached(topicId: string): boolean {

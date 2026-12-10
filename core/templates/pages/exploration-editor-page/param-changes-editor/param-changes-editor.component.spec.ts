@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for paramChangesEditor.
  */
 
-import {CdkDragSortEvent} from '@angular/cdk/drag-drop';
+import {CdkDragDrop} from '@angular/cdk/drag-drop';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
@@ -482,6 +482,6 @@ describe('Param Changes Editor Component', () => {
     component.drop({
       previousIndex: 1,
       currentIndex: 2,
-    } as CdkDragSortEvent<ParamChange[]>);
+    } as CdkDragDrop<ParamChange[]>);
   });
 });

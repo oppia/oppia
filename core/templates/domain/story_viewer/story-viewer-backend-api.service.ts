@@ -16,6 +16,7 @@
  * @fileoverview Service to get story data.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable, EventEmitter} from '@angular/core';
 
@@ -76,22 +77,21 @@ export class StoryViewerBackendApiService {
       }
     );
 
-    this.http
-      .get<StoryPlaythroughBackendDict>(storyDataUrl)
-      .toPromise()
-      .then(
-        data => {
-          if (successCallback) {
-            let storyPlaythrough = StoryPlaythrough.createFromBackendDict(data);
-            successCallback(storyPlaythrough);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(
+      this.http.get<StoryPlaythroughBackendDict>(storyDataUrl)
+    ).then(
+      data => {
+        if (successCallback) {
+          let storyPlaythrough = StoryPlaythrough.createFromBackendDict(data);
+          successCallback(storyPlaythrough);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   _recordChapterCompletion(
@@ -111,22 +111,24 @@ export class StoryViewerBackendApiService {
         node_id: nodeId,
       }
     );
-    this.http
-      .post<StoryChapterCompletionBackendResponse>(chapterCompletionUrl, {})
-      .toPromise()
-      .then(
-        data => {
-          successCallback({
-            summaries: data.summaries.map(expSummary =>
-              LearnerExplorationSummary.createFromBackendDict(expSummary)
-            ),
-            nextNodeId: data.next_node_id,
-          });
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error.error);
-        }
-      );
+    lastValueFrom(
+      this.http.post<StoryChapterCompletionBackendResponse>(
+        chapterCompletionUrl,
+        {}
+      )
+    ).then(
+      data => {
+        successCallback({
+          summaries: data.summaries.map(expSummary =>
+            LearnerExplorationSummary.createFromBackendDict(expSummary)
+          ),
+          nextNodeId: data.next_node_id,
+        });
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error.error);
+      }
+    );
   }
 
   async fetchStoryDataAsync(
@@ -175,20 +177,22 @@ export class StoryViewerBackendApiService {
         }
       );
 
-      this.http
-        .get<ChapterProgressSummaryBackendDict[]>(chaptersProgressUrl, {
-          params: {
-            story_ids: JSON.stringify(storyIds),
-          },
-        })
-        .toPromise()
-        .then(chaptersProgressInfo => {
-          resolve(
-            chaptersProgressInfo.map(progressInfo =>
-              ChapterProgressSummary.createFromBackendDict(progressInfo)
-            )
-          );
-        });
+      lastValueFrom(
+        this.http.get<ChapterProgressSummaryBackendDict[]>(
+          chaptersProgressUrl,
+          {
+            params: {
+              story_ids: JSON.stringify(storyIds),
+            },
+          }
+        )
+      ).then(chaptersProgressInfo => {
+        resolve(
+          chaptersProgressInfo.map(progressInfo =>
+            ChapterProgressSummary.createFromBackendDict(progressInfo)
+          )
+        );
+      });
     });
   }
 

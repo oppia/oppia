@@ -10,10 +10,10 @@
         <strong>Skill Description</strong>
       </div>
       <input type="text" class="form-control e2e-test-new-skill-description-field"
-        placeholder="eg: Adding Fractions" (change)="updateSkillDescriptionAndCheckIfExists()"
+             placeholder="eg: Adding Fractions" (change)="updateSkillDescriptionAndCheckIfExists()"
         [(ngModel)]="this.newSkillDescription" [ngModelOptions]="{standalone: true}"
-        autofocus [attr.maxlength]="MAX_CHARS_IN_SKILL_DESCRIPTION"
-        attr.label="Skill Description">
+             autofocus [attr.maxlength]="MAX_CHARS_IN_SKILL_DESCRIPTION"
+             label="Skill Description">
       <span class="oppia-input-box-subtitle">
         <i>
           Skill description should be at most {{ MAX_CHARS_IN_SKILL_DESCRIPTION }} characters.
@@ -57,8 +57,8 @@
   <div class="modal-footer">
     <button class="btn btn-secondary" (click)="cancel()" type="button">Cancel</button>
     <button class="btn btn-success e2e-test-confirm-skill-creation-button"
-      type="submit"
-      [disabled]="bindableDict.displayedConceptCardExplanation.length === 0 || newSkillDescription.length === 0 || errorMsg !== '' || workedExampleLimitExceeded">
+            type="submit"
+            [disabled]="bindableDict.displayedConceptCardExplanation.length === 0 || newSkillDescription.length === 0 || errorMsg !== '' || workedExampleLimitExceeded">
       Save
     </button>
   </div>

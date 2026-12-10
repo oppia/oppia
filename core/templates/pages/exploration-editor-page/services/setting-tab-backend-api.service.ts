@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for Setting tab;
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -34,6 +35,6 @@ export class SettingTabBackendApiService {
   constructor(private http: HttpClient) {}
 
   getData(url: string): Promise<SettingTabResponse> {
-    return this.http.get<SettingTabBackendDict>(url).toPromise();
+    return lastValueFrom(this.http.get<SettingTabBackendDict>(url));
   }
 }

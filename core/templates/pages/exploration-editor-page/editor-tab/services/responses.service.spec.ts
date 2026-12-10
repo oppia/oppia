@@ -985,7 +985,7 @@ describe('Responses Service', () => {
       explorationHtmlFormatterService.getShortAnswerHtml
     ).toHaveBeenCalledWith(
       solution.correctAnswer,
-      interaction.id,
+      'MultipleChoiceInput',
       interaction.customizationArgs
     );
   });

@@ -25,7 +25,7 @@ describe('Testing filters', function () {
   });
 
   it('should have all expected filters', () => {
-    expect(underscoresToCamelCase).not.toEqual(null);
+    expect(underscoresToCamelCase).not.toBeNull();
   });
 
   it('should convert underscores to camelCase properly', () => {

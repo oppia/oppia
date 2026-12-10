@@ -780,7 +780,7 @@ export class CkEditor4RteComponent
     });
 
     // Add paste event listener to validate pasted content.
-    ck.on('paste', event => {
+    ck.on('paste', (event: {data: {dataValue: string}; cancel: () => void}) => {
       const pastedData = event.data.dataValue || '';
       const validation = this.validatePastedContent(pastedData);
 
@@ -818,7 +818,7 @@ export class CkEditor4RteComponent
     // we hide all of that stuff away from CKEditor.
     ck.on(
       'getSnapshot',
-      event => {
+      (event: {data?: string}) => {
         if (event.data === undefined) {
           return;
         }

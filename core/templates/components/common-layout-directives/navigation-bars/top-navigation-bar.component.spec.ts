@@ -694,7 +694,7 @@ describe('TopNavigationBarComponent', () => {
       new DOMRect(0, 1, 200, 100)
     );
 
-    spyOn(window, 'getComputedStyle').and.callFake((el: HTMLElement) => {
+    spyOn(window, 'getComputedStyle').and.callFake(() => {
       return {
         minWidth: '150px',
       } as CSSStyleDeclaration;
@@ -817,7 +817,10 @@ describe('TopNavigationBarComponent', () => {
   it('should handle null bounding rect gracefully', () => {
     const dummyLearnTab = document.createElement('div');
     spyOn(document, 'querySelector').and.returnValue(dummyLearnTab);
-    spyOn(dummyLearnTab, 'getBoundingClientRect').and.returnValue(null);
+    spyOn<{getBoundingClientRect: () => DOMRect | null}>(
+      dummyLearnTab,
+      'getBoundingClientRect'
+    ).and.returnValue(null);
 
     const offset = component.getDropdownOffset('.dummy', '.dropdown');
     expect(offset).toBe(0);

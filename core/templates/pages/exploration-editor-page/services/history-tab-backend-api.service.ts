@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for history tab component;
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {ExplorationSnapshot} from '../history-tab/services/version-tree.service';
@@ -43,25 +44,25 @@ export class HistoryTabBackendApiService {
   constructor(private http: HttpClient) {}
 
   getData(explorationAllSnapshotsUrl: string): Promise<HistoryTabDict> {
-    return this.http
-      .get<HistoryTabDict>(explorationAllSnapshotsUrl)
-      .toPromise();
+    return lastValueFrom(
+      this.http.get<HistoryTabDict>(explorationAllSnapshotsUrl)
+    );
   }
 
   getCheckRevertValidData(
     revertExplorationUrl: string
   ): Promise<HistoryTabCheckRevertValidDict> {
-    return this.http
-      .get<HistoryTabCheckRevertValidDict>(revertExplorationUrl)
-      .toPromise();
+    return lastValueFrom(
+      this.http.get<HistoryTabCheckRevertValidDict>(revertExplorationUrl)
+    );
   }
 
   postData(data: HistoryTabData): Promise<HistoryTabDict> {
-    return this.http
-      .post<HistoryTabDict>(data.revertExplorationUrl, {
+    return lastValueFrom(
+      this.http.post<HistoryTabDict>(data.revertExplorationUrl, {
         current_version: data.currentVersion,
         revert_to_version: data.revertToVersion,
       })
-      .toPromise();
+    );
   }
 }

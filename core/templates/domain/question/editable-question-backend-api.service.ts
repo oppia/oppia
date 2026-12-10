@@ -17,6 +17,7 @@
  *  backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 
 import {HttpClient} from '@angular/common/http';
@@ -91,22 +92,21 @@ export class EditableQuestionBackendApiService {
       for (let idx in imageBlobs) {
         body.append(`image${idx}`, imageBlobs[idx]);
       }
-      this.http
-        .post<CreateQuestionResponseBackendDict>(
+      lastValueFrom(
+        this.http.post<CreateQuestionResponseBackendDict>(
           QuestionDomainConstants.QUESTION_CREATION_URL,
           body
         )
-        .toPromise()
-        .then(
-          response => {
-            successCallback({
-              questionId: response.question_id,
-            });
-          },
-          errorResponse => {
-            errorCallback(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          successCallback({
+            questionId: response.question_id,
+          });
+        },
+        errorResponse => {
+          errorCallback(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -123,24 +123,23 @@ export class EditableQuestionBackendApiService {
         }
       );
 
-      this.http
-        .get<FetchQuestionBackendResponse>(questionDataUrl)
-        .toPromise()
-        .then(
-          response => {
-            let questionObject = Question.createFromBackendDict(
-              response.question_dict
-            );
-            let skillDicts = cloneDeep(response.associated_skill_dicts);
-            successCallback({
-              questionObject: questionObject,
-              associated_skill_dicts: skillDicts,
-            });
-          },
-          errorResponse => {
-            errorCallback(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<FetchQuestionBackendResponse>(questionDataUrl)
+      ).then(
+        response => {
+          let questionObject = Question.createFromBackendDict(
+            response.question_dict
+          );
+          let skillDicts = cloneDeep(response.associated_skill_dicts);
+          successCallback({
+            questionObject: questionObject,
+            associated_skill_dicts: skillDicts,
+          });
+        },
+        errorResponse => {
+          errorCallback(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -180,19 +179,18 @@ export class EditableQuestionBackendApiService {
         }
       );
 
-    return this.http
-      .put<QuestionBackendResponse>(editQuestionSkillLinkUrl, {
+    return lastValueFrom(
+      this.http.put<QuestionBackendResponse>(editQuestionSkillLinkUrl, {
         skill_ids_task_list: skillIdsTaskArray,
       })
-      .toPromise()
-      .then(
-        response => {
-          return Question.createFromBackendDict(response.question_dict);
-        },
-        errorResponse => {
-          return Promise.reject(errorResponse.error.error);
-        }
-      );
+    ).then(
+      response => {
+        return Question.createFromBackendDict(response.question_dict);
+      },
+      errorResponse => {
+        return Promise.reject(errorResponse.error.error);
+      }
+    );
   }
 
   /**
@@ -224,16 +222,15 @@ export class EditableQuestionBackendApiService {
       change_list: changeList,
     };
 
-    return this.http
-      .put<QuestionBackendResponse>(editableQuestionDataUrl, putData)
-      .toPromise()
-      .then(
-        response => {
-          return Question.createFromBackendDict(response.question_dict);
-        },
-        errorResponse => {
-          return Promise.reject(errorResponse.error.error);
-        }
-      );
+    return lastValueFrom(
+      this.http.put<QuestionBackendResponse>(editableQuestionDataUrl, putData)
+    ).then(
+      response => {
+        return Question.createFromBackendDict(response.question_dict);
+      },
+      errorResponse => {
+        return Promise.reject(errorResponse.error.error);
+      }
+    );
   }
 }

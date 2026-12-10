@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for fetching the admin data;
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {Schema} from 'services/schema-default-value.service';
@@ -60,21 +61,20 @@ export class BlogAdminBackendApiService {
 
   async getDataAsync(): Promise<BlogAdminPageData> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<BlogAdminPageDataBackendDict>('/blogadminhandler')
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              updatableRoles: response.updatable_roles,
-              roleToActions: response.role_to_actions,
-              platformParameters: response.platform_parameters,
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<BlogAdminPageDataBackendDict>('/blogadminhandler')
+      ).then(
+        response => {
+          resolve({
+            updatableRoles: response.updatable_roles,
+            roleToActions: response.role_to_actions,
+            platformParameters: response.platform_parameters,
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -90,17 +90,14 @@ export class BlogAdminBackendApiService {
           action: action,
         };
       }
-      this.http
-        .post<void>(handlerUrl, payload)
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(this.http.post<void>(handlerUrl, payload)).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -123,10 +120,10 @@ export class BlogAdminBackendApiService {
   }
 
   async removeBlogEditorAsync(username: string): Promise<Object> {
-    return this.http
-      .put('/blogadminrolehandler', {
+    return lastValueFrom(
+      this.http.put('/blogadminrolehandler', {
         username: username,
       })
-      .toPromise();
+    );
   }
 }

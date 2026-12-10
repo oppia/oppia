@@ -181,12 +181,12 @@ describe('Change List Service when changes are mergable', () => {
     spyOn(
       autosaveInfoModalsService,
       'showVersionMismatchModal'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     spyOn(
       autosaveInfoModalsService,
       'showNonStrictValidationFailModal'
-    ).and.returnValue();
-    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue();
+    ).and.returnValue(undefined);
+    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue(undefined);
   });
 
   it('should set loading message when initialized', () => {
@@ -725,19 +725,19 @@ describe('Change List Service when changes are not mergable', () => {
     spyOn(
       autosaveInfoModalsService,
       'showVersionMismatchModal'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     spyOn(
       autosaveInfoModalsService,
       'showNonStrictValidationFailModal'
-    ).and.returnValue();
-    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue();
+    ).and.returnValue(undefined);
+    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue(undefined);
   });
 
   it("should undo and save changes when calling 'undoLastChange'", () => {
     let saveSpy = spyOn(
       changeListService.autosaveInProgressEventEmitter,
       'emit'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     changeListService.explorationChangeList.length = 2;
 
     changeListService.undoLastChange();
@@ -801,14 +801,14 @@ describe('Change List Service when internet is available', () => {
   beforeEach(() => {
     changeListService = TestBed.inject(ChangeListService);
     alertsService = TestBed.inject(AlertsService);
-    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue();
+    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue(undefined);
   });
 
   it("should undo and save changes when calling 'undoLastChange'", () => {
     let saveSpy = spyOn(
       changeListService.autosaveInProgressEventEmitter,
       'emit'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     changeListService.temporaryListOfChanges = [
       {
         cmd: 'add_state',

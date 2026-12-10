@@ -82,12 +82,12 @@ describe('Question Suggestion Review Modal component', () => {
   let threadDataBackendApiService: ThreadDataBackendApiService;
   const authorName = 'Username 1';
   const contentHtml = 'Content html';
-  let question: Question;
+  const question = Question.createDefaultQuestion(['skill_1']);
   const questionHeader = 'Question header';
   const reviewable = true;
   const skillDifficulty = 0.3;
   const suggestionId = '1';
-  let misconceptionsBySkill: MisconceptionSkillMap;
+  const misconceptionsBySkill: MisconceptionSkillMap = {};
   let suggestionIdToContribution = {
     1: {
       details: {

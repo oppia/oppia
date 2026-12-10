@@ -130,7 +130,7 @@ describe('Skill Misconceptions Editor Component', () => {
       mockOnSkillChangeEmitter
     );
 
-    expect(component.skill).toBe(undefined);
+    expect(component.skill).toBeUndefined();
     expect(component.misconceptions).toBeUndefined();
     expect(component.misconceptionsListIsShown).toBe(false);
 
@@ -216,7 +216,9 @@ describe('Skill Misconceptions Editor Component', () => {
           },
         }),
       } as NgbModalRef);
-      spyOn(skillUpdateService, 'deleteMisconception').and.returnValue();
+      spyOn(skillUpdateService, 'deleteMisconception').and.returnValue(
+        undefined
+      );
 
       component.ngOnInit();
       component.openDeleteMisconceptionModal(1, new Event('click'));
@@ -280,7 +282,7 @@ describe('Skill Misconceptions Editor Component', () => {
 
       component.changeActiveMisconceptionIndex(1);
 
-      expect(component.activeMisconceptionIndex).toBe(null);
+      expect(component.activeMisconceptionIndex).toBeNull();
     }
   );
 

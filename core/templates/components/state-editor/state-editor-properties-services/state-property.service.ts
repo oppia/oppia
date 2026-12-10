@@ -39,7 +39,9 @@ import {UtilsService} from 'services/utils.service';
 @Injectable({
   providedIn: 'root',
 })
-export class StatePropertyService<StatePropertyType> {
+export class StatePropertyService<
+  StatePropertyType extends Object | null | undefined,
+> {
   // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1

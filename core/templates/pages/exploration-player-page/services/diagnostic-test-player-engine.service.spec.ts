@@ -46,7 +46,7 @@ describe('Diagnostic test engine service', () => {
   let questionBackendApiService: QuestionBackendApiService;
   let question1: Question, question2: Question, question3: Question;
   let question4: Question;
-  let textInputService: InteractionRulesService;
+  const textInputService: InteractionRulesService = {};
   let answerClassificationService: AnswerClassificationService;
   let alertsService: AlertsService;
   let expressionInterpolationService: ExpressionInterpolationService;
@@ -216,9 +216,9 @@ describe('Diagnostic test engine service', () => {
 
     // Initially, the current question should be undefined since the engine
     // is not initialized.
-    expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-      undefined
-    );
+    expect(
+      diagnosticTestPlayerEngineService.getCurrentQuestion()
+    ).toBeUndefined();
 
     diagnosticTestPlayerEngineService.init(
       diagnosticTestTopicTrackerModel,
@@ -259,9 +259,9 @@ describe('Diagnostic test engine service', () => {
 
       // Initially, the current question should be undefined since the engine
       // is not initialized.
-      expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-        undefined
-      );
+      expect(
+        diagnosticTestPlayerEngineService.getCurrentQuestion()
+      ).toBeUndefined();
 
       diagnosticTestPlayerEngineService.init(
         diagnosticTestTopicTrackerModel,
@@ -304,9 +304,9 @@ describe('Diagnostic test engine service', () => {
 
     // Initially, the current question should be undefined since the engine
     // is not initialized.
-    expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-      undefined
-    );
+    expect(
+      diagnosticTestPlayerEngineService.getCurrentQuestion()
+    ).toBeUndefined();
 
     diagnosticTestPlayerEngineService.init(
       diagnosticTestTopicTrackerModel,
@@ -348,9 +348,9 @@ describe('Diagnostic test engine service', () => {
 
       // Initially, the current question should be undefined since the engine
       // is not initialized.
-      expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-        undefined
-      );
+      expect(
+        diagnosticTestPlayerEngineService.getCurrentQuestion()
+      ).toBeUndefined();
 
       diagnosticTestPlayerEngineService.init(
         diagnosticTestTopicTrackerModel,
@@ -433,9 +433,9 @@ describe('Diagnostic test engine service', () => {
 
     // Initially, the current question should be undefined since the engine
     // is not initialized.
-    expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-      undefined
-    );
+    expect(
+      diagnosticTestPlayerEngineService.getCurrentQuestion()
+    ).toBeUndefined();
 
     diagnosticTestPlayerEngineService.init(
       diagnosticTestTopicTrackerModel,
@@ -518,9 +518,9 @@ describe('Diagnostic test engine service', () => {
 
     // Initially, the current question should be undefined since the engine
     // is not initialized.
-    expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-      undefined
-    );
+    expect(
+      diagnosticTestPlayerEngineService.getCurrentQuestion()
+    ).toBeUndefined();
 
     diagnosticTestPlayerEngineService.init(
       diagnosticTestTopicTrackerModel,
@@ -572,9 +572,9 @@ describe('Diagnostic test engine service', () => {
 
     // Initially, the current question should be undefined since the engine
     // is not initialized.
-    expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-      undefined
-    );
+    expect(
+      diagnosticTestPlayerEngineService.getCurrentQuestion()
+    ).toBeUndefined();
 
     diagnosticTestPlayerEngineService.init(
       diagnosticTestTopicTrackerModel,
@@ -630,9 +630,9 @@ describe('Diagnostic test engine service', () => {
 
       // Initially, the current question should be undefined since the engine
       // is not initialized.
-      expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-        undefined
-      );
+      expect(
+        diagnosticTestPlayerEngineService.getCurrentQuestion()
+      ).toBeUndefined();
 
       diagnosticTestPlayerEngineService.init(
         diagnosticTestTopicTrackerModel,
@@ -773,9 +773,9 @@ describe('Diagnostic test engine service', () => {
 
       // Initially, the current question should be undefined since the engine
       // is not initialized.
-      expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-        undefined
-      );
+      expect(
+        diagnosticTestPlayerEngineService.getCurrentQuestion()
+      ).toBeUndefined();
 
       diagnosticTestPlayerEngineService.init(
         diagnosticTestTopicTrackerModel,
@@ -878,9 +878,9 @@ describe('Diagnostic test engine service', () => {
 
       // Initially, the current question should be undefined since the engine
       // is not initialized.
-      expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-        undefined
-      );
+      expect(
+        diagnosticTestPlayerEngineService.getCurrentQuestion()
+      ).toBeUndefined();
 
       diagnosticTestPlayerEngineService.init(
         diagnosticTestTopicTrackerModel,
@@ -1013,9 +1013,9 @@ describe('Diagnostic test engine service', () => {
 
     // Initially, the current question should be undefined since the engine
     // is not initialized.
-    expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-      undefined
-    );
+    expect(
+      diagnosticTestPlayerEngineService.getCurrentQuestion()
+    ).toBeUndefined();
 
     diagnosticTestPlayerEngineService.init(
       diagnosticTestTopicTrackerModel,
@@ -1055,9 +1055,9 @@ describe('Diagnostic test engine service', () => {
 
     // Initially, the current question should be undefined since the engine
     // is not initialized.
-    expect(diagnosticTestPlayerEngineService.getCurrentQuestion()).toEqual(
-      undefined
-    );
+    expect(
+      diagnosticTestPlayerEngineService.getCurrentQuestion()
+    ).toBeUndefined();
 
     diagnosticTestPlayerEngineService.init(
       diagnosticTestTopicTrackerModel,

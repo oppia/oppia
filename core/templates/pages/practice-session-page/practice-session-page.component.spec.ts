@@ -396,7 +396,7 @@ describe('Practice session page', () => {
   it('should append arc mastered markers to dashboard URL for arc sessions', fakeAsync(() => {
     mockPlatformFeatureService.status.StoryEditorArcs.isEnabled = true;
     spyOn(urlService, 'getArcIdFromUrl').and.returnValue('1');
-    spyOn(urlService, 'getNodeIdFromPracticeUrl').and.returnValue(null);
+    spyOn(urlService, 'getNodeIdFromPracticeUrl').and.returnValue('');
     spyOn(urlService, 'getPathname').and.returnValue(
       '/learn/math/fractions/test/arc/1'
     );

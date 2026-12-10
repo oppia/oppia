@@ -16,6 +16,7 @@
  * @fileoverview Service to fetch statistics about an exploration's states.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -34,19 +35,18 @@ export class StateTopAnswersStatsBackendApiService {
   ) {}
 
   async fetchStatsAsync(expId: string): Promise<StateTopAnswersStats> {
-    return this.http
-      .get<StateTopAnswersStatsBackendDict>(
+    return lastValueFrom(
+      this.http.get<StateTopAnswersStatsBackendDict>(
         this.urlInterpolationService.interpolateUrl(
           ServicesConstants.STATE_ANSWER_STATS_URL,
           {exploration_id: expId}
         )
       )
-      .toPromise()
-      .then(
-        d => StateTopAnswersStats.createFromBackendDict(d),
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    ).then(
+      d => StateTopAnswersStats.createFromBackendDict(d),
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 }

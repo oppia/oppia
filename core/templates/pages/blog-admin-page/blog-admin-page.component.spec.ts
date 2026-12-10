@@ -131,7 +131,7 @@ describe('Blog Admin Page component ', () => {
   });
 
   it('should refresh roles form data when initialized', fakeAsync(() => {
-    expect(component.formData).toBe(undefined);
+    expect(component.formData).toBeUndefined();
 
     component.ngOnInit();
     tick();
@@ -143,7 +143,7 @@ describe('Blog Admin Page component ', () => {
 
   it('should set correct values for properties when initialized', fakeAsync(() => {
     expect(component.UPDATABLE_ROLES).toEqual({});
-    expect(component.roleToActions).toBe(undefined);
+    expect(component.roleToActions).toBeUndefined();
 
     component.ngOnInit();
     tick();

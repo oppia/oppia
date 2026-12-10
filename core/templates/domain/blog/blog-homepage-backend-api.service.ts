@@ -16,6 +16,7 @@
  * @fileoverview Service to get data for to a blog homepage from backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {
@@ -77,29 +78,28 @@ export class BlogHomePageBackendApiService {
 
   async fetchBlogHomePageDataAsync(offset: string): Promise<BlogHomePageData> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<BlogHomePageBackendResponse>(
+      lastValueFrom(
+        this.http.get<BlogHomePageBackendResponse>(
           BlogHomePageConstants.BLOG_HOMEPAGE_DATA_URL_TEMPLATE +
             '?offset=' +
             offset
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              numOfPublishedBlogPosts: response.no_of_blog_post_summaries,
-              listOfDefaultTags: response.list_of_default_tags,
-              blogPostSummaryDicts: response.blog_post_summary_dicts.map(
-                blogPostSummary => {
-                  return BlogPostSummary.createFromBackendDict(blogPostSummary);
-                }
-              ),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse);
-          }
-        );
+      ).then(
+        response => {
+          resolve({
+            numOfPublishedBlogPosts: response.no_of_blog_post_summaries,
+            listOfDefaultTags: response.list_of_default_tags,
+            blogPostSummaryDicts: response.blog_post_summary_dicts.map(
+              blogPostSummary => {
+                return BlogPostSummary.createFromBackendDict(blogPostSummary);
+              }
+            ),
+          });
+        },
+        errorResponse => {
+          reject(errorResponse);
+        }
+      );
     });
   }
 
@@ -115,27 +115,25 @@ export class BlogHomePageBackendApiService {
           author_username: authorUsername,
         }
       );
-      this.http
-        .get<BlogAuthorProfilePageBackendResponse>(
+      lastValueFrom(
+        this.http.get<BlogAuthorProfilePageBackendResponse>(
           authorProfilePageUrl + '?offset=' + offset
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              numOfBlogPostSummaries: response.no_of_blog_post_summaries,
-              blogPostSummaries: response.summary_dicts.map(blogPostSummary => {
-                return BlogPostSummary.createFromBackendDict(blogPostSummary);
-              }),
-              displayedAuthorName:
-                response.author_details.displayed_author_name,
-              authorBio: response.author_details.author_bio,
-            });
-          },
-          errorResponse => {
-            reject(errorResponse);
-          }
-        );
+      ).then(
+        response => {
+          resolve({
+            numOfBlogPostSummaries: response.no_of_blog_post_summaries,
+            blogPostSummaries: response.summary_dicts.map(blogPostSummary => {
+              return BlogPostSummary.createFromBackendDict(blogPostSummary);
+            }),
+            displayedAuthorName: response.author_details.displayed_author_name,
+            authorBio: response.author_details.author_bio,
+          });
+        },
+        errorResponse => {
+          reject(errorResponse);
+        }
+      );
     });
   }
 
@@ -149,25 +147,24 @@ export class BlogHomePageBackendApiService {
           blog_post_url: blogPostUrl,
         }
       );
-      this.http
-        .get<BlogPostPageBackendResponse>(blogPostDataUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              authorUsername: response.author_username,
-              summaryDicts: response.summary_dicts.map(blogPostSummary => {
-                return BlogPostSummary.createFromBackendDict(blogPostSummary);
-              }),
-              blogPostDict: BlogPostData.createFromBackendDict(
-                response.blog_post_dict
-              ),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse);
-          }
-        );
+      lastValueFrom(
+        this.http.get<BlogPostPageBackendResponse>(blogPostDataUrl)
+      ).then(
+        response => {
+          resolve({
+            authorUsername: response.author_username,
+            summaryDicts: response.summary_dicts.map(blogPostSummary => {
+              return BlogPostSummary.createFromBackendDict(blogPostSummary);
+            }),
+            blogPostDict: BlogPostData.createFromBackendDict(
+              response.blog_post_dict
+            ),
+          });
+        },
+        errorResponse => {
+          reject(errorResponse);
+        }
+      );
     });
   }
 }

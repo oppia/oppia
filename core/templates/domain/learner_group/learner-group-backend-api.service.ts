@@ -17,6 +17,7 @@
  * from backend and to backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -66,12 +67,14 @@ export class LearnerGroupBackendApiService {
         story_ids: storyIds,
       };
 
-      this.http
-        .post<LearnerGroupBackendDict>(learnerGroupCreationUrl, postData)
-        .toPromise()
-        .then(response => {
-          resolve(LearnerGroupData.createFromBackendDict(response));
-        });
+      lastValueFrom(
+        this.http.post<LearnerGroupBackendDict>(
+          learnerGroupCreationUrl,
+          postData
+        )
+      ).then(response => {
+        resolve(LearnerGroupData.createFromBackendDict(response));
+      });
     });
   }
 
@@ -95,17 +98,16 @@ export class LearnerGroupBackendApiService {
         story_ids: learnerGroupData.storyIds,
       };
 
-      this.http
-        .put<LearnerGroupBackendDict>(learnerGroupUpdationUrl, putData)
-        .toPromise()
-        .then(
-          response => {
-            resolve(LearnerGroupData.createFromBackendDict(response));
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.put<LearnerGroupBackendDict>(learnerGroupUpdationUrl, putData)
+      ).then(
+        response => {
+          resolve(LearnerGroupData.createFromBackendDict(response));
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -119,17 +121,18 @@ export class LearnerGroupBackendApiService {
           }
         );
 
-      this.http
-        .delete<DeleteLearnerGroupBackendResponse>(learnerGroupDeletionUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.success);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.delete<DeleteLearnerGroupBackendResponse>(
+          learnerGroupDeletionUrl
+        )
+      ).then(
+        response => {
+          resolve(response.success);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -144,17 +147,16 @@ export class LearnerGroupBackendApiService {
         }
       );
 
-      this.http
-        .get<LearnerGroupBackendDict>(learnerGroupUrl)
-        .toPromise()
-        .then(
-          learnerGroupInfo => {
-            resolve(LearnerGroupData.createFromBackendDict(learnerGroupInfo));
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<LearnerGroupBackendDict>(learnerGroupUrl)
+      ).then(
+        learnerGroupInfo => {
+          resolve(LearnerGroupData.createFromBackendDict(learnerGroupInfo));
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -174,14 +176,13 @@ export class LearnerGroupBackendApiService {
         username: username,
         learner_group_id: learnerGroupId,
       };
-      this.http
-        .get<LearnerGroupUserInfoBackendDict>(learnerGroupUrl, {
+      lastValueFrom(
+        this.http.get<LearnerGroupUserInfoBackendDict>(learnerGroupUrl, {
           params: filterData,
         })
-        .toPromise()
-        .then(response => {
-          resolve(LearnerGroupUserInfo.createFromBackendDict(response));
-        });
+      ).then(response => {
+        resolve(LearnerGroupUserInfo.createFromBackendDict(response));
+      });
     });
   }
 
@@ -195,12 +196,11 @@ export class LearnerGroupBackendApiService {
           learner_group_id: learnerGroupId,
         }
       );
-      this.http
-        .get<LearnerGroupAllLearnersInfoBackendDict>(learnerGroupUrl)
-        .toPromise()
-        .then(response => {
-          resolve(LearnerGroupAllLearnersInfo.createFromBackendDict(response));
-        });
+      lastValueFrom(
+        this.http.get<LearnerGroupAllLearnersInfoBackendDict>(learnerGroupUrl)
+      ).then(response => {
+        resolve(LearnerGroupAllLearnersInfo.createFromBackendDict(response));
+      });
     });
   }
 
@@ -222,12 +222,11 @@ export class LearnerGroupBackendApiService {
         is_invitation_accepted: isInviatationAccepted.toString(),
         progress_sharing_permission: progressSharingPermission.toString(),
       };
-      this.http
-        .put<LearnerGroupBackendDict>(learnerGroupUrl, putData)
-        .toPromise()
-        .then(response => {
-          resolve(LearnerGroupData.createFromBackendDict(response));
-        });
+      lastValueFrom(
+        this.http.put<LearnerGroupBackendDict>(learnerGroupUrl, putData)
+      ).then(response => {
+        resolve(LearnerGroupData.createFromBackendDict(response));
+      });
     });
   }
 
@@ -246,12 +245,11 @@ export class LearnerGroupBackendApiService {
         learner_username: learnerUsername,
       };
 
-      this.http
-        .put<LearnerGroupBackendDict>(learnerGroupUrl, putData)
-        .toPromise()
-        .then(response => {
-          resolve(LearnerGroupData.createFromBackendDict(response));
-        });
+      lastValueFrom(
+        this.http.put<LearnerGroupBackendDict>(learnerGroupUrl, putData)
+      ).then(response => {
+        resolve(LearnerGroupData.createFromBackendDict(response));
+      });
     });
   }
 
@@ -266,14 +264,13 @@ export class LearnerGroupBackendApiService {
           learner_group_id: learnerGroupId,
         }
       );
-      this.http
-        .get<LearnerGroupProgressSharingPermissionBackendDict>(
+      lastValueFrom(
+        this.http.get<LearnerGroupProgressSharingPermissionBackendDict>(
           permissionStatusUrl
         )
-        .toPromise()
-        .then(response => {
-          resolve(response.progress_sharing_permission);
-        });
+      ).then(response => {
+        resolve(response.progress_sharing_permission);
+      });
     });
   }
 
@@ -293,15 +290,14 @@ export class LearnerGroupBackendApiService {
         progress_sharing_permission: progressSharingPermission.toString(),
       };
 
-      this.http
-        .put<LearnerGroupProgressSharingPermissionBackendDict>(
+      lastValueFrom(
+        this.http.put<LearnerGroupProgressSharingPermissionBackendDict>(
           permissionStatusUrl,
           putData
         )
-        .toPromise()
-        .then(response => {
-          resolve(response.progress_sharing_permission);
-        });
+      ).then(response => {
+        resolve(response.progress_sharing_permission);
+      });
     });
   }
 }

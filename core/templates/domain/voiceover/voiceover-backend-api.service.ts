@@ -16,6 +16,7 @@
  * @fileoverview Service to get voiceover admin data.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -143,24 +144,23 @@ export class VoiceoverBackendApiService {
 
   async fetchVoiceoverAdminDataAsync(): Promise<VoiceoverAdminDataResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<VoiceoverAdminDataBackendDict>(
+      lastValueFrom(
+        this.http.get<VoiceoverAdminDataBackendDict>(
           VoiceoverDomainConstants.VOICEOVER_ADMIN_DATA_HANDLER_URL
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              languageAccentMasterList: response.language_accent_master_list,
-              languageCodesMapping: response.language_codes_mapping,
-              autoGeneratableLanguageAccentCodes:
-                response.autogeneratable_language_accent_codes,
-            });
-          },
-          errorResponse => {
-            reject(errorResponse?.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve({
+            languageAccentMasterList: response.language_accent_master_list,
+            languageCodesMapping: response.language_codes_mapping,
+            autoGeneratableLanguageAccentCodes:
+              response.autogeneratable_language_accent_codes,
+          });
+        },
+        errorResponse => {
+          reject(errorResponse?.error);
+        }
+      );
     });
   }
 
@@ -168,20 +168,19 @@ export class VoiceoverBackendApiService {
     languageCodesMapping: LanguageCodesMapping
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(
+      lastValueFrom(
+        this.http.put<void>(
           VoiceoverDomainConstants.VOICEOVER_LANGUAGE_CODES_MAPPING_URL,
           {language_codes_mapping: languageCodesMapping}
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResopnse => {
-            reject(errorResopnse?.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResopnse => {
+          reject(errorResopnse?.error);
+        }
+      );
     });
   }
 
@@ -193,8 +192,8 @@ export class VoiceoverBackendApiService {
     languageAccentCode: string
   ): Promise<RegenerateVoiceoverResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<RegenerateVoiceoverBackendResponse>(
+      lastValueFrom(
+        this.http.put<RegenerateVoiceoverBackendResponse>(
           this.urlInterpolationService.interpolateUrl(
             VoiceoverDomainConstants.REGENERATE_AUTOMATIC_VOICEOVER_HANDLER_URL,
             {exploration_id: explorationID}
@@ -206,29 +205,26 @@ export class VoiceoverBackendApiService {
             language_accent_code: languageAccentCode,
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              filename: response.filename,
-              durationSecs: response.duration_secs,
-              fileSizeBytes: response.file_size_bytes,
-              needsUpdate: response.needs_update,
-              sentenceTokenWithDurations:
-                response.sentence_tokens_with_durations.map(
-                  tokenWithDuration => {
-                    return {
-                      token: tokenWithDuration.token,
-                      audioOffsetMsecs: tokenWithDuration.audio_offset_msecs,
-                    };
-                  }
-                ),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse?.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve({
+            filename: response.filename,
+            durationSecs: response.duration_secs,
+            fileSizeBytes: response.file_size_bytes,
+            needsUpdate: response.needs_update,
+            sentenceTokenWithDurations:
+              response.sentence_tokens_with_durations.map(tokenWithDuration => {
+                return {
+                  token: tokenWithDuration.token,
+                  audioOffsetMsecs: tokenWithDuration.audio_offset_msecs,
+                };
+              }),
+          });
+        },
+        errorResponse => {
+          reject(errorResponse?.error);
+        }
+      );
     });
   }
 
@@ -237,8 +233,8 @@ export class VoiceoverBackendApiService {
     explorationVersion: number,
     explorationTitle: string
   ): Promise<void> {
-    this.http
-      .post<void>(
+    lastValueFrom(
+      this.http.post<void>(
         this.urlInterpolationService.interpolateUrl(
           VoiceoverDomainConstants.REGENERATE_VOICEOVER_ON_EXP_UPDATE_URL,
           {
@@ -248,7 +244,7 @@ export class VoiceoverBackendApiService {
         ),
         {}
       )
-      .toPromise();
+    );
   }
 
   async fetchEntityVoiceoversByLanguageCodeAsync(
@@ -269,25 +265,24 @@ export class VoiceoverBackendApiService {
       );
 
     return new Promise((resolve, reject) => {
-      this.http
-        .get<EntityVoiceoversBulkBackendDict>(entityVoiceoversBulkHandlerUrl)
-        .toPromise()
-        .then(
-          response => {
-            let entityVoiceoversList = [];
-            for (let entityVoiceoverBackendDict of response.entity_voiceovers_list) {
-              entityVoiceoversList.push(
-                EntityVoiceovers.createFromBackendDict(
-                  entityVoiceoverBackendDict
-                )
-              );
-            }
-            resolve(entityVoiceoversList);
-          },
-          errorResponse => {
-            reject(errorResponse?.error);
+      lastValueFrom(
+        this.http.get<EntityVoiceoversBulkBackendDict>(
+          entityVoiceoversBulkHandlerUrl
+        )
+      ).then(
+        response => {
+          let entityVoiceoversList = [];
+          for (let entityVoiceoverBackendDict of response.entity_voiceovers_list) {
+            entityVoiceoversList.push(
+              EntityVoiceovers.createFromBackendDict(entityVoiceoverBackendDict)
+            );
           }
-        );
+          resolve(entityVoiceoversList);
+        },
+        errorResponse => {
+          reject(errorResponse?.error);
+        }
+      );
     });
   }
 
@@ -296,8 +291,8 @@ export class VoiceoverBackendApiService {
     endDate: string
   ): Promise<CloudTaskRun[]> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<CloudTaskRunBackendResponseDict>(
+      lastValueFrom(
+        this.http.get<CloudTaskRunBackendResponseDict>(
           VoiceoverDomainConstants.AUTOMATIC_VOICEOVER_REGENERATION_RECORD_URL,
           {
             params: {
@@ -306,22 +301,21 @@ export class VoiceoverBackendApiService {
             },
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            let cloudTaskRunList = [];
+      ).then(
+        response => {
+          let cloudTaskRunList = [];
 
-            for (let cloudTaskRunBackendDict of response.automatic_voiceover_regeneration_records) {
-              cloudTaskRunList.push(
-                CloudTaskRun.createFromBackendDict(cloudTaskRunBackendDict)
-              );
-            }
-            resolve(cloudTaskRunList);
-          },
-          errorResponse => {
-            reject(errorResponse?.error);
+          for (let cloudTaskRunBackendDict of response.automatic_voiceover_regeneration_records) {
+            cloudTaskRunList.push(
+              CloudTaskRun.createFromBackendDict(cloudTaskRunBackendDict)
+            );
           }
-        );
+          resolve(cloudTaskRunList);
+        },
+        errorResponse => {
+          reject(errorResponse?.error);
+        }
+      );
     });
   }
   async fetchLatestVoiceoverRegenerationStatusAsync(
@@ -336,21 +330,20 @@ export class VoiceoverBackendApiService {
       );
 
     return new Promise((resolve, reject) => {
-      this.http
-        .get<ExplorationVoiceoverRegenerationStatusBackendResponse>(
+      lastValueFrom(
+        this.http.get<ExplorationVoiceoverRegenerationStatusBackendResponse>(
           voiceoverRegenerationStatusUrl
         )
-        .toPromise()
-        .then(
-          response => {
-            let languageAccentToContentStatusMap =
-              response.language_accent_to_content_status_map;
-            resolve(languageAccentToContentStatusMap);
-          },
-          errorResponse => {
-            reject(errorResponse?.error);
-          }
-        );
+      ).then(
+        response => {
+          let languageAccentToContentStatusMap =
+            response.language_accent_to_content_status_map;
+          resolve(languageAccentToContentStatusMap);
+        },
+        errorResponse => {
+          reject(errorResponse?.error);
+        }
+      );
     });
   }
 
@@ -365,34 +358,32 @@ export class VoiceoverBackendApiService {
     );
 
     return new Promise((resolve, reject) => {
-      this.http
-        .get<ExplorationDataForVoiceoverRegenerationBackendDict>(
+      lastValueFrom(
+        this.http.get<ExplorationDataForVoiceoverRegenerationBackendDict>(
           explorationDataUrl
         )
-        .toPromise()
-        .then(
-          response => {
-            let explorationData: ExplorationDataForVoiceoverRegenerationType | null =
-              null;
-            if (response?.exploration_data) {
-              explorationData = {
-                explorationTitle: response.exploration_data.exploration_title,
-                autogeneratableLanguageAccentCodes:
-                  response.exploration_data
-                    .autogeneratable_language_accent_codes,
-              };
-            }
-
-            let responseData = {
-              explorationData: explorationData,
-              responseMessage: response.response_message,
+      ).then(
+        response => {
+          let explorationData: ExplorationDataForVoiceoverRegenerationType | null =
+            null;
+          if (response?.exploration_data) {
+            explorationData = {
+              explorationTitle: response.exploration_data.exploration_title,
+              autogeneratableLanguageAccentCodes:
+                response.exploration_data.autogeneratable_language_accent_codes,
             };
-            resolve(responseData);
-          },
-          errorResponse => {
-            reject(errorResponse?.error);
           }
-        );
+
+          let responseData = {
+            explorationData: explorationData,
+            responseMessage: response.response_message,
+          };
+          resolve(responseData);
+        },
+        errorResponse => {
+          reject(errorResponse?.error);
+        }
+      );
     });
   }
 
@@ -409,8 +400,8 @@ export class VoiceoverBackendApiService {
         }
       );
 
-    return this.http
-      .post<void>(regenerateVoiceoversForExplorationUrl, {})
-      .toPromise();
+    return lastValueFrom(
+      this.http.post<void>(regenerateVoiceoversForExplorationUrl, {})
+    );
   }
 }

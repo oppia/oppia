@@ -182,8 +182,8 @@ describe('Question Editor Component', () => {
 
   it('should set component properties on initialization', () => {
     expect(component.oppiaBlackImgUrl).toBeUndefined();
-    expect(component.interactionIsShown).toBe(undefined);
-    expect(component.stateEditorIsInitialized).toBe(undefined);
+    expect(component.interactionIsShown).toBeUndefined();
+    expect(component.stateEditorIsInitialized).toBeUndefined();
 
     component.ngOnInit();
 
@@ -295,7 +295,7 @@ describe('Question Editor Component', () => {
   });
 
   it('should save state content when user clicks on save', () => {
-    expect(component.interactionIsShown).toBe(undefined);
+    expect(component.interactionIsShown).toBeUndefined();
     expect(component.questionStateData.content).toEqual(
       SubtitledHtml.createFromBackendDict({
         html: 'Question 1',

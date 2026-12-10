@@ -982,7 +982,7 @@ describe('Story node editor component', () => {
         }
       );
       let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.returnValue(
-        null
+        undefined
       );
       modalRef.result = Promise.resolve({
         summary: {
@@ -1022,7 +1022,7 @@ describe('Story node editor component', () => {
         throw new Error('skill id already exist.');
       });
       let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.returnValue(
-        null
+        undefined
       );
       spyOn(ngbModal, 'open').and.callFake(() => modalRef);
 
@@ -1237,7 +1237,7 @@ describe('Story node editor component', () => {
       Promise.resolve(false);
       spyOn(storyUpdateService, 'setStoryNodeExplorationId');
       let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.returnValue(
-        null
+        undefined
       );
 
       component.explorationIdEditorIsShown = true;
@@ -1284,7 +1284,7 @@ describe('Story node editor component', () => {
     let focusSpy = spyOn(
       focusManagerService,
       'setFocusWithoutScroll'
-    ).and.returnValue(null);
+    ).and.returnValue(undefined);
 
     component.ngOnInit();
     flush();
@@ -1302,7 +1302,7 @@ describe('Story node editor component', () => {
     let focusSpy = spyOn(
       focusManagerService,
       'setFocusWithoutScroll'
-    ).and.returnValue(null);
+    ).and.returnValue(undefined);
 
     component.ngOnInit();
     flush();

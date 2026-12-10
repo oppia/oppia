@@ -62,7 +62,7 @@ describe('Skill mastery backend API service', () => {
       return Promise.resolve('sample-csrf-token');
     });
 
-    let masteryPerSkillMapping = {
+    masteryPerSkillMapping = {
       skillId1: 0.3,
       skillId2: 0.5,
     };

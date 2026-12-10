@@ -177,7 +177,9 @@ export class GraphViz {
       throw new Error(
         `Expected ${initalVertices.length + 1} vertices, but found ${currentVertices.length}.\n` +
           `Tried adding a node at position (${x}, ${y}).\n` +
-          `${error.type}: ${error.message}`
+          (error instanceof Error
+            ? `${error.name}: ${error.message}`
+            : String(error))
       );
     }
 
@@ -198,7 +200,11 @@ export class GraphViz {
         {},
         vertex
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       throw new Error(
         `Vertex ${vertex} is not hovered.\n` + `${error.message}`
       );

@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for fetching the admin data;
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -134,41 +135,42 @@ export class AdminBackendApiService {
 
   async getDataAsync(): Promise<AdminPageData> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<AdminPageDataBackendDict>(AdminPageConstants.ADMIN_HANDLER_URL)
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              demoExplorations: response.demo_explorations,
-              demoCollections: response.demo_collections,
-              demoExplorationIds: response.demo_exploration_ids,
-              updatableRoles: response.updatable_roles,
-              roleToActions: response.role_to_actions,
-              humanReadableRoles: response.human_readable_roles,
-              viewableRoles: response.viewable_roles,
-              topicSummaries: response.topic_summaries.map(
-                CreatorTopicSummary.createFromBackendDict
-              ),
-              platformParameters: response.platform_params_dicts.map(dict =>
-                PlatformParameter.createFromBackendDict(dict)
-              ),
-              skillList: response.skill_list.map(dict =>
-                SkillSummary.createFromBackendDict(dict)
-              ),
-              storyList: response.story_list.map(dict =>
-                Story.createFromBackendDict(dict)
-              ),
-              classroomList: response.classroom_list.map(dict => ({
-                classroomId: dict.classroom_id,
-                name: dict.name,
-              })),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<AdminPageDataBackendDict>(
+          AdminPageConstants.ADMIN_HANDLER_URL
+        )
+      ).then(
+        response => {
+          resolve({
+            demoExplorations: response.demo_explorations,
+            demoCollections: response.demo_collections,
+            demoExplorationIds: response.demo_exploration_ids,
+            updatableRoles: response.updatable_roles,
+            roleToActions: response.role_to_actions,
+            humanReadableRoles: response.human_readable_roles,
+            viewableRoles: response.viewable_roles,
+            topicSummaries: response.topic_summaries.map(
+              CreatorTopicSummary.createFromBackendDict
+            ),
+            platformParameters: response.platform_params_dicts.map(dict =>
+              PlatformParameter.createFromBackendDict(dict)
+            ),
+            skillList: response.skill_list.map(dict =>
+              SkillSummary.createFromBackendDict(dict)
+            ),
+            storyList: response.story_list.map(dict =>
+              Story.createFromBackendDict(dict)
+            ),
+            classroomList: response.classroom_list.map(dict => ({
+              classroomId: dict.classroom_id,
+              name: dict.name,
+            })),
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -180,17 +182,16 @@ export class AdminBackendApiService {
     action?: string
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .post<void>(handlerUrl, {action, ...payload})
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.post<void>(handlerUrl, {action, ...payload})
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -199,8 +200,8 @@ export class AdminBackendApiService {
     username: string
   ): Promise<UserRolesBackendResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<UserRolesBackendResponse>(
+      lastValueFrom(
+        this.http.get<UserRolesBackendResponse>(
           AdminPageConstants.ADMIN_ROLE_HANDLER_URL,
           {
             params: {
@@ -209,15 +210,14 @@ export class AdminBackendApiService {
             },
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -225,8 +225,8 @@ export class AdminBackendApiService {
     role: string
   ): Promise<AssignedUsersBackendResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<AssignedUsersBackendResponse>(
+      lastValueFrom(
+        this.http.get<AssignedUsersBackendResponse>(
           AdminPageConstants.ADMIN_ROLE_HANDLER_URL,
           {
             params: {
@@ -235,34 +235,32 @@ export class AdminBackendApiService {
             },
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async addUserRoleAsync(newRole: string, username: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(AdminPageConstants.ADMIN_ROLE_HANDLER_URL, {
+      lastValueFrom(
+        this.http.put<void>(AdminPageConstants.ADMIN_ROLE_HANDLER_URL, {
           role: newRole,
           username: username,
         })
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -271,17 +269,16 @@ export class AdminBackendApiService {
     username: string
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .delete<void>(AdminPageConstants.ADMIN_ROLE_HANDLER_URL, {
+      lastValueFrom(
+        this.http.delete<void>(AdminPageConstants.ADMIN_ROLE_HANDLER_URL, {
           params: {
             role: roleToRemove,
             username: username,
           },
         })
-        .toPromise()
-        .then(resolve, errorResponse => {
-          reject(errorResponse.error.error);
-        });
+      ).then(resolve, errorResponse => {
+        reject(errorResponse.error.error);
+      });
     });
   }
 
@@ -290,16 +287,15 @@ export class AdminBackendApiService {
     topicId: string
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(AdminPageConstants.TOPIC_MANAGER_ROLE_HANDLER_URL, {
+      lastValueFrom(
+        this.http.put<void>(AdminPageConstants.TOPIC_MANAGER_ROLE_HANDLER_URL, {
           username: username,
           topic_id: topicId,
           action: 'assign',
         })
-        .toPromise()
-        .then(resolve, errorResponse => {
-          reject(errorResponse.error.error);
-        });
+      ).then(resolve, errorResponse => {
+        reject(errorResponse.error.error);
+      });
     });
   }
 
@@ -308,16 +304,15 @@ export class AdminBackendApiService {
     topicId: string
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(AdminPageConstants.TOPIC_MANAGER_ROLE_HANDLER_URL, {
+      lastValueFrom(
+        this.http.put<void>(AdminPageConstants.TOPIC_MANAGER_ROLE_HANDLER_URL, {
           username: username,
           topic_id: topicId,
           action: 'deassign',
         })
-        .toPromise()
-        .then(resolve, errorResponse => {
-          reject(errorResponse.error.error);
-        });
+      ).then(resolve, errorResponse => {
+        reject(errorResponse.error.error);
+      });
     });
   }
 
@@ -326,8 +321,8 @@ export class AdminBackendApiService {
     languageId: string
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(
+      lastValueFrom(
+        this.http.put<void>(
           AdminPageConstants.TRANSLATION_COORDINATOR_ROLE_HANDLER_URL,
           {
             username: username,
@@ -335,10 +330,9 @@ export class AdminBackendApiService {
             action: 'assign',
           }
         )
-        .toPromise()
-        .then(resolve, errorResponse => {
-          reject(errorResponse.error.error);
-        });
+      ).then(resolve, errorResponse => {
+        reject(errorResponse.error.error);
+      });
     });
   }
 
@@ -347,8 +341,8 @@ export class AdminBackendApiService {
     languageId: string
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(
+      lastValueFrom(
+        this.http.put<void>(
           AdminPageConstants.TRANSLATION_COORDINATOR_ROLE_HANDLER_URL,
           {
             username: username,
@@ -356,10 +350,9 @@ export class AdminBackendApiService {
             action: 'deassign',
           }
         )
-        .toPromise()
-        .then(resolve, errorResponse => {
-          reject(errorResponse.error.error);
-        });
+      ).then(resolve, errorResponse => {
+        reject(errorResponse.error.error);
+      });
     });
   }
 
@@ -368,115 +361,115 @@ export class AdminBackendApiService {
     topicId: string
   ): Promise<{opportunities_count: number}> {
     return new Promise((resolve, reject) => {
-      this.http
-        .post<{opportunities_count: number}>(
+      lastValueFrom(
+        this.http.post<{opportunities_count: number}>(
           AdminPageConstants.ADMIN_HANDLER_URL,
           {
             action: 'regenerate_topic_related_opportunities',
             topic_id: topicId,
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async regenerateTopicSummariesAsync(): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(AdminPageConstants.ADMIN_REGENERATE_TOPIC_SUMMARIES_URL, {})
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.put<void>(
+          AdminPageConstants.ADMIN_REGENERATE_TOPIC_SUMMARIES_URL,
+          {}
+        )
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async generateStudyGuideModelsAsync(): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .post<void>(
+      lastValueFrom(
+        this.http.post<void>(
           AdminPageConstants.ADMIN_GENERATE_STUDY_GUIDE_MODELS_URL,
           {}
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async deleteStudyGuideModelsAsync(): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .delete<void>(
+      lastValueFrom(
+        this.http.delete<void>(
           AdminPageConstants.ADMIN_DELETE_STUDY_GUIDE_MODELS_URL,
           {}
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async verifyStudyGuideModelsAsync(): Promise<StudyGuideModelsIssuesBackendResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<StudyGuideModelsIssuesBackendResponse>(
+      lastValueFrom(
+        this.http.get<StudyGuideModelsIssuesBackendResponse>(
           AdminPageConstants.ADMIN_VERIFY_STUDY_GUIDE_MODELS_URL,
           {}
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async rollbackExplorationToSafeState(expId: string): Promise<number> {
     return new Promise((resolve, reject) => {
-      this.http
-        .post<{version: number}>(AdminPageConstants.ADMIN_HANDLER_URL, {
-          action: 'rollback_exploration_to_safe_state',
-          exp_id: expId,
-        })
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.version);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
+      lastValueFrom(
+        this.http.post<{version: number}>(
+          AdminPageConstants.ADMIN_HANDLER_URL,
+          {
+            action: 'rollback_exploration_to_safe_state',
+            exp_id: expId,
           }
-        );
+        )
+      ).then(
+        response => {
+          resolve(response.version);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -503,20 +496,22 @@ export class AdminBackendApiService {
     newUsername: string
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(AdminPageConstants.ADMIN_UPDATE_USERNAME_HANDLER_URL, {
-          old_username: oldUsername,
-          new_username: newUsername,
-        })
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
+      lastValueFrom(
+        this.http.put<void>(
+          AdminPageConstants.ADMIN_UPDATE_USERNAME_HANDLER_URL,
+          {
+            old_username: oldUsername,
+            new_username: newUsername,
           }
-        );
+        )
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -526,94 +521,101 @@ export class AdminBackendApiService {
     publishedOn: string
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(AdminPageConstants.ADMIN_UPDATE_BLOG_POST_DATA_HANDLER, {
-          blog_post_id: blogPostId,
-          author_username: authorUsername,
-          published_on: publishedOn,
-        })
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
+      lastValueFrom(
+        this.http.put<void>(
+          AdminPageConstants.ADMIN_UPDATE_BLOG_POST_DATA_HANDLER,
+          {
+            blog_post_id: blogPostId,
+            author_username: authorUsername,
+            published_on: publishedOn,
           }
-        );
+        )
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async getNumberOfPendingDeletionRequestAsync(): Promise<PendingDeletionRequestBackendResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<PendingDeletionRequestBackendResponse>(
+      lastValueFrom(
+        this.http.get<PendingDeletionRequestBackendResponse>(
           AdminPageConstants.ADMIN_NUMBER_OF_DELETION_REQUEST_HANDLER_URL,
           {}
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async grantSuperAdminPrivilegesAsync(username: string): Promise<void> {
-    return this.http
-      .put<void>(AdminPageConstants.ADMIN_SUPER_ADMIN_PRIVILEGES_HANDLER_URL, {
-        username,
-      })
-      .toPromise();
+    return lastValueFrom(
+      this.http.put<void>(
+        AdminPageConstants.ADMIN_SUPER_ADMIN_PRIVILEGES_HANDLER_URL,
+        {
+          username,
+        }
+      )
+    );
   }
 
   async revokeSuperAdminPrivilegesAsync(username: string): Promise<void> {
-    return this.http
-      .delete<void>(
+    return lastValueFrom(
+      this.http.delete<void>(
         AdminPageConstants.ADMIN_SUPER_ADMIN_PRIVILEGES_HANDLER_URL,
         {
           params: {username},
         }
       )
-      .toPromise();
+    );
   }
 
   async updateAutomaticVoiceoverSynthesisConfigAsync(
     voiceoverAutogenerationIsEnabled: boolean
   ): Promise<void> {
-    return this.http
-      .post<void>(AdminPageConstants.AUTOMATIC_VOICEOVER_ADMIN_CONTROL_URL, {
-        autogenerated_voiceovers_are_enabled: voiceoverAutogenerationIsEnabled,
-      })
-      .toPromise();
+    return lastValueFrom(
+      this.http.post<void>(
+        AdminPageConstants.AUTOMATIC_VOICEOVER_ADMIN_CONTROL_URL,
+        {
+          autogenerated_voiceovers_are_enabled:
+            voiceoverAutogenerationIsEnabled,
+        }
+      )
+    );
   }
 
   async getAdminConfigForAutomaticVoiceoversAsync(): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<AdminConfigForAutomaticVoiceoversBackendResponse>(
+      lastValueFrom(
+        this.http.get<AdminConfigForAutomaticVoiceoversBackendResponse>(
           AdminPageConstants.AUTOMATIC_VOICEOVER_ADMIN_CONTROL_URL
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.autogenerated_voiceovers_are_enabled);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response.autogenerated_voiceovers_are_enabled);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async getModelsRelatedToUserAsync(userId: string): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<ModelsRelatedToUserBackendResponse>(
+      lastValueFrom(
+        this.http.get<ModelsRelatedToUserBackendResponse>(
           AdminPageConstants.ADMIN_VERIFY_USER_MODELS_DELETED_HANDLER_URL,
           {
             params: {
@@ -621,36 +623,37 @@ export class AdminBackendApiService {
             },
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.related_models_exist);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response.related_models_exist);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async deleteUserAsync(userId: string, username: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .delete<void>(AdminPageConstants.ADMIN_DELETE_USER_HANDLER_URL, {
-          params: {
-            user_id: userId,
-            username: username,
-          },
-        })
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
+      lastValueFrom(
+        this.http.delete<void>(
+          AdminPageConstants.ADMIN_DELETE_USER_HANDLER_URL,
+          {
+            params: {
+              user_id: userId,
+              username: username,
+            },
           }
-        );
+        )
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -733,35 +736,35 @@ export class AdminBackendApiService {
 
   async markUserBannedAsync(username: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(AdminPageConstants.ADMIN_BANNED_USERS_HANDLER, {username})
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.put<void>(AdminPageConstants.ADMIN_BANNED_USERS_HANDLER, {
+          username,
+        })
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async unmarkUserBannedAsync(username: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .delete<void>(AdminPageConstants.ADMIN_BANNED_USERS_HANDLER, {
+      lastValueFrom(
+        this.http.delete<void>(AdminPageConstants.ADMIN_BANNED_USERS_HANDLER, {
           params: {username},
         })
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -809,8 +812,8 @@ export class AdminBackendApiService {
     expId: string
   ): Promise<ExplorationInteractionIdsBackendResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<ExplorationInteractionIdsBackendResponse>(
+      lastValueFrom(
+        this.http.get<ExplorationInteractionIdsBackendResponse>(
           AdminPageConstants.EXPLORATION_INTERACTIONS_HANDLER,
           {
             params: {
@@ -818,15 +821,14 @@ export class AdminBackendApiService {
             },
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 }

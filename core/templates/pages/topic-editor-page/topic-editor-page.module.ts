@@ -104,6 +104,7 @@ import {PreviewThumbnailModule} from 'components/shared_parts/preview-thumbnail.
 import {QuestionsListModule} from 'components/shared_parts/questions-list.module';
 import {RichTextComponentsModule} from 'rich_text_components/rich-text-components.module';
 import {SavePendingChangesModalModule} from 'components/shared_parts/save-pending-changes-modal.module';
+import {ImageUploaderModule} from 'components/shared_parts/image-uploader.module';
 import {SharedFormsModule} from 'components/forms/shared-forms.module';
 import {SummaryListHeaderModule} from 'components/shared_parts/summary-list-header.module';
 import {ThumbnailUploaderModule} from 'components/shared_parts/thumbnail-uploader.module';
@@ -117,6 +118,7 @@ import {UrlFragmentEditorModule} from 'components/shared_parts/url-fragment-edit
     ThumbnailUploaderModule,
     SummaryListHeaderModule,
     SharedFormsModule,
+    ImageUploaderModule,
     SavePendingChangesModalModule,
     RteHelperModalModule,
     RichTextComponentsModule,

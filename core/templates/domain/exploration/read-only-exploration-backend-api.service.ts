@@ -17,6 +17,7 @@
  * about explorations from the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 
@@ -101,26 +102,25 @@ export class ReadOnlyExplorationBackendApiService {
           )
         );
       } else {
-        this.http
-          .get<FetchExplorationBackendResponse>(explorationDataUrl)
-          .toPromise()
-          .then(
-            response => {
-              // If version is not null, then cache the fetched
-              // exploration data (response) for the given version.
-              if (version) {
-                this.versionedExplorationCachingService.cacheVersionedExplorationData(
-                  explorationId,
-                  version,
-                  response
-                );
-              }
-              resolve(response);
-            },
-            errorResponse => {
-              reject(errorResponse.error.error);
+        lastValueFrom(
+          this.http.get<FetchExplorationBackendResponse>(explorationDataUrl)
+        ).then(
+          response => {
+            // If version is not null, then cache the fetched
+            // exploration data (response) for the given version.
+            if (version) {
+              this.versionedExplorationCachingService.cacheVersionedExplorationData(
+                explorationId,
+                version,
+                response
+              );
             }
-          );
+            resolve(response);
+          },
+          errorResponse => {
+            reject(errorResponse.error.error);
+          }
+        );
       }
     });
   }

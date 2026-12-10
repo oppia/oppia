@@ -46,8 +46,8 @@ class MockNgbModalRef {
   componentInstance = {
     showingTranslationChanges: false,
     headers: {
-      leftPane: null,
-      rightPane: null,
+      leftPane: '',
+      rightPane: '',
     },
   };
   result = Promise.resolve();
@@ -103,7 +103,7 @@ describe('Exploration Save Modal component', () => {
 
   it('should initialize component properties after component is initialized', () => {
     expect(component.showDiff).toBe(false);
-    expect(component.diffData).toBe(null);
+    expect(component.diffData).toBeNull();
     expect(component.isExplorationPrivate).toBe(isExplorationPrivate);
     expect(component.earlierVersionHeader).toBe('Last saved');
     expect(component.laterVersionHeader).toBe('New changes');

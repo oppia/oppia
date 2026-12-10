@@ -17,6 +17,7 @@
  * feedback tab of the exploration editor.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {EventEmitter, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 
@@ -134,7 +135,7 @@ export class ThreadDataBackendApiService {
         this.getThreadListHandlerUrl()
       );
 
-      return threads.toPromise().then(
+      return lastValueFrom(threads).then(
         (response: FeedbackThreadData) => {
           const feedbackThreadBackendDicts = response.feedback_thread_dicts;
           this.countOfOpenFeedbackThreads = feedbackThreadBackendDicts.filter(
@@ -182,24 +183,23 @@ export class ThreadDataBackendApiService {
     }
     let threadId = thread.threadId;
 
-    return this.http
-      .get<ThreadMessages>(this.getThreadHandlerUrl(threadId))
-      .toPromise()
-      .then((response: ThreadMessages) => {
-        let threadMessageBackendDicts = response.messages;
-        thread.setMessages(
-          threadMessageBackendDicts.map(m =>
-            ThreadMessage.createFromBackendDict(m)
-          )
-        );
-        return thread.getMessages();
-      });
+    return lastValueFrom(
+      this.http.get<ThreadMessages>(this.getThreadHandlerUrl(threadId))
+    ).then((response: ThreadMessages) => {
+      let threadMessageBackendDicts = response.messages;
+      thread.setMessages(
+        threadMessageBackendDicts.map(m =>
+          ThreadMessage.createFromBackendDict(m)
+        )
+      );
+      return thread.getMessages();
+    });
   }
 
   async fetchMessagesAsync(threadId: string): Promise<ThreadMessages> {
-    return this.http
-      .get<ThreadMessages>(this.getThreadHandlerUrl(threadId))
-      .toPromise();
+    return lastValueFrom(
+      this.http.get<ThreadMessages>(this.getThreadHandlerUrl(threadId))
+    );
   }
 
   getOpenThreadsCount(): number {
@@ -210,23 +210,22 @@ export class ThreadDataBackendApiService {
     newSubject: string,
     newText: string
   ): Promise<void | FeedbackThread[]> {
-    return this.http
-      .post<void | FeedbackThread[]>(this.getThreadListHandlerUrl(), {
+    return lastValueFrom(
+      this.http.post<void | FeedbackThread[]>(this.getThreadListHandlerUrl(), {
         subject: newSubject,
         text: newText,
       })
-      .toPromise()
-      .then(
-        async () => {
-          this.countOfOpenFeedbackThreads += 1;
-          return this.getFeedbackThreadsAsync(false);
-        },
-        error => {
-          this.alertsService.addWarning(
-            'Error creating new thread: ' + error + '.'
-          );
-        }
-      );
+    ).then(
+      async () => {
+        this.countOfOpenFeedbackThreads += 1;
+        return this.getFeedbackThreadsAsync(false);
+      },
+      error => {
+        this.alertsService.addWarning(
+          'Error creating new thread: ' + error + '.'
+        );
+      }
+    );
   }
 
   async markThreadAsSeenAsync(
@@ -237,10 +236,9 @@ export class ThreadDataBackendApiService {
     }
     let threadId = thread.threadId;
 
-    return this.http
-      .post(this.getFeedbackThreadViewEventUrl(threadId), {})
-      .toPromise()
-      .then();
+    return lastValueFrom(
+      this.http.post(this.getFeedbackThreadViewEventUrl(threadId), {})
+    ).then();
   }
 
   async addNewMessageAsync(
@@ -255,31 +253,30 @@ export class ThreadDataBackendApiService {
     let oldStatus = thread.status;
     let updatedStatus = oldStatus === newStatus ? null : newStatus;
 
-    return this.http
-      .post<ThreadMessages>(this.getThreadHandlerUrl(threadId), {
+    return lastValueFrom(
+      this.http.post<ThreadMessages>(this.getThreadHandlerUrl(threadId), {
         updated_status: updatedStatus,
         updated_subject: null,
         text: newMessage,
       })
-      .toPromise()
-      .then((response: ThreadMessages) => {
-        if (updatedStatus) {
-          if (newStatus === ExplorationEditorPageConstants.STATUS_OPEN) {
-            this.countOfOpenFeedbackThreads += 1;
-          } else {
-            this.countOfOpenFeedbackThreads +=
-              oldStatus === ExplorationEditorPageConstants.STATUS_OPEN ? -1 : 0;
-          }
+    ).then((response: ThreadMessages) => {
+      if (updatedStatus) {
+        if (newStatus === ExplorationEditorPageConstants.STATUS_OPEN) {
+          this.countOfOpenFeedbackThreads += 1;
+        } else {
+          this.countOfOpenFeedbackThreads +=
+            oldStatus === ExplorationEditorPageConstants.STATUS_OPEN ? -1 : 0;
         }
-        thread.status = newStatus;
-        let threadMessageBackendDicts = response.messages;
-        thread.setMessages(
-          threadMessageBackendDicts.map(m =>
-            ThreadMessage.createFromBackendDict(m)
-          )
-        );
-        return thread.messages;
-      });
+      }
+      thread.status = newStatus;
+      let threadMessageBackendDicts = response.messages;
+      thread.setMessages(
+        threadMessageBackendDicts.map(m =>
+          ThreadMessage.createFromBackendDict(m)
+        )
+      );
+      return thread.messages;
+    });
   }
 
   async resolveSuggestionAsync(
@@ -293,21 +290,20 @@ export class ThreadDataBackendApiService {
     }
     let threadId = thread.threadId;
 
-    return this.http
-      .put(this.getSuggestionActionHandlerUrl(threadId), {
+    return lastValueFrom(
+      this.http.put(this.getSuggestionActionHandlerUrl(threadId), {
         action: action,
         review_message: reviewMsg,
         commit_message:
           action === AppConstants.ACTION_ACCEPT_SUGGESTION ? commitMsg : null,
       })
-      .toPromise()
-      .then(async () => {
-        thread.status =
-          action === AppConstants.ACTION_ACCEPT_SUGGESTION
-            ? ExplorationEditorPageConstants.STATUS_FIXED
-            : ExplorationEditorPageConstants.STATUS_IGNORED;
+    ).then(async () => {
+      thread.status =
+        action === AppConstants.ACTION_ACCEPT_SUGGESTION
+          ? ExplorationEditorPageConstants.STATUS_FIXED
+          : ExplorationEditorPageConstants.STATUS_IGNORED;
 
-        return this.getMessagesAsync(thread);
-      });
+      return this.getMessagesAsync(thread);
+    });
   }
 }

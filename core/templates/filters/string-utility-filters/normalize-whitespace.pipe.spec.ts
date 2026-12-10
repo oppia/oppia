@@ -29,7 +29,7 @@ describe('Testing NormalizeWhitespacePipe', () => {
   });
 
   it('should have all expected pipes', () => {
-    expect(nwp).not.toEqual(null);
+    expect(nwp).not.toBeNull();
   });
 
   it('should correctly normalize whitespace', () => {

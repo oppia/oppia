@@ -350,7 +350,9 @@ describe('Audio Bar Component', () => {
       spyOn(playerPositionService, 'getCurrentStateName').and.returnValue(
         'Start'
       );
-      spyOn(audioPreloaderService, 'restartAudioPreloader').and.returnValue();
+      spyOn(audioPreloaderService, 'restartAudioPreloader').and.returnValue(
+        undefined
+      );
 
       component.onPlayButtonClicked();
       expect(loadAndPlaySpy).toHaveBeenCalled();
@@ -569,7 +571,7 @@ describe('Audio Bar Component', () => {
         let restartAudioSpy = spyOn(
           audioPreloaderService,
           'restartAudioPreloader'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
 
         component.loadAndPlayAudioTranslation();
         tick();

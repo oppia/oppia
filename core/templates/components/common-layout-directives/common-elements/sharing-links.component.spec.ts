@@ -243,10 +243,12 @@ describe('SharingLinksComponent', () => {
         ExplorationEmbedButtonModalComponent,
         {backdrop: true}
       );
-      expect(ngbModalRef.componentInstance.serverName).toBe(
+      expect<string | null>(ngbModalRef.componentInstance.serverName).toBe(
         'https://www.oppia.org'
       );
-      expect(ngbModalRef.componentInstance.explorationId).toBe('exp1');
+      expect<string | null>(ngbModalRef.componentInstance.explorationId).toBe(
+        'exp1'
+      );
     }
   );
 

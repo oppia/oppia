@@ -327,7 +327,7 @@ describe('I18n service', () => {
       expect(userService.getUserInfoAsync).toHaveBeenCalled();
       expect(
         i18nLanguageCodeService.setI18nLanguageCode
-      ).not.toHaveBeenCalledWith(preferredLanguage);
+      ).not.toHaveBeenCalled();
       expect(i18nService.removeUrlLangParam).not.toHaveBeenCalled();
       flushMicrotasks();
     })

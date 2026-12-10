@@ -163,7 +163,7 @@ describe('Collection Summary Tile Component', () => {
     expect(component.activityTypeCollection).toBe('collection');
     expect(userServiceSpy).toHaveBeenCalled();
     expect(windowResizeSpy).toHaveBeenCalled();
-    expect(component.resizeSubscription).not.toBe(undefined);
+    expect(component.resizeSubscription).not.toBeUndefined();
   }));
 
   it('should remove all subscriptions when ngOnDestroy is called', fakeAsync(() => {

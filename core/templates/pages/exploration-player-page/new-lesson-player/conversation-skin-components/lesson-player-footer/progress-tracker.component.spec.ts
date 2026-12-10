@@ -466,7 +466,9 @@ describe('ProgressTrackerComponent', () => {
     tick();
 
     expect(mockProgressUrlService.setUniqueProgressUrlId).toHaveBeenCalled();
-    expect(component.loggedOutProgressUniqueUrlId).toBe('new-id');
+    expect<string | null>(component.loggedOutProgressUniqueUrlId).toBe(
+      'new-id'
+    );
     expect(component.loggedOutProgressUniqueUrl).toBe(
       'http://localhost/progress/new-id'
     );

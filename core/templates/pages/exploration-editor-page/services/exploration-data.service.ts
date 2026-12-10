@@ -17,6 +17,7 @@
  * with the exploration editor backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 import {EditableExplorationBackendApiService} from 'domain/exploration/editable-exploration-backend-api.service';
 import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
@@ -97,21 +98,22 @@ export class ExplorationDataService {
     if (!this.data.version) {
       throw new Error('Version cannot be undefined');
     }
-    return this.explorationDataBackendApiService
-      .saveChangeList(
-        this.explorationDraftAutosaveUrl,
-        changeList,
-        this.data.version
-      )
-      .pipe(
-        tap(response => {
-          this.draftChangeListId = response.draft_change_list_id;
-          // We can safely remove the locally saved draft copy if it was saved
-          // to the backend.
-          this.localStorageService.removeExplorationDraft(this.explorationId);
-        })
-      )
-      .toPromise();
+    return lastValueFrom(
+      this.explorationDataBackendApiService
+        .saveChangeList(
+          this.explorationDraftAutosaveUrl,
+          changeList,
+          this.data.version
+        )
+        .pipe(
+          tap(response => {
+            this.draftChangeListId = response.draft_change_list_id;
+            // We can safely remove the locally saved draft copy if it was saved
+            // to the backend.
+            this.localStorageService.removeExplorationDraft(this.explorationId);
+          })
+        )
+    );
   }
 
   // Note that the changeList is the full changeList since the last

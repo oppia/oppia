@@ -163,7 +163,11 @@ export class TranslationConfigurationTabComponent implements OnInit {
         this.isAutomaticTranslationEnabled
       );
       this.alertsService.addSuccessMessage('Configuration saved successfully.');
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       this.alertsService.addWarning(
         error.message || 'Failed to save configuration.'
       );

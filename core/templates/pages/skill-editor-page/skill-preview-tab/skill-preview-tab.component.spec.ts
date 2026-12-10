@@ -156,7 +156,7 @@ describe('Skill Preview Tab Component', () => {
   let currentInteractionService: CurrentInteractionService;
   let conversationFlowService: ConversationFlowService;
   let mockOnSkillChangeEmitter = new EventEmitter();
-  let mockInteractionRule: InteractionRulesService;
+  const mockInteractionRule: InteractionRulesService = {};
   let questionPlayerEngineService: QuestionPlayerEngineService;
   let windowDimensionsService: WindowDimensionsService;
   let mockQuestionBackendApiService: MockQuestionBackendApiService;

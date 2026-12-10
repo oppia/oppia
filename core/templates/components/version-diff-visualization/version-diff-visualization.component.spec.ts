@@ -115,11 +115,11 @@ describe('Version Diff Visualization Component', () => {
   });
 
   it('should set component properties on initialization', () => {
-    expect(component.diffGraphSecondaryLabels).toEqual(undefined);
-    expect(component.diffGraphNodeColors).toEqual(undefined);
+    expect(component.diffGraphSecondaryLabels).toBeUndefined();
+    expect(component.diffGraphNodeColors).toBeUndefined();
     expect(component.v1InitStateId).toBeUndefined();
-    expect(component.diffGraphData).toEqual(undefined);
-    expect(component.legendGraph).toEqual(undefined);
+    expect(component.diffGraphData).toBeUndefined();
+    expect(component.legendGraph).toBeUndefined();
 
     component.ngOnInit();
 

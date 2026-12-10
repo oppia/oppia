@@ -29,7 +29,10 @@ import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {NewAudioBarComponent} from './new-audio-bar.component';
 import {Voiceover} from 'domain/exploration/voiceover.model';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
-import {AudioPlayerService} from 'services/audio-player.service';
+import {
+  AudioPlayerService,
+  AutoPlayAudioEvent,
+} from 'services/audio-player.service';
 import {AudioPreloaderService} from 'pages/exploration-player-page/services/audio-preloader.service';
 import {PlayerPositionService} from 'pages/exploration-player-page/services/player-position.service';
 import {PageContextService} from 'services/page-context.service';
@@ -63,7 +66,7 @@ describe('NewAudioBarComponent', () => {
 
   let mockOnTranslationLanguageChanged: EventEmitter<void>;
   let mockOnActiveVoiceoverChanged: EventEmitter<void>;
-  let mockOnAutoplayAudio: EventEmitter<void>;
+  let mockOnAutoplayAudio: EventEmitter<void | AutoPlayAudioEvent>;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -95,7 +98,7 @@ describe('NewAudioBarComponent', () => {
 
     mockOnTranslationLanguageChanged = new EventEmitter<void>();
     mockOnActiveVoiceoverChanged = new EventEmitter<void>();
-    mockOnAutoplayAudio = new EventEmitter<void>();
+    mockOnAutoplayAudio = new EventEmitter<void | AutoPlayAudioEvent>();
 
     spyOnProperty(
       voiceoverPlayerService,

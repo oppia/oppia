@@ -25,7 +25,7 @@ describe('Testing RemoveDuplicatesInArrayPipe', () => {
   });
 
   it('should have all expected filters', () => {
-    expect(pipe).not.toEqual(null);
+    expect(pipe).not.toBeNull();
   });
 
   it('should correctly remove duplicates in array', () => {

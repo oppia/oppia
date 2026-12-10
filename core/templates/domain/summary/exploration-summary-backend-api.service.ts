@@ -17,6 +17,7 @@
  * from the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -81,30 +82,31 @@ export class ExplorationSummaryBackendApiService {
     }
     const explorationSummaryDataUrl =
       AppConstants.EXPLORATION_SUMMARY_DATA_URL_TEMPLATE;
-    this.httpClient
-      .get<ExplorationSummaryBackendDict>(explorationSummaryDataUrl, {
-        params: {
-          stringified_exp_ids: JSON.stringify(explorationIds),
-          include_private_explorations: JSON.stringify(
-            includePrivateExplorations
-          ),
-        },
-      })
-      .toPromise()
-      .then(
-        (summaries: ExplorationSummaryBackendDict) => {
-          if (summaries === null) {
-            const summariesError =
-              'Summaries fetched are null for explorationIds: ' +
-              explorationIds;
-            errorCallback(summariesError);
-          }
-          successCallback(summaries);
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error.error);
+    lastValueFrom(
+      this.httpClient.get<ExplorationSummaryBackendDict>(
+        explorationSummaryDataUrl,
+        {
+          params: {
+            stringified_exp_ids: JSON.stringify(explorationIds),
+            include_private_explorations: JSON.stringify(
+              includePrivateExplorations
+            ),
+          },
         }
-      );
+      )
+    ).then(
+      (summaries: ExplorationSummaryBackendDict) => {
+        if (summaries === null) {
+          const summariesError =
+            'Summaries fetched are null for explorationIds: ' + explorationIds;
+          errorCallback(summariesError);
+        }
+        successCallback(summaries);
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error.error);
+      }
+    );
   }
 
   async loadPublicAndPrivateExplorationSummariesAsync(

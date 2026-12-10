@@ -272,7 +272,7 @@ describe('StorySummaryTileComponent', () => {
       });
       spyOn(wds, 'getWidth').and.returnValue(460);
 
-      expect(component.chaptersDisplayed).toBe(undefined);
+      expect(component.chaptersDisplayed).toBeUndefined();
 
       component.ngOnInit();
 
@@ -298,7 +298,7 @@ describe('StorySummaryTileComponent', () => {
       });
       spyOn(wds, 'getWidth').and.returnValue(650);
 
-      expect(component.chaptersDisplayed).toBe(undefined);
+      expect(component.chaptersDisplayed).toBeUndefined();
 
       component.ngOnInit();
 
@@ -323,7 +323,7 @@ describe('StorySummaryTileComponent', () => {
       });
       spyOn(wds, 'getWidth').and.returnValue(800);
 
-      expect(component.chaptersDisplayed).toBe(undefined);
+      expect(component.chaptersDisplayed).toBeUndefined();
 
       component.ngOnInit();
 
@@ -725,12 +725,12 @@ describe('StorySummaryTileComponent', () => {
       all_node_dicts: [],
     });
 
-    expect(component.initialCount).toBe(undefined);
-    expect(component.chaptersDisplayed).toBe(undefined);
+    expect(component.initialCount).toBeUndefined();
+    expect(component.chaptersDisplayed).toBeUndefined();
 
     component.ngOnInit();
 
-    expect(component.initialCount).toBe(undefined);
+    expect(component.initialCount).toBeUndefined();
     expect(component.chaptersDisplayed).toBe(1);
 
     component.showAllChapters();
@@ -756,7 +756,7 @@ describe('StorySummaryTileComponent', () => {
         all_node_dicts: [],
       });
 
-      expect(component.chaptersDisplayed).toBe(undefined);
+      expect(component.chaptersDisplayed).toBeUndefined();
 
       component.ngOnInit();
 

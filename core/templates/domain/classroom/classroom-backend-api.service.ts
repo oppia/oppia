@@ -16,6 +16,7 @@
  * @fileoverview Service to get classroom data.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {EventEmitter, Inject, Injectable, PLATFORM_ID} from '@angular/core';
 import {isPlatformBrowser} from '@angular/common';
@@ -165,36 +166,35 @@ export class ClassroomBackendApiService {
         classroom_url_fragment: classroomUrlFragment,
       }
     );
-    this.http
-      .get<ClassroomDataBackendDict>(classroomDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          this.classroomData = ClassroomData.createFromBackendData(
-            response.classroom_id,
-            response.name,
-            response.url_fragment,
-            response.feedback_recipient_email,
-            response.topic_summary_dicts,
-            response.course_details,
-            response.topic_list_intro,
-            response.teaser_text,
-            response.is_published,
-            response.diagnostic_test_is_enabled,
-            response.thumbnail_data,
-            response.banner_data,
-            response.public_classrooms_count
-          );
-          if (successCallback) {
-            successCallback(this.classroomData);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse?.error?.error);
-          }
+    lastValueFrom(
+      this.http.get<ClassroomDataBackendDict>(classroomDataUrl)
+    ).then(
+      response => {
+        this.classroomData = ClassroomData.createFromBackendData(
+          response.classroom_id,
+          response.name,
+          response.url_fragment,
+          response.feedback_recipient_email,
+          response.topic_summary_dicts,
+          response.course_details,
+          response.topic_list_intro,
+          response.teaser_text,
+          response.is_published,
+          response.diagnostic_test_is_enabled,
+          response.thumbnail_data,
+          response.banner_data,
+          response.public_classrooms_count
+        );
+        if (successCallback) {
+          successCallback(this.classroomData);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse?.error?.error);
+        }
+      }
+    );
   }
 
   async fetchClassroomDataAsync(
@@ -211,17 +211,16 @@ export class ClassroomBackendApiService {
 
   async getNewClassroomIdAsync(): Promise<string> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<NewClassroomIdBackendDict>('/new_classroom_id_handler')
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.classroom_id);
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<NewClassroomIdBackendDict>('/new_classroom_id_handler')
+      ).then(
+        response => {
+          resolve(response.classroom_id);
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error);
+        }
+      );
     });
   }
 
@@ -236,35 +235,34 @@ export class ClassroomBackendApiService {
         }
       );
 
-      this.http
-        .get<FetchClassroomDataBackendDict>(classroomUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              classroomDict: {
-                classroomId: response.classroom_dict.classroom_id,
-                name: response.classroom_dict.name,
-                urlFragment: response.classroom_dict.url_fragment,
-                courseDetails: response.classroom_dict.course_details,
-                feedbackRecipientEmail:
-                  response.classroom_dict.feedback_recipient_email,
-                teaserText: response.classroom_dict.teaser_text,
-                topicListIntro: response.classroom_dict.topic_list_intro,
-                topicIdToPrerequisiteTopicIds:
-                  response.classroom_dict.topic_id_to_prerequisite_topic_ids,
-                isPublished: response.classroom_dict.is_published,
-                diagnosticTestIsEnabled:
-                  response.classroom_dict.diagnostic_test_is_enabled,
-                thumbnailData: response.classroom_dict.thumbnail_data,
-                bannerData: response.classroom_dict.banner_data,
-              },
-            });
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<FetchClassroomDataBackendDict>(classroomUrl)
+      ).then(
+        response => {
+          resolve({
+            classroomDict: {
+              classroomId: response.classroom_dict.classroom_id,
+              name: response.classroom_dict.name,
+              urlFragment: response.classroom_dict.url_fragment,
+              courseDetails: response.classroom_dict.course_details,
+              feedbackRecipientEmail:
+                response.classroom_dict.feedback_recipient_email,
+              teaserText: response.classroom_dict.teaser_text,
+              topicListIntro: response.classroom_dict.topic_list_intro,
+              topicIdToPrerequisiteTopicIds:
+                response.classroom_dict.topic_id_to_prerequisite_topic_ids,
+              isPublished: response.classroom_dict.is_published,
+              diagnosticTestIsEnabled:
+                response.classroom_dict.diagnostic_test_is_enabled,
+              thumbnailData: response.classroom_dict.thumbnail_data,
+              bannerData: response.classroom_dict.banner_data,
+            },
+          });
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error);
+        }
+      );
     });
   }
 
@@ -316,17 +314,14 @@ export class ClassroomBackendApiService {
       );
       body.append('banner_image', classroomDict.banner_data.image_data ?? '');
 
-      this.http
-        .put<void>(classroomUrl, body)
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error);
-          }
-        );
+      lastValueFrom(this.http.put<void>(classroomUrl, body)).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error);
+        }
+      );
     });
   }
 
@@ -338,21 +333,20 @@ export class ClassroomBackendApiService {
     return new Promise((resolve, reject) => {
       let newClassroomUrl = ClassroomDomainConstants.NEW_CLASSROOM_HANDLER_URL;
 
-      this.http
-        .post<NewClassroomBackendDict>(newClassroomUrl, {
+      lastValueFrom(
+        this.http.post<NewClassroomBackendDict>(newClassroomUrl, {
           name,
           url_fragment: urlFragment,
           feedback_recipient_email: feedbackRecipientEmail,
         })
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error);
+        }
+      );
     });
   }
 
@@ -365,35 +359,31 @@ export class ClassroomBackendApiService {
         }
       );
 
-      this.http
-        .delete<void>(classroomUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error);
-          }
-        );
+      lastValueFrom(this.http.delete<void>(classroomUrl)).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error);
+        }
+      );
     });
   }
 
   async getAllClassroomDisplayInfoDictAsync(): Promise<classroomDisplayInfo[]> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<classroomDisplayInfoBackendDict>(
+      lastValueFrom(
+        this.http.get<classroomDisplayInfoBackendDict>(
           ClassroomDomainConstants.CLASSROOM_DISPLAY_INFO_HANDLER_URL_TEMPLATE
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.classroom_display_info);
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response.classroom_display_info);
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error);
+        }
+      );
     });
   }
 
@@ -409,21 +399,20 @@ export class ClassroomBackendApiService {
       }
     );
 
-    this.http
-      .get<DoesClassroomWithUrlFragmentExistBackendResponse>(
+    lastValueFrom(
+      this.http.get<DoesClassroomWithUrlFragmentExistBackendResponse>(
         classroomUrlFragmentUrl
       )
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback(response.classroom_url_fragment_exists);
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse);
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback(response.classroom_url_fragment_exists);
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse);
+      }
+    );
   }
 
   async doesClassroomWithUrlFragmentExistAsync(
@@ -446,17 +435,14 @@ export class ClassroomBackendApiService {
           classroom_url_fragment: classroomUrlFragment,
         }
       );
-      this.http
-        .get<ClassroomIdBackendDict>(classroomIdUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.classroom_id);
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error);
-          }
-        );
+      lastValueFrom(this.http.get<ClassroomIdBackendDict>(classroomIdUrl)).then(
+        response => {
+          resolve(response.classroom_id);
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error);
+        }
+      );
     });
   }
 
@@ -467,17 +453,18 @@ export class ClassroomBackendApiService {
       const topicsClassroomInfoUrl =
         ClassroomDomainConstants.TOPICS_TO_CLASSROOM_RELATION_HANDLER_URL;
 
-      this.http
-        .get<TopicsClassroomRelationBackendDict>(topicsClassroomInfoUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.topics_to_classrooms_relation);
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<TopicsClassroomRelationBackendDict>(
+          topicsClassroomInfoUrl
+        )
+      ).then(
+        response => {
+          resolve(response.topics_to_classrooms_relation);
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error);
+        }
+      );
     });
   }
 
@@ -492,17 +479,16 @@ export class ClassroomBackendApiService {
       const topicsClassroomInfoUrl =
         ClassroomDomainConstants.ALL_CLASSROOMS_SUMMARY_HANDLER_URL;
 
-      this.http
-        .get<AllClassroomsSummaryBackendDict>(topicsClassroomInfoUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.all_classrooms_summary);
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<AllClassroomsSummaryBackendDict>(topicsClassroomInfoUrl)
+      ).then(
+        response => {
+          resolve(response.all_classrooms_summary);
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error);
+        }
+      );
     });
   }
 
@@ -518,17 +504,14 @@ export class ClassroomBackendApiService {
         })
       );
 
-      this.http
-        .put<void>('/update_classrooms_order', body)
-        .toPromise()
-        .then(
-          () => {
-            resolve();
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error);
-          }
-        );
+      lastValueFrom(this.http.put<void>('/update_classrooms_order', body)).then(
+        () => {
+          resolve();
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error);
+        }
+      );
     });
   }
 }

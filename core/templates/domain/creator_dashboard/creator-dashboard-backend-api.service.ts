@@ -17,6 +17,7 @@
  * backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -128,70 +129,69 @@ export class CreatorDashboardBackendApiService {
 
   async _fetchDashboardDataAsync(): Promise<CreatorDashboardData> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<CreatorDashboardDataBackendDict>('/creatordashboardhandler/data')
-        .toPromise()
-        .then(
-          dashboardData => {
-            resolve({
-              dashboardStats: CreatorDashboardStats.createFromBackendDict(
-                dashboardData.dashboard_stats
+      lastValueFrom(
+        this.http.get<CreatorDashboardDataBackendDict>(
+          '/creatordashboardhandler/data'
+        )
+      ).then(
+        dashboardData => {
+          resolve({
+            dashboardStats: CreatorDashboardStats.createFromBackendDict(
+              dashboardData.dashboard_stats
+            ),
+            // Because lastWeekStats may be null.
+            lastWeekStats: dashboardData.last_week_stats
+              ? CreatorDashboardStats.createFromBackendDict(
+                  dashboardData.last_week_stats
+                )
+              : null,
+            displayPreference: dashboardData.display_preference,
+            subscribersList: dashboardData.subscribers_list.map(subscriber =>
+              ProfileSummary.createFromSubscriberBackendDict(subscriber)
+            ),
+            threadsForCreatedSuggestionsList:
+              dashboardData.threads_for_created_suggestions_list.map(
+                feedbackThread =>
+                  FeedbackThread.createFromBackendDict(feedbackThread)
               ),
-              // Because lastWeekStats may be null.
-              lastWeekStats: dashboardData.last_week_stats
-                ? CreatorDashboardStats.createFromBackendDict(
-                    dashboardData.last_week_stats
-                  )
-                : null,
-              displayPreference: dashboardData.display_preference,
-              subscribersList: dashboardData.subscribers_list.map(subscriber =>
-                ProfileSummary.createFromSubscriberBackendDict(subscriber)
+            threadsForSuggestionsToReviewList:
+              dashboardData.threads_for_suggestions_to_review_list.map(
+                feedbackThread =>
+                  FeedbackThread.createFromBackendDict(feedbackThread)
               ),
-              threadsForCreatedSuggestionsList:
-                dashboardData.threads_for_created_suggestions_list.map(
-                  feedbackThread =>
-                    FeedbackThread.createFromBackendDict(feedbackThread)
-                ),
-              threadsForSuggestionsToReviewList:
-                dashboardData.threads_for_suggestions_to_review_list.map(
-                  feedbackThread =>
-                    FeedbackThread.createFromBackendDict(feedbackThread)
-                ),
-              createdSuggestionsList:
-                dashboardData.created_suggestions_list.map(suggestionDict =>
-                  Suggestion.createFromBackendDict(suggestionDict)
-                ),
-              suggestionsToReviewList:
-                dashboardData.suggestions_to_review_list.map(suggestionDict =>
-                  Suggestion.createFromBackendDict(suggestionDict)
-                ),
-              createdSuggestionThreadsList: this._getSuggestionThreads(
-                dashboardData.threads_for_created_suggestions_list,
-                dashboardData.created_suggestions_list
+            createdSuggestionsList: dashboardData.created_suggestions_list.map(
+              suggestionDict => Suggestion.createFromBackendDict(suggestionDict)
+            ),
+            suggestionsToReviewList:
+              dashboardData.suggestions_to_review_list.map(suggestionDict =>
+                Suggestion.createFromBackendDict(suggestionDict)
               ),
-              suggestionThreadsToReviewList: this._getSuggestionThreads(
-                dashboardData.threads_for_suggestions_to_review_list,
-                dashboardData.suggestions_to_review_list
-              ),
-              explorationsList: dashboardData.explorations_list.map(
-                expSummary =>
-                  CreatorExplorationSummary.createFromBackendDict(expSummary)
-              ),
-              collectionsList: dashboardData.collections_list.map(
-                collectionSummary =>
-                  CollectionSummary.createFromBackendDict(collectionSummary)
-              ),
-              topicSummaries: dashboardData.topic_summary_dicts
-                ? dashboardData.topic_summary_dicts.map(topicSummaryDict =>
-                    CreatorTopicSummary.createFromBackendDict(topicSummaryDict)
-                  )
-                : [],
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+            createdSuggestionThreadsList: this._getSuggestionThreads(
+              dashboardData.threads_for_created_suggestions_list,
+              dashboardData.created_suggestions_list
+            ),
+            suggestionThreadsToReviewList: this._getSuggestionThreads(
+              dashboardData.threads_for_suggestions_to_review_list,
+              dashboardData.suggestions_to_review_list
+            ),
+            explorationsList: dashboardData.explorations_list.map(expSummary =>
+              CreatorExplorationSummary.createFromBackendDict(expSummary)
+            ),
+            collectionsList: dashboardData.collections_list.map(
+              collectionSummary =>
+                CollectionSummary.createFromBackendDict(collectionSummary)
+            ),
+            topicSummaries: dashboardData.topic_summary_dicts
+              ? dashboardData.topic_summary_dicts.map(topicSummaryDict =>
+                  CreatorTopicSummary.createFromBackendDict(topicSummaryDict)
+                )
+              : [],
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -200,10 +200,10 @@ export class CreatorDashboardBackendApiService {
   }
 
   async postExplorationViewAsync(newViewType: string): Promise<void> {
-    return this.http
-      .post<void>('/creatordashboardhandler/data', {
+    return lastValueFrom(
+      this.http.post<void>('/creatordashboardhandler/data', {
         display_preference: newViewType,
       })
-      .toPromise();
+    );
   }
 }

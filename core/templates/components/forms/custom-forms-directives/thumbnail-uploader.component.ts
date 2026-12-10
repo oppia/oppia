@@ -16,6 +16,7 @@
  * @fileoverview Component for uploading images.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {
   EventEmitter,
   OnInit,
@@ -179,14 +180,14 @@ export class ThumbnailUploaderComponent implements OnInit, OnChanges {
       throw new Error('No image present for preview');
     }
     let entityId = this.pageContextService.getEntityId();
-    const result = this.assetsBackendApiService
-      .postThumbnailFile(
+    const result = lastValueFrom(
+      this.assetsBackendApiService.postThumbnailFile(
         resampledFile,
         this.tempImageName,
         entityType,
         entityId
       )
-      .toPromise();
+    );
     result.then(data => {
       let entityType = this.pageContextService.getEntityType();
       if (entityType) {

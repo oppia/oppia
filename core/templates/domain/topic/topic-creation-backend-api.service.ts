@@ -17,6 +17,7 @@
  * topic_id.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -56,23 +57,25 @@ export class TopicCreationBackendApiService {
     }
     body.append('image', imagesData[0].imageBlob);
 
-    this.http
-      .post<TopicCreationResponse>('/topic_editor_handler/create_new', body)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback({
-              topicId: response.topicId,
-            });
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(
+      this.http.post<TopicCreationResponse>(
+        '/topic_editor_handler/create_new',
+        body
+      )
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback({
+            topicId: response.topicId,
+          });
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   async createTopicAsync(

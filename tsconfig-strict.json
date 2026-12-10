@@ -15,7 +15,7 @@
       "webworker"
     ],
     "module": "es2020",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "outDir": "local_compiled_js_for_test",
     "paths": {
       "actions/*": [
@@ -32,6 +32,9 @@
       ],
       "app.constants": [
         "core/templates/app.constants"
+      ],
+      "assets/hashes.json": [
+        "assets/hashes.json"
       ],
       "base-components/*": [
         "core/templates/base-components/*"
@@ -68,6 +71,9 @@
       ],
       "issues/*": [
         "extensions/issues/*"
+      ],
+      "mathjs": [
+        "node_modules/mathjs/types/index.d.ts"
       ],
       "modules/*": [
         "core/templates/modules/*"
@@ -117,13 +123,19 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
-    "target": "es6",
+    "target": "ES2022",
     "typeRoots": [
       "./node_modules/@types"
-    ]
+    ],
+    "types": [
+      "jasmine",
+      "node"
+    ],
+    "useDefineForClassFields": false
   },
   "exclude": [
-    "core/tests/playwright-acceptance-tests"
+    "core/tests/playwright-acceptance-tests",
+    "core/tests/puppeteer-acceptance-tests"
   ],
   "include": [
     "core",

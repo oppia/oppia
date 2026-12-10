@@ -195,7 +195,7 @@ describe('Ratings and recommendations component', () => {
         'published'
       );
 
-      expect(componentInstance.inStoryMode).toBe(undefined);
+      expect(componentInstance.inStoryMode).toBeUndefined();
       expect(componentInstance.storyViewerUrl).toBe(undefined);
       expect(componentInstance.practiceQuestionsAreEnabled).toBe(false);
 
@@ -302,7 +302,7 @@ describe('Ratings and recommendations component', () => {
     'should not generate story page url and determine the next story node' +
       'if not in story mode',
     fakeAsync(() => {
-      expect(componentInstance.inStoryMode).toBe(undefined);
+      expect(componentInstance.inStoryMode).toBeUndefined();
       expect(componentInstance.storyViewerUrl).toBe(undefined);
 
       spyOn(explorationModeService, 'isInStoryChapterMode').and.returnValue(

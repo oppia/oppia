@@ -510,12 +510,12 @@ describe('Checkpoint celebration modal component', function () {
     expect(
       checkpointCelebrationUtilityService.getCheckpointMessage
     ).toHaveBeenCalledTimes(2);
-    expect(component.translatedCurrentCheckpointMessage).toEqual(
+    expect<string | null>(component.translatedCurrentCheckpointMessage).toEqual(
       'test_checkpoint_message'
     );
-    expect(component.translatedCurrentCheckpointMessageTitle).toEqual(
-      'test_checkpoint_title'
-    );
+    expect<string | null>(
+      component.translatedCurrentCheckpointMessageTitle
+    ).toEqual('test_checkpoint_title');
     expect(component.generateCheckpointStatusArray).toHaveBeenCalledTimes(2);
     expect(component.triggerMiniMessage).toHaveBeenCalled();
   });

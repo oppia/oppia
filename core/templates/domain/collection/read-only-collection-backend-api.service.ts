@@ -17,6 +17,7 @@
  * about collections from the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {EventEmitter, Injectable} from '@angular/core';
 
@@ -81,24 +82,23 @@ export class ReadOnlyCollectionBackendApiService {
       }
     );
 
-    this.http
-      .get<ReadOnlyCollectionBackendResponse>(collectionDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          this._cacheCollectionDetails(response);
-          var collectionObject = Collection.create(response.collection_dict);
-          if (successCallback) {
-            successCallback(collectionObject);
-            this._collectionLoadedEventEmitter.emit();
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(
+      this.http.get<ReadOnlyCollectionBackendResponse>(collectionDataUrl)
+    ).then(
+      response => {
+        this._cacheCollectionDetails(response);
+        var collectionObject = Collection.create(response.collection_dict);
+        if (successCallback) {
+          successCallback(collectionObject);
+          this._collectionLoadedEventEmitter.emit();
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   private _cacheCollectionDetails(

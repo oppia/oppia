@@ -183,7 +183,7 @@ export class StateInteractionEditorComponent implements OnInit, OnDestroy {
     this.onSaveStateContent.emit(this.stateContentService.displayed);
   }
 
-  focusOnCustomizeInteraction(event: KeyboardEvent): void {
+  focusOnCustomizeInteraction(event: Event): void {
     if (
       this.getCurrentInteractionName() !== '' &&
       this.interactionEditorIsShown

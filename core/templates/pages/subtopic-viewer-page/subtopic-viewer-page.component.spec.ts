@@ -320,7 +320,7 @@ describe('Subtopic viewer page', function () {
       expect(component.parentTopicTitle).toEqual(
         topicDataObject.getTopicName()
       );
-      expect(component.nextSubtopic).toEqual(
+      expect<Subtopic | null>(component.nextSubtopic).toEqual(
         subtopicDataObject.getNextSubtopic()
       );
       expect(component.prevSubtopic).toBeUndefined();
@@ -455,7 +455,7 @@ describe('Subtopic viewer page', function () {
     expect(component.parentTopicId).toEqual(
       subtopicDataObjectWithPrevSubtopic.getParentTopicId()
     );
-    expect(component.prevSubtopic).toEqual(
+    expect<Subtopic | null>(component.prevSubtopic).toEqual(
       subtopicDataObjectWithPrevSubtopic.getPrevSubtopic()
     );
     expect(component.nextSubtopic).toBeUndefined();

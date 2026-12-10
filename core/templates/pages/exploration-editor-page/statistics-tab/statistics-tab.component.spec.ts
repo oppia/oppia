@@ -383,7 +383,7 @@ describe('Statistics Tab Component', () => {
       refreshStatisticsTabEventEmitter.emit();
       tick();
 
-      expect(component.statsGraphData).toEqual(undefined);
+      expect(component.statsGraphData).toBeUndefined();
       expect(component.pieChartData).toEqual([
         ['Type', 'Number'],
         ['Completions', 5],

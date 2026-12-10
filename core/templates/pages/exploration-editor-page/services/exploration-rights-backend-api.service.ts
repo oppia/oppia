@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for Exploration Rights Service;
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -51,12 +52,12 @@ export class ExplorationRightsBackendApiService {
   ): Promise<ExplorationRightsBackendData> {
     const requestUrl = '/createhandler/rights/' + explorationId;
 
-    return this.http
-      .put<ExplorationRightsBackendData>(requestUrl, {
+    return lastValueFrom(
+      this.http.put<ExplorationRightsBackendData>(requestUrl, {
         version: version,
         make_community_owned: makeCommunityOwned,
       })
-      .toPromise();
+    );
   }
 
   async saveRoleChangesPutData(
@@ -67,13 +68,13 @@ export class ExplorationRightsBackendApiService {
   ): Promise<ExplorationRightsBackendData> {
     const requestUrl = '/createhandler/rights/' + explorationId;
 
-    return this.http
-      .put<ExplorationRightsBackendData>(requestUrl, {
+    return lastValueFrom(
+      this.http.put<ExplorationRightsBackendData>(requestUrl, {
         version: version,
         new_member_role: newMemberRole,
         new_member_username: newMemberUsername,
       })
-      .toPromise();
+    );
   }
 
   async setViewabilityPutData(
@@ -83,12 +84,12 @@ export class ExplorationRightsBackendApiService {
   ): Promise<ExplorationRightsBackendData> {
     const requestUrl = '/createhandler/rights/' + explorationId;
 
-    return this.http
-      .put<ExplorationRightsBackendData>(requestUrl, {
+    return lastValueFrom(
+      this.http.put<ExplorationRightsBackendData>(requestUrl, {
         version: version,
         viewableIfPrivate: viewableIfPrivate,
       })
-      .toPromise();
+    );
   }
 
   async publishPutData(
@@ -97,11 +98,11 @@ export class ExplorationRightsBackendApiService {
   ): Promise<ExplorationRightsBackendData> {
     const requestUrl = '/createhandler/status/' + explorationId;
 
-    return this.http
-      .put<ExplorationRightsBackendData>(requestUrl, {
+    return lastValueFrom(
+      this.http.put<ExplorationRightsBackendData>(requestUrl, {
         make_public: makePublic,
       })
-      .toPromise();
+    );
   }
 
   async saveModeratorChangeToBackendAsyncPutData(
@@ -111,12 +112,12 @@ export class ExplorationRightsBackendApiService {
   ): Promise<ModeratorRightsBackendData> {
     const requestUrl = '/createhandler/moderatorrights/' + explorationId;
 
-    return this.http
-      .put<ModeratorRightsBackendData>(requestUrl, {
+    return lastValueFrom(
+      this.http.put<ModeratorRightsBackendData>(requestUrl, {
         email_body: emailBody,
         version: version,
       })
-      .toPromise();
+    );
   }
 
   async removeRoleAsyncDeleteData(
@@ -125,13 +126,13 @@ export class ExplorationRightsBackendApiService {
   ): Promise<ExplorationRightsBackendData> {
     const requestUrl = '/createhandler/rights/' + explorationId;
 
-    return this.http
-      .delete<ExplorationRightsBackendData>(requestUrl, {
+    return lastValueFrom(
+      this.http.delete<ExplorationRightsBackendData>(requestUrl, {
         params: {
           username: memberUsername,
         },
       })
-      .toPromise();
+    );
   }
 
   async assignVoiceArtistRoleAsyncPostData(
@@ -141,11 +142,11 @@ export class ExplorationRightsBackendApiService {
     const requestUrl =
       '/voice_artist_management_handler/' + 'exploration/' + explorationId;
 
-    return this.http
-      .post<ExplorationRightsBackendData>(requestUrl, {
+    return lastValueFrom(
+      this.http.post<ExplorationRightsBackendData>(requestUrl, {
         username: newVoiceArtistUsername,
       })
-      .toPromise();
+    );
   }
 
   async removeVoiceArtistRoleAsyncDeleteData(
@@ -155,12 +156,12 @@ export class ExplorationRightsBackendApiService {
     const requestUrl =
       '/voice_artist_management_handler/' + 'exploration/' + explorationId;
 
-    return this.http
-      .delete<ExplorationRightsBackendData>(requestUrl, {
+    return lastValueFrom(
+      this.http.delete<ExplorationRightsBackendData>(requestUrl, {
         params: {
           voice_artist: voiceArtistUsername,
         },
       })
-      .toPromise();
+    );
   }
 }

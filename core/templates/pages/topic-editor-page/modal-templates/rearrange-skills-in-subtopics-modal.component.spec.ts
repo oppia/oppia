@@ -420,7 +420,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
     component.selectedSubtopicId = 5;
     component.editNameOfSubtopicWithId(null);
     expect(component.editableName).toEqual('');
-    expect(component.selectedSubtopicId).toEqual(null);
+    expect(component.selectedSubtopicId).toBeNull();
   });
 
   it('should not call removeSkillFromSubtopic when newSubtopicId equals oldSubtopicId', () => {

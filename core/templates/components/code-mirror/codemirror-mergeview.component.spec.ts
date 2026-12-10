@@ -50,7 +50,7 @@ describe('Oppia CodeMirror Component', () => {
 
   it('should call merge view', () => {
     let codeMirrorInstance = component.codeMirrorInstance;
-    expect(codeMirrorInstance).toBe(undefined);
+    expect(codeMirrorInstance).toBeUndefined();
     const originalCodeMirror = window.CodeMirror;
     let mergeViewCalled = false;
     const mockMergeView = (element: HTMLElement): void => {

@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig-strict.json",
+  "compilerOptions": {
+    "types": [
+      "jest",
+      "node"
+    ]
+  },
+  "include": [
+    "core/tests/puppeteer-acceptance-tests",
+    "typings"
+  ],
+  "exclude": []
+}

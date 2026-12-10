@@ -218,7 +218,10 @@ describe('Card interaction controls component', () => {
       'isPresentingIsolatedQuestions'
     ).and.returnValue(false);
     componentInstance.displayedCard = mockDisplayedCard;
-    spyOn(mockDisplayedCard, 'getStateName').and.returnValue(null);
+    spyOn<{getStateName: () => string | null}>(
+      mockDisplayedCard,
+      'getStateName'
+    ).and.returnValue(null);
 
     componentInstance.updateDisplayedCardInfo();
 
@@ -233,7 +236,10 @@ describe('Card interaction controls component', () => {
     ).and.returnValue(true);
     spyOn(focusManagerService, 'setFocusWithoutScroll');
     componentInstance.displayedCard = mockDisplayedCard;
-    spyOn(mockDisplayedCard, 'getStateName').and.returnValue(null);
+    spyOn<{getStateName: () => string | null}>(
+      mockDisplayedCard,
+      'getStateName'
+    ).and.returnValue(null);
     spyOn(mockDisplayedCard, 'getInteractionId').and.returnValue('Continue');
 
     componentInstance.updateDisplayedCardInfo();
@@ -259,7 +265,10 @@ describe('Card interaction controls component', () => {
     ).and.returnValue(true);
     spyOn(focusManagerService, 'setFocusWithoutScroll');
     componentInstance.displayedCard = mockDisplayedCard;
-    spyOn(mockDisplayedCard, 'getStateName').and.returnValue(null);
+    spyOn<{getStateName: () => string | null}>(
+      mockDisplayedCard,
+      'getStateName'
+    ).and.returnValue(null);
     spyOn(mockDisplayedCard, 'getInteractionId').and.returnValue('TextInput');
 
     componentInstance.updateDisplayedCardInfo();

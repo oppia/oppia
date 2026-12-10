@@ -32,6 +32,7 @@ import {
 } from '@angular/core';
 
 import {Subscription} from 'rxjs';
+import type {Editor} from 'codemirror';
 
 import {CodeReplCustomizationArgs} from 'interactions/customization-args-defs';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
@@ -62,7 +63,7 @@ export class InteractiveCodeReplComponent
   @Input() preCodeWithValue!: string;
   @Input() postCodeWithValue!: string;
   @ViewChild('codeMirror') codeMirrorComponent!: {
-    codeMirror: CodeMirror.Editor | undefined;
+    codeMirror: Editor | undefined;
   };
   componentSubscriptions = new Subscription();
   hasLoaded: boolean = true;
@@ -82,7 +83,7 @@ export class InteractiveCodeReplComponent
     indentUnit: 4,
     mode: 'python',
     extraKeys: {
-      Tab: (cm: CodeMirror.Editor): void => {
+      Tab: (cm: Editor): void => {
         const indentUnit = cm.getOption('indentUnit') ?? 4;
         const spaces = Array(indentUnit + 1).join(' ');
         cm.replaceSelection(spaces);
@@ -245,7 +246,7 @@ export class InteractiveCodeReplComponent
       );
   }
 
-  private initMarkers(editor: CodeMirror.Editor) {
+  private initMarkers(editor: Editor) {
     var doc = editor.getDoc();
 
     // The -1 here is because prepended code ends with a newline.

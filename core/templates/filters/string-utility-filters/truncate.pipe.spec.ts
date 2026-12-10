@@ -26,7 +26,7 @@ describe('Testing filters', function () {
   });
 
   it('should have all expected filters', () => {
-    expect(truncatePipe).not.toEqual(null);
+    expect(truncatePipe).not.toBeNull();
   });
 
   it('should correctly truncate', () => {

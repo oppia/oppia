@@ -17,6 +17,7 @@
  * backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -144,140 +145,134 @@ export class LearnerDashboardBackendApiService {
 
   async _fetchLearnerDashboardTopicsAndStoriesDataAsync(): Promise<LearnerDashboardTopicsAndStoriesData> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<LearnerDashboardTopicsAndStoriesDataBackendDict>(
+      lastValueFrom(
+        this.http.get<LearnerDashboardTopicsAndStoriesDataBackendDict>(
           '/learnerdashboardtopicsandstoriesprogresshandler/data'
         )
-        .toPromise()
-        .then(
-          dashboardData => {
-            resolve({
-              completedStoriesList: dashboardData.completed_stories_list.map(
-                storySummary => StorySummary.createFromBackendDict(storySummary)
-              ),
-              learntTopicsList: dashboardData.learnt_topics_list.map(
-                topicSummary =>
-                  LearnerTopicSummary.createFromBackendDict(topicSummary)
-              ),
-              partiallyLearntTopicsList:
-                dashboardData.partially_learnt_topics_list.map(topicSummary =>
-                  LearnerTopicSummary.createFromBackendDict(topicSummary)
-                ),
-              topicsToLearnList: dashboardData.topics_to_learn_list.map(
-                topicSummary =>
-                  LearnerTopicSummary.createFromBackendDict(topicSummary)
-              ),
-              allTopicsList: dashboardData.all_topics_list.map(topicSummary =>
+      ).then(
+        dashboardData => {
+          resolve({
+            completedStoriesList: dashboardData.completed_stories_list.map(
+              storySummary => StorySummary.createFromBackendDict(storySummary)
+            ),
+            learntTopicsList: dashboardData.learnt_topics_list.map(
+              topicSummary =>
+                LearnerTopicSummary.createFromBackendDict(topicSummary)
+            ),
+            partiallyLearntTopicsList:
+              dashboardData.partially_learnt_topics_list.map(topicSummary =>
                 LearnerTopicSummary.createFromBackendDict(topicSummary)
               ),
-              untrackedTopics: this.getUntrackedTopics(
-                dashboardData.untracked_topics
+            topicsToLearnList: dashboardData.topics_to_learn_list.map(
+              topicSummary =>
+                LearnerTopicSummary.createFromBackendDict(topicSummary)
+            ),
+            allTopicsList: dashboardData.all_topics_list.map(topicSummary =>
+              LearnerTopicSummary.createFromBackendDict(topicSummary)
+            ),
+            untrackedTopics: this.getUntrackedTopics(
+              dashboardData.untracked_topics
+            ),
+            completedToIncompleteStories:
+              dashboardData.completed_to_incomplete_stories,
+            learntToPartiallyLearntTopics:
+              dashboardData.learnt_to_partially_learnt_topics,
+            numberOfNonexistentTopicsAndStories:
+              NonExistentTopicsAndStories.createFromBackendDict(
+                dashboardData.number_of_nonexistent_topics_and_stories
               ),
-              completedToIncompleteStories:
-                dashboardData.completed_to_incomplete_stories,
-              learntToPartiallyLearntTopics:
-                dashboardData.learnt_to_partially_learnt_topics,
-              numberOfNonexistentTopicsAndStories:
-                NonExistentTopicsAndStories.createFromBackendDict(
-                  dashboardData.number_of_nonexistent_topics_and_stories
-                ),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.status);
-          }
-        );
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.status);
+        }
+      );
     });
   }
 
   async _fetchLearnerDashboardCollectionsDataAsync(): Promise<LearnerDashboardCollectionsData> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<LearnerDashboardCollectionsDataBackendDict>(
+      lastValueFrom(
+        this.http.get<LearnerDashboardCollectionsDataBackendDict>(
           '/learnerdashboardcollectionsprogresshandler/data'
         )
-        .toPromise()
-        .then(
-          dashboardData => {
-            resolve({
-              completedCollectionsList:
-                dashboardData.completed_collections_list.map(
-                  collectionSummary =>
-                    CollectionSummary.createFromBackendDict(collectionSummary)
-                ),
-              incompleteCollectionsList:
-                dashboardData.incomplete_collections_list.map(
-                  collectionSummary =>
-                    CollectionSummary.createFromBackendDict(collectionSummary)
-                ),
-              completedToIncompleteCollections:
-                dashboardData.completed_to_incomplete_collections,
-              numberOfNonexistentCollections:
-                NonExistentCollections.createFromBackendDict(
-                  dashboardData.number_of_nonexistent_collections
-                ),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.status);
-          }
-        );
+      ).then(
+        dashboardData => {
+          resolve({
+            completedCollectionsList:
+              dashboardData.completed_collections_list.map(collectionSummary =>
+                CollectionSummary.createFromBackendDict(collectionSummary)
+              ),
+            incompleteCollectionsList:
+              dashboardData.incomplete_collections_list.map(collectionSummary =>
+                CollectionSummary.createFromBackendDict(collectionSummary)
+              ),
+            completedToIncompleteCollections:
+              dashboardData.completed_to_incomplete_collections,
+            numberOfNonexistentCollections:
+              NonExistentCollections.createFromBackendDict(
+                dashboardData.number_of_nonexistent_collections
+              ),
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.status);
+        }
+      );
     });
   }
 
   async _fetchLearnerDashboardExplorationsDataAsync(): Promise<LearnerDashboardExplorationsData> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<LearnerDashboardExplorationsDataBackendDict>(
+      lastValueFrom(
+        this.http.get<LearnerDashboardExplorationsDataBackendDict>(
           '/learnerdashboardexplorationsprogresshandler/data'
         )
-        .toPromise()
-        .then(
-          dashboardData => {
-            resolve({
-              completedExplorationsList:
-                dashboardData.completed_explorations_list.map(expSummary =>
-                  LearnerExplorationSummary.createFromBackendDict(expSummary)
-                ),
-              incompleteExplorationsList:
-                dashboardData.incomplete_explorations_list.map(expSummary =>
-                  LearnerExplorationSummary.createFromBackendDict(expSummary)
-                ),
-              numberOfNonexistentExplorations:
-                NonExistentExplorations.createFromBackendDict(
-                  dashboardData.number_of_nonexistent_explorations
-                ),
-              subscriptionList: dashboardData.subscription_list.map(
-                profileSummary =>
-                  ProfileSummary.createFromCreatorBackendDict(profileSummary)
+      ).then(
+        dashboardData => {
+          resolve({
+            completedExplorationsList:
+              dashboardData.completed_explorations_list.map(expSummary =>
+                LearnerExplorationSummary.createFromBackendDict(expSummary)
               ),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.status);
-          }
-        );
+            incompleteExplorationsList:
+              dashboardData.incomplete_explorations_list.map(expSummary =>
+                LearnerExplorationSummary.createFromBackendDict(expSummary)
+              ),
+            numberOfNonexistentExplorations:
+              NonExistentExplorations.createFromBackendDict(
+                dashboardData.number_of_nonexistent_explorations
+              ),
+            subscriptionList: dashboardData.subscription_list.map(
+              profileSummary =>
+                ProfileSummary.createFromCreatorBackendDict(profileSummary)
+            ),
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.status);
+        }
+      );
     });
   }
 
   async _fetchLearnerCompletedChaptersCountDataAsync(): Promise<LearnerCompletedChaptersCountData> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<LearnerCompletedChaptersCountDataBackendDict>(
+      lastValueFrom(
+        this.http.get<LearnerCompletedChaptersCountDataBackendDict>(
           '/learnercompletedchapterscounthandler/data'
         )
-        .toPromise()
-        .then(
-          chapterCompletionData => {
-            resolve({
-              completedChaptersCount:
-                chapterCompletionData.completed_chapters_count,
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.status);
-          }
-        );
+      ).then(
+        chapterCompletionData => {
+          resolve({
+            completedChaptersCount:
+              chapterCompletionData.completed_chapters_count,
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.status);
+        }
+      );
     });
   }
 
@@ -313,22 +308,21 @@ export class LearnerDashboardBackendApiService {
     topicIds: string[]
   ): Promise<Record<string, SubtopicMasterySummaryBackendDict>> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<SubtopicMasteryDict>(
+      lastValueFrom(
+        this.http.get<SubtopicMasteryDict>(
           AppConstants.SUBTOPIC_MASTERY_DATA_URL_TEMPLATE,
           {
             params: {selected_topic_ids: JSON.stringify(topicIds)},
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.subtopic_mastery_dict);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response.subtopic_mastery_dict);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -340,27 +334,26 @@ export class LearnerDashboardBackendApiService {
 
   async _fetchLearnerDashboardLearnerGroupsAsync(): Promise<LearnerDashboardLearnerGroups> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<LearnerDashboardLearnerGroupsBackendDict>(
+      lastValueFrom(
+        this.http.get<LearnerDashboardLearnerGroupsBackendDict>(
           '/learner_dashboard_learner_groups_handler'
         )
-        .toPromise()
-        .then(dashboardData => {
-          resolve({
-            learnerGroupsJoined: dashboardData.learner_groups_joined.map(
-              shortLearnerGroupSummary =>
-                ShortLearnerGroupSummary.createFromBackendDict(
-                  shortLearnerGroupSummary
-                )
-            ),
-            invitedToLearnerGroups: dashboardData.invited_to_learner_groups.map(
-              shortLearnerGroupSummary =>
-                ShortLearnerGroupSummary.createFromBackendDict(
-                  shortLearnerGroupSummary
-                )
-            ),
-          });
+      ).then(dashboardData => {
+        resolve({
+          learnerGroupsJoined: dashboardData.learner_groups_joined.map(
+            shortLearnerGroupSummary =>
+              ShortLearnerGroupSummary.createFromBackendDict(
+                shortLearnerGroupSummary
+              )
+          ),
+          invitedToLearnerGroups: dashboardData.invited_to_learner_groups.map(
+            shortLearnerGroupSummary =>
+              ShortLearnerGroupSummary.createFromBackendDict(
+                shortLearnerGroupSummary
+              )
+          ),
         });
+      });
     });
   }
 

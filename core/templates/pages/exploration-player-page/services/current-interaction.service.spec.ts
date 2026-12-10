@@ -39,7 +39,7 @@ describe('Current Interaction Service', () => {
   let DUMMY_ANSWER = 'dummy_answer';
   let playerTranscriptService: PlayerTranscriptService;
   let playerPositionService: PlayerPositionService;
-  let interactionRulesService: InteractionRulesService;
+  const interactionRulesService: InteractionRulesService = {};
   const displayedCard = new StateCard('', '', '', {} as Interaction, [], '');
 
   // This mock is required since PageContextService is used in
@@ -69,7 +69,7 @@ describe('Current Interaction Service', () => {
 
     currentInteractionService.setOnSubmitFn(dummyOnSubmitFn);
     currentInteractionService.onSubmit(DUMMY_ANSWER, interactionRulesService);
-    expect(answerState).toEqual(DUMMY_ANSWER);
+    expect<string | null>(answerState).toEqual(DUMMY_ANSWER);
 
     answerState = null;
     let dummySubmitAnswerFn = () => {
@@ -80,7 +80,7 @@ describe('Current Interaction Service', () => {
       dummyValidityCheckFn
     );
     currentInteractionService.submitAnswer();
-    expect(answerState).toEqual(DUMMY_ANSWER);
+    expect<string | null>(answerState).toEqual(DUMMY_ANSWER);
   });
 
   it('should properly register validityCheckFn', () => {
@@ -125,7 +125,7 @@ describe('Current Interaction Service', () => {
     currentInteractionService.setOnSubmitFn(firstOnSubmitFn);
     currentInteractionService.clearOnSubmitFn(secondOnSubmitFn);
     currentInteractionService.onSubmit(DUMMY_ANSWER, interactionRulesService);
-    expect(answerState).toEqual(DUMMY_ANSWER);
+    expect<string | null>(answerState).toEqual(DUMMY_ANSWER);
   });
 
   it('should handle case where validityCheckFn is null', () => {

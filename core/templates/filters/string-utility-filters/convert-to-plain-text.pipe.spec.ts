@@ -25,7 +25,7 @@ describe('Testing ConvertToPlainTextPipe', () => {
   });
 
   it('should have all expected filters', () => {
-    expect(pipe).not.toEqual(null);
+    expect(pipe).not.toBeNull();
   });
 
   it('should correctly convert to plain text', () => {

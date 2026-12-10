@@ -25,7 +25,7 @@ describe('Testing CamelCaseToHyphensPipe', () => {
   });
 
   it('should have all expected pipes', () => {
-    expect(pipe).not.toEqual(null);
+    expect(pipe).not.toBeNull();
   });
 
   it('should convert camelCase to hyphens properly', () => {

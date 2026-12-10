@@ -1,4 +1,4 @@
-// Code - third_party/static/skulpt-dist-1.1.0/skulpt.js
+// Types for third_party/static/skulpt-dist-1.1.0/skulpt.js.
 
 interface SkulptOpMap {
   [op: string]: number;
@@ -188,7 +188,12 @@ interface Skulpt {
     mode: string,
     canSuspend: boolean
   ) => SkulptCompiled;
-  configure: (options: Object) => void;
+  configure: (options: {
+    output: (text: string) => void;
+    read: (path: string) => string;
+    timeoutMsg: () => void;
+    execLimit: number;
+  }) => void;
   debugout: (args: Object) => void;
   doOneTimeInitialization: (canSuspend: boolean) => undefined;
   dumpSymtab: (st: Object) => string;

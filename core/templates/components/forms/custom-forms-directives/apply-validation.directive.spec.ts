@@ -21,7 +21,6 @@ import {By} from '@angular/platform-browser';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {UntypedFormControl} from '@angular/forms';
 import {ApplyValidationDirective} from './apply-validation.directive';
-import {Validator} from 'interactions/TextInput/directives/text-input-validation.service';
 import {NumberConversionService} from 'services/number-conversion.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 
@@ -64,7 +63,7 @@ describe('Apply validation directive', () => {
         id: 'isAtLeast',
         minValue: -2.5,
       },
-    ] as unknown as Validator[];
+    ];
 
     expect(directiveInstance.validate(new UntypedFormControl(2))).toBeNull();
 

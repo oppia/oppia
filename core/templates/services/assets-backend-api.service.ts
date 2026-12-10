@@ -25,7 +25,7 @@ import {AudioFile} from 'domain/utilities/audio-file.model';
 import {FileDownloadRequest} from 'domain/utilities/file-download-request.model';
 import {ImageFile} from 'domain/utilities/image-file.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
-import {Observable} from 'rxjs';
+import {lastValueFrom, Observable} from 'rxjs';
 import {CsrfTokenService} from 'services/csrf-token.service';
 
 interface SaveAudioResponse {
@@ -119,9 +119,12 @@ export class AssetsBackendApiService {
     form.append('payload', JSON.stringify({filename}));
     form.append('csrf_token', await this.csrfTokenService.getTokenAsync());
     try {
-      return await this.http
-        .post<SaveAudioResponse>(this.getAudioUploadUrl(explorationId), form)
-        .toPromise();
+      return await lastValueFrom(
+        this.http.post<SaveAudioResponse>(
+          this.getAudioUploadUrl(explorationId),
+          form
+        )
+      );
       // We use unknown type because we are unsure of the type of error
       // that was thrown. Since the catch block cannot identify the
       // specific type of error, we are unable to further optimise the
@@ -148,12 +151,12 @@ export class AssetsBackendApiService {
     );
     form.append('csrf_token', await this.csrfTokenService.getTokenAsync());
     try {
-      return await this.http
-        .post<SaveImageResponse>(
+      return await lastValueFrom(
+        this.http.post<SaveImageResponse>(
           this.getImageUploadUrl(entityType, entityId),
           form
         )
-        .toPromise();
+      );
       // We use unknown type because we are unsure of the type of error
       // that was thrown. Since the catch block cannot identify the
       // specific type of error, we are unable to further optimise the

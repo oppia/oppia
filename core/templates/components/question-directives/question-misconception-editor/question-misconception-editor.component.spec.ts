@@ -166,7 +166,7 @@ describe('Question Misconception Editor Component', () => {
     component.updateMisconception();
 
     const emittedOutcome = saveAnswerGroupFeedbackSpy.calls.first().args[0];
-    expect(emittedOutcome.feedback.html).toEqual('');
+    expect(emittedOutcome?.feedback.html).toEqual('');
   });
 
   it('should enable edit mode correctly', () => {

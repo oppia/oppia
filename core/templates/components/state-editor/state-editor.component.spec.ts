@@ -179,7 +179,7 @@ describe('State Editor Component', () => {
     expect(component.conceptCardIsShown).toBeTrue();
     expect(component.windowIsNarrow).toBeFalse();
     expect(component.interactionIdIsSet).toBeFalse();
-    expect(component.stateName).toBe(undefined);
+    expect(component.stateName).toBeUndefined();
 
     component.ngOnInit();
 
@@ -276,7 +276,11 @@ describe('State Editor Component', () => {
       component.ngOnInit();
 
       expect(() => {
-        onStateEditorInitializedEmitter.emit(stateData as State);
+        const emitter: Pick<
+          EventEmitter<State | null>,
+          'emit'
+        > = onStateEditorInitializedEmitter;
+        emitter.emit(stateData);
         tick();
       }).toThrowError('Expected stateData to be defined but received null');
     })

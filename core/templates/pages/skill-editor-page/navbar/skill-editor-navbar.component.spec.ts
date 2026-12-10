@@ -324,11 +324,13 @@ describe('Skill Editor Navbar Component', () => {
   );
 
   it('should discard changes when calling ' + "'discardChanges'", () => {
-    let discardSpy = spyOn(undoRedoService, 'clearChanges').and.returnValue();
+    let discardSpy = spyOn(undoRedoService, 'clearChanges').and.returnValue(
+      undefined
+    );
     let loadSkillSpy = spyOn(
       skillEditorStateService,
       'loadSkill'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     let urlSpy = spyOn(urlService, 'getSkillIdFromUrl').and.returnValue('');
 
     component.ngOnInit();
@@ -409,7 +411,7 @@ describe('Skill Editor Navbar Component', () => {
     let navigateToMainTabSpy = spyOn(
       skillEditorRoutingService,
       'navigateToMainTab'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
 
     component.selectMainTab();
 
@@ -420,7 +422,7 @@ describe('Skill Editor Navbar Component', () => {
     let navigateToPreviewTabSpy = spyOn(
       skillEditorRoutingService,
       'navigateToPreviewTab'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
 
     component.selectPreviewTab();
 
@@ -500,7 +502,7 @@ describe('Skill Editor Navbar Component', () => {
         let navigateToQuestionsTabSpy = spyOn(
           skillEditorRoutingService,
           'navigateToQuestionsTab'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
 
         component.selectQuestionsTab();
         tick();
@@ -524,7 +526,7 @@ describe('Skill Editor Navbar Component', () => {
         let navigateToQuestionsTabSpy = spyOn(
           skillEditorRoutingService,
           'navigateToQuestionsTab'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
 
         component.selectQuestionsTab();
         tick();
@@ -542,7 +544,7 @@ describe('Skill Editor Navbar Component', () => {
         let navigateToQuestionsTabSpy = spyOn(
           skillEditorRoutingService,
           'navigateToQuestionsTab'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
 
         component.selectQuestionsTab();
 

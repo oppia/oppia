@@ -38,7 +38,7 @@ import {StateParamChangesService} from 'components/state-editor/state-editor-pro
 import {ExplorationParamChangesService} from '../services/exploration-param-changes.service';
 import cloneDeep from 'lodash/cloneDeep';
 import {ParamSpecs} from 'domain/exploration/param-specs.model';
-import {CdkDragSortEvent, moveItemInArray} from '@angular/cdk/drag-drop';
+import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
 
 interface RandomSelectorCustomizationArgs {
   list_of_values: (string | number | boolean)[];
@@ -134,7 +134,7 @@ export class ParamChangesEditorComponent implements OnInit, OnDestroy {
     private injector: Injector
   ) {}
 
-  drop(event: CdkDragSortEvent<ParamChange[]>): void {
+  drop(event: CdkDragDrop<ParamChange[]>): void {
     moveItemInArray(
       this.displayedParamChanges,
       event.previousIndex,

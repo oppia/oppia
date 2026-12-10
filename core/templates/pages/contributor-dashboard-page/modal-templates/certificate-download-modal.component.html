@@ -4,7 +4,7 @@
       <div class="oppia-certificate-download-heading">
         Select the time range
       </div>
-      <button type="button" class="btn-close oppia-close-button-position" (click)="close()" attr.aria-label="Close">
+      <button type="button" class="btn-close oppia-close-button-position" (click)="close()" aria-label="Close">
       </button>
     </div>
   </div>
@@ -43,7 +43,7 @@
   </button>
 
   <button class="btn btn-success oppia-print-button-margin" [disabled]="isDownloadDisabled"
-    (click)="printCertificate()">
+          (click)="printCertificate()">
     <i [hidden]="!isPrinting" class="fa fa-spinner fa-spin"></i>
     <span>Print</span>
   </button>

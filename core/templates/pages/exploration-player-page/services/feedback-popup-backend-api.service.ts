@@ -16,6 +16,7 @@
  * @fileoverview Backend Api Service for Feedback Popup.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {PageContextService} from 'services/page-context.service';
@@ -41,13 +42,13 @@ export class FeedbackPopupBackendApiService {
     includeAuthor: boolean,
     stateName: string
   ): Promise<Object> {
-    return this.httpClient
-      .post(this.feedbackUrl, {
+    return lastValueFrom(
+      this.httpClient.post(this.feedbackUrl, {
         subject,
         feedback,
         include_author: includeAuthor,
         state_name: stateName,
       })
-      .toPromise();
+    );
   }
 }

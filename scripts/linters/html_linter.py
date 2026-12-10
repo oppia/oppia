@@ -78,6 +78,7 @@ class CustomHTMLParser(html.parser.HTMLParser):
         self.file_lines = file_lines
         self.indentation_level = 0
         self.indentation_width = 2
+        self.angular_block_depth = 0
         self.void_elements = [
             'area',
             'base',
@@ -294,12 +295,25 @@ class CustomHTMLParser(html.parser.HTMLParser):
         opening_block = ('{% block', '{% macro', '{% if', '{% for')
         ending_block = ('{% end', '{%- end')
 
+        is_component_template = self.filepath.endswith('.component.html')
+
         for data_line in data_lines:
             data_line = data_line.lstrip()
             if data_line.startswith(opening_block):
                 self.indentation_level += 1
             elif data_line.startswith(ending_block):
                 self.indentation_level -= 1
+            elif is_component_template:
+                if re.match(
+                    r'@(if|for|switch|case|default|empty|defer|placeholder|'
+                    r'loading|error|else)\b.*\{\s*$',
+                    data_line,
+                ):
+                    self.angular_block_depth += 1
+                    self.indentation_level += 1
+                elif self.angular_block_depth and data_line.rstrip() == '}':
+                    self.angular_block_depth -= 1
+                    self.indentation_level -= 1
 
     def _check_space_between_attributes_and_values(
         self,

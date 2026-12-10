@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for all tutorials events.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -31,28 +32,28 @@ export class TutorialEventsBackendApiService {
   ) {}
 
   async recordStartedEditorTutorialEventAsync(expId: string): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.urlInterpolationService.interpolateUrl(
           '/createhandler/started_tutorial_event/<expId>',
           {expId: expId}
         ),
         {}
       )
-      .toPromise();
+    );
   }
 
   async recordStartedTranslationTutorialEventAsync(
     expId: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.urlInterpolationService.interpolateUrl(
           '/createhandler/started_translation_tutorial_event/<expId>',
           {expId: expId}
         ),
         {}
       )
-      .toPromise();
+    );
   }
 }

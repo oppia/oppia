@@ -16,6 +16,7 @@
  * @fileoverview Service for user data.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -108,14 +109,13 @@ export class UserBackendApiService {
   private SITE_LANGUAGE_URL = '/save_site_language';
 
   async getUserInfoAsync(): Promise<UserInfo> {
-    return this.http
-      .get<UserInfoBackendDict>(this.USER_INFO_URL)
-      .toPromise()
-      .then(backendDict => {
-        return backendDict.user_is_logged_in
-          ? UserInfo.createFromBackendDict(backendDict)
-          : UserInfo.createDefault();
-      });
+    return lastValueFrom(
+      this.http.get<UserInfoBackendDict>(this.USER_INFO_URL)
+    ).then(backendDict => {
+      return backendDict.user_is_logged_in
+        ? UserInfo.createFromBackendDict(backendDict)
+        : UserInfo.createDefault();
+    });
   }
 
   async setProfileImageDataUrlAsync(
@@ -133,45 +133,46 @@ export class UserBackendApiService {
     const urlParameters = {
       current_url: currentUrl,
     };
-    return this.http
-      .get<LoginUrlResponseDict>('/url_handler', {params: urlParameters})
-      .toPromise()
-      .then(backendDict => {
-        return backendDict.login_url;
-      });
+    return lastValueFrom(
+      this.http.get<LoginUrlResponseDict>('/url_handler', {
+        params: urlParameters,
+      })
+    ).then(backendDict => {
+      return backendDict.login_url;
+    });
   }
 
   async getUserContributionRightsDataAsync(): Promise<UserContributionRightsDataBackendDict> {
-    return this.http
-      .get<UserContributionRightsDataBackendDict>(
+    return lastValueFrom(
+      this.http.get<UserContributionRightsDataBackendDict>(
         this.USER_CONTRIBUTION_RIGHTS_DATA_URL
       )
-      .toPromise();
+    );
   }
 
   async updatePreferredSiteLanguageAsync(
     currentLanguageCode: string
   ): Promise<Object> {
-    return this.http
-      .put(this.SITE_LANGUAGE_URL, {
+    return lastValueFrom(
+      this.http.put(this.SITE_LANGUAGE_URL, {
         site_language_code: currentLanguageCode,
       })
-      .toPromise();
+    );
   }
 
   async getPreferencesAsync(): Promise<PreferencesBackendDict> {
-    return this.http
-      .get<PreferencesBackendDict>(this.PREFERENCES_DATA_URL)
-      .toPromise();
+    return lastValueFrom(
+      this.http.get<PreferencesBackendDict>(this.PREFERENCES_DATA_URL)
+    );
   }
 
   async updateMultiplePreferencesDataAsync(
     updates: UpdatePreferenceDict[]
   ): Promise<UpdatePreferencesResponse> {
-    return this.http
-      .put<UpdatePreferencesResponse>(this.PREFERENCES_DATA_URL, {
+    return lastValueFrom(
+      this.http.put<UpdatePreferencesResponse>(this.PREFERENCES_DATA_URL, {
         updates: updates,
       })
-      .toPromise();
+    );
   }
 }

@@ -344,9 +344,9 @@ describe('State Translation Editor Component', () => {
         component.activeWrittenTranslation = null;
         component.dataFormat = 'html';
         component.openTranslationEditor();
-        expect(component.activeWrittenTranslation).toEqual(
-          TranslatedContent.createNew('html')
-        );
+        expect<TranslatedContent | null>(
+          component.activeWrittenTranslation
+        ).toEqual(TranslatedContent.createNew('html'));
       });
     });
 

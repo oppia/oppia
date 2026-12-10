@@ -43,7 +43,10 @@ describe('State Diff Modal Component', () => {
   let fixture: ComponentFixture<StateDiffModalComponent>;
   let historyTabYamlConversionService: HistoryTabYamlConversionService;
 
-  let headers: headersAndYamlStrs;
+  const headers: headersAndYamlStrs = {
+    leftPane: 'Old state',
+    rightPane: 'New state',
+  };
   let newState: State | null;
   let newStateName = 'New state';
   let oldState: State | null;

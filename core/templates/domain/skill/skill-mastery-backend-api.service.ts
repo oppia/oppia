@@ -16,6 +16,7 @@
  * @fileoverview Service to send changes to skill mastery to the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -40,8 +41,8 @@ export class SkillMasteryBackendApiService {
     successCallback: (value: SkillMastery) => void,
     errorCallback: (reason: string) => void
   ): void {
-    this.httpClient
-      .get<SkillMasteryBackendResponse>(
+    lastValueFrom(
+      this.httpClient.get<SkillMasteryBackendResponse>(
         SkillDomainConstants.SKILL_MASTERY_DATA_URL_TEMPLATE,
         {
           params: {
@@ -49,22 +50,21 @@ export class SkillMasteryBackendApiService {
           },
         }
       )
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            let skillMastery = SkillMastery.createFromBackendDict(
-              response.degrees_of_mastery
-            );
-            successCallback(skillMastery);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    ).then(
+      response => {
+        if (successCallback) {
+          let skillMastery = SkillMastery.createFromBackendDict(
+            response.degrees_of_mastery
+          );
+          successCallback(skillMastery);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   _updateSkillMasteryDegrees(
@@ -76,21 +76,23 @@ export class SkillMasteryBackendApiService {
       mastery_change_per_skill: masteryPerSkillMapping,
     };
 
-    this.httpClient
-      .put(SkillDomainConstants.SKILL_MASTERY_DATA_URL_TEMPLATE, putData)
-      .toPromise()
-      .then(
-        () => {
-          if (successCallback) {
-            successCallback();
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(
+      this.httpClient.put(
+        SkillDomainConstants.SKILL_MASTERY_DATA_URL_TEMPLATE,
+        putData
+      )
+    ).then(
+      () => {
+        if (successCallback) {
+          successCallback();
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   async fetchSkillMasteryDegreesAsync(

@@ -15,6 +15,7 @@
  * @fileoverview Service to receive questions for practice given a set of
  * skill_ids.
  */
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -98,22 +99,21 @@ export class QuestionBackendApiService {
         page: page === undefined ? '' : page.toString(),
       }
     );
-    this.http
-      .get<QuestionsBackendResponse>(questionDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          var questionDicts = cloneDeep(response.question_dicts);
-          if (successCallback) {
-            successCallback(questionDicts);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(
+      this.http.get<QuestionsBackendResponse>(questionDataUrl)
+    ).then(
+      response => {
+        var questionDicts = cloneDeep(response.question_dicts);
+        if (successCallback) {
+          successCallback(questionDicts);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   private _fetchTotalQuestionCountForSkillIds(
@@ -127,19 +127,18 @@ export class QuestionBackendApiService {
         comma_separated_skill_ids: skillIds.join(','),
       }
     );
-    this.http
-      .get<QuestionCountBackendResponse>(questionsCountUrl)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback(response.total_question_count);
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error.error);
+    lastValueFrom(
+      this.http.get<QuestionCountBackendResponse>(questionsCountUrl)
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback(response.total_question_count);
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error.error);
+      }
+    );
   }
 
   private _fetchQuestionSummaries(
@@ -157,25 +156,24 @@ export class QuestionBackendApiService {
         offset: offset.toString(),
       }
     );
-    this.http
-      .get<QuestionSummariesBackendResponse>(questionsDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          var questionSummaries = cloneDeep(response.question_summary_dicts);
-          if (successCallback) {
-            successCallback({
-              questionSummaries: questionSummaries,
-              more: response.more,
-            });
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(
+      this.http.get<QuestionSummariesBackendResponse>(questionsDataUrl)
+    ).then(
+      response => {
+        var questionSummaries = cloneDeep(response.question_summary_dicts);
+        if (successCallback) {
+          successCallback({
+            questionSummaries: questionSummaries,
+            more: response.more,
+          });
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   /**
@@ -282,31 +280,34 @@ export class QuestionBackendApiService {
           }
         );
 
-      this.http
-        .get<SkillIdToQuestionsBackendResponse>(diagnosticTestQuestionsURL)
-        .toPromise()
-        .then(
-          response => {
-            let skillIdToQuestionsDict: SkillIdToQuestionsResponse = {};
+      lastValueFrom(
+        this.http.get<SkillIdToQuestionsBackendResponse>(
+          diagnosticTestQuestionsURL
+        )
+      ).then(
+        response => {
+          let skillIdToQuestionsDict: SkillIdToQuestionsResponse = {};
 
-            for (let skillId in response.skill_id_to_questions_dict) {
-              const mainQuestion = Question.createFromBackendDict(
-                response.skill_id_to_questions_dict[skillId].main_question
-              );
-              const backupQuestion = Question.createFromBackendDict(
-                response.skill_id_to_questions_dict[skillId].backup_question
-              );
+          for (let skillId in response.skill_id_to_questions_dict) {
+            const mainQuestion = Question.createFromBackendDict(
+              response.skill_id_to_questions_dict[skillId].main_question
+            );
+            const backupQuestion = Question.createFromBackendDict(
+              response.skill_id_to_questions_dict[skillId].backup_question
+            );
 
-              skillIdToQuestionsDict[skillId] =
-                new DiagnosticTestQuestionsModel(mainQuestion, backupQuestion);
-            }
-
-            resolve(skillIdToQuestionsDict);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
+            skillIdToQuestionsDict[skillId] = new DiagnosticTestQuestionsModel(
+              mainQuestion,
+              backupQuestion
+            );
           }
-        );
+
+          resolve(skillIdToQuestionsDict);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 }

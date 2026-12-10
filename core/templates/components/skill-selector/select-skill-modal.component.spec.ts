@@ -46,7 +46,7 @@ describe('Select Skill Modal', () => {
   let fixture: ComponentFixture<SelectSkillModalComponent>;
   let componentInstance: SelectSkillModalComponent;
   let ngbActiveModal: NgbActiveModal;
-  let allowSkillsFromOtherTopics: boolean;
+  const allowSkillsFromOtherTopics = false;
   let skillsInSameTopicCount: number = 3;
   let skillSummaryBackendDict: SkillSummaryBackendDict = {
     id: '3',
@@ -72,7 +72,7 @@ describe('Select Skill Modal', () => {
     skillSummaryBackendDict,
   ];
   let skillSummaries: SkillSummaryBackendDict[] = [skillSummaryBackendDict];
-  let associatedSkillSummaries: ShortSkillSummary[];
+  const associatedSkillSummaries: ShortSkillSummary[] = [];
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({

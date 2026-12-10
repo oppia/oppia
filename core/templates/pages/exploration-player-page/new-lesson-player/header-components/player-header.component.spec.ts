@@ -270,12 +270,12 @@ describe('Lesson player header component', () => {
       );
       spyOn(urlService, 'getUrlParams').and.returnValue({classroom: 'math'});
       spyOn(urlService, 'getTopicUrlFragmentFromLearnerUrl').and.returnValue(
-        null
+        ''
       );
       spyOn(
         urlService,
         'getClassroomUrlFragmentFromLearnerUrl'
-      ).and.returnValue(null);
+      ).and.returnValue('');
       spyOn(urlService, 'getStoryUrlFragmentFromLearnerUrl').and.returnValue(
         null
       );
@@ -318,7 +318,10 @@ describe('Lesson player header component', () => {
       spyOn(pageContextService, 'isInDiagnosticTestPlayerPage').and.returnValue(
         true
       );
-      spyOn(urlService, 'getUrlParams').and.returnValue({classroom: null});
+      spyOn<{getUrlParams: () => {classroom?: string | null}}>(
+        urlService,
+        'getUrlParams'
+      ).and.returnValue({classroom: null});
 
       expect(() => componentInstance.ngOnInit()).toThrowError(
         'Classroom URL fragment is null'
@@ -431,7 +434,7 @@ describe('Lesson player header component', () => {
 
     it('should return false when topic URL fragment is missing', () => {
       spyOn(urlService, 'getTopicUrlFragmentFromLearnerUrl').and.returnValue(
-        null
+        ''
       );
       spyOn(
         urlService,

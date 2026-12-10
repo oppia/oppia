@@ -95,7 +95,7 @@ describe('SubtopicViewerAuthGuard', () => {
 
     tick();
 
-    expect(canActivateResult).toBe(true);
+    expect<boolean | null>(canActivateResult).toBe(true);
     expect(avbas).toHaveBeenCalled();
     expect(navigateSpy).not.toHaveBeenCalled();
   }));
@@ -119,7 +119,7 @@ describe('SubtopicViewerAuthGuard', () => {
 
     tick();
 
-    expect(canActivateResult).toBe(false);
+    expect<boolean | null>(canActivateResult).toBe(false);
     expect(navigateSpy).toHaveBeenCalledWith([
       `${AppConstants.PAGES_REGISTERED_WITH_FRONTEND.ERROR.ROUTE}/404`,
     ]);

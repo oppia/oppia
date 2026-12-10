@@ -202,7 +202,7 @@ export class InteractiveItemSelectionInputComponent implements OnInit {
   }
 
   @HostListener('document:keydown.enter', ['$event'])
-  handleEnterKey(event: KeyboardEvent): void {
+  handleEnterKey(event: Event): void {
     // Only handle Enter presses meant for this interaction. Enter presses on
     // other elements (e.g. buttons in the exploration editor's modals) must
     // keep their native behaviour.

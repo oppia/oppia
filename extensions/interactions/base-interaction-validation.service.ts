@@ -38,16 +38,20 @@ export interface Warning {
  * in order to call the shared validation methods.
  */
 export interface InteractionValidationService {
-  getCustomizationArgsWarnings: (
+  // Each validator accepts the customization arguments for its own interaction.
+  // eslint-disable-next-line @typescript-eslint/method-signature-style
+  getCustomizationArgsWarnings(
     customizationArgs: InteractionCustomizationArgs
-  ) => Warning[];
+  ): Warning[];
 
-  getAllWarnings: (
+  // Preserve method parameter variance for the interaction-specific validators.
+  // eslint-disable-next-line @typescript-eslint/method-signature-style
+  getAllWarnings(
     stateName: string | null,
     customizationArgs: InteractionCustomizationArgs,
     answerGroups: AnswerGroup[],
     defaultOutcome: Outcome | null
-  ) => Warning[];
+  ): Warning[];
 }
 
 @Injectable({

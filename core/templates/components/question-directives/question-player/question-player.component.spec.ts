@@ -539,7 +539,7 @@ describe('Question Player Component', () => {
       },
     };
 
-    expect(component.masteryPerSkillMapping).toEqual(undefined);
+    expect(component.masteryPerSkillMapping).toBeUndefined();
 
     component.calculateMasteryDegrees(questionStateData);
 

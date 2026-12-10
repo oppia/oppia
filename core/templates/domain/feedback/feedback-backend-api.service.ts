@@ -16,6 +16,7 @@
  * @fileoverview Backend API service for web feedback submission and triage.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -77,9 +78,9 @@ export class FeedbackBackendApiService {
   }
 
   async fetchCaptchaConfigAsync(): Promise<FeedbackCaptchaConfigResponse> {
-    return this.http
-      .get<FeedbackCaptchaConfigResponse>(this.captchaConfigUrl)
-      .toPromise();
+    return lastValueFrom(
+      this.http.get<FeedbackCaptchaConfigResponse>(this.captchaConfigUrl)
+    );
   }
 
   async getStagedScreenshotSubmissionDataAsync(
@@ -113,9 +114,12 @@ export class FeedbackBackendApiService {
       ...payload.toBackendDict(),
       ...(captchaToken ? {captcha_token: captchaToken} : {}),
     };
-    return await this.http
-      .post<FeedbackSubmitResponse>(this.lessonFeedbackUrl, requestPayload)
-      .toPromise();
+    return await lastValueFrom(
+      this.http.post<FeedbackSubmitResponse>(
+        this.lessonFeedbackUrl,
+        requestPayload
+      )
+    );
   }
 
   async fetchMyFeedbackListAsync(
@@ -138,22 +142,26 @@ export class FeedbackBackendApiService {
       params = params.set('date_to_msecs', String(dateToMsecs));
     }
 
-    return await this.http
-      .get<LessonFeedbackBackendResponse>(this.myFeedbackUrl, {params})
-      .toPromise();
+    return await lastValueFrom(
+      this.http.get<LessonFeedbackBackendResponse>(this.myFeedbackUrl, {params})
+    );
   }
 
   async fetchMyFeedbackDetailAsync(
     feedbackId: string
   ): Promise<LessonFeedbackDetailResponse> {
     const url = [this.myFeedbackUrl, encodeURIComponent(feedbackId)].join('/');
-    return await this.http.get<LessonFeedbackDetailResponse>(url).toPromise();
+    return await lastValueFrom(
+      this.http.get<LessonFeedbackDetailResponse>(url)
+    );
   }
 
   async fetchMyFeedbackUnreadCountAsync(): Promise<number> {
-    const response = await this.http
-      .get<MyFeedbackUnreadCountResponse>(this.myFeedbackUnreadCountUrl)
-      .toPromise();
+    const response = await lastValueFrom(
+      this.http.get<MyFeedbackUnreadCountResponse>(
+        this.myFeedbackUnreadCountUrl
+      )
+    );
     return response.unread_count;
   }
 
@@ -189,11 +197,11 @@ export class FeedbackBackendApiService {
     feedbackText: string
   ): Promise<SuccessResponse> {
     const url = [this.myFeedbackUrl, encodeURIComponent(feedbackId)].join('/');
-    return await this.http
-      .post<SuccessResponse>(url, {
+    return await lastValueFrom(
+      this.http.post<SuccessResponse>(url, {
         feedback_text: feedbackText,
       })
-      .toPromise();
+    );
   }
 
   async submitSiteAndLessonIssueReportAsync(
@@ -203,13 +211,13 @@ export class FeedbackBackendApiService {
     const screenshotData = await this.getStagedScreenshotSubmissionDataAsync(
       payload.screenshotFilename
     );
-    return await this.http
-      .post<FeedbackSubmitResponse>(this.reportUrl, {
+    return await lastValueFrom(
+      this.http.post<FeedbackSubmitResponse>(this.reportUrl, {
         ...payload.toBackendDict(),
         screenshot_file: screenshotData.screenshotFile,
         ...(captchaToken ? {captcha_token: captchaToken} : {}),
       })
-      .toPromise();
+    );
   }
 
   private async fetchLessonFeedbackListAsync(
@@ -237,11 +245,11 @@ export class FeedbackBackendApiService {
       this.lessonFeedbackUrl,
       encodeURIComponent(explorationId),
     ].join('/');
-    return await this.http
-      .get<LessonFeedbackBackendResponse>(url, {
+    return await lastValueFrom(
+      this.http.get<LessonFeedbackBackendResponse>(url, {
         params,
       })
-      .toPromise();
+    );
   }
 
   async fetchCreatorLessonFeedbackListAsync(
@@ -270,7 +278,9 @@ export class FeedbackBackendApiService {
       encodeURIComponent(explorationId),
       encodeURIComponent(feedbackId),
     ].join('/');
-    return await this.http.get<LessonFeedbackDetailResponse>(url).toPromise();
+    return await lastValueFrom(
+      this.http.get<LessonFeedbackDetailResponse>(url)
+    );
   }
 
   async updateLessonFeedbackAsync(
@@ -284,12 +294,12 @@ export class FeedbackBackendApiService {
       encodeURIComponent(explorationId),
       encodeURIComponent(feedbackId),
     ].join('/');
-    return await this.http
-      .post<SuccessResponse>(url, {
+    return await lastValueFrom(
+      this.http.post<SuccessResponse>(url, {
         status: newStatus,
         reply_text: replyText,
       })
-      .toPromise();
+    );
   }
 
   async fetchLessonFeedbackStatusCountsAsync(
@@ -299,9 +309,9 @@ export class FeedbackBackendApiService {
       this.feedbackStatusCountsUrl,
       encodeURIComponent(explorationId),
     ].join('/');
-    return await this.http
-      .get<FeedbackStatusCountsBackendResponse>(url)
-      .toPromise();
+    return await lastValueFrom(
+      this.http.get<FeedbackStatusCountsBackendResponse>(url)
+    );
   }
 
   private async fetchPlatformFeedbackListAsync(
@@ -331,11 +341,11 @@ export class FeedbackBackendApiService {
       encodeURIComponent(dashboardType),
       encodeURIComponent(dashboardId),
     ].join('/');
-    return await this.http
-      .get<PlatformFeedbackBackendResponse>(url, {
+    return await lastValueFrom(
+      this.http.get<PlatformFeedbackBackendResponse>(url, {
         params,
       })
-      .toPromise();
+    );
   }
 
   async fetchTechnicalDashboardFeedbackListAsync(
@@ -383,7 +393,9 @@ export class FeedbackBackendApiService {
       encodeURIComponent(dashboardId),
       encodeURIComponent(reportId),
     ].join('/');
-    return await this.http.get<PlatformFeedbackDetailResponse>(url).toPromise();
+    return await lastValueFrom(
+      this.http.get<PlatformFeedbackDetailResponse>(url)
+    );
   }
 
   async updatePlatformFeedbackStatusAsync(
@@ -398,10 +410,10 @@ export class FeedbackBackendApiService {
       encodeURIComponent(dashboardId),
       encodeURIComponent(reportId),
     ].join('/');
-    return await this.http
-      .post<SuccessResponse>(url, {
+    return await lastValueFrom(
+      this.http.post<SuccessResponse>(url, {
         status: newStatus,
       })
-      .toPromise();
+    );
   }
 }

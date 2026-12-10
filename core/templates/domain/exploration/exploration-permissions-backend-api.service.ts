@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for user exploration permissions.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -45,19 +46,20 @@ export class ExplorationPermissionsBackendApiService {
     );
 
     return new Promise((resolve, reject) => {
-      this.http
-        .get<ExplorationPermissionsBackendDict>(explorationPermissionsUrl)
-        .toPromise()
-        .then(
-          response => {
-            let permissionsObject =
-              ExplorationPermissions.createFromBackendDict(response);
-            resolve(permissionsObject);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<ExplorationPermissionsBackendDict>(
+          explorationPermissionsUrl
+        )
+      ).then(
+        response => {
+          let permissionsObject =
+            ExplorationPermissions.createFromBackendDict(response);
+          resolve(permissionsObject);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 }

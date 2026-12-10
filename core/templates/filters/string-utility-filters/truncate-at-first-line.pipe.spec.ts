@@ -25,7 +25,7 @@ describe('Testing filters', function () {
   });
 
   it('should have all expected filters', () => {
-    expect(truncateAtFirstLinePipe).not.toEqual(null);
+    expect(truncateAtFirstLinePipe).not.toBeNull();
   });
 
   it('should truncate multi-line text to the first non-empty line', () => {

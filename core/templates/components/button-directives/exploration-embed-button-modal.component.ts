@@ -47,7 +47,7 @@ export class ExplorationEmbedButtonModalComponent implements OnInit {
     this.activeModal.dismiss();
   }
 
-  selectText(event: MouseEvent): void {
+  selectText(event: Event): void {
     const codeDiv = event.currentTarget;
     if (codeDiv === null) {
       throw new Error('No CodeDiv was found!');

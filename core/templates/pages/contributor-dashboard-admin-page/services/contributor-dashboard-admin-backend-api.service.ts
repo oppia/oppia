@@ -17,6 +17,7 @@
  * calls.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -79,8 +80,8 @@ export class ContributorDashboardAdminBackendApiService {
     languageCode: string | null
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .post<void>(
+      lastValueFrom(
+        this.http.post<void>(
           this.urlInterpolationService.interpolateUrl(
             PageConstants.CONTRIBUTION_RIGHTS_HANDLER_URL,
             {category}
@@ -90,15 +91,14 @@ export class ContributorDashboardAdminBackendApiService {
             language_code: languageCode,
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -106,11 +106,11 @@ export class ContributorDashboardAdminBackendApiService {
     FeaturedTranslationLanguage[]
   > {
     try {
-      const response = await this.http
-        .get<FeaturedTranslationLanguagesBackendResponse>(
+      const response = await lastValueFrom(
+        this.http.get<FeaturedTranslationLanguagesBackendResponse>(
           PageConstants.FEATURED_TRANSLATION_LANGUAGES_HANDLER_URL
         )
-        .toPromise();
+      );
       return response.featured_translation_languages.map(backendDict =>
         FeaturedTranslationLanguage.createFromBackendDict(backendDict)
       );
@@ -128,11 +128,14 @@ export class ContributorDashboardAdminBackendApiService {
     featuredLanguages: FeaturedTranslationLanguageBackendDict[]
   ): Promise<void> {
     try {
-      await this.http
-        .put(PageConstants.FEATURED_TRANSLATION_LANGUAGES_HANDLER_URL, {
-          featured_translation_languages: featuredLanguages,
-        })
-        .toPromise();
+      await lastValueFrom(
+        this.http.put(
+          PageConstants.FEATURED_TRANSLATION_LANGUAGES_HANDLER_URL,
+          {
+            featured_translation_languages: featuredLanguages,
+          }
+        )
+      );
     } catch (errorResponse) {
       const error = errorResponse as {
         error: {
@@ -158,19 +161,18 @@ export class ContributorDashboardAdminBackendApiService {
       {category}
     );
     return new Promise((resolve, reject) => {
-      this.http
-        .get<ViewContributionBackendResponse>(url, {
+      lastValueFrom(
+        this.http.get<ViewContributionBackendResponse>(url, {
           params,
         })
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -178,8 +180,8 @@ export class ContributorDashboardAdminBackendApiService {
     username: string
   ): Promise<ContributionRightsBackendResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<ContributionRightsBackendResponse>(
+      lastValueFrom(
+        this.http.get<ContributionRightsBackendResponse>(
           PageConstants.CONTRIBUTION_RIGHTS_DATA_HANDLER_URL,
           {
             params: {
@@ -187,15 +189,14 @@ export class ContributorDashboardAdminBackendApiService {
             },
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -218,17 +219,14 @@ export class ContributorDashboardAdminBackendApiService {
       params.language_code = languageCode;
     }
     return new Promise((resolve, reject) => {
-      this.http
-        .delete<void>(url, {params} as Object)
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(this.http.delete<void>(url, {params} as Object)).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -236,8 +234,8 @@ export class ContributorDashboardAdminBackendApiService {
     username: string
   ): Promise<TranslationContributionStatsBackendResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<TranslationContributionStatsBackendResponse>(
+      lastValueFrom(
+        this.http.get<TranslationContributionStatsBackendResponse>(
           PageConstants.TRANSLATION_CONTRIBUTION_STATS_HANDLER_URL,
           {
             params: {
@@ -245,15 +243,14 @@ export class ContributorDashboardAdminBackendApiService {
             },
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -301,17 +298,18 @@ export class ContributorDashboardAdminBackendApiService {
   }
 
   async fetchTranslationConfigurationAsync(): Promise<TranslationAdminConfig> {
-    return this.http
-      .get<TranslationAdminConfigBackendDict>('/translation-provider-mapping')
-      .toPromise()
-      .then(
-        response => {
-          return TranslationAdminConfig.createFromBackendDict(response);
-        },
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    return lastValueFrom(
+      this.http.get<TranslationAdminConfigBackendDict>(
+        '/translation-provider-mapping'
+      )
+    ).then(
+      response => {
+        return TranslationAdminConfig.createFromBackendDict(response);
+      },
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   async updateTranslationConfigurationAsync(
@@ -322,19 +320,18 @@ export class ContributorDashboardAdminBackendApiService {
       provider_mapping: mapping,
       automatic_translation_is_enabled: isEnabled,
     };
-    return this.http
-      .put<TranslationAdminConfigBackendDict>(
+    return lastValueFrom(
+      this.http.put<TranslationAdminConfigBackendDict>(
         '/translation-provider-mapping',
         payload
       )
-      .toPromise()
-      .then(
-        response => {
-          return TranslationAdminConfig.createFromBackendDict(response);
-        },
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    ).then(
+      response => {
+        return TranslationAdminConfig.createFromBackendDict(response);
+      },
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 }

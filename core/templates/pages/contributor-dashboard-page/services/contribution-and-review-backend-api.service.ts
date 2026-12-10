@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for fetching and resolving suggestions.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -184,7 +185,9 @@ export class ContributionAndReviewBackendApiService {
       offset: offset.toString(),
       sort_key: sortKey,
     };
-    return this.http.get<FetchSuggestionsResponse>(url, {params}).toPromise();
+    return lastValueFrom(
+      this.http.get<FetchSuggestionsResponse>(url, {params})
+    );
   }
 
   async fetchReviewableSuggestionsAsync(
@@ -240,9 +243,9 @@ export class ContributionAndReviewBackendApiService {
     ) {
       params.topic_id = topicId;
     }
-    return this.http
-      .get<FetchSuggestionsResponse>(url, {params} as Object)
-      .toPromise();
+    return lastValueFrom(
+      this.http.get<FetchSuggestionsResponse>(url, {params} as Object)
+    );
   }
 
   async reviewExplorationSuggestionAsync(
@@ -257,7 +260,7 @@ export class ContributionAndReviewBackendApiService {
         suggestion_id: suggestionId,
       }
     );
-    return this.http.put<void>(url, requestBody).toPromise();
+    return lastValueFrom(this.http.put<void>(url, requestBody));
   }
 
   async reviewSkillSuggestionAsync(
@@ -272,7 +275,7 @@ export class ContributionAndReviewBackendApiService {
         suggestion_id: suggestionId,
       }
     );
-    return this.http.put<void>(url, requestBody).toPromise();
+    return lastValueFrom(this.http.put<void>(url, requestBody));
   }
 
   async updateTranslationSuggestionAsync(
@@ -285,7 +288,7 @@ export class ContributionAndReviewBackendApiService {
         suggestion_id: suggestionId,
       }
     );
-    return this.http.put<void>(url, requestBody).toPromise();
+    return lastValueFrom(this.http.put<void>(url, requestBody));
   }
 
   async updateQuestionSuggestionAsync(
@@ -298,7 +301,7 @@ export class ContributionAndReviewBackendApiService {
         suggestion_id: suggestionId,
       }
     );
-    return this.http.post<void>(url, requestBody).toPromise();
+    return lastValueFrom(this.http.post<void>(url, requestBody));
   }
 
   async downloadContributorCertificateAsync(
@@ -326,8 +329,8 @@ export class ContributionAndReviewBackendApiService {
     if (language) {
       params.language = language;
     }
-    return this.http
-      .get<ContributorCertificateResponse>(url, {params} as Object)
-      .toPromise();
+    return lastValueFrom(
+      this.http.get<ContributorCertificateResponse>(url, {params} as Object)
+    );
   }
 }

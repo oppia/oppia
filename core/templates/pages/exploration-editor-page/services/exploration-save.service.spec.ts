@@ -194,7 +194,7 @@ describe(
       let modalSpy = spyOn(
         autosaveInfoModalsService,
         'showVersionMismatchModal'
-      ).and.returnValue();
+      ).and.returnValue(undefined);
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       spyOn(ngbModal, 'open').and.returnValue({
@@ -220,7 +220,7 @@ describe(
         let restoreSpy = spyOn(
           explorationTitleService,
           'restoreFromMemento'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
         spyOn(ngbModal, 'open').and.returnValue({
           result: Promise.reject(),
         } as NgbModalRef);
@@ -384,7 +384,7 @@ describe(
       let modalSpy = spyOn(
         autosaveInfoModalsService,
         'showVersionMismatchModal'
-      ).and.returnValue();
+      ).and.returnValue(undefined);
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       spyOn(explorationRightsService, 'publish').and.resolveTo();
@@ -461,7 +461,7 @@ describe(
       let editableSpy = spyOn(
         editabilityService,
         'markNotEditable'
-      ).and.returnValue();
+      ).and.returnValue(undefined);
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       spyOn(changeListService, 'discardAllChanges').and.returnValue(
@@ -952,7 +952,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
     let startLoadingCb = jasmine.createSpy('startLoadingCb');
     let endLoadingCb = jasmine.createSpy('endLoadingCb');
     let sampleStates = States.createFromBackendDict(statesBackendDict);
-    spyOn(routerService, 'savePendingChanges').and.returnValue();
+    spyOn(routerService, 'savePendingChanges').and.returnValue(undefined);
     spyOn(explorationStatesService, 'getStates').and.returnValue(sampleStates);
     spyOn(pageContextService, 'isExplorationLinkedToStory').and.returnValue(
       true
@@ -1032,7 +1032,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       let sampleStates = States.createFromBackendDict(statesBackendDict);
-      spyOn(routerService, 'savePendingChanges').and.returnValue();
+      spyOn(routerService, 'savePendingChanges').and.returnValue(undefined);
       spyOn(explorationStatesService, 'getStates').and.returnValue(
         sampleStates
       );
@@ -1081,7 +1081,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       let sampleStates = States.createFromBackendDict(statesBackendDict);
-      spyOn(routerService, 'savePendingChanges').and.returnValue();
+      spyOn(routerService, 'savePendingChanges').and.returnValue(undefined);
       spyOn(explorationStatesService, 'getStates').and.returnValue(
         sampleStates
       );
@@ -1127,7 +1127,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       let sampleStates = States.createFromBackendDict(statesBackendDict);
-      spyOn(routerService, 'savePendingChanges').and.returnValue();
+      spyOn(routerService, 'savePendingChanges').and.returnValue(undefined);
       spyOn(explorationStatesService, 'getStates').and.returnValue(
         sampleStates
       );

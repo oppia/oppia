@@ -24,7 +24,7 @@ import {SkillDomainConstants} from 'domain/skill/skill-domain.constants';
 import {Skill, SkillBackendDict} from 'domain/skill/skill.model';
 import {SkillSummaryBackendDict} from 'domain/skill/skill-summary.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
-import {Observable} from 'rxjs';
+import {lastValueFrom, Observable} from 'rxjs';
 
 interface FetchSkillBackendResponse {
   skill_dict: SkillBackendDict;
@@ -80,23 +80,22 @@ export class SkillBackendApiService {
         }
       );
 
-      this.http
-        .get<FetchSkillBackendResponse>(skillDataUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              skill: Skill.createFromBackendDict(response.skill_dict),
-              assignedSkillTopicData: response.assigned_skill_topic_data_dict,
-              // TODO(nishantwrp): Refactor this property to return SkillSummary
-              // domain objects instead of backend dicts.
-              groupedSkillSummaries: response.grouped_skill_summaries,
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<FetchSkillBackendResponse>(skillDataUrl)
+      ).then(
+        response => {
+          resolve({
+            skill: Skill.createFromBackendDict(response.skill_dict),
+            assignedSkillTopicData: response.assigned_skill_topic_data_dict,
+            // TODO(nishantwrp): Refactor this property to return SkillSummary
+            // domain objects instead of backend dicts.
+            groupedSkillSummaries: response.grouped_skill_summaries,
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -115,21 +114,20 @@ export class SkillBackendApiService {
         }
       );
 
-      this.http
-        .get<FetchMultiSkillsBackendResponse>(skillDataUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve(
-              response.skills.map(backendDict => {
-                return Skill.createFromBackendDict(backendDict);
-              })
-            );
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<FetchMultiSkillsBackendResponse>(skillDataUrl)
+      ).then(
+        response => {
+          resolve(
+            response.skills.map(backendDict => {
+              return Skill.createFromBackendDict(backendDict);
+            })
+          );
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -142,17 +140,14 @@ export class SkillBackendApiService {
         }
       );
 
-      this.http
-        .delete<void>(skillDataUrl)
-        .toPromise()
-        .then(
-          () => {
-            resolve();
-          },
-          function (errorResponse) {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(this.http.delete<void>(skillDataUrl)).then(
+        () => {
+          resolve();
+        },
+        function (errorResponse) {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -176,17 +171,16 @@ export class SkillBackendApiService {
         change_dicts: changeList,
       };
 
-      this.http
-        .put<UpdateSkillBackendResponse>(editableSkillDataUrl, putData)
-        .toPromise()
-        .then(
-          response => {
-            resolve(Skill.createFromBackendDict(response.skill_dict));
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.put<UpdateSkillBackendResponse>(editableSkillDataUrl, putData)
+      ).then(
+        response => {
+          resolve(Skill.createFromBackendDict(response.skill_dict));
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -201,19 +195,20 @@ export class SkillBackendApiService {
         skill_description: description,
       }
     );
-    this.http
-      .get<DoesSkillWithDescriptionExistBackendResponse>(skillDescriptionUrl)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback(response.skill_description_exists);
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error.error);
+    lastValueFrom(
+      this.http.get<DoesSkillWithDescriptionExistBackendResponse>(
+        skillDescriptionUrl
+      )
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback(response.skill_description_exists);
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error.error);
+      }
+    );
   }
 
   async doesSkillWithDescriptionExistAsync(
@@ -236,19 +231,18 @@ export class SkillBackendApiService {
           }
         );
 
-      this.http
-        .get<SkillAssignmentForDiagnosticTestBackendResponse>(
+      lastValueFrom(
+        this.http.get<SkillAssignmentForDiagnosticTestBackendResponse>(
           skillAssignmentForDiagnosticTestUrl
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.topic_names);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response.topic_names);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 }

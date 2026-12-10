@@ -125,9 +125,10 @@ export class CodemirrorMergeviewComponent
         throw new Error('Right pane value is not defined.');
       }
       this.ngZone.runOutsideAngular(() => {
-        this.codeMirrorInstance
-          .rightOriginal()
-          .setValue(changes.rightValue.currentValue);
+        const rightPane = this.codeMirrorInstance.rightOriginal();
+        if (rightPane) {
+          rightPane.setValue(changes.rightValue.currentValue);
+        }
       });
     }
   }

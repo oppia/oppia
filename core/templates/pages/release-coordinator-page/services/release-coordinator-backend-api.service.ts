@@ -18,7 +18,7 @@
 
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
-import {Observable} from 'rxjs';
+import {lastValueFrom, Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
 
 import {
@@ -70,33 +70,29 @@ export class ReleaseCoordinatorBackendApiService {
 
   async getMemoryCacheProfileAsync(): Promise<MemoryCacheProfileResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<MemoryCacheProfileResponse>('/memorycachehandler')
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<MemoryCacheProfileResponse>('/memorycachehandler')
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async flushMemoryCacheAsync(): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .delete<void>('/memorycachehandler')
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(this.http.delete<void>('/memorycachehandler')).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -145,22 +141,21 @@ export class ReleaseCoordinatorBackendApiService {
       member_usernames: memberUsernames,
     };
     return new Promise((resolve, reject) => {
-      this.http
-        .post<CreateUserGroupBackendResponse>(
+      lastValueFrom(
+        this.http.post<CreateUserGroupBackendResponse>(
           ReleaseCoordinatorPageConstants.USER_GROUPS_HANDLER_URL,
           {
             ...payload,
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(UserGroup.createFromBackendDict(response.user_group_dict));
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(UserGroup.createFromBackendDict(response.user_group_dict));
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -175,56 +170,59 @@ export class ReleaseCoordinatorBackendApiService {
       user_group_id: userGroupId,
     };
     return new Promise((resolve, reject) => {
-      this.http
-        .put<void>(ReleaseCoordinatorPageConstants.USER_GROUPS_HANDLER_URL, {
-          ...payload,
-        })
-        .toPromise()
-        .then(
-          response => {
-            resolve(response);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
+      lastValueFrom(
+        this.http.put<void>(
+          ReleaseCoordinatorPageConstants.USER_GROUPS_HANDLER_URL,
+          {
+            ...payload,
           }
-        );
+        )
+      ).then(
+        response => {
+          resolve(response);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async deleteUserGroupAsync(data: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .delete<void>(ReleaseCoordinatorPageConstants.USER_GROUPS_HANDLER_URL, {
-          params: {
-            user_group_id: data,
-          },
-        })
-        .toPromise()
-        .then(resolve, errorResponse => {
-          reject(errorResponse.error.error);
-        });
+      lastValueFrom(
+        this.http.delete<void>(
+          ReleaseCoordinatorPageConstants.USER_GROUPS_HANDLER_URL,
+          {
+            params: {
+              user_group_id: data,
+            },
+          }
+        )
+      ).then(resolve, errorResponse => {
+        reject(errorResponse.error.error);
+      });
     });
   }
 
   async getUserGroupsAsync(): Promise<UserGroupsResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<UserGroupsDict>(
+      lastValueFrom(
+        this.http.get<UserGroupsDict>(
           ReleaseCoordinatorPageConstants.USER_GROUPS_HANDLER_URL
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              userGroups: response.user_group_dicts.map(dict =>
-                UserGroup.createFromBackendDict(dict)
-              ),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve({
+            userGroups: response.user_group_dicts.map(dict =>
+              UserGroup.createFromBackendDict(dict)
+            ),
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 }
