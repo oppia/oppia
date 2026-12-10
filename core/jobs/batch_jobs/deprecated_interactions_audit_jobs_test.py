@@ -25,7 +25,7 @@ from core.jobs.batch_jobs import deprecated_interactions_audit_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
 
-from typing import Dict, Final, List, Type
+from typing import Dict, Final, List, Mapping, Type, Union
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -34,6 +34,8 @@ if MYPY:  # pragma: no cover
 (exp_models, user_models) = models.Registry.import_models(
     [models.Names.EXPLORATION, models.Names.USER]
 )
+
+StateOrMalformedDict = Union[str, Dict[str, str], state_domain.StateDict]
 
 
 class AuditDeprecatedInteractionsJobTests(job_test_utils.JobTestBase):
@@ -51,7 +53,7 @@ class AuditDeprecatedInteractionsJobTests(job_test_utils.JobTestBase):
         self,
         exp_id: str,
         title: str,
-        states: Dict[str, state_domain.StateDict],
+        states: Mapping[str, StateOrMalformedDict],
     ) -> exp_models.ExplorationModel:
         """Helper method to create an ExplorationModel."""
         return self.create_model(
@@ -63,7 +65,7 @@ class AuditDeprecatedInteractionsJobTests(job_test_utils.JobTestBase):
             language_code='en',
             init_state_name='Introduction',
             states_schema_version=48,
-            states=states,
+            states=dict(states),
             next_content_id_index=len(states) * 2,
         )
 
@@ -353,6 +355,72 @@ class AuditDeprecatedInteractionsJobTests(job_test_utils.JobTestBase):
                     f'User ID: {self.USER_1_ID}, Affected Explorations: '
                     f"[('{self.EXP_1_ID}', 'Multi Interaction Exp', "
                     '[\'CodeRepl\', \'PencilCodeEditor\'])]'
+                )
+            ]
+        )
+
+    def test_exploration_with_malformed_and_mixed_states(self) -> None:
+        normal_state = state_domain.State.create_default_state(
+            'NormalState',
+            'content_0',
+            'default_outcome_1',
+            is_initial_state=True,
+        ).to_dict()
+        normal_state['interaction']['id'] = 'TextInput'
+
+        deprecated_state = state_domain.State.create_default_state(
+            'DeprecatedState',
+            'content_2',
+            'default_outcome_3',
+            is_initial_state=False,
+        ).to_dict()
+        deprecated_state['interaction']['id'] = 'CodeRepl'
+
+        states: Dict[str, StateOrMalformedDict] = {
+            'InvalidState': 'not_a_dict',
+            'InvalidInteractionState': {'interaction': 'not_a_dict'},
+            'NormalState': normal_state,
+            'DeprecatedState': deprecated_state,
+        }
+        exp = self._create_exp_model(
+            self.EXP_1_ID, 'Malformed And Mixed Exp', states
+        )
+        rights = self._create_rights_model(self.EXP_1_ID, [self.USER_1_ID], [])
+        user = self._create_user_model(
+            self.USER_1_ID, 'user1', 'user1@example.com'
+        )
+
+        self.put_multi([exp, rights, user])
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    f'User: user1, Email: user1@example.com, '
+                    f'User ID: {self.USER_1_ID}, Affected Explorations: '
+                    f"[('{self.EXP_1_ID}', 'Malformed And Mixed Exp', "
+                    '[\'CodeRepl\'])]'
+                )
+            ]
+        )
+
+    def test_exploration_without_rights_model(self) -> None:
+        state = state_domain.State.create_default_state(
+            'Introduction',
+            'content_0',
+            'default_outcome_1',
+            is_initial_state=True,
+        ).to_dict()
+        state['interaction']['id'] = 'CodeRepl'
+
+        exp = self._create_exp_model(
+            self.EXP_1_ID, 'Title 1', {'Introduction': state}
+        )
+
+        self.put_multi([exp])
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    f'Unowned Exploration: ID: {self.EXP_1_ID}, '
+                    'Title: \'Title 1\', Interactions: [\'CodeRepl\']'
                 )
             ]
         )
