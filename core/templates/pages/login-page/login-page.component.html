@@ -11,7 +11,8 @@
             <input class="e2e-test-sign-in-email-input"
               matInput [formControl]="email" [matAutocomplete]="auto">
             <mat-autocomplete #auto="matAutocomplete">
-              @if ('testadmin@example.com'.startsWith(email.value)) {
+              <!-- The autocomplete can cover the submit button on narrow screens. -->
+              @if (email.value !== 'testadmin@example.com' && 'testadmin@example.com'.startsWith(email.value)) {
                 <mat-option value="testadmin@example.com"
                   >
                   testadmin&#64;example.com

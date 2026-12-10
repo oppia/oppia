@@ -383,7 +383,9 @@ export class BaseUser {
     }
     await this.clickOnElementWithText('Sign in');
     await this.typeInInputField(testConstants.SignInDetails.inputField, email);
-    await this.clickAndWaitForNavigation('Sign In');
+    // Dismiss the email autocomplete, which can cover the button on mobile.
+    await this.page.keyboard.press('Escape');
+    await this.clickAndWaitForNavigation('.e2e-test-sign-in-button', true);
   }
 
   /**
