@@ -105,7 +105,6 @@ const questionContentSelector = '.e2e-test-conversation-content';
 const numericInputInteractionField = '.e2e-test-conversation-input';
 const skillNameInputSelector = '.e2e-test-skill-name-input';
 const radioInnerCircleSelector = '.mat-radio-inner-circle';
-const radioInnerCircleContainerSelector = '.mat-radio-container';
 const confirmSkillSelectionButtonSelector =
   '.e2e-test-confirm-skill-selection-button';
 const questionTextSelector = '.e2e-test-question-text';
@@ -1896,15 +1895,14 @@ export class TopicManager extends BaseUser {
     if (!skillElement) {
       throw new Error(`Skill ${skillName} not found in Skill Selection Modal`);
     }
-    const radioInnerCircleSelectorElement = await skillElement.waitForSelector(
-      radioInnerCircleContainerSelector
-    );
-
-    if (!radioInnerCircleSelectorElement) {
-      throw new Error('Radio inner circle selector not found');
+    const skillLabel = await skillElement.waitForSelector('label', {
+      visible: true,
+    });
+    if (!skillLabel) {
+      throw new Error(`Radio label for skill ${skillName} not found`);
     }
 
-    await radioInnerCircleSelectorElement.click();
+    await this.clickOnElement(skillLabel);
 
     await this.clickOnElementWithSelector(confirmSkillSelectionButtonSelector);
     await this.expectElementToBeVisible(

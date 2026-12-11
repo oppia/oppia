@@ -62,6 +62,9 @@ describe('Logged-Out User', function () {
     );
     await loggedOutLearner.expectIncludeTechnicalLogToBePresent(true);
 
+    // The first snapshot shows the completed captcha, which can finish after
+    // the iframe is visible.
+    await loggedOutLearner.waitForTurnstileTokenIfPresent();
     await loggedOutLearner.expectScreenshotToMatch(
       'reportASiteIssueModal',
       __dirname

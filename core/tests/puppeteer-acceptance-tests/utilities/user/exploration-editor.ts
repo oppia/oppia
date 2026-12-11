@@ -2869,10 +2869,11 @@ export class ExplorationEditor extends BaseUser {
       }
     };
     const fillExplorationMetadataDetails = async () => {
-      await this.clickOnElementWithSelector(explorationTitleInput);
-      await this.typeInInputField(explorationTitleInput, title);
-      await this.clickOnElementWithSelector(explorationGoalInput);
-      await this.typeInInputField(explorationGoalInput, goal);
+      // Keyboard focus floats the Material label away from the empty input.
+      await this.expectElementToBeVisible(explorationTitleInput);
+      await this.page.type(explorationTitleInput, title);
+      await this.expectElementToBeVisible(explorationGoalInput);
+      await this.page.type(explorationGoalInput, goal);
       await this.clickOnElementWithSelector(explorationCategoryDropdown);
       await this.clickOnElementWithText(category);
       if (tags) {
@@ -7335,13 +7336,11 @@ export class ExplorationEditor extends BaseUser {
     tags: string[]
   ): Promise<void> {
     await this.expectElementToBeVisible(explorationTitleInput);
-    await this.clickOnElementWithSelector(explorationTitleInput);
-    await this.typeInInputField(explorationTitleInput, explorationTitle);
+    await this.page.type(explorationTitleInput, explorationTitle);
     await this.expectElementValueToBe(explorationTitleInput, explorationTitle);
 
     await this.expectElementToBeVisible(explorationGoalInput);
-    await this.clickOnElementWithSelector(explorationGoalInput);
-    await this.typeInInputField(explorationGoalInput, goal);
+    await this.page.type(explorationGoalInput, goal);
     await this.expectElementValueToBe(explorationGoalInput, goal);
 
     await this.expectElementToBeVisible(explorationCategoryDropdown);

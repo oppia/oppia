@@ -51,7 +51,6 @@ import {AddAFollowUpNoteModalComponent} from './add-a-follow-up-note-modal/add-a
 import {BackgroundBannerModule} from 'components/common-layout-directives/common-elements/background-banner.module';
 import {BaseModule} from 'base-components/base.module';
 import {CollectionSummaryTileModule} from 'components/shared_parts/collection-summary-tile.module';
-import {ContributorDashboardPageModule} from 'pages/contributor-dashboard-page/contributor-dashboard-page.module';
 import {DirectivesModule} from 'directives/directives.module';
 import {ExplorationSummaryTileModule} from 'components/shared_parts/exploration-summary-tile.module';
 import {FormsModule} from '@angular/forms';
@@ -84,7 +83,6 @@ import {TranslateModule} from '@ngx-translate/core';
     FormsModule,
     ExplorationSummaryTileModule,
     DirectivesModule,
-    ContributorDashboardPageModule,
     CollectionSummaryTileModule,
     BaseModule,
     BackgroundBannerModule,

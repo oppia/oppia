@@ -55,7 +55,7 @@ const accountDeletionButtonInDeleteAccountPage =
 const signUpUsernameField = 'input.e2e-test-username-input';
 const invalidEmailErrorContainer = '#mat-error-1';
 const invalidUsernameErrorContainer = '.e2e-test-username-warning';
-const optionText = '.mat-option-text';
+const optionSelector = '[role="listbox"] mat-option[role="option"]';
 const errorContainerSelector = '.e2e-test-error-container';
 const errorPageHeadingSelector = '.e2e-test-error-page-heading';
 const profileDropdown = '.e2e-test-profile-dropdown';
@@ -1073,8 +1073,11 @@ export class LoggedInUser extends BaseUser {
       visible: true,
     });
     await this.clickOnElementWithSelector(signUpEmailField);
-    await this.page.waitForSelector(optionText);
-    const suggestion = await this.page.$eval(optionText, el => el.textContent);
+    await this.page.waitForSelector(optionSelector, {visible: true});
+    const suggestion = await this.page.$eval(
+      optionSelector,
+      el => el.textContent
+    );
 
     if (suggestion?.trim() !== expectedSuggestion) {
       throw new Error(
@@ -1320,8 +1323,8 @@ export class LoggedInUser extends BaseUser {
 
     await this.clickOnElementWithSelector(explorationLanguageInputSelector);
 
-    await this.page.waitForSelector(optionText);
-    const options = await this.page.$$(optionText);
+    await this.page.waitForSelector(optionSelector, {visible: true});
+    const options = await this.page.$$(optionSelector);
     for (const option of options) {
       const optionText = await this.page.evaluate(
         el => el.textContent.trim(),
