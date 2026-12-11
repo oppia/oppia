@@ -399,7 +399,7 @@ const mobileSaveStoryChangesDropdown =
 const storyNavDropdownOptionsSelector = '.story-nav-story-nav-dropdown-options';
 const mobilePublishStoryButton =
   'div.navbar-mobile-options .story-nav-dropdown-option.e2e-test-mobile-publish-button';
-const storyNodeSelector = 'tr.story-node';
+const storyNodeSelector = 'tr.story-node, tr.arc-chapter-row';
 const publishChapterButton = '.e2e-test-publish-chapters-button';
 const chapterStatusSelector = '.e2e-test-chapter-status';
 const mobileAcquiredSkillsSectionBodySelector =
