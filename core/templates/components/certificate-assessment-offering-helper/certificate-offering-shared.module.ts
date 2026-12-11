@@ -53,10 +53,5 @@ import {FormsModule} from '@angular/forms';
     PostCertificateOfferingResultModalComponent,
     UnansweredQuestionModalComponent,
   ],
-  entryComponents: [
-    CertificateOfferingConfirmationModalComponent,
-    PostCertificateOfferingResultModalComponent,
-    UnansweredQuestionModalComponent,
-  ],
 })
 export class CertificateOfferingSharedModule {}
