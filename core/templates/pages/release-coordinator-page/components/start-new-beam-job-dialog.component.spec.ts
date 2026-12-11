@@ -64,12 +64,6 @@ describe('Start new beam job dialog', () => {
         ReleaseCoordinatorBackendApiService,
       ],
     });
-    // NOTE: This allows tests to compile the DOM of each dialog component.
-    TestBed.overrideModule(BrowserDynamicTestingModule, {
-      set: {
-        entryComponents: [StartNewBeamJobDialogComponent],
-      },
-    });
     await TestBed.compileComponents();
 
     backendApiService = TestBed.inject(ReleaseCoordinatorBackendApiService);
