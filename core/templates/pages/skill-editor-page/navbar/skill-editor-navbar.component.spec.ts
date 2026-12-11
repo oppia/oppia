@@ -58,6 +58,7 @@ class MockWindowRef {
       replace: jasmine.createSpy('replace'),
     },
     addEventListener: jasmine.createSpy('addEventListener'),
+    removeEventListener: jasmine.createSpy('removeEventListener'),
     open: jasmine.createSpy('open'),
     gtag: jasmine.createSpy('gtag'),
   };
