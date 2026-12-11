@@ -21,6 +21,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 
 from core.tests import test_utils
 from scripts import common
@@ -257,6 +258,10 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
     ) -> None:
         """Verifies the command and the handling of the compiler exit code."""
         commands: List[List[str]] = []
+        temp_dir = self.enterContext(tempfile.TemporaryDirectory())
+        compiled_js_dir = os.path.join(temp_dir, 'compiled')
+        if exit_code == 0:
+            os.mkdir(compiled_js_dir)
 
         class MockProcess:
             stdout = iter(['Angular diagnostic\n'])
@@ -268,6 +273,7 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
         def mock_popen(  # pylint: disable=unused-argument
             cmd: List[str], stdout: int, stderr: int, encoding: str
         ) -> MockProcess:
+            self.assertFalse(os.path.exists(compiled_js_dir))
             commands.append(cmd)
             return MockProcess()
 
@@ -278,7 +284,9 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
                 'validate_compiled_js_dir',
                 lambda: None,
             ),
-            self.swap(run_typescript_checks, 'COMPILED_JS_DIR', ''),
+            self.swap(
+                run_typescript_checks, 'COMPILED_JS_DIR', compiled_js_dir
+            ),
             self.swap(subprocess, 'Popen', mock_popen),
         ):
             if exit_code == 0:

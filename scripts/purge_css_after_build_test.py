@@ -20,6 +20,7 @@ import builtins
 import glob
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import tempfile
@@ -34,7 +35,10 @@ from typing import IO
 class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
     """Tests for purge_css_after_build.py."""
 
-    def test_main_returns_when_build_dir_does_not_exist(self) -> None:
+    def test_script_returns_when_build_dir_does_not_exist(self) -> None:
+        script_path = os.path.join(
+            os.path.dirname(__file__), 'purge_css_after_build.py'
+        )
         exists_swap = self.swap_with_checks(
             os.path,
             'exists',
@@ -49,7 +53,7 @@ class PurgeCssAfterBuildTests(test_utils.GenericTestBase):
 
         glob_swap = self.swap(glob, 'glob', _mock_glob_unexpected)
         with exists_swap, glob_swap:
-            purge_css_after_build.main()
+            runpy.run_path(script_path, run_name='__main__')
 
     def test_main_returns_when_no_css_files_found(self) -> None:
         exists_swap = self.swap(os.path, 'exists', lambda path: True)

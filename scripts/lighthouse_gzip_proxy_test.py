@@ -110,6 +110,10 @@ class UpstreamRequestHandler(http.server.BaseHTTPRequestHandler):
         status, content_type, body, headers = self.ROUTES.get(
             self.path, (404, 'text/plain', b'not found', ())
         )
+        if self.path == '/hop-by-hop':
+            headers += (
+                ('X-Upstream-Connection', self.headers.get('Connection', '')),
+            )
         self._send_response(status, content_type, body, headers)
 
     def do_HEAD(self) -> None:  # pylint: disable=invalid-name
@@ -291,10 +295,14 @@ class LighthouseGzipProxyTests(test_utils.TestBase):
             self._vary_values(response).count('Accept-Encoding'), 1
         )
 
-    def test_strips_hop_by_hop_response_headers(self) -> None:
-        response, body = self._request('/hop-by-hop')
+    def test_strips_hop_by_hop_headers_in_both_directions(self) -> None:
+        response, body = self._request(
+            '/hop-by-hop',
+            extra_headers={'Connection': 'close'},
+        )
 
         self.assertEqual(response.getheader('X-Test-Header'), 'present')
+        self.assertEqual(response.getheader('X-Upstream-Connection'), '')
         self.assertIsNone(response.getheader('Connection'))
         self.assertEqual(gzip.decompress(body), b'g' * 5000)
 

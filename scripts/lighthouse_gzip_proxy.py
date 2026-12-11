@@ -236,20 +236,17 @@ class GzipProxyRequestHandler(http.server.BaseHTTPRequestHandler):
         return headers
 
     def _should_compress(
-        self, status: int, headers: list[tuple[str, str]], body: bytes
+        self, headers: list[tuple[str, str]], body: bytes
     ) -> bool:
-        """Returns whether the response body should be gzip-compressed.
+        """Returns whether a response with a body should be gzip-compressed.
 
         Args:
-            status: int. The response status code.
             headers: list(tuple(str, str)). The response headers.
             body: bytes. The uncompressed response body.
 
         Returns:
             bool. Whether the body should be compressed.
         """
-        if self.command == 'HEAD' or status in (204, 304):
-            return False
         if self._get_response_header(headers, 'content-encoding'):
             return False
         cache_control = self._get_response_header(headers, 'cache-control')
@@ -292,9 +289,7 @@ class GzipProxyRequestHandler(http.server.BaseHTTPRequestHandler):
         headers = self._filtered_response_headers(
             response, preserve_content_length=is_bodyless_response
         )
-        if not is_bodyless_response and self._should_compress(
-            response.status, headers, body
-        ):
+        if not is_bodyless_response and self._should_compress(headers, body):
             body = gzip.compress(body, compresslevel=COMPRESSION_LEVEL, mtime=0)
             self._add_compression_headers(headers)
         if not is_bodyless_response:
