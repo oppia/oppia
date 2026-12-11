@@ -269,6 +269,7 @@ describe('Exploration editor page component', () => {
         },
       },
       addEventListener: (value1: string, value2: EventListener) => {},
+      removeEventListener: (value1: string, value2: EventListener) => {},
     };
   }
 

@@ -16,5 +16,7 @@
  * @fileoverview This file imports the ckeditor library.
  */
 
-window.CKEDITOR_BASEPATH = '/third_party/ckeditor/';
-import 'ckeditor4';
+export async function loadCkEditor(): Promise<void> {
+  window.CKEDITOR_BASEPATH = '/third_party/ckeditor/';
+  await import('ckeditor4');
+}

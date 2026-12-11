@@ -51,10 +51,10 @@ export class RteHelperService {
     return cloneDeep(_RICH_TEXT_COMPONENTS);
   }
 
-  isInlineComponent(
-    richTextComponent: (typeof AppConstants.INLINE_RTE_COMPONENTS)[number]
-  ): boolean {
-    return AppConstants.INLINE_RTE_COMPONENTS.indexOf(richTextComponent) !== -1;
+  isInlineComponent(richTextComponent: string): boolean {
+    const inlineComponents: readonly string[] =
+      AppConstants.INLINE_RTE_COMPONENTS;
+    return inlineComponents.includes(richTextComponent);
   }
 
   // Loads the RTE helper modal (and its form/schema dependencies) on demand

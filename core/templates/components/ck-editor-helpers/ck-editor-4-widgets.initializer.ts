@@ -22,48 +22,8 @@
 import {NgZone} from '@angular/core';
 import {PageContextService} from 'services/page-context.service';
 import {HtmlEscaperService} from 'services/html-escaper.service';
-import {CustomizationArgsForRteType} from 'services/rte-helper-modal.component';
-
-export interface CustomizationArgSpec {
-  name: string;
-  default_value: string | number | boolean | object;
-  default_value_obtainable_from_highlight: boolean;
-}
-
-export interface RteComponentSpecs {
-  backendId: string;
-  customizationArgSpecs: {
-    name: string;
-    value: string;
-    default_value: string;
-    default_value_obtainable_from_highlight: boolean;
-  }[];
-  id: string;
-  iconDataUrl: string;
-  isComplex: boolean;
-  isBlockElement: boolean;
-  requiresFs: boolean;
-  requiresInternet?: boolean;
-  tooltip: string;
-}
-
-export interface RteHelperService {
-  createCustomizationArgDictFromAttrs: (
-    attrs: Record<string, string>
-  ) => Record<string, string>;
-  getRichTextComponents: () => RteComponentSpecs[];
-  isInlineComponent: (arg0: string) => boolean;
-  openCustomizationModal: (
-    componentIsNewlyCreated: boolean,
-    componentId: string,
-    customizationArgSpecs: CustomizationArgSpec[],
-    attrsCustomizationArgsDict: Partial<CustomizationArgsForRteType>,
-    onSubmitCallback: (
-      customizationArgsDict: Partial<CustomizationArgsForRteType>
-    ) => void,
-    onDismissCallback: (widgetShouldBeRemoved: boolean) => void
-  ) => void;
-}
+import {RteHelperService} from 'services/rte-helper.service';
+import {loadCkEditor} from 'third-party-imports/ckeditor.import';
 
 interface WidgetDefinition {
   wrapper: CKEDITOR.dom.element;
@@ -85,8 +45,6 @@ import {Injectable} from '@angular/core';
   providedIn: 'root',
 })
 export class CkEditorInitializerService {
-  static initialized = true;
-
   // The CKEditor library is ~1 MB, so importing it eagerly would put it in
   // every page's bundle, including pages that never render a rich text
   // editor. We therefore load it on demand, only when the initializer is
@@ -96,9 +54,7 @@ export class CkEditorInitializerService {
 
   private static loadCkEditor(): Promise<void> {
     if (CkEditorInitializerService.ckEditorLoadPromise === null) {
-      CkEditorInitializerService.ckEditorLoadPromise = import(
-        'third-party-imports/ckeditor.import'
-      ).then(() => undefined);
+      CkEditorInitializerService.ckEditorLoadPromise = loadCkEditor();
     }
     return CkEditorInitializerService.ckEditorLoadPromise;
   }

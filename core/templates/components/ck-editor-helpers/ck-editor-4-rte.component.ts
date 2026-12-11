@@ -49,19 +49,21 @@ import {
   OnInit,
   ViewChild,
   Renderer2,
+  Inject,
+  NgZone,
+  PLATFORM_ID,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 import {AppConstants} from 'app.constants';
-import {OppiaAngularRootComponent} from 'components/oppia-angular-root.component';
+import {HtmlEscaperService} from 'services/html-escaper.service';
+import {RteHelperService} from 'services/rte-helper.service';
 import {ExternalRteSaveService} from 'services/external-rte-save.service';
 import {PageContextService} from 'services/page-context.service';
 import {CkEditorCopyContentService} from './ck-editor-copy-content.service';
 import {InternetConnectivityService} from 'services/internet-connectivity.service';
 import {Subscription} from 'rxjs';
-import {
-  RteHelperService,
-  RteComponentSpecs,
-} from './ck-editor-4-widgets.initializer';
+import {CkEditorInitializerService} from './ck-editor-4-widgets.initializer';
 
 interface UiConfig {
   (): UiConfig;
@@ -94,7 +96,6 @@ export class CkEditor4RteComponent
   @Input() uiConfig!: UiConfig;
   @Input() value: string = '';
   @Output() valueChange: EventEmitter<string> = new EventEmitter();
-  rteHelperService: RteHelperService;
   ck!: CKEDITOR.editor;
   currentValue: string = '';
   connectedToInternet = true;
@@ -119,10 +120,12 @@ export class CkEditor4RteComponent
     private elementRef: ElementRef,
     private externalRteSaveService: ExternalRteSaveService,
     private internetConnectivityService: InternetConnectivityService,
-    private renderer: Renderer2
+    private renderer: Renderer2,
+    private rteHelperService: RteHelperService,
+    private htmlEscaperService: HtmlEscaperService,
+    private ngZone: NgZone,
+    @Inject(PLATFORM_ID) private platformId: object
   ) {
-    this.rteHelperService =
-      OppiaAngularRootComponent.rteHelperService as RteHelperService;
     this.subscriptions = new Subscription();
   }
 
@@ -558,7 +561,7 @@ export class CkEditor4RteComponent
     }
 
     // Filter components based on the defined list and other criteria.
-    _RICH_TEXT_COMPONENTS.forEach((componentDefn: RteComponentSpecs) => {
+    _RICH_TEXT_COMPONENTS.forEach(componentDefn => {
       // Check if component is in the specified component list.
       const isInComponentList = componentList.includes(componentDefn.id);
 
@@ -580,10 +583,33 @@ export class CkEditor4RteComponent
     return result;
   }
 
-  ngAfterViewInit(): void {
-    if (this.configError) {
+  async ngAfterViewInit(): Promise<void> {
+    if (this.configError || !isPlatformBrowser(this.platformId)) {
       return;
     }
+
+    const host: HTMLElement = this.elementRef.nativeElement;
+    host.style.display = 'none';
+    const loadingDiv = document.createElement('div');
+    loadingDiv.innerText = 'Loading...';
+    host.after(loadingDiv);
+    this.subscriptions.add(() => loadingDiv.remove());
+
+    // Editors in dialogs can appear after the root view has initialized.
+    await CkEditorInitializerService.ckEditorInitializer(
+      this.rteHelperService,
+      this.htmlEscaperService,
+      this.pageContextService,
+      this.ngZone
+    );
+    if (this.subscriptions.closed) {
+      return;
+    }
+
+    this.initializeEditor(loadingDiv);
+  }
+
+  private initializeEditor(loadingDiv: HTMLElement): void {
     const {names, icons, componentsThatRequireInternet} =
       this.getEnabledComponents();
     this.componentsThatRequireInternet = componentsThatRequireInternet;
@@ -678,15 +704,6 @@ export class CkEditor4RteComponent
       ckConfig
     );
 
-    // Hide the editor until it is fully loaded after `instanceReady`
-    // is fired. This sets the style for `ck-editor-4-rte`.
-    this.elementRef.nativeElement.setAttribute('style', 'display: None');
-    // Show the loading text.
-    let loadingDiv = document.createElement('div');
-    loadingDiv.innerText = 'Loading...';
-    // This div is placed as a child of `schema-based-editor`.
-    this.elementRef.nativeElement.parentElement.appendChild(loadingDiv);
-
     ck.on('instanceReady', () => {
       // Show the editor now that it is fully loaded.
       (this.elementRef.nativeElement as HTMLElement).setAttribute(
@@ -694,7 +711,7 @@ export class CkEditor4RteComponent
         'display: block'
       );
       // Remove the loading text.
-      this.elementRef.nativeElement.parentElement.removeChild(loadingDiv);
+      loadingDiv.remove();
       // Set the css and icons for each toolbar button.
       names.forEach((name, index) => {
         var icon = icons[index];
