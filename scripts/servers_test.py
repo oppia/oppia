@@ -24,6 +24,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -274,6 +275,84 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assert_proc_was_managed_as_expected(logs, proc.pid)
         self.assertEqual(
             popen_calls, [self.POPEN_CALL(['a', '1'], {'shell': False})]
+        )
+
+    def test_quotes_args_with_spaces_when_shell_is_true(self) -> None:
+        popen_calls = self.exit_stack.enter_context(self.swap_popen())
+        logs = self.exit_stack.enter_context(self.capture_logging())
+
+        proc = self.exit_stack.enter_context(
+            servers.managed_process(
+                ['/path with space/bin', 'arg', 1],
+                timeout_secs=10,
+                shell=True,
+            )
+        )
+        self.exit_stack.close()
+
+        self.assert_proc_was_managed_as_expected(logs, proc.pid)
+        self.assertEqual(
+            popen_calls,
+            [
+                self.POPEN_CALL(
+                    '\'/path with space/bin\' arg 1', {'shell': True}
+                )
+            ],
+        )
+        self.assertEqual(
+            shlex.split(popen_calls[0].program_args),
+            ['/path with space/bin', 'arg', '1'],
+        )
+
+    def test_does_not_quote_args_without_spaces_when_shell_is_true(
+        self,
+    ) -> None:
+        popen_calls = self.exit_stack.enter_context(self.swap_popen())
+        logs = self.exit_stack.enter_context(self.capture_logging())
+
+        proc = self.exit_stack.enter_context(
+            servers.managed_process(
+                ['/usr/bin/redis-server', 'redis.conf', '--port=6379'],
+                timeout_secs=10,
+                shell=True,
+            )
+        )
+        self.exit_stack.close()
+
+        self.assert_proc_was_managed_as_expected(logs, proc.pid)
+        self.assertEqual(
+            popen_calls,
+            [
+                self.POPEN_CALL(
+                    '/usr/bin/redis-server redis.conf --port=6379',
+                    {'shell': True},
+                )
+            ],
+        )
+
+    def test_keeps_args_with_spaces_unquoted_when_shell_is_false(
+        self,
+    ) -> None:
+        popen_calls = self.exit_stack.enter_context(self.swap_popen())
+        logs = self.exit_stack.enter_context(self.capture_logging())
+
+        proc = self.exit_stack.enter_context(
+            servers.managed_process(
+                ['/path with space/bin', 'arg'],
+                shell=False,
+                timeout_secs=10,
+            )
+        )
+        self.exit_stack.close()
+
+        self.assert_proc_was_managed_as_expected(logs, proc.pid)
+        self.assertEqual(
+            popen_calls,
+            [
+                self.POPEN_CALL(
+                    ['/path with space/bin', 'arg'], {'shell': False}
+                )
+            ],
         )
 
     def test_killing_process_raises_exception(self) -> None:
@@ -580,7 +659,7 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            '%s %s' % (common.REDIS_SERVER_PATH, common.REDIS_CONF_PATH),
+            shlex.join([common.REDIS_SERVER_PATH, common.REDIS_CONF_PATH]),
         )
         self.assertEqual(popen_calls[0].kwargs, {'shell': True})
 
@@ -631,10 +710,52 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            '%s %s' % (common.REDIS_SERVER_PATH, common.REDIS_CONF_PATH),
+            shlex.join([common.REDIS_SERVER_PATH, common.REDIS_CONF_PATH]),
         )
         self.assertEqual(popen_calls[0].kwargs, {'shell': True})
         self.assertEqual(mock_os_remove.times_called, 1)
+
+    def test_managed_redis_server_with_space_in_path(self) -> None:
+        redis_server_path_with_space = (
+            '/my oppia project/oppia_tools/redis-cli-6.2.4/src/redis-server'
+        )
+        original_os_path_exists = os.path.exists
+
+        def mock_os_path_exists(path: str) -> Optional[bool]:
+            if path == common.REDIS_DUMP_PATH:
+                return False
+            return original_os_path_exists(path)
+
+        popen_calls = self.exit_stack.enter_context(self.swap_popen())
+        self.exit_stack.enter_context(
+            self.swap(common, 'REDIS_SERVER_PATH', redis_server_path_with_space)
+        )
+        self.exit_stack.enter_context(
+            self.swap_to_always_return(common, 'wait_for_port_to_be_in_use')
+        )
+        self.exit_stack.enter_context(
+            self.swap_with_checks(os.path, 'exists', mock_os_path_exists)
+        )
+        self.exit_stack.enter_context(
+            self.swap_with_checks(
+                subprocess,
+                'check_call',
+                lambda _: 0,
+                expected_args=[
+                    ([common.REDIS_CLI_PATH, 'shutdown', 'nosave'],)
+                ],
+            )
+        )
+
+        self.exit_stack.enter_context(servers.managed_redis_server())
+        self.exit_stack.close()
+
+        self.assertEqual(len(popen_calls), 1)
+        self.assertEqual(
+            shlex.split(popen_calls[0].program_args),
+            [redis_server_path_with_space, common.REDIS_CONF_PATH],
+        )
+        self.assertEqual(popen_calls[0].kwargs, {'shell': True})
 
     def test_managed_web_browser_on_linux_os(self) -> None:
         popen_calls = self.exit_stack.enter_context(self.swap_popen())
@@ -715,9 +836,15 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            shlex.join(
+                [
+                    'python',
+                    '-m',
+                    'scripts.run_portserver',
+                    '--portserver_unix_socket_address',
+                    common.PORTSERVER_SOCKET_FILEPATH,
+                ]
+            ),
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(proc.terminate_count, 0)
@@ -757,9 +884,15 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            shlex.join(
+                [
+                    'python',
+                    '-m',
+                    'scripts.run_portserver',
+                    '--portserver_unix_socket_address',
+                    common.PORTSERVER_SOCKET_FILEPATH,
+                ]
+            ),
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(mock_os_remove.times_called, 1)
@@ -774,9 +907,15 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            shlex.join(
+                [
+                    'python',
+                    '-m',
+                    'scripts.run_portserver',
+                    '--portserver_unix_socket_address',
+                    common.PORTSERVER_SOCKET_FILEPATH,
+                ]
+            ),
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(proc.terminate_count, 1)
@@ -796,9 +935,15 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            shlex.join(
+                [
+                    'python',
+                    '-m',
+                    'scripts.run_portserver',
+                    '--portserver_unix_socket_address',
+                    common.PORTSERVER_SOCKET_FILEPATH,
+                ]
+            ),
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(proc.terminate_count, 1)
@@ -858,7 +1003,9 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            '%s build --configuration production' % common.NG_BIN_PATH,
+            shlex.join(
+                [common.NG_BIN_PATH, 'build', '--configuration', 'production']
+            ),
         )
 
     def test_managed_acceptance_test_server_with_explicit_args(self) -> None:
@@ -1127,8 +1274,28 @@ class ManagedProcessTests(test_utils.TestBase):
 
         self.assertEqual(len(popen_calls), 1)
         self.assertIn(
-            '%s build --source-map' % common.NG_BIN_PATH,
+            shlex.join([common.NG_BIN_PATH, 'build', '--source-map']),
             popen_calls[0].program_args,
+        )
+
+    def test_managed_ng_build_with_space_in_path(self) -> None:
+        ng_bin_path_with_space = '/my oppia project/oppia/node_modules/.bin/ng'
+        popen_calls = self.exit_stack.enter_context(
+            self.swap_popen(outputs=[b'Build at: 123'])
+        )
+        self.exit_stack.enter_context(
+            self.swap(common, 'NG_BIN_PATH', ng_bin_path_with_space)
+        )
+
+        self.exit_stack.enter_context(
+            servers.managed_ng_build(use_prod_env=True)
+        )
+        self.exit_stack.close()
+
+        self.assertEqual(len(popen_calls), 1)
+        self.assertEqual(
+            shlex.split(popen_calls[0].program_args),
+            [ng_bin_path_with_space, 'build', '--configuration', 'production'],
         )
 
 
