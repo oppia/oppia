@@ -27,6 +27,7 @@ import {showMessage} from '../../utilities/common/show-message';
 
 const ROLES = testConstants.Roles;
 const activeModalBackdropSelector = '.modal-backdrop, ngb-modal-window, .modal';
+const feedbackModalBodySelector = '.e2e-test-modal-body';
 
 describe('Logged-Out User', function () {
   let loggedOutLearner: LoggedOutUser;
@@ -105,10 +106,22 @@ describe('Logged-Out User', function () {
     // Should clear the screenshoterror by dropping a valid screenshot image into the box.
     await loggedOutLearner.addFeedbackScreenshot(testConstants.data.oppiaPage);
     await loggedOutLearner.expectFeedbackScreenshotPreviewToBePresent(true);
+    // The file picker can leave the scrollable mobile modal at different
+    // offsets. Reveal the preview and captcha before capturing the modal.
+    if (loggedOutLearner.isViewportAtMobileWidth()) {
+      await loggedOutLearner.page.$eval(feedbackModalBodySelector, body => {
+        body.scrollTop = body.scrollHeight;
+      });
+    }
     await loggedOutLearner.expectScreenshotToMatch(
       'reportASiteIssueModalAfterDroppingValidScreenshot',
       __dirname
     );
+    if (loggedOutLearner.isViewportAtMobileWidth()) {
+      await loggedOutLearner.page.$eval(feedbackModalBodySelector, body => {
+        body.scrollTop = 0;
+      });
+    }
 
     await loggedOutLearner.clearFeedbackTextArea();
     await loggedOutLearner.submitFeedbackInTextArea(
