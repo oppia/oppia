@@ -157,8 +157,8 @@
     },
     {
       "name": "lesson-creator/check-improvements-tab",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/lesson-creator/check-improvements-tab.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/lesson-creator/check-improvements-tab.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "lesson-creator/create-a-basic-exploration",
@@ -172,8 +172,8 @@
     },
     {
       "name": "lesson-creator/save-and-publish-the-exploration",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/lesson-creator/save-and-publish-the-exploration.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/lesson-creator/save-and-publish-the-exploration.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "lesson-creator/view-feedback-and-statistics-of-the-lesson",
@@ -207,8 +207,8 @@
     },
     {
       "name": "logged-in-user/manage-classroom-progress-in-learner-dashboard",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-in-user/manage-classroom-progress-in-learner-dashboard.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-in-user/manage-classroom-progress-in-learner-dashboard.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-in-user/manage-exploration-progress-in-learner-dashboard",
@@ -242,8 +242,8 @@
     },
     {
       "name": "logged-out-user/click-all-buttons-on-contact-us-page",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/click-all-buttons-on-contact-us-page.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/click-all-buttons-on-contact-us-page.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/crawl-main-oppia-pages",
@@ -267,8 +267,8 @@
     },
     {
       "name": "logged-out-user/click-all-links-in-oppia-footer",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/click-all-links-in-oppia-footer.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/click-all-links-in-oppia-footer.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/click-all-links-on-creator-guidelines-page",
@@ -282,8 +282,8 @@
     },
     {
       "name": "logged-out-user/click-all-links-on-terms-page",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/click-all-links-on-terms-page.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/click-all-links-on-terms-page.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/browse-and-search-for-lessons-in-community-library",
@@ -347,8 +347,8 @@
     },
     {
       "name": "exploration-creator/create-an-exploration-with-all-interactions",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/exploration-creator/create-an-exploration-with-all-interactions.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/exploration-creator/create-an-exploration-with-all-interactions.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "exploration-creator/exploration-history",
@@ -357,8 +357,8 @@
     },
     {
       "name": "exploration-creator/exploration-settings",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/exploration-creator/exploration-settings.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/exploration-creator/exploration-settings.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "exploration-creator/exploration-feedback",
@@ -612,8 +612,8 @@
     },
     {
       "name": "blog-post-writer/register-and-update-blog-profile",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/blog-post-writer/register-and-update-blog-profile.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/blog-post-writer/register-and-update-blog-profile.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "blog-post-writer/create-and-edit-blog-post",
