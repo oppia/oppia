@@ -54,6 +54,27 @@ export class BlogAdmin extends BaseUser {
   }
 
   /**
+   * Checks whether a role option is present in the role selection dropdown
+   * on the blog admin page.
+   */
+  async expectRoleOptionPresenceInBlogAdminDropdown(
+    role: BlogRoles,
+    expectedToBePresent: boolean
+  ): Promise<void> {
+    const roleSelectSelector = 'select#label-target-update-form-role-select';
+    await this.page.waitForSelector(roleSelectSelector, {visible: true});
+    const optionValues = await this.page.$$eval(
+      `${roleSelectSelector} option`,
+      options => options.map(option => (option as HTMLOptionElement).value)
+    );
+    if (expectedToBePresent) {
+      expect(optionValues).toContain(role);
+    } else {
+      expect(optionValues).not.toContain(role);
+    }
+  }
+
+  /**
    * This function removes blog editor role from the users.
    */
   async removeBlogEditorRoleFromUsername(username: string): Promise<void> {
