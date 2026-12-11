@@ -18,6 +18,7 @@
 
 import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {MatCardModule} from '@angular/material/card';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 
 @Component({
   selector: 'oppia-maintenance-page',
@@ -26,4 +27,10 @@ import {MatCardModule} from '@angular/material/card';
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatCardModule],
 })
-export class MaintenancePageComponent {}
+export class MaintenancePageComponent {
+  constructor(private urlInterpolationService: UrlInterpolationService) {}
+
+  getStaticImageUrl(imagePath: string): string {
+    return this.urlInterpolationService.getStaticImageUrl(imagePath);
+  }
+}

@@ -19,6 +19,7 @@
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {MaintenancePageComponent} from 'pages/maintenance-page/maintenance-page.component';
 
 describe('Maintenance page', () => {
@@ -31,6 +32,10 @@ describe('Maintenance page', () => {
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
+    spyOnProperty(
+      TestBed.inject(UrlInterpolationService),
+      'DEV_MODE'
+    ).and.returnValue(true);
     fixture = TestBed.createComponent(MaintenancePageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -46,5 +51,22 @@ describe('Maintenance page', () => {
     expect(element.textContent).toContain(
       'The Oppia site is temporarily unavailable.'
     );
+  });
+
+  it('should show the Oppia logo linking to the home page', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const homeLink = element.querySelector('nav a');
+    const logo = homeLink?.querySelector('img');
+
+    expect(homeLink?.getAttribute('href')).toBe('/');
+    expect(logo?.getAttribute('alt')).toBe('Oppia Home');
+    expect(logo?.getAttribute('src')).toBe(
+      '/assets/images/logo/288x128_logo_white.png'
+    );
+    expect(
+      homeLink
+        ?.querySelector('source[type="image/webp"]')
+        ?.getAttribute('srcset')
+    ).toBe('/assets/images/logo/288x128_logo_white.webp');
   });
 });
