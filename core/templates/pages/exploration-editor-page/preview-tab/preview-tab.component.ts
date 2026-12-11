@@ -20,6 +20,10 @@
 import {Component, OnInit, OnDestroy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import isEqual from 'lodash/isEqual';
+import cloneDeep from 'lodash/cloneDeep';
+import {StateCard} from 'domain/state_card/state-card.model';
+import {InteractionBackendDict} from 'domain/exploration/interaction.model';
+import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {EditableExplorationBackendApiService} from 'domain/exploration/editable-exploration-backend-api.service';
 import {ParamChange} from 'domain/exploration/param-change.model';
@@ -30,6 +34,7 @@ import {
   LearnerParamsService,
 } from 'pages/exploration-player-page/services/learner-params.service';
 import {NumberAttemptsService} from 'pages/exploration-player-page/services/number-attempts.service';
+import {PlayerPositionService} from 'pages/exploration-player-page/services/player-position.service';
 import {Subscription} from 'rxjs';
 import {PageContextService} from 'services/page-context.service';
 import {ExplorationFeaturesService} from 'services/exploration-features.service';
@@ -59,6 +64,13 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();
 
   previewWarning!: string;
+  previewEmptyStateMessage: string = '';
+  private previewCardConfiguration: {
+    card: StateCard;
+    contentHtml: string;
+    interaction: InteractionBackendDict;
+  } | null = null;
+  previewEmptyStateMessageDismissed: boolean = false;
   isExplorationPopulated!: boolean;
   allParams: ExplorationParams = {};
   voiceoversAreLoaded: boolean = false;
@@ -74,10 +86,12 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
     private explorationStatesService: ExplorationStatesService,
     private platformFeatureService: PlatformFeatureService,
     private graphDataService: GraphDataService,
+    private i18nLanguageCodeService: I18nLanguageCodeService,
     private learnerParamsService: LearnerParamsService,
     private ngbModal: NgbModal,
     private numberAttemptsService: NumberAttemptsService,
     private parameterMetadataService: ParameterMetadataService,
+    private playerPositionService: PlayerPositionService,
     private routerService: RouterService,
     private stateEditorService: StateEditorService,
     private entityVoiceoversService: EntityVoiceoversService,
@@ -152,6 +166,9 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
 
   resetPreview(): void {
     this.previewWarning = '';
+    this.previewEmptyStateMessage = '';
+    this.previewCardConfiguration = null;
+    this.previewEmptyStateMessageDismissed = false;
     this.isExplorationPopulated = false;
     const initStateNameForPreview =
       this.explorationInitStateNameService.savedMemento;
@@ -182,7 +199,81 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
     }, 200);
   }
 
+  getLanguageDirection(): string {
+    return this.i18nLanguageCodeService.getCurrentLanguageDirection();
+  }
+
+  dismissPreviewEmptyStateMessage(): void {
+    this.previewEmptyStateMessage = '';
+    this.previewEmptyStateMessageDismissed = true;
+  }
+
+  updatePreviewEmptyStateMessage(): void {
+    this.previewEmptyStateMessage = '';
+    const card = this.conversationFlowService.getDisplayedCard();
+    // Ignore loading and transient cards without an authored state.
+    if (
+      !card ||
+      !this.explorationStatesService.isInitialized() ||
+      !this.explorationStatesService.hasState(card.getStateName())
+    ) {
+      this.previewCardConfiguration = null;
+      this.previewEmptyStateMessageDismissed = false;
+      return;
+    }
+
+    const state = this.explorationStatesService.getState(card.getStateName());
+    const interaction = state.interaction.toBackendDict();
+    // Repeated events for the same unchanged card must preserve dismissal.
+    if (
+      this.previewCardConfiguration?.card !== card ||
+      this.previewCardConfiguration.contentHtml !== state.content.html ||
+      !isEqual(this.previewCardConfiguration.interaction, interaction)
+    ) {
+      this.previewCardConfiguration = {
+        card,
+        contentHtml: state.content.html,
+        interaction: cloneDeep(interaction),
+      };
+      this.previewEmptyStateMessageDismissed = false;
+    }
+    if (this.previewEmptyStateMessageDismissed) {
+      return;
+    }
+    const body = new DOMParser().parseFromString(
+      state.content.html,
+      'text/html'
+    ).body;
+    // The editor serializes configured RTE content in attributes, so it may
+    // have no text nodes. This is not RTE validation: malformed imported tags
+    // can also count as content.
+    const customContentIsPresent = Array.from(body.querySelectorAll('*')).some(
+      element =>
+        element.tagName.toLowerCase().startsWith('oppia-noninteractive-')
+    );
+    const textContent = (body.textContent || '')
+      .replace(/[\u200B\u2060\uFEFF]/g, '')
+      .trim();
+    const contentIsMissing = !customContentIsPresent && !textContent;
+    const interactionIsMissing = !card.getInteractionId();
+
+    if (contentIsMissing && interactionIsMissing) {
+      this.previewEmptyStateMessage =
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION';
+    } else if (contentIsMissing) {
+      this.previewEmptyStateMessage = 'I18N_PREVIEW_TAB_MISSING_CONTENT';
+    } else if (interactionIsMissing) {
+      this.previewEmptyStateMessage = 'I18N_PREVIEW_TAB_MISSING_INTERACTION';
+    }
+  }
+
   ngOnInit(): void {
+    this.directiveSubscriptions.add(
+      this.playerPositionService.onActiveCardChanged.subscribe(() => {
+        this.updatePreviewEmptyStateMessage();
+      })
+    );
+
     // This allows the active state to be kept up-to-date whilst
     // navigating in preview mode, ensuring that the state does not
     // change when toggling between editor and preview.
