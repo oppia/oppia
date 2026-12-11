@@ -16,6 +16,7 @@
  * @fileoverview Unit tests for ClassroomBackendApiService.
  */
 
+import {Injector, PLATFORM_ID} from '@angular/core';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -164,6 +165,32 @@ describe('Classroom backend API service', function () {
 
   afterEach(() => {
     httpTestingController.verify();
+  });
+
+  it('should expose the classroom translation initialization event', () => {
+    const onInitializeTranslation = jasmine.createSpy('initializeTranslation');
+    const subscription =
+      classroomBackendApiService.onInitializeTranslation.subscribe(
+        onInitializeTranslation
+      );
+
+    classroomBackendApiService.onInitializeTranslation.emit();
+
+    expect(onInitializeTranslation).toHaveBeenCalledTimes(1);
+    subscription.unsubscribe();
+  });
+
+  it('should skip fetching classroom summaries during server rendering', async () => {
+    const serverService = Injector.create({
+      providers: [
+        ClassroomBackendApiService,
+        {provide: PLATFORM_ID, useValue: 'server'},
+      ],
+      parent: TestBed.inject(Injector),
+    }).get(ClassroomBackendApiService);
+
+    expect(await serverService.getAllClassroomsSummaryAsync()).toEqual([]);
+    httpTestingController.expectNone(() => true);
   });
 
   it('should successfully fetch classroom data from the backend', fakeAsync(() => {

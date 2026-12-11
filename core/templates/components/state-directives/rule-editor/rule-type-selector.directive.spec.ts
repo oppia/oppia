@@ -64,6 +64,17 @@ describe('Rule Type Selector', () => {
     expect(component.onSelectionChange.emit).toHaveBeenCalledWith('Equals');
   });
 
+  it('should move the Equals rule to the front and select it by default', () => {
+    stateInteractionIdService.savedMemento = 'SetInput';
+    spyOn(component.onSelectionChange, 'emit');
+
+    component.ngOnInit();
+
+    expect(component.choices[0].id).toBe('Equals');
+    expect(component.localValue).toBe('Equals');
+    expect(component.onSelectionChange.emit).toHaveBeenCalledWith('Equals');
+  });
+
   // A rule selected via the keyboard does not fire a click event on the
   // option, so the change must be propagated from the mat-select's
   // selectionChange event, which fires for both mouse and keyboard

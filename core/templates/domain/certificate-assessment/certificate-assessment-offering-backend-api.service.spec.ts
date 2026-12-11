@@ -21,6 +21,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
+import {throwError} from 'rxjs';
 
 import {CertificateAssessmentOfferingBackendApiService} from './certificate-assessment-offering-backend-api.service';
 import {
@@ -29,6 +30,7 @@ import {
 } from './certificate-assessment.model';
 import {CertificateAssessmentDomainConstants} from './certificate-assessment-domain.constants';
 import {
+  HttpBackend,
   provideHttpClient,
   withInterceptorsFromDi,
   withXhr,
@@ -61,6 +63,50 @@ describe('Certificate Assessment Offering backend api service', () => {
 
   afterEach(() => {
     httpTestingController.verify();
+  });
+
+  it('should preserve failures that do not come from an HTTP response', async () => {
+    const backend = TestBed.inject(HttpBackend);
+    const failure = new Error('Request interrupted');
+    spyOn(backend, 'handle').and.returnValue(throwError(() => failure));
+
+    await Promise.all([
+      expectAsync(
+        caos.getCertificateAssessmentOfferingAsync('certificate')
+      ).toBeRejectedWith(failure),
+      expectAsync(
+        caos.createCertificateAssessmentOfferingAsync(
+          mockCertificateOfferingData
+        )
+      ).toBeRejectedWith(failure),
+      expectAsync(
+        caos.updateCertificateAssessmentOfferingAsync(
+          'certificate',
+          mockCertificateOfferingData
+        )
+      ).toBeRejectedWith(failure),
+      expectAsync(
+        caos.deleteCertificateAssessmentOfferingAsync('certificate')
+      ).toBeRejectedWith(failure),
+      expectAsync(
+        caos.validateCertificateAssessmentOfferingAsync(['topic'], 10)
+      ).toBeRejectedWith(failure),
+      expectAsync(
+        caos.getAvailableCertificateOfferingsForClassroomAsync('classroom')
+      ).toBeRejectedWith(failure),
+      expectAsync(
+        caos.getCertificateAssessmentResultAsync('attempt')
+      ).toBeRejectedWith(failure),
+      expectAsync(
+        caos.getCertificateAssessmentAttemptsAsync()
+      ).toBeRejectedWith(failure),
+      expectAsync(
+        caos.attemptCertificateAssessmentAsync('certificate')
+      ).toBeRejectedWith(failure),
+      expectAsync(
+        caos.submitCertificateAssessmentAttemptAsync('attempt', [])
+      ).toBeRejectedWith(failure),
+    ]);
   });
 
   it('should successfully create a certificate assessment offering', fakeAsync(() => {

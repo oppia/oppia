@@ -34,6 +34,10 @@ import {PageContextService} from 'services/page-context.service';
 import {ConversationFlowService} from 'pages/exploration-player-page/services/conversation-flow.service';
 import {UrlService} from 'services/contextual/url.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
+import {FormsModule} from '@angular/forms';
+import {RichTextComponentsModule} from 'rich_text_components/rich-text-components.module';
+import {SupplementalCardModule} from 'components/shared_parts/supplemental-card.module';
+import {TutorCardModule} from 'components/shared_parts/tutor-card.module';
 import {SkillEditorStateService} from '../services/skill-editor-state.service';
 
 @Component({
@@ -41,7 +45,13 @@ import {SkillEditorStateService} from '../services/skill-editor-state.service';
   templateUrl: './skill-preview-tab.component.html',
   styleUrls: ['./skill-preview-tab.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  standalone: true,
+  imports: [
+    FormsModule,
+    RichTextComponentsModule,
+    SupplementalCardModule,
+    TutorCardModule,
+  ],
 })
 export class SkillPreviewTabComponent implements OnInit, OnDestroy {
   constructor(

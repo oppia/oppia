@@ -20,6 +20,7 @@ import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/compiler';
 import {
   ComponentFixture,
+  DeferBlockBehavior,
   fakeAsync,
   TestBed,
   tick,
@@ -40,7 +41,10 @@ import {PreventPageUnloadEventService} from 'services/prevent-page-unload-event.
 import {SkillEditorRoutingService} from './services/skill-editor-routing.service';
 import {SkillEditorStalenessDetectionService} from './services/skill-editor-staleness-detection.service';
 import {SkillEditorStateService} from './services/skill-editor-state.service';
-import {SkillEditorPageComponent} from './skill-editor-page.component';
+import {
+  SkillEditorPageComponent,
+  SkillEditorSecondaryTabsComponent,
+} from './skill-editor-page.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
 import {
@@ -689,4 +693,26 @@ describe('Skill editor page', () => {
       ).toHaveBeenCalled();
     }
   );
+});
+
+describe('Skill editor secondary tabs', () => {
+  it('should create a deferred block only for the selected secondary tab', async () => {
+    TestBed.configureTestingModule({
+      imports: [SkillEditorSecondaryTabsComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+    });
+    const fixture = TestBed.createComponent(SkillEditorSecondaryTabsComponent);
+
+    fixture.componentRef.setInput('activeTab', 'main');
+    fixture.detectChanges();
+    expect(await fixture.getDeferBlocks()).toHaveSize(0);
+
+    fixture.componentRef.setInput('activeTab', 'questions');
+    fixture.detectChanges();
+    expect(await fixture.getDeferBlocks()).toHaveSize(1);
+
+    fixture.componentRef.setInput('activeTab', 'preview');
+    fixture.detectChanges();
+    expect(await fixture.getDeferBlocks()).toHaveSize(1);
+  });
 });

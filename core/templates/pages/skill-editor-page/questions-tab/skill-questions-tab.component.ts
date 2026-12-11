@@ -31,6 +31,7 @@ import {
   CategorizedSkills,
   TopicsAndSkillsDashboardBackendApiService,
 } from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
+import {QuestionsListModule} from 'components/shared_parts/questions-list.module';
 import {SkillEditorStateService} from '../services/skill-editor-state.service';
 
 @Component({
@@ -38,7 +39,8 @@ import {SkillEditorStateService} from '../services/skill-editor-state.service';
   templateUrl: './skill-questions-tab.component.html',
   styleUrls: ['./skill-questions-tab.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  standalone: true,
+  imports: [QuestionsListModule],
 })
 export class SkillQuestionsTabComponent implements OnInit, OnDestroy {
   // These properties below are initialized using Angular lifecycle hooks

@@ -71,15 +71,6 @@
     </div>
   }
 
-  @if (getActiveTabName() === 'questions') {
-    <div>
-      <oppia-questions-tab></oppia-questions-tab>
-    </div>
-  }
-
-  @if (getActiveTabName() === 'preview') {
-    <div>
-      <oppia-skill-preview-tab></oppia-skill-preview-tab>
-    </div>
-  }
+  <oppia-skill-editor-secondary-tabs [activeTab]="getActiveTabName()">
+  </oppia-skill-editor-secondary-tabs>
 </div>

@@ -16,6 +16,7 @@
  * @fileoverview Unit tests for LanguageBannerComponent.
  */
 
+import {Injector, PLATFORM_ID} from '@angular/core';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
@@ -109,6 +110,22 @@ describe('LanguageBannerComponent', () => {
       value: originalNavigatorLanguage,
       configurable: true,
     });
+  });
+
+  it('should keep the banner hidden during server rendering', () => {
+    const getUserInfo = spyOn(userService, 'getUserInfoAsync');
+    const serverComponent = Injector.create({
+      providers: [
+        LanguageBannerComponent,
+        {provide: PLATFORM_ID, useValue: 'server'},
+      ],
+      parent: fixture.debugElement.injector,
+    }).get(LanguageBannerComponent);
+
+    serverComponent.ngOnInit();
+
+    expect(serverComponent.bannerIsVisible).toBeFalse();
+    expect(getUserInfo).not.toHaveBeenCalled();
   });
 
   it('should create', () => {

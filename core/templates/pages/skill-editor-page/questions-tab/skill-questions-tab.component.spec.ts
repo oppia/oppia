@@ -45,16 +45,18 @@ describe('Skill question tab component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [SkillQuestionsTabComponent],
-      schemas: [NO_ERRORS_SCHEMA],
-      imports: [],
+      imports: [SkillQuestionsTabComponent],
       providers: [
         SkillEditorStateService,
         TopicsAndSkillsDashboardBackendApiService,
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(SkillQuestionsTabComponent, {
+        set: {imports: [], schemas: [NO_ERRORS_SCHEMA]},
+      })
+      .compileComponents();
   });
 
   beforeEach(() => {

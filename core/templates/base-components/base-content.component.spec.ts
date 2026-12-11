@@ -16,7 +16,14 @@
  * @fileoverview Tests for the Base Transclusion Component.
  */
 
-import {EventEmitter, NO_ERRORS_SCHEMA, DOCUMENT} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Injector,
+  PLATFORM_ID,
+  EventEmitter,
+  NO_ERRORS_SCHEMA,
+  DOCUMENT,
+} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -191,6 +198,36 @@ describe('Base Content Component', () => {
 
   afterEach(() => {
     componentInstance.ngOnDestroy();
+  });
+
+  it('should initialize the server layout without browser listeners', () => {
+    const bindShortcuts = spyOn(
+      keyboardShortcutService,
+      'bindNavigationShortcuts'
+    );
+    const scroll = spyOn(window, 'scrollTo');
+    const serverComponent = Injector.create({
+      providers: [
+        BaseContentComponent,
+        {provide: PLATFORM_ID, useValue: 'server'},
+        {
+          provide: ChangeDetectorRef,
+          useValue: jasmine.createSpyObj('ChangeDetectorRef', [
+            'detectChanges',
+          ]),
+        },
+      ],
+      parent: fixture.debugElement.injector,
+    }).get(BaseContentComponent);
+
+    serverComponent.ngOnInit();
+
+    serverComponent.skipToMainContent();
+    expect(serverComponent.hasAcknowledgedCookies()).toBeFalse();
+    expect(serverComponent.loadingMessage).toBe('Test Message');
+    expect(bindShortcuts).not.toHaveBeenCalled();
+    expect(scroll).not.toHaveBeenCalled();
+    serverComponent.ngOnDestroy();
   });
 
   it('should create', () => {

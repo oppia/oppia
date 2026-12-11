@@ -16,6 +16,7 @@
  * @fileoverview Unit tests for PromoBarBackendApiService.
  */
 
+import {Injector, PLATFORM_ID} from '@angular/core';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -54,6 +55,21 @@ describe('Promo bar backend api service', () => {
 
   afterEach(() => {
     httpTestingController.verify();
+  });
+
+  it('should return a disabled promo bar during server rendering', async () => {
+    const serverService = Injector.create({
+      providers: [
+        PromoBarBackendApiService,
+        {provide: PLATFORM_ID, useValue: 'server'},
+      ],
+      parent: TestBed.inject(Injector),
+    }).get(PromoBarBackendApiService);
+
+    expect(await serverService.getPromoBarDataAsync()).toEqual(
+      PromoBar.createEmpty()
+    );
+    httpTestingController.expectNone('/promo_bar_handler');
   });
 
   it('should successfully fetch data from the backend', fakeAsync(() => {

@@ -17,7 +17,13 @@
  */
 
 import {provideHttpClientTesting} from '@angular/common/http/testing';
-import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  EventEmitter,
+  Injector,
+  NO_ERRORS_SCHEMA,
+  PLATFORM_ID,
+} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -205,6 +211,45 @@ describe('TopNavigationBarComponent', () => {
 
   afterEach(() => {
     component.ngOnDestroy();
+  });
+
+  it('should resolve anonymous navigation during server rendering', async () => {
+    spyOn(userService, 'getUserInfoAsync').and.resolveTo(
+      UserInfo.createDefault()
+    );
+    const updateLanguage = spyOn(
+      i18nService,
+      'updateViewToUserPreferredSiteLanguage'
+    );
+    const resizeEvents = spyOn(wds, 'getResizeEvent').and.callThrough();
+    const serverComponent = Injector.create({
+      providers: [
+        TopNavigationBarComponent,
+        {provide: PLATFORM_ID, useValue: 'server'},
+        {
+          provide: ChangeDetectorRef,
+          useValue: jasmine.createSpyObj('ChangeDetectorRef', [
+            'detectChanges',
+          ]),
+        },
+      ],
+      parent: fixture.debugElement.injector,
+    }).get(TopNavigationBarComponent);
+
+    serverComponent.ngOnInit();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(serverComponent.userIsLoggedIn).toBeFalse();
+    expect(serverComponent.authStatusResolved).toBeTrue();
+    expect(updateLanguage).not.toHaveBeenCalled();
+    expect(resizeEvents).not.toHaveBeenCalled();
+    serverComponent.updateLearnDropdownOffset();
+    serverComponent.updateGetInvolvedMenuOffset();
+    expect(
+      serverComponent.getDropdownOffset('.learn-tab', '.classroom-enabled')
+    ).toBe(0);
+    serverComponent.ngOnDestroy();
   });
 
   it('should unsubscribe upon component destruction', () => {

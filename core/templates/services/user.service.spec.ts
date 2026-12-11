@@ -16,6 +16,7 @@
  * @fileoverview Tests that the user service is working as expected.
  */
 
+import {Injector, PLATFORM_ID} from '@angular/core';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -109,6 +110,16 @@ describe('User Api Service', () => {
       httpTestingController.verify();
     });
 
+    it('should return the anonymous user during server rendering', async () => {
+      const serverService = Injector.create({
+        providers: [UserService, {provide: PLATFORM_ID, useValue: 'server'}],
+        parent: TestBed.inject(Injector),
+      }).get(UserService);
+
+      expect((await serverService.getUserInfoAsync()).isLoggedIn()).toBeFalse();
+      httpTestingController.expectNone(() => true);
+    });
+
     it('should return userInfo data', fakeAsync(() => {
       const sampleUserInfoBackendObject = {
         roles: ['USER_ROLE'],
@@ -134,6 +145,7 @@ describe('User Api Service', () => {
         expect(userInfo.isModerator()).toBe(sampleUserInfo.isModerator());
         expect(userInfo.isTopicManager()).toBe(sampleUserInfo.isTopicManager());
         expect(userInfo.isLoggedIn()).toBe(sampleUserInfo.isLoggedIn());
+        expect(userService.isLoggedIn()).toBeTrue();
         expect(userInfo.canCreateCollections()).toBe(
           sampleUserInfo.canCreateCollections()
         );

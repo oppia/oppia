@@ -180,9 +180,7 @@ describe('Skill Preview Tab Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [SkillPreviewTabComponent],
-      schemas: [NO_ERRORS_SCHEMA],
-      imports: [],
+      imports: [SkillPreviewTabComponent],
       providers: [
         SkillEditorStateService,
         UrlService,
@@ -200,7 +198,11 @@ describe('Skill Preview Tab Component', () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(SkillPreviewTabComponent, {
+        set: {imports: [], schemas: [NO_ERRORS_SCHEMA]},
+      })
+      .compileComponents();
   }));
 
   let questionDict1 = {

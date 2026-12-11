@@ -1,0 +1,15 @@
+@if (activeTab() === 'questions') {
+  <div>
+    @defer (on immediate) {
+      <oppia-questions-tab></oppia-questions-tab>
+    }
+  </div>
+}
+
+@if (activeTab() === 'preview') {
+  <div>
+    @defer (on immediate) {
+      <oppia-skill-preview-tab></oppia-skill-preview-tab>
+    }
+  </div>
+}

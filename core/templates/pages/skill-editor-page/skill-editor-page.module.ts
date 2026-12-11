@@ -20,7 +20,6 @@ import {ToastrModule} from 'ngx-toastr';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {RouterModule} from '@angular/router';
-import {InteractionExtensionsModule} from 'interactions/interactions.module';
 import {SkillEditorNavbarBreadcrumbComponent} from 'pages/skill-editor-page/navbar/skill-editor-navbar-breadcrumb.component';
 import {DeleteMisconceptionModalComponent} from './modal-templates/delete-misconception-modal.component';
 import {SkillDescriptionEditorComponent} from './editor-tab/skill-description-editor/skill-description-editor.component';
@@ -33,10 +32,11 @@ import {SkillMisconceptionsEditorComponent} from './editor-tab/skill-misconcepti
 import {SkillPreviewModalComponent} from './editor-tab/skill-preview-modal.component';
 import {SkillConceptCardEditorComponent} from './editor-tab/skill-concept-card-editor/skill-concept-card-editor.component';
 import {SkillEditorNavabarComponent} from './navbar/skill-editor-navbar.component';
-import {SkillQuestionsTabComponent} from './questions-tab/skill-questions-tab.component';
-import {SkillPreviewTabComponent} from './skill-preview-tab/skill-preview-tab.component';
 import {SkillEditorMainTabComponent} from './editor-tab/skill-editor-main-tab.component';
-import {SkillEditorPageComponent} from './skill-editor-page.component';
+import {
+  SkillEditorPageComponent,
+  SkillEditorSecondaryTabsComponent,
+} from './skill-editor-page.component';
 import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
 import {SkillEditorAccessGuard} from './skill-editor-access.guard';
 import {SkillEditorPageRootComponent} from './skill-editor-page-root.component';
@@ -59,7 +59,6 @@ import {
   NgbModalModule,
   NgbTooltipModule,
 } from '@ng-bootstrap/ng-bootstrap';
-import {QuestionsListModule} from 'components/shared_parts/questions-list.module';
 import {ReviewMaterialEditorModule} from 'components/shared_parts/review-material-editor.module';
 import {RichTextComponentsModule} from 'rich_text_components/rich-text-components.module';
 import {RubricsEditorModule} from 'components/shared_parts/rubrics-editor.module';
@@ -67,14 +66,11 @@ import {SavePendingChangesModalModule} from 'components/shared_parts/save-pendin
 import {SelectSkillModalModule} from 'components/shared_parts/select-skill-modal.module';
 import {SharedFormsModule} from 'components/forms/shared-forms.module';
 import {SummaryListHeaderModule} from 'components/shared_parts/summary-list-header.module';
-import {SupplementalCardModule} from 'components/shared_parts/supplemental-card.module';
-import {TutorCardModule} from 'components/shared_parts/tutor-card.module';
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [
+    SkillEditorSecondaryTabsComponent,
     UnsavedChangesStatusInfoModalModule,
-    TutorCardModule,
-    SupplementalCardModule,
     SummaryListHeaderModule,
     StaleTabInfoModalModule,
     SharedFormsModule,
@@ -84,7 +80,6 @@ import {TutorCardModule} from 'components/shared_parts/tutor-card.module';
     RteHelperModalModule,
     RichTextComponentsModule,
     ReviewMaterialEditorModule,
-    QuestionsListModule,
     NgbDropdownModule,
     NgbModalModule,
     NgbTooltipModule,
@@ -96,7 +91,6 @@ import {TutorCardModule} from 'components/shared_parts/tutor-card.module';
     CommonElementsModule,
     BaseModule,
     DragDropModule,
-    InteractionExtensionsModule,
     ToastrModule.forRoot(toastrConfig),
     MatTooltipModule,
     RouterModule.forChild([
@@ -121,8 +115,6 @@ import {TutorCardModule} from 'components/shared_parts/tutor-card.module';
     SkillRubricsEditorComponent,
     AddMisconceptionModalComponent,
     SkillMisconceptionsEditorComponent,
-    SkillQuestionsTabComponent,
-    SkillPreviewTabComponent,
     SkillEditorMainTabComponent,
     SkillEditorPageComponent,
   ],

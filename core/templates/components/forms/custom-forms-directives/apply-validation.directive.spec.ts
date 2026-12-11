@@ -74,4 +74,37 @@ describe('Apply validation directive', () => {
       },
     });
   });
+
+  it('should combine errors from schema validators and skip unrecognized validators', () => {
+    directiveInstance.validators = [
+      {id: 'has_length_at_least', min_value: 2},
+      {id: 'is_nonempty'},
+      {id: 'is_regex_matched', regex_pattern: '^a+$'},
+      {id: 'unrecognized'},
+    ];
+
+    const errors = directiveInstance.validate(new UntypedFormControl(''));
+    expect(Object.keys(errors ?? {}).sort()).toEqual([
+      'hasLengthAtLeast',
+      'isNonempty',
+      'isRegexMatched',
+    ]);
+  });
+
+  it('should validate length limits, numeric values and URL fragments', () => {
+    const cases = [
+      {spec: {id: 'has_length_at_most', max_value: 2}, value: 'ab'},
+      {spec: {id: 'is_at_most', maxValue: 2}, value: 2},
+      {spec: {id: 'is_float'}, value: 1.5},
+      {spec: {id: 'is_integer'}, value: 1},
+      {spec: {id: 'is_url_fragment', char_limit: 10}, value: 'test-url'},
+    ];
+
+    for (const {spec, value} of cases) {
+      directiveInstance.validators = [spec];
+      expect(directiveInstance.validate(new UntypedFormControl(value)))
+        .withContext(spec.id)
+        .toBeNull();
+    }
+  });
 });
