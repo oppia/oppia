@@ -76,6 +76,7 @@
 /core/templates/utility/string-utility*.ts @oppia/lace-frontend-reviewers
 /proxy.conf.json @oppia/lace-frontend-reviewers
 /angular.json @oppia/lace-frontend-reviewers
+/webpack.config.js @oppia/lace-frontend-reviewers
 /src @oppia/lace-frontend-reviewers
 
 # TS typing
@@ -808,6 +809,7 @@
 /core/domain/html*.py @oppia/core-reviewers
 /core/domain/html_translation_services*.py @oppia/contributor-experience-team
 /core/domain/rights_manager*.py @oppia/core-reviewers
+/core/domain/role_domain*.py @oppia/core-reviewers
 /core/domain/role_services*.py @oppia/core-reviewers
 /core/storage/ @oppia/core-reviewers
 /core/domain/user*.py @oppia/core-reviewers
