@@ -205,8 +205,8 @@
       <oppia-translation-tab>
       </oppia-translation-tab>
     }
-    <!-- This is an *ngIf, so that the preview loads the latest version of the exploration each time the tab is accessed. -->
-    @if (getActiveTabName() === 'preview') {
+    <!-- Wait for the editor's shared services before creating the preview. Recreate it on each visit to load the latest exploration. -->
+    @if (explorationEditorPageHasInitialized && getActiveTabName() === 'preview') {
       <oppia-preview-tab class="e2e-test-preview-tab">
       </oppia-preview-tab>
     }
