@@ -16,7 +16,19 @@
  * @fileoverview This file imports the ckeditor library.
  */
 
-export async function loadCkEditor(): Promise<void> {
+export const loadCkEditor = function (): Promise<void> {
   window.CKEDITOR_BASEPATH = '/third_party/ckeditor/';
-  await import('ckeditor4');
-}
+
+  // CKEditor relies on classic script semantics, including the global `this`
+  // in a bare function call. Importing it as a module makes that call strict.
+  return new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = window.CKEDITOR_BASEPATH + 'ckeditor.js';
+    script.onload = () => resolve();
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('Failed to load CKEditor.'));
+    };
+    document.head.appendChild(script);
+  });
+};

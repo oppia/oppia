@@ -17,7 +17,12 @@
  */
 
 import {provideHttpClient} from '@angular/common/http';
+import {NgZone} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {HtmlEscaperService} from 'services/html-escaper.service';
+import {PageContextService} from 'services/page-context.service';
+import {RteHelperService} from 'services/rte-helper.service';
+import {loadCkEditor} from 'third-party-imports/ckeditor.import';
 import {CkEditor4RteComponent} from './ck-editor-4-rte.component';
 import {CkEditorInitializerService} from './ck-editor-4-widgets.initializer';
 
@@ -64,5 +69,72 @@ describe('CkEditor4RteComponent', () => {
     await fixture.componentInstance.ngAfterViewInit();
 
     expect(initialize).not.toHaveBeenCalled();
+  });
+});
+
+describe('loadCkEditor', () => {
+  let appendScript: jasmine.Spy;
+  let previousBasePath: string;
+
+  beforeEach(() => {
+    previousBasePath = window.CKEDITOR_BASEPATH;
+    appendScript = spyOn(document.head, 'appendChild');
+  });
+
+  afterEach(() => {
+    window.CKEDITOR_BASEPATH = previousBasePath;
+  });
+
+  it('should load CKEditor as a classic script from the static assets', async () => {
+    const loading = loadCkEditor();
+    const script: HTMLScriptElement = appendScript.calls.mostRecent().args[0];
+
+    expect(window.CKEDITOR_BASEPATH).toBe('/third_party/ckeditor/');
+    expect(script.getAttribute('src')).toBe(
+      '/third_party/ckeditor/ckeditor.js'
+    );
+    expect(script.type).toBe('');
+
+    script.dispatchEvent(new Event('load'));
+    await loading;
+  });
+
+  it('should reject loading and remove the script when fetching fails', async () => {
+    const loading = loadCkEditor();
+    const script: HTMLScriptElement = appendScript.calls.mostRecent().args[0];
+    spyOn(script, 'remove');
+
+    script.dispatchEvent(new Event('error'));
+
+    await expectAsync(loading).toBeRejectedWithError(
+      'Failed to load CKEditor.'
+    );
+    expect(script.remove).toHaveBeenCalled();
+  });
+
+  it('should allow a new editor to retry after the script fails to load', async () => {
+    TestBed.configureTestingModule({providers: [provideHttpClient()]});
+    const initializeEditor = () =>
+      CkEditorInitializerService.ckEditorInitializer(
+        TestBed.inject(RteHelperService),
+        TestBed.inject(HtmlEscaperService),
+        TestBed.inject(PageContextService),
+        TestBed.inject(NgZone)
+      );
+
+    const firstLoad = initializeEditor();
+    const firstScript: HTMLScriptElement =
+      appendScript.calls.mostRecent().args[0];
+    firstScript.dispatchEvent(new Event('error'));
+    await expectAsync(firstLoad).toBeRejectedWithError(
+      'Failed to load CKEditor.'
+    );
+
+    const retry = initializeEditor();
+    expect(appendScript).toHaveBeenCalledTimes(2);
+    const retryScript: HTMLScriptElement =
+      appendScript.calls.mostRecent().args[0];
+    retryScript.dispatchEvent(new Event('error'));
+    await expectAsync(retry).toBeRejectedWithError('Failed to load CKEditor.');
   });
 });

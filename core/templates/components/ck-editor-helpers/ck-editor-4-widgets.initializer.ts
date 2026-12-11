@@ -54,7 +54,12 @@ export class CkEditorInitializerService {
 
   private static loadCkEditor(): Promise<void> {
     if (CkEditorInitializerService.ckEditorLoadPromise === null) {
-      CkEditorInitializerService.ckEditorLoadPromise = loadCkEditor();
+      CkEditorInitializerService.ckEditorLoadPromise = loadCkEditor().catch(
+        error => {
+          CkEditorInitializerService.ckEditorLoadPromise = null;
+          throw error;
+        }
+      );
     }
     return CkEditorInitializerService.ckEditorLoadPromise;
   }
