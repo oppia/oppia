@@ -16,37 +16,55 @@
  * @fileoverview Unit tests for Maintenance Page Root component.
  */
 
-import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {TranslateModule} from '@ngx-translate/core';
-
-import {AppConstants} from 'app.constants';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {
+  ComponentFixture,
+  DeferBlockBehavior,
+  TestBed,
+} from '@angular/core/testing';
 import {PageHeadService} from 'services/page-head.service';
-import {MaintenancePageRootComponent} from './maintenance-page-root.component';
+
+import {
+  MAINTENANCE_PAGE_META,
+  MAINTENANCE_PAGE_TITLE,
+  MaintenancePageRootComponent,
+} from './maintenance-page-root.component';
 
 describe('MaintenancePageRootComponent', () => {
   let fixture: ComponentFixture<MaintenancePageRootComponent>;
   let component: MaintenancePageRootComponent;
+  let pageHeadService: PageHeadService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [TranslateModule.forRoot(), HttpClientTestingModule],
-      declarations: [MaintenancePageRootComponent],
+      imports: [MaintenancePageRootComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [PageHeadService],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MaintenancePageRootComponent);
     component = fixture.componentInstance;
+    pageHeadService = TestBed.inject(PageHeadService);
+  });
+
+  it('should successfully instantiate the component', () => {
+    expect(component).toBeDefined();
   });
 
   it('should have the title and meta tags set', () => {
-    expect(component.title).toEqual(
-      AppConstants.PAGES_REGISTERED_WITH_FRONTEND.MAINTENANCE.TITLE
-    );
-    expect(component.meta).toEqual(
-      AppConstants.PAGES_REGISTERED_WITH_FRONTEND.MAINTENANCE.META
+    expect(MAINTENANCE_PAGE_TITLE).toEqual('Oppia Maintenance Page');
+    expect(MAINTENANCE_PAGE_META.length).toEqual(2);
+  });
+
+  it('should set the static title and meta tags', () => {
+    spyOn(pageHeadService, 'updateTitleAndMetaTags');
+
+    component.ngOnInit();
+
+    expect(pageHeadService.updateTitleAndMetaTags).toHaveBeenCalledWith(
+      MAINTENANCE_PAGE_TITLE,
+      MAINTENANCE_PAGE_META
     );
   });
 });

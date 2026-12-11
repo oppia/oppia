@@ -16,18 +16,19 @@
  * @fileoverview Tests for Directive for applying validation.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {By} from '@angular/platform-browser';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {FormControl} from '@angular/forms';
+import {UntypedFormControl} from '@angular/forms';
 import {ApplyValidationDirective} from './apply-validation.directive';
-import {Validator} from 'interactions/TextInput/directives/text-input-validation.service';
 import {NumberConversionService} from 'services/number-conversion.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 
 @Component({
   selector: 'mock-comp-a',
   template: '<div applyValidation></div>',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class MockCompA {}
 
@@ -53,7 +54,7 @@ describe('Apply validation directive', () => {
   it('should return null on validating with empty validators', () => {
     directiveInstance.validators = [];
 
-    expect(directiveInstance.validate(new FormControl(1))).toBeNull();
+    expect(directiveInstance.validate(new UntypedFormControl(1))).toBeNull();
   });
 
   it('should validate value', () => {
@@ -62,15 +63,48 @@ describe('Apply validation directive', () => {
         id: 'isAtLeast',
         minValue: -2.5,
       },
-    ] as unknown as Validator[];
+    ];
 
-    expect(directiveInstance.validate(new FormControl(2))).toBeNull();
+    expect(directiveInstance.validate(new UntypedFormControl(2))).toBeNull();
 
-    expect(directiveInstance.validate(new FormControl(null))).toEqual({
+    expect(directiveInstance.validate(new UntypedFormControl(null))).toEqual({
       isAtLeast: {
         minValue: -2.5,
         actual: null,
       },
     });
+  });
+
+  it('should combine errors from schema validators and skip unrecognized validators', () => {
+    directiveInstance.validators = [
+      {id: 'has_length_at_least', min_value: 2},
+      {id: 'is_nonempty'},
+      {id: 'is_regex_matched', regex_pattern: '^a+$'},
+      {id: 'unrecognized'},
+    ];
+
+    const errors = directiveInstance.validate(new UntypedFormControl(''));
+    expect(Object.keys(errors ?? {}).sort()).toEqual([
+      'hasLengthAtLeast',
+      'isNonempty',
+      'isRegexMatched',
+    ]);
+  });
+
+  it('should validate length limits, numeric values and URL fragments', () => {
+    const cases = [
+      {spec: {id: 'has_length_at_most', max_value: 2}, value: 'ab'},
+      {spec: {id: 'is_at_most', maxValue: 2}, value: 2},
+      {spec: {id: 'is_float'}, value: 1.5},
+      {spec: {id: 'is_integer'}, value: 1},
+      {spec: {id: 'is_url_fragment', char_limit: 10}, value: 'test-url'},
+    ];
+
+    for (const {spec, value} of cases) {
+      directiveInstance.validators = [spec];
+      expect(directiveInstance.validate(new UntypedFormControl(value)))
+        .withContext(spec.id)
+        .toBeNull();
+    }
   });
 });

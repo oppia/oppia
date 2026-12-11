@@ -16,12 +16,21 @@
  * @fileoverview Component for the selection dropdown with HTML content.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 @Component({
   selector: 'oppia-html-select',
   templateUrl: './html-select.component.html',
   styleUrls: ['./html-select.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class HtmlSelectComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

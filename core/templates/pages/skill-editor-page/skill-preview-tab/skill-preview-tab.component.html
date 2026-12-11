@@ -5,46 +5,62 @@
         <div><span class="headings">Selection</span></div>
         <div class="question-box">
           <div><span class="heading-secondary">Questions</span></div>
-          <div *ngIf="questionsFetched">
-            <div class="question-filters">
-              <input type="text"
-                     class="e2e-test-question-text-input"
-                     [(ngModel)]="questionTextFilter"
-                     (change)="applyFilters()">
-              <select [(ngModel)]="interactionFilter"
-                      class="form-select"
-                      (change)="applyFilters()">
-                <option *ngFor="let interaction of ALLOWED_QUESTION_INTERACTIONS" [value]="interaction">
-                  {{ interaction }}
-                </option>
-              </select>
-            </div>
-            <div *ngIf="displayedQuestions.length === 0"
-                 class="no-questions-message e2e-test-no-questions-message">
-              {{ PREVIEW_MESSAGES.NO_QUESTIONS_TO_DISPLAY }}
-            </div>
-            <div *ngFor="let question of displayedQuestions; index as idx" class="question-list-item e2e-test-preview-question">
-              <div (click)="selectQuestionToPreview(idx)">
-                <div class="question-data">
-                  <oppia-rte-output-display class="question-text"
-                                            [rteString]="question.question_state_data.content.html">
-                  </oppia-rte-output-display>
-                  <span *ngIf="question.question_state_data.interaction.id==='TextInput'">
-                    {{"Text Input"}}
-                  </span>
-                  <span *ngIf="question.question_state_data.interaction.id==='ItemSelectionInput'">
-                    {{"Item Selection"}}
-                  </span>
-                  <span *ngIf="question.question_state_data.interaction.id==='MultipleChoiceInput'">
-                    {{"Multiple Choice"}}
-                  </span>
-                  <span *ngIf="question.question_state_data.interaction.id==='NumericInput'">
-                    {{"Numeric Input"}}
-                  </span>
-                </div>
+          @if (questionsFetched) {
+            <div>
+              <div class="question-filters">
+                <input type="text"
+                       class="e2e-test-question-text-input"
+                  [(ngModel)]="questionTextFilter"
+                       (change)="applyFilters()">
+                <select [(ngModel)]="interactionFilter"
+                        class="form-select"
+                        (change)="applyFilters()">
+                  @for (interaction of ALLOWED_QUESTION_INTERACTIONS; track interaction) {
+                    <option [value]="interaction">
+                      {{ interaction }}
+                    </option>
+                  }
+                </select>
               </div>
+              @if (displayedQuestions.length === 0) {
+                <div
+                     class="no-questions-message e2e-test-no-questions-message">
+                  {{ PREVIEW_MESSAGES.NO_QUESTIONS_TO_DISPLAY }}
+                </div>
+              }
+              @for (question of displayedQuestions; track question; let idx = $index) {
+                <div class="question-list-item e2e-test-preview-question">
+                  <div (click)="selectQuestionToPreview(idx)">
+                    <div class="question-data">
+                      <oppia-rte-output-display class="question-text"
+                        [rteString]="question.question_state_data.content.html">
+                      </oppia-rte-output-display>
+                      @if (question.question_state_data.interaction.id==='TextInput') {
+                        <span>
+                          {{"Text Input"}}
+                        </span>
+                      }
+                      @if (question.question_state_data.interaction.id==='ItemSelectionInput') {
+                        <span>
+                          {{"Item Selection"}}
+                        </span>
+                      }
+                      @if (question.question_state_data.interaction.id==='MultipleChoiceInput') {
+                        <span>
+                          {{"Multiple Choice"}}
+                        </span>
+                      }
+                      @if (question.question_state_data.interaction.id==='NumericInput') {
+                        <span>
+                          {{"Numeric Input"}}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
             </div>
-          </div>
+          }
         </div>
         <div class="oppia-skill-preview-pagination">
           <span class="oppia-skill-preview-pagination-label">
@@ -69,10 +85,12 @@
                 Content
               </span>
             </div>
-            <div *ngIf="htmlData">
-              <oppia-rte-output-display [rteString]="htmlData">
-              </oppia-rte-output-display>
-            </div>
+            @if (htmlData) {
+              <div>
+                <oppia-rte-output-display [rteString]="htmlData">
+                </oppia-rte-output-display>
+              </div>
+            }
           </div>
         </div>
       </div>
@@ -81,27 +99,32 @@
       </div>
       <div class="skill-question-container">
         <div><span class="headings">Preview</span></div>
-        <div class="preview-box" *ngIf="displayCardIsInitialized; else noQuestionSelected">
-          <oppia-tutor-card [displayedCard]="displayedCard"
-                            [avatarImageIsShown]="false">
-          </oppia-tutor-card>
-          <div *ngIf="isCurrentSupplementalCardNonEmpty() && !canWindowShowTwoCards()">
-            <oppia-supplemental-card [displayedCard]="displayedCard">
-            </oppia-supplemental-card>
+        @if (displayCardIsInitialized) {
+          <div class="preview-box">
+            <oppia-tutor-card [displayedCard]="displayedCard"
+              [avatarImageIsShown]="false">
+            </oppia-tutor-card>
+            @if (isCurrentSupplementalCardNonEmpty() && !canWindowShowTwoCards()) {
+              <div>
+                <oppia-supplemental-card [displayedCard]="displayedCard">
+                </oppia-supplemental-card>
+              </div>
+            }
+            @if (isCurrentSupplementalCardNonEmpty() && canWindowShowTwoCards()) {
+              <div
+                   class="conversation-skin-supplemental-card-container">
+                <div class="supplemental-card-parent-container">
+                  <oppia-supplemental-card [displayedCard]="displayedCard">
+                  </oppia-supplemental-card>
+                </div>
+              </div>
+            }
           </div>
-          <div *ngIf="isCurrentSupplementalCardNonEmpty() && canWindowShowTwoCards()"
-               class="conversation-skin-supplemental-card-container">
-            <div class="supplemental-card-parent-container">
-              <oppia-supplemental-card [displayedCard]="displayedCard">
-              </oppia-supplemental-card>
-            </div>
-          </div>
-        </div>
-        <ng-template #noQuestionSelected>
+        } @else {
           <div class="preview-box preview-empty-message e2e-test-no-question-selected">
             {{ PREVIEW_MESSAGES.NO_QUESTION_SELECTED }}
           </div>
-        </ng-template>
+        }
       </div>
     </div>
   </div>

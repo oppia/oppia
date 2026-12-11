@@ -16,7 +16,7 @@
  * @fileoverview Component for editing user roles.
  */
 
-import {Component, OnInit, Input} from '@angular/core';
+import {Component, OnInit, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
@@ -26,6 +26,8 @@ import {AlertsService} from 'services/alerts.service';
   selector: 'oppia-translation-coordinator-role-editor-modal',
   templateUrl: './translation-coordinator-role-editor-modal.component.html',
   styleUrls: ['./translation-coordinator-role-editor-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslationCoordinatorRoleEditorModalComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

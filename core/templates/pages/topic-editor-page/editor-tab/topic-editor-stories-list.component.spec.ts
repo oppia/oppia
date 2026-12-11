@@ -19,7 +19,7 @@
 // @ts-nocheck
 
 import {CdkDragDrop} from '@angular/cdk/drag-drop';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   waitForAsync,
   ComponentFixture,
@@ -35,6 +35,11 @@ import {TopicEditorStoriesListComponent} from './topic-editor-stories-list.compo
 import {Topic} from 'domain/topic/topic-object.model';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {PlatformFeatureService} from '../../../services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -61,12 +66,14 @@ describe('topicEditorStoriesList', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [TopicEditorStoriesListComponent],
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   }));
@@ -203,6 +210,7 @@ describe('topicEditorStoriesList', () => {
       isPointerOverContainer: false,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
     component.drop(dropEvent);
 

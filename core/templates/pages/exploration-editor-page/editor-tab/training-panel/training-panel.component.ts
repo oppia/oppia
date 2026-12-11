@@ -16,7 +16,7 @@
  * @fileoverview Component for the training panel in the state editor.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {StateCustomizationArgsService} from 'components/state-editor/state-editor-properties-services/state-customization-args.service';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {StateInteractionIdService} from 'components/state-editor/state-editor-properties-services/state-interaction-id.service';
@@ -38,6 +38,8 @@ interface ClassificationInterface {
   selector: 'oppia-training-panel',
   templateUrl: './training-panel.component.html',
   styleUrls: ['./training-panel.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TrainingPanelComponent implements OnInit {
   // These properties below are initialized using Angular lifecycle hooks

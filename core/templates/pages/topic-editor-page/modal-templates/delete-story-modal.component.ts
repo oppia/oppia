@@ -15,7 +15,7 @@
 /**
  * @fileoverview Component for delete story modal.
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -23,6 +23,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
 @Component({
   selector: 'oppia-delete-story-modal',
   templateUrl: './delete-story-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DeleteStoryModalComponent extends ConfirmOrCancelModal {
   constructor(private ngbActiveModal: NgbActiveModal) {

@@ -16,8 +16,8 @@
  * @fileoverview Unit tests for HintAndSolutionButtonsComponent
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {ChangeDetectorRef, EventEmitter} from '@angular/core';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {ChangeDetectorRef} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -40,6 +40,11 @@ import {HintAndSolutionButtonsComponent} from './hint-and-solution-buttons.compo
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {InteractionBackendDict} from 'domain/exploration/interaction.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 describe('HintAndSolutionButtonsComponent', () => {
   let component: HintAndSolutionButtonsComponent;
   let fixture: ComponentFixture<HintAndSolutionButtonsComponent>;
@@ -111,13 +116,15 @@ describe('HintAndSolutionButtonsComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [HintAndSolutionButtonsComponent, MockTranslatePipe],
+      imports: [],
       providers: [
         {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));
@@ -135,19 +142,6 @@ describe('HintAndSolutionButtonsComponent', () => {
     explorationModeService = TestBed.inject(ExplorationModeService);
     statsReportingService = TestBed.inject(StatsReportingService);
 
-    spyOn(playerPositionService, 'onNewCardOpened').and.returnValue(
-      new EventEmitter<StateCard>()
-    );
-    spyOn(playerPositionService, 'onActiveCardChanged').and.returnValue(
-      new EventEmitter<void>()
-    );
-    spyOn(hintsAndSolutionManagerService, 'onHintConsumed').and.returnValue(
-      new EventEmitter<void>()
-    );
-    spyOn(
-      hintsAndSolutionManagerService,
-      'onSolutionViewedEventEmitter'
-    ).and.returnValue(new EventEmitter<void>());
     spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
       true
     );
@@ -382,7 +376,7 @@ describe('HintAndSolutionButtonsComponent', () => {
       result: Promise.resolve('success'),
     } as NgbModalRef);
 
-    expect(component.activeHintIndex).toBe(undefined);
+    expect(component.activeHintIndex).toBeUndefined();
     expect(component.isVisible).toBe(true);
 
     component.displayHintModal(0);
@@ -399,7 +393,7 @@ describe('HintAndSolutionButtonsComponent', () => {
         result: Promise.reject('failure'),
       } as NgbModalRef);
 
-      expect(component.activeHintIndex).toBe(undefined);
+      expect(component.activeHintIndex).toBeUndefined();
       expect(component.isVisible).toBe(true);
 
       component.displayHintModal(0);

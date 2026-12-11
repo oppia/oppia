@@ -16,7 +16,7 @@
  * @fileoverview Component for Alert Messages
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {ToastrService} from 'ngx-toastr';
 import {AlertsService} from 'services/alerts.service';
 
@@ -30,6 +30,8 @@ export interface MessageObject {
 @Component({
   selector: 'oppia-alert-message',
   template: '<div class="oppia-alert-message"></div>',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AlertMessageComponent {
   // These properties are initialized using Angular lifecycle hooks

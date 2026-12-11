@@ -16,12 +16,18 @@
  * @fileoverview Root component for Story Viewer Page.
  */
 
-import {Component, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 @Component({
   selector: 'oppia-story-viewer-page-root',
   templateUrl: './story-viewer-page-root.component.html',
   styleUrls: ['./story-viewer-page-root.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryViewerPageRootComponent {}

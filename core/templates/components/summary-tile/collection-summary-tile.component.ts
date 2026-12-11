@@ -16,7 +16,13 @@
  * @fileoverview Component for a collection summary tile.
  */
 
-import {Component, Input, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {CollectionSummaryTileConstants} from 'components/summary-tile/collection-summary-tile.constants';
@@ -31,6 +37,8 @@ import {Subscription} from 'rxjs';
   selector: 'oppia-collection-summary-tile',
   templateUrl: './collection-summary-tile.component.html',
   styleUrls: ['./collection-summary-tile.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionSummaryTileComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

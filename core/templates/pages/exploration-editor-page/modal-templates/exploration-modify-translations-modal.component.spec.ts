@@ -31,7 +31,7 @@ import {
   NgbModal,
   NgbModalRef,
 } from '@ng-bootstrap/ng-bootstrap';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ModifyTranslationsModalComponent} from './exploration-modify-translations-modal.component';
 import {EntityTranslationsService} from 'services/entity-translations.services';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
@@ -42,6 +42,11 @@ import {PageContextService} from 'services/page-context.service';
 import {TranslationLanguageService} from '../translation-tab/services/translation-language.service';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {FormsModule} from '@angular/forms';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const MOCK_MODIFY_TRANSLATION_OPPORTUNITY: ModifyTranslationOpportunity = {
   id: 'expId',
@@ -75,10 +80,14 @@ describe('Modify Translations Modal Component', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule],
       declarations: [ModifyTranslationsModalComponent],
-      providers: [NgbActiveModal],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
+      providers: [
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

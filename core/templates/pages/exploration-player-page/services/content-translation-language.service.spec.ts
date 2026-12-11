@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the content translation language service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 
 import {ContentTranslationLanguageService} from './content-translation-language.service';
@@ -24,6 +24,11 @@ import {UrlService} from 'services/contextual/url.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -65,7 +70,7 @@ describe('Content translation language service', () => {
     mockLanguageUtilService = new MockLanguageUtilService();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: PlatformFeatureService,
@@ -79,6 +84,8 @@ describe('Content translation language service', () => {
           provide: LanguageUtilService,
           useValue: mockLanguageUtilService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

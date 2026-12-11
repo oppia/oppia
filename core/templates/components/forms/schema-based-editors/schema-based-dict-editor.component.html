@@ -1,15 +1,19 @@
 <div role="form">
-  <div class="e2e-test-schema-based-dict-editor" *ngFor="let property of propertySchemas; let idx = index">
-    <div class="mb-3">
-      <label for="{{ fieldIds[property.name] }}" class="form-label">{{ getHumanReadablePropertyDescription(property) }}</label>
-      <div id="{{ fieldIds[property.name] }}" *ngIf="localValue">
-        <schema-based-editor [schema]="getSchema(idx)" [disabled]="disabled"
-                             [ngModel]="localValue[property.name]"
-                             (ngModelChange)="updateValue($event, property.name)"
-                             name="editor"
-                             [labelForFocusTarget]="idx === 0 ? getLabelForFocusTarget() : ''">
-        </schema-based-editor>
+  @for (property of propertySchemas; track property; let idx = $index) {
+    <div class="e2e-test-schema-based-dict-editor">
+      <div class="mb-3">
+        <label for="{{ fieldIds[property.name] }}" class="form-label">{{ getHumanReadablePropertyDescription(property) }}</label>
+        @if (localValue) {
+          <div id="{{ fieldIds[property.name] }}">
+            <schema-based-editor [schema]="getSchema(idx)" [disabled]="disabled"
+              [ngModel]="localValue[property.name]"
+              (ngModelChange)="updateValue($event, property.name)"
+                                 name="editor"
+              [labelForFocusTarget]="idx === 0 ? getLabelForFocusTarget() : ''">
+            </schema-based-editor>
+          </div>
+        }
       </div>
     </div>
-  </div>
+  }
 </div>

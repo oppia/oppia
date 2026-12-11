@@ -25,10 +25,15 @@ import {LearnerAnswerInfoCard} from './learner-answer-info-card.component';
 import {ExplorationEngineService} from '../../services/exploration-engine.service';
 import {State} from '../../../../domain/state/state.model';
 import {ExplorationHtmlFormatterService} from '../../../../services/exploration-html-formatter.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PlayerTranscriptService} from '../../services/player-transcript.service';
 import {LearnerAnswerInfoService} from '../../services/learner-answer-info.service';
 import {ConversationFlowService} from '../../services/conversation-flow.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('LearnerAnswerInfoCard', () => {
   let component: LearnerAnswerInfoCard;
@@ -41,16 +46,18 @@ describe('LearnerAnswerInfoCard', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [LearnerAnswerInfoCard],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         BackgroundMaskService,
         {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

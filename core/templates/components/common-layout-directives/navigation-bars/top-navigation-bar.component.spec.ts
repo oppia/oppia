@@ -16,8 +16,14 @@
  * @fileoverview Unit tests for TopNavigationBarComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  ChangeDetectorRef,
+  EventEmitter,
+  Injector,
+  NO_ERRORS_SCHEMA,
+  PLATFORM_ID,
+} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -49,6 +55,11 @@ import {UrlService} from 'services/contextual/url.service';
 import {ContentTranslationManagerService} from 'pages/exploration-player-page/services/content-translation-manager.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {FeedbackModalComponent} from '../../../base-components/feedback-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -133,8 +144,9 @@ describe('TopNavigationBarComponent', () => {
     mockResizeEmitter = new EventEmitter();
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule, CookieModule.forRoot()],
       declarations: [TopNavigationBarComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule, CookieModule.forRoot()],
       providers: [
         NavigationService,
         CookieService,
@@ -167,8 +179,9 @@ describe('TopNavigationBarComponent', () => {
           provide: SignInEventService,
           useClass: MockSignInEventService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -198,6 +211,45 @@ describe('TopNavigationBarComponent', () => {
 
   afterEach(() => {
     component.ngOnDestroy();
+  });
+
+  it('should resolve anonymous navigation during server rendering', async () => {
+    spyOn(userService, 'getUserInfoAsync').and.resolveTo(
+      UserInfo.createDefault()
+    );
+    const updateLanguage = spyOn(
+      i18nService,
+      'updateViewToUserPreferredSiteLanguage'
+    );
+    const resizeEvents = spyOn(wds, 'getResizeEvent').and.callThrough();
+    const serverComponent = Injector.create({
+      providers: [
+        TopNavigationBarComponent,
+        {provide: PLATFORM_ID, useValue: 'server'},
+        {
+          provide: ChangeDetectorRef,
+          useValue: jasmine.createSpyObj('ChangeDetectorRef', [
+            'detectChanges',
+          ]),
+        },
+      ],
+      parent: fixture.debugElement.injector,
+    }).get(TopNavigationBarComponent);
+
+    serverComponent.ngOnInit();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(serverComponent.userIsLoggedIn).toBeFalse();
+    expect(serverComponent.authStatusResolved).toBeTrue();
+    expect(updateLanguage).not.toHaveBeenCalled();
+    expect(resizeEvents).not.toHaveBeenCalled();
+    serverComponent.updateLearnDropdownOffset();
+    serverComponent.updateGetInvolvedMenuOffset();
+    expect(
+      serverComponent.getDropdownOffset('.learn-tab', '.classroom-enabled')
+    ).toBe(0);
+    serverComponent.ngOnDestroy();
   });
 
   it('should unsubscribe upon component destruction', () => {
@@ -687,7 +739,7 @@ describe('TopNavigationBarComponent', () => {
       new DOMRect(0, 1, 200, 100)
     );
 
-    spyOn(window, 'getComputedStyle').and.callFake((el: HTMLElement) => {
+    spyOn(window, 'getComputedStyle').and.callFake(() => {
       return {
         minWidth: '150px',
       } as CSSStyleDeclaration;
@@ -810,7 +862,10 @@ describe('TopNavigationBarComponent', () => {
   it('should handle null bounding rect gracefully', () => {
     const dummyLearnTab = document.createElement('div');
     spyOn(document, 'querySelector').and.returnValue(dummyLearnTab);
-    spyOn(dummyLearnTab, 'getBoundingClientRect').and.returnValue(null);
+    spyOn<{getBoundingClientRect: () => DOMRect | null}>(
+      dummyLearnTab,
+      'getBoundingClientRect'
+    ).and.returnValue(null);
 
     const offset = component.getDropdownOffset('.dummy', '.dropdown');
     expect(offset).toBe(0);

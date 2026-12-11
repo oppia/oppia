@@ -16,7 +16,7 @@
  * @fileoverview Technical feedback dashboard page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
@@ -24,6 +24,8 @@ import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 @Component({
   selector: 'oppia-technical-feedback-dashboard-page-root',
   templateUrl: './technical-feedback-dashboard-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TechnicalFeedbackDashboardPageRootComponent extends BaseRootComponent {
   title: string =

@@ -1,6 +1,6 @@
 <form #newFeedbackThreadForm="ngForm"
       novalidate
-      (ngSubmit)="create(newFeedbackThreadForm)">
+  (ngSubmit)="create(newFeedbackThreadForm)">
   <div class="modal-header">
     <h3 tabindex="0">
       {{ 'I18N_FEEDBACK_CREATE_THREAD_HEADER' | translate }}
@@ -19,28 +19,36 @@
              name="threadSubject"
              required
              [minlength]="SUBJECT_MIN_CHARS"
-             #subjectInput="ngModel"
-             [(ngModel)]="newThreadSubject"
-             (ngModelChange)="onSubjectInputChange()">
+        #subjectInput="ngModel"
+        [(ngModel)]="newThreadSubject"
+        (ngModelChange)="onSubjectInputChange()">
+      @if (subjectValidationActive &&
+      (isSubjectTrimmedEmpty() || isSubjectTrimmedTooShort())) {
       <span class="text-danger"
-            *ngIf="subjectValidationActive &&
-                   (isSubjectTrimmedEmpty() || isSubjectTrimmedTooShort())">
-        <span *ngIf="isSubjectTrimmedEmpty()">
-          {{ 'I18N_FEEDBACK_CREATE_THREAD_SUBJECT_REQUIRED' | translate }}
-        </span>
-        <span *ngIf="isSubjectTrimmedTooShort()">
-          {{
+      >
+        @if (isSubjectTrimmedEmpty()) {
+          <span>
+            {{ 'I18N_FEEDBACK_CREATE_THREAD_SUBJECT_REQUIRED' | translate }}
+          </span>
+        }
+        @if (isSubjectTrimmedTooShort()) {
+          <span>
+            {{
             'I18N_FEEDBACK_CREATE_THREAD_SUBJECT_MIN_LENGTH'
-              | translate:{ min: SUBJECT_MIN_CHARS }
+            | translate:{ min: SUBJECT_MIN_CHARS }
+            }}
+          </span>
+        }
+      </span>
+      }
+      @if (isSubjectTooLong()) {
+        <span class="text-danger">
+          {{
+          'I18N_FEEDBACK_CREATE_THREAD_SUBJECT_MAX_LENGTH'
+          | translate:{ max: SUBJECT_MAX_CHARS }
           }}
         </span>
-      </span>
-      <span class="text-danger" *ngIf="isSubjectTooLong()">
-        {{
-          'I18N_FEEDBACK_CREATE_THREAD_SUBJECT_MAX_LENGTH'
-            | translate:{ max: SUBJECT_MAX_CHARS }
-        }}
-      </span>
+      }
     </div>
 
     <div class="form-group">
@@ -54,29 +62,37 @@
                 required
                 rows="6"
                 [minlength]="MESSAGE_MIN_CHARS"
-                #messageInput="ngModel"
-                [(ngModel)]="newThreadText"
-                (ngModelChange)="onMessageInputChange()">
+        #messageInput="ngModel"
+        [(ngModel)]="newThreadText"
+        (ngModelChange)="onMessageInputChange()">
       </textarea>
+      @if (messageValidationActive &&
+      (isMessageTrimmedEmpty() || isMessageTrimmedTooShort())) {
       <span class="text-danger"
-            *ngIf="messageValidationActive &&
-                   (isMessageTrimmedEmpty() || isMessageTrimmedTooShort())">
-        <span *ngIf="isMessageTrimmedEmpty()">
-          {{ 'I18N_FEEDBACK_CREATE_THREAD_MESSAGE_REQUIRED' | translate }}
-        </span>
-        <span *ngIf="isMessageTrimmedTooShort()">
-          {{
+      >
+        @if (isMessageTrimmedEmpty()) {
+          <span>
+            {{ 'I18N_FEEDBACK_CREATE_THREAD_MESSAGE_REQUIRED' | translate }}
+          </span>
+        }
+        @if (isMessageTrimmedTooShort()) {
+          <span>
+            {{
             'I18N_FEEDBACK_CREATE_THREAD_MESSAGE_MIN_LENGTH'
-              | translate:{ min: MESSAGE_MIN_CHARS }
+            | translate:{ min: MESSAGE_MIN_CHARS }
+            }}
+          </span>
+        }
+      </span>
+      }
+      @if (isMessageTooLong()) {
+        <span class="text-danger">
+          {{
+          'I18N_FEEDBACK_CREATE_THREAD_MESSAGE_MAX_LENGTH'
+          | translate:{ max: MESSAGE_MAX_CHARS }
           }}
         </span>
-      </span>
-      <span class="text-danger" *ngIf="isMessageTooLong()">
-        {{
-          'I18N_FEEDBACK_CREATE_THREAD_MESSAGE_MAX_LENGTH'
-            | translate:{ max: MESSAGE_MAX_CHARS }
-        }}
-      </span>
+      }
     </div>
   </div>
 

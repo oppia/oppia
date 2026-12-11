@@ -16,7 +16,7 @@
  * @fileoverview Component for the 'thanks' page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 
@@ -24,6 +24,8 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
   selector: 'thanks-page',
   templateUrl: './thanks-page.component.html',
   styleUrls: ['./thanks-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ThanksPageComponent {
   constructor(private urlInterpolationService: UrlInterpolationService) {}

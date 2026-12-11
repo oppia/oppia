@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for headroom directive
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {HeadroomDirective} from './headroom.directive';
@@ -24,6 +24,8 @@ import {HeadroomDirective} from './headroom.directive';
 @Component({
   selector: 'mock-comp-a',
   template: '  <span headroom></span>',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class MockCompA {}
 

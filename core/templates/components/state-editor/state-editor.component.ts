@@ -23,6 +23,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {State} from 'domain/state/state.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -52,6 +53,8 @@ import {AnswerGroup} from 'domain/exploration/answer-group.model';
   selector: 'oppia-state-editor',
   templateUrl: './state-editor.component.html',
   styleUrls: ['./state-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateEditorComponent implements OnInit, OnDestroy {
   @Output() onSaveHints = new EventEmitter<Hint[]>();

@@ -16,7 +16,13 @@
  * @fileoverview Component for the save pending changes modal.
  */
 
-import {Component, Input, Optional, Inject} from '@angular/core';
+import {
+  Component,
+  Input,
+  Optional,
+  Inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {
   MatBottomSheetRef,
@@ -31,6 +37,8 @@ interface SavePendingChangesModalData {
 @Component({
   selector: 'oppia-save-pending-changes-modal',
   templateUrl: './save-pending-changes-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SavePendingChangesModalComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

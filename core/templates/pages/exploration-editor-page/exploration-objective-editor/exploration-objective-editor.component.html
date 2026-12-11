@@ -5,19 +5,21 @@
     <input matInput
            id="explorationObjective"
            type="text"
-           [ngClass]="objectiveEditorClass"
-           [(ngModel)]="explorationObjectiveService.displayed"
-           [ngModelOptions]="{standalone: true}"
+      [ngClass]="objectiveEditorClass"
+      [(ngModel)]="explorationObjectiveService.displayed"
+      [ngModelOptions]="{standalone: true}"
            (blur)="inputFieldBlur()"
            placeholder="Learn how to..."
            width="100%"
-           #explorationObjective="ngModel">
+      #explorationObjective="ngModel">
     <mat-hint>
       <span class="form-text d-block e2e-test-exploration-objective-warning">
         <em>In a complete sentence, tell people what they'll learn from this exploration.</em>
-        <span *ngIf="explorationObjectiveService.displayed.length > 0">
-          <em>Characters used: {{explorationObjectiveService.displayed.length}}/100</em>
-        </span>
+        @if (explorationObjectiveService.displayed.length > 0) {
+          <span>
+            <em>Characters used: {{explorationObjectiveService.displayed.length}}/100</em>
+          </span>
+        }
       </span>
     </mat-hint>
   </mat-form-field>

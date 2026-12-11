@@ -58,11 +58,20 @@ describe('UpdateClassroomsOrderModalComponent', () => {
       {classroom_id: '3', classroom_name: 'History', classroom_index: 2},
     ];
 
-    const dropEvent = {
+    const dropEvent: CdkDragDrop<classroomDisplayInfo[]> = {
       previousIndex: 0,
       currentIndex: 2,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      item: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      container: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      previousContainer: null!,
+      isPointerOverContainer: false,
+      distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
-    } as CdkDragDrop<classroomDisplayInfo[]>;
+      event: new MouseEvent('mouseup'),
+    };
     component.drop(dropEvent);
 
     expect(component.classroomIdToClassroomNameIndex).toEqual([

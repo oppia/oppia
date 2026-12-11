@@ -209,7 +209,7 @@ const viewTopicGraphButton = 'button.view-graph-button';
 const topicDependencyGraphDiv = '.e2e-test-topic-dependency-graph-container';
 const topicNode = '.e2e-test-topic-node';
 const closeTopicDependencyButton = '.e2e-test-close-topic-dependency-modal';
-const addTopicFormFieldInput = '.mat-input-element';
+const addTopicFormFieldInput = '.e2e-test-classroom-new-topic-add input';
 const createNewTopicButton = '.e2e-test-create-topic-button';
 const createNewTopicMobileButton = '.e2e-test-create-topic-mobile-button';
 
@@ -1228,7 +1228,11 @@ export class CurriculumAdmin extends TopicManager {
           visible: true,
         });
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to verify sections of study guide: ${error}`
       );
@@ -2325,7 +2329,11 @@ export class CurriculumAdmin extends TopicManager {
             removeQuestionConfirmationButton
           );
           await this.page.waitForSelector(modalDiv, {hidden: true});
-        } catch (error) {
+        } catch (caughtError) {
+          const error =
+            caughtError instanceof Error
+              ? caughtError
+              : new Error(String(caughtError));
           console.error('Failed to remove question', error.stack);
           throw error;
         }
@@ -2336,7 +2344,11 @@ export class CurriculumAdmin extends TopicManager {
       showMessage(
         `All questions have been successfully removed from the skill "${skillName}".`
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       throw new Error(
         `Failed to remove all questions from the skill "${skillName}"` +
           error.stack
@@ -3033,7 +3045,11 @@ export class CurriculumAdmin extends TopicManager {
             );
           }
         }
-      } catch (error) {
+      } catch (caughtError) {
+        const error =
+          caughtError instanceof Error
+            ? caughtError
+            : new Error(String(caughtError));
         const newError = new Error(
           `Failed to verify WorkedExamples of skill: ${error}`
         );
@@ -3129,7 +3145,11 @@ export class CurriculumAdmin extends TopicManager {
         {timeout: 60000},
         practiceTabToggle
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }

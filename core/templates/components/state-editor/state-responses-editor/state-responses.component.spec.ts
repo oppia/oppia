@@ -48,14 +48,22 @@ import {ExternalSaveService} from 'services/external-save.service';
 import {StateSolicitAnswerDetailsService} from '../state-editor-properties-services/state-solicit-answer-details.service';
 import {EditabilityService} from 'services/editability.service';
 import {StateResponsesComponent} from './state-responses.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ParameterizeRuleDescriptionPipe} from 'filters/parameterize-rule-description.pipe';
 import {WrapTextWithEllipsisPipe} from 'filters/string-utility-filters/wrap-text-with-ellipsis.pipe';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {CdkDragSortEvent} from '@angular/cdk/drag-drop';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'parameterizeRuleDescriptionPipe'})
+@Pipe({
+  name: 'parameterizeRuleDescriptionPipe',
+  standalone: false,
+})
 class MockParameterizeRuleDescriptionPipe implements PipeTransform {
   transform(
     rule: Rule | null,
@@ -65,21 +73,30 @@ class MockParameterizeRuleDescriptionPipe implements PipeTransform {
     return '';
   }
 }
-@Pipe({name: 'wrapTextWithEllipsis'})
+@Pipe({
+  name: 'wrapTextWithEllipsis',
+  standalone: false,
+})
 class MockWrapTextWithEllipsisPipe implements PipeTransform {
   transform(input: string, characterCount: number): string {
     return '';
   }
 }
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: number): string {
     return value;
   }
 }
 
-@Pipe({name: 'convertToPlainText'})
+@Pipe({
+  name: 'convertToPlainText',
+  standalone: false,
+})
 class MockConvertToPlainTextPipe implements PipeTransform {
   transform(value: string): string {
     return value;
@@ -148,7 +165,6 @@ describe('State Responses Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         StateResponsesComponent,
         MockParameterizeRuleDescriptionPipe,
@@ -156,6 +172,8 @@ describe('State Responses Component', () => {
         MockConvertToPlainTextPipe,
         MockWrapTextWithEllipsisPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         WindowDimensionsService,
         StateEditorService,
@@ -181,8 +199,9 @@ describe('State Responses Component', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -452,8 +471,8 @@ describe('State Responses Component', () => {
       spyOn(component, 'openAddAnswerGroupModal');
 
       expect(component.answerGroups).toEqual([]);
-      expect(component.defaultOutcome).toEqual(undefined);
-      expect(component.activeAnswerGroupIndex).toBe(undefined);
+      expect(component.defaultOutcome).toBeUndefined();
+      expect(component.activeAnswerGroupIndex).toBeUndefined();
 
       component.ngOnInit();
       onInteractionIdChangedEmitter.emit('ImageClickInput');
@@ -578,7 +597,7 @@ describe('State Responses Component', () => {
       skill1: [Misconception.create(1, 'Misconception 1', 'note', '', false)],
     });
 
-    expect(component.misconceptionsBySkill).toBe(undefined);
+    expect(component.misconceptionsBySkill).toBeUndefined();
     expect(component.containsOptionalMisconceptions).toBeFalse();
 
     component.ngOnInit();
@@ -601,7 +620,7 @@ describe('State Responses Component', () => {
       skill1: [Misconception.create(1, 'Misconception 1', 'note', '', false)],
     });
 
-    expect(component.misconceptionsBySkill).toBe(undefined);
+    expect(component.misconceptionsBySkill).toBeUndefined();
     expect(component.containsOptionalMisconceptions).toBeFalse();
 
     component.ngOnInit();

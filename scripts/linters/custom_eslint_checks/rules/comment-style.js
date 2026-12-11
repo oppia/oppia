@@ -68,7 +68,7 @@ module.exports = {
     ];
 
     var getGroupComments = function () {
-      var sourceCode = context.getSourceCode();
+      var sourceCode = context.sourceCode;
       var comments = sourceCode.getAllComments();
       comments = comments.filter(token => token.type === 'Line');
       if (comments.length === 0) {

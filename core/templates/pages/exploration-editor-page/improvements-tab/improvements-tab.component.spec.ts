@@ -32,8 +32,13 @@ import {ExplorationImprovementsTaskRegistryService} from 'services/exploration-i
 import {ExplorationImprovementsService} from 'services/exploration-improvements.service';
 import {RouterService} from '../services/router.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Improvements tab', () => {
   let component: ImprovementsTabComponent;
@@ -59,15 +64,17 @@ describe('Improvements tab', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [ImprovementsTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -16,7 +16,7 @@
  * @fileoverview Directive for creating image links to a user's profile page.
  */
 
-import {Component, OnInit, Input} from '@angular/core';
+import {Component, OnInit, Input, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {UserService} from 'services/user.service';
 
@@ -24,6 +24,8 @@ import {UserService} from 'services/user.service';
   selector: 'profile-link-image',
   templateUrl: './profile-link-image.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ProfileLinkImageComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

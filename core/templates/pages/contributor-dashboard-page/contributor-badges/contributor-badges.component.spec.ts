@@ -26,12 +26,17 @@ import {
 } from '@angular/core/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {UserService} from 'services/user.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {UserInfo} from 'domain/user/user-info.model';
 import {ContributionAndReviewStatsService} from '../services/contribution-and-review-stats.service';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {ContributorBadgesComponent} from './contributor-badges.component';
 import {MobileBadgeType} from './contributor-badges.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Contributor badge component', () => {
   let fetchAllContributionAndReviewStatsAsync: jasmine.Spy;
@@ -160,14 +165,16 @@ describe('Contributor badge component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ContributorBadgesComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ContributionAndReviewStatsService,
         LanguageUtilService,
         UserService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

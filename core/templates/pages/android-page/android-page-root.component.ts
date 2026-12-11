@@ -16,13 +16,15 @@
  * @fileoverview Root Component for Android page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
 
 @Component({
   selector: 'oppia-android-page-root',
   templateUrl: './android-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AndroidPageRootComponent {
   constructor(private pageHeadService: PageHeadService) {}

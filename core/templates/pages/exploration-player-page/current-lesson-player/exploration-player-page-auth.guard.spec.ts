@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {
   ActivatedRouteSnapshot,
@@ -32,6 +32,11 @@ import {AppConstants} from '../../../app.constants';
 import {AccessValidationBackendApiService} from '../../../pages/oppia-root/routing/access-validation-backend-api.service';
 import {ExplorationPlayerPageAuthGuard} from './exploration-player-page-auth.guard';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockRouter {
   navigate(commands: string[]): Promise<boolean> {
@@ -80,7 +85,7 @@ describe('ExplorationPlayerPageAuthGuard', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         AccessValidationBackendApiService,
         {provide: Router, useClass: MockRouter},
@@ -89,6 +94,8 @@ describe('ExplorationPlayerPageAuthGuard', () => {
           provide: Location,
           useValue: jasmine.createSpyObj('Location', ['replaceState']),
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

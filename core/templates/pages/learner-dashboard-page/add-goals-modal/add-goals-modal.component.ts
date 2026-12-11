@@ -15,13 +15,15 @@
 /**
  * @fileoverview Component for add goals modal
  */
-import {Component, Inject} from '@angular/core';
+import {Component, Inject, ChangeDetectionStrategy} from '@angular/core';
 import {MatDialogRef, MAT_DIALOG_DATA} from '@angular/material/dialog';
 
 @Component({
   selector: 'oppia-add-goals-modal',
   templateUrl: './add-goals-modal.component.html',
   styleUrls: ['./add-goals-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AddGoalsModalComponent {
   checkedTopics: Set<string>;

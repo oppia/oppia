@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for Question Editor Component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -36,6 +36,11 @@ import {EditabilityService} from 'services/editability.service';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
 import {QuestionEditorComponent} from './question-editor.component';
 import {InteractionData} from 'interactions/customization-args-defs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Question Editor Component', () => {
   let component: QuestionEditorComponent;
@@ -49,16 +54,18 @@ describe('Question Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [QuestionEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         EditabilityService,
         StateEditorService,
         StateInteractionIdService,
         QuestionUpdateService,
         GenerateContentIdService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -175,8 +182,8 @@ describe('Question Editor Component', () => {
 
   it('should set component properties on initialization', () => {
     expect(component.oppiaBlackImgUrl).toBeUndefined();
-    expect(component.interactionIsShown).toBe(undefined);
-    expect(component.stateEditorIsInitialized).toBe(undefined);
+    expect(component.interactionIsShown).toBeUndefined();
+    expect(component.stateEditorIsInitialized).toBeUndefined();
 
     component.ngOnInit();
 
@@ -288,7 +295,7 @@ describe('Question Editor Component', () => {
   });
 
   it('should save state content when user clicks on save', () => {
-    expect(component.interactionIsShown).toBe(undefined);
+    expect(component.interactionIsShown).toBeUndefined();
     expect(component.questionStateData.content).toEqual(
       SubtitledHtml.createFromBackendDict({
         html: 'Question 1',

@@ -314,7 +314,11 @@ export class BlogPostEditor extends BaseUser {
           'Expected pasted text to be present, but it was not found.'
         );
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(`Failed to verify pasted content: ${error}`);
       newError.stack = error.stack;
       throw newError;

@@ -278,11 +278,9 @@ describe('Checkpoint celebration utility service', () => {
   });
 
   it('should get emitter meant to open the lesson info modal', () => {
-    let mockLessonInfoModalEmitter = new EventEmitter<void>();
-
     expect(
       checkpointCelebrationUtilityService.getOpenLessonInformationModalEmitter()
-    ).toEqual(mockLessonInfoModalEmitter);
+    ).toBeInstanceOf(EventEmitter);
   });
 
   it('should emit the lesson info modal open event', () => {

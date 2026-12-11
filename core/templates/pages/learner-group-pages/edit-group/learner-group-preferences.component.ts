@@ -16,7 +16,7 @@
  * @fileoverview Component for the learner group preferences.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {LearnerGroupBackendApiService} from 'domain/learner_group/learner-group-backend-api.service';
 import {LearnerGroupUserInfo} from 'domain/learner_group/learner-group-user-info.model';
@@ -34,6 +34,8 @@ import {RemoveItemModalComponent} from '../templates/remove-item-modal.component
   selector: 'oppia-learner-group-preferences',
   templateUrl: './learner-group-preferences.component.html',
   styleUrls: ['./learner-group-preferences.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerGroupPreferencesComponent implements OnInit {
   @Input() learnerGroup!: LearnerGroupData;

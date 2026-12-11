@@ -31,7 +31,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   NgbActiveModal,
   NgbModal,
@@ -53,6 +53,11 @@ import {RatioExpressionInputValidationService} from 'interactions/RatioExpressio
 import INTERACTION_SPECS from 'interactions/interaction_specs.json';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const NO_INTERACTION_ID = '' as unknown as InteractionSpecsKey;
 
@@ -143,8 +148,9 @@ describe('Customize Interaction Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [NgbModalModule, NgbModule, HttpClientTestingModule],
       declarations: [CustomizeInteractionModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModalModule, NgbModule],
       providers: [
         NgbActiveModal,
         StateInteractionIdService,
@@ -169,8 +175,9 @@ describe('Customize Interaction Modal Component', () => {
           provide: StateEditorService,
           useClass: MockStateEditorService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

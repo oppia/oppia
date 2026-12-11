@@ -16,11 +16,16 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
 import {LearnerLocalNavBackendApiService} from './learner-local-nav-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Learner Local Nav Backend Api Service', () => {
   let llnba: LearnerLocalNavBackendApiService;
@@ -34,8 +39,12 @@ describe('Learner Local Nav Backend Api Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [LearnerLocalNavBackendApiService],
+      imports: [],
+      providers: [
+        LearnerLocalNavBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
     llnba = TestBed.inject(LearnerLocalNavBackendApiService);

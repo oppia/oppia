@@ -17,7 +17,7 @@
  */
 
 import {ChangeDetectorRef, ElementRef, NO_ERRORS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   TestBed,
@@ -54,6 +54,11 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {UserService} from 'services/user.service';
 import {UserInfo} from 'domain/user/user-info.model';
 import {DateTimeFormatService} from 'services/date-time-format.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Blog Post Editor Component', () => {
   let fixture: ComponentFixture<BlogPostEditorComponent>;
@@ -99,19 +104,19 @@ describe('Blog Post Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        MatButtonToggleModule,
-        NgbModalModule,
-        MaterialModule,
-        MatCardModule,
-        FormsModule,
-      ],
       declarations: [
         BlogPostEditorComponent,
         UploadBlogPostThumbnailComponent,
         ImageReceiverComponent,
         MockTranslatePipe,
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [
+        MatButtonToggleModule,
+        NgbModalModule,
+        MaterialModule,
+        MatCardModule,
+        FormsModule,
       ],
       providers: [
         {
@@ -145,8 +150,9 @@ describe('Blog Post Editor Component', () => {
         LoaderService,
         AlertsService,
         UrlService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

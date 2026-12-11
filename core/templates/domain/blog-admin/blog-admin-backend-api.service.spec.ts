@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {
@@ -27,6 +27,11 @@ import {
   BlogAdminBackendApiService,
 } from './blog-admin-backend-api.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Blog Admin backend api service', () => {
   let babas: BlogAdminBackendApiService;
@@ -56,7 +61,11 @@ describe('Blog Admin backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     babas = TestBed.inject(BlogAdminBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);

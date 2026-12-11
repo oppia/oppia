@@ -18,16 +18,25 @@
 
 import {TestBed} from '@angular/core/testing';
 import {ExplorationPropertyService} from './exploration-property.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ExplorationInitStateNameService} from './exploration-init-state-name.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Init State Name Service', () => {
   let eisns: ExplorationInitStateNameService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ExplorationPropertyService],
+      imports: [],
+      providers: [
+        ExplorationPropertyService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     eisns = TestBed.inject(ExplorationInitStateNameService);

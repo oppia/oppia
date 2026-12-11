@@ -19,12 +19,15 @@
 import {Component, Input, Optional} from '@angular/core';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
+import {TranslateModule} from '@ngx-translate/core';
+import {RichTextComponentsModule} from 'rich_text_components/rich-text-components.module';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
 @Component({
   selector: 'oppia-auto-translation-confirmation-modal',
   templateUrl: './auto-translation-confirmation-modal.component.html',
   styleUrls: ['./auto-translation-confirmation-modal.component.css'],
+  imports: [RichTextComponentsModule, TranslateModule],
 })
 export class AutoTranslationConfirmationModalComponent extends ConfirmOrCancelModal {
   @Input() currentTranslation: string = '';

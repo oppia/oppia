@@ -17,7 +17,7 @@
  */
 
 import {trigger, transition, style, animate} from '@angular/animations';
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
@@ -44,6 +44,8 @@ interface Dimensions {
       ]),
     ]),
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class EditThumbnailModalComponent {
   // These properties are initialized using Angular lifecycle hooks

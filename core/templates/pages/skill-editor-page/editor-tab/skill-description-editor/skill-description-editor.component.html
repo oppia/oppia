@@ -6,21 +6,29 @@
     </div>
     <br>
     <div [ngClass]="{'has-error': !(tmpSkillDescription.length > 0)}">
-      <input type="text" aria-label="Skill Description" class="form-control e2e-test-skill-description-field" *ngIf="canEditSkillDescription()"
-             [(ngModel)]="tmpSkillDescription" (change)="resetErrorMsg()" (blur)="saveSkillDescription(tmpSkillDescription)"
-             [attr.maxlength]="MAX_CHARS_IN_SKILL_DESCRIPTION" ng-trim="false">
-      <span class="oppia-input-box-subtitle" *ngIf="canEditSkillDescription()">
-        <i>
-          Skill description should be at most {{ MAX_CHARS_IN_SKILL_DESCRIPTION }} characters.
-        </i>
-      </span>
-      <span *ngIf="errorMsg" class="skill-description-error-message">
-        <i>
-          {{ errorMsg }}
-        </i>
-      </span>
+      @if (canEditSkillDescription()) {
+        <input type="text" aria-label="Skill Description" class="form-control e2e-test-skill-description-field"
+            [(ngModel)]="tmpSkillDescription" (change)="resetErrorMsg()" (blur)="saveSkillDescription(tmpSkillDescription)"
+               [attr.maxlength]="MAX_CHARS_IN_SKILL_DESCRIPTION" ng-trim="false">
+      }
+      @if (canEditSkillDescription()) {
+        <span class="oppia-input-box-subtitle">
+          <i>
+            Skill description should be at most {{ MAX_CHARS_IN_SKILL_DESCRIPTION }} characters.
+          </i>
+        </span>
+      }
+      @if (errorMsg) {
+        <span class="skill-description-error-message">
+          <i>
+            {{ errorMsg }}
+          </i>
+        </span>
+      }
     </div>
     <div [ngClass]="{'skill-editor-spacing': canEditSkillDescription() }"></div>
-    <div *ngIf="!canEditSkillDescription()">{{ tmpSkillDescription }}</div>
+    @if (!canEditSkillDescription()) {
+      <div>{{ tmpSkillDescription }}</div>
+    }
   </div>
 </div>

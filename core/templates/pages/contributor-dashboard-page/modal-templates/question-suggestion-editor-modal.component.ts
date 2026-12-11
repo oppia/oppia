@@ -16,7 +16,7 @@
  * @fileoverview component for question suggestion editor modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {
   NgbActiveModal,
   NgbModal,
@@ -44,6 +44,8 @@ import {SkillDifficulty} from 'domain/skill/skill-difficulty.model';
   selector: 'oppia-question-suggestion-editor-modal',
   templateUrl: './question-suggestion-editor-modal.component.html',
   styleUrls: ['./question-suggestion-editor-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class QuestionSuggestionEditorModalComponent
   extends ConfirmOrCancelModal

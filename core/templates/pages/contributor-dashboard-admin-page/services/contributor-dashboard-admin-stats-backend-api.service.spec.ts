@@ -20,8 +20,8 @@
 
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {ContributorDashboardAdminStatsBackendApiService} from './contributor-dashboard-admin-stats-backend-api.service';
 import {ContributorAdminDashboardFilter} from '../contributor-admin-dashboard-filter.model';
@@ -30,6 +30,11 @@ import {CsrfTokenService} from 'services/csrf-token.service';
 import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api.service';
 import {ClassroomData} from 'domain/classroom/classroom-data.model';
 import {CreatorTopicSummaryBackendDict} from 'domain/topic/creator-topic-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Contribution Admin dashboard stats service', () => {
   let cdasbas: ContributorDashboardAdminStatsBackendApiService;
@@ -194,7 +199,11 @@ describe('Contribution Admin dashboard stats service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     cdasbas = TestBed.inject(ContributorDashboardAdminStatsBackendApiService);
     http = TestBed.inject(HttpTestingController);

@@ -17,7 +17,12 @@
  */
 
 import {ClassroomDomainConstants} from 'domain/classroom/classroom-domain.constants';
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {Subscription} from 'rxjs';
@@ -33,6 +38,8 @@ import {ReadOnlyTopic} from 'domain/topic_viewer/read-only-topic.model';
   selector: 'oppia-story-viewer-navbar-breadcrumb',
   templateUrl: './story-viewer-navbar-breadcrumb.component.html',
   styleUrls: ['./story-viewer-navbar-breadcrumb.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryViewerNavbarBreadcrumbComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

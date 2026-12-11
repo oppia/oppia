@@ -16,23 +16,28 @@
  * @fileoverview Wrapper over mat-slider for audio-bar.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 @Component({
   selector: 'oppia-audio-slider',
   template: `<mat-slider
     color="accent"
-    [value]="value"
-    style="width: 100%;"
-    [thumbLabel]="thumbLabel"
+    [discrete]="thumbLabel"
     [max]="max"
-    (change)="setDuration($event)"
-    tick-interval="auto"
     [step]="1"
     aria-label="audio-slider"
   >
+    <input matSliderThumb [value]="value" (valueChange)="setDuration($event)" />
   </mat-slider>`,
   styleUrls: ['./audio-slider.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AudioSliderComponent {
   // These properties are initialized using component interactions
@@ -44,7 +49,9 @@ export class AudioSliderComponent {
   @Output() valueChange = new EventEmitter<{value: number}>();
   constructor() {}
 
-  setDuration(event: {value: number}): void {
-    this.valueChange.emit(event);
+  setDuration(value: number): void {
+    // The MDC slider thumb emits a raw number, while the public output stays
+    // object-shaped so callers can keep using `{value}` payloads.
+    this.valueChange.emit({value});
   }
 }

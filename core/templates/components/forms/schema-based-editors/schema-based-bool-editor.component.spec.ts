@@ -18,7 +18,7 @@
 
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
-  FormControl,
+  UntypedFormControl,
   FormsModule,
   NG_VALIDATORS,
   NG_VALUE_ACCESSOR,
@@ -56,19 +56,19 @@ describe('Schema Based Bool Editor Component', () => {
     component.registerOnTouched();
 
     expect(component).toBeDefined();
-    expect(component.validate(new FormControl(false))).toEqual(null);
+    expect(component.validate(new UntypedFormControl(false))).toEqual(null);
     expect(component.onChange).toEqual(mockFunction);
     expect<boolean | void>(component.onChange(true)).toEqual(true);
   }));
 
   it('should return errors for invalid value type', () => {
-    expect(component.validate(new FormControl(2))).toEqual({
+    expect(component.validate(new UntypedFormControl(2))).toEqual({
       invalidType: 'number',
     });
-    expect(component.validate(new FormControl('true'))).toEqual({
+    expect(component.validate(new UntypedFormControl('true'))).toEqual({
       invalidType: 'string',
     });
-    expect(component.validate(new FormControl(false))).toEqual(null);
+    expect(component.validate(new UntypedFormControl(false))).toEqual(null);
   });
 
   it('should write value', () => {

@@ -16,7 +16,7 @@
  * @fileoverview Component for collection editor save modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -24,6 +24,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
 @Component({
   selector: 'oppia-collection-editor-save-modal',
   templateUrl: './collection-editor-save-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionEditorSaveModalComponent extends ConfirmOrCancelModal {
   collectionIsPrivate: boolean = false;

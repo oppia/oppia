@@ -19,7 +19,12 @@
 import {DiagnosticTestQuestionsModel} from './diagnostic-test-questions.model';
 import {Question, QuestionBackendDict} from 'domain/question/question.model';
 import {TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Diagnostic test questions model', () => {
   let diagnosticTestQuestionsModel: DiagnosticTestQuestionsModel;
@@ -27,7 +32,11 @@ describe('Diagnostic test questions model', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     let questionBackendDict1: QuestionBackendDict = {

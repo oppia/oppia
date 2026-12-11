@@ -16,12 +16,14 @@
  * @fileoverview Directive for the "frequency table" visualization.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-visualization-frequency-table',
   templateUrl: './oppia-visualization-frequency-table.directive.html',
   styleUrls: ['./oppia-visualization-frequency-table.directive.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OppiaVisualizationFrequencyTableComponent {
   @Input() data: {

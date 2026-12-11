@@ -27,6 +27,7 @@ import {MultipleChoiceInputCustomizationArgs} from 'extensions/interactions/cust
 import {Outcome} from 'domain/exploration/outcome.model';
 
 import {AppConstants} from 'app.constants';
+import {MultipleChoiceRuleInputs} from 'interactions/rule-input-defs';
 
 @Injectable({
   providedIn: 'root',
@@ -104,10 +105,11 @@ export class MultipleChoiceInputValidationService {
       var rules = answerGroups[i].rules;
       for (var j = 0; j < rules.length; j++) {
         if (rules[j].type === 'Equals') {
+          const inputs = rules[j].inputs as unknown as MultipleChoiceRuleInputs;
           var choicePreviouslySelected =
-            selectedEqualsChoices.indexOf(rules[j].inputs.x) !== -1;
+            selectedEqualsChoices.indexOf(inputs.x) !== -1;
           if (!choicePreviouslySelected) {
-            selectedEqualsChoices.push(rules[j].inputs.x);
+            selectedEqualsChoices.push(inputs.x);
           } else {
             warningsList.push({
               type: AppConstants.WARNING_TYPES.CRITICAL,
@@ -120,7 +122,7 @@ export class MultipleChoiceInputValidationService {
                 'the same multiple choice option as another learner answer.',
             });
           }
-          if (rules[j].inputs.x >= numChoices) {
+          if (inputs.x >= numChoices) {
             warningsList.push({
               type: AppConstants.WARNING_TYPES.CRITICAL,
               message:

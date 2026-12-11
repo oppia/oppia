@@ -27,6 +27,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {Subject, Subscription} from 'rxjs';
 import {debounceTime} from 'rxjs/operators';
@@ -53,6 +54,8 @@ interface MathExpression {
   selector: 'math-expression-content-editor',
   templateUrl: './math-expression-content-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MathExpressionContentEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

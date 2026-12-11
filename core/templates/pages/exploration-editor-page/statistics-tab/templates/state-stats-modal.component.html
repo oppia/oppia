@@ -14,23 +14,29 @@
     </div>
   </div>
 
-  <div class="section" *ngIf="hasExplorationBeenAnswered">
-    <div class="d-inline-block">
-      <oppia-pie-chart *ngIf="answerFeedbackPieChartData && answerFeedbackPieChartOptions"
-                       [data]="answerFeedbackPieChartData"
-                       [options]="answerFeedbackPieChartOptions">
-      </oppia-pie-chart>
+  @if (hasExplorationBeenAnswered) {
+    <div class="section">
+      <div class="d-inline-block">
+        @if (answerFeedbackPieChartData && answerFeedbackPieChartOptions) {
+          <oppia-pie-chart
+                           [data]="answerFeedbackPieChartData"
+                           [options]="answerFeedbackPieChartOptions">
+          </oppia-pie-chart>
+        }
+      </div>
+      <div class="d-inline-block oppia-pie-chart">
+        @if (solutionUsagePieChartData && solutionUsagePieChartOptions) {
+          <oppia-pie-chart
+                           [data]="solutionUsagePieChartData"
+                           [options]="solutionUsagePieChartOptions">
+          </oppia-pie-chart>
+        }
+      </div>
     </div>
-    <div class="d-inline-block oppia-pie-chart">
-      <oppia-pie-chart *ngIf="solutionUsagePieChartData && solutionUsagePieChartOptions"
-                       [data]="solutionUsagePieChartData"
-                       [options]="solutionUsagePieChartOptions">
-      </oppia-pie-chart>
-    </div>
-  </div>
+  }
 
   <!-- The block rendering the oppia-visualization-* components from visualizationsInfo was
-    removed in #27439 because its types are inconsistent; refer to that PR before restoring it. -->
+  removed in #27439 because its types are inconsistent; refer to that PR before restoring it. -->
 </div>
 
 <div class="modal-footer">

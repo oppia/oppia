@@ -1,6 +1,10 @@
-<a *ngIf="isUsernameLinkable(username)" [href]="profileUrl">
-  {{ username }}
-</a>
-<span *ngIf="!isUsernameLinkable(username)">
-  {{ username }}
-</span>
+@if (isUsernameLinkable(username)) {
+  <a [href]="profileUrl">
+    {{ username }}
+  </a>
+}
+@if (!isUsernameLinkable(username)) {
+  <span>
+    {{ username }}
+  </span>
+}

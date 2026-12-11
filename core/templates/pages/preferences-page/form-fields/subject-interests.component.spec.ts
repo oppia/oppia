@@ -21,7 +21,7 @@
 import {ElementRef} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {
-  FormControl,
+  UntypedFormControl,
   FormsModule,
   NG_VALUE_ACCESSOR,
   ReactiveFormsModule,
@@ -66,7 +66,7 @@ describe('Subject interests form field Component', () => {
           callb(input);
         },
       },
-    } as FormControl;
+    } as UntypedFormControl;
     componentInstance.ngOnInit();
     input = 'math';
     componentInstance.formCtrl = {
@@ -75,7 +75,7 @@ describe('Subject interests form field Component', () => {
           callb(input);
         },
       },
-    } as FormControl;
+    } as UntypedFormControl;
     componentInstance.ngOnInit();
     expect(componentInstance.allSubjectInterests).toEqual(
       componentInstance.subjectInterests
@@ -166,7 +166,7 @@ describe('Subject interests form field Component', () => {
   it('should handle input event correctly', () => {
     spyOn(componentInstance, 'onChange');
     spyOn(componentInstance, 'isValidInput').and.returnValue(true);
-    componentInstance.formCtrl = new FormControl();
+    componentInstance.formCtrl = new UntypedFormControl();
     const inputEvent = {
       target: {
         value: 'math',
@@ -180,7 +180,7 @@ describe('Subject interests form field Component', () => {
 
   it('should mark input as pristine when input is empty', () => {
     spyOn(componentInstance, 'onChange');
-    componentInstance.formCtrl = new FormControl();
+    componentInstance.formCtrl = new UntypedFormControl();
     const inputEvent = {
       target: {
         value: '',

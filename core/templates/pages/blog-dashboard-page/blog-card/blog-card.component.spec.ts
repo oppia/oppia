@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for Blog Card component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {CapitalizePipe} from 'filters/string-utility-filters/capitalize.pipe';
@@ -30,6 +30,11 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 import {PageContextService} from 'services/page-context.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {UserService} from 'services/user.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Blog Dashboard Tile Component', () => {
   let component: BlogCardComponent;
@@ -51,8 +56,9 @@ describe('Blog Dashboard Tile Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [BlogCardComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: CapitalizePipe,
@@ -64,8 +70,9 @@ describe('Blog Dashboard Tile Component', () => {
         },
         UrlInterpolationService,
         PageContextService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

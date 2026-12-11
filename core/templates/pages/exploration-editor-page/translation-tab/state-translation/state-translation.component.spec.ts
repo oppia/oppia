@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   EventEmitter,
   NO_ERRORS_SCHEMA,
@@ -65,6 +65,11 @@ import {RouterService} from 'pages/exploration-editor-page/services/router.servi
 import {TranslatedContent} from 'domain/exploration/translated-content.model';
 import {Hint} from 'domain/exploration/hint-object.model';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const DEFAULT_OBJECT_VALUES = require('objects/object_defaults.json');
 
@@ -76,7 +81,10 @@ class MockNgbModal {
   }
 }
 
-@Pipe({name: 'parameterizeRuleDescriptionPipe'})
+@Pipe({
+  name: 'parameterizeRuleDescriptionPipe',
+  standalone: false,
+})
 class MockParameterizeRuleDescriptionPipe implements PipeTransform {
   transform(
     rule: Rule | null,
@@ -86,21 +94,30 @@ class MockParameterizeRuleDescriptionPipe implements PipeTransform {
     return '';
   }
 }
-@Pipe({name: 'wrapTextWithEllipsis'})
+@Pipe({
+  name: 'wrapTextWithEllipsis',
+  standalone: false,
+})
 class MockWrapTextWithEllipsisPipe implements PipeTransform {
   transform(input: string, characterCount: number): string {
     return '';
   }
 }
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: number): string {
     return value;
   }
 }
 
-@Pipe({name: 'convertToPlainText'})
+@Pipe({
+  name: 'convertToPlainText',
+  standalone: false,
+})
 class MockConvertToPlainTextPipe implements PipeTransform {
   transform(value: string): string {
     return value;
@@ -250,7 +267,6 @@ describe('State translation component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         StateTranslationComponent,
         MockParameterizeRuleDescriptionPipe,
@@ -258,6 +274,8 @@ describe('State translation component', () => {
         MockConvertToPlainTextPipe,
         MockWrapTextWithEllipsisPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         WrapTextWithEllipsisPipe,
         ConvertToPlainTextPipe,
@@ -290,8 +308,9 @@ describe('State translation component', () => {
           provide: WrapTextWithEllipsisPipe,
           useClass: MockWrapTextWithEllipsisPipe,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -881,7 +900,6 @@ describe('State translation component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         StateTranslationComponent,
         MockParameterizeRuleDescriptionPipe,
@@ -889,6 +907,8 @@ describe('State translation component', () => {
         MockConvertToPlainTextPipe,
         MockWrapTextWithEllipsisPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         WrapTextWithEllipsisPipe,
         ConvertToPlainTextPipe,
@@ -921,8 +941,9 @@ describe('State translation component', () => {
           provide: WrapTextWithEllipsisPipe,
           useClass: MockWrapTextWithEllipsisPipe,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -1361,7 +1382,6 @@ describe('State translation component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         StateTranslationComponent,
         MockParameterizeRuleDescriptionPipe,
@@ -1369,6 +1389,8 @@ describe('State translation component', () => {
         MockConvertToPlainTextPipe,
         MockWrapTextWithEllipsisPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         WrapTextWithEllipsisPipe,
         ConvertToPlainTextPipe,
@@ -1401,8 +1423,9 @@ describe('State translation component', () => {
           provide: WrapTextWithEllipsisPipe,
           useClass: MockWrapTextWithEllipsisPipe,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -2046,7 +2069,6 @@ describe('State translation component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         StateTranslationComponent,
         MockParameterizeRuleDescriptionPipe,
@@ -2054,6 +2076,8 @@ describe('State translation component', () => {
         MockConvertToPlainTextPipe,
         MockWrapTextWithEllipsisPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         WrapTextWithEllipsisPipe,
         ExplorationHtmlFormatterService,
@@ -2087,8 +2111,9 @@ describe('State translation component', () => {
           provide: WrapTextWithEllipsisPipe,
           useClass: MockWrapTextWithEllipsisPipe,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

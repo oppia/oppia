@@ -17,7 +17,7 @@
  */
 
 import {fakeAsync, TestBed, tick, waitForAsync} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
 import {BackendChangeObject} from 'domain/editor/undo_redo/change.model';
 import {EditableStoryBackendApiService} from 'domain/story/editable-story-backend-api.service';
@@ -47,6 +47,11 @@ import {
 import {TopicBackendDict, Topic} from 'domain/topic/topic-object.model';
 import {AlertsService} from 'services/alerts.service';
 import {TopicEditorStateService} from './topic-editor-state.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Topic editor state service', () => {
   let topicEditorStateService: TopicEditorStateService;
@@ -180,7 +185,7 @@ describe('Topic editor state service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         AlertsService,
         UndoRedoService,
@@ -211,6 +216,8 @@ describe('Topic editor state service', () => {
             },
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

@@ -27,6 +27,7 @@ import {
   HostListener,
   ViewChild,
   ElementRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {ContributorDashboardConstants} from 'pages/contributor-dashboard-page/contributor-dashboard-page.constants';
@@ -41,6 +42,8 @@ import {
   selector: 'translation-topic-selector',
   templateUrl: './translation-topic-selector.component.html',
   styleUrls: ['./translation-topic-selector.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslationTopicSelectorComponent implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks

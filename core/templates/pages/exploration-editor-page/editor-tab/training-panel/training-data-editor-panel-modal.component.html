@@ -8,75 +8,81 @@
       <p class="training-data-answer-label"> Add New Answer </p>
       <oppia-test-interaction-panel [inputTemplate]="inputTemplate" [stateName]="stateName">
       </oppia-test-interaction-panel>
-      <div *ngIf="newAnswerIsAlreadyResolved">
-        <div>
-          <span><strong>If Oppia encounters the answer:</strong></span>
-        </div>
-
+      @if (newAnswerIsAlreadyResolved) {
         <div>
           <div>
-            <oppia-interaction-display [htmlData]="newAnswerTemplate"></oppia-interaction-display>
+            <span><strong>If Oppia encounters the answer:</strong></span>
+          </div>
+          <div>
+            <div>
+              <oppia-interaction-display [htmlData]="newAnswerTemplate"></oppia-interaction-display>
+            </div>
+          </div>
+          <br>
+          <div>
+            <span><strong>it will reply with:</strong></span>
+          </div>
+          <div>
+            @if (!newAnswerFeedback.isEmpty()) {
+              <span>
+                <oppia-interaction-display [htmlData]="newAnswerFeedback.html"></oppia-interaction-display>
+              </span>
+            }
+            @if (newAnswerFeedback.isEmpty()) {
+              <span>
+                <em>Nothing</em>
+              </span>
+            }
+          </div>
+          <br>
+          <div>
+            <span><strong>and then direct the learner to: </strong></span>
+            <span>
+              <oppia-interaction-display [htmlData]="newAnswerOutcomeDest"></oppia-interaction-display>
+            </span>
+          </div>
+          <br>
+          <div>
+            <span>
+              <strong>This is due to a specific rule and therefore cannot be trained. If you do not think this is
+                right, you should change the rule directly referring to this answer.
+              </strong>
+            </span>
           </div>
         </div>
-
-        <br>
-
-        <div>
-          <span><strong>it will reply with:</strong></span>
-        </div>
-
-        <div>
-          <span *ngIf="!newAnswerFeedback.isEmpty()">
-            <oppia-interaction-display [htmlData]="newAnswerFeedback.html"></oppia-interaction-display>
-          </span>
-          <span *ngIf="newAnswerFeedback.isEmpty()">
-            <em>Nothing</em>
-          </span>
-        </div>
-
-        <br>
-
-        <div>
-          <span><strong>and then direct the learner to: </strong></span>
-          <span>
-            <oppia-interaction-display [htmlData]="newAnswerOutcomeDest"></oppia-interaction-display>
-          </span>
-        </div>
-
-        <br>
-
-        <div>
-          <span>
-            <strong>This is due to a specific rule and therefore cannot be trained. If you do not think this is
-              right, you should change the rule directly referring to this answer.
-            </strong>
-          </span>
-        </div>
-      </div>
+      }
     </div>
     <div class="training-data-answers-list">
       <p class="training-data-answer-label"> Training Data Answers </p>
-      <div *ngIf="trainingData.length === 0">
-        Try adding answers to training data to see them here.
-      </div>
-      <div *ngIf="!answerGroupHasNonEmptyRules && (trainingData.length === 1)">
-        <div class="training-data-answer">
-          <div class="training-data-answer-html">
-            <oppia-interaction-display [htmlData]="trainingData[0].answerTemplate"></oppia-interaction-display>
+      @if (trainingData.length === 0) {
+        <div>
+          Try adding answers to training data to see them here.
+        </div>
+      }
+      @if (!answerGroupHasNonEmptyRules && (trainingData.length === 1)) {
+        <div>
+          <div class="training-data-answer">
+            <div class="training-data-answer-html">
+              <oppia-interaction-display [htmlData]="trainingData[0].answerTemplate"></oppia-interaction-display>
+            </div>
           </div>
         </div>
-      </div>
-      <div *ngIf="(answerGroupHasNonEmptyRules && (trainingData.length > 0)) || (trainingData.length > 1)">
-        <div *ngFor="let answer of trainingData; let index = index" class="training-data-answer">
-          <div class="training-data-answer-html" (click)="openTrainUnresolvedAnswerModal(index)">
-            <oppia-interaction-display [htmlData]="answer.answerTemplate"></oppia-interaction-display>
-          </div>
-          <span class="oppia-delete-response-button oppia-transition-200 e2e-test-delete-response"
-                (click)="removeAnswerFromTrainingData(index)">
-            <i class="material-icons md-24"></i>
-          </span>
+      }
+      @if ((answerGroupHasNonEmptyRules && (trainingData.length > 0)) || (trainingData.length > 1)) {
+        <div>
+          @for (answer of trainingData; track answer; let index = $index) {
+            <div class="training-data-answer">
+              <div class="training-data-answer-html" (click)="openTrainUnresolvedAnswerModal(index)">
+                <oppia-interaction-display [htmlData]="answer.answerTemplate"></oppia-interaction-display>
+              </div>
+              <span class="oppia-delete-response-button oppia-transition-200 e2e-test-delete-response"
+                    (click)="removeAnswerFromTrainingData(index)">
+                <i class="material-icons md-24"></i>
+              </span>
+            </div>
+          }
         </div>
-      </div>
+      }
     </div>
   </div>
 </div>

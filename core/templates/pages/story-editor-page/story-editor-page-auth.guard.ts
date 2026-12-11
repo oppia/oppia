@@ -21,7 +21,6 @@ import {Location} from '@angular/common';
 import {Injectable} from '@angular/core';
 import {
   ActivatedRouteSnapshot,
-  CanActivate,
   Router,
   RouterStateSnapshot,
 } from '@angular/router';
@@ -32,7 +31,7 @@ import {AccessValidationBackendApiService} from 'pages/oppia-root/routing/access
 @Injectable({
   providedIn: 'root',
 })
-export class StoryEditorPageAuthGuard implements CanActivate {
+export class StoryEditorPageAuthGuard {
   constructor(
     private accessValidationBackendApiService: AccessValidationBackendApiService,
     private router: Router,

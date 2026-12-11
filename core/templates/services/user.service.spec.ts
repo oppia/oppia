@@ -16,9 +16,10 @@
  * @fileoverview Tests that the user service is working as expected.
  */
 
+import {Injector, PLATFORM_ID} from '@angular/core';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {fakeAsync, flushMicrotasks, TestBed, tick} from '@angular/core/testing';
 
@@ -36,6 +37,11 @@ import {
 } from './user-backend-api.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   imageData: Record<string, string> = {};
@@ -78,8 +84,12 @@ describe('User Api Service', () => {
     beforeEach(() => {
       windowRef = new MockWindowRef();
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule],
-        providers: [{provide: WindowRef, useValue: windowRef}],
+        imports: [],
+        providers: [
+          {provide: WindowRef, useValue: windowRef},
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+        ],
       });
       httpTestingController = TestBed.inject(HttpTestingController);
       userService = TestBed.inject(UserService);
@@ -98,6 +108,16 @@ describe('User Api Service', () => {
 
     afterEach(() => {
       httpTestingController.verify();
+    });
+
+    it('should return the anonymous user during server rendering', async () => {
+      const serverService = Injector.create({
+        providers: [UserService, {provide: PLATFORM_ID, useValue: 'server'}],
+        parent: TestBed.inject(Injector),
+      }).get(UserService);
+
+      expect((await serverService.getUserInfoAsync()).isLoggedIn()).toBeFalse();
+      httpTestingController.expectNone(() => true);
     });
 
     it('should return userInfo data', fakeAsync(() => {
@@ -125,6 +145,7 @@ describe('User Api Service', () => {
         expect(userInfo.isModerator()).toBe(sampleUserInfo.isModerator());
         expect(userInfo.isTopicManager()).toBe(sampleUserInfo.isTopicManager());
         expect(userInfo.isLoggedIn()).toBe(sampleUserInfo.isLoggedIn());
+        expect(userService.isLoggedIn()).toBeTrue();
         expect(userInfo.canCreateCollections()).toBe(
           sampleUserInfo.canCreateCollections()
         );
@@ -505,8 +526,12 @@ describe('User Api Service', () => {
         'get'
       ).and.returnValue(false);
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule],
-        providers: [AssetsBackendApiService],
+        imports: [],
+        providers: [
+          AssetsBackendApiService,
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+        ],
       });
       userService = TestBed.inject(UserService);
       httpTestingController = TestBed.inject(HttpTestingController);

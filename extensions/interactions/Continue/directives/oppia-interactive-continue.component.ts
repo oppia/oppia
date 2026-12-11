@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ContinueCustomizationArgs} from 'interactions/customization-args-defs';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
 import {CurrentInteractionService} from 'pages/exploration-player-page/services/current-interaction.service';
@@ -32,6 +32,8 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
   selector: 'oppia-interactive-continue',
   templateUrl: './continue-interaction.component.html',
   styleUrls: ['./continue-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OppiaInteractiveContinue implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

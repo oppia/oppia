@@ -22,6 +22,7 @@ import {
   Renderer2,
   ElementRef,
   AfterViewInit,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
@@ -32,6 +33,8 @@ import {NavbarAndFooterGATrackingPages} from 'app.constants';
   templateUrl: './footer-donate-volunteer.component.html',
   styleUrls: ['./footer-donate-volunteer.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FooterDonateVolunteerComponent implements AfterViewInit {
   constructor(

@@ -1,9 +1,11 @@
 
 <div class="oppia-roles-container">
-  <div class="oppia-role-container" [ngClass]="{'oppia-selected-role': activeRole === role}" *ngFor="let role of roles" (click)="setActiveRole(role)">
-    <img class="oppia-role-avatar" [src]="avatarPictureUrl" alt="User with {{ humanReadableRoles[role] }} role">
-    <span class="oppia-role-name-lable"><strong>{{ humanReadableRoles[role] | titlecase}}</strong></span>
-  </div>
+  @for (role of roles; track role) {
+    <div class="oppia-role-container" [ngClass]="{'oppia-selected-role': activeRole === role}" (click)="setActiveRole(role)">
+      <img class="oppia-role-avatar" [src]="avatarPictureUrl" alt="User with {{ humanReadableRoles[role] }} role">
+      <span class="oppia-role-name-lable"><strong>{{ humanReadableRoles[role] | titlecase}}</strong></span>
+    </div>
+  }
 </div>
 
 <div class="oppia-actions-container">
@@ -11,14 +13,14 @@
   <ul class="oppia-option-list nav-tabs">
     <li class="nav-item">
       <button class="nav-link"
-              [ngClass]="activeTab===TAB_ACTIONS ? 'active' : ''"
+        [ngClass]="activeTab===TAB_ACTIONS ? 'active' : ''"
               (click)="activeTab=TAB_ACTIONS">
-         Allocated actions
+        Allocated actions
       </button>
     </li>
     <li class="nav-item">
       <button class="nav-link"
-              [ngClass]="activeTab===TAB_ASSIGNED_USERS ? 'active' : ''"
+        [ngClass]="activeTab===TAB_ASSIGNED_USERS ? 'active' : ''"
               (click)="activeTab=TAB_ASSIGNED_USERS; showAssignedUsers()"
               [class.disabled]="viewableRoles.includes(activeRole) ? null : true">
         Assigned users
@@ -26,22 +28,38 @@
     </li>
   </ul>
   <div class="mt-3">
-    <div *ngIf="activeTab===TAB_ACTIONS">
-      <ul>
-        <li *ngIf="!roleToActions[activeRole]?.length">
-          <i class="oppia-no-actions-message">{{ activeRole }} cannot perform any actions.</i>
-        </li>
-        <li *ngFor="let action of roleToReadableActions[activeRole]">{{ action }}</li>
-      </ul>
-    </div>
-    <div *ngIf="activeTab===TAB_ASSIGNED_USERS" class="container">
-      <div class="oppia-usernames-loading-spinner" *ngIf="loadingAssignedUsernames">
-        <mat-spinner class="center-block" [diameter]="40"></mat-spinner>
+    @if (activeTab===TAB_ACTIONS) {
+      <div>
+        <ul>
+          @if (!roleToActions[activeRole]?.length) {
+            <li>
+              <i class="oppia-no-actions-message">{{ activeRole }} cannot perform any actions.</i>
+            </li>
+          }
+          @for (action of roleToReadableActions[activeRole]; track action) {
+            <li>{{ action }}</li>
+          }
+        </ul>
       </div>
-      <i *ngIf="!loadingAssignedUsernames && !assignUsersToActiveRole.length">There are no users assigned to this role.</i>
-      <ul *ngIf="!loadingAssignedUsernames && assignUsersToActiveRole.length">
-        <li *ngFor="let username of assignUsersToActiveRole">{{ username }}</li>
-      </ul>
-    </div>
+    }
+    @if (activeTab===TAB_ASSIGNED_USERS) {
+      <div class="container">
+        @if (loadingAssignedUsernames) {
+          <div class="oppia-usernames-loading-spinner">
+            <mat-spinner class="center-block" [diameter]="40"></mat-spinner>
+          </div>
+        }
+        @if (!loadingAssignedUsernames && !assignUsersToActiveRole.length) {
+          <i>There are no users assigned to this role.</i>
+        }
+        @if (!loadingAssignedUsernames && assignUsersToActiveRole.length) {
+          <ul>
+            @for (username of assignUsersToActiveRole; track username) {
+              <li>{{ username }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
   </div>
 </div>

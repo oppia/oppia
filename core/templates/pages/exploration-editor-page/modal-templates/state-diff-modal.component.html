@@ -1,18 +1,22 @@
 <div class="modal-header">
-  <h3 *ngIf="!showingTranslationChanges">
-    Card name: {{ newStateName }}
-    <span [hidden]="!oldStateName">(was: {{ oldStateName }})</span>
-  </h3>
-  <h3 *ngIf="showingTranslationChanges">
-    Translation Changes
-  </h3>
+  @if (!showingTranslationChanges) {
+    <h3>
+      Card name: {{ newStateName }}
+      <span [hidden]="!oldStateName">(was: {{ oldStateName }})</span>
+    </h3>
+  }
+  @if (showingTranslationChanges) {
+    <h3>
+      Translation Changes
+    </h3>
+  }
 </div>
 
 <table class="table oppia-state-diff-table">
   <!--
-    Spacing on the left of table and in the middle of the table is to
-    ensure text above each pane is aligned to codemirror gutter.
-   -->
+  Spacing on the left of table and in the middle of the table is to
+  ensure text above each pane is aligned to codemirror gutter.
+  -->
   <td class="colgroup-1">
     <div>
       {{ headers.leftPane }}
@@ -28,8 +32,8 @@
 
 <div class="modal-body">
   <oppia-codemirror-mergeview [options]="CODEMIRROR_MERGEVIEW_OPTIONS"
-                              [leftValue]="yamlStrs.leftPane"
-                              [rightValue]="yamlStrs.rightPane">
+    [leftValue]="yamlStrs.leftPane"
+    [rightValue]="yamlStrs.rightPane">
   </oppia-codemirror-mergeview>
   <div align="center" class="oppia-click-arrows-text">
     <strong>Click arrows to desynchronize scrolling</strong>

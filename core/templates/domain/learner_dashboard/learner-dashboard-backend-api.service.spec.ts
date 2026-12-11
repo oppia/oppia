@@ -17,14 +17,19 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {LearnerDashboardBackendApiService} from 'domain/learner_dashboard/learner-dashboard-backend-api.service';
 import {ShortLearnerGroupSummary} from 'domain/learner_group/short-learner-group-summary.model';
 import {LearnerTopicSummary} from 'domain/topic/learner-topic-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Learner Dashboard Backend API Service', () => {
   let learnerDashboardBackendApiService: LearnerDashboardBackendApiService;
@@ -445,8 +450,12 @@ describe('Learner Dashboard Backend API Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [LearnerDashboardBackendApiService],
+      imports: [],
+      providers: [
+        LearnerDashboardBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     learnerDashboardBackendApiService = TestBed.inject(
       LearnerDashboardBackendApiService

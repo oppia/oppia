@@ -20,8 +20,6 @@ import {ToastrModule} from 'ngx-toastr';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {RouterModule} from '@angular/router';
-import {SharedComponentsModule} from 'components/shared-component.module';
-import {InteractionExtensionsModule} from 'interactions/interactions.module';
 import {SkillEditorNavbarBreadcrumbComponent} from 'pages/skill-editor-page/navbar/skill-editor-navbar-breadcrumb.component';
 import {DeleteMisconceptionModalComponent} from './modal-templates/delete-misconception-modal.component';
 import {SkillDescriptionEditorComponent} from './editor-tab/skill-description-editor/skill-description-editor.component';
@@ -34,10 +32,11 @@ import {SkillMisconceptionsEditorComponent} from './editor-tab/skill-misconcepti
 import {SkillPreviewModalComponent} from './editor-tab/skill-preview-modal.component';
 import {SkillConceptCardEditorComponent} from './editor-tab/skill-concept-card-editor/skill-concept-card-editor.component';
 import {SkillEditorNavabarComponent} from './navbar/skill-editor-navbar.component';
-import {SkillQuestionsTabComponent} from './questions-tab/skill-questions-tab.component';
-import {SkillPreviewTabComponent} from './skill-preview-tab/skill-preview-tab.component';
 import {SkillEditorMainTabComponent} from './editor-tab/skill-editor-main-tab.component';
-import {SkillEditorPageComponent} from './skill-editor-page.component';
+import {
+  SkillEditorPageComponent,
+  SkillEditorSecondaryTabsComponent,
+} from './skill-editor-page.component';
 import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
 import {SkillEditorAccessGuard} from './skill-editor-access.guard';
 import {SkillEditorPageRootComponent} from './skill-editor-page-root.component';
@@ -45,12 +44,53 @@ import {SkillEditorStalenessDetectionService} from './services/skill-editor-stal
 import {RteHelperService} from 'services/rte-helper.service';
 import {toastrConfig} from 'pages/oppia-root/app.module';
 
+import {BaseModule} from 'base-components/base.module';
+import {CommonElementsModule} from 'components/common-layout-directives/common-elements/common-elements.module';
+import {CommonModule} from '@angular/common';
+import {ConfirmQuestionExitModalModule} from 'components/shared_parts/confirm-question-exit-modal.module';
+import {RteHelperModalModule} from 'components/shared_parts/rte-helper-modal.module';
+import {StaleTabInfoModalModule} from 'components/shared_parts/stale-tab-info-modal.module';
+import {UnsavedChangesStatusInfoModalModule} from 'components/shared_parts/unsaved-changes-status-info-modal.module';
+import {DirectivesModule} from 'directives/directives.module';
+import {FormsModule} from '@angular/forms';
+import {MatCardModule} from '@angular/material/card';
+import {
+  NgbDropdownModule,
+  NgbModalModule,
+  NgbTooltipModule,
+} from '@ng-bootstrap/ng-bootstrap';
+import {ReviewMaterialEditorModule} from 'components/shared_parts/review-material-editor.module';
+import {RichTextComponentsModule} from 'rich_text_components/rich-text-components.module';
+import {RubricsEditorModule} from 'components/shared_parts/rubrics-editor.module';
+import {SavePendingChangesModalModule} from 'components/shared_parts/save-pending-changes-modal.module';
+import {SelectSkillModalModule} from 'components/shared_parts/select-skill-modal.module';
+import {SharedFormsModule} from 'components/forms/shared-forms.module';
+import {SummaryListHeaderModule} from 'components/shared_parts/summary-list-header.module';
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [
+    SkillEditorSecondaryTabsComponent,
+    UnsavedChangesStatusInfoModalModule,
+    SummaryListHeaderModule,
+    StaleTabInfoModalModule,
+    SharedFormsModule,
+    SelectSkillModalModule,
+    SavePendingChangesModalModule,
+    RubricsEditorModule,
+    RteHelperModalModule,
+    RichTextComponentsModule,
+    ReviewMaterialEditorModule,
+    NgbDropdownModule,
+    NgbModalModule,
+    NgbTooltipModule,
+    MatCardModule,
+    FormsModule,
+    DirectivesModule,
+    ConfirmQuestionExitModalModule,
+    CommonModule,
+    CommonElementsModule,
+    BaseModule,
     DragDropModule,
-    InteractionExtensionsModule,
-    SharedComponentsModule,
     ToastrModule.forRoot(toastrConfig),
     MatTooltipModule,
     RouterModule.forChild([
@@ -75,8 +115,6 @@ import {toastrConfig} from 'pages/oppia-root/app.module';
     SkillRubricsEditorComponent,
     AddMisconceptionModalComponent,
     SkillMisconceptionsEditorComponent,
-    SkillQuestionsTabComponent,
-    SkillPreviewTabComponent,
     SkillEditorMainTabComponent,
     SkillEditorPageComponent,
   ],

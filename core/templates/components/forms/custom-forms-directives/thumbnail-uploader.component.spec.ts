@@ -15,7 +15,7 @@
  * @fileoverview Unit tests for ThumbnailUploaderComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, SimpleChanges} from '@angular/core';
 import {
   ComponentFixture,
@@ -34,6 +34,11 @@ import {ImageUploadHelperService} from 'services/image-upload-helper.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {EditThumbnailModalComponent} from './edit-thumbnail-modal.component';
 import {ThumbnailUploaderComponent} from './thumbnail-uploader.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('ThumbnailUploaderComponent', () => {
   let fixture: ComponentFixture<ThumbnailUploaderComponent>;
@@ -47,14 +52,18 @@ describe('ThumbnailUploaderComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         ThumbnailUploaderComponent,
         EditThumbnailModalComponent,
         MockTranslatePipe,
       ],
-      providers: [ImageUploadHelperService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        ImageUploadHelperService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

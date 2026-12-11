@@ -16,7 +16,12 @@
  * @fileoverview Component for the state translation editor.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {MarkAudioAsNeedingUpdateModalComponent} from 'components/forms/forms-templates/mark-audio-as-needing-update-modal.component';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
@@ -60,6 +65,8 @@ interface ListSchema {
   selector: 'oppia-state-translation-editor',
   templateUrl: './state-translation-editor.component.html',
   styleUrls: ['./state-translation-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateTranslationEditorComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

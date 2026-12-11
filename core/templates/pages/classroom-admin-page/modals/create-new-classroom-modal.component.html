@@ -11,9 +11,11 @@
              rows="1"
              class="e2e-test-new-classroom-name form-control required"
              (ngModelChange)="validateClassroom(tempClassroom, classroom)">
-      <p *ngIf="nameValidationError.length > 0" class="oppia-warning-text">
-        {{ nameValidationError }}
-      </p>
+      @if (nameValidationError.length > 0) {
+        <p class="oppia-warning-text">
+          {{ nameValidationError }}
+        </p>
+      }
     </div>
   </div>
 
@@ -24,9 +26,11 @@
              rows="1"
              class="e2e-test-new-classroom-url-fragment form-control required"
              (ngModelChange)="validateClassroom(tempClassroom, classroom)">
-      <p *ngIf="urlValidationError.length > 0" class="oppia-warning-text">
-        {{ urlValidationError }}
-      </p>
+      @if (urlValidationError.length > 0) {
+        <p class="oppia-warning-text">
+          {{ urlValidationError }}
+        </p>
+      }
     </div>
   </div>
 
@@ -38,9 +42,11 @@
              type="email"
              class="e2e-test-new-classroom-feedback-recipient form-control required"
              (ngModelChange)="validateClassroom(tempClassroom, classroom)">
-      <p *ngIf="feedbackRecipientEmailValidationError.length > 0" class="oppia-warning-text">
-        {{ feedbackRecipientEmailValidationError }}
-      </p>
+      @if (feedbackRecipientEmailValidationError.length > 0) {
+        <p class="oppia-warning-text">
+          {{ feedbackRecipientEmailValidationError }}
+        </p>
+      }
     </div>
   </div>
 </div>
@@ -53,10 +59,13 @@
   <button class="btn btn-success e2e-test-create-new-classroom"
           (click)="createClassroom()"
           [disabled]="!tempClassroom.isClassroomDataValid()">
-    <span *ngIf="!newClassroomCreationInProgress">Create</span>
-    <mat-spinner *ngIf="newClassroomCreationInProgress"
-                 class="oppia-create-classroom-spinning-button"
-                 [diameter]="22">
-    </mat-spinner>
+    @if (!newClassroomCreationInProgress) {
+      <span>Create</span>
+    }
+    @if (newClassroomCreationInProgress) {
+      <mat-spinner class="oppia-create-classroom-spinning-button"
+                   [diameter]="22">
+      </mat-spinner>
+    }
   </button>
 </div>

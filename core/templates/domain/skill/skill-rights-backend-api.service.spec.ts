@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -27,6 +27,11 @@ import {
   SkillRights,
 } from 'domain/skill/skill-rights.model';
 import {SkillRightsBackendApiService} from 'domain/skill/skill-rights-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Skill rights backend API service', () => {
   let skillRightsBackendApiService: SkillRightsBackendApiService;
@@ -39,7 +44,11 @@ describe('Skill rights backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
     skillRightsBackendApiService = TestBed.inject(SkillRightsBackendApiService);

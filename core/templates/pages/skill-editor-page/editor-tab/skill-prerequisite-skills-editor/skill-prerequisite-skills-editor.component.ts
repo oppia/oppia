@@ -31,7 +31,7 @@ import {
 } from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
 
@@ -39,6 +39,8 @@ import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
   selector: 'oppia-skill-prerequisite-skills-editor',
   templateUrl: './skill-prerequisite-skills-editor.component.html',
   styleUrls: ['./skill-prerequisite-skills-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillPrerequisiteSkillsEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

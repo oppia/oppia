@@ -22,6 +22,7 @@ import {
   OnInit,
   OnDestroy,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateService} from '@ngx-translate/core';
@@ -45,6 +46,8 @@ import {SiteAnalyticsService} from 'services/site-analytics.service';
   templateUrl: './practice-tab.component.html',
   styleUrls: ['./practice-tab.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PracticeTabComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

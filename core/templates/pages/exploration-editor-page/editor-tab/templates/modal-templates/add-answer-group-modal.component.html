@@ -10,70 +10,82 @@
     </div>
 
     <oppia-rule-editor class="rule-editor-add-answer"
-                       [modalId]="modalId"
+      [modalId]="modalId"
                        [rule]="tmpRule"
-                       [isEditable]="isEditable"
-                       [isEditingRuleInline]="false">
+      [isEditable]="isEditable"
+      [isEditingRuleInline]="false">
     </oppia-rule-editor>
 
     <br>
 
-    <div *ngIf="!feedbackEditorIsOpen"
-         title="Edit feedback" class="oppia-edit-feedback">
-      <div class="oppia-rule-details-header oppia-editable-section">
-        <div class="oppia-rule-preview oppia-transition-200">
-          <strong tabindex="0">Oppia tells the learner ...</strong>
-          <div class="oppia-click-to-start-editing" (click)="openFeedbackEditor()">
-            <i class="fa fa-pen oppia-editor-edit-icon e2e-test-open-feedback-editor" (keydown.enter)="openFeedbackEditor()" aria-label="edit feedback button" tabindex="0" title="Edit Feedback">&#xE254;</i>
-          </div>
-          <div class="position-relative">
-            <span class="oppia-nothing-text">
-              <em>Nothing</em>
-            </span>
+    @if (!feedbackEditorIsOpen) {
+      <div
+           title="Edit feedback" class="oppia-edit-feedback">
+        <div class="oppia-rule-details-header oppia-editable-section">
+          <div class="oppia-rule-preview oppia-transition-200">
+            <strong tabindex="0">Oppia tells the learner ...</strong>
+            <div class="oppia-click-to-start-editing" (click)="openFeedbackEditor()">
+              <i class="fa fa-pen oppia-editor-edit-icon e2e-test-open-feedback-editor" (keydown.enter)="openFeedbackEditor()" aria-label="edit feedback button" tabindex="0" title="Edit Feedback">&#xE254;</i>
+            </div>
+            <div class="position-relative">
+              <span class="oppia-nothing-text">
+                <em>Nothing</em>
+              </span>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    }
 
-    <div *ngIf="feedbackEditorIsOpen">
-      <oppia-outcome-feedback-editor class="oppia-outcome-feedback-editor-add-answer" [outcome]="tmpOutcome">
-      </oppia-outcome-feedback-editor>
-    </div>
-    <div *ngIf="isFeedbackLengthExceeded(tmpOutcome)" class="oppia-length-validation-error">
-      The feedback length is too long. Please use at most 500 characters.
-    </div>
+    @if (feedbackEditorIsOpen) {
+      <div>
+        <oppia-outcome-feedback-editor class="oppia-outcome-feedback-editor-add-answer" [outcome]="tmpOutcome">
+        </oppia-outcome-feedback-editor>
+      </div>
+    }
+    @if (isFeedbackLengthExceeded(tmpOutcome)) {
+      <div class="oppia-length-validation-error">
+        The feedback length is too long. Please use at most 500 characters.
+      </div>
+    }
     <br>
 
-    <oppia-outcome-destination-editor [outcome]="tmpOutcome"
-                                      *ngIf="!questionModeEnabled"
-                                      [outcomeHasFeedback]="true"
-                                      (getChanges)="validateChanges($event)"
-                                      (addState)="updateState($event)">
-    </oppia-outcome-destination-editor>
+    @if (!questionModeEnabled) {
+      <oppia-outcome-destination-editor [outcome]="tmpOutcome"
+            [outcomeHasFeedback]="true"
+            (getChanges)="validateChanges($event)"
+            (addState)="updateState($event)">
+      </oppia-outcome-destination-editor>
+    }
 
-    <oppia-outcome-if-stuck-destination-editor [outcome]="tmpOutcome"
-                                               *ngIf="!questionModeEnabled"
-                                               (getChanges)="validateChanges($event)"
-                                               (addState)="updateState($event)">
-    </oppia-outcome-if-stuck-destination-editor>
+    @if (!questionModeEnabled) {
+      <oppia-outcome-if-stuck-destination-editor [outcome]="tmpOutcome"
+            (getChanges)="validateChanges($event)"
+            (addState)="updateState($event)">
+      </oppia-outcome-if-stuck-destination-editor>
+    }
   </form>
 
-  <div class="oppia-correctness-label-editor" *ngIf="!isCurrentInteractionLinear()">
-    <input id="labelledAsCorrectForAnswerGroupModal"
-           class="e2e-test-editor-correctness-toggle me-2"
-           type="checkbox"
-           [(ngModel)]="tmpOutcome.labelledAsCorrect">
-    <strong><label for="labelledAsCorrectForAnswerGroupModal">The answers in this group are correct</label></strong>
-  </div>
+  @if (!isCurrentInteractionLinear()) {
+    <div class="oppia-correctness-label-editor">
+      <input id="labelledAsCorrectForAnswerGroupModal"
+             class="e2e-test-editor-correctness-toggle me-2"
+             type="checkbox"
+            [(ngModel)]="tmpOutcome.labelledAsCorrect">
+      <strong><label for="labelledAsCorrectForAnswerGroupModal">The answers in this group are correct</label></strong>
+    </div>
+  }
 
-  <oppia-question-misconception-editor *ngIf="questionModeEnabled || tagMisconceptionsFeatureFlagIsEnabled"
-                                       (saveTaggedMisconception)="updateTaggedMisconception($event)"
-                                       (saveAnswerGroupFeedback)="updateAnswerGroupFeedback($event)"
-                                       [isEditable]="true"
-                                       [outcome]="misconceptionOutcome"
-                                       [rules]="tmpRule"
-                                       [taggedSkillMisconceptionId]="tmpTaggedSkillMisconceptionId">
-  </oppia-question-misconception-editor>
+  @if (questionModeEnabled || tagMisconceptionsFeatureFlagIsEnabled) {
+    <oppia-question-misconception-editor
+          (saveTaggedMisconception)="updateTaggedMisconception($event)"
+          (saveAnswerGroupFeedback)="updateAnswerGroupFeedback($event)"
+          [isEditable]="true"
+                                         [outcome]="misconceptionOutcome"
+                                         [rules]="tmpRule"
+          [taggedSkillMisconceptionId]="tmpTaggedSkillMisconceptionId">
+    </oppia-question-misconception-editor>
+  }
 </div>
 
 <div class="modal-footer">

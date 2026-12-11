@@ -16,7 +16,14 @@
  * @fileoverview Component for the question misconception editor.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import cloneDeep from 'lodash/cloneDeep';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
@@ -46,6 +53,8 @@ export interface Outcome {
   selector: 'oppia-question-misconception-editor',
   templateUrl: './question-misconception-editor.component.html',
   styleUrls: ['./question-misconception-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class QuestionMisconceptionEditorComponent implements OnInit {
   @Output() saveAnswerGroupFeedback: EventEmitter<Outcome> = new EventEmitter();

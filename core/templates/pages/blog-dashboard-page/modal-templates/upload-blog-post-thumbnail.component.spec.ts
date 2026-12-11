@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for upload blog post tumbnail modal.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ChangeDetectorRef, ElementRef, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
@@ -25,6 +25,11 @@ import {UploadBlogPostThumbnailComponent} from './upload-blog-post-thumbnail.com
 import {ImageReceiverComponent} from 'components/forms/custom-forms-directives/image-receiver.component';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {of} from 'rxjs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Upload Blog Post Thumbnail Component', () => {
   let fixture: ComponentFixture<UploadBlogPostThumbnailComponent>;
@@ -38,12 +43,13 @@ describe('Upload Blog Post Thumbnail Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         UploadBlogPostThumbnailComponent,
         ImageReceiverComponent,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         SvgSanitizerService,
         {
@@ -57,8 +63,9 @@ describe('Upload Blog Post Thumbnail Component', () => {
             getResizeEvent: () => of(resizeEvent),
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -200,7 +207,7 @@ describe('Upload Blog Post Thumbnail Component', () => {
     spyOn(componentInstance.cancelThumbnailUpload, 'emit');
     (componentInstance.uploadedImage = true), componentInstance.cancel();
 
-    expect(componentInstance.uploadedImage).toEqual(null);
+    expect(componentInstance.uploadedImage).toBeNull();
     expect(componentInstance.cancelThumbnailUpload.emit).toHaveBeenCalled();
   });
 });

@@ -16,7 +16,7 @@
  * @fileoverview Component for Remove Item modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
@@ -24,6 +24,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-remove-item-modal',
   templateUrl: './remove-item-modal.component.html',
   styleUrls: ['./remove-item-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RemoveItemModalComponent extends ConfirmOrCancelModal {
   confirmationTitle!: string;

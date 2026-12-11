@@ -50,6 +50,7 @@ interface BrowserDetails {
   templateUrl: './feedback-detail-page.component.html',
   styleUrls: ['./feedback-detail-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
 export class FeedbackDetailPageComponent {
   constructor(

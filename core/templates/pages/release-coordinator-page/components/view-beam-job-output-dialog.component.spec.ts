@@ -39,7 +39,12 @@ import {AlertsService} from 'services/alerts.service';
 import {MatIconModule} from '@angular/material/icon';
 import {MatCardModule} from '@angular/material/card';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('View beam job output dialog', () => {
   const beamJobRun = new BeamJobRun('123', 'FooJob', 'DONE', 0, 0, false);
@@ -56,7 +61,6 @@ describe('View beam job output dialog', () => {
     TestBed.configureTestingModule({
       declarations: [ViewBeamJobOutputDialogComponent],
       imports: [
-        HttpClientTestingModule,
         BrowserDynamicTestingModule,
         ClipboardModule,
         MatButtonModule,
@@ -72,8 +76,11 @@ describe('View beam job output dialog', () => {
         {provide: MAT_DIALOG_DATA, useValue: beamJobRun},
         {provide: MatDialogRef, useValue: mockDialogRef},
         ReleaseCoordinatorBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
+    // NOTE: This allows tests to compile the DOM of each dialog component.
     await TestBed.compileComponents();
 
     backendApiService = TestBed.inject(ReleaseCoordinatorBackendApiService);

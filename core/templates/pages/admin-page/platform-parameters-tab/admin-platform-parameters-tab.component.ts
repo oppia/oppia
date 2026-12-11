@@ -16,7 +16,13 @@
  * @fileoverview Component for the Platform Parameters tab in the admin panel.
  */
 
-import {Component, OnInit, EventEmitter, Output} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  EventEmitter,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import cloneDeep from 'lodash/cloneDeep';
 import isEqual from 'lodash/isEqual';
@@ -47,6 +53,8 @@ type FilterType = keyof typeof PlatformParameterFilterType;
   selector: 'oppia-admin-platform-parameters-tab',
   templateUrl: './admin-platform-parameters-tab.component.html',
   styleUrls: ['./admin-platform-parameters-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AdminPlatformParametersTabComponent implements OnInit {
   @Output() setStatusMessage = new EventEmitter<string>();

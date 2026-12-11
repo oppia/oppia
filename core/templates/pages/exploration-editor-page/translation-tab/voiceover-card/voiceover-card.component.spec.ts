@@ -27,13 +27,8 @@ import {
   discardPeriodicTasks,
   waitForAsync,
 } from '@angular/core/testing';
-import {
-  NO_ERRORS_SCHEMA,
-  Pipe,
-  EventEmitter,
-  PipeTransform,
-} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {NO_ERRORS_SCHEMA, Pipe, PipeTransform} from '@angular/core';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {AudioPlayerService} from 'services/audio-player.service';
 import {PageContextService} from 'services/page-context.service';
 import {TranslationLanguageService} from '../services/translation-language.service';
@@ -56,8 +51,16 @@ import {State} from 'domain/state/state.model';
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
 import {VoiceoverRegenerationJobService} from 'services/voiceover-regeneration-job-service';
 import {StateBackendDict} from 'domain/state/state.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'formatTime'})
+@Pipe({
+  name: 'formatTime',
+  standalone: false,
+})
 class MockFormatTimePipe implements PipeTransform {
   transform(value: number): string {
     return String(value);
@@ -100,8 +103,9 @@ describe('Voiceover card component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [VoiceoverCardComponent, MockFormatTimePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: FormatTimePipe,
@@ -117,8 +121,9 @@ describe('Voiceover card component', () => {
         },
         TranslationLanguageService,
         ExplorationStatesService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -144,26 +149,6 @@ describe('Voiceover card component', () => {
     voiceoverRegenerationJobService = TestBed.inject(
       VoiceoverRegenerationJobService
     );
-
-    spyOn(
-      translationLanguageService,
-      'onActiveLanguageChanged'
-    ).and.returnValue(new EventEmitter<void>());
-    spyOn(
-      translationTabActiveContentIdService,
-      'onActiveContentIdChanged'
-    ).and.returnValue(new EventEmitter<string>());
-    spyOn(
-      translationLanguageService,
-      'onActiveLanguageAccentChanged'
-    ).and.returnValue(new EventEmitter<void>());
-    spyOn(
-      voiceoverRegenerationJobService,
-      'onNewRegenerationRequest'
-    ).and.returnValue(new EventEmitter<void>());
-    spyOn(entityVoiceoversService, 'onVoiceoverLoad').and.returnValue(
-      new EventEmitter<void>()
-    );
   });
 
   it('should be able to initialize the voiceover card component', fakeAsync(() => {
@@ -174,11 +159,6 @@ describe('Voiceover card component', () => {
     spyOn(component, 'updateLanguageCode');
     spyOn(component, 'updateActiveContent');
     spyOn(component, 'updateLanguageAccentCode');
-    let questionSummariesInitializedEmitter = new EventEmitter();
-    spyOn(
-      translationLanguageService,
-      'onActiveLanguageChanged'
-    ).and.returnValue(questionSummariesInitializedEmitter);
     spyOn(
       voiceoverLanguageManagementService,
       'getAutogeneratableLanguageAccents'

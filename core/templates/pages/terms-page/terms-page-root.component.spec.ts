@@ -16,18 +16,26 @@
  * @fileoverview Unit tests for the terms page root component.
  */
 
-import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {TranslateService} from '@ngx-translate/core';
-
-import {AppConstants} from 'app.constants';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {
+  ComponentFixture,
+  DeferBlockBehavior,
+  TestBed,
+} from '@angular/core/testing';
+import {EventEmitter} from '@angular/core';
+import {LangChangeEvent, TranslateService} from '@ngx-translate/core';
 import {PageHeadService} from 'services/page-head.service';
 
-import {MockTranslatePipe} from 'tests/unit-test-utils';
-import {TermsPageRootComponent} from './terms-page-root.component';
+import {
+  TERMS_PAGE_META,
+  TERMS_PAGE_TITLE,
+  TermsPageRootComponent,
+} from './terms-page-root.component';
 
 class MockTranslateService {
-  onLangChange: EventEmitter<string> = new EventEmitter();
+  onLangChange: EventEmitter<LangChangeEvent> =
+    new EventEmitter<LangChangeEvent>();
+
   instant(key: string): string {
     return key;
   }
@@ -39,9 +47,10 @@ describe('Terms Page Root', () => {
   let pageHeadService: PageHeadService;
   let translateService: TranslateService;
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [TermsPageRootComponent, MockTranslatePipe],
+      imports: [TermsPageRootComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         PageHeadService,
         {
@@ -51,9 +60,7 @@ describe('Terms Page Root', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
-  }));
 
-  beforeEach(() => {
     fixture = TestBed.createComponent(TermsPageRootComponent);
     component = fixture.componentInstance;
     pageHeadService = TestBed.inject(PageHeadService);
@@ -64,43 +71,58 @@ describe('Terms Page Root', () => {
     expect(component).toBeDefined();
   });
 
-  it('should initialize and subscribe to onLangChange', () => {
-    spyOn(translateService.onLangChange, 'subscribe');
+  it('should defer the interactive shell', async () => {
+    fixture.detectChanges();
+
+    expect((await fixture.getDeferBlocks()).length).toBe(1);
+    expect(
+      fixture.nativeElement.querySelector('oppia-terms-page-shell')
+    ).toBeNull();
+  });
+
+  it('should set the translated title and meta tags', () => {
+    spyOn(pageHeadService, 'updateTitleAndMetaTags');
+    spyOn(translateService, 'instant').and.returnValue('Terms of Use | Oppia');
 
     component.ngOnInit();
 
-    expect(translateService.onLangChange.subscribe).toHaveBeenCalled();
+    expect(translateService.instant).toHaveBeenCalledWith(TERMS_PAGE_TITLE);
+    expect(pageHeadService.updateTitleAndMetaTags).toHaveBeenCalledWith(
+      'Terms of Use | Oppia',
+      TERMS_PAGE_META
+    );
   });
 
-  it('should update page title whenever the language changes', () => {
+  it('should refresh the metadata when the language changes', () => {
+    spyOn(pageHeadService, 'updateTitleAndMetaTags');
+    const instantSpy = spyOn(translateService, 'instant').and.returnValue(
+      'Terms of Use | Oppia'
+    );
+
     component.ngOnInit();
-    spyOn(component, 'setPageTitleAndMetaTags');
 
-    translateService.onLangChange.emit();
+    instantSpy.and.returnValue('Conditions d’utilisation | Oppia');
+    translateService.onLangChange.emit({
+      lang: 'fr',
+      translations: {},
+    });
 
-    expect(component.setPageTitleAndMetaTags).toHaveBeenCalled();
+    expect(pageHeadService.updateTitleAndMetaTags).toHaveBeenCalledWith(
+      'Conditions d’utilisation | Oppia',
+      TERMS_PAGE_META
+    );
   });
 
-  it('should obtain translated title and set the title and meta tags', () => {
-    spyOn(translateService, 'instant').and.callThrough();
+  it('should stop listening for language changes on destroy', () => {
     spyOn(pageHeadService, 'updateTitleAndMetaTags');
 
-    component.setPageTitleAndMetaTags();
-
-    expect(translateService.instant).toHaveBeenCalledWith(
-      AppConstants.PAGES_REGISTERED_WITH_FRONTEND.TERMS.TITLE
-    );
-    expect(pageHeadService.updateTitleAndMetaTags).toHaveBeenCalledWith(
-      AppConstants.PAGES_REGISTERED_WITH_FRONTEND.TERMS.TITLE,
-      AppConstants.PAGES_REGISTERED_WITH_FRONTEND.TERMS.META
-    );
-  });
-
-  it('should unsubscribe on component destruction', () => {
-    spyOn(component.directiveSubscriptions, 'unsubscribe');
-
+    component.ngOnInit();
     component.ngOnDestroy();
+    translateService.onLangChange.emit({
+      lang: 'fr',
+      translations: {},
+    });
 
-    expect(component.directiveSubscriptions.unsubscribe).toHaveBeenCalled();
+    expect(pageHeadService.updateTitleAndMetaTags).toHaveBeenCalledTimes(1);
   });
 });

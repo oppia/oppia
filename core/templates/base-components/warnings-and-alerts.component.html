@@ -1,5 +1,7 @@
 <div>
-  <div *ngFor="let message of getMessages(); index as idx">
-    <oppia-alert-message [messageObject]="message" [messageIndex]="idx"></oppia-alert-message>
-  </div>
+  @for (message of getMessages(); track message; let idx = $index) {
+    <div>
+      <oppia-alert-message [messageObject]="message" [messageIndex]="idx"></oppia-alert-message>
+    </div>
+  }
 </div>

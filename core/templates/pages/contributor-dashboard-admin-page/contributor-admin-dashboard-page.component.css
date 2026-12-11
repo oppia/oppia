@@ -115,7 +115,7 @@
 .example-element-detail {
   padding-bottom: 10px;
 }
-mat-chip-list .mat-standard-chip {
+mat-chip-grid .mat-mdc-standard-chip {
   background: #fff;
   border: 1px solid #333;
   border-radius: 2px;
@@ -128,7 +128,7 @@ mat-chip-list .mat-standard-chip {
   text-align: center;
 }
 
-mat-chip-list .mat-standard-chip .mat-chip-remove {
+mat-chip-grid .mat-mdc-standard-chip .mat-mdc-chip-remove {
   color: #555;
   display: contents;
 }

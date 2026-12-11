@@ -27,11 +27,16 @@ import {Subscription} from 'rxjs';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {StateTranslationStatusGraphComponent} from './state-translation-status-graph.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 import {TranslationStatusService} from '../services/translation-status.service';
 import {State} from 'domain/state/state.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -59,15 +64,17 @@ describe('State Translation Status Graph Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StateTranslationStatusGraphComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

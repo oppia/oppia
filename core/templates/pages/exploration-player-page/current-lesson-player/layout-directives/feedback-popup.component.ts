@@ -16,7 +16,12 @@
  * @fileoverview Component for the feedback popup.
  */
 
-import {Component, Output, EventEmitter} from '@angular/core';
+import {
+  Component,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {BackgroundMaskService} from 'services/stateful/background-mask.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
@@ -29,6 +34,8 @@ import {AppConstants} from 'app.constants';
   selector: 'oppia-feedback-popup',
   templateUrl: './feedback-popup.component.html',
   styleUrls: ['./feedback-popup.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FeedbackPopupComponent {
   // These properties below are initialized using Angular lifecycle hooks

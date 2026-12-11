@@ -18,8 +18,8 @@
 
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 
 import {CsrfTokenService} from 'services/csrf-token.service';
@@ -28,6 +28,11 @@ import {
   SkillMasteryBackendResponse,
 } from 'domain/skill/skill-mastery-backend-api.service';
 import {SkillMastery} from './skill-mastery.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Skill mastery backend API service', () => {
   let skillMasteryBackendApiService: SkillMasteryBackendApiService;
@@ -39,8 +44,12 @@ describe('Skill mastery backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [SkillMasteryBackendApiService],
+      imports: [],
+      providers: [
+        SkillMasteryBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     skillMasteryBackendApiService = TestBed.inject(
@@ -53,7 +62,7 @@ describe('Skill mastery backend API service', () => {
       return Promise.resolve('sample-csrf-token');
     });
 
-    let masteryPerSkillMapping = {
+    masteryPerSkillMapping = {
       skillId1: 0.3,
       skillId2: 0.5,
     };

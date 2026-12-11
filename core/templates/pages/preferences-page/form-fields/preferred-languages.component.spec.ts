@@ -21,7 +21,7 @@
 import {ElementRef} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {
-  FormControl,
+  UntypedFormControl,
   FormsModule,
   NG_VALUE_ACCESSOR,
   ReactiveFormsModule,
@@ -67,7 +67,7 @@ describe('Preferred Languages Component', () => {
         ariaLabelInEnglish: 'English',
       },
     ];
-    componentInstance.formCtrl = new FormControl(value);
+    componentInstance.formCtrl = new UntypedFormControl(value);
     componentInstance.ngAfterViewInit();
     fixture.detectChanges();
     expect(componentInstance.chipList.errorState).toBeFalse();

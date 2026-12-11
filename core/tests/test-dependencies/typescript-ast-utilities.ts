@@ -59,6 +59,7 @@ const NODE_TYPE_ROOTS = [
   'child_process',
   'os',
   'process',
+  'http',
 ];
 
 /**

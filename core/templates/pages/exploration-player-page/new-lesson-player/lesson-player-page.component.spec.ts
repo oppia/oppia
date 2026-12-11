@@ -14,7 +14,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {
   ComponentFixture,
@@ -47,6 +47,11 @@ import {NewLessonPlayerPageComponent} from './lesson-player-page.component';
 import {NewSwitchContentLanguageRefreshRequiredModalComponent} from './conversation-skin-components/conversation-display-components/new-switch-content-language-refresh-required-modal.component';
 import {CookieService} from 'ngx-cookie';
 import {TranslateCacheService} from 'ngx-translate-cache';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 /**
  * @fileoverview Unit tests for new lesson player page component.
@@ -110,8 +115,9 @@ describe('New Lesson Player Page', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [NewLessonPlayerPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: TranslateService,
@@ -125,8 +131,9 @@ describe('New Lesson Player Page', () => {
           provide: CookieService,
           useClass: MockCookieService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(NewLessonPlayerPageComponent);

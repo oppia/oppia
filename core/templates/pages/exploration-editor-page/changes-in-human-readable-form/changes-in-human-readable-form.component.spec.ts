@@ -67,6 +67,21 @@ describe('Changes in Human Readable Form Component', () => {
     fixture.detectChanges();
   });
 
+  it('should extract hints and solutions from lost changes', () => {
+    const hints = [{hint_content: {content_id: 'hint_1', html: '<p>Hint</p>'}}];
+    const solution = {
+      answer_is_exclusive: false,
+      correct_answer: 2,
+      explanation: {content_id: 'solution', html: '<p>Solution</p>'},
+    };
+
+    expect(component.getHints(hints)).toEqual(hints);
+    expect(component.getHints(['not a hint'])).toEqual([]);
+    expect(component.getHints(undefined)).toEqual([]);
+    expect(component.getSolution(solution)).toBe(solution);
+    expect(component.getSolution('not a solution')).toBeNull();
+  });
+
   it('should make human readable when adding a state', () => {
     component.lostChanges = [
       LostChange.createNew(utilsService, {

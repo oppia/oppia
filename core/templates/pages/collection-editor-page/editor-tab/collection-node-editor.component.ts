@@ -18,7 +18,7 @@
  * and also delete the collection node represented by this directive.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {CollectionNode} from 'domain/collection/collection-node.model';
 import {Collection} from 'domain/collection/collection.model';
 import {AlertsService} from 'services/alerts.service';
@@ -29,6 +29,8 @@ import {CollectionLinearizerService} from '../services/collection-linearizer.ser
   selector: 'oppia-collection-node-editor',
   templateUrl: './collection-node-editor.component.html',
   styleUrls: ['./collection-node-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionNodeEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

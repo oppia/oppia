@@ -17,10 +17,8 @@
  */
 
 import 'pages/common-imports';
-import {platformBrowserDynamic} from '@angular/platform-browser-dynamic';
 import {AppConstants} from 'app.constants';
 import {enableProdMode} from '@angular/core';
-import {AppModule} from './app.module';
 import {LoggerService} from 'services/contextual/logger.service';
 
 if (!AppConstants.DEV_MODE) {
@@ -28,6 +26,14 @@ if (!AppConstants.DEV_MODE) {
 }
 
 const loggerService = new LoggerService();
-platformBrowserDynamic()
-  .bootstrapModule(AppModule)
+
+// Every page, including the prerendered static pages, uses the full
+// application module. Pre-rendering only changes the initial HTML; the browser
+// then boots the same application so navigation and behaviour are unchanged.
+import('@angular/platform-browser-dynamic')
+  .then(({platformBrowserDynamic}) =>
+    import('./app.module').then(({AppModule}) =>
+      platformBrowserDynamic().bootstrapModule(AppModule)
+    )
+  )
   .catch(err => loggerService.error(err));

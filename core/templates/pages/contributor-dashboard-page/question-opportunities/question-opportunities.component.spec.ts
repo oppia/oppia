@@ -23,7 +23,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ContributionOpportunitiesBackendApiService} from 'pages/contributor-dashboard-page/services/contribution-opportunities-backend-api.service';
 import {SkillOpportunity} from 'domain/opportunity/skill-opportunity.model';
 import {AlertsService} from 'services/alerts.service';
@@ -36,6 +36,11 @@ import {QuestionOpportunitiesComponent} from './question-opportunities.component
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -64,8 +69,9 @@ describe('Question opportunities component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [QuestionOpportunitiesComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
@@ -77,8 +83,9 @@ describe('Question opportunities component', () => {
         ContributionOpportunitiesBackendApiService,
         ContributionOpportunitiesService,
         QuestionUndoRedoService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -168,7 +175,7 @@ describe('Question opportunities component', () => {
       'getSkillOpportunitiesCountAsync'
     ).and.returnValue(Promise.resolve(5));
 
-    let resolvedCount = null;
+    let resolvedCount = -1;
     component.loadOpportunitiesCount('query').then(count => {
       resolvedCount = count;
     });
@@ -178,7 +185,7 @@ describe('Question opportunities component', () => {
     expect(
       contributionOpportunitiesService.getSkillOpportunitiesCountAsync
     ).toHaveBeenCalledWith('query');
-    expect(resolvedCount).toEqual(5);
+    expect(resolvedCount).toBe(5);
   }));
 
   it(

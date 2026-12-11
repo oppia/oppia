@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the about page root component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {
   ComponentFixture,
@@ -26,6 +26,7 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
+import {Observable, of, Subject, throwError} from 'rxjs';
 
 import {AppConstants} from 'app.constants';
 import {AccessValidationBackendApiService} from 'pages/oppia-root/routing/access-validation-backend-api.service';
@@ -35,11 +36,19 @@ import {PageHeadService} from 'services/page-head.service';
 
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {DeleteAccountPageRootComponent} from './delete-account-page-root.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
   instant(key: string): string {
     return key;
+  }
+  get(key: string): Observable<string> {
+    return of(key);
   }
 }
 
@@ -53,8 +62,9 @@ describe('Delete Account Page Root', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [DeleteAccountPageRootComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageHeadService,
         MetaTagCustomizationService,
@@ -62,8 +72,9 @@ describe('Delete Account Page Root', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -119,6 +130,45 @@ describe('Delete Account Page Root', () => {
     ).toHaveBeenCalled();
     expect(component.pageIsShown).toBeFalse();
     expect(component.errorPageIsShown).toBeTrue();
+    expect(loaderService.hideLoadingScreen).toHaveBeenCalled();
+  }));
+
+  it('should keep loading until the initial translations arrive', fakeAsync(() => {
+    const translations = new Subject<string>();
+    spyOn(translateService, 'get').and.returnValue(translations);
+    spyOn(
+      accessValidationBackendApiService,
+      'validateCanManageOwnAccount'
+    ).and.resolveTo();
+    spyOn(loaderService, 'hideLoadingScreen');
+
+    component.ngOnInit();
+    tick();
+
+    expect(component.pageIsShown).toBeFalse();
+    expect(loaderService.hideLoadingScreen).not.toHaveBeenCalled();
+
+    translations.next('Delete account');
+    tick();
+
+    expect(component.pageIsShown).toBeTrue();
+    expect(loaderService.hideLoadingScreen).toHaveBeenCalled();
+  }));
+
+  it('should show the page if the initial translation request fails', fakeAsync(() => {
+    spyOn(translateService, 'get').and.returnValue(
+      throwError(() => new Error('Translation request failed'))
+    );
+    spyOn(
+      accessValidationBackendApiService,
+      'validateCanManageOwnAccount'
+    ).and.resolveTo();
+    spyOn(loaderService, 'hideLoadingScreen');
+
+    component.ngOnInit();
+    tick();
+
+    expect(component.pageIsShown).toBeTrue();
     expect(loaderService.hideLoadingScreen).toHaveBeenCalled();
   }));
 

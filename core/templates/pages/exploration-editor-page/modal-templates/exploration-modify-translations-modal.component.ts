@@ -16,7 +16,7 @@
  * @fileoverview Component for updating translations of edited content.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {PageContextService} from 'services/page-context.service';
@@ -46,6 +46,8 @@ interface LanguageCodeToContentTranslations {
   selector: 'oppia-exploration-modify-translations-modal',
   templateUrl: './exploration-modify-translations-modal.component.html',
   styleUrls: ['./exploration-modify-translations-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ModifyTranslationsModalComponent extends ConfirmOrCancelModal {
   @Input() contentId!: string;

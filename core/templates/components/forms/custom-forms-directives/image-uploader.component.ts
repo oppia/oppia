@@ -16,7 +16,12 @@
  * @fileoverview Component for uploading images.
  */
 
-import {EventEmitter, OnInit, Output} from '@angular/core';
+import {
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Component, Input} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -52,6 +57,8 @@ export interface ImageUploaderData {
   selector: 'oppia-image-uploader',
   templateUrl: './image-uploader.component.html',
   styleUrls: ['./image-uploader.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ImageUploaderComponent implements OnInit {
   @Output() imageSave: EventEmitter<ImageUploaderData> = new EventEmitter();

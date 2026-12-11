@@ -28,10 +28,11 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
-import {CodemirrorComponent} from '@ctrl/ngx-codemirror';
 import {Subscription} from 'rxjs';
+import type {Editor} from 'codemirror';
 
 import {CodeReplCustomizationArgs} from 'interactions/customization-args-defs';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
@@ -47,6 +48,8 @@ import {CodeReplRulesService} from './code-repl-rules.service';
   selector: 'oppia-interactive-code-repl',
   templateUrl: './code-repl-interaction.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveCodeReplComponent
   implements OnInit, AfterViewInit, OnDestroy
@@ -59,7 +62,9 @@ export class InteractiveCodeReplComponent
   @Input() placeholderWithValue!: string;
   @Input() preCodeWithValue!: string;
   @Input() postCodeWithValue!: string;
-  @ViewChild(CodemirrorComponent) codeMirrorComponent!: CodemirrorComponent;
+  @ViewChild('codeMirror') codeMirrorComponent!: {
+    codeMirror: Editor | undefined;
+  };
   componentSubscriptions = new Subscription();
   hasLoaded: boolean = true;
   code!: string;
@@ -78,7 +83,7 @@ export class InteractiveCodeReplComponent
     indentUnit: 4,
     mode: 'python',
     extraKeys: {
-      Tab: (cm: CodeMirror.Editor): void => {
+      Tab: (cm: Editor): void => {
         const indentUnit = cm.getOption('indentUnit') ?? 4;
         const spaces = Array(indentUnit + 1).join(' ');
         cm.replaceSelection(spaces);
@@ -241,7 +246,7 @@ export class InteractiveCodeReplComponent
       );
   }
 
-  private initMarkers(editor: CodeMirror.Editor) {
+  private initMarkers(editor: Editor) {
     var doc = editor.getDoc();
 
     // The -1 here is because prepended code ends with a newline.

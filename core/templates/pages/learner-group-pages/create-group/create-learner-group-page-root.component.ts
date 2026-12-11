@@ -16,13 +16,15 @@
  * @fileoverview Learner Group Creator page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 
 @Component({
   selector: 'oppia-create-learner-group-page-root',
   templateUrl: './create-learner-group-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateLearnerGroupPageRootComponent extends BaseRootComponent {
   title: string =

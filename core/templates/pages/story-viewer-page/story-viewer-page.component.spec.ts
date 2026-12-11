@@ -19,8 +19,8 @@
 import {TestBed, fakeAsync, flushMicrotasks, tick} from '@angular/core/testing';
 import {ElementRef, NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TranslateService} from '@ngx-translate/core';
 
@@ -38,6 +38,11 @@ import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {ReadOnlyStoryNode} from 'domain/story_viewer/read-only-story-node.model';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockAssetsBackendApiService {
   getThumbnailUrlForPreview() {
@@ -137,7 +142,8 @@ describe('Story Viewer Page component', () => {
     mockPlatformFeatureService = new MockPlatformFeatureService();
     TestBed.configureTestingModule({
       declarations: [StoryViewerPageComponent, MockTranslatePipe],
-      imports: [HttpClientTestingModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: assetsBackendApiService,
@@ -151,8 +157,9 @@ describe('Story Viewer Page component', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     httpTestingController = TestBed.inject(HttpTestingController);
     pageTitleService = TestBed.inject(PageTitleService);

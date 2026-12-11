@@ -17,35 +17,45 @@
            title="Edit Skill Difficulty">
         </i>
       </h3>
-      <div *ngIf="skill.getRubricExplanations(skillDifficultyString).length > 0">
-        <h3 title="Use these notes to make sure your question is at the right difficulty.">
-          Notes from Skill Rubric
-        </h3>
-        <ul>
-          <li *ngFor="let explanation of skill.getRubricExplanations(skillDifficultyString)">
-            <span [innerHtml]="explanation" class="d-block mt-1 oppia-explanation"></span>
-          </li>
-        </ul>
-      </div>
+      @if (skill.getRubricExplanations(skillDifficultyString).length > 0) {
+        <div>
+          <h3 title="Use these notes to make sure your question is at the right difficulty.">
+            Notes from Skill Rubric
+          </h3>
+          <ul>
+            @for (explanation of skill.getRubricExplanations(skillDifficultyString); track explanation) {
+              <li>
+                <span [innerHtml]="explanation" class="d-block mt-1 oppia-explanation"></span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
       <h3>Your Practice Question</h3>
       <oppia-question-editor [questionId]="questionId"
-                             [misconceptionsBySkill]="misconceptionsBySkill"
-                             [questionStateData]="questionStateData"
+        [misconceptionsBySkill]="misconceptionsBySkill"
+        [questionStateData]="questionStateData"
                              [question]="question"
-                             [userCanEditQuestion]="canEditQuestion">
+        [userCanEditQuestion]="canEditQuestion">
       </oppia-question-editor>
     </div>
-    <div class="alert alert-danger" *ngIf="question.getStateData().interaction.id && getQuestionValidationErrorMessage()">
-      {{getQuestionValidationErrorMessage()}}
-    </div>
-    <div class="alert alert-danger" *ngIf="question.getStateData().interaction.id && !getQuestionValidationErrorMessage() && question.getUnaddressedMisconceptionNames(misconceptionsBySkill).length">
-      Remaining misconceptions that need to be addressed:
-      <ul>
-        <li *ngFor="let misconceptionName of question.getUnaddressedMisconceptionNames(misconceptionsBySkill)">
-          {{misconceptionName}}
-        </li>
-      </ul>
-    </div>
+    @if (question.getStateData().interaction.id && getQuestionValidationErrorMessage()) {
+      <div class="alert alert-danger">
+        {{getQuestionValidationErrorMessage()}}
+      </div>
+    }
+    @if (question.getStateData().interaction.id && !getQuestionValidationErrorMessage() && question.getUnaddressedMisconceptionNames(misconceptionsBySkill).length) {
+      <div class="alert alert-danger">
+        Remaining misconceptions that need to be addressed:
+        <ul>
+          @for (misconceptionName of question.getUnaddressedMisconceptionNames(misconceptionsBySkill); track misconceptionName) {
+            <li>
+              {{misconceptionName}}
+            </li>
+          }
+        </ul>
+      </div>
+    }
   </div>
 
   <div class="modal-footer">
@@ -58,13 +68,15 @@
               (click)="cancel()">
         Cancel
       </button>
-      <button *ngIf="newQuestionIsBeingCreated"
-              title="To Save please add: interaction, hint, solution and address all misconceptions"
-              class="btn btn-success e2e-test-save-question-button"
-              (click)="done()"
-              [disabled]="!isQuestionValid()">
-        {{ isEditing ? 'Update' : 'Submit' }} Question
-      </button>
+      @if (newQuestionIsBeingCreated) {
+        <button
+                title="To Save please add: interaction, hint, solution and address all misconceptions"
+                class="btn btn-success e2e-test-save-question-button"
+                (click)="done()"
+                [disabled]="!isQuestionValid()">
+          {{ isEditing ? 'Update' : 'Submit' }} Question
+        </button>
+      }
     </div>
   </div>
 </div>

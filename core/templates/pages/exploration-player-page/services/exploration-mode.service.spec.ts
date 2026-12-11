@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the ExplorationModeService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, tick, waitForAsync} from '@angular/core/testing';
 import {
   ExplorationModeService,
@@ -26,6 +26,11 @@ import {UrlService} from 'services/contextual/url.service';
 import {PageContextService} from 'services/page-context.service';
 import {CurrentEngineService} from './current-engine.service';
 import {TranslateModule} from '@ngx-translate/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('ExplorationModeService', () => {
   let explorationModeService: ExplorationModeService;
@@ -35,12 +40,14 @@ describe('ExplorationModeService', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, TranslateModule.forRoot()],
+      imports: [TranslateModule.forRoot()],
       providers: [
         ExplorationModeService,
         UrlService,
         PageContextService,
         CurrentEngineService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

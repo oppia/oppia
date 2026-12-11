@@ -1,36 +1,39 @@
 <div class="e2e-test-learner-dash-progress-tab">
   <div>
-    <ng-container *ngIf="!isLearnerStateEmpty(); else empty">
-      <div tabindex="0" class="oppia-learner-dash-section e2e-test-learner-dash-section" *ngIf="partiallyLearntTopicsList.length !== 0">
-        <p class="oppia-learner-dash-section-heading e2e-test-learner-dash-section-heading">{{ 'I18N_LEARNER_DASHBOARD_INCOMPLETE_SECTION' | translate }}</p>
-        <div class="incomplete-section e2e-test-incomplete-community-lessons-section w-100" >
+    @if (!isLearnerStateEmpty()) {
+      @if (partiallyLearntTopicsList.length !== 0) {
+        <div tabindex="0" class="oppia-learner-dash-section e2e-test-learner-dash-section">
+          <p class="oppia-learner-dash-section-heading e2e-test-learner-dash-section-heading">{{ 'I18N_LEARNER_DASHBOARD_INCOMPLETE_SECTION' | translate }}</p>
+          <div class="incomplete-section e2e-test-incomplete-community-lessons-section w-100" >
+            <!--TODO(#18384): Display all lessons in topic or just the most recent/last?-->
+            <oppia-card-display [headingI18n]="'I18N_LEARNER_DASHBOARD_PROGRESS_SECTION_CLASSROOM'" [numCards]="partialTopicMastery.length" [controlType]="'toggle'">
+              @for (topicObj of partialTopicMastery; track topicObj) {
+                @for (story of topicObj.topic.canonicalStorySummaryDicts; track story; let i = $index) {
+                  <lesson-card [story]="story" [topic]="topicObj.topic.name" [isGoal]="currentGoalIds.has(topicObj.topic.id)"> </lesson-card>
+                }
+              }
+            </oppia-card-display>
+          </div>
+        </div>
+      }
+      @if (learntTopicsList.length !== 0) {
+        <div tabindex="0" class="oppia-learner-dash-section e2e-test-learner-dash-section w-100" >
+          <p class="oppia-learner-dash-section-heading e2e-test-learner-dash-section-heading"> {{ 'I18N_LEARNER_DASHBOARD_COMPLETED_SECTION' | translate }} </p>
           <!--TODO(#18384): Display all lessons in topic or just the most recent/last?-->
-          <oppia-card-display [headingI18n]="'I18N_LEARNER_DASHBOARD_PROGRESS_SECTION_CLASSROOM'" [numCards]="partialTopicMastery.length" [controlType]="'toggle'">
-            <ng-container *ngFor="let topicObj of partialTopicMastery">
-              <ng-container *ngFor="let story of topicObj.topic.canonicalStorySummaryDicts; index as i">
-                <lesson-card [story]="story" [topic]="topicObj.topic.name" [isGoal]="currentGoalIds.has(topicObj.topic.id)"> </lesson-card>
-              </ng-container>
-            </ng-container>
+          <oppia-card-display [headingI18n]="'I18N_LEARNER_DASHBOARD_PROGRESS_SECTION_CLASSROOM'" [numCards]="learntTopicMastery.length" [controlType]="'toggle'">
+            @for (topicObj of learntTopicMastery; track topicObj) {
+              @for (story of topicObj.topic.canonicalStorySummaryDicts; track story; let i = $index) {
+                <lesson-card [story]="story" [topic]="topicObj.topic.name" [isGoal]="completedGoalIds.has(topicObj.topic.id)"> </lesson-card>
+              }
+            }
           </oppia-card-display>
         </div>
-      </div>
-      <div tabindex="0" class="oppia-learner-dash-section e2e-test-learner-dash-section w-100"  *ngIf="learntTopicsList.length !== 0">
-        <p class="oppia-learner-dash-section-heading e2e-test-learner-dash-section-heading"> {{ 'I18N_LEARNER_DASHBOARD_COMPLETED_SECTION' | translate }} </p>
-         <!--TODO(#18384): Display all lessons in topic or just the most recent/last?-->
-        <oppia-card-display [headingI18n]="'I18N_LEARNER_DASHBOARD_PROGRESS_SECTION_CLASSROOM'" [numCards]="learntTopicMastery.length" [controlType]="'toggle'">
-          <ng-container *ngFor="let topicObj of learntTopicMastery">
-            <ng-container *ngFor="let story of topicObj.topic.canonicalStorySummaryDicts; index as i">
-              <lesson-card [story]="story" [topic]="topicObj.topic.name" [isGoal]="completedGoalIds.has(topicObj.topic.id)"> </lesson-card>
-            </ng-container>
-          </ng-container>
-        </oppia-card-display>
-      </div>
-    </ng-container>
-    <ng-template #empty>
+      }
+    } @else {
       <div class="oppia-learner-dash-progress-empty-div e2e-test-empty-progress-section">
         <p class="oppia-learner-dash-progress-empty-text e2e-test-empty-progress-message"> {{ 'I18N_LEARNER_DASHBOARD_PROGRESS_SECTION_EMPTY_DESC' | translate }} </p>
         <oppia-classroom-button [classroom]="'math'" [variant]="'default'"> </oppia-classroom-button>
       </div>
-    </ng-template>
+    }
   </div>
 </div>

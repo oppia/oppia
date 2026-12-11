@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {Ratio} from 'domain/objects/ratio.model';
 import {RatioInputAnswer} from 'interactions/answer-defs';
@@ -29,6 +29,8 @@ import {RatioInputAnswer} from 'interactions/answer-defs';
   selector: 'oppia-short-response-ratio-expression-input',
   templateUrl: './ratio-expression-input-short-response.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ShortResponseRatioExpressionInputComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

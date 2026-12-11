@@ -56,7 +56,10 @@ export class CollectionUpdateService {
   private _applyChange(
     collection: Collection,
     command: string,
-    params: Params | BackendChangeObject,
+    // Change params are loosely typed because the same helper is used for
+    // every command; the resulting dict is validated by the command type
+    // after `cmd` is attached below.
+    params: Params,
     apply: CollectionUpdateApply,
     reverse: CollectionUpdateReverse
   ): void {

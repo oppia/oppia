@@ -24,7 +24,7 @@ import {
   tick,
 } from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {LearnerGroupPagesConstants} from 'pages/learner-group-pages/learner-group-pages.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {TranslateService} from '@ngx-translate/core';
@@ -32,6 +32,11 @@ import {PageTitleService} from 'services/page-title.service';
 import {FacilitatorDashboardPageComponent} from './facilitator-dashboard-page.component';
 import {FacilitatorDashboardBackendApiService} from 'domain/learner_group/facilitator-dashboard-backend-api.service';
 import {ShortLearnerGroupSummary} from 'domain/learner_group/short-learner-group-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -61,15 +66,17 @@ describe('FacilitatorDashboardPageComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [FacilitatorDashboardPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

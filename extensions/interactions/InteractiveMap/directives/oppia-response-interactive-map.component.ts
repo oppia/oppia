@@ -22,7 +22,7 @@
 
 import 'third-party-imports/leaflet.import';
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {icon, latLng, MapOptions, Marker, marker, tileLayer} from 'leaflet';
@@ -31,6 +31,8 @@ import {icon, latLng, MapOptions, Marker, marker, tileLayer} from 'leaflet';
   selector: 'oppia-response-interactive-map',
   templateUrl: './interactive-map-response.component.html',
   styleUrls: ['./interactive-map-response.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ResponseInteractiveMapComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

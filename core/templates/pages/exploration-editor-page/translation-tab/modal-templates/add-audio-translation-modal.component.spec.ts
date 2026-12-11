@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for AddAudioTranslationModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -29,6 +29,11 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {PageContextService} from 'services/page-context.service';
 import {AddAudioTranslationModalComponent} from './add-audio-translation-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -54,15 +59,17 @@ describe('Add Audio Translation Modal component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [AddAudioTranslationModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbActiveModal,
           useClass: MockActiveModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

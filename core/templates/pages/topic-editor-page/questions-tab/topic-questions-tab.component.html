@@ -1,32 +1,40 @@
-<div class="question-editor-header-container" *ngIf="questionEditorOpened">
-  <mat-card class="oppia-page-card oppia-mobile-collapsible-card question-editor-header">
-    <h3>{{ getEditorAction() }} question for skill: {{ selectedSkillName }}</h3>
-  </mat-card>
-</div>
-<div class="select-skill-dropdown-container" *ngIf="!questionEditorOpened">
-  <mat-form-field class="form-field e2e-test-select-skill-dropdown"
-                  appearance="fill"
-                  *ngIf="allSkillSummaries.length > 0">
-    <mat-label>Select a skill to view question list or create a new question</mat-label>
-    <mat-select [(value)]="selectedSkillId"
-                (selectionChange)="reinitializeQuestionsList(selectedSkillId)"
-                [oppiaFocusOn]="'selectSkillField'">
-      <mat-option *ngFor="let summary of allSkillSummaries"
-                  [value]="summary.getId()">
-        {{ summary.getDescription() }}
-      </mat-option>
-    </mat-select>
-  </mat-form-field>
-</div>
+@if (questionEditorOpened) {
+  <div class="question-editor-header-container">
+    <mat-card class="oppia-page-card oppia-mobile-collapsible-card question-editor-header">
+      <h3>{{ getEditorAction() }} question for skill: {{ selectedSkillName }}</h3>
+    </mat-card>
+  </div>
+}
+@if (!questionEditorOpened) {
+  <div class="select-skill-dropdown-container">
+    @if (allSkillSummaries.length > 0) {
+      <mat-form-field class="form-field e2e-test-select-skill-dropdown"
+                      appearance="fill"
+      >
+        <mat-label>Select a skill to view question list or create a new question</mat-label>
+        <mat-select [(value)]="selectedSkillId"
+          (selectionChange)="reinitializeQuestionsList(selectedSkillId)"
+          [oppiaFocusOn]="'selectSkillField'">
+          @for (summary of allSkillSummaries; track summary) {
+            <mat-option
+                        [value]="summary.getId()">
+              {{ summary.getDescription() }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+  </div>
+}
 <div class="question-list-container">
   <oppia-questions-list [skillDescriptionsAreShown]="true"
-                        [selectSkillModalIsShown]="true"
-                        [selectedSkillId]="selectedSkillId"
-                        [allSkillSummaries]="allSkillSummaries"
-                        [canEditQuestion]="canEditQuestion"
-                        [skillIdToRubricsObject]="skillIdToRubricsObject"
-                        [groupedSkillSummaries]="groupedSkillSummaries"
-                        [skillsCategorizedByTopics]="skillsCategorizedByTopics"
-                        [untriagedSkillSummaries]="untriagedSkillSummaries">
+    [selectSkillModalIsShown]="true"
+    [selectedSkillId]="selectedSkillId"
+    [allSkillSummaries]="allSkillSummaries"
+    [canEditQuestion]="canEditQuestion"
+    [skillIdToRubricsObject]="skillIdToRubricsObject"
+    [groupedSkillSummaries]="groupedSkillSummaries"
+    [skillsCategorizedByTopics]="skillsCategorizedByTopics"
+    [untriagedSkillSummaries]="untriagedSkillSummaries">
   </oppia-questions-list>
 </div>

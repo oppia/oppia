@@ -16,7 +16,7 @@
  * @fileoverview Component for profile page
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {UrlService} from 'services/contextual/url.service';
 
@@ -24,6 +24,8 @@ import {UrlService} from 'services/contextual/url.service';
   selector: 'profile-page-navbar',
   templateUrl: './profile-page-navbar.component.html',
   styleUrls: ['./profile-page-navbar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ProfilePageNavbarComponent implements OnInit {
   constructor(private urlService: UrlService) {}

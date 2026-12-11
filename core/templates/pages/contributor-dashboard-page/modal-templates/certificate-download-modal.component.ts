@@ -16,7 +16,7 @@
  * @fileoverview Component for the certificate download modal.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {HttpErrorResponse} from '@angular/common/http';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
@@ -36,6 +36,8 @@ interface CertificateContentData {
   selector: 'certificate-download-modal',
   templateUrl: './certificate-download-modal.component.html',
   styleUrls: ['./certificate-download-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateDownloadModalComponent {
   @Input() suggestionType!: string;

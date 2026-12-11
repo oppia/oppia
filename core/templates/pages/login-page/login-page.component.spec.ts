@@ -16,6 +16,7 @@
  * @fileoverview Unit tests for the login page.
  */
 
+import {TestbedHarnessEnvironment} from '@angular/cdk/testing/testbed';
 import {
   ComponentFixture,
   fakeAsync,
@@ -26,6 +27,7 @@ import {
 } from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatAutocompleteModule} from '@angular/material/autocomplete';
+import {MatAutocompleteHarness} from '@angular/material/autocomplete/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -183,6 +185,19 @@ describe('Login Page', () => {
         'emulatorModeIsEnabled',
         'get'
       ).and.returnValue(true);
+    });
+
+    it('should close the autocomplete once the admin email is fully entered', async () => {
+      const loader = TestbedHarnessEnvironment.loader(fixture);
+      const autocomplete = await loader.getHarness(MatAutocompleteHarness);
+
+      await autocomplete.focus();
+      await autocomplete.enterText('testadmin');
+      expect(await autocomplete.isOpen()).toBeTrue();
+
+      await autocomplete.enterText('@example.com');
+      expect(await autocomplete.getValue()).toBe('testadmin@example.com');
+      expect(await autocomplete.isOpen()).toBeFalse();
     });
 
     it('should not handle redirect results', fakeAsync(() => {

@@ -18,8 +18,8 @@
 
 import {TestBed, flushMicrotasks, fakeAsync, tick} from '@angular/core/testing';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 
 import {NormalizeWhitespacePipe} from 'filters/string-utility-filters/normalize-whitespace.pipe';
@@ -33,6 +33,11 @@ import {
 } from 'services/state-interaction-stats.service';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {State, StateBackendDict} from 'domain/state/state.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const joC = jasmine.objectContaining;
 
@@ -42,10 +47,12 @@ describe('State Interaction Stats Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         NormalizeWhitespacePipe,
         NormalizeWhitespacePunctuationAndCasePipe,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

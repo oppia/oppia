@@ -1,12 +1,16 @@
 <div class="nav navbar-nav oppia-navbar-breadcrumb">
   <span class="oppia-navbar-breadcrumb-separator"></span>
-  <span *ngIf="collection.getTitle()">
-    {{ collection.getTitle() }} (v{{ collection.getVersion()}})
-  </span>
-  <span *ngIf="!collection.getTitle()" class="oppia-untitled-collection-text"
-        (click)="editCollectionTitle()">
-    Untitled Collection (v{{ collection.getVersion() }})
-  </span>
+  @if (collection.getTitle()) {
+    <span>
+      {{ collection.getTitle() }} (v{{ collection.getVersion()}})
+    </span>
+  }
+  @if (!collection.getTitle()) {
+    <span class="oppia-untitled-collection-text"
+          (click)="editCollectionTitle()">
+      Untitled Collection (v{{ collection.getVersion() }})
+    </span>
+  }
 
   <span class="oppia-navbar-breadcrumb-separator oppia-navbar-breadcrumb-separator-icon"></span>
   <span>

@@ -16,7 +16,7 @@
  * @fileoverview Component for the badge.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 
 interface ContributionSubTypeTexts {
@@ -29,6 +29,8 @@ interface ContributionSubTypeTexts {
   selector: 'badge',
   templateUrl: './badge.component.html',
   styleUrls: ['./badge.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BadgeComponent {
   @Input() contributionType!: string;

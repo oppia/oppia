@@ -41,11 +41,16 @@ import {SubtopicPage} from 'domain/topic/subtopic-page.model';
 import {StudyGuide} from 'domain/topic/study-guide.model';
 import {UrlFragmentEditorComponent} from '../../../components/url-fragment-editor/url-fragment-editor.component';
 import {By} from '@angular/platform-browser';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {Subject, of, throwError} from 'rxjs';
 import {AlertsService} from 'services/alerts.service';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {PageContextService} from 'services/page-context.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -145,11 +150,12 @@ describe('create new subtopic modal', function () {
     htmlLengthService = new MockHtmlLengthService();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         CreateNewSubtopicModalComponent,
         UrlFragmentEditorComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: WindowRef,
@@ -173,8 +179,9 @@ describe('create new subtopic modal', function () {
         },
         TopicUpdateService,
         SubtopicValidationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

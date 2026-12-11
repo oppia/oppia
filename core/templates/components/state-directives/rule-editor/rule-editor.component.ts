@@ -26,6 +26,7 @@ import {
   Output,
   AfterViewChecked,
   NgZone,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import cloneDeep from 'lodash/cloneDeep';
 import isEqual from 'lodash/isEqual';
@@ -69,6 +70,8 @@ export interface RuleDescriptionFragment {
   selector: 'oppia-rule-editor',
   templateUrl: './rule-editor.component.html',
   styleUrls: ['./rule-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RuleEditorComponent
   implements OnInit, OnDestroy, AfterViewChecked

@@ -17,7 +17,7 @@
  */
 
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SubtopicViewerNavbarBreadcrumbComponent} from './subtopic-viewer-navbar-breadcrumb.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {SubtopicViewerBackendApiService} from 'domain/subtopic_viewer/subtopic-viewer-backend-api.service';
@@ -25,6 +25,11 @@ import {UrlService} from 'services/contextual/url.service';
 import {ReadOnlySubtopicPageData} from 'domain/subtopic_viewer/read-only-subtopic-page-data.model';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockUrlService {
   getTopicUrlFragmentFromLearnerUrl() {
@@ -51,7 +56,7 @@ describe('Subtopic viewer navbar breadcrumb component', function () {
         SubtopicViewerNavbarBreadcrumbComponent,
         MockTranslatePipe,
       ],
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: SubtopicViewerBackendApiService,
@@ -74,7 +79,6 @@ describe('Subtopic viewer navbar breadcrumb component', function () {
                     prev_subtopic_dict: null,
                     topic_id: 'topic_1',
                     topic_name: 'topic_1',
-
                     sections: [],
                     current_subtopic_id: 1,
                   })
@@ -84,6 +88,8 @@ describe('Subtopic viewer navbar breadcrumb component', function () {
         },
         {provide: UrlService, useClass: MockUrlService},
         UrlInterpolationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

@@ -16,9 +16,14 @@
  * @fileoverview Unit tests for the custom OSK letters component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {AllowedVariablesEditorComponent} from './allowed-variables-editor.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('OnScreenKeyboard', function () {
   let component: AllowedVariablesEditorComponent;
@@ -26,8 +31,12 @@ describe('OnScreenKeyboard', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [AllowedVariablesEditorComponent],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

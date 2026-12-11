@@ -1,24 +1,44 @@
-<svg-editor *ngIf="svgEditorIsShown"
-            (validityChange)="validityHasChanged($event)"
-            (valueChanged)="valueHasChanged($event)"
-            (discardImage)="resetEditor()"
-            [value]="value">
-</svg-editor>
-<image-editor *ngIf="imageEditorIsShown"
-              (validityChange)="validityHasChanged($event)"
-              (valueChanged)="valueHasChanged($event)"
-              [value]="value"
-              [modalId]="modalId">
-</image-editor>
-<div *ngIf="!svgEditorIsShown && !imageEditorIsShown" class="create-or-upload-image-selector-container">
-  <div class="upload-image-container">
-    <div class="mb-4 fw-bold">Browse from Your Device</div>
-    <button class="btn btn-primary e2e-test-upload-image" (click)="onClickUploadImage()">
-      UPLOAD <i class="fa fa-upload" aria-hidden="true"></i>
-    </button>
+@if (svgEditorIsShown) {
+  @defer (when svgEditorIsShown) {
+    <svg-editor
+                (validityChange)="validityHasChanged($event)"
+                (valueChanged)="valueHasChanged($event)"
+                (discardImage)="resetEditor()"
+                [value]="value">
+    </svg-editor>
+  } @loading {
+    <p role="status">Loading diagram editor…</p>
+  } @error {
+    <p role="alert">The diagram editor could not load.</p>
+    <button type="button" class="btn btn-secondary" (click)="resetEditor()">Back</button>
+  }
+}
+@if (imageEditorIsShown) {
+  @defer (when imageEditorIsShown) {
+    <image-editor
+                  (validityChange)="validityHasChanged($event)"
+                  (valueChanged)="valueHasChanged($event)"
+                  [value]="value"
+                  [modalId]="modalId">
+    </image-editor>
+  } @loading {
+    <p role="status">Loading image editor…</p>
+  } @error {
+    <p role="alert">The image editor could not load.</p>
+    <button type="button" class="btn btn-secondary" (click)="resetEditor()">Back</button>
+  }
+}
+@if (!svgEditorIsShown && !imageEditorIsShown) {
+  <div class="create-or-upload-image-selector-container">
+    <div class="upload-image-container">
+      <div class="mb-4 fw-bold">Browse from Your Device</div>
+      <button class="btn btn-primary e2e-test-upload-image" (click)="onClickUploadImage()">
+        UPLOAD <i class="fa fa-upload" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="create-image-container">
+      <div class="mb-4 fw-bold">Make from Scratch</div>
+      <button class="btn create-image-button e2e-test-create-image" (click)="onClickCreateImage()">CREATE</button>
+    </div>
   </div>
-  <div class="create-image-container">
-    <div class="mb-4 fw-bold">Make from Scratch</div>
-    <button class="btn create-image-button e2e-test-create-image" (click)="onClickCreateImage()">CREATE</button>
-  </div>
-</div>
+}

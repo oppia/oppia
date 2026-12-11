@@ -16,6 +16,7 @@
  * @fileoverview Service to get topic data.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -48,22 +49,19 @@ export class TopicViewerBackendApiService {
         classroom_url_fragment: classroomUrlFragment,
       }
     );
-    this.http
-      .get<ReadOnlyTopicBackendDict>(topicDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          let readOnlyTopic = ReadOnlyTopic.createFromBackendDict(response);
-          if (successCallback) {
-            successCallback(readOnlyTopic);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(this.http.get<ReadOnlyTopicBackendDict>(topicDataUrl)).then(
+      response => {
+        let readOnlyTopic = ReadOnlyTopic.createFromBackendDict(response);
+        if (successCallback) {
+          successCallback(readOnlyTopic);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   async fetchTopicDataAsync(

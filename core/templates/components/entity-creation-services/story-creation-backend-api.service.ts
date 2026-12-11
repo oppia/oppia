@@ -16,6 +16,7 @@
  * @fileoverview Modal and functionality for the create story button.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
@@ -56,23 +57,22 @@ export class StoryCreationBackendApiService {
     successCallback: (value: StoryCreationResponse) => void,
     errorCallback: (reason: string) => void
   ): void {
-    this.http
-      .post<StoryCreationResponse>(createStoryUrl, body)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback({
-              storyId: response.storyId,
-            });
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(
+      this.http.post<StoryCreationResponse>(createStoryUrl, body)
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback({
+            storyId: response.storyId,
+          });
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   async createStoryAsync(

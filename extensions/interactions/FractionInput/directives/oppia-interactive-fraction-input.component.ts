@@ -16,7 +16,13 @@
  * @fileoverview Directive for the FractionInput interaction.
  */
 
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subject, Subscription} from 'rxjs';
 import {debounceTime, distinctUntilChanged} from 'rxjs/operators';
 
@@ -34,6 +40,8 @@ import {FractionAnswer, InteractionAnswer} from 'interactions/answer-defs';
   selector: 'oppia-interactive-fraction-input',
   templateUrl: './fraction-input-interaction.component.html',
   styleUrls: ['./fraction-input-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveFractionInputComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

@@ -16,7 +16,7 @@
  * @fileoverview Tests for technical feedback dashboard flag guard.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {
   ActivatedRouteSnapshot,
@@ -30,6 +30,11 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 import {AccessValidationBackendApiService} from 'pages/oppia-root/routing/access-validation-backend-api.service';
 import {Location} from '@angular/common';
 import {FeatureStatusChecker} from 'domain/feature-flag/feature-status-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   get status() {
@@ -64,7 +69,7 @@ describe('TechnicalFeedbackDashboardPageComponentAuthGuard', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {provide: PlatformFeatureService, useClass: MockPlatformFeatureService},
         {
@@ -73,6 +78,8 @@ describe('TechnicalFeedbackDashboardPageComponentAuthGuard', () => {
         },
         {provide: Router, useClass: MockRouter},
         {provide: Location, useClass: MockLocation},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

@@ -16,7 +16,7 @@
  * @fileoverview Unit test for State Editor Component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -34,6 +34,11 @@ import {WindowDimensionsService} from 'services/contextual/window-dimensions.ser
 import {StateEditorService} from './state-editor-properties-services/state-editor.service';
 import {StateInteractionIdService} from './state-editor-properties-services/state-interaction-id.service';
 import {StateEditorComponent} from './state-editor.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('State Editor Component', () => {
   let component: StateEditorComponent;
@@ -44,14 +49,16 @@ describe('State Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StateEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         WindowDimensionsService,
         StateEditorService,
         StateInteractionIdService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -172,7 +179,7 @@ describe('State Editor Component', () => {
     expect(component.conceptCardIsShown).toBeTrue();
     expect(component.windowIsNarrow).toBeFalse();
     expect(component.interactionIdIsSet).toBeFalse();
-    expect(component.stateName).toBe(undefined);
+    expect(component.stateName).toBeUndefined();
 
     component.ngOnInit();
 
@@ -269,7 +276,11 @@ describe('State Editor Component', () => {
       component.ngOnInit();
 
       expect(() => {
-        onStateEditorInitializedEmitter.emit(stateData as State);
+        const emitter: Pick<
+          EventEmitter<State | null>,
+          'emit'
+        > = onStateEditorInitializedEmitter;
+        emitter.emit(stateData);
         tick();
       }).toThrowError('Expected stateData to be defined but received null');
     })

@@ -28,19 +28,21 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
-// This throws "TS7016". We need to suppress this error because the
-// module has no declaration file.
-// @ts-ignore
+import {MergeView} from 'codemirror/addon/merge/merge';
 import {
   LazyCssLoaderService,
   KNOWN_CSS,
 } from 'services/lazy-css-loader.service';
+// This throws "TS7016". We need to suppress this error because the
+// module has no declaration file.
+// @ts-ignore
 import * as dmpModule from 'diff_match_patch/lib/diff_match_patch';
 
 @Component({
   selector: 'oppia-codemirror-mergeview',
   template: '',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
 export class CodemirrorMergeviewComponent
   implements AfterViewInit, OnInit, OnChanges
@@ -51,7 +53,7 @@ export class CodemirrorMergeviewComponent
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @Input() leftValue!: string | undefined;
   @Input() rightValue!: string | undefined;
-  codeMirrorInstance!: CodeMirror.MergeView.MergeViewEditor;
+  codeMirrorInstance!: MergeView;
 
   constructor(
     private elementRef: ElementRef,
@@ -123,9 +125,10 @@ export class CodemirrorMergeviewComponent
         throw new Error('Right pane value is not defined.');
       }
       this.ngZone.runOutsideAngular(() => {
-        this.codeMirrorInstance
-          .rightOriginal()
-          .setValue(changes.rightValue.currentValue);
+        const rightPane = this.codeMirrorInstance.rightOriginal();
+        if (rightPane) {
+          rightPane.setValue(changes.rightValue.currentValue);
+        }
       });
     }
   }

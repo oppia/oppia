@@ -16,7 +16,7 @@
  * @fileoverview Component for state stats modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {RouterService} from 'pages/exploration-editor-page/services/router.service';
@@ -38,6 +38,8 @@ interface PieChartOpitons {
   selector: 'oppia-state-stats-modal',
   templateUrl: './state-stats-modal.component.html',
   styleUrls: ['./state-stats-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateStatsModalComponent
   extends ConfirmOrCancelModal

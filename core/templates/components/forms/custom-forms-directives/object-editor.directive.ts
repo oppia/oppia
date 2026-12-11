@@ -29,7 +29,6 @@
 import {
   AfterViewInit,
   Component,
-  ComponentFactoryResolver,
   EventEmitter,
   forwardRef,
   Input,
@@ -40,6 +39,7 @@ import {
   SimpleChanges,
   Type,
   ViewContainerRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -82,7 +82,6 @@ import {SetOfUnicodeStringEditorComponent} from 'objects/templates/set-of-unicod
 import {SkillSelectorEditorComponent} from 'objects/templates/skill-selector-editor.component';
 import {SubtitledHtmlEditorComponent} from 'objects/templates/subtitled-html-editor.component';
 import {SubtitledUnicodeEditorComponent} from 'objects/templates/subtitled-unicode-editor.component';
-import {SvgEditorComponent} from 'objects/templates/svg-editor.component';
 import {TranslatableHtmlContentIdEditorComponent} from 'objects/templates/translatable-html-content-id.component';
 import {TranslatableSetOfNormalizedStringEditorComponent} from 'objects/templates/translatable-set-of-normalized-string-editor.component';
 import {TranslatableSetOfUnicodeStringEditorComponent} from 'objects/templates/translatable-set-of-unicode-string-editor.component';
@@ -129,7 +128,6 @@ const EDITORS = {
   'skill-selector': SkillSelectorEditorComponent,
   'subtitled-html': SubtitledHtmlEditorComponent,
   'subtitled-unicode': SubtitledUnicodeEditorComponent,
-  svg: SvgEditorComponent,
   'translatable-html-content-id': TranslatableHtmlContentIdEditorComponent,
   'translatable-set-of-normalized-string':
     TranslatableSetOfNormalizedStringEditorComponent,
@@ -174,6 +172,8 @@ interface ObjectEditor<T = SchemaDefaultValue> {
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ObjectEditorComponent
   implements
@@ -252,7 +252,6 @@ export class ObjectEditorComponent
 
   constructor(
     private loggerService: LoggerService,
-    private componentFactoryResolver: ComponentFactoryResolver,
     private viewContainerRef: ViewContainerRef
   ) {}
 
@@ -266,91 +265,95 @@ export class ObjectEditorComponent
     ) {
       throw new Error('\nProvided initArgs: ' + this.initArgs);
     }
-    if (EDITORS.hasOwnProperty(editorName)) {
-      if (
-        editorName === 'list-of-sets-of-translatable-html-content-ids' &&
-        !this.initArgs
-      ) {
-        throw new Error('\nProvided initArgs: ' + this.initArgs);
-      }
-      const componentFactory =
-        this.componentFactoryResolver.resolveComponentFactory(
-          EDITORS[editorName as keyof typeof EDITORS]
-        );
-      this.viewContainerRef.clear();
-      // ObjectEditor type is used to access the instance of the component
-      // created. The 'unknown' type is used because the specific editor
-      // component is only determined at runtime based on the 'objType'
-      // input (e.g., 'Boolean' results in BooleanEditorComponent).
-      // Since each editor expects a different value type, 'unknown' is
-      // used for the generic parameter of 'ObjectEditor'.
-      const componentRef =
-        this.viewContainerRef.createComponent<ObjectEditor<unknown>>(
-          componentFactory
-        );
-
-      const instance = componentRef.instance;
-      instance.alwaysEditable = this.alwaysEditable;
-      instance.initArgs = this.initArgs;
-      instance.isEditable = this.isEditable;
-      instance.modalId = this.modalId;
-      instance.objType = this.objType;
-
-      // Some Object editors have a schema predefined. In order to not
-      // replace it with an undefined value, we check if "this.schema" is
-      // defined and component doesn't have its own schema property.
-      if (this.schema && !instance.schema) {
-        instance.schema = this.schema;
-      }
-      instance.value = this.value;
-
-      // Listening to @Output events (valueChanged and validityChange).
-      if (instance.valueChanged) {
-        this.componentSubscriptions.add(
-          instance.valueChanged.subscribe(newValue => {
-            // Changes to array are not caught if the array reference doesn't
-            // change. This is a hack for change detection.
-            if (Array.isArray(newValue)) {
-              this.value = [...newValue];
-              return;
-            }
-            this.value = newValue as SchemaDefaultValue;
-          })
-        );
-      }
-      if (instance.validityChange) {
-        this.componentSubscriptions.add(
-          instance.validityChange.subscribe(
-            (errorsMap: Record<string, boolean>) => {
-              for (const errorKey of Object.keys(errorsMap)) {
-                // Errors map contains true for a key if valid state and false
-                // for an error state. We remove the key from componentErrors
-                // when it is valid and add it when it is reported as error.
-                const errorState = errorsMap[errorKey];
-                if (errorState !== true) {
-                  if (this.componentErrors[errorKey] === undefined) {
-                    this.componentErrors[errorKey] = errorState;
-                  }
-                } else {
-                  if (this.componentErrors[errorKey] !== undefined) {
-                    delete this.componentErrors[errorKey];
-                  }
-                }
-                if (this.form && '$setValidity' in this.form) {
-                  this.form.$setValidity(errorKey, errorsMap[errorKey]);
-                  this.validityChange.emit();
-                }
-              }
-              this.onValidatorChange();
-            }
-          )
-        );
-      }
-      this.componentRef = componentRef;
-      this.componentRef.changeDetectorRef.detectChanges();
+    if (editorName === 'svg') {
+      // Fabric is only needed for SVG editing. Keep it out of the editor page
+      // bundles even when the page uses other kinds of object editors.
+      void import('objects/templates/svg-editor.component').then(
+        ({SvgEditorComponent}) => {
+          if (!this.componentSubscriptions.closed) {
+            this.createEditor(SvgEditorComponent);
+          }
+        }
+      );
+    } else if (Object.prototype.hasOwnProperty.call(EDITORS, editorName)) {
+      this.createEditor(EDITORS[editorName]);
     } else {
       this.loggerService.error('Editor: ' + editorName + ' not supported');
     }
+  }
+
+  private createEditor(componentType: (typeof EDITORS)[string]): void {
+    this.viewContainerRef.clear();
+    // ObjectEditor type is used to access the instance of the component
+    // created. The 'unknown' type is used because the specific editor
+    // component is only determined at runtime based on the 'objType'
+    // input (e.g., 'Boolean' results in BooleanEditorComponent).
+    // Since each editor expects a different value type, 'unknown' is
+    // used for the generic parameter of 'ObjectEditor'.
+    const componentRef =
+      this.viewContainerRef.createComponent<ObjectEditor<unknown>>(
+        componentType
+      );
+
+    const instance = componentRef.instance;
+    instance.alwaysEditable = this.alwaysEditable;
+    instance.initArgs = this.initArgs;
+    instance.isEditable = this.isEditable;
+    instance.modalId = this.modalId;
+    instance.objType = this.objType;
+
+    // Some Object editors have a schema predefined. In order to not
+    // replace it with an undefined value, we check if "this.schema" is
+    // defined and component doesn't have its own schema property.
+    if (this.schema && !instance.schema) {
+      instance.schema = this.schema;
+    }
+    instance.value = this.value;
+
+    // Listening to @Output events (valueChanged and validityChange).
+    if (instance.valueChanged) {
+      this.componentSubscriptions.add(
+        instance.valueChanged.subscribe(newValue => {
+          // Changes to array are not caught if the array reference doesn't
+          // change. This is a hack for change detection.
+          if (Array.isArray(newValue)) {
+            this.value = [...newValue];
+            return;
+          }
+          this.value = newValue as SchemaDefaultValue;
+        })
+      );
+    }
+    if (instance.validityChange) {
+      this.componentSubscriptions.add(
+        instance.validityChange.subscribe(
+          (errorsMap: Record<string, boolean>) => {
+            for (const errorKey of Object.keys(errorsMap)) {
+              // Errors map contains true for a key if valid state and false
+              // for an error state. We remove the key from componentErrors
+              // when it is valid and add it when it is reported as error.
+              const errorState = errorsMap[errorKey];
+              if (errorState !== true) {
+                if (this.componentErrors[errorKey] === undefined) {
+                  this.componentErrors[errorKey] = errorState;
+                }
+              } else {
+                if (this.componentErrors[errorKey] !== undefined) {
+                  delete this.componentErrors[errorKey];
+                }
+              }
+              if (this.form && '$setValidity' in this.form) {
+                this.form.$setValidity(errorKey, errorsMap[errorKey]);
+                this.validityChange.emit();
+              }
+            }
+            this.onValidatorChange();
+          }
+        )
+      );
+    }
+    this.componentRef = componentRef;
+    this.componentRef.changeDetectorRef.detectChanges();
   }
 
   validate(control: AbstractControl): ValidationErrors | null {
@@ -366,6 +369,6 @@ export class ObjectEditorComponent
   ngOnDestroy(): void {
     this.componentSubscriptions.unsubscribe();
     this.viewContainerRef.clear();
-    this.componentRef.changeDetectorRef.detach();
+    this.componentRef?.changeDetectorRef.detach();
   }
 }

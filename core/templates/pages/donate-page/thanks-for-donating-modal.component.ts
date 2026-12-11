@@ -16,13 +16,15 @@
  * @fileoverview Controller for the donation page thanks for donating modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
   selector: 'thanks-for-donating-modal',
   templateUrl: './thanks-for-donating-modal.component.html',
   styleUrls: ['./thanks-for-donating-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ThanksForDonatingModalComponent {
   constructor(private activeModal: NgbActiveModal) {}

@@ -17,7 +17,7 @@
  */
 
 import {waitForAsync, fakeAsync, flush, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ChangeListService} from './change-list.service';
 import {LoaderService} from 'services/loader.service';
 import {EventEmitter} from '@angular/core';
@@ -28,6 +28,11 @@ import {AlertsService} from 'services/alerts.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {TranslatedContent} from 'domain/exploration/translated-content.model';
 import {VoiceoverBackendDict} from 'domain/exploration/voiceover.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   _window = {
@@ -145,7 +150,7 @@ describe('Change List Service when changes are mergable', () => {
     mockWindowRef = new MockWindowRef();
     mockExplorationDataService = new MockExplorationDataService1();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: ExplorationDataService,
@@ -161,6 +166,8 @@ describe('Change List Service when changes are mergable', () => {
             onLoadingMessageChange: mockEventEmitter,
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   }));
@@ -174,12 +181,12 @@ describe('Change List Service when changes are mergable', () => {
     spyOn(
       autosaveInfoModalsService,
       'showVersionMismatchModal'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     spyOn(
       autosaveInfoModalsService,
       'showNonStrictValidationFailModal'
-    ).and.returnValue();
-    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue();
+    ).and.returnValue(undefined);
+    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue(undefined);
   });
 
   it('should set loading message when initialized', () => {
@@ -694,7 +701,7 @@ describe('Change List Service when changes are not mergable', () => {
     mockWindowRef = new MockWindowRef();
     mockExplorationDataService = new MockExplorationDataService2();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: ExplorationDataService,
@@ -704,6 +711,8 @@ describe('Change List Service when changes are not mergable', () => {
           provide: WindowRef,
           useValue: mockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   }));
@@ -716,19 +725,19 @@ describe('Change List Service when changes are not mergable', () => {
     spyOn(
       autosaveInfoModalsService,
       'showVersionMismatchModal'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     spyOn(
       autosaveInfoModalsService,
       'showNonStrictValidationFailModal'
-    ).and.returnValue();
-    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue();
+    ).and.returnValue(undefined);
+    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue(undefined);
   });
 
   it("should undo and save changes when calling 'undoLastChange'", () => {
     let saveSpy = spyOn(
       changeListService.autosaveInProgressEventEmitter,
       'emit'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     changeListService.explorationChangeList.length = 2;
 
     changeListService.undoLastChange();
@@ -760,7 +769,7 @@ describe('Change List Service when internet is available', () => {
     mockExplorationDataService = new MockExplorationDataService3();
     mockAutosaveInfoModalsService = new MockAutosaveInfoModalsService();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: ExplorationDataService,
@@ -783,6 +792,8 @@ describe('Change List Service when internet is available', () => {
             },
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   }));
@@ -790,14 +801,14 @@ describe('Change List Service when internet is available', () => {
   beforeEach(() => {
     changeListService = TestBed.inject(ChangeListService);
     alertsService = TestBed.inject(AlertsService);
-    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue();
+    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue(undefined);
   });
 
   it("should undo and save changes when calling 'undoLastChange'", () => {
     let saveSpy = spyOn(
       changeListService.autosaveInProgressEventEmitter,
       'emit'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     changeListService.temporaryListOfChanges = [
       {
         cmd: 'add_state',

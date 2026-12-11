@@ -8,51 +8,75 @@
       </mat-card>
       <div class="skill-list-box">
         <mat-radio-group [(ngModel)]="selectedSkill" (change)="setSelectedSkillId()">
-          <div *ngFor="let topic of currCategorizedSkills | keyvalue">
-            <mat-card class="list-view-item" *ngIf="checkTopicIsNotEmpty(topic.key)">
-              <mat-card class="list-view-item">
-                <h2><label class="oppia-topic-name-text">{{ topic.key }}</label></h2>
-              </mat-card>
-              <div *ngFor="let subtopic of topic.value | keyvalue" class="list-view-item">
-                <div *ngIf="!checkIfEmpty(subtopic.value)">
+          @for (topic of currCategorizedSkills | keyvalue; track topic) {
+            <div>
+              @if (checkTopicIsNotEmpty(topic.key)) {
+                <mat-card class="list-view-item">
                   <mat-card class="list-view-item">
-                    <label class="oppia-subtopic-name-text">{{ subtopic.key }}</label>
-                    <mat-radio-button class="oppia-skills-list-item e2e-test-skills-list-item e2e-test-skill-selection-item" *ngFor="let skill of searchInSubtopicSkills(subtopic.value, skillFilterText)" [value]="skill.id" [disabled]="!userCanEditSkills" attr.aria-label="{{ skill.description }}">
-                      <span class="oppia-mat-radio-button-label">{{ skill.description }}</span>
-                    </mat-radio-button>
+                    <h2><label class="oppia-topic-name-text">{{ topic.key }}</label></h2>
+                  </mat-card>
+                  @for (subtopic of topic.value | keyvalue; track subtopic) {
+                    <div class="list-view-item">
+                      @if (!checkIfEmpty(subtopic.value)) {
+                        <div>
+                          <mat-card class="list-view-item">
+                            <label class="oppia-subtopic-name-text">{{ subtopic.key }}</label>
+                            @for (skill of searchInSubtopicSkills(subtopic.value, skillFilterText); track skill) {
+                              <mat-radio-button class="oppia-skills-list-item e2e-test-skills-list-item e2e-test-skill-selection-item" [value]="skill.id" [disabled]="!userCanEditSkills" attr.aria-label="{{ skill.description }}">
+                                <span class="oppia-mat-radio-button-label">{{ skill.description }}</span>
+                              </mat-radio-button>
+                            }
+                          </mat-card>
+                        </div>
+                      }
+                    </div>
+                  }
+                </mat-card>
+              }
+            </div>
+          }
+          @if (untriagedSkillSummaries && untriagedSkillSummaries.length && searchInUntriagedSkillSummaries(skillFilterText).length > 0) {
+            <mat-card class="list-view-item">
+              <mat-card class="list-view-item">
+                <h2><label class="oppia-heading-text">Untriaged Skills</label></h2>
+              </mat-card>
+              @if (searchInUntriagedSkillSummaries(skillFilterText).length > 0) {
+                <div class="list-view-item ">
+                  <mat-card class="list-view-item">
+                    <label>
+                      @for (skill of searchInUntriagedSkillSummaries(skillFilterText); track skill) {
+                        <mat-radio-button class="oppia-skills-list-item e2e-test-skills-list-item e2e-test-skill-selection-item" [value]="skill.id" [disabled]="!userCanEditSkills" attr.aria-label="{{ skill.description }}"><span class="oppia-mat-radio-button-label">{{ skill.description }}</span>
+                        </mat-radio-button>
+                      }
+                    </label>
                   </mat-card>
                 </div>
-              </div>
+              }
             </mat-card>
-          </div>
-          <mat-card *ngIf="untriagedSkillSummaries && untriagedSkillSummaries.length && searchInUntriagedSkillSummaries(skillFilterText).length > 0" class="list-view-item">
-            <mat-card class="list-view-item">
-              <h2><label class="oppia-heading-text">Untriaged Skills</label></h2>
-            </mat-card>
-            <div *ngIf="searchInUntriagedSkillSummaries(skillFilterText).length > 0" class="list-view-item ">
-              <mat-card class="list-view-item">
-                <label>
-                  <mat-radio-button class="oppia-skills-list-item e2e-test-skills-list-item e2e-test-skill-selection-item" *ngFor="let skill of searchInUntriagedSkillSummaries(skillFilterText)" [value]="skill.id" [disabled]="!userCanEditSkills" attr.aria-label="{{ skill.description }}"><span class="oppia-mat-radio-button-label">{{ skill.description }}</span>
-                  </mat-radio-button>
-                </label>
-              </mat-card>
-            </div>
-          </mat-card>
+          }
         </mat-radio-group>
       </div>
     </div>
     <div class="list-group oppia-filter-list-group">
       <div>
-        <mat-card *ngIf="allowSkillsFromOtherTopics" class="list-view-item oppia-list-view-item">
-          <label>Filter By Topics</label>
-        </mat-card>
-        <div *ngIf="allowSkillsFromOtherTopics" class="oppia-list-view-item-container">
-          <mat-card *ngIf="visibleTopicFilterList.length" class="list-view-item ">
-            <mat-checkbox class="oppia-skills-list-item" *ngFor="let topic of visibleTopicFilterList"
-              [(ngModel)]="topic.checked" (change)="updateSkillsListOnTopicFilterChange()">{{ topic.topicName }}
-            </mat-checkbox>
+        @if (allowSkillsFromOtherTopics) {
+          <mat-card class="list-view-item oppia-list-view-item">
+            <label>Filter By Topics</label>
           </mat-card>
-        </div>
+        }
+        @if (allowSkillsFromOtherTopics) {
+          <div class="oppia-list-view-item-container">
+            @if (visibleTopicFilterList.length) {
+              <mat-card class="list-view-item ">
+                @for (topic of visibleTopicFilterList; track topic) {
+                  <mat-checkbox class="oppia-skills-list-item"
+                  [(ngModel)]="topic.checked" (change)="updateSkillsListOnTopicFilterChange()">{{ topic.topicName }}
+                  </mat-checkbox>
+                }
+              </mat-card>
+            }
+          </div>
+        }
       </div>
       <br>
       <div>
@@ -61,14 +85,18 @@
         </mat-card>
         <div class="oppia-list-view-item-container">
           <mat-card class="list-view-item">
-            <div *ngFor="let topic of visibleSubTopicFilterDict | keyvalue">
-              <h3><label class="list-group-item-heading oppia-heading-text">{{ topic.key }}</label></h3>
-              <mat-card class="list-view-item">
-                <mat-checkbox class="oppia-skills-list-item" *ngFor="let subtopic of topic.value"
-                  [(ngModel)]="subtopic.checked" (change)="updateSkillsListOnSubtopicFilterChange()">{{ subtopic.subTopicName }}
-                </mat-checkbox>
-              </mat-card>
-            </div>
+            @for (topic of visibleSubTopicFilterDict | keyvalue; track topic) {
+              <div>
+                <h3><label class="list-group-item-heading oppia-heading-text">{{ topic.key }}</label></h3>
+                <mat-card class="list-view-item">
+                  @for (subtopic of topic.value; track subtopic) {
+                    <mat-checkbox class="oppia-skills-list-item"
+                      [(ngModel)]="subtopic.checked" (change)="updateSkillsListOnSubtopicFilterChange()">{{ subtopic.subTopicName }}
+                    </mat-checkbox>
+                  }
+                </mat-card>
+              </div>
+            }
           </mat-card>
         </div>
         <button class="btn btn-secondary" (click)="clearAllFilters()">Clear All Filters</button>

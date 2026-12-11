@@ -19,8 +19,8 @@
 // @ts-nocheck
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -34,6 +34,11 @@ import {FeatureStatusChecker} from 'domain/feature-flag/feature-status-summary.m
 import {AppConstants} from 'app.constants';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
 import {ComputeGraphService} from 'services/compute-graph.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   isTranslationOppsEnabled = false;
@@ -80,7 +85,7 @@ describe('TranslateTextService', () => {
     ]);
     computeGraphService.computeBfsTraversalOfStates.and.returnValue([]);
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: PlatformFeatureService,
@@ -91,6 +96,8 @@ describe('TranslateTextService', () => {
           useValue: readOnlyExplorationBackendApiService,
         },
         {provide: ComputeGraphService, useValue: computeGraphService},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);

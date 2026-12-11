@@ -1,47 +1,54 @@
 <div class="classroom-navigation-links-container">
-  <ng-container *ngIf="isLoading; else content">
+  @if (isLoading) {
     <div class="skeleton-loader"></div>
-  </ng-container>
-  <ng-template #content>
+  } @else {
     <div class="classroom-navigation-links-content">
-      <span *ngIf="classroomSummaries.length === 0">No classrooms found. Visit the <a href="/classroom-admin">classroom admin</a> page in order to create a classroom. Note that you require the 'Curriculum Admin' role in order to create classrooms.</span>
-      <div class="multiple-classroom-nav-links" *ngIf="classroomSummaries.length > 0">
-        <div class="multiple-classrooms-intro">
-          <a href="/learn">{{ 'I18N_CLASSROOM_NAVIGATION_LINKS_INTRO' | translate }}</a>
-          <p>{{ 'I18N_CLASSROOM_NAVIGATION_LINKS_DESCRIPTION' | translate }}</p>
-        </div>
-        <div class="classroom-grid"
-             [attr.data-classroom-count]="classroomSummaries.length"
+      @if (classroomSummaries.length === 0) {
+        <span>No classrooms found. Visit the <a href="/classroom-admin">classroom admin</a> page in order to create a classroom. Note that you require the 'Curriculum Admin' role in order to create classrooms.</span>
+      }
+      @if (classroomSummaries.length > 0) {
+        <div class="multiple-classroom-nav-links">
+          <div class="multiple-classrooms-intro">
+            <a href="/learn">{{ 'I18N_CLASSROOM_NAVIGATION_LINKS_INTRO' | translate }}</a>
+            <p>{{ 'I18N_CLASSROOM_NAVIGATION_LINKS_DESCRIPTION' | translate }}</p>
+          </div>
+          <div class="classroom-grid"
+               [attr.data-classroom-count]="classroomSummaries.length"
              [ngClass]="{
                'classroom-grid-one-columns': classroomSummaries.length === 1,
                'classroom-grid-two-columns': classroomSummaries.length === 2
              }"
-        >
-          <div *ngFor="let classroom of classroomSummaries" class="classroom-nav-item-container">
-            <div class="classroom-item" (click)="registerClassroomCardClickEvent(classroom.name)">
-              <div class="classroom-text-container">
-                <a class="classroom-name e2e-mobile-test-classroom-link"
-                   [href]="'/learn/' + classroom.url_fragment"
-                   *ngIf="!isHackyClassroomNameTranslationDisplayed(classroom.name)"
-                  >
-                  {{ classroom.name }}
-                </a>
-                <a class="classroom-name e2e-mobile-test-classroom-link"
-                   [href]="'/learn/' + classroom.url_fragment"
-                   *ngIf="isHackyClassroomNameTranslationDisplayed(classroom.name)"
-                  >
-                  {{ getClassroomNameTranslationkey(classroom.name) | translate }}
-                </a>
-                <p class="classroom-intro-text">{{ 'I18N_CLASSROOM_FOUNDATION_TEXT' | translate:{ classroomName: classroom.name } }}</p>
+          >
+            @for (classroom of classroomSummaries; track classroom) {
+              <div class="classroom-nav-item-container">
+                <div class="classroom-item" (click)="registerClassroomCardClickEvent(classroom.name)">
+                  <div class="classroom-text-container">
+                    @if (!isHackyClassroomNameTranslationDisplayed(classroom.name)) {
+                      <a class="classroom-name e2e-mobile-test-classroom-link"
+                         [href]="'/learn/' + classroom.url_fragment"
+                      >
+                        {{ classroom.name }}
+                      </a>
+                    }
+                    @if (isHackyClassroomNameTranslationDisplayed(classroom.name)) {
+                      <a class="classroom-name e2e-mobile-test-classroom-link"
+                         [href]="'/learn/' + classroom.url_fragment"
+                      >
+                        {{ getClassroomNameTranslationkey(classroom.name) | translate }}
+                      </a>
+                    }
+                    <p class="classroom-intro-text">{{ 'I18N_CLASSROOM_FOUNDATION_TEXT' | translate:{ classroomName: classroom.name } }}</p>
+                  </div>
+                  <div class="classroom-thumbnail">
+                    <img alt="Classroom thumbnail image"
+                         [src]="getClassroomThumbnail(classroom.classroom_id, classroom.thumbnail_filename)">
+                  </div>
+                </div>
               </div>
-              <div class="classroom-thumbnail">
-                <img alt="Classroom thumbnail image"
-                     [src]="getClassroomThumbnail(classroom.classroom_id, classroom.thumbnail_filename)">
-              </div>
-            </div>
+            }
           </div>
         </div>
-      </div>
+      }
     </div>
-  </ng-template>
+  }
 </div>

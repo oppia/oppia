@@ -16,7 +16,12 @@
  * @fileoverview Component for the exploration save & publish buttons.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {Subscription} from 'rxjs';
 import {EditabilityService} from 'services/editability.service';
@@ -33,6 +38,8 @@ import {UserExplorationPermissionsService} from '../services/user-exploration-pe
   selector: 'exploration-save-and-publish-buttons',
   templateUrl: './exploration-save-and-publish-buttons.component.html',
   styleUrls: ['./exploration-save-and-publish-buttons.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationSaveAndPublishButtonsComponent
   implements OnInit, OnDestroy

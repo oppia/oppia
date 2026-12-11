@@ -16,7 +16,7 @@
  * @fileoverview Component for the Create Exploration/Collection modal.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {UserService} from 'services/user.service';
 import {ExplorationCreationService} from 'components/entity-creation-services/exploration-creation.service';
@@ -27,6 +27,8 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
   selector: 'create-activity-modal',
   templateUrl: './create-activity-modal.component.html',
   styleUrls: ['./create-activity-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateActivityModalComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

@@ -2,19 +2,20 @@
   <mat-label>Parameter:</mat-label>
   <mat-select class="e2e-test-main-html-select-selector"
               [(value)]="selection"
-              (selectionChange)="updatedSelection()"
-              disableRipple>
+    (selectionChange)="updatedSelection()"
+    disableRipple>
     <mat-select-trigger>
       <oppia-rte-output-display class="oppia-html-select-option"
-                                [rteString]="selection.val">
+        [rteString]="selection.val">
       </oppia-rte-output-display>
     </mat-select-trigger>
-    <mat-option class="e2e-test-html-select-selector"
-                *ngFor="let choice of options; index as index"
-                [value]="choice">
-      <oppia-rte-output-display class="oppia-html-select-option"
-                                [rteString]="choice.val">
-      </oppia-rte-output-display>
-    </mat-option>
+    @for (choice of options; track choice; let index = $index) {
+      <mat-option class="e2e-test-html-select-selector"
+                  [value]="choice">
+        <oppia-rte-output-display class="oppia-html-select-option"
+          [rteString]="choice.val">
+        </oppia-rte-output-display>
+      </mat-option>
+    }
   </mat-select>
 </mat-form-field>

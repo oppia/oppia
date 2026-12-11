@@ -23,7 +23,12 @@ import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
 import {CollectionPlayerPageRootComponent} from './collection-player-page-root.component';
 import {TranslateModule} from '@ngx-translate/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('CollectionPlayerPageRootComponent', () => {
   let component: CollectionPlayerPageRootComponent;
@@ -31,10 +36,14 @@ describe('CollectionPlayerPageRootComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [TranslateModule.forRoot(), HttpClientTestingModule],
       declarations: [CollectionPlayerPageRootComponent],
-      providers: [PageHeadService],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        PageHeadService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(CollectionPlayerPageRootComponent);
     component = fixture.componentInstance;

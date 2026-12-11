@@ -16,12 +16,14 @@
  * @fileoverview Shared circular badge used in module navigation and lesson rows.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'topic-module-circle-badge',
   templateUrl: './module-circle-badge.component.html',
   styleUrls: ['./module-circle-badge.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ModuleCircleBadgeComponent {
   @Input() label: string = '';

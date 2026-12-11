@@ -18,7 +18,10 @@
 
 import {Injectable, Pipe, PipeTransform} from '@angular/core';
 
-@Pipe({name: 'capitalizePipe'})
+@Pipe({
+  name: 'capitalizePipe',
+  standalone: false,
+})
 @Injectable({
   providedIn: 'root',
 })

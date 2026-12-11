@@ -22,6 +22,7 @@ import {
   Output,
   EventEmitter,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {AppConstants} from 'app.constants';
@@ -52,6 +53,8 @@ export interface ExplorationOpportunity {
   selector: 'oppia-opportunities-list-item',
   templateUrl: './opportunities-list-item.component.html',
   styleUrls: ['./opportunities-list-item.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OpportunitiesListItemComponent {
   constructor(private windowDimensionsService: WindowDimensionsService) {}

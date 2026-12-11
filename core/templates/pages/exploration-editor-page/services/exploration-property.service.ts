@@ -135,13 +135,13 @@ export class ExplorationPropertyService {
 
     let newBackendValue = cloneDeep(this.displayed);
     let oldBackendValue = cloneDeep(this.savedMemento);
-    const that = this;
+    type BackendConversion = keyof typeof this.BACKEND_CONVERSIONS;
     if (this.BACKEND_CONVERSIONS.hasOwnProperty(this.propertyName)) {
       newBackendValue = this.BACKEND_CONVERSIONS[
-        this.propertyName as keyof typeof that.BACKEND_CONVERSIONS
+        this.propertyName as BackendConversion
       ](this.displayed as ParamChange[] & ParamChange);
       oldBackendValue = this.BACKEND_CONVERSIONS[
-        this.propertyName as keyof typeof that.BACKEND_CONVERSIONS
+        this.propertyName as BackendConversion
       ](this.savedMemento as ParamChange[] & ParamChange);
     }
 

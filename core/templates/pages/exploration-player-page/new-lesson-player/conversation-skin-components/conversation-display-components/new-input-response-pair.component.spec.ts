@@ -20,7 +20,7 @@ import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {BackgroundMaskService} from '../../../../../services/stateful/background-mask.service';
 import {ExplorationHtmlFormatterService} from '../../../../../services/exploration-html-formatter.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PlayerTranscriptService} from '../../../services/player-transcript.service';
 import {NewInputResponsePairComponent} from './new-input-response-pair.component';
 import {MockTranslatePipe} from '../../../../../tests/unit-test-utils';
@@ -37,6 +37,11 @@ import {By} from '@angular/platform-browser';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {PlatformFeatureService} from '../../../../../services/platform-feature.service';
 import {VoiceoverPlayerService} from '../../../services/voiceover-player.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   get status(): object {
@@ -64,8 +69,9 @@ describe('NewInputResponsePairComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule, BrowserAnimationsModule],
       declarations: [NewInputResponsePairComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule, BrowserAnimationsModule],
       providers: [
         BackgroundMaskService,
         {
@@ -73,8 +79,9 @@ describe('NewInputResponsePairComponent', () => {
           useClass: MockPlatformFeatureService,
         },
         NgbPopover,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -16,6 +16,7 @@
  * @fileoverview Unit tests for EditabilityService.
  */
 
+import {computed} from '@angular/core';
 import {EditabilityService} from 'services/editability.service';
 
 describe('EditabilityService', () => {
@@ -43,6 +44,25 @@ describe('EditabilityService', () => {
     editabilityService.markEditable();
     editabilityService.lockExploration(false);
     expect(editabilityService.isEditable()).toBe(true);
+  });
+
+  it('should update consumers when editor permissions or tutorial state change', () => {
+    editabilityService.markNotEditable();
+    editabilityService.lockExploration(false);
+    editabilityService.onEndTutorial();
+    const canEdit = computed(() => editabilityService.isEditable());
+
+    expect(canEdit()).toBeFalse();
+    editabilityService.markEditable();
+    expect(canEdit()).toBeTrue();
+    editabilityService.onStartTutorial();
+    expect(canEdit()).toBeFalse();
+    editabilityService.onEndTutorial();
+    expect(canEdit()).toBeTrue();
+    editabilityService.lockExploration(true);
+    expect(canEdit()).toBeFalse();
+    editabilityService.lockExploration(false);
+    editabilityService.markNotEditable();
   });
 
   it('should allow to translate an exploration after the tutorial ends', () => {

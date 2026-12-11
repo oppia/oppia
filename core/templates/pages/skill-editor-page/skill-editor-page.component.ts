@@ -16,7 +16,7 @@
  * @fileoverview Component for the skill editor page.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {SavePendingChangesModalComponent} from 'components/save-pending-changes/save-pending-changes-modal.component';
 import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
@@ -37,10 +37,15 @@ import {SkillEditorStateService} from './services/skill-editor-state.service';
 import {ConfirmQuestionExitModalComponent} from 'components/question-directives/modal-templates/confirm-question-exit-modal.component';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
 
+import {SkillQuestionsTabComponent} from './questions-tab/skill-questions-tab.component';
+import {SkillPreviewTabComponent} from './skill-preview-tab/skill-preview-tab.component';
+
 @Component({
   selector: 'oppia-skill-editor-page',
   templateUrl: './skill-editor-page.component.html',
   styleUrls: ['./skill-editor-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillEditorPageComponent implements OnInit {
   constructor(
@@ -250,4 +255,17 @@ export class SkillEditorPageComponent implements OnInit {
       this.onCreateOrUpdateSkillEditorBrowserTabsInfo(event);
     });
   }
+}
+
+// Angular can split the tab imports when they belong to a standalone
+// component and are only used in deferred blocks.
+@Component({
+  selector: 'oppia-skill-editor-secondary-tabs',
+  templateUrl: './skill-editor-secondary-tabs.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: true,
+  imports: [SkillQuestionsTabComponent, SkillPreviewTabComponent],
+})
+export class SkillEditorSecondaryTabsComponent {
+  readonly activeTab = input.required<string>();
 }

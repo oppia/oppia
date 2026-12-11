@@ -22,7 +22,12 @@ import {ExplorationParamChangesService} from 'pages/exploration-editor-page/serv
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 import {GraphDataService} from 'pages/exploration-editor-page/services/graph-data.service';
 import {States} from 'domain/exploration/states.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockExplorationParamChangesService {
   savedMemento = [
@@ -368,7 +373,7 @@ describe('Parameter Metadata Service', () => {
     }
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         ParameterMetadataService,
         {
@@ -383,6 +388,8 @@ describe('Parameter Metadata Service', () => {
           provide: GraphDataService,
           useClass: MockGraphDataService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

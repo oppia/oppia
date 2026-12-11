@@ -16,7 +16,7 @@
  * @fileoverview Component for managing an Apache Beam job.
  */
 
-import {Component, Inject} from '@angular/core';
+import {Component, Inject, ChangeDetectionStrategy} from '@angular/core';
 import {MatDialogRef, MAT_DIALOG_DATA} from '@angular/material/dialog';
 import {catchError, take} from 'rxjs/operators';
 
@@ -29,6 +29,8 @@ import {of} from 'rxjs';
   selector: 'cancel-beam-job-dialog',
   templateUrl: './cancel-beam-job-dialog.component.html',
   styleUrls: ['./cancel-beam-job-dialog.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CancelBeamJobDialogComponent {
   isRunning = false;

@@ -16,7 +16,7 @@
  * @fileoverview Root component for Classroom Page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {AccessValidationBackendApiService} from 'pages/oppia-root/routing/access-validation-backend-api.service';
@@ -26,6 +26,8 @@ import {UrlService} from 'services/contextual/url.service';
 @Component({
   selector: 'oppia-classroom-page-root',
   templateUrl: './classroom-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ClassroomPageRootComponent {
   constructor(

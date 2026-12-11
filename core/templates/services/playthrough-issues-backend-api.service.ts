@@ -16,6 +16,7 @@
  * @fileoverview Service for fetching issues and playthroughs from the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -49,26 +50,25 @@ export class PlaythroughIssuesBackendApiService {
     }
 
     return new Promise((resolve, reject) => {
-      this.httpClient
-        .get<FetchIssuesResponseBackendDict>(
+      lastValueFrom(
+        this.httpClient.get<FetchIssuesResponseBackendDict>(
           this.getFetchIssuesUrl(explorationId),
           {
             params: {exp_version: explorationVersion.toString()},
           }
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(
-              (this.cachedIssues = response.unresolved_issues.map(
-                PlaythroughIssue.createFromBackendDict
-              ))
-            );
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(
+            (this.cachedIssues = response.unresolved_issues.map(
+              PlaythroughIssue.createFromBackendDict
+            ))
+          );
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -77,19 +77,18 @@ export class PlaythroughIssuesBackendApiService {
     playthroughId: string
   ): Promise<PlaythroughIssue> {
     return new Promise((resolve, reject) => {
-      this.httpClient
-        .get<PlaythroughIssueBackendDict>(
+      lastValueFrom(
+        this.httpClient.get<PlaythroughIssueBackendDict>(
           this.getFetchPlaythroughUrl(explorationId, playthroughId)
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(PlaythroughIssue.createFromBackendDict(response));
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(PlaythroughIssue.createFromBackendDict(response));
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -99,32 +98,31 @@ export class PlaythroughIssuesBackendApiService {
     explorationVersion: number
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.httpClient
-        .post(this.getResolveIssueUrl(explorationId), {
+      lastValueFrom(
+        this.httpClient.post(this.getResolveIssueUrl(explorationId), {
           exp_issue_dict: issueToResolve.toBackendDict(),
           exp_version: explorationVersion,
         })
-        .toPromise()
-        .then(
-          () => {
-            if (this.cachedIssues.length !== 0) {
-              const issueIndex = this.cachedIssues.findIndex(issue =>
-                isEqual(issue, issueToResolve)
-              );
-              if (issueIndex !== -1) {
-                this.cachedIssues.splice(issueIndex, 1);
-                resolve();
-              }
-            }
-            reject(
-              'An issue which was not fetched from the backend ' +
-                'has been resolved'
+      ).then(
+        () => {
+          if (this.cachedIssues.length !== 0) {
+            const issueIndex = this.cachedIssues.findIndex(issue =>
+              isEqual(issue, issueToResolve)
             );
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
+            if (issueIndex !== -1) {
+              this.cachedIssues.splice(issueIndex, 1);
+              resolve();
+            }
           }
-        );
+          reject(
+            'An issue which was not fetched from the backend ' +
+              'has been resolved'
+          );
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 

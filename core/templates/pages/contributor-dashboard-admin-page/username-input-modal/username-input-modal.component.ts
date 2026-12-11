@@ -16,7 +16,7 @@
  * @fileoverview Component for looking up a user by username.
  */
 
-import {Component, OnInit, Input} from '@angular/core';
+import {Component, OnInit, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {SignupPageBackendApiService} from '../../signup-page/services/signup-page-backend-api.service';
@@ -25,6 +25,8 @@ import {SignupPageBackendApiService} from '../../signup-page/services/signup-pag
   selector: 'oppia-username-input-modal',
   templateUrl: './username-input-modal.component.html',
   styleUrls: ['./username-input-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UsernameInputModal implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

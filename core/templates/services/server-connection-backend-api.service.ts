@@ -17,6 +17,7 @@
  * for connectivity.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -32,8 +33,8 @@ export class ServerConnectionBackendApiService {
   constructor(private http: HttpClient) {}
 
   async fetchConnectionCheckResultAsync(): Promise<ConnectionCheckResponse> {
-    return this.http
-      .get<ConnectionCheckResponse>(this.checkConnectionUrl)
-      .toPromise();
+    return lastValueFrom(
+      this.http.get<ConnectionCheckResponse>(this.checkConnectionUrl)
+    );
   }
 }

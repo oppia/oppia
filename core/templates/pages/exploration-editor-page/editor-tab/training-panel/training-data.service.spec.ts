@@ -18,7 +18,7 @@
 
 import {fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ExplorationDataService} from 'pages/exploration-editor-page/services/exploration-data.service';
 import {TrainingDataService} from './training-data.service';
@@ -31,6 +31,11 @@ import {Interaction} from 'domain/exploration/interaction.model';
 import {Outcome} from 'domain/exploration/outcome.model';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {InteractionAnswer} from 'interactions/answer-defs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -110,7 +115,7 @@ describe('Training Data Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
@@ -138,6 +143,8 @@ describe('Training Data Service', () => {
           provide: ResponsesService,
           useClass: MockResponsesService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

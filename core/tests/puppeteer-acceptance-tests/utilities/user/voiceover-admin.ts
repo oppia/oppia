@@ -246,7 +246,11 @@ export class VoiceoverAdmin extends BaseUser {
             {visible: true}
           );
           showMessage(voiceArtists[i] + ' has been added as a voice artist.');
-        } catch (error) {
+        } catch (caughtError) {
+          const error =
+            caughtError instanceof Error
+              ? caughtError
+              : new Error(String(caughtError));
           throw new Error(
             `${voiceArtists[i]} is not added.\n` +
               `Original Error: ${error.stack}`

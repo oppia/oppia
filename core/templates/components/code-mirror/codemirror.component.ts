@@ -25,6 +25,7 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {CodemirrorComponent} from '@ctrl/ngx-codemirror';
 
@@ -38,6 +39,8 @@ interface CodeMirrorMergeViewOptions {
 @Component({
   selector: 'oppia-codemirror',
   templateUrl: './codemirror.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CodeMirrorComponent implements AfterViewInit, OnChanges {
   @Input() options!: CodeMirrorMergeViewOptions;

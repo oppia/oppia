@@ -18,8 +18,8 @@
 
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 
 import {ConceptCardBackendApiService} from 'domain/skill/concept-card-backend-api.service';
@@ -27,6 +27,11 @@ import {
   ConceptCard,
   ConceptCardBackendDict,
 } from 'domain/skill/concept-card.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Concept card backend API service', () => {
   let conceptCardBackendApiService: ConceptCardBackendApiService;
@@ -40,8 +45,12 @@ describe('Concept card backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ConceptCardBackendApiService],
+      imports: [],
+      providers: [
+        ConceptCardBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     conceptCardBackendApiService = TestBed.inject(ConceptCardBackendApiService);

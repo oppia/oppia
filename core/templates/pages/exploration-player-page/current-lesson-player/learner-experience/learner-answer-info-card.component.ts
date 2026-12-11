@@ -16,7 +16,7 @@
  * @fileoverview Component for asking learner for answer details.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Interaction} from 'domain/exploration/interaction.model';
 import {ExplorationHtmlFormatterService} from 'services/exploration-html-formatter.service';
 import {ExplorationEngineService} from '../../services/exploration-engine.service';
@@ -28,6 +28,8 @@ import {ConversationFlowService} from 'pages/exploration-player-page/services/co
   selector: 'oppia-learner-answer-info-card',
   templateUrl: './learner-answer-info-card.component.html',
   styleUrls: ['./learner-answer-info-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerAnswerInfoCard {
   // These properties are initialized using Angular lifecycle hooks

@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -26,6 +26,11 @@ import {LearnerGroupBackendApiService} from './learner-group-backend-api.service
 import {LearnerGroupAllLearnersInfo} from './learner-group-all-learners-info.model';
 import {LearnerGroupData} from './learner-group.model';
 import {LearnerGroupUserInfo} from './learner-group-user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Learner Group Backend API Service', () => {
   var learnerGroupBackendApiService: LearnerGroupBackendApiService;
@@ -44,8 +49,12 @@ describe('Learner Group Backend API Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [LearnerGroupBackendApiService],
+      imports: [],
+      providers: [
+        LearnerGroupBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     learnerGroupBackendApiService = TestBed.inject(
       LearnerGroupBackendApiService

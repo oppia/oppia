@@ -171,10 +171,9 @@ describe('I18nLanguageCodeService', () => {
   });
 
   it('should get event emitter for loading of preferred language codes', () => {
-    let mockPreferredLanguageCodesLoadedEventEmitter = new EventEmitter();
-    expect(i18nLanguageCodeService.onPreferredLanguageCodesLoaded).toEqual(
-      mockPreferredLanguageCodesLoadedEventEmitter
-    );
+    expect(
+      i18nLanguageCodeService.onPreferredLanguageCodesLoaded
+    ).toBeInstanceOf(EventEmitter);
   });
 
   it('should get classroom name translation key', () => {

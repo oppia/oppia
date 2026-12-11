@@ -16,7 +16,13 @@
  * @fileoverview Component for the topics list viewer.
  */
 
-import {Component, Input, EventEmitter, Output} from '@angular/core';
+import {
+  Component,
+  Input,
+  EventEmitter,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {EditableTopicBackendApiService} from 'domain/topic/editable-topic-backend-api.service';
 import {CreatorTopicSummary} from 'domain/topic/creator-topic-summary.model';
@@ -32,6 +38,8 @@ import constants from 'assets/constants';
   selector: 'oppia-topics-list',
   templateUrl: './topics-list.component.html',
   styleUrls: ['./topics-list.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicsListComponent {
   // These properties are initialized using Angular lifecycle hooks

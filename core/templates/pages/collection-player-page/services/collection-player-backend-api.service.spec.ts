@@ -19,8 +19,8 @@
 // @ts-nocheck
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {
   fakeAsync,
@@ -38,6 +38,11 @@ import {ReadOnlyCollectionBackendApiService} from 'domain/collection/read-only-c
 import {UserInfo} from 'domain/user/user-info.model';
 import {UserService} from 'services/user.service';
 import {CollectionPlayerBackendApiService} from './collection-player-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection Player Backend Api Service', () => {
   let cpbas: CollectionPlayerBackendApiService;
@@ -64,7 +69,11 @@ describe('Collection Player Backend Api Service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
     cpbas = TestBed.inject(CollectionPlayerBackendApiService);

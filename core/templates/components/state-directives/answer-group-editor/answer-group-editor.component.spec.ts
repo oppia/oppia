@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -39,6 +39,11 @@ import {AnswerGroupEditor} from './answer-group-editor.component';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {Outcome} from 'domain/exploration/outcome.model';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -57,9 +62,6 @@ describe('Answer Group Editor Component', () => {
   let responsesService: ResponsesService;
   let alertsService: AlertsService;
   let trainingDataEditorPanelService: TrainingDataEditorPanelService;
-  let mockOnExternalSave = new EventEmitter();
-  let mockOnUpdateAnswerChoices = new EventEmitter();
-  let mockOnInteractionIdChanged = new EventEmitter();
   let mockPlatformFeatureService = new MockPlatformFeatureService();
 
   let answerChoices = [
@@ -79,8 +81,9 @@ describe('Answer Group Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [AnswerGroupEditor, ParameterizeRuleDescriptionPipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ExternalSaveService,
         StateEditorService,
@@ -92,8 +95,9 @@ describe('Answer Group Editor Component', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -108,16 +112,6 @@ describe('Answer Group Editor Component', () => {
     alertsService = TestBed.inject(AlertsService);
     trainingDataEditorPanelService = TestBed.inject(
       TrainingDataEditorPanelService
-    );
-
-    spyOn(externalSaveService, 'onExternalSave').and.returnValue(
-      mockOnExternalSave
-    );
-    spyOn(stateEditorService, 'onUpdateAnswerChoices').and.returnValue(
-      mockOnUpdateAnswerChoices
-    );
-    spyOn(stateInteractionIdService, 'onInteractionIdChanged').and.returnValue(
-      mockOnInteractionIdChanged
     );
   });
 

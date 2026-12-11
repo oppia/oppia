@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for Blog Dashboard Tile component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -43,6 +43,11 @@ import {
 } from '@ng-bootstrap/ng-bootstrap';
 import {BlogPostData} from 'domain/blog/blog-post.model';
 import {AlertsService} from 'services/alerts.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Blog Dashboard Tile Component', () => {
   let component: BlogDashboardTileComponent;
@@ -65,13 +70,9 @@ describe('Blog Dashboard Tile Component', () => {
   };
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        MatCardModule,
-        MatMenuModule,
-        NgbModalModule,
-      ],
       declarations: [BlogDashboardTileComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [MatCardModule, MatMenuModule, NgbModalModule],
       providers: [
         {
           provide: CapitalizePipe,
@@ -80,8 +81,9 @@ describe('Blog Dashboard Tile Component', () => {
         BlogDashboardPageService,
         BlogPostEditorBackendApiService,
         AlertsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

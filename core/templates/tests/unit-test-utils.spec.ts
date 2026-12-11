@@ -30,7 +30,7 @@ describe('Testing MockTranslatePipe', () => {
   });
 
   it('should have all expected pipes', () => {
-    expect(mtp).not.toEqual(null);
+    expect(mtp).not.toBeNull();
   });
 
   it('should return same value', () => {
@@ -49,7 +49,7 @@ describe('Testing MockCapitalizePipe', () => {
   });
 
   it('should have all expected pipes', () => {
-    expect(mcp).not.toEqual(null);
+    expect(mcp).not.toBeNull();
   });
 
   it('should return same value', () => {

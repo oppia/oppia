@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for skill preview tab component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -42,6 +42,11 @@ import {StateCard} from 'domain/state_card/state-card.model';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {InteractionCustomizationArgs} from 'interactions/customization-args-defs';
 import {Question} from 'domain/question/question.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 const questionDict = {
   id: 'question_id',
   question_state_data: {
@@ -151,7 +156,7 @@ describe('Skill Preview Tab Component', () => {
   let currentInteractionService: CurrentInteractionService;
   let conversationFlowService: ConversationFlowService;
   let mockOnSkillChangeEmitter = new EventEmitter();
-  let mockInteractionRule: InteractionRulesService;
+  const mockInteractionRule: InteractionRulesService = {};
   let questionPlayerEngineService: QuestionPlayerEngineService;
   let windowDimensionsService: WindowDimensionsService;
   let mockQuestionBackendApiService: MockQuestionBackendApiService;
@@ -175,8 +180,7 @@ describe('Skill Preview Tab Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      declarations: [SkillPreviewTabComponent],
+      imports: [SkillPreviewTabComponent],
       providers: [
         SkillEditorStateService,
         UrlService,
@@ -191,9 +195,14 @@ describe('Skill Preview Tab Component', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    })
+      .overrideComponent(SkillPreviewTabComponent, {
+        set: {imports: [], schemas: [NO_ERRORS_SCHEMA]},
+      })
+      .compileComponents();
   }));
 
   let questionDict1 = {

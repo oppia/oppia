@@ -16,7 +16,13 @@
  * @fileoverview Component for lost changes modal.
  */
 
-import {Component, ElementRef, Input, OnInit} from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {LoggerService} from 'services/contextual/logger.service';
 import {
   LostChange,
@@ -31,6 +37,8 @@ import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
 @Component({
   selector: 'oppia-lost-changes-modal',
   templateUrl: './lost-changes-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LostChangesModalComponent
   extends ConfirmOrCancelModal

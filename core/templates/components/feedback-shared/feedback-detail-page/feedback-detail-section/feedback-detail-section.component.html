@@ -7,17 +7,20 @@
     <span class="oppia-feedback-detail-section-heading">
       {{ heading }}
     </span>
-    <i *ngIf="isCollapsible"
-       [ngClass]="[
+    @if (isCollapsible) {
+      <i [ngClass]="[
         'oppia-feedback-detail-section-toggle',
         'fas',
         isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'
       ]">
-    </i>
+      </i>
+    }
   </div>
-  <div class="oppia-feedback-detail-section-body"
-       *ngIf="!isCollapsed">
-    <ng-content>
-    </ng-content>
-  </div>
+  @if (!isCollapsed) {
+    <div class="oppia-feedback-detail-section-body"
+      >
+      <ng-content>
+      </ng-content>
+    </div>
+  }
 </div>

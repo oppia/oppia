@@ -21,12 +21,14 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 import {UserService} from 'services/user.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {SignInEventService} from 'services/sign-in-event.service';
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'login-required-message',
   templateUrl: './login-required-message.component.html',
   styleUrls: ['./login-required-message.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LoginRequiredMessageComponent {
   // These properties are initialized using Angular lifecycle hooks

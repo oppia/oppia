@@ -30,6 +30,7 @@ import {
   templateUrl: './feedback-chip.component.html',
   styleUrls: ['./feedback-chip.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
 export class FeedbackChipComponent {
   @Input() value!: FeedbackStatus | ReportAnIssueCategory | null;

@@ -17,7 +17,12 @@
  *  of the story viewer.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {Subscription} from 'rxjs';
@@ -28,6 +33,8 @@ import {ClassroomDomainConstants} from 'domain/classroom/classroom-domain.consta
   selector: 'oppia-story-viewer-navbar-pre-logo-action',
   templateUrl: './story-viewer-navbar-pre-logo-action.component.html',
   styleUrls: ['./story-viewer-navbar-pre-logo-action.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryViewerNavbarPreLogoActionComponent
   implements OnInit, OnDestroy

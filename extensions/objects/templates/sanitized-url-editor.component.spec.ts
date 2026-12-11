@@ -30,13 +30,18 @@ import {FormsModule} from '@angular/forms';
 import {SanitizedUrlEditorComponent} from './sanitized-url-editor.component';
 import {SharedFormsModule} from 'components/forms/shared-forms.module';
 import {DirectivesModule} from 'directives/directives.module';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   TranslateFakeLoader,
   TranslateLoader,
   TranslateModule,
   TranslateService,
 } from '@ngx-translate/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('SanitizedUrlEditorComponent', () => {
   let component: SanitizedUrlEditorComponent;
@@ -44,11 +49,12 @@ describe('SanitizedUrlEditorComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      declarations: [SanitizedUrlEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
       imports: [
         FormsModule,
         SharedFormsModule,
         DirectivesModule,
-        HttpClientTestingModule,
         TranslateModule.forRoot({
           loader: {
             provide: TranslateLoader,
@@ -56,9 +62,11 @@ describe('SanitizedUrlEditorComponent', () => {
           },
         }),
       ],
-      declarations: [SanitizedUrlEditorComponent],
-      schemas: [NO_ERRORS_SCHEMA],
-      providers: [TranslateService],
+      providers: [
+        TranslateService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

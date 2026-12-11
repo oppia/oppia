@@ -16,7 +16,7 @@
  * @fileoverview Component for Delete Learner Group modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
@@ -24,6 +24,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-delete-learner-group-modal',
   templateUrl: './delete-learner-group-modal.component.html',
   styleUrls: ['./delete-learner-group-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DeleteLearnerGroupModalComponent extends ConfirmOrCancelModal {
   learnerGroupTitle!: string;

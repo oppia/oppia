@@ -17,13 +17,18 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {PlatformParameterAdminBackendApiService} from 'domain/platform-parameter/platform-parameter-admin-backend-api.service';
 import {PlatformParameterRule} from 'domain/platform-parameter/platform-parameter-rule.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('PlatformParameterAdminBackendApiService', () => {
   let parameterAdminService: PlatformParameterAdminBackendApiService;
@@ -31,7 +36,11 @@ describe('PlatformParameterAdminBackendApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     parameterAdminService = TestBed.inject(

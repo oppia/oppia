@@ -3681,6 +3681,11 @@ export class LoggedOutUser extends BaseUser {
       ? volunteerCarouselSlideHeadingsInAboutPage[1]
       : volunteerCarouselSlideHeadingsInAboutPage[2];
 
+    await this.clickOnElementWithSelector(
+      isMobile
+        ? '.e2e-test-about-page-volunteer-mobile-tab'
+        : '.e2e-test-about-page-volunteer-desktop-tab'
+    );
     await this.expectElementToBeVisible(carouselSelector);
 
     // The text content checks wait until the slide transition finishes.

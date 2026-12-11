@@ -40,6 +40,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 
@@ -52,6 +53,8 @@ export interface TabContent {
   selector: 'oppia-noninteractive-tabs',
   templateUrl: './tabs.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NoninteractiveTabs implements OnInit, OnChanges {
   // This property is initialized using Angular lifecycle hooks

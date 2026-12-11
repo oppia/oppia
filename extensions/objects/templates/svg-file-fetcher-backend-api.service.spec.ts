@@ -17,11 +17,16 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {fakeAsync, TestBed, waitForAsync} from '@angular/core/testing';
 import {SvgFileFetcherBackendApiService} from './svg-file-fetcher-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('SvgFileFetcherBackendApiService', () => {
   let svgFileFetcherBackendApiService: SvgFileFetcherBackendApiService;
@@ -29,7 +34,11 @@ describe('SvgFileFetcherBackendApiService', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     svgFileFetcherBackendApiService = TestBed.inject(
       SvgFileFetcherBackendApiService

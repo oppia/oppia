@@ -16,11 +16,16 @@
  * @fileoverview Unit tests for Review Material Editor Component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ChangeDetectorRef, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {ReviewMaterialEditorComponent} from './review-material-editor.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Review Material Editor Component', () => {
   let component: ReviewMaterialEditorComponent;
@@ -28,10 +33,14 @@ describe('Review Material Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ReviewMaterialEditorComponent],
-      providers: [ChangeDetectorRef],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        ChangeDetectorRef,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

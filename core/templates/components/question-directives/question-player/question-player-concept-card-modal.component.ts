@@ -16,7 +16,7 @@
  * @fileoverview Component for question player concept card modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {UrlService} from 'services/contextual/url.service';
@@ -27,6 +27,8 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
   selector: 'oppia-question-player-concept-card-modal',
   templateUrl: './question-player-concept-card-modal.component.html',
   styleUrls: ['./question-player-concept-card-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class QuestionPlayerConceptCardModalComponent
   extends ConfirmOrCancelModal

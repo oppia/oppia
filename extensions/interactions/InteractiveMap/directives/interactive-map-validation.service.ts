@@ -27,6 +27,7 @@ import {InteractiveMapCustomizationArgs} from 'interactions/customization-args-d
 import {Outcome} from 'domain/exploration/outcome.model';
 
 import {AppConstants} from 'app.constants';
+import {InteractiveMapRuleInputs} from 'interactions/rule-input-defs';
 
 @Injectable({
   providedIn: 'root',
@@ -84,7 +85,8 @@ export class InteractiveMapValidationService {
       var rules = answerGroups[i].rules;
       for (var j = 0; j < rules.length; j++) {
         if (rules[j].type === 'Within' || rules[j].type === 'NotWithin') {
-          if (rules[j].inputs.d < 0) {
+          const inputs = rules[j].inputs as unknown as InteractiveMapRuleInputs;
+          if (inputs.d < 0) {
             warningsList.push({
               type: AppConstants.WARNING_TYPES.CRITICAL,
               message:

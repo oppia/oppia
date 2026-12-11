@@ -16,7 +16,7 @@
  * @fileoverview Component for view learner group details modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {ShortLearnerGroupSummary} from 'domain/learner_group/short-learner-group-summary.model';
@@ -25,6 +25,8 @@ import {ShortLearnerGroupSummary} from 'domain/learner_group/short-learner-group
   selector: 'oppia-view-learner-group-details-modal',
   templateUrl: './view-learner-group-details-modal.component.html',
   styleUrls: ['./view-learner-group-details-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ViewLearnerGroupDetailsModalComponent extends ConfirmOrCancelModal {
   learnerGroup!: ShortLearnerGroupSummary;

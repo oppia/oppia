@@ -17,7 +17,7 @@
  * statistics for a particular state.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {AnswerStats} from 'domain/exploration/answer-stats.model';
@@ -28,6 +28,11 @@ import {StateTopAnswersStats} from 'domain/statistics/state-top-answers-stats.mo
 import {StateTopAnswersStatsService} from 'services/state-top-answers-stats.service';
 import {StateTopAnswersStatsBackendApiService} from 'services/state-top-answers-stats-backend-api.service';
 import {States} from 'domain/exploration/states.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const joC = jasmine.objectContaining;
 
@@ -36,7 +41,13 @@ describe('StateTopAnswersStatsService', () => {
   let stateTopAnswersStatsService: StateTopAnswersStatsService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({imports: [HttpClientTestingModule]});
+    TestBed.configureTestingModule({
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
+    });
 
     stateTopAnswersStatsBackendApiService = TestBed.inject(
       StateTopAnswersStatsBackendApiService

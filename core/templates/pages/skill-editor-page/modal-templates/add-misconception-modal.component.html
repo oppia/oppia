@@ -16,9 +16,11 @@
                  type="text" [(ngModel)]="misconceptionName"
                  (change)="checkIfMisconceptionNameIsDuplicate()"
                  maxlength="{{ MAX_CHARS_IN_MISCONCEPTION_NAME }}" autofocus>
-          <span *ngIf="misconceptionNameIsDuplicate" class="form-text oppia-form-error-text">
-            <em>A misconception with this name already exists.</em>
-          </span>
+          @if (misconceptionNameIsDuplicate) {
+            <span class="form-text oppia-form-error-text">
+              <em>A misconception with this name already exists.</em>
+            </span>
+          }
         </div>
       </div>
       <div class="oppia-misconception-editor-section">
@@ -28,8 +30,8 @@
         </div>
         <schema-based-editor class="e2e-test-notes-textarea"
                              [schema]="getSchemaForm()"
-                             [localValue]="misconceptionNotes"
-                             (localValueChange)="this.updateLocalForm($event)">
+          [localValue]="misconceptionNotes"
+          (localValueChange)="this.updateLocalForm($event)">
         </schema-based-editor>
       </div>
       <div class="oppia-misconception-editor-section">
@@ -39,8 +41,8 @@
         </div>
         <schema-based-editor class="e2e-test-feedback-textarea"
                              [schema]="getSchemaFeedback()"
-                             [localValue]="misconceptionFeedback"
-                             (localValueChange)="this.updateLocalFeedback($event)">
+          [localValue]="misconceptionFeedback"
+          (localValueChange)="this.updateLocalFeedback($event)">
         </schema-based-editor>
       </div>
       <div class="oppia-misconception-editor-section">

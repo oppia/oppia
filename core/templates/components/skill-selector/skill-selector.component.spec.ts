@@ -12,13 +12,18 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
 import {SkillSummary} from 'domain/skill/skill-summary.model';
 import {UserService} from 'services/user.service';
 import {SkillSelectorComponent} from './skill-selector.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 /**
  * @fileoverview Unit tests for SkillSelectorComponent.
@@ -31,10 +36,14 @@ describe('SkillSelectorComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SkillSelectorComponent],
-      providers: [UserService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        UserService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

@@ -25,6 +25,7 @@
     "resolveJsonModule": true,
     "moduleResolution": "node",
     "baseUrl": ".",
+    "ignoreDeprecations": "6.0",
     "paths": {
       "analytics-constants": [
         "assets/analytics-constants.json"
@@ -89,6 +90,9 @@
       "zlib": [
         "./node_modules/browserify-zlib"
       ],
+      "gif-frames": [
+        "./node_modules/gif-frames/dist/gif-frames.js"
+      ],
       "path": [
         "./node_modules/path-browserify"
       ],
@@ -100,6 +104,24 @@
       ],
       "value_generators/*": [
         "extensions/value_generators/*"
+      ],
+      "third-party-imports/*": [
+        "core/templates/third-party-imports/*"
+      ],
+      "actions/*": [
+        "extensions/actions/*"
+      ],
+      "answer_summarizers/*": [
+        "extensions/answer_summarizers/*"
+      ],
+      "ckeditor_plugins/*": [
+        "extensions/ckeditor_plugins/*"
+      ],
+      "issues/*": [
+        "extensions/issues/*"
+      ],
+      "assets/hashes.json": [
+        "assets/hashes.json"
       ]
     }
   },

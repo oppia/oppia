@@ -12,9 +12,9 @@
         <div class="oppia-newsletter-input">
           <input type="email"
                  class="e2e-test-newsletter-input"
-                 [(ngModel)]="emailAddress"
-                 [ngModelOptions]="{standalone: true}"
-                 (ngModelChange)="clearNewsletterWarning()"
+            [(ngModel)]="emailAddress"
+            [ngModelOptions]="{standalone: true}"
+            (ngModelChange)="clearNewsletterWarning()"
                  (blur)="newsletterTouched = true"
                  required="true"
                  aria-labelledby="email">
@@ -24,17 +24,23 @@
             <span>{{ 'I18N_SUBSCRIBE_BUTTON_TEXT' | translate }}</span>
           </button>
         </div>
-        <div class="oppia-footer-newsletter-warning" *ngIf="emailDuplicated">
-          <p>{{ 'I18N_FOOTER_NEWSLETTER_WARNING' | translate }}</p>
-        </div>
-        <div class="oppia-footer-newsletter-warning"
-             *ngIf="newsletterTouched && (!emailAddress || (emailAddress && emailAddress.trim() === ''))">
-          <p>{{ 'I18N_FOOTER_NEWSLETTER_REQUIRED' | translate }}</p>
-        </div>
-        <div class="oppia-footer-newsletter-warning"
-             *ngIf="newsletterTouched && emailAddress && !validateEmailAddress()">
-          <p>{{ 'I18N_FOOTER_NEWSLETTER_INVALID' | translate }}</p>
-        </div>
+        @if (emailDuplicated) {
+          <div class="oppia-footer-newsletter-warning">
+            <p>{{ 'I18N_FOOTER_NEWSLETTER_WARNING' | translate }}</p>
+          </div>
+        }
+        @if (newsletterTouched && (!emailAddress || (emailAddress && emailAddress.trim() === ''))) {
+          <div class="oppia-footer-newsletter-warning"
+            >
+            <p>{{ 'I18N_FOOTER_NEWSLETTER_REQUIRED' | translate }}</p>
+          </div>
+        }
+        @if (newsletterTouched && emailAddress && !validateEmailAddress()) {
+          <div class="oppia-footer-newsletter-warning"
+            >
+            <p>{{ 'I18N_FOOTER_NEWSLETTER_INVALID' | translate }}</p>
+          </div>
+        }
       </div>
     </div>
   </div>
@@ -94,14 +100,15 @@
             </a>
           </li>
           <li>
-            <a role="button"
-               tabindex="0"
-               *ngIf="isWebFeedbackModalFeatureFlagEnabled()"
-               class="e2e-test-report-website-issue-link"
-               (click)="openSiteFeedbackModal()"
-               (keydown.enter)="openSiteFeedbackModal()">
-              {{ 'I18N_FOOTER_REPORT_WEBSITE_ISSUE' | translate }}
-            </a>
+            @if (isWebFeedbackModalFeatureFlagEnabled()) {
+              <a role="button"
+                 tabindex="0"
+                 class="e2e-test-report-website-issue-link"
+                 (click)="openSiteFeedbackModal()"
+                 (keydown.enter)="openSiteFeedbackModal()">
+                {{ 'I18N_FOOTER_REPORT_WEBSITE_ISSUE' | translate }}
+              </a>
+            }
           </li>
         </ul>
       </div>
@@ -110,9 +117,11 @@
         <oppia-social-buttons></oppia-social-buttons>
       </div>
     </div>
-    <div class="oppia-footer-version-info e2e-test-footer-version-info" *ngIf="versionInformationIsShown">
-      Version: {{ BRANCH_NAME + ' (' + SHORT_COMMIT_HASH + ')' }}
-    </div>
+    @if (versionInformationIsShown) {
+      <div class="oppia-footer-version-info e2e-test-footer-version-info">
+        Version: {{ BRANCH_NAME + ' (' + SHORT_COMMIT_HASH + ')' }}
+      </div>
+    }
   </div>
   <div class="oppia-footer-terms-privacy">
     <small>

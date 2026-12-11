@@ -17,6 +17,7 @@
  * modal.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -43,42 +44,43 @@ export class ExplorationCreationBackendApiService {
     successCallback: (value: ExplorationCreationResponse) => void,
     errorCallback: (reason: string) => void
   ): void {
-    this.http
-      .post<ExplorationCreationBackendDict>(
+    lastValueFrom(
+      this.http.post<ExplorationCreationBackendDict>(
         '/contributehandler/create_new',
         newExplorationData
       )
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback({
-              explorationId: response.exploration_id,
-            });
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback({
+            explorationId: response.exploration_id,
+          });
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   uploadExploration(yamlFile: string): Promise<ExplorationCreationResponse> {
     let form = new FormData();
     form.append('yaml_file', yamlFile);
     form.append('payload', JSON.stringify({}));
-    return this.http
-      .post<ExplorationCreationBackendDict>('contributehandler/upload', form)
-      .toPromise()
-      .then(
-        data =>
-          Promise.resolve({
-            explorationId: data.exploration_id,
-          }),
-        response => Promise.reject(response)
-      );
+    return lastValueFrom(
+      this.http.post<ExplorationCreationBackendDict>(
+        'contributehandler/upload',
+        form
+      )
+    ).then(
+      data =>
+        Promise.resolve({
+          explorationId: data.exploration_id,
+        }),
+      response => Promise.reject(response)
+    );
   }
 
   async registerNewExplorationAsync(

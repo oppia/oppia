@@ -16,6 +16,7 @@
  * @fileoverview Service to get data for to a blog dashboard from backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {
@@ -59,56 +60,51 @@ export class BlogDashboardBackendApiService {
 
   async fetchBlogDashboardDataAsync(): Promise<BlogDashboardData> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<BlogDashboardBackendResponse>(
+      lastValueFrom(
+        this.http.get<BlogDashboardBackendResponse>(
           BlogDashboardPageConstants.BLOG_DASHBOARD_DATA_URL_TEMPLATE
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              displayedAuthorName:
-                response.author_details.displayed_author_name,
-              authorBio: response.author_details.author_bio,
-              numOfDraftBlogPosts: response.no_of_draft_blog_posts,
-              numOfPublishedBlogPosts: response.no_of_published_blog_posts,
-              publishedBlogPostSummaryDicts:
-                response.published_blog_post_summary_dicts.map(
-                  blogPostSummary => {
-                    return BlogPostSummary.createFromBackendDict(
-                      blogPostSummary
-                    );
-                  }
-                ),
-              draftBlogPostSummaryDicts:
-                response.draft_blog_post_summary_dicts.map(blogPostSummary => {
+      ).then(
+        response => {
+          resolve({
+            displayedAuthorName: response.author_details.displayed_author_name,
+            authorBio: response.author_details.author_bio,
+            numOfDraftBlogPosts: response.no_of_draft_blog_posts,
+            numOfPublishedBlogPosts: response.no_of_published_blog_posts,
+            publishedBlogPostSummaryDicts:
+              response.published_blog_post_summary_dicts.map(
+                blogPostSummary => {
                   return BlogPostSummary.createFromBackendDict(blogPostSummary);
-                }),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+                }
+              ),
+            draftBlogPostSummaryDicts:
+              response.draft_blog_post_summary_dicts.map(blogPostSummary => {
+                return BlogPostSummary.createFromBackendDict(blogPostSummary);
+              }),
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async createBlogPostAsync(): Promise<string> {
     return new Promise((resolve, reject) => {
-      this.http
-        .post<NewBlogPostBackendResponse>(
+      lastValueFrom(
+        this.http.post<NewBlogPostBackendResponse>(
           BlogDashboardPageConstants.BLOG_DASHBOARD_DATA_URL_TEMPLATE,
           {}
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(response.blog_post_id);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve(response.blog_post_id);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -121,23 +117,22 @@ export class BlogDashboardBackendApiService {
         displayed_author_name: displayedAuthorName,
         author_bio: authorBio,
       };
-      this.http
-        .put<BlogAuthorDetailsBackendDict>(
+      lastValueFrom(
+        this.http.put<BlogAuthorDetailsBackendDict>(
           BlogDashboardPageConstants.BLOG_DASHBOARD_DATA_URL_TEMPLATE,
           putData
         )
-        .toPromise()
-        .then(
-          () => {
-            resolve({
-              displayedAuthorName: displayedAuthorName,
-              authorBio: authorBio,
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        () => {
+          resolve({
+            displayedAuthorName: displayedAuthorName,
+            authorBio: authorBio,
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 }

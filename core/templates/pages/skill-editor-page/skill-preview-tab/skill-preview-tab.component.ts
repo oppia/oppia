@@ -16,7 +16,12 @@
  * @fileoverview Component for the skill preview tab.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {QuestionBackendApiService} from 'domain/question/question-backend-api.service';
 import {QuestionBackendDict, Question} from 'domain/question/question.model';
 import {Skill} from 'domain/skill/skill.model';
@@ -29,12 +34,24 @@ import {PageContextService} from 'services/page-context.service';
 import {ConversationFlowService} from 'pages/exploration-player-page/services/conversation-flow.service';
 import {UrlService} from 'services/contextual/url.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
+import {FormsModule} from '@angular/forms';
+import {RichTextComponentsModule} from 'rich_text_components/rich-text-components.module';
+import {SupplementalCardModule} from 'components/shared_parts/supplemental-card.module';
+import {TutorCardModule} from 'components/shared_parts/tutor-card.module';
 import {SkillEditorStateService} from '../services/skill-editor-state.service';
 
 @Component({
   selector: 'oppia-skill-preview-tab',
   templateUrl: './skill-preview-tab.component.html',
   styleUrls: ['./skill-preview-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: true,
+  imports: [
+    FormsModule,
+    RichTextComponentsModule,
+    SupplementalCardModule,
+    TutorCardModule,
+  ],
 })
 export class SkillPreviewTabComponent implements OnInit, OnDestroy {
   constructor(
@@ -105,16 +122,14 @@ export class SkillPreviewTabComponent implements OnInit, OnDestroy {
   latestFetchRequestId: number = 0;
 
   ngOnInit(): void {
-    const that = this;
+    type InteractionType = keyof typeof this.INTERACTION_TYPES;
     this.skillId = this.urlService.getSkillIdFromUrl();
     this.questionTextFilter = '';
     this.interactionFilter = this.INTERACTION_TYPES.ALL;
     this.questionsFetched = false;
     for (let interaction in this.INTERACTION_TYPES) {
       this.ALLOWED_QUESTION_INTERACTIONS.push(
-        this.INTERACTION_TYPES[
-          interaction as keyof typeof that.INTERACTION_TYPES
-        ]
+        this.INTERACTION_TYPES[interaction as InteractionType]
       );
     }
     this.skill = this.skillEditorStateService.getSkill();

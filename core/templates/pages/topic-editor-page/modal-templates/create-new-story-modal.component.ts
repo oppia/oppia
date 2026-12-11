@@ -16,7 +16,7 @@
  * @fileoverview Component for create new story modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -30,6 +30,8 @@ import {TopicEditorStateService} from '../services/topic-editor-state.service';
   selector: 'oppia-create-new-story-modal',
   templateUrl: './create-new-story-modal.component.html',
   styleUrls: ['./create-new-story-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateNewStoryModalComponent extends ConfirmOrCancelModal {
   constructor(

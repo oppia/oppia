@@ -18,6 +18,7 @@
 
 // @ts-nocheck
 
+import {computed} from '@angular/core';
 import {RouterService} from './router.service';
 import {Subscription} from 'rxjs';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
@@ -28,7 +29,7 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PageContextService} from 'services/page-context.service';
 import {ExplorationImprovementsService} from 'services/exploration-improvements.service';
 import {ExplorationStatesService} from './exploration-states.service';
@@ -36,6 +37,11 @@ import {StateEditorService} from 'components/state-editor/state-editor-propertie
 import {ExplorationInitStateNameService} from './exploration-init-state-name.service';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPageContextService {
   getExplorationId() {
@@ -66,7 +72,7 @@ describe('Router Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         RouterService,
         WindowRef,
@@ -86,6 +92,8 @@ describe('Router Service', () => {
           provide: ExplorationInitStateNameService,
           useClass: MockExplorationInitStateNameService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 
@@ -211,13 +219,14 @@ describe('Router Service', () => {
     expect(translationLanguageService.getActiveLanguageCode()).toBe('ak');
   }));
 
-  it('should navigate to preview tab', fakeAsync(() => {
-    expect(routerService.getActiveTabName()).toBe('main');
+  it('should notify consumers when navigating to the preview tab', fakeAsync(() => {
+    const activeTab = computed(() => routerService.getActiveTabName());
+    expect(activeTab()).toBe('main');
     routerService.navigateToPreviewTab();
 
     tick(300);
 
-    expect(routerService.getActiveTabName()).toBe('preview');
+    expect(activeTab()).toBe('preview');
 
     flush();
     discardPeriodicTasks();
@@ -358,8 +367,6 @@ describe('Router Service', () => {
       _savePendingChanges: () => void;
       _getCurrentStateFromLocationPath: () => string;
       _actuallyNavigate: (slug: string, state: string | null) => void;
-      _activeTabName: string;
-      TABS: {MAIN: {name: string}};
       SLUG_GUI: string;
       navigateToMainTab: (state: string | null) => void;
     };
@@ -369,8 +376,6 @@ describe('Router Service', () => {
       '/oldState'
     );
     const navigateSpy = spyOn(service, '_actuallyNavigate');
-
-    service._activeTabName = service.TABS.MAIN.name;
 
     // Create a fake container.
     const container = document.createElement('div');

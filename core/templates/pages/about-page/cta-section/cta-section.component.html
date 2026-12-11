@@ -40,19 +40,21 @@
         </p>
       </div>
       <div class="oppia-about-cta-donor-impact-statements">
-        <div *ngFor="let statement of donorStatements"
-             class="oppia-about-cta-donor-statement-box"
-             [ngClass]="statement.customClass">
-          <p class="oppia-about-cta-subtext oppia-about-cta-donor-statement-heading">
-            {{ statement.heading | translate }}
-          </p>
-          <p class="oppia-about-cta-subtext oppia-about-cta-donor-statement-subtext">
-            {{ statement.subtext | translate }}
-          </p>
-        </div>
+        @for (statement of donorStatements; track statement) {
+          <div
+               class="oppia-about-cta-donor-statement-box"
+                [ngClass]="statement.customClass">
+            <p class="oppia-about-cta-subtext oppia-about-cta-donor-statement-heading">
+              {{ statement.heading | translate }}
+            </p>
+            <p class="oppia-about-cta-subtext oppia-about-cta-donor-statement-subtext">
+              {{ statement.subtext | translate }}
+            </p>
+          </div>
+        }
       </div>
       <button class="oppia-about-cta-button oppia-about-cta-donate-button oppia-about-cta-subtext"
-              [ngClass]="mobile ? 'e2e-test-donate-mobile-button' : 'e2e-test-donate-desktop-button'"
+            [ngClass]="mobile ? 'e2e-test-donate-mobile-button' : 'e2e-test-donate-desktop-button'"
               (click)="donateButtonClicked.emit()">
         <img [src]="getStaticImageUrl('/icons/white-heart-icon.svg')"
              [attr.alt]="'I18N_ABOUT_PAGE_WHITE_HEART_ICON_ALT' | translate">
@@ -63,33 +65,37 @@
 
   <ng-template #volunteerContent let-mobile="mobile">
     <ng-template #volunteerRoleCards
-                 let-activeIndices="activeIndices"
-                 let-headingClassName="headingClassName">
+          let-activeIndices="activeIndices"
+          let-headingClassName="headingClassName">
       <div class="oppia-about-cta-volunteer-roles">
-        <div class="oppia-about-cta-role-card" *ngFor="let roleIndex of activeIndices">
-          <div class="oppia-about-cta-role-card-head">
-            <picture class="oppia-about-cta-role-card-icon">
-              <source type="image/webp"
-                      [srcset]="getStaticImageUrl(volunteerRolesDetails[roleIndex].iconUrl + '.webp')">
-              <source type="image/png"
-                      [srcset]="getStaticImageUrl(volunteerRolesDetails[roleIndex].iconUrl + '.png')">
-              <img [src]="getStaticImageUrl(volunteerRolesDetails[roleIndex].iconUrl + '.png')"
-                   [attr.alt]="'I18N_ABOUT_PAGE_ROLE_ICON_ALT' | translate: { roleTitle: (volunteerRolesDetails[roleIndex].title | translate) }">
-            </picture>
-            <p class="oppia-about-cta-title-small oppia-about-cta-role-card-title"
-               [ngClass]="headingClassName">
-              {{ volunteerRolesDetails[roleIndex].title | translate }}
+        @for (roleIndex of activeIndices; track roleIndex) {
+          <div class="oppia-about-cta-role-card">
+            <div class="oppia-about-cta-role-card-head">
+              <picture class="oppia-about-cta-role-card-icon">
+                <source type="image/webp"
+                        [srcset]="getStaticImageUrl(volunteerRolesDetails[roleIndex].iconUrl + '.webp')">
+                <source type="image/png"
+                        [srcset]="getStaticImageUrl(volunteerRolesDetails[roleIndex].iconUrl + '.png')">
+                <img [src]="getStaticImageUrl(volunteerRolesDetails[roleIndex].iconUrl + '.png')"
+                     [attr.alt]="'I18N_ABOUT_PAGE_ROLE_ICON_ALT' | translate: { roleTitle: (volunteerRolesDetails[roleIndex].title | translate) }">
+              </picture>
+              <p class="oppia-about-cta-title-small oppia-about-cta-role-card-title"
+                    [ngClass]="headingClassName">
+                {{ volunteerRolesDetails[roleIndex].title | translate }}
+              </p>
+            </div>
+            <p class="oppia-about-cta-subtext oppia-about-cta-role-card-description">
+              {{ volunteerRolesDetails[roleIndex].description | translate }}
             </p>
+            <ul class="oppia-about-cta-role-card-list">
+              @for (item of volunteerRolesDetails[roleIndex].listItems; track item) {
+                <li>
+                  <p class="oppia-about-cta-subtext">{{ item | translate }}</p>
+                </li>
+              }
+            </ul>
           </div>
-          <p class="oppia-about-cta-subtext oppia-about-cta-role-card-description">
-            {{ volunteerRolesDetails[roleIndex].description | translate }}
-          </p>
-          <ul class="oppia-about-cta-role-card-list">
-            <li *ngFor="let item of volunteerRolesDetails[roleIndex].listItems">
-              <p class="oppia-about-cta-subtext">{{ item | translate }}</p>
-            </li>
-          </ul>
-        </div>
+        }
       </div>
     </ng-template>
 
@@ -117,35 +123,43 @@
           </span>
         </button>
 
-        <ngb-carousel [interval]="0" [showNavigationArrows]="false" [animation]="false"
-          #volunteerCarousel
-          *ngIf="!mobile && volunteerRolesIndices[screenType].length > 1">
-          <ng-template ngbSlide *ngFor="let activeIndices of volunteerRolesIndices[screenType]">
-            <ng-container
-              [ngTemplateOutlet]="volunteerRoleCards"
+        @if (!mobile && volunteerRolesIndices[screenType].length > 1) {
+          <ngb-carousel [interval]="0" [showNavigationArrows]="false" [animation]="false"
+                #volunteerCarousel
+          >
+            @for (activeIndices of volunteerRolesIndices[screenType]; track activeIndices) {
+              <ng-template ngbSlide>
+                <ng-container
+                      [ngTemplateOutlet]="volunteerRoleCards"
               [ngTemplateOutletContext]="{
                 activeIndices: activeIndices,
                 headingClassName:
                   'e2e-test-about-page-volunteer-carousel-slide-heading-desktop'
               }">
-            </ng-container>
-          </ng-template>
-        </ngb-carousel>
+                </ng-container>
+              </ng-template>
+            }
+          </ngb-carousel>
+        }
 
-        <ngb-carousel [interval]="0" [showNavigationArrows]="false" [animation]="false"
-          #volunteerCarouselMobile
-          *ngIf="mobile && volunteerRolesIndices[screenType].length > 1">
-          <ng-template ngbSlide *ngFor="let activeIndices of volunteerRolesIndices[screenType]">
-            <ng-container
-              [ngTemplateOutlet]="volunteerRoleCards"
+        @if (mobile && volunteerRolesIndices[screenType].length > 1) {
+          <ngb-carousel [interval]="0" [showNavigationArrows]="false" [animation]="false"
+                #volunteerCarouselMobile
+          >
+            @for (activeIndices of volunteerRolesIndices[screenType]; track activeIndices) {
+              <ng-template ngbSlide>
+                <ng-container
+                      [ngTemplateOutlet]="volunteerRoleCards"
               [ngTemplateOutletContext]="{
                 activeIndices: activeIndices,
                 headingClassName:
                   'e2e-test-about-page-volunteer-carousel-slide-heading-mobile'
               }">
-            </ng-container>
-          </ng-template>
-        </ngb-carousel>
+                </ng-container>
+              </ng-template>
+            }
+          </ngb-carousel>
+        }
 
         <button class="oppia-cta-carousel-control-next-btn"
                 [ngClass]="mobile
@@ -166,8 +180,8 @@
 
       <div class="oppia-about-cta-volunteer-buttons-container">
         <oppia-primary-button
-          [buttonHref]="volunteerFormLink"
-          (onClickPrimaryButton)="volunteerButtonClicked.emit()"
+              [buttonHref]="volunteerFormLink"
+              (onClickPrimaryButton)="volunteerButtonClicked.emit()"
           [customClasses]="[
             'oppia-about-cta-button',
             'oppia-about-cta-subtext',
@@ -175,11 +189,11 @@
               ? 'e2e-test-about-page-mobile-volunteer-button'
               : 'e2e-test-about-page-desktop-volunteer-button'
           ]"
-          buttonText="{{ 'I18N_ABOUT_PAGE_CTA_VOLUNTEER_BUTTON_TEXT' | translate }}">
+              buttonText="{{ 'I18N_ABOUT_PAGE_CTA_VOLUNTEER_BUTTON_TEXT' | translate }}">
         </oppia-primary-button>
         <oppia-primary-button
-          buttonHref="/volunteer"
-          (onClickPrimaryButton)="volunteerLearnMoreClicked.emit()"
+              buttonHref="/volunteer"
+              (onClickPrimaryButton)="volunteerLearnMoreClicked.emit()"
           [customClasses]="[
             'oppia-about-cta-button',
             'oppia-about-secondary-button',
@@ -188,7 +202,7 @@
               ? 'e2e-test-about-page-volunteer-learn-more-mobile-button'
               : 'e2e-test-about-page-volunteer-learn-more-desktop-button'
           ]"
-          buttonText="{{ 'I18N_ABOUT_PAGE_LEARN_MORE' | translate }}">
+              buttonText="{{ 'I18N_ABOUT_PAGE_LEARN_MORE' | translate }}">
         </oppia-primary-button>
       </div>
     </div>
@@ -200,33 +214,35 @@
         {{ 'I18N_ABOUT_PAGE_CTA_PARTNER_SUBTEXT' | translate }}
       </p>
       <div class="oppia-about-cta-partner-boxes-container">
-        <div class="oppia-about-cta-partner-box"
-             *ngFor="let box of partnerCtaBoxes; let i = index">
-          <div class="oppia-about-cta-partner-inner-box">
-            <p class="oppia-about-cta-title-small oppia-about-cta-partner-box-title">
-              {{ box.title | translate }}
-            </p>
-            <p class="oppia-about-cta-subtext center-aligned-text">
-              {{ box.subtext | translate }}
-            </p>
-            <div class="oppia-about-cta-image-container">
-              <picture [ngClass]="box.imageClassName">
-                <source type="image/webp"
-                        [srcset]="getImageSet(box.imagePath, 'webp', [1.5])">
-                <source type="image/png"
-                        [srcset]="getImageSet(box.imagePath, 'png', [1.5])">
-                <img [src]="getStaticImageUrl(box.imagePath + '15x.png')"
-                     [attr.alt]="box.imageAltTextI18nKey | translate">
-              </picture>
+        @for (box of partnerCtaBoxes; track box; let i = $index) {
+          <div class="oppia-about-cta-partner-box"
+          >
+            <div class="oppia-about-cta-partner-inner-box">
+              <p class="oppia-about-cta-title-small oppia-about-cta-partner-box-title">
+                {{ box.title | translate }}
+              </p>
+              <p class="oppia-about-cta-subtext center-aligned-text">
+                {{ box.subtext | translate }}
+              </p>
+              <div class="oppia-about-cta-image-container">
+                <picture [ngClass]="box.imageClassName">
+                  <source type="image/webp"
+                          [srcset]="getImageSet(box.imagePath, 'webp', [1.5])">
+                  <source type="image/png"
+                          [srcset]="getImageSet(box.imagePath, 'png', [1.5])">
+                  <img [src]="getStaticImageUrl(box.imagePath + '15x.png')"
+                       [attr.alt]="box.imageAltTextI18nKey | translate">
+                </picture>
+              </div>
             </div>
+            <oppia-primary-button
+                  [buttonHref]="getPartnerButtonHref(box, mobile)"
+                  (onClickPrimaryButton)="onPartnerBoxButtonClick(box.buttonClickOutput)"
+                  [customClasses]="getPartnerButtonClasses(box, mobile)"
+                  buttonText="{{ box.buttonText | translate }}">
+            </oppia-primary-button>
           </div>
-          <oppia-primary-button
-            [buttonHref]="getPartnerButtonHref(box, mobile)"
-            (onClickPrimaryButton)="onPartnerBoxButtonClick(box.buttonClickOutput)"
-            [customClasses]="getPartnerButtonClasses(box, mobile)"
-            buttonText="{{ box.buttonText | translate }}">
-          </oppia-primary-button>
-        </div>
+        }
       </div>
     </div>
   </ng-template>
@@ -235,9 +251,9 @@
     <mat-tab-group [(selectedIndex)]="selectedTabIndex"
                    mat-align-tabs="center"
                    mat-stretch-tabs
-                   dynamicHeight
-                   [disablePagination]="true"
-                   [animationDuration]="0">
+          dynamicHeight
+          [disablePagination]="true"
+          [animationDuration]="0">
       <mat-tab>
         <ng-template mat-tab-label>
           <span class="oppia-about-cta-title-small e2e-test-about-page-donor-desktop-tab">
@@ -245,19 +261,19 @@
           </span>
         </ng-template>
         <ng-container
-          [ngTemplateOutlet]="donateContent"
-          [ngTemplateOutletContext]="{ mobile: false }">
+              [ngTemplateOutlet]="donateContent"
+              [ngTemplateOutletContext]="{ mobile: false }">
         </ng-container>
       </mat-tab>
       <mat-tab>
         <ng-template mat-tab-label>
-          <span class="oppia-about-cta-title-small">
+          <span class="oppia-about-cta-title-small e2e-test-about-page-volunteer-desktop-tab">
             {{ 'I18N_ABOUT_PAGE_CTA_VOLUNTEER' | translate }}
           </span>
         </ng-template>
         <ng-container
-          [ngTemplateOutlet]="volunteerContent"
-          [ngTemplateOutletContext]="{ mobile: false }">
+              [ngTemplateOutlet]="volunteerContent"
+              [ngTemplateOutletContext]="{ mobile: false }">
         </ng-container>
       </mat-tab>
       <mat-tab>
@@ -267,71 +283,86 @@
           </span>
         </ng-template>
         <ng-container
-          [ngTemplateOutlet]="partnerContent"
-          [ngTemplateOutletContext]="{ mobile: false }">
+              [ngTemplateOutlet]="partnerContent"
+              [ngTemplateOutletContext]="{ mobile: false }">
         </ng-container>
       </mat-tab>
     </mat-tab-group>
   </div>
 
-  <ngb-accordion #acc="ngbAccordion"
-                 class="oppia-cta-accordion"
-                 [closeOthers]="true"
-                 [animation]="false"
-                 activeIds="ngb-panel-1">
-    <ngb-panel>
-      <ng-template ngbPanelHeader let-opened="opened">
-        <button ngbPanelToggle class="btn oppia-cta-accordion-toggle-btn">
+  <div ngbAccordion
+       class="oppia-cta-accordion"
+        [closeOthers]="true"
+       [animation]="false">
+    <div ngbAccordionItem="ngb-panel-1"
+          #donateItem="ngbAccordionItem"
+         [collapsed]="false">
+      <div ngbAccordionHeader>
+        <button ngbAccordionButton class="btn oppia-cta-accordion-toggle-btn">
           <span class="oppia-about-cta-title-small oppia-about-cta-panel-title e2e-test-about-page-donor-mobile-tab">
             {{ 'I18N_ABOUT_PAGE_CTA_DONATE' | translate }}
           </span>
-          <i [ngClass]="{'fa-chevron-down': !opened, 'fa-chevron-up': opened}"
+          <i [ngClass]="{'fa-chevron-down': donateItem.collapsed, 'fa-chevron-up': !donateItem.collapsed}"
              class="oppia-cta-accordion-chevron fas">
           </i>
         </button>
-      </ng-template>
-      <ng-template ngbPanelContent>
-        <ng-container
-          [ngTemplateOutlet]="donateContent"
-          [ngTemplateOutletContext]="{ mobile: true }">
-        </ng-container>
-      </ng-template>
-    </ngb-panel>
-    <ngb-panel>
-      <ng-template ngbPanelHeader let-opened="opened">
-        <button ngbPanelToggle class="btn oppia-cta-accordion-toggle-btn">
+      </div>
+      <div ngbAccordionCollapse>
+        <div ngbAccordionBody>
+          <ng-template>
+            <ng-container
+                  [ngTemplateOutlet]="donateContent"
+                  [ngTemplateOutletContext]="{ mobile: true }">
+            </ng-container>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+    <div ngbAccordionItem="ngb-panel-2"
+          #volunteerItem="ngbAccordionItem">
+      <div ngbAccordionHeader>
+        <button ngbAccordionButton class="btn oppia-cta-accordion-toggle-btn e2e-test-about-page-volunteer-mobile-tab">
           <span class="oppia-about-cta-title-small oppia-about-cta-panel-title">
             {{ 'I18N_ABOUT_PAGE_CTA_VOLUNTEER' | translate }}
           </span>
-          <i [ngClass]="{'fa-chevron-down': !opened, 'fa-chevron-up': opened}"
+          <i [ngClass]="{'fa-chevron-down': volunteerItem.collapsed, 'fa-chevron-up': !volunteerItem.collapsed}"
              class="oppia-cta-accordion-chevron fas">
           </i>
         </button>
-      </ng-template>
-      <ng-template ngbPanelContent>
-        <ng-container
-          [ngTemplateOutlet]="volunteerContent"
-          [ngTemplateOutletContext]="{ mobile: true }">
-        </ng-container>
-      </ng-template>
-    </ngb-panel>
-    <ngb-panel>
-      <ng-template ngbPanelHeader let-opened="opened">
-        <button ngbPanelToggle class="btn oppia-cta-accordion-toggle-btn">
+      </div>
+      <div ngbAccordionCollapse>
+        <div ngbAccordionBody>
+          <ng-template>
+            <ng-container
+                  [ngTemplateOutlet]="volunteerContent"
+                  [ngTemplateOutletContext]="{ mobile: true }">
+            </ng-container>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+    <div ngbAccordionItem="ngb-panel-3"
+          #partnerItem="ngbAccordionItem">
+      <div ngbAccordionHeader>
+        <button ngbAccordionButton class="btn oppia-cta-accordion-toggle-btn">
           <span class="oppia-about-cta-title-small oppia-about-cta-panel-title e2e-test-about-page-partner-mobile-tab">
             {{ 'I18N_ABOUT_PAGE_CTA_PARTNER' | translate }}
           </span>
-          <i [ngClass]="{'fa-chevron-down': !opened, 'fa-chevron-up': opened}"
+          <i [ngClass]="{'fa-chevron-down': partnerItem.collapsed, 'fa-chevron-up': !partnerItem.collapsed}"
              class="oppia-cta-accordion-chevron fas">
           </i>
         </button>
-      </ng-template>
-      <ng-template ngbPanelContent>
-        <ng-container
-          [ngTemplateOutlet]="partnerContent"
-          [ngTemplateOutletContext]="{ mobile: true }">
-        </ng-container>
-      </ng-template>
-    </ngb-panel>
-  </ngb-accordion>
+      </div>
+      <div ngbAccordionCollapse>
+        <div ngbAccordionBody>
+          <ng-template>
+            <ng-container
+                  [ngTemplateOutlet]="partnerContent"
+                  [ngTemplateOutletContext]="{ mobile: true }">
+            </ng-container>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

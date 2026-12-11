@@ -23,6 +23,7 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 interface Choice {
@@ -34,6 +35,8 @@ interface Choice {
   selector: 'set-of-translatable-html-content-ids-editor',
   templateUrl: './set-of-translatable-html-content-ids-editor.component.html',
   styleUrls: ['./set-of-translatable-html-content-ids-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SetOfTranslatableHtmlContentIdsEditorComponent
   implements OnInit, OnChanges

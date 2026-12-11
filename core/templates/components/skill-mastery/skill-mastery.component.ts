@@ -16,7 +16,7 @@
  * @fileoverview Component for the skill mastery viewer.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {SkillMasteryListConstants} from 'components/skills-mastery-list/skills-mastery-list.constants';
 import {SkillMasteryBackendApiService} from 'domain/skill/skill-mastery-backend-api.service';
@@ -25,6 +25,8 @@ import {SkillMasteryBackendApiService} from 'domain/skill/skill-mastery-backend-
   selector: 'skill-mastery-viewer',
   templateUrl: './skill-mastery.component.html',
   styleUrls: ['./skill-mastery.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillMasteryViewerComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

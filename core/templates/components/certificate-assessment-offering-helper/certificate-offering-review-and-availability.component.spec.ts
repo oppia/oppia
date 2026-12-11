@@ -28,9 +28,14 @@ import {
 import {CertificateOfferingReviewAndAvailabilityComponent} from './certificate-offering-review-and-availability.component';
 import {ValidationResponse} from './certificate-offering-review-and-availability.component';
 import {CertificateAssessmentOfferingData} from 'domain/certificate-assessment/certificate-assessment.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api.service';
 import {CertificateAssessmentOfferingBackendApiService} from 'domain/certificate-assessment/certificate-assessment-offering-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Certificate Offering Review And Availability Component', () => {
   let component: CertificateOfferingReviewAndAvailabilityComponent;
@@ -38,8 +43,9 @@ describe('Certificate Offering Review And Availability Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CertificateOfferingReviewAndAvailabilityComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: ClassroomBackendApiService,
@@ -59,8 +65,9 @@ describe('Certificate Offering Review And Availability Component', () => {
               }),
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

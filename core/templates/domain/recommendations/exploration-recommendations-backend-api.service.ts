@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for exploration-recommendations.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -79,18 +80,17 @@ export class ExplorationRecommendationsBackendApiService {
       recommendationsUrlParams.current_node_id = currentNodeId;
     }
 
-    return this.http
-      .get<RecommendedExplorationSummariesBackendDict>(
+    return lastValueFrom(
+      this.http.get<RecommendedExplorationSummariesBackendDict>(
         '/explorehandler/recommendations/' + explorationId,
         {
           params: recommendationsUrlParams,
         } as Object
       )
-      .toPromise()
-      .then(backendDict =>
-        backendDict.summaries.map(summaryDict =>
-          LearnerExplorationSummary.createFromBackendDict(summaryDict)
-        )
-      );
+    ).then(backendDict =>
+      backendDict.summaries.map(summaryDict =>
+        LearnerExplorationSummary.createFromBackendDict(summaryDict)
+      )
+    );
   }
 }

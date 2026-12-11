@@ -22,6 +22,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {Subscription} from 'rxjs';
 import {PageContextService} from 'services/page-context.service';
@@ -47,6 +48,8 @@ export interface ExplanationFormSchema {
   selector: 'oppia-solution-explanation-editor',
   templateUrl: './solution-explanation-editor.component.html',
   styleUrls: ['./solution-explanation-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SolutionExplanationEditor implements OnDestroy, OnInit {
   @Output() saveSolution: EventEmitter<Solution> = new EventEmitter();

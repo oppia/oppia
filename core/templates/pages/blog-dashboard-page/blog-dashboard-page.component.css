@@ -137,25 +137,25 @@
   font-size: 20px;
 }
 
-:host /deep/ .mat-tab-label {
+:host ::ng-deep .mat-tab-label {
   font-family: 'Roboto', Arial, sans-serif;
   font-size: 1.6rem;
 }
 
-:host /deep/ .mat-tab-labels {
+:host ::ng-deep .mat-tab-labels {
   flex-grow: 1;
   justify-content: space-evenly;
 }
 
-:host /deep/ .mat-tab-label:focus {
+:host ::ng-deep .mat-tab-label:focus {
   color: #00645c;
 }
 
-:host /deep/ .mat-tab-body-content {
+:host ::ng-deep .mat-tab-body-content {
   overflow: hidden;
 }
 
-:host /deep/ mat-card-header .mat-card-header-text {
+:host ::ng-deep mat-card-header .mat-card-header-text {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
@@ -175,7 +175,7 @@ mat-card-header.blog-dashboard-header {
     margin-bottom: unset;
   }
 
-  :host /deep/ .mat-tab-label {
+  :host ::ng-deep .mat-tab-label {
     font-family: 'Roboto', Arial, sans-serif;
     font-size: 1.1rem;
   }
@@ -203,7 +203,7 @@ mat-card-header.blog-dashboard-header {
     line-height: 16px;
   }
 
-  :host /deep/ .mat-card-header-text {
+  :host ::ng-deep .mat-card-header-text {
     margin-right: 0;
   }
 }

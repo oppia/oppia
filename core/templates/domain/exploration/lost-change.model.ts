@@ -19,6 +19,8 @@
 import {UtilsService} from 'services/utils.service';
 import isEqual from 'lodash/isEqual';
 
+import {HintBackendDict} from './hint-object.model';
+import {SolutionBackendDict} from './solution.model';
 import {Outcome} from 'domain/exploration/outcome.model';
 import {
   SubtitledHtml,
@@ -44,6 +46,8 @@ export type LostChangeValue =
   | LostChangeValues
   | SubtitledHtmlBackendDict
   | InteractionBackendDict
+  | HintBackendDict[]
+  | SolutionBackendDict
   | ParamChangeBackendDict[]
   | RecordedVoiceOverBackendDict
   | WrittenTranslationsBackendDict

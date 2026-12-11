@@ -25,8 +25,10 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import tempfile
 
+from core.constants import constants
 from core.tests import test_utils
 
 from typing import ContextManager, Dict, Iterator, List, Tuple
@@ -500,11 +502,11 @@ class BuildTests(test_utils.GenericTestBase):
             content = yaml_file.read()
 
         self.assertIn(
-            'static_dir: build/third_party/ckeditor\n',
+            'static_dir: build/browser/third_party/ckeditor\n',
             content,
         )
         self.assertIn(
-            'static_dir: build/third_party/ckeditor-bootstrapck\n',
+            'static_dir: build/browser/third_party/ckeditor-bootstrapck\n',
             content,
         )
         self.assertNotIn(
@@ -546,7 +548,9 @@ class BuildTests(test_utils.GenericTestBase):
         with open(mock_yaml_filepath, 'r', encoding='utf-8') as yaml_file:
             content = yaml_file.read()
 
-        self.assertIn('static_dir: build/assets/third_party_static\n', content)
+        self.assertIn(
+            'static_dir: build/browser/assets/third_party_static\n', content
+        )
         self.assertNotIn(
             'static_dir: dist/oppia-angular/assets/third_party_static\n',
             content,
@@ -656,6 +660,9 @@ class BuildTests(test_utils.GenericTestBase):
         build_using_ng_swap = self.swap_with_checks(
             build, 'build_using_ng', lambda: None, expected_args=[()]
         )
+        render_static_pages_swap = self.swap_with_checks(
+            build, 'render_static_pages', lambda: None, expected_args=[()]
+        )
         modify_constants_swap = self.swap_with_checks(
             common,
             'modify_constants',
@@ -680,8 +687,12 @@ class BuildTests(test_utils.GenericTestBase):
 
         with ensure_files_exist_swap, clean_swap:
             with modify_constants_swap, build_using_ng_swap:
-                with generate_python_package_swap, sync_angular_css_hashes_swap:
-                    build.main(args=['--prod_env'])
+                with render_static_pages_swap:
+                    with (
+                        generate_python_package_swap,
+                        sync_angular_css_hashes_swap,
+                    ):
+                        build.main(args=['--prod_env'])
 
     def test_build_with_prod_env_generates_python_package_after_ng_build(
         self,
@@ -691,6 +702,9 @@ class BuildTests(test_utils.GenericTestBase):
         def mock_build_using_ng() -> None:
             call_order.append('build_using_ng')
 
+        def mock_render_static_pages() -> None:
+            call_order.append('render_static_pages')
+
         def mock_generate_python_package() -> None:
             call_order.append('generate_python_package')
 
@@ -699,6 +713,9 @@ class BuildTests(test_utils.GenericTestBase):
         )
         build_using_ng_swap = self.swap(
             build, 'build_using_ng', mock_build_using_ng
+        )
+        render_static_pages_swap = self.swap(
+            build, 'render_static_pages', mock_render_static_pages
         )
         generate_python_package_swap = self.swap(
             build, 'generate_python_package', mock_generate_python_package
@@ -713,11 +730,20 @@ class BuildTests(test_utils.GenericTestBase):
 
         with ensure_files_exist_swap, clean_swap:
             with modify_constants_swap, build_using_ng_swap:
-                with generate_python_package_swap, sync_angular_css_hashes_swap:
-                    build.main(args=['--prod_env'])
+                with render_static_pages_swap:
+                    with (
+                        generate_python_package_swap,
+                        sync_angular_css_hashes_swap,
+                    ):
+                        build.main(args=['--prod_env'])
 
         self.assertEqual(
-            call_order, ['build_using_ng', 'generate_python_package']
+            call_order,
+            [
+                'build_using_ng',
+                'render_static_pages',
+                'generate_python_package',
+            ],
         )
 
     def test_build_with_prod_source_maps(self) -> None:
@@ -726,6 +752,9 @@ class BuildTests(test_utils.GenericTestBase):
         )
         build_using_ng_swap = self.swap_with_checks(
             build, 'build_using_ng', lambda: None, expected_args=[()]
+        )
+        render_static_pages_swap = self.swap_with_checks(
+            build, 'render_static_pages', lambda: None, expected_args=[()]
         )
         modify_constants_swap = self.swap_with_checks(
             common,
@@ -759,8 +788,9 @@ class BuildTests(test_utils.GenericTestBase):
             with modify_constants_swap:
                 with clean_swap, install_python_dev_dependencies_swap:
                     with build_using_ng_swap, install_third_party_libs_swap:
-                        with sync_angular_css_hashes_swap:
-                            build.main(args=['--prod_env', '--source_maps'])
+                        with render_static_pages_swap:
+                            with sync_angular_css_hashes_swap:
+                                build.main(args=['--prod_env', '--source_maps'])
 
     def test_build_with_prod_env_and_skip_ng_build(self) -> None:
         ensure_files_exist_swap = self.swap(
@@ -768,6 +798,9 @@ class BuildTests(test_utils.GenericTestBase):
         )
         build_using_ng_not_expected_swap = self.swap_with_checks(
             build, 'build_using_ng', lambda: None, called=False
+        )
+        render_static_pages_not_expected_swap = self.swap_with_checks(
+            build, 'render_static_pages', lambda: None, called=False
         )
         sync_angular_css_hashes_not_expected_swap = self.swap_with_checks(
             build, 'sync_angular_css_hashes', lambda: None, called=False
@@ -795,8 +828,9 @@ class BuildTests(test_utils.GenericTestBase):
             with modify_constants_swap, generate_python_package_swap:
                 with (
                     build_using_ng_not_expected_swap
-                ), sync_angular_css_hashes_not_expected_swap:
-                    build.main(args=['--prod_env', '--skip_ng_build'])
+                ), render_static_pages_not_expected_swap:
+                    with sync_angular_css_hashes_not_expected_swap:
+                        build.main(args=['--prod_env', '--skip_ng_build'])
 
     def test_build_with_watcher(self) -> None:
         check_function_calls = {
@@ -902,6 +936,50 @@ class BuildTests(test_utils.GenericTestBase):
             ):
                 build.build_using_ng()
 
+    def test_render_static_pages(self) -> None:
+        run_args: List[List[str]] = []
+        run_envs: List[Dict[str, str]] = []
+
+        def mock_run(args: List[str], check: bool, env: Dict[str, str]) -> None:
+            self.assertTrue(check)
+            run_args.append(args)
+            run_envs.append(env)
+
+        run_swap = self.swap(subprocess, 'run', mock_run)
+        isdir_swap = self.swap(os.path, 'isdir', lambda _: True)
+
+        with run_swap, isdir_swap:
+            build.render_static_pages()
+
+        self.assertEqual(
+            run_args,
+            [
+                [
+                    common.NODE_BIN_PATH,
+                    os.path.join('scripts', 'render_static_pages.mjs'),
+                ]
+            ],
+        )
+        self.assertEqual(
+            run_envs[0]['OPPIA_SUPPORTED_SITE_LANGUAGES'],
+            ','.join(
+                language['id']
+                for language in constants.SUPPORTED_SITE_LANGUAGES
+            ),
+        )
+
+    def test_render_static_pages_without_output_fails(self) -> None:
+        run_swap = self.swap(subprocess, 'run', lambda *args, **kwargs: None)
+        isdir_swap = self.swap(os.path, 'isdir', lambda _: False)
+
+        with run_swap, isdir_swap:
+            with self.assertRaisesRegex(
+                RuntimeError,
+                'Prerendered static pages directory %s was not created.'
+                % build.PRERENDERED_STATIC_PAGES_DIR,
+            ):
+                build.render_static_pages()
+
     def test_sync_angular_css_hashes_with_missing_dist_dir_fails(
         self,
     ) -> None:
@@ -911,8 +989,11 @@ class BuildTests(test_utils.GenericTestBase):
             try:
                 with self.assertRaisesRegex(
                     RuntimeError,
-                    'build does not exist. '
-                    'Angular CLI build may have failed.',
+                    re.escape(
+                        '%s does not exist. '
+                        'Angular CLI build may have failed.'
+                        % os.path.join('build', 'browser')
+                    ),
                 ):
                     build.sync_angular_css_hashes()
             finally:
@@ -925,9 +1006,13 @@ class BuildTests(test_utils.GenericTestBase):
             old_working_dir = os.getcwd()
             os.chdir(temp_dir)
             try:
-                os.makedirs('build', exist_ok=True)
-                pathlib.Path('build/styles.abc123.css').touch()
-                pathlib.Path('build/vendor-styles.def456.css').touch()
+                os.makedirs(os.path.join('build', 'browser'), exist_ok=True)
+                pathlib.Path(
+                    os.path.join('build', 'browser', 'styles-abc123.css')
+                ).touch()
+                pathlib.Path(
+                    os.path.join('build', 'browser', 'vendor-styles-def456.css')
+                ).touch()
 
                 os.makedirs('assets', exist_ok=True)
                 with open(
@@ -958,50 +1043,36 @@ class BuildTests(test_utils.GenericTestBase):
             finally:
                 os.chdir(old_working_dir)
 
-
-class E2EAndAcceptanceBuildTests(test_utils.GenericTestBase):
-    """Test the end to end build methods."""
-
-    def setUp(self) -> None:
-        super().setUp()
-        self.exit_stack = contextlib.ExitStack()
-
-    def tearDown(self) -> None:
-        try:
-            self.exit_stack.close()
-        finally:
-            super().tearDown()
-
     def test_build_js_files_in_prod_mode(self) -> None:
-        self.exit_stack.enter_context(
-            self.swap_with_checks(
-                common, 'run_cmd', lambda *_: None, called=False
+        with contextlib.ExitStack() as exit_stack:
+            exit_stack.enter_context(
+                self.swap_with_checks(
+                    common, 'run_cmd', lambda *_: None, called=False
+                )
             )
-        )
-        self.exit_stack.enter_context(
-            self.swap_with_checks(
-                build,
-                'main',
-                lambda *_, **__: None,
-                expected_kwargs=[{'args': ['--prod_env']}],
+            exit_stack.enter_context(
+                self.swap_with_checks(
+                    build,
+                    'main',
+                    lambda *_, **__: None,
+                    expected_kwargs=[{'args': ['--prod_env']}],
+                )
             )
-        )
-
-        build.build_js_files(False)
+            build.build_js_files(False)
 
     def test_build_js_files_in_prod_mode_with_source_maps(self) -> None:
-        self.exit_stack.enter_context(
-            self.swap_with_checks(
-                common, 'run_cmd', lambda *_: None, called=False
+        with contextlib.ExitStack() as exit_stack:
+            exit_stack.enter_context(
+                self.swap_with_checks(
+                    common, 'run_cmd', lambda *_: None, called=False
+                )
             )
-        )
-        self.exit_stack.enter_context(
-            self.swap_with_checks(
-                build,
-                'main',
-                lambda *_, **__: None,
-                expected_kwargs=[{'args': ['--prod_env', '--source_maps']}],
+            exit_stack.enter_context(
+                self.swap_with_checks(
+                    build,
+                    'main',
+                    lambda *_, **__: None,
+                    expected_kwargs=[{'args': ['--prod_env', '--source_maps']}],
+                )
             )
-        )
-
-        build.build_js_files(False, source_maps=True)
+            build.build_js_files(False, source_maps=True)

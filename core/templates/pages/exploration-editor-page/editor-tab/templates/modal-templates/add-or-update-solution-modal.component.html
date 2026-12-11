@@ -6,41 +6,46 @@
   <div class="d-flex align-items-center">
     <div class="oppia-rule-details-header">
       <select class="e2e-test-answer-is-exclusive-select"
-              [(ngModel)]="tempAnsOption"
-              (ngModelChange)="onAnswerChange()">
-        <option *ngFor="let item of ansOptions">
-          {{ item }}
-        </option>
+        [(ngModel)]="tempAnsOption"
+        (ngModelChange)="onAnswerChange()">
+        @for (item of ansOptions; track item) {
+          <option>
+            {{ item }}
+          </option>
+        }
       </select> <strong tabindex="0"> solution is...</strong>
       <br>
       <br>
       <div>
         <oppia-interaction-display classStr="e2e-test-interaction-html"
-                                   [htmlData]="correctAnswerEditorHtml"
-                                   [parentScope]="this">
+                [htmlData]="correctAnswerEditorHtml"
+                [parentScope]="this">
         </oppia-interaction-display>
       </div>
       <br>
-      <button mat-button class="oppia-learner-confirm-button oppia-learner-submit-answer-button e2e-test-submit-answer-button"
-              (click)="onSubmitFromSubmitButton()"
-              *ngIf="data.correctAnswer === undefined && shouldAdditionalSubmitButtonBeShown()"
-              [disabled]="isSubmitButtonDisabled()">
+      @if (data.correctAnswer === undefined && shouldAdditionalSubmitButtonBeShown()) {
+        <button mat-button class="oppia-learner-confirm-button oppia-learner-submit-answer-button e2e-test-submit-answer-button"
+                (click)="onSubmitFromSubmitButton()"
+                [disabled]="isSubmitButtonDisabled()">
           Submit
-      </button>
+        </button>
+      }
       <br>
       <div [hidden]="data.correctAnswer === undefined">
         <strong tabindex="0">Explanation:</strong>
         <schema-based-editor class="e2e-test-explanation-textarea"
                              [schema]="EXPLANATION_FORM_SCHEMA"
-                             [localValue]="data.explanationHtml"
-                             (localValueChange)="updateExplanationHtml($event)">
+                    [localValue]="data.explanationHtml"
+                    (localValueChange)="updateExplanationHtml($event)">
         </schema-based-editor>
       </div>
     </div>
   </div>
-  <div *ngIf="isSolutionExplanationLengthExceeded(data.explanationHtml)" class="oppia-length-validation-error">
-    The solution explanation is too long. Please use at most 3000 characters.
-  </div>
+  @if (isSolutionExplanationLengthExceeded(data.explanationHtml)) {
+    <div class="oppia-length-validation-error">
+      The solution explanation is too long. Please use at most 3000 characters.
+    </div>
+  }
 </div>
 
 <div class="modal-footer">

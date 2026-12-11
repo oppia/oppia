@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -72,14 +71,11 @@ _PARSER.add_argument(
 COMPILED_JS_DIR = os.path.join('local_compiled_js_for_test', '')
 TSCONFIG_FILEPATH = 'tsconfig.json'
 STRICT_TSCONFIG_FILEPATH = 'tsconfig-strict.json'
+PUPPETEER_STRICT_TSCONFIG_FILEPATH = 'tsconfig-puppeteer-strict.json'
 TEMP_STRICT_TSCONFIG_FILEPATH = 'temp-tsconfig-strict.json'
 TEMPLATE_STRICT_TSCONFIG_FILEPATH = 'tsconfig-template-strict.json'
-TEMP_TEMPLATE_STRICT_TSCONFIG_FILEPATH = 'temp-tsconfig-template-strict.json'
 TYPE_TESTS_TSCONFIG_FILEPATH = os.path.join('typings', 'tests', 'tsconfig.json')
 PREFIXES = ('core', 'extensions', 'typings')
-TEMPLATE_ERROR_FILEPATH_REGEX = re.compile(
-    r'((?:core/templates|extensions)/[^\n:]+\.ts)'
-)
 
 
 def validate_compiled_js_dir() -> None:
@@ -169,99 +165,6 @@ def compile_temp_strict_tsconfig(
         print('Compilation successful!')
 
 
-def run_ngcc() -> None:
-    """Processes Angular dependencies for Ivy compilation."""
-    print('Processing Angular packages with ngcc...')
-    cmd = [
-        './node_modules/.bin/ngcc',
-        '--properties',
-        'es2015',
-        'browser',
-        'module',
-        'main',
-        '--first-only',
-        '--create-ivy-entry-points',
-    ]
-    process = subprocess.Popen(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        encoding='utf-8',
-    )
-
-    assert process.stdout is not None
-    output_lines = list(iter(process.stdout.readline, ''))
-    if process.wait() != 0:
-        print('\n%s' % '\n'.join(output_lines))
-        sys.exit(1)
-
-
-def compile_temp_strict_template_tsconfig(
-    config_path: str, error_messages: List[str]
-) -> None:
-    """Compiles a strict Angular-template config for files with template
-    errors.
-
-    Args:
-        config_path: str. The config that should be used to run the template
-            strict checks.
-        error_messages: List[str]. A list of error messages produced by
-            compiling the full strict template config.
-    """
-    errors = [x.strip() for x in error_messages]
-    files_not_template_strict = sorted(
-        set(TEMPLATE_ERROR_FILEPATH_REGEX.findall('\n'.join(errors)))
-    )
-    files_not_template_strict.append('typings')
-
-    with open(TEMPLATE_STRICT_TSCONFIG_FILEPATH, 'r', encoding='utf-8') as f:
-        strict_ts_config = yaml.safe_load(f)
-        strict_ts_config['include'] = files_not_template_strict
-
-    with open(
-        TEMP_TEMPLATE_STRICT_TSCONFIG_FILEPATH, 'w', encoding='utf-8'
-    ) as f:
-        json.dump(strict_ts_config, f, indent=2, sort_keys=True)
-        f.write('\n')
-
-    os.environ['PATH'] = '%s/bin:' % common.NODE_PATH + os.environ['PATH']
-    validate_compiled_js_dir()
-
-    if os.path.exists(COMPILED_JS_DIR):
-        shutil.rmtree(COMPILED_JS_DIR)
-
-    cmd = ['./node_modules/.bin/ngc', '--project', config_path]
-    process = subprocess.Popen(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        encoding='utf-8',
-    )
-
-    assert process.stdout is not None
-    temp_error_messages = list(iter(process.stdout.readline, ''))
-
-    if os.path.exists(TEMP_TEMPLATE_STRICT_TSCONFIG_FILEPATH):
-        os.remove(TEMP_TEMPLATE_STRICT_TSCONFIG_FILEPATH)
-
-    if temp_error_messages:
-        print('\n%s' % '\n'.join(temp_error_messages))
-        print(
-            '%s Files with errors found during Angular template '
-            'compilation.\n'
-            % len(
-                set(
-                    TEMPLATE_ERROR_FILEPATH_REGEX.findall(
-                        '\n'.join(temp_error_messages)
-                    )
-                )
-            )
-        )
-        sys.exit(1)
-    else:
-        print('Angular template compilation successful!')
-
-
 def compile_and_check_typescript(config_path: str) -> None:
     """Compiles typescript files and checks the compilation errors.
 
@@ -326,8 +229,6 @@ def compile_and_check_angular_templates(config_path: str) -> None:
     if os.path.exists(COMPILED_JS_DIR):
         shutil.rmtree(COMPILED_JS_DIR)
 
-    run_ngcc()
-
     print('Compiling and testing Angular templates...')
     cmd = ['./node_modules/.bin/ngc', '--project', config_path]
     process = subprocess.Popen(
@@ -338,11 +239,13 @@ def compile_and_check_angular_templates(config_path: str) -> None:
     )
 
     assert process.stdout is not None
-    error_messages = list(iter(process.stdout.readline, ''))
+    for diagnostic in process.stdout:
+        print(diagnostic, end='')
 
-    compile_temp_strict_template_tsconfig(
-        TEMP_TEMPLATE_STRICT_TSCONFIG_FILEPATH, error_messages
-    )
+    if process.wait() != 0:
+        sys.exit(1)
+
+    print('Angular template compilation successful!')
 
 
 def run_typescript_type_tests() -> None:
@@ -384,6 +287,7 @@ def main(args: Optional[Sequence[str]] = None) -> None:
     # Then run the main TypeScript compilation checks.
     if parsed_args.strict_checks:
         compile_and_check_typescript(STRICT_TSCONFIG_FILEPATH)
+        compile_and_check_typescript(PUPPETEER_STRICT_TSCONFIG_FILEPATH)
         compile_and_check_angular_templates(TEMPLATE_STRICT_TSCONFIG_FILEPATH)
     else:
         compile_and_check_typescript(TSCONFIG_FILEPATH)

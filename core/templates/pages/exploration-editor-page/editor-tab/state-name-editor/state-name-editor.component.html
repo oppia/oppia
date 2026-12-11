@@ -1,25 +1,34 @@
 <div>
   <span class="e2e-test-state-name-container">
-    <span *ngIf="editabilityService.isEditable()">
-      <span *ngIf="!isStateNameEditorShown()" (click)="openStateNameEditor()" class="oppia-editable-section">
-        <strong tabindex="0" [attr.aria-label]="'State name: ' + activeStateName" class="oppia-state-name-text e2e-test-state-name-text">{{activeStateName}}</strong>
-        <button *ngIf="editabilityService.isEditable()" class="fas fa-pen oppia-editor-edit-icon oppia-autofocus"
-                (keydown.enter)="openStateNameEditor()"
-                aria-label="Edit State Name"
-                title="Edit State Name">&#xE254;
-        </button>
+    @if (editabilityService.isEditable()) {
+      <span>
+        @if (!isStateNameEditorShown()) {
+          <span (click)="openStateNameEditor()" class="oppia-editable-section">
+            <strong tabindex="0" [attr.aria-label]="'State name: ' + activeStateName" class="oppia-state-name-text e2e-test-state-name-text">{{activeStateName}}</strong>
+            @if (editabilityService.isEditable()) {
+              <button class="fas fa-pen oppia-editor-edit-icon oppia-autofocus"
+                      (keydown.enter)="openStateNameEditor()"
+                      aria-label="Edit State Name"
+                      title="Edit State Name">&#xE254;
+              </button>
+            }
+          </span>
+        }
+        @if (isStateNameEditorShown()) {
+          <span>
+            <form class="row mb-3" role="form" #f="ngForm" (ngSubmit)="saveStateNameAndRefresh(tmpStateName)">
+              <input type="text" name="tmpStateName" aria-label="State name" [(ngModel)]="tmpStateName" [maxlength]="maxLen" autofocus class="e2e-test-state-name-input">
+              <button type="submit" class="btn btn-success btn-sm e2e-test-state-name-submit">Save</button>
+            </form>
+          </span>
+        }
       </span>
+    }
 
-      <span *ngIf="isStateNameEditorShown()">
-        <form class="row mb-3" role="form" #f="ngForm" (ngSubmit)="saveStateNameAndRefresh(tmpStateName)">
-          <input type="text" name="tmpStateName" aria-label="State name" [(ngModel)]="tmpStateName" [maxlength]="maxLen" autofocus class="e2e-test-state-name-input">
-          <button type="submit" class="btn btn-success btn-sm e2e-test-state-name-submit">Save</button>
-        </form>
+    @if (!editabilityService.isEditable()) {
+      <span>
+        <strong>{{activeStateName}}</strong>
       </span>
-    </span>
-
-    <span *ngIf="!editabilityService.isEditable()">
-      <strong>{{activeStateName}}</strong>
-    </span>
+    }
   </span>
 </div>

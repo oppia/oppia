@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for registration session expired modal.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -29,6 +29,11 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {UserService} from 'services/user.service';
 import {MockTranslateModule} from 'tests/unit-test-utils';
 import {RegistrationSessionExpiredModalComponent} from './registration-session-expired-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -47,8 +52,8 @@ describe('Registration Session Expired Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [MockTranslateModule, NgbModalModule, HttpClientTestingModule],
       declarations: [RegistrationSessionExpiredModalComponent],
+      imports: [MockTranslateModule, NgbModalModule],
       providers: [
         NgbActiveModal,
         UserService,
@@ -56,6 +61,8 @@ describe('Registration Session Expired Modal Component', () => {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

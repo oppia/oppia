@@ -15,7 +15,12 @@
 /**
  * @fileoverview Component for select skill modal.
  */
-import {Component, Optional, Inject} from '@angular/core';
+import {
+  Component,
+  Optional,
+  Inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {
   MatBottomSheetRef,
@@ -45,6 +50,8 @@ interface SelectSkillModalData {
   selector: 'oppia-select-skill',
   templateUrl: './select-skill-modal.component.html',
   styleUrls: ['./select-skill-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SelectSkillModalComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

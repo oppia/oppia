@@ -16,7 +16,7 @@
  * @fileoverview Component for starting a new Apache Beam job.
  */
 
-import {Component, Inject} from '@angular/core';
+import {Component, Inject, ChangeDetectionStrategy} from '@angular/core';
 import {MatDialogRef, MAT_DIALOG_DATA} from '@angular/material/dialog';
 import {catchError, take} from 'rxjs/operators';
 
@@ -31,6 +31,8 @@ import {AppConstants} from 'app.constants';
   selector: 'start-new-beam-job-dialog',
   templateUrl: './start-new-beam-job-dialog.component.html',
   styleUrls: ['./start-new-beam-job-dialog.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StartNewBeamJobDialogComponent {
   readonly DEV_MODE: boolean = AppConstants.DEV_MODE;

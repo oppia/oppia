@@ -216,9 +216,7 @@ describe('TranslationConfigurationTabComponent', () => {
   });
 
   it('should fall back to language code if description is not available', () => {
-    mockLanguageUtilService.getAudioLanguageDescription.and.returnValue(
-      undefined
-    );
+    mockLanguageUtilService.getAudioLanguageDescription.and.returnValue('');
     expect(component.getLanguageName('fr')).toBe('fr');
   });
 
@@ -232,6 +230,10 @@ describe('TranslationConfigurationTabComponent', () => {
 
   describe('language-specific providers', () => {
     beforeEach(fakeAsync(() => {
+      mockLanguageUtilService.getAllVoiceoverLanguageCodes.and.returnValue([
+        'es',
+        'fr',
+      ]);
       fixture.detectChanges();
       tick();
       component.allAvailableProviders = [
@@ -246,9 +248,11 @@ describe('TranslationConfigurationTabComponent', () => {
       };
     }));
 
-    const selectLanguage = (code: string): string[] => {
+    const selectLanguage = async (code: string): Promise<string[]> => {
       component.selectedLanguage = code;
       component.onLanguageChange();
+      fixture.detectChanges();
+      await fixture.whenStable();
       fixture.detectChanges();
       const select: HTMLSelectElement = fixture.nativeElement.querySelector(
         '.e2e-test-provider-dropdown'
@@ -258,36 +262,56 @@ describe('TranslationConfigurationTabComponent', () => {
         .filter(value => value !== '');
     };
 
-    it('should show only Azure for an Azure-only language', () => {
-      expect(selectLanguage('hi')).toEqual(['azure']);
+    it('should show only Azure for an Azure-only language', async () => {
+      expect(await selectLanguage('hi')).toEqual(['azure']);
     });
 
-    it('should show only GCP for a GCP-only language', () => {
-      expect(selectLanguage('es')).toEqual(['gcp']);
+    it('should show only GCP for a GCP-only language', async () => {
+      expect(await selectLanguage('es')).toEqual(['gcp']);
     });
 
-    it('should show both configured providers for a language supporting both', () => {
-      expect(selectLanguage('fr')).toEqual(['azure', 'gcp']);
+    it('should show both configured providers for a language supporting both', async () => {
+      expect(await selectLanguage('fr')).toEqual(['azure', 'gcp']);
     });
 
-    it('should clear the provider and update options when switching languages', () => {
-      selectLanguage('hi');
-      component.selectedProvider = 'azure';
+    it('should clear the provider and update options when switching languages', fakeAsync(() => {
+      fixture.detectChanges();
+      tick();
+      const language: HTMLSelectElement = fixture.nativeElement.querySelector(
+        '.e2e-test-language-dropdown'
+      );
+      const provider: HTMLSelectElement = fixture.nativeElement.querySelector(
+        '.e2e-test-provider-dropdown'
+      );
+      language.value = 'fr';
+      language.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      tick();
+      provider.value = 'azure';
+      provider.dispatchEvent(new Event('change'));
+      expect(component.selectedProvider).toBe('azure');
 
-      expect(selectLanguage('es')).toEqual(['gcp']);
+      language.value = 'es';
+      language.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      tick();
+      expect(Array.from(provider.options).map(option => option.value)).toEqual([
+        '',
+        'gcp',
+      ]);
       expect(component.selectedProvider).toBe('');
-    });
+    }));
 
-    it('should show no providers and disable Add for an unsupported language', () => {
-      expect(selectLanguage('ak')).toEqual([]);
+    it('should show no providers and disable Add for an unsupported language', async () => {
+      expect(await selectLanguage('ak')).toEqual([]);
       const addButton: HTMLButtonElement = fixture.nativeElement.querySelector(
         '.e2e-test-add-mapping-btn'
       );
       expect(addButton.disabled).toBeTrue();
     });
 
-    it('should show no providers when no language is selected', () => {
-      expect(selectLanguage('')).toEqual([]);
+    it('should show no providers when no language is selected', async () => {
+      expect(await selectLanguage('')).toEqual([]);
     });
 
     it('should restore providers after switching to an unsupported language and back', fakeAsync(() => {
@@ -416,7 +440,7 @@ describe('TranslationConfigurationTabComponent', () => {
 
   it('should show default warning if error has no message', fakeAsync(() => {
     mockApiService.updateTranslationConfigurationAsync.and.returnValue(
-      Promise.reject({})
+      Promise.reject(new Error())
     );
 
     component.providerMapping = {hi: 'azure'};

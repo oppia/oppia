@@ -16,6 +16,7 @@
  * @fileoverview Service to change the rights of skills in the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -55,23 +56,20 @@ export class SkillRightsBackendApiService {
       }
     );
 
-    this.http
-      .get<SkillRightsBackendDict>(skillRightsUrl)
-      .toPromise()
-      .then(
-        response => {
-          let skillRightsObject = SkillRights.createFromBackendDict(response);
+    lastValueFrom(this.http.get<SkillRightsBackendDict>(skillRightsUrl)).then(
+      response => {
+        let skillRightsObject = SkillRights.createFromBackendDict(response);
 
-          if (successCallback) {
-            successCallback(skillRightsObject);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+        if (successCallback) {
+          successCallback(skillRightsObject);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   _isCached(skillId: string): boolean {

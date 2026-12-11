@@ -17,11 +17,16 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {PracticeSessionsBackendApiService} from './practice-session-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Review test backend API service', () => {
   let practiceSessionsBackendApiService: PracticeSessionsBackendApiService;
@@ -30,8 +35,12 @@ describe('Review test backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [PracticeSessionsBackendApiService],
+      imports: [],
+      providers: [
+        PracticeSessionsBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     practiceSessionsBackendApiService = TestBed.inject(
       PracticeSessionsBackendApiService

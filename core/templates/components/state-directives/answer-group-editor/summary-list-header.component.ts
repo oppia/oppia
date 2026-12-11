@@ -16,7 +16,13 @@
  * @fileoverview Component for the header of items in a list.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 interface DeleteSummaryEventData {
   index: number;
@@ -27,6 +33,8 @@ interface DeleteSummaryEventData {
   selector: 'oppia-summary-list-header',
   templateUrl: './summary-list-header.component.html',
   styleUrls: ['./summary-list-header.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SummaryListHeaderComponent {
   // These properties are initialized using Angular lifecycle hooks

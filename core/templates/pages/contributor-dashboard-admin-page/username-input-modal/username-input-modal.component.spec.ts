@@ -25,10 +25,15 @@ import {
 } from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {SignupPageBackendApiService} from '../../signup-page/services/signup-page-backend-api.service';
 import {UsernameInputModal} from './username-input-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('UsernameInputModal', () => {
   let component: UsernameInputModal;
@@ -38,9 +43,14 @@ describe('UsernameInputModal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule],
       declarations: [UsernameInputModal],
-      providers: [NgbActiveModal, SignupPageBackendApiService],
+      imports: [FormsModule],
+      providers: [
+        NgbActiveModal,
+        SignupPageBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

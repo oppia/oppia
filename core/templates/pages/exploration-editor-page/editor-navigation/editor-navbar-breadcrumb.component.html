@@ -1,11 +1,17 @@
 <ul class="nav navbar-nav d-none d-md-block oppia-navbar-breadcrumb">
-  <li *ngIf="navbarTitle !== null">
-    <span class="oppia-navbar-breadcrumb-separator"></span>
-    <span *ngIf="navbarTitle">
-      {{navbarTitle}}
-    </span>
-    <span *ngIf="navbarTitle === ''" (click)="editTitle()" class="oppia-untitled-exploration-text">
-      Untitled Exploration
-    </span>
-  </li>
+  @if (navbarTitle !== null) {
+    <li>
+      <span class="oppia-navbar-breadcrumb-separator"></span>
+      @if (navbarTitle) {
+        <span>
+          {{navbarTitle}}
+        </span>
+      }
+      @if (navbarTitle === '') {
+        <span (click)="editTitle()" class="oppia-untitled-exploration-text">
+          Untitled Exploration
+        </span>
+      }
+    </li>
+  }
 </ul>

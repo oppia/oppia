@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for collection details editor component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {AppConstants} from 'app.constants';
@@ -27,6 +27,11 @@ import {Collection} from 'domain/collection/collection.model';
 import {AlertsService} from 'services/alerts.service';
 import {CollectionEditorStateService} from '../services/collection-editor-state.service';
 import {CollectionDetailsEditorComponent} from './collection-details-editor.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection details editor component', () => {
   let fixture: ComponentFixture<CollectionDetailsEditorComponent>;
@@ -57,15 +62,17 @@ describe('Collection details editor component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CollectionDetailsEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AlertsService,
         CollectionEditorStateService,
         CollectionUpdateService,
         CollectionValidationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for outcome if stuck destination editor component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -38,6 +38,11 @@ import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {UserService} from 'services/user.service';
 import {OutcomeIfStuckDestinationEditorComponent} from './outcome-if-stuck-destination-editor.component';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Outcome Destination If Stuck Editor', () => {
   let component: OutcomeIfStuckDestinationEditorComponent;
@@ -52,19 +57,21 @@ describe('Outcome Destination If Stuck Editor', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [
         OutcomeIfStuckDestinationEditorComponent,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         EditorFirstTimeEventsService,
         FocusManagerService,
         StateEditorService,
         StateGraphLayoutService,
         UserService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

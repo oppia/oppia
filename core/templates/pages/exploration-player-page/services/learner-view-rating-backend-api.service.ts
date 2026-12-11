@@ -17,6 +17,7 @@
  * in the learner view.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {PageContextService} from 'services/page-context.service';
@@ -41,18 +42,18 @@ export class LearnerViewRatingBackendApiService {
   }
 
   async getUserRatingAsync(): Promise<LearnerViewRatingBackendResponse> {
-    return this.httpClient
-      .get<LearnerViewRatingBackendResponse>(this.ratingsUrl)
-      .toPromise();
+    return lastValueFrom(
+      this.httpClient.get<LearnerViewRatingBackendResponse>(this.ratingsUrl)
+    );
   }
 
   async submitUserRatingAsync(
     ratingValue: number
   ): Promise<LearnerViewRatingBackendResponse> {
-    return this.httpClient
-      .put<LearnerViewRatingBackendResponse>(this.ratingsUrl, {
+    return lastValueFrom(
+      this.httpClient.put<LearnerViewRatingBackendResponse>(this.ratingsUrl, {
         user_rating: ratingValue,
       })
-      .toPromise();
+    );
   }
 }

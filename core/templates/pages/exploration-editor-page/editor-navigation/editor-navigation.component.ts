@@ -17,7 +17,12 @@
  * in editor.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {Subscription} from 'rxjs';
 import {HelpModalComponent} from 'pages/exploration-editor-page/modal-templates/help-modal.component';
@@ -42,6 +47,8 @@ import {UserExplorationPermissionsService} from '../services/user-exploration-pe
   selector: 'oppia-editor-navigation',
   templateUrl: './editor-navigation.component.html',
   styleUrls: ['./editor-navigation.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class EditorNavigationComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

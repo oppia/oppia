@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ChangeDetectorRef, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {TopicUpdateService} from 'domain/topic/topic-update.service';
@@ -29,6 +29,11 @@ import {StudyGuideSectionEditorComponent} from './study-guide-section-editor.com
 import {HtmlLengthService} from 'services/html-length.service';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {SubtitledUnicode} from 'domain/exploration/subtitled-unicode.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Study Guide Section editor component', () => {
   let component: StudyGuideSectionEditorComponent;
@@ -43,8 +48,9 @@ describe('Study Guide Section editor component', () => {
       'computeHtmlLength',
     ]);
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StudyGuideSectionEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         ChangeDetectorRef,
         {
@@ -53,8 +59,9 @@ describe('Study Guide Section editor component', () => {
         },
         TopicEditorStateService,
         TopicUpdateService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

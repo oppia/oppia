@@ -16,7 +16,14 @@
  * @fileoverview Component for the question misconception selector.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import cloneDeep from 'lodash/cloneDeep';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {
@@ -34,6 +41,8 @@ interface UpdatedValues {
   selector: 'oppia-question-misconception-selector',
   templateUrl: './question-misconception-selector.component.html',
   styleUrls: ['./question-misconception-selector.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class QuestionMisconceptionSelectorComponent implements OnInit {
   @Output() updateMisconceptionValues: EventEmitter<UpdatedValues> =

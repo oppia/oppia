@@ -34,7 +34,8 @@
  * values in a new tab.
  */
 
-import {Injectable} from '@angular/core';
+import {Inject, Injectable, PLATFORM_ID} from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 
 import {
   FeatureStatusChecker,
@@ -67,7 +68,8 @@ export class PlatformFeatureService {
   constructor(
     private windowRef: WindowRef,
     private loggerService: LoggerService,
-    private urlService: UrlService
+    private urlService: UrlService,
+    @Inject(PLATFORM_ID) private platformId: string
   ) {
     this.initialize();
   }
@@ -133,6 +135,17 @@ export class PlatformFeatureService {
    */
   private async _initialize(): Promise<void> {
     try {
+      // The server render used for prerendering static pages has no browser
+      // storage, and the document it renders may still contain the feature
+      // flag placeholder that the backend fills in per request. Using the
+      // defaults keeps the prerendered chrome deterministic; the browser
+      // initializes from the injected flags again on boot.
+      if (!isPlatformBrowser(this.platformId)) {
+        PlatformFeatureService.featureStatusSummary =
+          FeatureStatusSummary.createDefault();
+        return;
+      }
+
       this.clearSavedResults();
 
       // The user is 'partially logged-in' at the signup page, we need to skip

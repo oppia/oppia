@@ -26,7 +26,7 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {LoaderService} from 'services/loader.service';
 import {PageContextService} from 'services/page-context.service';
@@ -41,6 +41,11 @@ import {TranslationTabComponent} from './translation-tab.component';
 import {ExplorationPermissions} from 'domain/exploration/exploration-permissions.model';
 import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api.service';
 import {ShepherdService} from 'angular-shepherd';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -136,8 +141,9 @@ describe('Translation tab component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [TranslationTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         // The UserExplorationPermissionsService has been
         // mocked here because spying the function of
@@ -160,8 +166,9 @@ describe('Translation tab component', () => {
           provide: PageContextService,
           useClass: MockPageContextService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

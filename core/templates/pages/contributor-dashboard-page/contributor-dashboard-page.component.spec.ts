@@ -23,7 +23,7 @@ import {
   TestBed,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {ContributorDashboardPageComponent} from 'pages/contributor-dashboard-page/contributor-dashboard-page.component';
 import {EntityTypeSelectorComponent} from './entity-type-selector/entity-type-selector.component';
@@ -39,6 +39,11 @@ import {UserInfo} from 'domain/user/user-info.model';
 import {AppConstants} from 'app.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {ContributorDashboardConstants} from 'pages/contributor-dashboard-page/contributor-dashboard-page.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -73,11 +78,12 @@ describe('Contributor dashboard page', () => {
   beforeEach(waitForAsync(() => {
     mockPlatformFeatureService = new MockPlatformFeatureService();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         ContributorDashboardPageComponent,
         EntityTypeSelectorComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         LocalStorageService,
         UserService,
@@ -89,8 +95,9 @@ describe('Contributor dashboard page', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

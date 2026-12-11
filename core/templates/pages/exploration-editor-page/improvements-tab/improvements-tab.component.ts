@@ -18,7 +18,7 @@
  *  have returned true. The component should be disabled by an ngIf until then.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {HighBounceRateTask} from 'domain/improvements/high-bounce-rate-task.model';
 import {ImprovementsConstants} from 'domain/improvements/improvements.constants';
 import {IneffectiveFeedbackLoopTask} from 'domain/improvements/ineffective-feedback-loop-task.model';
@@ -35,6 +35,8 @@ import {RouterService} from '../services/router.service';
   selector: 'oppia-improvements-tab',
   templateUrl: './improvements-tab.component.html',
   styleUrls: ['./improvements-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ImprovementsTabComponent implements OnInit {
   stateRetentions!: Map<string, number>;

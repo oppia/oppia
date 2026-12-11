@@ -16,10 +16,15 @@
  * @fileoverview Unit test for TopicCreationBackendApiService.
  */
 
-import {HttpErrorResponse} from '@angular/common/http';
 import {
-  HttpClientTestingModule,
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
+import {
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks, tick} from '@angular/core/testing';
 
@@ -46,8 +51,12 @@ describe('Topic creation backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [TopicCreationBackendApiService],
+      imports: [],
+      providers: [
+        TopicCreationBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     csrfService = TestBed.inject(CsrfTokenService);

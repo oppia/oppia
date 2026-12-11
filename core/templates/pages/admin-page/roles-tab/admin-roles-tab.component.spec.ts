@@ -16,11 +16,12 @@
  * @fileoverview Tests for Admin roles tab component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
-import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {NO_ERRORS_SCHEMA, provideZonelessChangeDetection} from '@angular/core';
 import {
   ComponentFixture,
+  ComponentFixtureAutoDetect,
   fakeAsync,
   TestBed,
   tick,
@@ -39,6 +40,11 @@ import {AlertsService} from 'services/alerts.service';
 
 import {TopicManagerRoleEditorModalComponent} from './topic-manager-role-editor-modal.component';
 import {TranslationCoordinatorRoleEditorModalComponent} from './translation-coordinator-role-editor-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Admin roles tab component ', function () {
   let component: AdminRolesTabComponent;
@@ -101,10 +107,18 @@ describe('Admin roles tab component ', function () {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [AdminRolesTabComponent],
-      providers: [AdminBackendApiService, AdminDataService, AlertsService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
+      providers: [
+        provideZonelessChangeDetection(),
+        {provide: ComponentFixtureAutoDetect, useValue: false},
+        AdminBackendApiService,
+        AdminDataService,
+        AlertsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdminRolesTabComponent);
@@ -127,7 +141,7 @@ describe('Admin roles tab component ', function () {
 
       component.ngOnInit();
       tick();
-      fixture.detectChanges();
+      fixture.changeDetectorRef.detectChanges();
 
       expect(component.UPDATABLE_ROLES).toEqual(adminPageData.updatableRoles);
       expect(component.roleToActions).toEqual(adminPageData.roleToActions);
@@ -158,6 +172,48 @@ describe('Admin roles tab component ', function () {
         banned: false,
         coordinated_language_ids: [],
       });
+    });
+
+    it('should render the Add role button after the role lookup completes', async () => {
+      let finishRoleLookup: (
+        roles: UserRolesBackendResponse
+      ) => void = () => {};
+      const pendingRoleLookup = new Promise<UserRolesBackendResponse>(
+        resolve => {
+          finishRoleLookup = resolve;
+        }
+      );
+      spyOn(adminDataService, 'getDataAsync').and.resolveTo(adminPageData);
+      spyOn(adminBackendApiService, 'viewUsersRoleAsync').and.returnValue(
+        pendingRoleLookup
+      );
+      component.username = 'superAdm';
+      fixture.changeDetectorRef.detectChanges();
+      fixture.autoDetectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      const editButton = root.querySelector<HTMLButtonElement>(
+        '.e2e-test-role-edit-button'
+      );
+      if (!editButton) {
+        throw new Error('Expected the role edit button');
+      }
+      editButton.click();
+      await fixture.whenStable();
+
+      expect(root.querySelector('.e2e-test-add-new-role-button')).toBeNull();
+
+      finishRoleLookup({
+        roles: ['FULL_USER'],
+        managed_topic_ids: [],
+        banned: false,
+        coordinated_language_ids: [],
+      });
+      await pendingRoleLookup;
+      await fixture.whenStable();
+
+      expect(
+        root.querySelector('.e2e-test-add-new-role-button')
+      ).not.toBeNull();
     });
 
     it('should enable roleIsCurrentlyBeingEdited', fakeAsync(() => {
@@ -339,7 +395,7 @@ describe('Admin roles tab component ', function () {
     }));
 
     it('should open topic manager modal on adding topic manager role', () => {
-      spyOn(component, 'openTopicManagerRoleEditor').and.returnValue();
+      spyOn(component, 'openTopicManagerRoleEditor').and.returnValue(undefined);
 
       component.addNewRole('TOPIC_MANAGER');
 
@@ -353,7 +409,7 @@ describe('Admin roles tab component ', function () {
         spyOn(
           component,
           'openTranslationCoordinatorRoleEditor'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
 
         component.addNewRole('TRANSLATION_COORDINATOR');
 

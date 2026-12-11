@@ -16,7 +16,7 @@
  * @fileoverview Unit test for Concept Card Component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -32,6 +32,11 @@ import {ConceptCard} from 'domain/skill/concept-card.model';
 import {ConceptCardComponent} from './concept-card.component';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {ContentTranslationLanguageService} from 'pages/exploration-player-page/services/content-translation-language.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Concept card component', () => {
   let fixture: ComponentFixture<ConceptCardComponent>;
@@ -47,9 +52,13 @@ describe('Concept card component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ConceptCardComponent],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

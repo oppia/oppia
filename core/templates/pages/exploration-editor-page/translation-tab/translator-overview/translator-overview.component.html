@@ -1,80 +1,96 @@
 <div class="oppia-translator-overview">
   <div>
-    <div id="tutorialTranslationLanguage" *ngIf="inTranslationMode">
-      <span class="e2e-test-language-selector-label oppia-language-selector-label">
-        <strong>
-          <span>Translations</span> for language:
-        </strong>
-      </span>
-      <select id="audioTranslationLanguageCodeField"
-              class="oppia-translation-language-selector e2e-test-translation-language-selector oppia-autofocus"
-              [attr.aria-label]="'Translation language selector'"
-              (change)="changeTranslationLanguage()"
+    @if (inTranslationMode) {
+      <div id="tutorialTranslationLanguage">
+        <span class="e2e-test-language-selector-label oppia-language-selector-label">
+          <strong>
+            <span>Translations</span> for language:
+          </strong>
+        </span>
+        <select id="audioTranslationLanguageCodeField"
+                class="oppia-translation-language-selector e2e-test-translation-language-selector oppia-autofocus"
+                [attr.aria-label]="'Translation language selector'"
+                (change)="changeTranslationLanguage()"
+          [(ngModel)]="languageCode">
+          @for (language of languageCodesAndDescriptions; track language) {
+            <option [value]="language.id">
+              {{ language.description }}
+            </option>
+          }
+        </select>
+      </div>
+    }
+    @if (inVoiceoverMode) {
+      <div>
+        <div class="language-selector-container">
+          <span class="language-selector-text">
+            <strong>Voiceover Language Code: </strong>
+          </span>
+          <mat-form-field class="language-selector-form">
+            <mat-select (selectionChange)="changeTranslationLanguage()"
+                        class="e2e-test-voiceover-language-selector"
               [(ngModel)]="languageCode">
-        <option *ngFor="let language of languageCodesAndDescriptions" [value]="language.id">
-          {{ language.description }}
-        </option>
-      </select>
-    </div>
-    <div *ngIf="inVoiceoverMode">
-      <div class="language-selector-container">
-        <span class="language-selector-text">
-          <strong>Voiceover Language Code: </strong>
-        </span>
-        <mat-form-field class="language-selector-form">
-          <mat-select (selectionChange)="changeTranslationLanguage()"
-                      class="e2e-test-voiceover-language-selector"
-                      [(ngModel)]="languageCode">
-            <mat-option *ngFor="let language of languageCodesAndDescriptions"
-                        [value]="language.id"
-                        class="e2e-test-language-selector-option">
-              <span>
-                {{language.description}}
-              </span>
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
+              @for (language of languageCodesAndDescriptions; track language) {
+                <mat-option
+                            [value]="language.id"
+                            class="e2e-test-language-selector-option">
+                  <span>
+                    {{language.description}}
+                  </span>
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="language-selector-container">
+          <span class="language-selector-text">
+            <strong>Language Accent Code: </strong>
+          </span>
+          @if (selectedLanguageAccentCode === '') {
+            <span><i>No Accent Selection Available</i></span>
+          }
+          @if (selectedLanguageAccentCode !== '') {
+            <mat-form-field class="language-selector-form">
+              <mat-select [(value)]="selectedLanguageAccentCode"
+                (selectionChange)="updateLanguageAccentCode($event.value)"
+                          class="e2e-test-voiceover-language-accent-selector">
+                @for (languageAccentCodeToDescription of supportedLanguageAccentCodesToDescriptions | keyvalue; track languageAccentCodeToDescription) {
+                  <mat-option
+                              [value]="languageAccentCodeToDescription.key"
+                              class="e2e-test-language-accent-selector-option">
+                    <span>
+                      {{languageAccentCodeToDescription.value}}
+                    </span>
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+        </div>
       </div>
-      <div class="language-selector-container">
-        <span class="language-selector-text">
-          <strong>Language Accent Code: </strong>
-        </span>
-        <span *ngIf="selectedLanguageAccentCode === ''"><i>No Accent Selection Available</i></span>
-        <mat-form-field class="language-selector-form" *ngIf="selectedLanguageAccentCode !== ''">
-          <mat-select [(value)]="selectedLanguageAccentCode"
-                      (selectionChange)="updateLanguageAccentCode($event.value)"
-                      class="e2e-test-voiceover-language-accent-selector">
-            <mat-option *ngFor="let languageAccentCodeToDescription of supportedLanguageAccentCodesToDescriptions | keyvalue"
-                        [value]="languageAccentCodeToDescription.key"
-                        class="e2e-test-language-accent-selector-option">
-              <span>
-                {{languageAccentCodeToDescription.value}}
-              </span>
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-    </div>
+    }
     <div>
 
     </div>
-    <div *ngIf="canShowTabModeSwitcher()" class="oppia-mode-change-section">
-      <label class="oppia-mode-change-label">Mode: </label>
-      <button class="oppia-translation-tab-mode-changer oppia-translation-mode e2e-test-translation-mode"
-              [ngbTooltip]="'Translation mode'"
-              placement="bottom"
-              [ngClass]="{'oppia-active-mode' : inTranslationMode}"
-              (click)="changeActiveMode(TRANSLATION_MODE)">
-        <i class="fas fa-language"></i>
-      </button>
-      <button class="oppia-translation-tab-mode-changer oppia-voiceover-mode e2e-test-voiceover-mode"
-              [ngbTooltip]="'Voiceover mode'"
-              placement="bottom"
-              [ngClass]="{'oppia-active-mode' : inVoiceoverMode}"
-              (click)="changeActiveMode(VOICEOVER_MODE)">
-        <i class="fas fa-microphone"></i>
-      </button>
-    </div>
+    @if (canShowTabModeSwitcher()) {
+      <div class="oppia-mode-change-section">
+        <label class="oppia-mode-change-label">Mode: </label>
+        <button class="oppia-translation-tab-mode-changer oppia-translation-mode e2e-test-translation-mode"
+          [ngbTooltip]="'Translation mode'"
+                placement="bottom"
+          [ngClass]="{'oppia-active-mode' : inTranslationMode}"
+                (click)="changeActiveMode(TRANSLATION_MODE)">
+          <i class="fas fa-language"></i>
+        </button>
+        <button class="oppia-translation-tab-mode-changer oppia-voiceover-mode e2e-test-voiceover-mode"
+          [ngbTooltip]="'Voiceover mode'"
+                placement="bottom"
+          [ngClass]="{'oppia-active-mode' : inVoiceoverMode}"
+                (click)="changeActiveMode(VOICEOVER_MODE)">
+          <i class="fas fa-microphone"></i>
+        </button>
+      </div>
+    }
   </div>
   <div class="oppia-translation-progress" [attr.dir]="isTranslationLanguageRTL() ? 'rtl' : 'ltr'">
     <div class="e2e-test-progress-info">

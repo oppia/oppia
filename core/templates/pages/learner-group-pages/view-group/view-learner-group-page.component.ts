@@ -16,7 +16,7 @@
  * @fileoverview Component for the view learner group page.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {LoaderService} from 'services/loader.service';
 import {LearnerGroupPagesConstants} from '../learner-group-pages.constants';
@@ -35,6 +35,8 @@ import {LearnerGroupPreferencesModalComponent} from '../templates/learner-group-
   selector: 'oppia-view-learner-group-page',
   templateUrl: './view-learner-group-page.component.html',
   styleUrls: ['./view-learner-group-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ViewLearnerGroupPageComponent implements OnInit {
   VIEW_LEARNER_GROUP_TABS_I18N_IDS =

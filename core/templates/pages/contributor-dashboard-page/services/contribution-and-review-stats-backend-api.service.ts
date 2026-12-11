@@ -17,6 +17,7 @@
  * and review stats.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -51,7 +52,9 @@ export class ContributionAndReviewStatsBackendApiService {
         username: username,
       }
     );
-    return this.http.get<ContributorStatsSummaryBackendDict>(url).toPromise();
+    return lastValueFrom(
+      this.http.get<ContributorStatsSummaryBackendDict>(url)
+    );
   }
 
   async fetchAllContributionAndReviewStatsAsync(
@@ -63,6 +66,8 @@ export class ContributionAndReviewStatsBackendApiService {
         username: username,
       }
     );
-    return this.http.get<ContributorStatsSummaryBackendDict>(url).toPromise();
+    return lastValueFrom(
+      this.http.get<ContributorStatsSummaryBackendDict>(url)
+    );
   }
 }

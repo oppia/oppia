@@ -16,11 +16,16 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
 import {LearnerViewInfoBackendApiService} from './learner-view-info-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Learner View Info Backend Api Service', () => {
   let lvibas: LearnerViewInfoBackendApiService;
@@ -30,8 +35,12 @@ describe('Learner View Info Backend Api Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [LearnerViewInfoBackendApiService],
+      imports: [],
+      providers: [
+        LearnerViewInfoBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
     lvibas = TestBed.inject(LearnerViewInfoBackendApiService);

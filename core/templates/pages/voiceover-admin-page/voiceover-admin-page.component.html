@@ -1,95 +1,110 @@
 <mat-card class="oppia-editor-card-with-avatar oppia-page-card oppia-long-text-card">
   <h3 class="header-text">Update language/accent pairs that learners and voice artists can select</h3>
   <div class="card-content">
-    <div *ngIf="!pageIsInitialized">
-      <p>Loading ...</p>
-    </div>
-
-    <div *ngIf="pageIsInitialized">
-      <p class="oppia-supported-language-pair-heading"
-         *ngIf="!languageAccentCodeIsPresent">
-        No language/accent pairs added!
-      </p>
-      <p class="oppia-supported-language-pair-heading"
-         *ngIf="languageAccentCodeIsPresent">
-        <span class="language-accent-header">
-          Supported language/accent pairs
-        </span>
-        <span>
-          Supports autogeneration?
-        </span>
-      </p>
-    </div>
-
-    <div *ngIf="pageIsInitialized">
+    @if (!pageIsInitialized) {
       <div>
-        <mat-list class="oppia-supported-language-list">
-          <mat-list-item *ngFor="let languageAccentCodeToDescription of supportedLanguageAccentCodesToDescriptions | keyvalue">
-            <div class="oppia-language-accent-list">
-              <span class="language-accent-description">
-                {{languageAccentCodeToDescription.value}}
-              </span>
-              <span class="language-accent-autogeneration-status">
-                <span *ngIf="!isAutogenerationSupportedByCloudService(languageAccentCodeToDescription.key)"
-                      matTooltip="This language accent does not support autogeneration functionality."
-                      matTooltipPosition="after">
-                  <span class="autogeneration-disabled-text">N/A</span>
-                  <span>
-                    <mat-icon>info</mat-icon>
+        <p>Loading ...</p>
+      </div>
+    }
+
+    @if (pageIsInitialized) {
+      <div>
+        @if (!languageAccentCodeIsPresent) {
+          <p class="oppia-supported-language-pair-heading"
+            >
+            No language/accent pairs added!
+          </p>
+        }
+        @if (languageAccentCodeIsPresent) {
+          <p class="oppia-supported-language-pair-heading"
+            >
+            <span class="language-accent-header">
+              Supported language/accent pairs
+            </span>
+            <span>
+              Supports autogeneration?
+            </span>
+          </p>
+        }
+      </div>
+    }
+
+    @if (pageIsInitialized) {
+      <div>
+        <div>
+          <mat-list class="oppia-supported-language-list">
+            @for (languageAccentCodeToDescription of supportedLanguageAccentCodesToDescriptions | keyvalue; track languageAccentCodeToDescription) {
+              <mat-list-item>
+                <div class="oppia-language-accent-list">
+                  <span class="language-accent-description">
+                    {{languageAccentCodeToDescription.value}}
                   </span>
-                </span>
-                <mat-form-field *ngIf="isAutogenerationSupportedByCloudService(languageAccentCodeToDescription.key)"
-                                class="autogeneration-select-field">
-                  <mat-select
-                    [(ngModel)]="languageAccentCodesToSupportsAutogeneration[languageAccentCodeToDescription.key]"
-                    (selectionChange)="updateSupportsAutogenerationField(languageAccentCodeToDescription.key, $event.value)"
-                    [ngClass]="'e2e-test-' + languageAccentCodeToDescription.key + '-supports-autogeneration-select'">
-                    <mat-option class="e2e-test-autogeneration-option-selector" [value]="true">Yes</mat-option>
-                    <mat-option class="e2e-test-autogeneration-option-selector" [value]="false">No</mat-option>
-                  </mat-select>
-                </mat-form-field>
-              </span>
-              <button (click)="removeLanguageAccentCodeSupport(languageAccentCodeToDescription.key)"
-                      mat-icon-button
-                      mat-button>
-                <mat-icon>close</mat-icon>
-              </button>
-            </div>
-          </mat-list-item>
-        </mat-list>
+                  <span class="language-accent-autogeneration-status">
+                    @if (!isAutogenerationSupportedByCloudService(languageAccentCodeToDescription.key)) {
+                      <span matTooltip="This language accent does not support autogeneration functionality."
+                            matTooltipPosition="after">
+                        <span class="autogeneration-disabled-text">N/A</span>
+                        <span>
+                          <mat-icon>info</mat-icon>
+                        </span>
+                      </span>
+                    }
+                    @if (isAutogenerationSupportedByCloudService(languageAccentCodeToDescription.key)) {
+                      <mat-form-field class="autogeneration-select-field">
+                        <mat-select [(ngModel)]="languageAccentCodesToSupportsAutogeneration[languageAccentCodeToDescription.key]"
+                                    [aria-label]="'Supports autogeneration for ' + languageAccentCodeToDescription.value"
+                                    (selectionChange)="updateSupportsAutogenerationField(languageAccentCodeToDescription.key, $event.value)"
+                                    [ngClass]="'e2e-test-' + languageAccentCodeToDescription.key + '-supports-autogeneration-select'">
+                          <mat-option class="e2e-test-autogeneration-option-selector" [value]="true">Yes</mat-option>
+                          <mat-option class="e2e-test-autogeneration-option-selector" [value]="false">No</mat-option>
+                        </mat-select>
+                      </mat-form-field>
+                    }
+                  </span>
+                  <button (click)="removeLanguageAccentCodeSupport(languageAccentCodeToDescription.key)"
+                          [attr.aria-label]="'Remove support for ' + languageAccentCodeToDescription.value"
+                          mat-icon-button>
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
+              </mat-list-item>
+            }
+          </mat-list>
+        </div>
+        @if (languageAccentDropdownIsShown) {
+          <div class="oppia-language-accent-dropdown">
+            <mat-form-field class="oppia-language-accent-dropdown-selector">
+              <mat-label>Language Accent pair</mat-label>
+              <mat-select (selectionChange)="addLanguageAccentCodeSupport($event.value)"
+                          class="e2e-test-language-accent-dropdown-selector">
+                @for (languageAccentDescriptionToCode of availableLanguageAccentDescriptionsToCodes | keyvalue; track languageAccentDescriptionToCode) {
+                  <mat-option [value]="languageAccentDescriptionToCode.value"
+                              class="e2e-test-language-accent-selector-option">
+                    <span>
+                      {{languageAccentDescriptionToCode.key}}
+                    </span>
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button (click)="removeLanguageAccentDropdown()"
+                    mat-icon-button
+                    class="btn btn-secondary oppia-cancel-language-accent-dropdown">
+              Cancel
+            </button>
+          </div>
+        }
+        <div class="oppia-first-card-bottom-buttons">
+          @if (!languageAccentDropdownIsShown) {
+            <button (click)="showLanguageAccentDropdown()"
+                    class="e2e-test-add-new-language-accent-button btn btn-secondary">
+              <mat-icon>add</mat-icon>
+              <span> Add new language accent support</span>
+            </button>
+          }
+        </div>
       </div>
-
-      <div *ngIf="languageAccentDropdownIsShown" class="oppia-language-accent-dropdown">
-        <mat-form-field class="oppia-language-accent-dropdown-selector">
-          <mat-label>Language Accent pair</mat-label>
-          <mat-select (selectionChange)="addLanguageAccentCodeSupport($event.value)"
-                      class="e2e-test-language-accent-dropdown-selector">
-            <mat-option *ngFor="let languageAccentDescriptionToCode of availableLanguageAccentDescriptionsToCodes | keyvalue"
-                        [value]="languageAccentDescriptionToCode.value"
-                        class="e2e-test-language-accent-selector-option">
-              <span>
-                {{languageAccentDescriptionToCode.key}}
-              </span>
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-        <button (click)="removeLanguageAccentDropdown()"
-                mat-icon-button
-                mat-button
-                class="btn btn-secondary oppia-cancel-language-accent-dropdown">
-          Cancel
-        </button>
-      </div>
-
-      <div class="oppia-first-card-bottom-buttons">
-        <button (click)="showLanguageAccentDropdown()"
-                *ngIf="!languageAccentDropdownIsShown"
-                class="e2e-test-add-new-language-accent-button btn btn-secondary">
-          <mat-icon>add</mat-icon>
-          <span> Add new language accent support</span>
-        </button>
-      </div>
-    </div>
+    }
   </div>
 </mat-card>
 
@@ -99,76 +114,84 @@
   <p>
     Regenerates the voiceovers for an exploration’s content in the selected language-accent pair.
   </p>
-  <div class="exploration-data-request-container" *ngIf="!isExplorationDataResponseContainerShown">
-    <div class="exploration-data-request-input-container">
-      <span class="exploration-id-label">Exploration ID: </span>
-
-      <input class="exploration-id-input" [(ngModel)]="explorationIDForVoiceoverRegeneration" type="text">
-
-      <button class="btn btn-primary exploration-data-request-button"
-              *ngIf="!explorationDataResponseForVoiceoverRegeneration"
-              (click)="fetchExplorationDataForVoiceoverRegeneration()"
-              [disabled]="explorationIDForVoiceoverRegeneration?.length === 0">
-        <span *ngIf="!explorationDataForVoiceoverRegenerationIsLoading">
-          Get Data
-        </span>
-        <mat-spinner color="accent" class="mx-auto" [diameter]="25" *ngIf="explorationDataForVoiceoverRegenerationIsLoading"></mat-spinner>
-      </button>
-
-      <button class="btn btn-primary" *ngIf="explorationDataResponseForVoiceoverRegeneration">Reset</button>
-    </div>
-  </div>
-
-  <div class="exploration-data-response-row-container" *ngIf="isExplorationDataResponseContainerShown">
-    <span class="exploration-id-label">Exploration ID: </span>
-    <span>{{explorationIDForVoiceoverRegeneration}}</span>
-    <button class="btn btn-secondary exploration-data-close-button" (click)="closeExpDataResponseContainer()">Close</button>
-  </div>
-
-  <div class="exploration-data-response-container" *ngIf="isExplorationDataResponseContainerShown && !explorationDataResponseForVoiceoverRegeneration">
-
-    <div class="exploration-data-response-row-container">
-      <span class="exploration-title-label">Title:</span>
-      <span>{{explorationTitleForVoiceoverRegeneration}}</span>
-    </div>
-
-    <div class="exploration-data-response-row-container">
-      <span class="language-accent-code-label">Language Accent Code:</span>
-      <div>
-        <mat-form-field>
-          <mat-label>Language Accent pair</mat-label>
-          <mat-select [formControl]="languageAccentControl"
-                      (selectionChange)="updateLanguageAccentForVoiceoverRegenerationChoice($event.value)"
-                      class="e2e-test-language-accent-for-voiceover-regeneration-selector">
-            <mat-option *ngFor="let choice of autogeneratableLanguageAccentCodes"
-                        [value]="choice">
-              {{languageAccentCodesToDescriptionsMasterList[choice]}}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
+  @if (!isExplorationDataResponseContainerShown) {
+    <div class="exploration-data-request-container">
+      <div class="exploration-data-request-input-container">
+        <label for="voiceover-exploration-id" class="exploration-id-label">Exploration ID:</label>
+        <input id="voiceover-exploration-id" class="exploration-id-input" [(ngModel)]="explorationIDForVoiceoverRegeneration" type="text">
+        @if (!explorationDataResponseForVoiceoverRegeneration) {
+          <button class="btn btn-primary exploration-data-request-button"
+                  (click)="fetchExplorationDataForVoiceoverRegeneration()"
+                  [disabled]="explorationIDForVoiceoverRegeneration?.length === 0">
+            @if (!explorationDataForVoiceoverRegenerationIsLoading) {
+              <span>
+                Get Data
+              </span>
+            }
+            @if (explorationDataForVoiceoverRegenerationIsLoading) {
+              <mat-spinner color="accent" class="mx-auto" [diameter]="25"></mat-spinner>
+            }
+          </button>
+        }
+        @if (explorationDataResponseForVoiceoverRegeneration) {
+          <button class="btn btn-primary">Reset</button>
+        }
       </div>
     </div>
+  }
 
-    <div>
-      <p>
-        <i>
-          <strong>Note:</strong> This process incurs a cost. Assuming this exploration contains 10,000 characters in English, the total cost of regenerating voiceovers is approximately $0.16 USD.
-        </i>
-      </p>
+  @if (isExplorationDataResponseContainerShown) {
+    <div class="exploration-data-response-row-container">
+      <span class="exploration-id-label">Exploration ID: </span>
+      <span>{{explorationIDForVoiceoverRegeneration}}</span>
+      <button class="btn btn-secondary exploration-data-close-button" (click)="closeExpDataResponseContainer()">Close</button>
     </div>
+  }
 
-    <div>
-      <button class="btn btn-primary generate-voiceover-button"
-              (click)="generateVoiceoversForExploration()"
-              [disabled]="!selectedLanguageAccentForExplorationVoiceoverRegeneration">
-              Generate
-      </button>
+  @if (isExplorationDataResponseContainerShown && !explorationDataResponseForVoiceoverRegeneration) {
+    <div class="exploration-data-response-container">
+      <div class="exploration-data-response-row-container">
+        <span class="exploration-title-label">Title:</span>
+        <span>{{explorationTitleForVoiceoverRegeneration}}</span>
+      </div>
+      <div class="exploration-data-response-row-container">
+        <span class="language-accent-code-label">Language Accent Code:</span>
+        <div>
+          <mat-form-field>
+            <mat-label>Language Accent pair</mat-label>
+            <mat-select [formControl]="languageAccentControl"
+                        (selectionChange)="updateLanguageAccentForVoiceoverRegenerationChoice($event.value)"
+                        class="e2e-test-language-accent-for-voiceover-regeneration-selector">
+              @for (choice of autogeneratableLanguageAccentCodes; track choice) {
+                <mat-option [value]="choice">
+                  {{languageAccentCodesToDescriptionsMasterList[choice]}}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+      <div>
+        <p>
+          <i>
+            <strong>Note:</strong> This process incurs a cost. Assuming this exploration contains 10,000 characters in English, the total cost of regenerating voiceovers is approximately $0.16 USD.
+          </i>
+        </p>
+      </div>
+      <div>
+        <button class="btn btn-primary generate-voiceover-button"
+                (click)="generateVoiceoversForExploration()"
+                [disabled]="!selectedLanguageAccentForExplorationVoiceoverRegeneration">
+          Generate
+        </button>
+      </div>
     </div>
-  </div>
-  <div *ngIf="explorationDataResponseForVoiceoverRegeneration && explorationIDForVoiceoverRegeneration.length > 0"
-       class="exploration-data-response-message-container">
-    <p>{{explorationDataResponseForVoiceoverRegeneration}}</p>
-  </div>
+  }
+  @if (explorationDataResponseForVoiceoverRegeneration && explorationIDForVoiceoverRegeneration.length > 0) {
+    <div class="exploration-data-response-message-container">
+      <p>{{explorationDataResponseForVoiceoverRegeneration}}</p>
+    </div>
+  }
 </mat-card>
 
 <mat-card class="oppia-page-card oppia-long-text-card automatic-voiceover-regeneration-record-card">
@@ -208,85 +231,89 @@
         </button>
       </div>
 
-      <div *ngIf="cloudTaskRunList.length === 100">
-        <p class="exceeding-limit-info-text">
-          <strong>Note: </strong>
-          Displaying the most recent 100 voiceover regeneration records (in descending order of "Last updated"). Please choose a narrower date range to view more specific results.
-        </p>
-      </div>
+      @if (cloudTaskRunList.length === 100) {
+        <div>
+          <p class="exceeding-limit-info-text">
+            <strong>Note: </strong>
+            Displaying the most recent 100 voiceover regeneration records (in descending order of "Last updated"). Please choose a narrower date range to view more specific results.
+          </p>
+        </div>
+      }
     </div>
 
   </div>
 
-  <div *ngIf="fetchingRegeneratedVoiceoverData">
-    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-  </div>
+  @if (fetchingRegeneratedVoiceoverData) {
+    <div>
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    </div>
+  }
 
-  <div *ngIf="!fetchingRegeneratedVoiceoverData && !cloudTaskRunList.length && !regenerationRecordsErrorMessage">
-    <p class="info-text">
-      <i>No records found for the selected date range.</i>
-    </p>
-  </div>
+  @if (!fetchingRegeneratedVoiceoverData && !cloudTaskRunList.length && !regenerationRecordsErrorMessage) {
+    <div>
+      <p class="info-text">
+        <i>No records found for the selected date range.</i>
+      </p>
+    </div>
+  }
 
-  <div *ngIf="cloudTaskRunList.length > 0">
-    <table mat-table [dataSource]="cloudTaskRunList" class="voice-artist-table">
-      <ng-container matColumnDef="state">
-        <th mat-header-cell *matHeaderCellDef> State </th>
-        <td mat-cell *matCellDef="let element">
-          <mat-icon class="job-status-mat-icon"
-                    [matTooltip]="element.getJobStatusTooltipString()"
-                    [color]="element.getJobStatusMaterialThemeColor()"
-                    [ngClass]="{'error-icon': element.getJobStatusMaterialIconCode() === 'error'}">
-            {{ element.getJobStatusMaterialIconCode() }}
-          </mat-icon>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="functionID">
-        <th mat-header-cell *matHeaderCellDef> Event </th>
-        <td mat-cell *matCellDef="let element"> {{element.getEventName()}} </td>
-      </ng-container>
-
-      <ng-container matColumnDef="languageAccents">
-        <th mat-header-cell *matHeaderCellDef>Language Accents</th>
-
-        <td mat-cell *matCellDef="let element" class="task-run-data metadata-alignment language-accent-cell">
-          <div *ngFor="let accent of element.getLanguageAccents().split(',')">
-            {{ accent.trim() }}
-          </div>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="numberOfRetries">
-        <th mat-header-cell *matHeaderCellDef> Number of retries </th>
-        <td mat-cell *matCellDef="let element" class="metadata-alignment"> {{element.currentRetryAttempt}} </td>
-      </ng-container>
-
-      <ng-container matColumnDef="startedOn">
-        <th mat-header-cell *matHeaderCellDef> Started on </th>
-        <td mat-cell *matCellDef="let element" class="metadata-alignment"> {{element.createdOn | date:'medium'}} </td>
-      </ng-container>
-
-      <ng-container matColumnDef="lastUpdated">
-        <th mat-header-cell *matHeaderCellDef> Last updated </th>
-        <td mat-cell *matCellDef="let element" class="metadata-alignment"> {{element.lastUpdated | date:'medium'}} </td>
-      </ng-container>
-
-      <ng-container matColumnDef="details">
-        <th mat-header-cell *matHeaderCellDef> Details </th>
-        <td mat-cell *matCellDef="let element" class="metadata-alignment">
-          <button class="btn btn-secondary" (click)="openCloudTaskRunDetailModal(element.id)">Detail</button>
-        </td>
-      </ng-container>
-
-      <tr mat-header-row *matHeaderRowDef="autogeneratedVoiceoverRecordsDisplayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: autogeneratedVoiceoverRecordsDisplayedColumns;"></tr>
-    </table>
-  </div>
+  @if (cloudTaskRunList.length > 0) {
+    <div>
+      <table mat-table [dataSource]="cloudTaskRunList" class="voice-artist-table">
+        <ng-container matColumnDef="state">
+          <th mat-header-cell *matHeaderCellDef> State </th>
+          <td mat-cell *matCellDef="let element">
+            <mat-icon class="job-status-mat-icon"
+                      [matTooltip]="element.getJobStatusTooltipString()"
+                      [color]="element.getJobStatusMaterialThemeColor()"
+                      [ngClass]="{'error-icon': element.getJobStatusMaterialIconCode() === 'error'}">
+              {{ element.getJobStatusMaterialIconCode() }}
+            </mat-icon>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="functionID">
+          <th mat-header-cell *matHeaderCellDef> Event </th>
+          <td mat-cell *matCellDef="let element"> {{element.getEventName()}} </td>
+        </ng-container>
+        <ng-container matColumnDef="languageAccents">
+          <th mat-header-cell *matHeaderCellDef>Language Accents</th>
+          <td mat-cell *matCellDef="let element" class="task-run-data metadata-alignment language-accent-cell">
+            @for (accent of element.getLanguageAccents().split(','); track accent) {
+              <div>
+                {{ accent.trim() }}
+              </div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="numberOfRetries">
+          <th mat-header-cell *matHeaderCellDef> Number of retries </th>
+          <td mat-cell *matCellDef="let element" class="metadata-alignment"> {{element.currentRetryAttempt}} </td>
+        </ng-container>
+        <ng-container matColumnDef="startedOn">
+          <th mat-header-cell *matHeaderCellDef> Started on </th>
+          <td mat-cell *matCellDef="let element" class="metadata-alignment"> {{element.createdOn | date:'medium'}} </td>
+        </ng-container>
+        <ng-container matColumnDef="lastUpdated">
+          <th mat-header-cell *matHeaderCellDef> Last updated </th>
+          <td mat-cell *matCellDef="let element" class="metadata-alignment"> {{element.lastUpdated | date:'medium'}} </td>
+        </ng-container>
+        <ng-container matColumnDef="details">
+          <th mat-header-cell *matHeaderCellDef> Details </th>
+          <td mat-cell *matCellDef="let element" class="metadata-alignment">
+            <button class="btn btn-secondary" (click)="openCloudTaskRunDetailModal(element.id)">Detail</button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="autogeneratedVoiceoverRecordsDisplayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: autogeneratedVoiceoverRecordsDisplayedColumns;"></tr>
+      </table>
+    </div>
+  }
 </mat-card>
 
-<div class="information-toast" *ngIf="toastMessage.length > 0">
-  <p>
-    {{toastMessage}}
-  </p>
-</div>
+@if (toastMessage.length > 0) {
+  <div class="information-toast">
+    <p>
+      {{toastMessage}}
+    </p>
+  </div>
+}

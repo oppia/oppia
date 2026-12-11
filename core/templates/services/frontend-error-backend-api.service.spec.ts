@@ -17,11 +17,16 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, tick} from '@angular/core/testing';
 import {FrontendErrorBackendApiService} from './frontend-error-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Frontend Error Backend API Service', () => {
   let service: FrontendErrorBackendApiService;
@@ -29,8 +34,12 @@ describe('Frontend Error Backend API Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [FrontendErrorBackendApiService],
+      imports: [],
+      providers: [
+        FrontendErrorBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     service = TestBed.inject(FrontendErrorBackendApiService);

@@ -24,6 +24,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import cloneDeep from 'lodash/cloneDeep';
 import {Subscription} from 'rxjs';
@@ -49,6 +50,8 @@ import {GenerateContentIdService} from 'services/generate-content-id.service';
   selector: 'oppia-question-editor',
   templateUrl: './question-editor.component.html',
   styleUrls: ['./question-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class QuestionEditorComponent implements OnInit, OnDestroy {
   @Output() questionChange = new EventEmitter<void>();

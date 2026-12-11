@@ -16,7 +16,13 @@
  * @fileoverview Component for the NumberWithUnits interaction.
  */
 
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subject, Subscription} from 'rxjs';
 import {debounceTime, distinctUntilChanged} from 'rxjs/operators';
 
@@ -37,6 +43,8 @@ import {NumberWithUnitsRulesService} from './number-with-units-rules.service';
   selector: 'oppia-interactive-number-with-units',
   templateUrl: './number-with-units-interaction.component.html',
   styleUrls: ['./number-with-units-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveNumberWithUnitsComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

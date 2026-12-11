@@ -6,12 +6,14 @@
          (error)="onAvatarImageError()"
          alt=""
          aria-hidden="true">
-    <p *ngIf="storyDescription" class="story-description-bubble">
-      <svg width="30" class="left-side-curve" height="24" viewBox="0 0 30 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" [ngStyle]="isLanguageRTL() ? {'transform': 'scaleX(-1)'} : {}">
-        <path fill-rule="evenodd" clip-rule="evenodd" d="M0.832031 0C12.8267 5.31326 22.692 13.4676 29.1014 23.3701V0H0.832031Z" fill="white" />
-      </svg>
-      {{ storyDescription }}
-    </p>
+    @if (storyDescription) {
+      <p class="story-description-bubble">
+        <svg width="30" class="left-side-curve" height="24" viewBox="0 0 30 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" [ngStyle]="isLanguageRTL() ? {'transform': 'scaleX(-1)'} : {}">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M0.832031 0C12.8267 5.31326 22.692 13.4676 29.1014 23.3701V0H0.832031Z" fill="white" />
+        </svg>
+        {{ storyDescription }}
+      </p>
+    }
   </div>
 
   <div class="story-card e2e-test-story-card" [attr.aria-label]="storyTitle ? ('Story summary: ' + storyTitle) : 'Story summary'">
@@ -44,119 +46,131 @@
         </topic-module-navigation>
       </div>
 
-      <ng-container *ngIf="moduleGroups.length > 0; else flatLessonList">
-        <div *ngFor="let moduleGroup of visibleModuleGroups; index as moduleIdx">
-          <div *ngIf="isModuleSkipped(moduleIdx) && !isModuleExpanded(moduleIdx)"
-               class="skipped-module-card"
-               [attr.aria-label]="'I18N_TOPIC_VIEWER_SKIPPED_MODULE_ARIA_LABEL' | translate: {moduleTitle: moduleGroup.moduleTitle}">
-            <div class="skipped-module-header-row">
-              <div class="skipped-module-left-cluster">
-                <div class="skipped-module-icon" aria-hidden="true">
-                  <i class="material-icons">fast_forward</i>
+      @if (moduleGroups.length > 0) {
+        @for (moduleGroup of visibleModuleGroups; track moduleGroup; let moduleIdx = $index) {
+          <div>
+            @if (isModuleSkipped(moduleIdx) && !isModuleExpanded(moduleIdx)) {
+              <div
+                   class="skipped-module-card"
+                   [attr.aria-label]="'I18N_TOPIC_VIEWER_SKIPPED_MODULE_ARIA_LABEL' | translate: {moduleTitle: moduleGroup.moduleTitle}">
+                <div class="skipped-module-header-row">
+                  <div class="skipped-module-left-cluster">
+                    <div class="skipped-module-icon" aria-hidden="true">
+                      <i class="material-icons">fast_forward</i>
+                    </div>
+                    <h4 class="skipped-module-name">{{ moduleGroup.moduleTitle }}</h4>
+                    <span class="skipped-module-badge">{{ 'I18N_TOPIC_VIEWER_SKIPPED_MODULE_BADGE' | translate }}</span>
+                  </div>
                 </div>
-                <h4 class="skipped-module-name">{{ moduleGroup.moduleTitle }}</h4>
-                <span class="skipped-module-badge">{{ 'I18N_TOPIC_VIEWER_SKIPPED_MODULE_BADGE' | translate }}</span>
-              </div>
-            </div>
-
-            <div class="skipped-module-body-row">
-              <p class="skipped-module-message">
-                {{ 'I18N_TOPIC_VIEWER_SKIPPED_MODULE_MESSAGE' | translate }}
-              </p>
-              <button type="button"
-                      class="skipped-module-start-cta"
-                      (click)="toggleModule(moduleIdx)">
-                <i class="material-icons" aria-hidden="true">play_arrow</i>
-                {{ getSkippedModuleButtonLabel(moduleIdx) }}
-              </button>
-            </div>
-          </div>
-
-          <div class="module-group"
-               *ngIf="!isModuleSkipped(moduleIdx) || isModuleExpanded(moduleIdx)"
-               [ngStyle]="{'border-color': moduleGroup.headerBorderColor}">
-            <div class="module-header" (click)="toggleModule(moduleIdx)" role="button" tabindex="0"
-                 [attr.aria-expanded]="isModuleExpanded(moduleIdx)"
-                 [ngStyle]="{'background-color': moduleGroup.headerBackgroundColor}"
-                 (keydown.enter)="toggleModule(moduleIdx)"
-                 (keydown.space)="toggleModule(moduleIdx); $event.preventDefault()">
-              <div class="module-header-left">
-                <div class="module-flag-icon"
-                     [class.module-flag-icon-completed]="isModuleCompleted(moduleIdx)"
-                     [ngStyle]="{'background-color': isModuleCompleted(moduleIdx) ? '#27a844' : moduleGroup.iconBg}">
-                  <img *ngIf="!isModuleCompleted(moduleIdx)"
-                       src="/assets/images/icons/menu-book.svg"
-                       alt="Menu book"
-                       class="module-flag-icon-img">
-                  <i *ngIf="isModuleCompleted(moduleIdx)" class="material-icons">check</i>
-                </div>
-                <div class="module-header-text">
-                  <h4 class="module-title">{{ moduleGroup.moduleTitle }}</h4>
-                  <p class="module-completion-text">{{ getModuleCompletionText(moduleIdx) }}</p>
+                <div class="skipped-module-body-row">
+                  <p class="skipped-module-message">
+                    {{ 'I18N_TOPIC_VIEWER_SKIPPED_MODULE_MESSAGE' | translate }}
+                  </p>
+                  <button type="button"
+                          class="skipped-module-start-cta"
+                          (click)="toggleModule(moduleIdx)">
+                    <i class="material-icons" aria-hidden="true">play_arrow</i>
+                    {{ getSkippedModuleButtonLabel(moduleIdx) }}
+                  </button>
                 </div>
               </div>
-              <div class="module-chevron-badge" [class.expanded]="isModuleExpanded(moduleIdx)">
-                <i class="material-icons">expand_more</i>
-              </div>
-            </div>
-            <p *ngIf="moduleGroup.moduleDescription && isModuleExpanded(moduleIdx)" class="module-description">
-              {{ moduleGroup.moduleDescription }}
-            </p>
-            <div *ngIf="isModuleExpanded(moduleIdx)" class="module-lessons">
-              <ng-container *ngFor="let lessonCard of moduleGroup.lessonCards">
-                <ng-container *ngTemplateOutlet="lessonCardTemplate; context: {
+            }
+            @if (!isModuleSkipped(moduleIdx) || isModuleExpanded(moduleIdx)) {
+              <div class="module-group"
+                [ngStyle]="{'border-color': moduleGroup.headerBorderColor}">
+                <div class="module-header" (click)="toggleModule(moduleIdx)" role="button" tabindex="0"
+                     [attr.aria-expanded]="isModuleExpanded(moduleIdx)"
+                  [ngStyle]="{'background-color': moduleGroup.headerBackgroundColor}"
+                     (keydown.enter)="toggleModule(moduleIdx)"
+                     (keydown.space)="toggleModule(moduleIdx); $event.preventDefault()">
+                  <div class="module-header-left">
+                    <div class="module-flag-icon"
+                         [class.module-flag-icon-completed]="isModuleCompleted(moduleIdx)"
+                      [ngStyle]="{'background-color': isModuleCompleted(moduleIdx) ? '#27a844' : moduleGroup.iconBg}">
+                      @if (!isModuleCompleted(moduleIdx)) {
+                        <img
+                             src="/assets/images/icons/menu-book.svg"
+                             alt="Menu book"
+                             class="module-flag-icon-img">
+                      }
+                      @if (isModuleCompleted(moduleIdx)) {
+                        <i class="material-icons">check</i>
+                      }
+                    </div>
+                    <div class="module-header-text">
+                      <h4 class="module-title">{{ moduleGroup.moduleTitle }}</h4>
+                      <p class="module-completion-text">{{ getModuleCompletionText(moduleIdx) }}</p>
+                    </div>
+                  </div>
+                  <div class="module-chevron-badge" [class.expanded]="isModuleExpanded(moduleIdx)">
+                    <i class="material-icons">expand_more</i>
+                  </div>
+                </div>
+                @if (moduleGroup.moduleDescription && isModuleExpanded(moduleIdx)) {
+                  <p class="module-description">
+                    {{ moduleGroup.moduleDescription }}
+                  </p>
+                }
+                @if (isModuleExpanded(moduleIdx)) {
+                  <div class="module-lessons">
+                    @for (lessonCard of moduleGroup.lessonCards; track lessonCard) {
+                      <ng-container *ngTemplateOutlet="lessonCardTemplate; context: {
                   $implicit: lessonCard,
                   accentColor: moduleGroup.accentColor,
                   isActive: lessonCard.lessonNumber === activeLessonNumber,
                   isComingSoon: false
-                }"></ng-container>
-              </ng-container>
-
-              <div class="story-practice-card-wrapper"
-                   [id]="'practice-card-' + moduleGroup.arcId"
-                   *ngIf="shouldShowModuleEndTestCard(moduleIdx)">
-                <topic-module-end-test-card
-                  [practiceTitle]="getPracticeTitle(moduleIdx)"
-                  [practiceDescription]="getPracticeDescription(moduleIdx)"
-                  [thumbnailUrl]="practiceCard.thumbnailUrl"
-                  [studyUrl]="practiceCard.studyUrl"
-                  [cardBackgroundColor]="moduleGroup.headerBackgroundColor"
-                  [cardAccentColor]="moduleGroup.accentColor"
-                  [isPracticeCompleted]="isModulePracticeCompleted(moduleIdx)"
-                  [practiceUrl]="getEndOfArcUrl(moduleGroup.arcId)"
-                  [hasPracticeQuestions]="moduleGroup.hasPracticeQuestions">
-                </topic-module-end-test-card>
+                      }"></ng-container>
+                    }
+                    @if (shouldShowModuleEndTestCard(moduleIdx)) {
+                      <div class="story-practice-card-wrapper"
+                           [id]="'practice-card-' + moduleGroup.arcId"
+                        >
+                        <topic-module-end-test-card
+                          [practiceTitle]="getPracticeTitle(moduleIdx)"
+                          [practiceDescription]="getPracticeDescription(moduleIdx)"
+                          [thumbnailUrl]="practiceCard.thumbnailUrl"
+                          [studyUrl]="practiceCard.studyUrl"
+                          [cardBackgroundColor]="moduleGroup.headerBackgroundColor"
+                          [cardAccentColor]="moduleGroup.accentColor"
+                          [isPracticeCompleted]="isModulePracticeCompleted(moduleIdx)"
+                          [practiceUrl]="getEndOfArcUrl(moduleGroup.arcId)"
+                          [hasPracticeQuestions]="moduleGroup.hasPracticeQuestions">
+                        </topic-module-end-test-card>
+                      </div>
+                    }
+                  </div>
+                }
               </div>
-            </div>
+            }
           </div>
-        </div>
-      </ng-container>
-
-      <ng-template #flatLessonList>
-        <ng-container *ngFor="let lessonCard of availableLessonCards">
+        }
+      } @else {
+        @for (lessonCard of availableLessonCards; track lessonCard) {
           <ng-container *ngTemplateOutlet="lessonCardTemplate; context: {
             $implicit: lessonCard,
             accentColor: defaultFallbackAccentColor,
             isActive: lessonCard.lessonNumber === activeLessonNumber,
             isComingSoon: false
           }"></ng-container>
-        </ng-container>
+        }
+        @if (isPracticeCardVisible) {
+          <div class="story-practice-card-wrapper"
+               id="practice-card-flat"
+            >
+            <topic-module-end-test-card
+              [practiceTitle]="practiceCard.practiceTitle"
+              [practiceDescription]="practiceCard.practiceDescription"
+              [thumbnailUrl]="practiceCard.thumbnailUrl"
+              [studyUrl]="practiceCard.studyUrl"
+              [cardBackgroundColor]="defaultPracticeBgColor"
+              [cardAccentColor]="defaultPracticeAccentColor"
+              [practiceUrl]="practiceCard.practiceUrl"
+              [hasPracticeQuestions]="practiceCard.hasPracticeQuestions">
+            </topic-module-end-test-card>
+          </div>
+        }
+      }
 
-        <div class="story-practice-card-wrapper"
-             id="practice-card-flat"
-             *ngIf="isPracticeCardVisible">
-          <topic-module-end-test-card
-            [practiceTitle]="practiceCard.practiceTitle"
-            [practiceDescription]="practiceCard.practiceDescription"
-            [thumbnailUrl]="practiceCard.thumbnailUrl"
-            [studyUrl]="practiceCard.studyUrl"
-            [cardBackgroundColor]="defaultPracticeBgColor"
-            [cardAccentColor]="defaultPracticeAccentColor"
-            [practiceUrl]="practiceCard.practiceUrl"
-            [hasPracticeQuestions]="practiceCard.hasPracticeQuestions">
-          </topic-module-end-test-card>
-        </div>
-      </ng-template>
 
       <ng-template #lessonCardTemplate let-lessonCard let-accent="accentColor" let-isActive="isActive" let-isComingSoon="isComingSoon">
         <div class="story-lesson-card-wrapper"
@@ -181,30 +195,31 @@
         </div>
       </ng-template>
 
-      <section
-               class="coming-soon-chapters-section e2e-test-coming-soon-chapters"
-               *ngIf="comingSoonLessonCards.length > 0"
-               [attr.aria-label]="'I18N_TOPIC_VIEWER_COMING_SOON_CHAPTERS_ARIA_LABEL' | translate">
-        <div class="coming-soon-chapters-header">
-          <div class="coming-soon-chapters-icon" aria-hidden="true">
-            <i class="material-icons">schedule</i>
+      @if (comingSoonLessonCards.length > 0) {
+        <section
+                 class="coming-soon-chapters-section e2e-test-coming-soon-chapters"
+                 [attr.aria-label]="'I18N_TOPIC_VIEWER_COMING_SOON_CHAPTERS_ARIA_LABEL' | translate">
+          <div class="coming-soon-chapters-header">
+            <div class="coming-soon-chapters-icon" aria-hidden="true">
+              <i class="material-icons">schedule</i>
+            </div>
+            <div class="coming-soon-chapters-heading-text">
+              <h4 class="coming-soon-chapters-title e2e-test-coming-soon-chapters-title">{{ 'I18N_TOPIC_VIEWER_COMING_SOON_CHAPTERS_HEADING' | translate }}</h4>
+              <p class="coming-soon-chapters-count">
+                {{ 'I18N_TOPIC_VIEWER_CHAPTERS' | translate:{count: comingSoonLessonCards.length, messageFormat: true} }}
+              </p>
+            </div>
           </div>
-          <div class="coming-soon-chapters-heading-text">
-            <h4 class="coming-soon-chapters-title e2e-test-coming-soon-chapters-title">{{ 'I18N_TOPIC_VIEWER_COMING_SOON_CHAPTERS_HEADING' | translate }}</h4>
-            <p class="coming-soon-chapters-count">
-              {{ 'I18N_TOPIC_VIEWER_CHAPTERS' | translate:{count: comingSoonLessonCards.length, messageFormat: true} }}
-            </p>
-          </div>
-        </div>
-        <ng-container *ngFor="let lessonCard of comingSoonLessonCards">
-          <ng-container *ngTemplateOutlet="lessonCardTemplate; context: {
+          @for (lessonCard of comingSoonLessonCards; track lessonCard) {
+            <ng-container *ngTemplateOutlet="lessonCardTemplate; context: {
             $implicit: lessonCard,
             accentColor: comingSoonAccentColor,
             isActive: false,
             isComingSoon: true
-          }"></ng-container>
-        </ng-container>
-      </section>
+            }"></ng-container>
+          }
+        </section>
+      }
 
       <topic-mastery-challenge-card
         [actionUrl]="masteryChallengeUrl"

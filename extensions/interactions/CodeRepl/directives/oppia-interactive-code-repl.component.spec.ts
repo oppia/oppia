@@ -28,7 +28,6 @@ import {InteractiveCodeReplComponent} from './oppia-interactive-code-repl.compon
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
 import {ChangeDetectorRef, EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import 'third-party-imports/skulpt.import';
-import {CodemirrorComponent} from '@ctrl/ngx-codemirror';
 import {PlayerPositionService} from 'pages/exploration-player-page/services/player-position.service';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
 import {CodeReplCustomizationArgs} from 'interactions/customization-args-defs';
@@ -53,13 +52,6 @@ describe('InteractiveCodeReplComponent', () => {
         postCode: {value: attributes.postCodeWithValue},
       } as CodeReplCustomizationArgs;
     }
-  }
-
-  interface SkulptConfigurationArgs {
-    output: Function;
-    read: Function;
-    timeoutMsg: Function;
-    execLimit: number;
   }
 
   let mockCurrentInteractionService = {
@@ -182,7 +174,7 @@ describe('InteractiveCodeReplComponent', () => {
 
   it('should update output when the code completes execution', () => {
     spyOn(currentInteractionService, 'registerCurrentInteraction').and.stub();
-    spyOn(Sk, 'configure').and.callFake((obj: SkulptConfigurationArgs) => {
+    spyOn(Sk, 'configure').and.callFake(obj => {
       obj.output('hello');
     });
 
@@ -195,7 +187,7 @@ describe('InteractiveCodeReplComponent', () => {
   });
 
   it('should dispay a timeout message when the code takes too long to run', () => {
-    spyOn(Sk, 'configure').and.callFake((obj: SkulptConfigurationArgs) => {
+    spyOn(Sk, 'configure').and.callFake(obj => {
       obj.read('src/builtin/sys.js');
       obj.timeoutMsg();
     });
@@ -207,7 +199,7 @@ describe('InteractiveCodeReplComponent', () => {
   });
 
   it('should throw error when builtin module is not found', () => {
-    spyOn(Sk, 'configure').and.callFake((obj: SkulptConfigurationArgs) => {
+    spyOn(Sk, 'configure').and.callFake(obj => {
       obj.read('test');
       obj.timeoutMsg();
     });
@@ -301,12 +293,12 @@ describe('InteractiveCodeReplComponent', () => {
       codeMirror: {
         getDoc: () => {
           return {
-            markText: (obj1, obj2, obj3) => {},
+            markText: () => {},
           };
         },
-        addLineClass: (num, txt1, txt2) => {},
-      },
-    } as CodemirrorComponent;
+        addLineClass: () => {},
+      } as unknown as CodeMirror.Editor,
+    };
 
     component.ngAfterViewInit();
     tick();

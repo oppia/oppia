@@ -27,7 +27,7 @@ describe('Terms page', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [TermsPageComponent],
+      imports: [TermsPageComponent],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));

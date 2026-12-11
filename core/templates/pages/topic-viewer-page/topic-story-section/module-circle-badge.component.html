@@ -6,17 +6,23 @@
         'border-color': borderColor,
         color: textColor
       }">
-  <img *ngIf="hasIconImage"
-       class="module-circle-badge-icon-image"
-       [src]="iconImageUrl"
-       alt=""
+  @if (hasIconImage) {
+    <img
+         class="module-circle-badge-icon-image"
+         [src]="iconImageUrl"
+         alt=""
+         aria-hidden="true">
+  }
+  @if (hasIcon && !hasIconImage) {
+    <i
+       class="material-icons"
        aria-hidden="true">
-  <i *ngIf="hasIcon && !hasIconImage"
-     class="material-icons"
-     aria-hidden="true">
-    {{ iconName }}
-  </i>
-  <span *ngIf="!hasIcon" class="module-circle-badge-label">
-    {{ label }}
-  </span>
+      {{ iconName }}
+    </i>
+  }
+  @if (!hasIcon) {
+    <span class="module-circle-badge-label">
+      {{ label }}
+    </span>
+  }
 </span>

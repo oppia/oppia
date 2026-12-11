@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for ResponsesService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter} from '@angular/core';
 import {fakeAsync, TestBed} from '@angular/core/testing';
 
@@ -37,6 +37,11 @@ import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {Rule} from 'domain/exploration/rule.model';
 import {Solution} from 'domain/exploration/solution.model';
 import {StateCustomizationArgsService} from 'components/state-editor/state-editor-properties-services/state-customization-args.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Responses Service', () => {
   let alertsService: AlertsService;
@@ -53,7 +58,11 @@ describe('Responses Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     alertsService = TestBed.inject(AlertsService);
     explorationHtmlFormatterService = TestBed.inject(
@@ -976,7 +985,7 @@ describe('Responses Service', () => {
       explorationHtmlFormatterService.getShortAnswerHtml
     ).toHaveBeenCalledWith(
       solution.correctAnswer,
-      interaction.id,
+      'MultipleChoiceInput',
       interaction.customizationArgs
     );
   });
@@ -1008,13 +1017,9 @@ describe('Responses Service', () => {
   });
 
   it('should fetch EventEmitters', () => {
-    let answerGroupsChangedEventEmitter = new EventEmitter();
-    let initializeAnswerGroupsEventEmitter = new EventEmitter();
-    expect(responsesService.onAnswerGroupsChanged).toEqual(
-      answerGroupsChangedEventEmitter
-    );
-    expect(responsesService.onInitializeAnswerGroups).toEqual(
-      initializeAnswerGroupsEventEmitter
+    expect(responsesService.onAnswerGroupsChanged).toBeInstanceOf(EventEmitter);
+    expect(responsesService.onInitializeAnswerGroups).toBeInstanceOf(
+      EventEmitter
     );
   });
 

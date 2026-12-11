@@ -16,12 +16,17 @@
  * @fileoverview Unit tests for FeedbackScreenshotStagingService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
 
 import {FeedbackScreenshotStagingService} from 'domain/feedback/feedback-screenshot-staging.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {ImageUploadHelperService} from 'services/image-upload-helper.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('FeedbackScreenshotStagingService', () => {
   let feedbackScreenshotStagingService: FeedbackScreenshotStagingService;
@@ -84,7 +89,11 @@ describe('FeedbackScreenshotStagingService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     feedbackScreenshotStagingService = TestBed.inject(

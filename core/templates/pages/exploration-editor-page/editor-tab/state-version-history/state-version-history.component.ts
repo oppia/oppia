@@ -16,7 +16,7 @@
  * @fileoverview Component for the state version history button.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {StateVersionHistoryModalComponent} from 'pages/exploration-editor-page/modal-templates/state-version-history-modal.component';
 import {
@@ -28,6 +28,8 @@ import {
   selector: 'oppia-state-version-history',
   templateUrl: './state-version-history.component.html',
   styleUrls: ['./state-version-history.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateVersionHistoryComponent {
   @Input() validationErrorIsShown!: boolean;

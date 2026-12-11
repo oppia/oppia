@@ -16,6 +16,7 @@
  * @fileoverview Service to get feature flags.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -56,11 +57,11 @@ export class FeatureFlagBackendApiService {
    * the feature status summary.
    */
   async fetchFeatureFlags(): Promise<FeatureStatusSummary> {
-    const backendDict = await this.http
-      .get<FeatureStatusSummaryBackendDict>(
+    const backendDict = await lastValueFrom(
+      this.http.get<FeatureStatusSummaryBackendDict>(
         FeatureFlagDomainConstants.FEATURE_FLAGS_EVALUATION_HANDLER_URL
       )
-      .toPromise();
+    );
 
     return FeatureStatusSummary.createFromBackendDict(backendDict);
   }
@@ -73,25 +74,26 @@ export class FeatureFlagBackendApiService {
    */
   async getFeatureFlags(): Promise<FeatureFlagsResponse> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<FeatureFlagsDicts>(FeatureFlagDomainConstants.FEATURE_FLAGS_URL)
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              featureFlags: response.feature_flags.map(dict =>
-                FeatureFlag.createFromBackendDict(dict)
-              ),
-              serverStage: response.server_stage,
-              userGroups: response.user_group_dicts.map(dict =>
-                UserGroup.createFromBackendDict(dict)
-              ),
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<FeatureFlagsDicts>(
+          FeatureFlagDomainConstants.FEATURE_FLAGS_URL
+        )
+      ).then(
+        response => {
+          resolve({
+            featureFlags: response.feature_flags.map(dict =>
+              FeatureFlag.createFromBackendDict(dict)
+            ),
+            serverStage: response.server_stage,
+            userGroups: response.user_group_dicts.map(dict =>
+              UserGroup.createFromBackendDict(dict)
+            ),
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -104,14 +106,14 @@ export class FeatureFlagBackendApiService {
     rolloutPercentage: number,
     userGroupIds: string[]
   ): Promise<void> {
-    await this.http
-      .put(FeatureFlagDomainConstants.FEATURE_FLAGS_URL, {
+    await lastValueFrom(
+      this.http.put(FeatureFlagDomainConstants.FEATURE_FLAGS_URL, {
         action: FeatureFlagDomainConstants.UPDATE_FEATURE_FLAG_ACTION,
         feature_flag_name: name,
         force_enable_for_all_users: forceEnableForAllUsers,
         rollout_percentage: rolloutPercentage,
         user_group_ids: userGroupIds,
       })
-      .toPromise();
+    );
   }
 }

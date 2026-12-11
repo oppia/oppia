@@ -26,7 +26,7 @@ import {
 import {AppConstants} from 'app.constants';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {HomeTabComponent} from './home-tab.component';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
@@ -35,6 +35,11 @@ import {CollectionSummary} from 'domain/collection/collection-summary.model';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {LoaderService} from 'services/loader.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Home tab Component', () => {
   let component: HomeTabComponent;
@@ -50,12 +55,14 @@ describe('Home tab Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [MaterialModule, FormsModule, HttpClientTestingModule],
       declarations: [MockTranslatePipe, HomeTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [MaterialModule, FormsModule],
       providers: [
         {provide: PlatformFeatureService, useValue: mockPlatformFeatureService},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -636,12 +643,14 @@ describe('Home tab Component Loader visibility tests', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [MaterialModule, FormsModule, HttpClientTestingModule],
       declarations: [MockTranslatePipe, HomeTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [MaterialModule, FormsModule],
       providers: [
         {provide: PlatformFeatureService, useValue: mockPlatformFeatureService},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

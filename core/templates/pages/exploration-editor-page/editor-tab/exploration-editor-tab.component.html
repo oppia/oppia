@@ -21,32 +21,34 @@
       <div>
         <mat-checkbox class="checkpoint-selection-checkbox e2e-test-checkpoint-selection-checkbox"
                       (change)="onChangeCardIsCheckpoint()"
-                      [(ngModel)]="stateCardIsCheckpointService.displayed"
+          [(ngModel)]="stateCardIsCheckpointService.displayed"
                       [disabled]="!isEditable()">
           Set as a checkpoint for learners
         </mat-checkbox>
       </div>
-      <div *ngIf="areParametersEnabled()">
-        <state-param-changes-editor></state-param-changes-editor>
-      </div>
+      @if (areParametersEnabled()) {
+        <div>
+          <state-param-changes-editor></state-param-changes-editor>
+        </div>
+      }
       <oppia-state-editor [stateContentPlaceholder]="getStateContentPlaceholder()"
-                          [stateContentSaveButtonPlaceholder]="getStateContentSaveButtonPlaceholder()"
-                          [addState]="addState.bind(this)"
-                          [interactionIsShown]="interactionIsShown"
-                          [explorationIsLinkedToStory]="explorationIsLinkedToStory"
-                          (onSaveStateContent)="saveStateContent($event)"
-                          (onSaveNextContentIdIndex)="saveNextContentIdIndex()"
-                          (onSaveInteractionData)="saveInteractionData($event)"
-                          (onSaveInteractionDefaultOutcome)="saveInteractionDefaultOutcome($event)"
-                          (onSaveInteractionAnswerGroups)="saveInteractionAnswerGroups($event)"
-                          (onSaveLinkedSkillId)="saveLinkedSkillId($event)"
-                          (onSaveInapplicableSkillMisconceptionIds)="saveInapplicableSkillMisconceptionIds($event)"
-                          (onSaveSolution)="saveSolution($event)"
-                          (onSaveHints)="saveHints($event)"
-                          (onSaveSolicitAnswerDetails)="saveSolicitAnswerDetails($event)"
-                          (recomputeGraph)="recomputeGraph()"
-                          (navigateToState)="navigateToState($event)"
-                          (refreshWarnings)="refreshWarnings()">
+        [stateContentSaveButtonPlaceholder]="getStateContentSaveButtonPlaceholder()"
+        [addState]="addState.bind(this)"
+        [interactionIsShown]="interactionIsShown"
+        [explorationIsLinkedToStory]="explorationIsLinkedToStory"
+        (onSaveStateContent)="saveStateContent($event)"
+        (onSaveNextContentIdIndex)="saveNextContentIdIndex()"
+        (onSaveInteractionData)="saveInteractionData($event)"
+        (onSaveInteractionDefaultOutcome)="saveInteractionDefaultOutcome($event)"
+        (onSaveInteractionAnswerGroups)="saveInteractionAnswerGroups($event)"
+        (onSaveLinkedSkillId)="saveLinkedSkillId($event)"
+        (onSaveInapplicableSkillMisconceptionIds)="saveInapplicableSkillMisconceptionIds($event)"
+        (onSaveSolution)="saveSolution($event)"
+        (onSaveHints)="saveHints($event)"
+        (onSaveSolicitAnswerDetails)="saveSolicitAnswerDetails($event)"
+        (recomputeGraph)="recomputeGraph()"
+        (navigateToState)="navigateToState($event)"
+        (refreshWarnings)="refreshWarnings()">
       </oppia-state-editor>
     </div>
   </div>

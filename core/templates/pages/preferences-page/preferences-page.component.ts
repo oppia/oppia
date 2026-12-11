@@ -16,7 +16,12 @@
  * @fileoverview Component for the Oppia 'edit preferences' page.
  */
 
-import {Component, ViewChild, ElementRef} from '@angular/core';
+import {
+  Component,
+  ViewChild,
+  ElementRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {AppConstants} from 'app.constants';
@@ -44,7 +49,7 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {EditProfilePictureModalComponent} from './modal-templates/edit-profile-picture-modal.component';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 
-import {FormControl, FormGroup} from '@angular/forms';
+import {UntypedFormControl, UntypedFormGroup} from '@angular/forms';
 
 interface AudioLanguageChoice {
   id: string;
@@ -69,6 +74,8 @@ const BACKEND_UPDATE_TYPE_DICT: {[key: string]: BackendPreferenceUpdateType} = {
   selector: 'oppia-preferences-page',
   templateUrl: './preferences-page.component.html',
   styleUrls: ['./preferences-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PreferencesPageComponent {
   // These properties are initialized using Angular lifecycle hooks
@@ -92,7 +99,7 @@ export class PreferencesPageComponent {
   PAGES_REGISTERED_WITH_FRONTEND = AppConstants.PAGES_REGISTERED_WITH_FRONTEND;
 
   subscriptionList: SubscriptionSummary[] = [];
-  preferencesForm!: FormGroup;
+  preferencesForm!: UntypedFormGroup;
 
   @ViewChild('firstRadio') firstRadio!: ElementRef;
 
@@ -260,38 +267,46 @@ export class PreferencesPageComponent {
               AppConstants.DEFAULT_PROFILE_IMAGE_PNG_PATH
             );
         }
-        this.preferencesForm = new FormGroup({
-          profilePicturePngDataUrl: new FormControl(profilePicturePngDataUrl),
-          profilePictureWebpDataUrl: new FormControl(profilePictureWebpDataUrl),
-          userBio: new FormControl(preferencesData.user_bio),
-          profileNameForCertificate: new FormControl(
+        this.preferencesForm = new UntypedFormGroup({
+          profilePicturePngDataUrl: new UntypedFormControl(
+            profilePicturePngDataUrl
+          ),
+          profilePictureWebpDataUrl: new UntypedFormControl(
+            profilePictureWebpDataUrl
+          ),
+          userBio: new UntypedFormControl(preferencesData.user_bio),
+          profileNameForCertificate: new UntypedFormControl(
             preferencesData.profile_name_for_certificate
           ),
-          defaultDashboard: new FormControl(preferencesData.default_dashboard),
-          subjectInterests: new FormControl(preferencesData.subject_interests),
-          preferredLanguageCodes: new FormControl(
+          defaultDashboard: new UntypedFormControl(
+            preferencesData.default_dashboard
+          ),
+          subjectInterests: new UntypedFormControl(
+            preferencesData.subject_interests
+          ),
+          preferredLanguageCodes: new UntypedFormControl(
             preferencesData.preferred_language_codes
           ),
-          preferredSiteLanguageCode: new FormControl(
+          preferredSiteLanguageCode: new UntypedFormControl(
             preferencesData.preferred_site_language_code
           ),
-          preferredAudioLanguageCode: new FormControl(
+          preferredAudioLanguageCode: new UntypedFormControl(
             preferencesData.preferred_audio_language_code
           ),
-          emailPreferences: new FormGroup({
-            canReceiveEmailUpdates: new FormControl(
+          emailPreferences: new UntypedFormGroup({
+            canReceiveEmailUpdates: new UntypedFormControl(
               preferencesData.can_receive_email_updates
             ),
-            canReceiveEditorRoleEmail: new FormControl(
+            canReceiveEditorRoleEmail: new UntypedFormControl(
               preferencesData.can_receive_editor_role_email
             ),
-            canReceiveFeedbackMessageEmail: new FormControl(
+            canReceiveFeedbackMessageEmail: new UntypedFormControl(
               preferencesData.can_receive_feedback_message_email
             ),
-            canReceiveSubscriptionEmail: new FormControl(
+            canReceiveSubscriptionEmail: new UntypedFormControl(
               preferencesData.can_receive_subscription_email
             ),
-            canReceiveContributorDashboardEmail: new FormControl(
+            canReceiveContributorDashboardEmail: new UntypedFormControl(
               preferencesData.can_receive_contributor_dashboard_email
             ),
           }),
@@ -382,7 +397,7 @@ export class PreferencesPageComponent {
         }
         if (returnData.bulk_email_signup_message_should_be_shown) {
           const formGrp = this.preferencesForm.controls
-            .emailPreferences as FormGroup;
+            .emailPreferences as UntypedFormGroup;
           formGrp.controls.canReceiveEmailUpdates.setValue(false);
           this.showEmailSignupLink = true;
         } else {

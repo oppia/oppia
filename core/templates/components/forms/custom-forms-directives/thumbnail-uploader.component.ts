@@ -16,7 +16,13 @@
  * @fileoverview Component for uploading images.
  */
 
-import {EventEmitter, OnInit, Output} from '@angular/core';
+import {lastValueFrom} from 'rxjs';
+import {
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {OnChanges, SimpleChanges} from '@angular/core';
 import {Component, Input} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
@@ -32,6 +38,8 @@ import {EditThumbnailModalComponent} from './edit-thumbnail-modal.component';
   selector: 'oppia-thumbnail-uploader',
   templateUrl: './thumbnail-uploader.component.html',
   styleUrls: ['./thumbnail-uploader.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ThumbnailUploaderComponent implements OnInit, OnChanges {
   @Output() updateBgColor: EventEmitter<string> = new EventEmitter();
@@ -172,14 +180,14 @@ export class ThumbnailUploaderComponent implements OnInit, OnChanges {
       throw new Error('No image present for preview');
     }
     let entityId = this.pageContextService.getEntityId();
-    const result = this.assetsBackendApiService
-      .postThumbnailFile(
+    const result = lastValueFrom(
+      this.assetsBackendApiService.postThumbnailFile(
         resampledFile,
         this.tempImageName,
         entityType,
         entityId
       )
-      .toPromise();
+    );
     result.then(data => {
       let entityType = this.pageContextService.getEntityType();
       if (entityType) {

@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {EditableExplorationBackendApiService} from 'domain/exploration/editable-exploration-backend-api.service';
@@ -34,6 +34,11 @@ import {
 } from 'domain/exploration/exploration-draft.model';
 import {ExplorationBackendDict} from 'domain/exploration/exploration.model';
 import {FetchExplorationBackendResponse} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration data service', function () {
   let eds: ExplorationDataService;
@@ -132,7 +137,7 @@ describe('Exploration data service', function () {
   };
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: UrlService,
@@ -143,6 +148,8 @@ describe('Exploration data service', function () {
           useClass: MockEditableExplorationBackendApiService,
         },
         {provide: WindowRef, useValue: windowMock},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   });
@@ -434,12 +441,14 @@ describe('Exploration data service', function () {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: UrlService,
           useValue: {getPathname: () => '/exploration/0'},
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   });

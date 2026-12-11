@@ -22,7 +22,7 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SkillEditorStateService} from '../services/skill-editor-state.service';
 import {Skill} from 'domain/skill/skill.model';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
@@ -38,6 +38,11 @@ import {SkillEditorNavabarComponent} from './skill-editor-navbar.component';
 import {SkillEditorRoutingService} from '../services/skill-editor-routing.service';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -53,6 +58,7 @@ class MockWindowRef {
       replace: jasmine.createSpy('replace'),
     },
     addEventListener: jasmine.createSpy('addEventListener'),
+    removeEventListener: jasmine.createSpy('removeEventListener'),
     open: jasmine.createSpy('open'),
     gtag: jasmine.createSpy('gtag'),
   };
@@ -75,8 +81,9 @@ describe('Skill Editor Navbar Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule],
       declarations: [SkillEditorNavabarComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule],
       providers: [
         SkillEditorStateService,
         UndoRedoService,
@@ -85,8 +92,9 @@ describe('Skill Editor Navbar Component', () => {
         SkillUpdateService,
         QuestionUndoRedoService,
         {provide: WindowRef, useClass: MockWindowRef},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
@@ -317,11 +325,13 @@ describe('Skill Editor Navbar Component', () => {
   );
 
   it('should discard changes when calling ' + "'discardChanges'", () => {
-    let discardSpy = spyOn(undoRedoService, 'clearChanges').and.returnValue();
+    let discardSpy = spyOn(undoRedoService, 'clearChanges').and.returnValue(
+      undefined
+    );
     let loadSkillSpy = spyOn(
       skillEditorStateService,
       'loadSkill'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
     let urlSpy = spyOn(urlService, 'getSkillIdFromUrl').and.returnValue('');
 
     component.ngOnInit();
@@ -402,7 +412,7 @@ describe('Skill Editor Navbar Component', () => {
     let navigateToMainTabSpy = spyOn(
       skillEditorRoutingService,
       'navigateToMainTab'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
 
     component.selectMainTab();
 
@@ -413,7 +423,7 @@ describe('Skill Editor Navbar Component', () => {
     let navigateToPreviewTabSpy = spyOn(
       skillEditorRoutingService,
       'navigateToPreviewTab'
-    ).and.returnValue();
+    ).and.returnValue(undefined);
 
     component.selectPreviewTab();
 
@@ -493,7 +503,7 @@ describe('Skill Editor Navbar Component', () => {
         let navigateToQuestionsTabSpy = spyOn(
           skillEditorRoutingService,
           'navigateToQuestionsTab'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
 
         component.selectQuestionsTab();
         tick();
@@ -517,7 +527,7 @@ describe('Skill Editor Navbar Component', () => {
         let navigateToQuestionsTabSpy = spyOn(
           skillEditorRoutingService,
           'navigateToQuestionsTab'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
 
         component.selectQuestionsTab();
         tick();
@@ -535,7 +545,7 @@ describe('Skill Editor Navbar Component', () => {
         let navigateToQuestionsTabSpy = spyOn(
           skillEditorRoutingService,
           'navigateToQuestionsTab'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
 
         component.selectQuestionsTab();
 

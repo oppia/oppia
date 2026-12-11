@@ -30,7 +30,12 @@ import {
 import {LearnerAnswerInfoService} from './learner-answer-info.service';
 import {ExplorationPlayerConstants} from '../current-lesson-player/exploration-player-page.constants';
 import {TextInputRulesService} from '../../../../../extensions/interactions/TextInput/directives/text-input-rules.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Learner answer info service', () => {
   let stateDict: StateBackendDict;
@@ -46,8 +51,12 @@ describe('Learner answer info service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [LearnerAnswerInfoService],
+      imports: [],
+      providers: [
+        LearnerAnswerInfoService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     stateDict = {
       content: {

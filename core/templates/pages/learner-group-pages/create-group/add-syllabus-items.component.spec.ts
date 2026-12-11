@@ -29,7 +29,7 @@ import {
   tick,
 } from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {AddSyllabusItemsComponent} from './add-syllabus-items.component';
 import {NavigationService} from 'services/navigation.service';
 import {TranslateService} from '@ngx-translate/core';
@@ -44,8 +44,16 @@ import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {ConstructTranslationIdsService} from 'services/construct-translation-ids.service';
 import {LearnerGroupSyllabus} from 'domain/learner_group/learner-group-syllabus.model';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
@@ -129,12 +137,13 @@ describe('AddSyllabusItemsComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         AddSyllabusItemsComponent,
         MockTranslatePipe,
         MockTruncatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: TranslateService,
@@ -148,8 +157,9 @@ describe('AddSyllabusItemsComponent', () => {
           provide: WindowDimensionsService,
           useClass: MockWindowDimensionsService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

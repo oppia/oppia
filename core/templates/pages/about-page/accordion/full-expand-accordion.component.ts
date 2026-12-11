@@ -16,7 +16,12 @@
  * @fileoverview Component for the full expand accordion.
  */
 
-import {Component, Input, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  Input,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AccordionPanelData} from '../data.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 
@@ -25,6 +30,8 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
   templateUrl: './full-expand-accordion.component.html',
   styleUrls: ['./full-expand-accordion.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FullExpandAccordionComponent {
   /**

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for ExplorationRecommendationsService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {waitForAsync, TestBed} from '@angular/core/testing';
 
 import {ExplorationRecommendationsBackendApiService} from '../../../domain/recommendations/exploration-recommendations-backend-api.service';
@@ -26,6 +26,11 @@ import {PageContextService} from '../../../services/page-context.service';
 import {UrlService} from '../../../services/contextual/url.service';
 import {ServicesConstants} from '../../../services/services.constants';
 import {ExplorationRatings} from '../../../domain/summary/learner-exploration-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Recommendations Service', () => {
   let expRecsService: ExplorationRecommendationsService;
@@ -66,8 +71,12 @@ describe('Exploration Recommendations Service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ExplorationRecommendationsService],
+      imports: [],
+      providers: [
+        ExplorationRecommendationsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
   }));
 

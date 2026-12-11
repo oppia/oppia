@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, Pipe, PipeTransform} from '@angular/core';
 import {EventEmitter} from '@angular/core';
 import {
@@ -54,22 +54,36 @@ import {PlayerPositionService} from '../../services/player-position.service';
 import {StateCard} from '../../../../domain/state_card/state-card.model';
 import {State} from '../../../../domain/state/state.model';
 import {ExplorationModeService} from '../../services/exploration-mode.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'truncateAndCapitalize'})
+@Pipe({
+  name: 'truncateAndCapitalize',
+  standalone: false,
+})
 class MockTruncateAndCapitalizePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
   }
 }
 
-@Pipe({name: 'summarizeNonnegativeNumber'})
+@Pipe({
+  name: 'summarizeNonnegativeNumber',
+  standalone: false,
+})
 export class MockSummarizeNonnegativeNumberPipe implements PipeTransform {
   transform(value: string): string {
     return value;
   }
 }
 
-@Pipe({name: 'limitTo'})
+@Pipe({
+  name: 'limitTo',
+  standalone: false,
+})
 export class MockLimitToPipe implements PipeTransform {
   transform(value: string): string {
     return value;
@@ -167,7 +181,6 @@ describe('Lesson Information card modal component', () => {
   beforeEach(waitForAsync(() => {
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         LessonInformationCardModalComponent,
         MockTranslatePipe,
@@ -175,6 +188,8 @@ describe('Lesson Information card modal component', () => {
         MockSummarizeNonnegativeNumberPipe,
         MockLimitToPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         NgbActiveModal,
         PlayerTranscriptService,
@@ -203,8 +218,9 @@ describe('Lesson Information card modal component', () => {
           provide: SignInEventService,
           useClass: MockSignInEventService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -16,7 +16,8 @@
  * @fileoverview Backend API service for certificate assessment offerings.
  */
 
-import {HttpClient} from '@angular/common/http';
+import {lastValueFrom} from 'rxjs';
+import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
 import {
@@ -160,46 +161,42 @@ export class CertificateAssessmentOfferingBackendApiService {
     CertificateAssessmentOfferingData[]
   > {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<GetCertificateOfferingsBackendResponse>(
+      lastValueFrom(
+        this.http.get<GetCertificateOfferingsBackendResponse>(
           CertificateAssessmentDomainConstants.CERTIFICATE_ASSESSMENT_OFFERING_HANDLER_URL
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve(
-              response.certificate_offerings.map(
-                certificateOfferingBackendDict => {
-                  const topicData: {
-                    [topicId: string]: number;
-                  } = {};
-                  for (const topicId of certificateOfferingBackendDict.topic_ids) {
-                    topicData[topicId] = 1;
-                  }
-                  return CertificateAssessmentOfferingData.createFromBackendDict(
-                    {
-                      certificate_id:
-                        certificateOfferingBackendDict.certificate_id,
-                      title: certificateOfferingBackendDict.title,
-                      description: certificateOfferingBackendDict.description,
-                      classroom_id: certificateOfferingBackendDict.classroom_id,
-                      topic_ids: certificateOfferingBackendDict.topic_ids,
-                      topic_data: topicData,
-                      demonstrates: certificateOfferingBackendDict.demonstrates,
-                      total_questions:
-                        certificateOfferingBackendDict.total_questions,
-                      async_status: certificateOfferingBackendDict.async_status,
-                      version: certificateOfferingBackendDict.version,
-                    }
-                  );
+      ).then(
+        response => {
+          resolve(
+            response.certificate_offerings.map(
+              certificateOfferingBackendDict => {
+                const topicData: {
+                  [topicId: string]: number;
+                } = {};
+                for (const topicId of certificateOfferingBackendDict.topic_ids) {
+                  topicData[topicId] = 1;
                 }
-              )
-            );
-          },
-          errorResponse => {
-            reject(errorResponse?.error?.error || errorResponse.message);
-          }
-        );
+                return CertificateAssessmentOfferingData.createFromBackendDict({
+                  certificate_id: certificateOfferingBackendDict.certificate_id,
+                  title: certificateOfferingBackendDict.title,
+                  description: certificateOfferingBackendDict.description,
+                  classroom_id: certificateOfferingBackendDict.classroom_id,
+                  topic_ids: certificateOfferingBackendDict.topic_ids,
+                  topic_data: topicData,
+                  demonstrates: certificateOfferingBackendDict.demonstrates,
+                  total_questions:
+                    certificateOfferingBackendDict.total_questions,
+                  async_status: certificateOfferingBackendDict.async_status,
+                  version: certificateOfferingBackendDict.version,
+                });
+              }
+            )
+          );
+        },
+        errorResponse => {
+          reject(errorResponse?.error?.error || errorResponse.message);
+        }
+      );
     });
   }
 
@@ -207,11 +204,11 @@ export class CertificateAssessmentOfferingBackendApiService {
     certificateId: string
   ): Promise<CertificateAssessmentOfferingData> {
     try {
-      const response = await this.http
-        .get<GetCertificateOfferingBackendResponse>(
+      const response = await lastValueFrom(
+        this.http.get<GetCertificateOfferingBackendResponse>(
           this.getCertificateOfferingByIdHandlerUrl(certificateId)
         )
-        .toPromise();
+      );
       return CertificateAssessmentOfferingData.createFromBackendDict({
         certificate_id: response.certificate_offering.certificate_id,
         title: response.certificate_offering.title,
@@ -225,7 +222,10 @@ export class CertificateAssessmentOfferingBackendApiService {
         version: response.certificate_offering.version,
       });
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      if (errorResponse instanceof HttpErrorResponse) {
+        throw errorResponse.error?.error || errorResponse.message;
+      }
+      throw errorResponse;
     }
   }
 
@@ -234,8 +234,8 @@ export class CertificateAssessmentOfferingBackendApiService {
   ): Promise<string> {
     const topicIds = Object.keys(certificateAssessmentOffering.topicData || {});
     try {
-      const response = await this.http
-        .post<CreateCertificateOfferingBackendResponse>(
+      const response = await lastValueFrom(
+        this.http.post<CreateCertificateOfferingBackendResponse>(
           CertificateAssessmentDomainConstants.CERTIFICATE_ASSESSMENT_OFFERING_HANDLER_URL,
           {
             title: certificateAssessmentOffering.title,
@@ -249,10 +249,13 @@ export class CertificateAssessmentOfferingBackendApiService {
             async_status: certificateAssessmentOffering.asyncStatus,
           }
         )
-        .toPromise();
+      );
       return response.certificate_id;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      if (errorResponse instanceof HttpErrorResponse) {
+        throw errorResponse.error?.error || errorResponse.message;
+      }
+      throw errorResponse;
     }
   }
 
@@ -262,8 +265,8 @@ export class CertificateAssessmentOfferingBackendApiService {
   ): Promise<string> {
     const topicIds = Object.keys(certificateAssessmentOffering.topicData || {});
     try {
-      const response = await this.http
-        .put<UpdateCertificateOfferingBackendResponse>(
+      const response = await lastValueFrom(
+        this.http.put<UpdateCertificateOfferingBackendResponse>(
           this.getCertificateOfferingByIdHandlerUrl(certificateId),
           {
             title: certificateAssessmentOffering.title,
@@ -277,10 +280,13 @@ export class CertificateAssessmentOfferingBackendApiService {
             async_status: certificateAssessmentOffering.asyncStatus,
           }
         )
-        .toPromise();
+      );
       return response.certificate_id;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      if (errorResponse instanceof HttpErrorResponse) {
+        throw errorResponse.error?.error || errorResponse.message;
+      }
+      throw errorResponse;
     }
   }
 
@@ -288,11 +294,16 @@ export class CertificateAssessmentOfferingBackendApiService {
     certificateId: string
   ): Promise<void> {
     try {
-      await this.http
-        .delete<void>(this.getCertificateOfferingByIdHandlerUrl(certificateId))
-        .toPromise();
+      await lastValueFrom(
+        this.http.delete<void>(
+          this.getCertificateOfferingByIdHandlerUrl(certificateId)
+        )
+      );
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      if (errorResponse instanceof HttpErrorResponse) {
+        throw errorResponse.error?.error || errorResponse.message;
+      }
+      throw errorResponse;
     }
   }
 
@@ -301,18 +312,21 @@ export class CertificateAssessmentOfferingBackendApiService {
     totalQuestions: number
   ): Promise<ValidateCertificateAssessmentOfferingBackendResponse> {
     try {
-      const response = await this.http
-        .post<ValidateCertificateAssessmentOfferingBackendResponse>(
+      const response = await lastValueFrom(
+        this.http.post<ValidateCertificateAssessmentOfferingBackendResponse>(
           CertificateAssessmentDomainConstants.VALIDATE_CERTIFICATE_ASSESSMENT_OFFERING_HANDLER_URL,
           {
             topic_ids: topicIds,
             total_questions: totalQuestions,
           }
         )
-        .toPromise();
+      );
       return response;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      if (errorResponse instanceof HttpErrorResponse) {
+        throw errorResponse.error?.error || errorResponse.message;
+      }
+      throw errorResponse;
     }
   }
 
@@ -320,13 +334,13 @@ export class CertificateAssessmentOfferingBackendApiService {
     classroomId: string
   ): Promise<AvailableCertificateAssessmentOfferingData[]> {
     try {
-      const response = await this.http
-        .get<GetAvailableCertificateOfferingsForClassroomBackendResponse>(
+      const response = await lastValueFrom(
+        this.http.get<GetAvailableCertificateOfferingsForClassroomBackendResponse>(
           this.getAvailableCertificateOfferingsForClassroomHandlerUrl(
             classroomId
           )
         )
-        .toPromise();
+      );
 
       return response.available_certificate_offerings.map(offering =>
         AvailableCertificateAssessmentOfferingData.createFromBackendDict(
@@ -334,7 +348,10 @@ export class CertificateAssessmentOfferingBackendApiService {
         )
       );
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      if (errorResponse instanceof HttpErrorResponse) {
+        throw errorResponse.error?.error || errorResponse.message;
+      }
+      throw errorResponse;
     }
   }
 
@@ -342,14 +359,17 @@ export class CertificateAssessmentOfferingBackendApiService {
     attemptId: string
   ): Promise<GetCertificateAssessmentResultBackendResponse> {
     try {
-      const response = await this.http
-        .get<GetCertificateAssessmentResultBackendResponse>(
+      const response = await lastValueFrom(
+        this.http.get<GetCertificateAssessmentResultBackendResponse>(
           this.getResultHandlerUrl(attemptId)
         )
-        .toPromise();
+      );
       return response;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      if (errorResponse instanceof HttpErrorResponse) {
+        throw errorResponse.error?.error || errorResponse.message;
+      }
+      throw errorResponse;
     }
   }
 
@@ -357,14 +377,17 @@ export class CertificateAssessmentOfferingBackendApiService {
     CertificateAssessmentAttemptSummaryBackendDict[]
   > {
     try {
-      const response = await this.http
-        .get<GetCertificateAssessmentAttemptsBackendResponse>(
+      const response = await lastValueFrom(
+        this.http.get<GetCertificateAssessmentAttemptsBackendResponse>(
           CertificateAssessmentDomainConstants.CERTIFICATE_ASSESSMENT_ATTEMPTS_HANDLER_URL
         )
-        .toPromise();
+      );
       return response.attempts;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      if (errorResponse instanceof HttpErrorResponse) {
+        throw errorResponse.error?.error || errorResponse.message;
+      }
+      throw errorResponse;
     }
   }
 
@@ -372,12 +395,12 @@ export class CertificateAssessmentOfferingBackendApiService {
     certificateId: string
   ): Promise<CertificateAssessmentAttemptData> {
     try {
-      const response = await this.http
-        .post<StartCertificateAssessmentBackendResponse>(
+      const response = await lastValueFrom(
+        this.http.post<StartCertificateAssessmentBackendResponse>(
           CertificateAssessmentDomainConstants.START_CERTIFICATE_ASSESSMENT_HANDLER_URL,
           {certificate_id: certificateId}
         )
-        .toPromise();
+      );
       return CertificateAssessmentAttemptData.createFromBackendDict({
         attempt_id: response.attempt_id,
         questions: response.questions,
@@ -386,7 +409,10 @@ export class CertificateAssessmentOfferingBackendApiService {
       // Propagate a structured backend error (with error_type and
       // remaining_minutes) so the caller can translate it; otherwise fall
       // back to the usual error string.
-      const backendError = errorResponse?.error;
+      if (!(errorResponse instanceof HttpErrorResponse)) {
+        throw errorResponse;
+      }
+      const backendError = errorResponse.error;
       if (
         backendError &&
         typeof backendError === 'object' &&
@@ -394,7 +420,7 @@ export class CertificateAssessmentOfferingBackendApiService {
       ) {
         throw backendError;
       }
-      throw errorResponse?.error?.error || errorResponse?.message;
+      throw backendError?.error || errorResponse.message;
     }
   }
 
@@ -403,15 +429,18 @@ export class CertificateAssessmentOfferingBackendApiService {
     answers: SubmitCertificateAssessmentAnswerBackendDict[]
   ): Promise<SubmitCertificateAssessmentBackendResponse> {
     try {
-      const response = await this.http
-        .post<SubmitCertificateAssessmentBackendResponse>(
+      const response = await lastValueFrom(
+        this.http.post<SubmitCertificateAssessmentBackendResponse>(
           this.getSubmitHandlerUrl(attemptId),
           {answers}
         )
-        .toPromise();
+      );
       return response;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      if (errorResponse instanceof HttpErrorResponse) {
+        throw errorResponse.error?.error || errorResponse.message;
+      }
+      throw errorResponse;
     }
   }
 }

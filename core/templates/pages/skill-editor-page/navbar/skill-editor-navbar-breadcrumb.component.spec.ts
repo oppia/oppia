@@ -16,11 +16,16 @@
  * @fileoverview Unit tests for the navbar breadcrumb of the skill editor.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {Skill} from 'domain/skill/skill.model';
 import {SkillEditorStateService} from '../services/skill-editor-state.service';
 import {SkillEditorNavbarBreadcrumbComponent} from './skill-editor-navbar-breadcrumb.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('SkillEditorNavbarBreadcrumbComponent', () => {
   let component: SkillEditorNavbarBreadcrumbComponent;
@@ -30,8 +35,12 @@ describe('SkillEditorNavbarBreadcrumbComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SkillEditorNavbarBreadcrumbComponent],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

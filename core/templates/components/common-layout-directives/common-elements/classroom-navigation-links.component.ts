@@ -16,7 +16,13 @@
  * @fileoverview Component for classroom navigation links.
  */
 
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {
   ClassroomBackendApiService,
@@ -31,6 +37,8 @@ import {WindowRef} from 'services/contextual/window-ref.service';
   selector: 'oppia-classroom-navigation-links',
   templateUrl: './classroom-navigation-links.component.html',
   styleUrls: ['./classroom-navigation-links.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ClassroomNavigationLinksComponent implements OnInit {
   @Output() classroomCountChange = new EventEmitter<number>();

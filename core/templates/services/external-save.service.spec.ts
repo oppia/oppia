@@ -29,9 +29,6 @@ describe('External Save Service', () => {
   });
 
   it('should fetch externalSave event emitter', () => {
-    let sampleExternalSaveEventEmitter = new EventEmitter();
-    expect(externalSaveService.onExternalSave).toEqual(
-      sampleExternalSaveEventEmitter
-    );
+    expect(externalSaveService.onExternalSave).toBeInstanceOf(EventEmitter);
   });
 });

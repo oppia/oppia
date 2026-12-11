@@ -16,7 +16,13 @@
  * @fileoverview Component for the solution editor.
  */
 
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {StateCustomizationArgsService} from 'components/state-editor/state-editor-properties-services/state-customization-args.service';
 import {EditabilityService} from 'services/editability.service';
 import {ExplorationHtmlFormatterService} from 'services/exploration-html-formatter.service';
@@ -33,6 +39,8 @@ interface ExplanationFormSchema {
   selector: 'oppia-solution-editor',
   templateUrl: './solution-editor.component.html',
   styleUrls: ['./solution-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SolutionEditor implements OnInit {
   @Output() saveSolution: EventEmitter<Solution> = new EventEmitter();

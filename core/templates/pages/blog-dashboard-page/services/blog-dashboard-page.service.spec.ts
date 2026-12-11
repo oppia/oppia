@@ -16,13 +16,18 @@
  * @fileoverview Unit Tests for Blog Dashboard Page service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, TestBed, tick, waitForAsync} from '@angular/core/testing';
 import {BlogPostEditorBackendApiService} from 'domain/blog/blog-post-editor-backend-api.service';
 import {AlertsService} from 'services/alerts.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {BlogDashboardPageService} from './blog-dashboard-page.service';
 import {BlogPostData} from 'domain/blog/blog-post.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Blog Post Page service', () => {
   let alertsService: AlertsService;
@@ -43,13 +48,15 @@ describe('Blog Post Page service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         BlogPostEditorBackendApiService,
         {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

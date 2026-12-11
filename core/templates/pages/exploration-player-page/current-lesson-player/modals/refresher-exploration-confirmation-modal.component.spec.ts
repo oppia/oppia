@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for RefresherExplorationConfirmationModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -33,6 +33,11 @@ import {WindowRef} from '../../../../services/contextual/window-ref.service';
 import {RefresherExplorationConfirmationModal} from './refresher-exploration-confirmation-modal.component';
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
 import {PageContextService} from '../../../../services/page-context.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Refresher Exploration Confirmation Modal', () => {
   let fixture: ComponentFixture<RefresherExplorationConfirmationModal>;
@@ -61,8 +66,8 @@ describe('Refresher Exploration Confirmation Modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [MockTranslatePipe, RefresherExplorationConfirmationModal],
+      imports: [],
       providers: [
         WindowRef,
         PageContextService,
@@ -76,6 +81,8 @@ describe('Refresher Exploration Confirmation Modal', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   }));

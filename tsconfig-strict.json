@@ -7,6 +7,7 @@
     "emitDecoratorMetadata": true,
     "esModuleInterop": true,
     "experimentalDecorators": true,
+    "ignoreDeprecations": "6.0",
     "lib": [
       "es2017",
       "dom",
@@ -14,11 +15,17 @@
       "webworker"
     ],
     "module": "es2020",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "outDir": "local_compiled_js_for_test",
     "paths": {
+      "actions/*": [
+        "extensions/actions/*"
+      ],
       "analytics-constants": [
         "assets/analytics-constants.json"
+      ],
+      "answer_summarizers/*": [
+        "extensions/answer_summarizers/*"
       ],
       "app-events/*": [
         "core/templates/app-events/*"
@@ -26,8 +33,14 @@
       "app.constants": [
         "core/templates/app.constants"
       ],
+      "assets/hashes.json": [
+        "assets/hashes.json"
+      ],
       "base-components/*": [
         "core/templates/base-components/*"
+      ],
+      "ckeditor_plugins/*": [
+        "extensions/ckeditor_plugins/*"
       ],
       "components/*": [
         "core/templates/components/*"
@@ -44,6 +57,9 @@
       "filters/*": [
         "core/templates/filters/*"
       ],
+      "gif-frames": [
+        "./node_modules/gif-frames/dist/gif-frames.js"
+      ],
       "google-analytics.initializer": [
         "core/templates/google-analytics.initializer"
       ],
@@ -52,6 +68,12 @@
       ],
       "interactions/*": [
         "extensions/interactions/*"
+      ],
+      "issues/*": [
+        "extensions/issues/*"
+      ],
+      "mathjs": [
+        "node_modules/mathjs/types/index.d.ts"
       ],
       "modules/*": [
         "core/templates/modules/*"
@@ -62,6 +84,9 @@
       "pages/*": [
         "core/templates/pages/*"
       ],
+      "path": [
+        "./node_modules/path-browserify"
+      ],
       "rich_text_components/*": [
         "extensions/rich_text_components/*"
       ],
@@ -71,11 +96,26 @@
       "static/*": [
         "third_party/static/*"
       ],
+      "stream": [
+        "./node_modules/stream-browserify"
+      ],
       "tests/*": [
         "core/templates/tests/*"
       ],
+      "third-party-imports/*": [
+        "core/templates/third-party-imports/*"
+      ],
       "utility/*": [
         "core/templates/utility/*"
+      ],
+      "value_generators/*": [
+        "extensions/value_generators/*"
+      ],
+      "visualizations/*": [
+        "extensions/visualizations/*"
+      ],
+      "zlib": [
+        "./node_modules/browserify-zlib"
       ]
     },
     "resolveJsonModule": true,
@@ -83,13 +123,19 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
-    "target": "es6",
+    "target": "ES2022",
     "typeRoots": [
       "./node_modules/@types"
-    ]
+    ],
+    "types": [
+      "jasmine",
+      "node"
+    ],
+    "useDefineForClassFields": false
   },
   "exclude": [
-    "core/tests/playwright-acceptance-tests"
+    "core/tests/playwright-acceptance-tests",
+    "core/tests/puppeteer-acceptance-tests"
   ],
   "include": [
     "core",

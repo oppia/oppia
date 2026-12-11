@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
+import {EventEmitter, NgZone, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   TestBed,
   fakeAsync,
@@ -67,7 +67,7 @@ import {ExplorationWarningsService} from './services/exploration-warnings.servic
 import {GraphDataService} from './services/graph-data.service';
 import {RouterService} from './services/router.service';
 import {StateTutorialFirstTimeService} from './services/state-tutorial-first-time.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ExplorationPermissions} from 'domain/exploration/exploration-permissions.model';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {ExplorationPermissionsBackendApiService} from 'domain/exploration/exploration-permissions-backend-api.service';
@@ -79,6 +79,11 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 import {LostChange} from 'domain/exploration/lost-change.model';
 import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
 import {InsertScriptService} from 'services/insert-script.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance = {};
@@ -264,18 +269,19 @@ describe('Exploration editor page component', () => {
         },
       },
       addEventListener: (value1: string, value2: EventListener) => {},
+      removeEventListener: (value1: string, value2: EventListener) => {},
     };
   }
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         ExplorationEditorPageComponent,
         LostChangesModalComponent,
         WelcomeModalComponent,
         HelpModalComponent,
       ],
+      imports: [],
       providers: [
         ThreadDataBackendApiService,
         AlertsService,
@@ -335,6 +341,8 @@ describe('Exploration editor page component', () => {
             },
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
       schemas: [NO_ERRORS_SCHEMA],
     });
@@ -1085,12 +1093,21 @@ describe('Exploration editor page component', () => {
       component.ngOnDestroy();
     });
 
-    it('should change the value of autosavingIsInProgress', fakeAsync(() => {
-      autosaveIsInProgress.emit(true);
-      tick();
+    it('should show and clear the autosave indicator as autosave progresses', async () => {
+      const indicatorSelector = '.e2e-test-autosave-indicator';
+      const ngZone = TestBed.inject(NgZone);
+      fixture.autoDetectChanges();
 
-      component.autosaveIsInProgress = true;
-    }));
+      ngZone.runOutsideAngular(() => autosaveIsInProgress.emit(true));
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector(indicatorSelector)
+      ).not.toBeNull();
+
+      ngZone.runOutsideAngular(() => autosaveIsInProgress.emit(false));
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector(indicatorSelector)).toBeNull();
+    });
 
     it('should have component properties correspond to backend data', () => {
       expect(component.explorationUrl).toBe('/create/' + explorationId);

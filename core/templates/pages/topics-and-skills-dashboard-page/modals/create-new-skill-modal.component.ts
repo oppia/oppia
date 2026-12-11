@@ -16,7 +16,11 @@
  * @fileoverview Modal for the creating new skill.
  */
 
-import {ChangeDetectorRef, Component} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {SkillCreationService} from 'components/entity-creation-services/skill-creation.service';
@@ -45,6 +49,8 @@ interface SkillConceptCardSchema {
   selector: 'oppia-create-new-skill-modal',
   templateUrl: './create-new-skill-modal.component.html',
   styleUrls: ['./create-new-skill-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateNewSkillModalComponent {
   rubrics = [

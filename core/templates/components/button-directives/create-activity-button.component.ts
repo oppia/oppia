@@ -16,7 +16,12 @@
  * @fileoverview Component for the Create Exploration/Collection button.
  */
 
-import {Component, OnInit, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ExplorationCreationService} from 'components/entity-creation-services/exploration-creation.service';
 import {UrlService} from 'services/contextual/url.service';
@@ -31,6 +36,8 @@ import {AppConstants} from 'app.constants';
   templateUrl: './create-activity-button.component.html',
   styleUrls: ['./create-activity-button.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateActivityButtonComponent implements OnInit {
   creationInProgress: boolean = false;

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for CollectionEditorStateService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, TestBed, tick, waitForAsync} from '@angular/core/testing';
 import {CollectionRightsBackendApiService} from 'domain/collection/collection-rights-backend-api.service';
 import {
@@ -32,6 +32,11 @@ import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
 import {Subscription} from 'rxjs';
 import {AlertsService} from 'services/alerts.service';
 import {CollectionEditorStateService} from './collection-editor-state.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection editor state service', () => {
   let collectionEditorStateService: CollectionEditorStateService;
@@ -51,11 +56,13 @@ describe('Collection editor state service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         EditableCollectionBackendApiService,
         CollectionRightsBackendApiService,
         AlertsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

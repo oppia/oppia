@@ -1,17 +1,23 @@
 <div>
-  <div *ngIf="getActiveTabName() === 'edit'">
-    <oppia-collection-editor-tab></oppia-collection-editor-tab>
-  </div>
+  @if (getActiveTabName() === 'edit') {
+    <div>
+      <oppia-collection-editor-tab></oppia-collection-editor-tab>
+    </div>
+  }
 
   <div [hidden]="getActiveTabName() !== 'settings'">
     <collection-settings-tab></collection-settings-tab>
   </div>
 
-  <div *ngIf="getActiveTabName() === 'history'">
-    <collection-history-tab></collection-history-tab>
-  </div>
+  @if (getActiveTabName() === 'history') {
+    <div>
+      <collection-history-tab></collection-history-tab>
+    </div>
+  }
 
-  <div *ngIf="getActiveTabName() === 'stats'">
-    <collection-statistics-tab></collection-statistics-tab>
-  </div>
+  @if (getActiveTabName() === 'stats') {
+    <div>
+      <collection-statistics-tab></collection-statistics-tab>
+    </div>
+  }
 </div>

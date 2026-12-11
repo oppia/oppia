@@ -24,6 +24,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {
@@ -45,6 +46,8 @@ interface CertificateOfferingDetailsFormData {
   selector: 'oppia-certificate-offering-details',
   templateUrl: './certificate-offering-details.component.html',
   styleUrls: ['./certificate-offering-details.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateOfferingDetailsComponent implements OnInit, OnChanges {
   readonly MAX_TITLE_LENGTH = 80;

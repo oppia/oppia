@@ -17,7 +17,12 @@
  * in editor navbar.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {ExplorationEditorPageConstants} from '../exploration-editor-page.constants';
@@ -28,6 +33,8 @@ import {RouterService} from '../services/router.service';
   selector: 'oppia-editor-navbar-breadcrumb',
   templateUrl: './editor-navbar-breadcrumb.component.html',
   styleUrls: ['./editor-navbar-breadcrumb.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class EditorNavbarBreadcrumbComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

@@ -19,12 +19,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import {
-  DefaultUrlSerializer,
-  UrlSegment,
-  UrlSegmentGroup,
-  Route,
-} from '@angular/router';
+import type {Route} from '@angular/router';
 import {Browser, Frame, Target} from 'puppeteer';
 import {getRouteToModuleMapping} from './route-to-module-mapping-generator';
 import {glob} from 'glob';
@@ -54,19 +49,49 @@ const COMMON_MODULES_TO_EXCLUDE: Record<string, string[]> = {
 
 const LOCALHOST_URL = 'http://localhost:8181/';
 
+interface UrlSegment {
+  path: string;
+}
+
+interface UrlSegmentGroup {
+  segments: UrlSegment[];
+  hasChildren: () => boolean;
+}
+
+/**
+ * Parses the primary URL segment group from a URL.
+ *
+ * This only implements the subset of Angular's URL parsing that is needed for
+ * route matching. Importing Angular's DefaultUrlSerializer here would pull an
+ * ESM-only package into the CommonJS Jest environment used by the acceptance
+ * tests.
+ */
+const parsePrimaryUrlSegmentGroup = (url: string): UrlSegmentGroup => {
+  const path = url.split(/[?#]/, 1)[0];
+  const childGroupStartIndex = path.search(/(?:^|\/)\(/);
+  const primaryPath =
+    childGroupStartIndex === -1 ? path : path.slice(0, childGroupStartIndex);
+  const segments: UrlSegment[] = primaryPath
+    .split('/')
+    .filter(segment => segment !== '')
+    .map(segment => ({
+      // Matrix parameters are not part of the route path.
+      path: decodeURIComponent(segment.split(';')[0]),
+    }));
+
+  return {
+    segments,
+    hasChildren: () => childGroupStartIndex !== -1,
+  };
+};
+
 const matchUrl = (url: string, route: Route): boolean => {
   if (route.path === url) {
     return true;
   }
 
-  const urlSerializer = new DefaultUrlSerializer();
-  const urlTree = urlSerializer.parse(url);
-  if (!urlTree.root.children.primary) {
-    return false;
-  }
-
-  const segments: UrlSegment[] = urlTree.root.children.primary.segments;
-  const segmentGroup: UrlSegmentGroup = urlTree.root.children.primary;
+  const segmentGroup = parsePrimaryUrlSegmentGroup(url);
+  const segments = segmentGroup.segments;
 
   if (route.path === undefined) {
     return false;

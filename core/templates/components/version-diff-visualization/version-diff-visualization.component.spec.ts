@@ -19,9 +19,14 @@
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {VersionDiffVisualizationComponent} from './version-diff-visualization.component';
 import {State} from 'domain/state/state.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -38,15 +43,17 @@ describe('Version Diff Visualization Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [VersionDiffVisualizationComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -108,11 +115,11 @@ describe('Version Diff Visualization Component', () => {
   });
 
   it('should set component properties on initialization', () => {
-    expect(component.diffGraphSecondaryLabels).toEqual(undefined);
-    expect(component.diffGraphNodeColors).toEqual(undefined);
+    expect(component.diffGraphSecondaryLabels).toBeUndefined();
+    expect(component.diffGraphNodeColors).toBeUndefined();
     expect(component.v1InitStateId).toBeUndefined();
-    expect(component.diffGraphData).toEqual(undefined);
-    expect(component.legendGraph).toEqual(undefined);
+    expect(component.diffGraphData).toBeUndefined();
+    expect(component.legendGraph).toBeUndefined();
 
     component.ngOnInit();
 

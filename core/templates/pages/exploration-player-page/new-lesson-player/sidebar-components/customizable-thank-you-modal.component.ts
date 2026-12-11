@@ -16,13 +16,20 @@
  * @fileoverview Component for the display of a customizable thank you modal.
  */
 
-import {Component, Input, Optional} from '@angular/core';
+import {
+  Component,
+  Input,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
   selector: 'oppia-customizable-thank-you-modal',
   templateUrl: './customizable-thank-you-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CustomizableThankYouModalComponent {
   @Input() modalMessageI18nKey!: string;

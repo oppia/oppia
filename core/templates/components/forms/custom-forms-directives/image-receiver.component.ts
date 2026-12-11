@@ -23,6 +23,7 @@ import {
   Output,
   EventEmitter,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-dashboard-page.service';
@@ -40,6 +41,8 @@ interface ImageTypeMapping {
   selector: 'oppia-image-receiver',
   templateUrl: './image-receiver.component.html',
   styleUrls: ['./image-receiver.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ImageReceiverComponent {
   @Output() fileChanged: EventEmitter<File> = new EventEmitter();

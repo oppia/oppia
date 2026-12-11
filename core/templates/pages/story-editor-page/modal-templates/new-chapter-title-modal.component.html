@@ -17,8 +17,8 @@
       </div>
       <input class="form-control e2e-test-new-chapter-title-field oppia-new-chapter-title-field"
              placeholder="Enter the title for this chapter to be displayed to learners in the story viewer page (can be edited later)"
-             [(ngModel)]="title"
-             [ngModelOptions]="{standalone: true}"
+        [(ngModel)]="title"
+        [ngModelOptions]="{standalone: true}"
              (change)="resetErrorMsg()"
              maxlength="MAX_CHARS_IN_EXPLORATION_TITLE" autofocus>
       <span class="oppia-input-box-subtitle">
@@ -26,9 +26,11 @@
           Chapter title should be at most {{ MAX_CHARS_IN_EXPLORATION_TITLE }} characters.
         </i>
       </span>
-      <span class="new-chapter-error-msg" *ngIf="errorMsg">
-        <span>{{ errorMsg }}</span>
-      </span>
+      @if (errorMsg) {
+        <span class="new-chapter-error-msg">
+          <span>{{ errorMsg }}</span>
+        </span>
+      }
     </div>
 
     <div class="chapter-input story-input-description">
@@ -36,36 +38,46 @@
         <span>Exploration ID*</span>
       </div>
       <input (change)="resetErrorMsg()"
-             [(ngModel)]="explorationId"
-             [ngModelOptions]="{standalone: true}"
+        [(ngModel)]="explorationId"
+        [ngModelOptions]="{standalone: true}"
              class="form-control e2e-test-chapter-exploration-input">
-      <div *ngIf="invalidExpId || explorationId && !validateExplorationId()">
-        <div *ngFor="let invalidExpErrorString of invalidExpErrorStrings" class="new-chapter-error-msg e2e-test-invalid-exp-id">
-          <span>{{ invalidExpErrorString }}</span>
+      @if (invalidExpId || explorationId && !validateExplorationId()) {
+        <div>
+          @for (invalidExpErrorString of invalidExpErrorStrings; track invalidExpErrorString) {
+            <div class="new-chapter-error-msg e2e-test-invalid-exp-id">
+              <span>{{ invalidExpErrorString }}</span>
+            </div>
+          }
         </div>
-      </div>
-      <span class="new-chapter-error-msg" *ngIf="!categoryIsDefault">
-        <span>The category of this exploration is invalid. Curated lessons need to have their category to be one of the default categories.</span>
-      </span>
-      <span class="new-chapter-error-msg" *ngIf="statesWithRestrictedInteractions.length > 0">
-        <span class="acceptance-restricted-interaction-error">The states [{{ statesWithRestrictedInteractions.join(', ') }}] contain restricted interaction types.</span>
-      </span>
-      <span class="new-chapter-error-msg" *ngIf="statesWithTooFewMultipleChoiceOptions.length > 0">
-        <span>The states [{{ statesWithTooFewMultipleChoiceOptions.join(', ') }}] contain invalid multiple choice interactions. They must each have at least 4 options.</span>
-      </span>
+      }
+      @if (!categoryIsDefault) {
+        <span class="new-chapter-error-msg">
+          <span>The category of this exploration is invalid. Curated lessons need to have their category to be one of the default categories.</span>
+        </span>
+      }
+      @if (statesWithRestrictedInteractions.length > 0) {
+        <span class="new-chapter-error-msg">
+          <span class="acceptance-restricted-interaction-error">The states [{{ statesWithRestrictedInteractions.join(', ') }}] contain restricted interaction types.</span>
+        </span>
+      }
+      @if (statesWithTooFewMultipleChoiceOptions.length > 0) {
+        <span class="new-chapter-error-msg">
+          <span>The states [{{ statesWithTooFewMultipleChoiceOptions.join(', ') }}] contain invalid multiple choice interactions. They must each have at least 4 options.</span>
+        </span>
+      }
     </div>
     <div class="chapter-input chapter-input-thumbnail e2e-test-chapter-input-thumbnail">
       <div class="chapter-input-header">
         <span>Thumbnail Image*</span>
       </div>
       <oppia-thumbnail-uploader [useLocalStorage]="false"
-                                (updateFilename)="updateThumbnailFilename($event)"
-                                [bgColor]="editableThumbnailBgColor"
-                                (updateBgColor)="updateThumbnailBgColor($event)"
-                                [allowedBgColors]="allowedBgColors"
-                                [aspectRatio]="'16:9'"
-                                [previewTitle]="title"
-                                previewDescriptionBgColor="#BE563C">
+        (updateFilename)="updateThumbnailFilename($event)"
+        [bgColor]="editableThumbnailBgColor"
+        (updateBgColor)="updateThumbnailBgColor($event)"
+        [allowedBgColors]="allowedBgColors"
+        [aspectRatio]="'16:9'"
+        [previewTitle]="title"
+        previewDescriptionBgColor="#BE563C">
       </oppia-thumbnail-uploader>
     </div>
   </div>

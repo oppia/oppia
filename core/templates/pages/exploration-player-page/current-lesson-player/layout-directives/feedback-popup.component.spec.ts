@@ -34,8 +34,13 @@ import {UserInfo} from '../../../../domain/user/user-info.model';
 import {PlayerPositionService} from '../../services/player-position.service';
 import {BackgroundMaskService} from '../../../../services/stateful/background-mask.service';
 import {FeedbackPopupBackendApiService} from '../../services/feedback-popup-backend-api.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PageContextService} from '../../../../services/page-context.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('FeedbackPopupComponent', () => {
   let component: FeedbackPopupComponent;
@@ -56,8 +61,9 @@ describe('FeedbackPopupComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [FeedbackPopupComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {provide: PageContextService, useClass: MockPageContextService},
         BackgroundMaskService,
@@ -65,8 +71,9 @@ describe('FeedbackPopupComponent', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

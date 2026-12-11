@@ -12,25 +12,29 @@
   <div class="mb-3 oppia-form-group">
     <span>
       <select class="form-select oppia-form-control e2e-test-destination-when-stuck-selector-dropdown"
-              [(ngModel)]="outcome.destIfReallyStuck"
-              (ngModelChange)="onDestIfStuckSelectorChange()">
-        <option *ngFor="let choice of destinationChoices" [ngValue]="choice.id">{{ choice.text }}</option>
+        [(ngModel)]="outcome.destIfReallyStuck"
+        (ngModelChange)="onDestIfStuckSelectorChange()">
+        @for (choice of destinationChoices; track choice) {
+          <option [ngValue]="choice.id">{{ choice.text }}</option>
+        }
       </select>
     </span>
   </div>
   <form #newStateNameForm="ngForm">
-    <span *ngIf="isCreatingNewState()">
-      <input class="form-control protractor-test-add-state-input"
-             type="text"
-             name="newStateNameInput"
-             [ngModel]="outcomeNewStateName"
-             (ngModelChange)="updateChanges($event)"
-             [oppiaFocusOn]="'newStateNameInputField'"
-             [attr.maxlength]="maxLen"
-             [pattern]="newStateNamePattern"
-             tabindex="0"
-             [attr.aria-invalid]="false" required>
-    </span>
+    @if (isCreatingNewState()) {
+      <span>
+        <input class="form-control protractor-test-add-state-input"
+               type="text"
+               name="newStateNameInput"
+          [ngModel]="outcomeNewStateName"
+          (ngModelChange)="updateChanges($event)"
+          [oppiaFocusOn]="'newStateNameInputField'"
+               [attr.maxlength]="maxLen"
+               [pattern]="newStateNamePattern"
+               tabindex="0"
+               [attr.aria-invalid]="false" required>
+      </span>
+    }
   </form>
   <p [hidden]="newStateNameForm.form.valid ||  outcomeNewStateName === undefined" class="form-text oppia-form-error oppia-form-error-text" tabindex="0">Please pick a card name consisting of alphanumeric characters, spaces and/or hyphens.</p>
 </div>

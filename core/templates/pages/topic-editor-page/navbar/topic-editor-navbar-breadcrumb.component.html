@@ -1,25 +1,35 @@
-<div class="nav navbar-nav oppia-navbar-breadcrumb e2e-test-navbar-breadcrumb" *ngIf="topic">
-  <span>
-    <a href="/topics-and-skills-dashboard"
-       ngbTooltip="Back to Topics and Skills Dashboard"
-       *ngIf="!canNavigateToTopicEditorPage()"
-       aria-label="Back to topic and skills dashboard"
-       tabindex="0"
-       class="back-to-dashboard">
-      <i class="fa fa-arrow-left"></i>
-    </a>
-    <i class="fa fa-arrow-left e2e-test-edit-topic-tab"
-       ngbTooltip="Back to Topic"
-       *ngIf="canNavigateToTopicEditorPage()"
-       tabindex="0"
-       aria-label="Back to topic"
-       role="button"
-       (keydown.enter)="navigateToMainTab()"
-       (click)="navigateToMainTab()">
-    </i>
-    {{ topic.getName() }} (v{{ topic.getVersion() }})
-    <i *ngIf="!topicRights.canEditTopic() && !topicRights.canEditQuestion()">( View only mode, you don't have rights to edit this topic)</i>
-    <i *ngIf="!topicRights.canEditTopic() && topicRights.canEditQuestion()">( You only have rights to edit questions)</i>
-    <i *ngIf="topicRights.canEditTopic() && !topicRights.canEditQuestion()">( You only have rights to edit the topic)</i>
-  </span>
-</div>
+@if (topic) {
+  <div class="nav navbar-nav oppia-navbar-breadcrumb e2e-test-navbar-breadcrumb">
+    <span>
+      @if (!canNavigateToTopicEditorPage()) {
+        <a href="/topics-and-skills-dashboard"
+          ngbTooltip="Back to Topics and Skills Dashboard"
+           aria-label="Back to topic and skills dashboard"
+           tabindex="0"
+           class="back-to-dashboard">
+          <i class="fa fa-arrow-left"></i>
+        </a>
+      }
+      @if (canNavigateToTopicEditorPage()) {
+        <i class="fa fa-arrow-left e2e-test-edit-topic-tab"
+          ngbTooltip="Back to Topic"
+           tabindex="0"
+           aria-label="Back to topic"
+           role="button"
+           (keydown.enter)="navigateToMainTab()"
+           (click)="navigateToMainTab()">
+        </i>
+      }
+      {{ topic.getName() }} (v{{ topic.getVersion() }})
+      @if (!topicRights.canEditTopic() && !topicRights.canEditQuestion()) {
+        <i>( View only mode, you don't have rights to edit this topic)</i>
+      }
+      @if (!topicRights.canEditTopic() && topicRights.canEditQuestion()) {
+        <i>( You only have rights to edit questions)</i>
+      }
+      @if (topicRights.canEditTopic() && !topicRights.canEditQuestion()) {
+        <i>( You only have rights to edit the topic)</i>
+      }
+    </span>
+  </div>
+}

@@ -16,7 +16,7 @@
  * @fileoverview Component for the main tab of the collection editor.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {CollectionNode} from 'domain/collection/collection-node.model';
 import {Collection} from 'domain/collection/collection.model';
 import {CollectionEditorStateService} from '../services/collection-editor-state.service';
@@ -26,6 +26,8 @@ import {CollectionLinearizerService} from '../services/collection-linearizer.ser
   selector: 'oppia-collection-editor-tab',
   templateUrl: './collection-editor-tab.component.html',
   styleUrls: ['./collection-editor-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionEditorTabComponent {
   // This property is initialized using Angular lifecycle hooks

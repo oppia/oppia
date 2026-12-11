@@ -395,7 +395,11 @@ export class ExplorationStatesService {
         }
         propertyRef = Reflect.get(propertyRef, key);
       });
-    } catch (e) {
+    } catch (caughtError) {
+      const e =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       let additionalInfo =
         '\nUndefined states error debug logs:' +
         '\nRequested state name: ' +

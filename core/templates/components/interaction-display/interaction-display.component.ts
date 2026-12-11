@@ -19,12 +19,12 @@
 import {
   ChangeDetectorRef,
   Component,
-  ComponentFactoryResolver,
   Input,
   SimpleChange,
   Type,
   ViewChild,
   ViewContainerRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import camelCaseFromHyphen from 'utility/string-utility';
 
@@ -46,6 +46,8 @@ type ScopedValue =
   selector: 'oppia-interaction-display',
   templateUrl: './interaction-display.component.html',
   styleUrls: ['./interaction-display.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractionDisplayComponent {
   // These properties are initialized using Angular lifecycle hooks
@@ -62,10 +64,7 @@ export class InteractionDisplayComponent {
   })
   viewContainerRef!: ViewContainerRef;
 
-  constructor(
-    private componentFactoryResolver: ComponentFactoryResolver,
-    private changeDetectorRef: ChangeDetectorRef
-  ) {}
+  constructor(private changeDetectorRef: ChangeDetectorRef) {}
 
   ngAfterViewInit(): void {
     this.buildInteraction();
@@ -90,10 +89,7 @@ export class InteractionDisplayComponent {
       if (firstChild && interactionMapping[firstChild.tagName]) {
         let interaction = interactionMapping[firstChild.tagName];
 
-        const componentFactory =
-          this.componentFactoryResolver.resolveComponentFactory(interaction);
-        const componentRef =
-          this.viewContainerRef.createComponent(componentFactory);
+        const componentRef = this.viewContainerRef.createComponent(interaction);
 
         let attributes = firstChild.attributes;
 

@@ -16,7 +16,14 @@
  * @fileoverview Component for the rule type selector.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {StateInteractionIdService} from 'components/state-editor/state-editor-properties-services/state-interaction-id.service';
 import {ReplaceInputsWithEllipsesPipe} from 'filters/string-utility-filters/replace-inputs-with-ellipses.pipe';
 import INTERACTION_SPECS from 'interactions/interaction_specs.json';
@@ -31,6 +38,8 @@ interface Choice {
   selector: 'oppia-rule-type-selector',
   templateUrl: './rule-type-selector.component.html',
   styleUrls: ['./rule-type-selector.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RuleTypeSelector implements OnInit {
   // This property is initialized using Angular lifecycle hooks

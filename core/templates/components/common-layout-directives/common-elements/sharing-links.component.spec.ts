@@ -12,13 +12,18 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {ExplorationEmbedButtonModalComponent} from 'components/button-directives/exploration-embed-button-modal.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {SharingLinksComponent} from './sharing-links.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 /**
  * @fileoverview Unit tests for SharingLinksComponent.
@@ -57,9 +62,13 @@ describe('SharingLinksComponent', () => {
   beforeEach(waitForAsync(() => {
     windowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SharingLinksComponent],
-      providers: [{provide: WindowRef, useValue: windowRef}],
+      imports: [],
+      providers: [
+        {provide: WindowRef, useValue: windowRef},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 
@@ -234,10 +243,12 @@ describe('SharingLinksComponent', () => {
         ExplorationEmbedButtonModalComponent,
         {backdrop: true}
       );
-      expect(ngbModalRef.componentInstance.serverName).toBe(
+      expect<string | null>(ngbModalRef.componentInstance.serverName).toBe(
         'https://www.oppia.org'
       );
-      expect(ngbModalRef.componentInstance.explorationId).toBe('exp1');
+      expect<string | null>(ngbModalRef.componentInstance.explorationId).toBe(
+        'exp1'
+      );
     }
   );
 

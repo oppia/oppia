@@ -18,7 +18,12 @@
 
 import {Subscription} from 'rxjs';
 import {StateCard} from 'domain/state_card/state-card.model';
-import {ChangeDetectorRef, Component, Input} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  Input,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {AlertsService} from 'services/alerts.service';
 import {PageContextService} from 'services/page-context.service';
@@ -71,6 +76,8 @@ import {InteractionAnswer} from 'interactions/answer-defs';
   selector: 'oppia-conversation-skin',
   templateUrl: './conversation-skin.component.html',
   styleUrls: ['./conversation-skin.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ConversationSkinComponent {
   @Input() questionPlayerConfig!: QuestionPlayerConfig | null;

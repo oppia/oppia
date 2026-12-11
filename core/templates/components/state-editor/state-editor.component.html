@@ -23,69 +23,81 @@
   <div class="state-content-header-container" (click)="toggleConceptCard()">
     <div class="state-content-header oppia-mobile-collapsible-card-header">
       <h3 class="oppia-exp-content-card-header">Content</h3>
-      <i class="fa fa-caret-down"
-         *ngIf="!conceptCardIsShown"
-         aria-hidden="true">
-      </i>
-      <i class="fa fa-caret-up"
-         *ngIf="conceptCardIsShown"
-         aria-hidden="true">
-      </i>
+      @if (!conceptCardIsShown) {
+        <i class="fa fa-caret-down"
+           aria-hidden="true">
+        </i>
+      }
+      @if (conceptCardIsShown) {
+        <i class="fa fa-caret-up"
+           aria-hidden="true">
+        </i>
+      }
     </div>
   </div>
-  <div class="oppia-mobile-collapsible-card-content" *ngIf="conceptCardIsShown" id="editorTabTourContentEditorTab">
-    <div class="oppia-editor-card-body oppia-editor-concept-container">
-      <img *ngIf="!windowIsNarrow" [src]="oppiaBlackImgUrl" alt="" class="oppia-editor-card-avatar">
-      <div id="tutorialStateContent" class="oppia-editor-card-section state-content-editor-parent-container">
-        <oppia-state-content-editor class="e2e-test-state-content-editor"
-                                    (saveStateContent)="sendOnSaveStateContent($event)"
-                                    [stateContentPlaceholder]="stateContentPlaceholder"
-                                    [stateContentSaveButtonPlaceholder]="stateContentSaveButtonPlaceholder">
-        </oppia-state-content-editor>
+  @if (conceptCardIsShown) {
+    <div class="oppia-mobile-collapsible-card-content" id="editorTabTourContentEditorTab">
+      <div class="oppia-editor-card-body oppia-editor-concept-container">
+        @if (!windowIsNarrow) {
+          <img [src]="oppiaBlackImgUrl" alt="" class="oppia-editor-card-avatar">
+        }
+        <div id="tutorialStateContent" class="oppia-editor-card-section state-content-editor-parent-container">
+          <oppia-state-content-editor class="e2e-test-state-content-editor"
+            (saveStateContent)="sendOnSaveStateContent($event)"
+            [stateContentPlaceholder]="stateContentPlaceholder"
+            [stateContentSaveButtonPlaceholder]="stateContentSaveButtonPlaceholder">
+          </oppia-state-content-editor>
+        </div>
       </div>
     </div>
-  </div>
+  }
 </mat-card>
 
 <div id="editorTabTourSlideStateInteractionEditorTab">
   <oppia-state-interaction-editor (onSaveStateContent)="sendOnSaveStateContent($event)"
-                                  (onSaveInteractionData)="sendOnSaveInteractionData($event)"
-                                  (onSaveNextContentIdIndex)="sendOnSaveNextContentIdIndex($event)"
-                                  (onSaveSolution)="sendOnSaveSolution($event)"
-                                  (recomputeGraph)="sendRecomputeGraph()"
+    (onSaveInteractionData)="sendOnSaveInteractionData($event)"
+    (onSaveNextContentIdIndex)="sendOnSaveNextContentIdIndex($event)"
+    (onSaveSolution)="sendOnSaveSolution($event)"
+    (recomputeGraph)="sendRecomputeGraph()"
                                   [hidden]="!interactionIsShown">
   </oppia-state-interaction-editor>
 </div>
 <div id="editorTabTourStateResponsesTab">
   <div [hidden]="!interactionIdIsSet || currentStateIsTerminal">
     <oppia-state-responses [addState]="addState"
-                           (navigateToState)="sendNavigateToState($event)"
-                           (onResponsesInitialized)="reinitializeEditor()"
-                           (onSaveInapplicableSkillMisconceptionIds)="sendOnSaveInapplicableSkillMisconceptionIds($event)"
-                           (onSaveInteractionAnswerGroups)="sendOnSaveInteractionAnswerGroups($event)"
-                           (onSaveInteractionDefaultOutcome)="sendOnSaveInteractionDefaultOutcome($event)"
-                           (onSaveNextContentIdIndex)="sendOnSaveNextContentIdIndex($event)"
-                           (onSaveSolicitAnswerDetails)="sendOnSaveSolicitAnswerDetails($event)"
-                           (refreshWarnings)="sendRefreshWarnings()">
+      (navigateToState)="sendNavigateToState($event)"
+      (onResponsesInitialized)="reinitializeEditor()"
+      (onSaveInapplicableSkillMisconceptionIds)="sendOnSaveInapplicableSkillMisconceptionIds($event)"
+      (onSaveInteractionAnswerGroups)="sendOnSaveInteractionAnswerGroups($event)"
+      (onSaveInteractionDefaultOutcome)="sendOnSaveInteractionDefaultOutcome($event)"
+      (onSaveNextContentIdIndex)="sendOnSaveNextContentIdIndex($event)"
+      (onSaveSolicitAnswerDetails)="sendOnSaveSolicitAnswerDetails($event)"
+      (refreshWarnings)="sendRefreshWarnings()">
     </oppia-state-responses>
     <div>
       <oppia-state-hints-editor (onSaveNextContentIdIndex)="sendOnSaveNextContentIdIndex($event)"
-                                (onSaveSolution)="sendOnSaveSolution($event)"
-                                (onSaveHints)="sendOnSaveHints($event)">
+        (onSaveSolution)="sendOnSaveSolution($event)"
+        (onSaveHints)="sendOnSaveHints($event)">
       </oppia-state-hints-editor>
     </div>
-    <div *ngIf="currentInteractionCanHaveSolution">
-      <oppia-state-solution-editor (saveSolution)="sendOnSaveSolution($event)"
-                                   (onSaveNextContentIdIndex)="sendOnSaveNextContentIdIndex($event)"
-                                   (refreshWarnings)="sendRefreshWarnings()">
-      </oppia-state-solution-editor>
-    </div>
-    <div *ngIf="explorationIsLinkedToStory">
-      <state-skill-editor (onSaveLinkedSkillId)="sendOnSaveLinkedSkillId($event)">
-      </state-skill-editor>
-    </div>
+    @if (currentInteractionCanHaveSolution) {
+      <div>
+        <oppia-state-solution-editor (saveSolution)="sendOnSaveSolution($event)"
+          (onSaveNextContentIdIndex)="sendOnSaveNextContentIdIndex($event)"
+          (refreshWarnings)="sendRefreshWarnings()">
+        </oppia-state-solution-editor>
+      </div>
+    }
+    @if (explorationIsLinkedToStory) {
+      <div>
+        <state-skill-editor (onSaveLinkedSkillId)="sendOnSaveLinkedSkillId($event)">
+        </state-skill-editor>
+      </div>
+    }
   </div>
-  <div class="oppia-tour-empty-state-placeholder" *ngIf="!interactionIdIsSet || currentStateIsTerminal" tabindex="0">
-    Once you add an interaction, learner response options will appear here.
-  </div>
+  @if (!interactionIdIsSet || currentStateIsTerminal) {
+    <div class="oppia-tour-empty-state-placeholder" tabindex="0">
+      Once you add an interaction, learner response options will appear here.
+    </div>
+  }
 </div>

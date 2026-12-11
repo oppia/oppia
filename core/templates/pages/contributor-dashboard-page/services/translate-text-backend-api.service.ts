@@ -16,6 +16,7 @@
  * @fileoverview Service for handling user contributed translations.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {
@@ -94,8 +95,8 @@ export class TranslateTextBackendApiService {
       this.platformFeatureService.status.EnableTranslationOppsWithNewOppModels
         .isEnabled
     ) {
-      return this.http
-        .get<TranslatableTextsBackendDictV2>(
+      return lastValueFrom(
+        this.http.get<TranslatableTextsBackendDictV2>(
           '/gettranslatablecontentshandlerv2',
           {
             params: {
@@ -105,23 +106,24 @@ export class TranslateTextBackendApiService {
             },
           }
         )
-        .toPromise()
-        .then((backendDict: TranslatableTextsBackendDictV2) => {
-          return TranslatableTexts.createFromBackendDictV2(backendDict);
-        });
+      ).then((backendDict: TranslatableTextsBackendDictV2) => {
+        return TranslatableTexts.createFromBackendDictV2(backendDict);
+      });
     }
 
-    return this.http
-      .get<TranslatableTextsBackendDict>('/gettranslatabletexthandler', {
-        params: {
-          exp_id: entityId,
-          language_code: languageCode,
-        },
-      })
-      .toPromise()
-      .then((backendDict: TranslatableTextsBackendDict) => {
-        return TranslatableTexts.createFromBackendDict(backendDict);
-      });
+    return lastValueFrom(
+      this.http.get<TranslatableTextsBackendDict>(
+        '/gettranslatabletexthandler',
+        {
+          params: {
+            exp_id: entityId,
+            language_code: languageCode,
+          },
+        }
+      )
+    ).then((backendDict: TranslatableTextsBackendDict) => {
+      return TranslatableTexts.createFromBackendDict(backendDict);
+    });
   }
 
   /**
@@ -145,17 +147,16 @@ export class TranslateTextBackendApiService {
     sourceLanguageCode: string,
     targetLanguageCode: string
   ): Promise<MachineTranslationResponse> {
-    return this.http
-      .post<MachineTranslationResponse>('/generate-translation', {
+    return lastValueFrom(
+      this.http.post<MachineTranslationResponse>('/generate-translation', {
         source_text: sourceText,
         source_language_code: sourceLanguageCode,
         target_language_code: targetLanguageCode,
       })
-      .toPromise()
-      .then(
-        response => response as MachineTranslationResponse,
-        err => Promise.reject(err.error?.error ?? err.message)
-      );
+    ).then(
+      response => response as MachineTranslationResponse,
+      err => Promise.reject(err.error?.error ?? err.message)
+    );
   }
 
   /**
@@ -234,6 +235,6 @@ export class TranslateTextBackendApiService {
     };
     const body = new FormData();
     body.append('payload', JSON.stringify(postData));
-    return this.http.post<void>('/suggestionhandler/', body).toPromise();
+    return lastValueFrom(this.http.post<void>('/suggestionhandler/', body));
   }
 }

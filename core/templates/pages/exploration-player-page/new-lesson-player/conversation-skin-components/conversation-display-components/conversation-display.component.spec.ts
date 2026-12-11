@@ -19,7 +19,7 @@
 // @ts-nocheck
 
 import {SimpleChanges} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {
   ComponentFixture,
@@ -60,6 +60,11 @@ import {VoiceoverPlayerService} from '../../../services/voiceover-player.service
 import {ConversationFlowService} from '../../../services/conversation-flow.service';
 import {ChapterProgressService} from '../../../services/chapter-progress.service';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -143,8 +148,9 @@ describe('Conversation display component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NoopAnimationsModule],
       declarations: [ConversationDisplayComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NoopAnimationsModule],
       providers: [
         AudioBarStatusService,
         AudioPlayerService,
@@ -173,8 +179,9 @@ describe('Conversation display component', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

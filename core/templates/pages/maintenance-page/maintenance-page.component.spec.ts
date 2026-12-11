@@ -13,55 +13,60 @@
 // limitations under the License.
 
 /**
- * @fileoverview Unit tests for maintenance page controller.
+ * @fileoverview Unit tests for the maintenance page component.
  */
 
 import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {MaintenancePageComponent} from 'pages/maintenance-page/maintenance-page.component';
-import {DocumentAttributeCustomizationService} from 'services/contextual/document-attribute-customization.service';
-
-let component: MaintenancePageComponent;
-let fixture: ComponentFixture<MaintenancePageComponent>;
 
 describe('Maintenance page', () => {
-  let documentAttributeCustomizationService: DocumentAttributeCustomizationService;
-
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [MaintenancePageComponent],
-      providers: [DocumentAttributeCustomizationService],
-      schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
-    documentAttributeCustomizationService = TestBed.inject(
-      DocumentAttributeCustomizationService
-    );
-  }));
+  let component: MaintenancePageComponent;
+  let fixture: ComponentFixture<MaintenancePageComponent>;
 
   beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [MaintenancePageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+
+    spyOnProperty(
+      TestBed.inject(UrlInterpolationService),
+      'DEV_MODE'
+    ).and.returnValue(true);
     fixture = TestBed.createComponent(MaintenancePageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('should set document lang when ngOnInit is called', () => {
-    spyOn(
-      documentAttributeCustomizationService,
-      'addAttribute'
-    ).and.callThrough();
-    component.ngOnInit();
-
-    expect(component.currentLang).toBe('en');
-    expect(
-      documentAttributeCustomizationService.addAttribute
-    ).toHaveBeenCalledWith('lang', 'en');
+  it('should successfully instantiate the component', () => {
+    expect(component).toBeDefined();
   });
 
-  it('should get static image url', () => {
-    let imagePath = '/path/to/image.png';
-    let staticImageUrl = component.getStaticImageUrl(imagePath);
+  it('should render the maintenance message', () => {
+    const element = fixture.nativeElement as HTMLElement;
 
-    expect(staticImageUrl).toBe('/assets/images/path/to/image.png');
+    expect(element.textContent).toContain(
+      'The Oppia site is temporarily unavailable.'
+    );
+  });
+
+  it('should show the Oppia logo linking to the home page', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const homeLink = element.querySelector('nav a');
+    const logo = homeLink?.querySelector('img');
+
+    expect(homeLink?.getAttribute('href')).toBe('/');
+    expect(logo?.getAttribute('alt')).toBe('Oppia Home');
+    expect(logo?.getAttribute('src')).toBe(
+      '/assets/images/logo/288x128_logo_white.png'
+    );
+    expect(
+      homeLink
+        ?.querySelector('source[type="image/webp"]')
+        ?.getAttribute('srcset')
+    ).toBe('/assets/images/logo/288x128_logo_white.webp');
   });
 });

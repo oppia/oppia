@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -37,13 +37,24 @@ import {
   ExplorationImprovementsResponse,
   ExplorationImprovementsResponseBackendDict,
 } from 'services/exploration-improvements-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration stats back-end API service', () => {
   let httpTestingController: HttpTestingController;
   let explorationImprovementsBackendApiService: ExplorationImprovementsBackendApiService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({imports: [HttpClientTestingModule]});
+    TestBed.configureTestingModule({
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
+    });
     explorationImprovementsBackendApiService = TestBed.inject(
       ExplorationImprovementsBackendApiService
     );

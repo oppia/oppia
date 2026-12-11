@@ -17,7 +17,13 @@
  * when they select a lesson in a later module from the navigation.
  */
 
-import {Component, Inject, Input, Optional} from '@angular/core';
+import {
+  Component,
+  Inject,
+  Input,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {
   MAT_BOTTOM_SHEET_DATA,
@@ -31,6 +37,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'module-skip-confirmation-modal',
   templateUrl: './module-skip-confirmation-modal.component.html',
   styleUrls: ['./module-skip-confirmation-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ModuleSkipConfirmationModalComponent extends ConfirmOrCancelModal {
   @Input() moduleLabel!: string;

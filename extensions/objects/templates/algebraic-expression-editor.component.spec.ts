@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the algebraic expression editor.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {DeviceInfoService} from 'services/contextual/device-info.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -26,6 +26,11 @@ import {
 } from 'services/guppy-initialization.service';
 import {AlgebraicExpressionEditorComponent} from './algebraic-expression-editor.component';
 import {TranslateService} from '@ngx-translate/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   instant(key: string): string {
@@ -78,8 +83,8 @@ describe('AlgebraicExpressionEditor', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [AlgebraicExpressionEditorComponent],
+      imports: [],
       providers: [
         {
           provide: windowRef,
@@ -89,6 +94,8 @@ describe('AlgebraicExpressionEditor', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

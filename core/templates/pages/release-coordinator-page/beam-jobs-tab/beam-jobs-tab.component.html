@@ -9,9 +9,11 @@
       <mat-autocomplete autoActiveFirstOption
                         #auto="matAutocomplete"
                         (optionSelected)="onJobNameSelect($event.option.value)">
-        <mat-option *ngFor="let jobName of filteredJobNames | async" [value]="jobName">
-          {{ jobName }}
-        </mat-option>
+        @for (jobName of filteredJobNames | async; track jobName) {
+          <mat-option [value]="jobName">
+            {{ jobName }}
+          </mat-option>
+        }
       </mat-autocomplete>
       <button mat-icon-button
               matSuffix
@@ -73,31 +75,36 @@
       <ng-container matColumnDef="action">
         <th class="job-run-action-column" mat-header-cell *matHeaderCellDef>Take action</th>
         <td mat-cell *matCellDef="let jobRun">
-          <button mat-raised-button
-                  *ngIf="jobRun.isRunning()"
-                  [disabled]="!jobRun.canBeCancelled()"
-                  (click)="onCancelClick(jobRun)"
-                  color="warn">
-            Cancel
-          </button>
-          <div *ngIf="jobRun.inTerminalState()" class="job-run-terminal-actions">
+          @if (jobRun.isRunning()) {
             <button mat-raised-button
-                    color="accent"
-                    [disabled]="!jobRun.hasOutput()"
-                    (click)="onViewOutputClick(jobRun)">
-              View Output
+                    [disabled]="!jobRun.canBeCancelled()"
+                    (click)="onCancelClick(jobRun)"
+                    color="warn">
+              Cancel
             </button>
-            <a *ngIf="jobRun.isFailed()"
-               mat-raised-button
-               color="primary"
-               [disabled]="!jobRun.dataflowJobId"
-               [attr.href]="jobRun.dataflowJobId ? jobRun.getDataflowUrl() : null"
-               target="_blank"
-               rel="noopener"
-               [matTooltip]="!jobRun.dataflowJobId ? 'Dataflow view not available for synchronous jobs.' : ''">
-              View on Dataflow
-            </a>
-          </div>
+          }
+          @if (jobRun.inTerminalState()) {
+            <div class="job-run-terminal-actions">
+              <button mat-raised-button
+                      color="accent"
+                      [disabled]="!jobRun.hasOutput()"
+                      (click)="onViewOutputClick(jobRun)">
+                View Output
+              </button>
+              @if (jobRun.isFailed()) {
+                <a
+                   mat-raised-button
+                   color="primary"
+                   [disabled]="!jobRun.dataflowJobId"
+                   [attr.href]="jobRun.dataflowJobId ? jobRun.getDataflowUrl() : null"
+                   target="_blank"
+                   rel="noopener"
+                   [matTooltip]="!jobRun.dataflowJobId ? 'Dataflow view not available for synchronous jobs.' : ''">
+                  View on Dataflow
+                </a>
+              }
+            </div>
+          }
         </td>
       </ng-container>
 
@@ -105,6 +112,8 @@
       <tr mat-row *matRowDef="let jobRun; columns: jobRunTableColumns;"></tr>
     </table>
 
-    <mat-progress-bar *ngIf="!dataIsReady" color="accent" mode="indeterminate"></mat-progress-bar>
+    @if (!dataIsReady) {
+      <mat-progress-bar color="accent" mode="indeterminate"></mat-progress-bar>
+    }
   </div>
 </mat-card>

@@ -31,7 +31,7 @@ import {TranslateService} from '@ngx-translate/core';
 import {MockTranslateService} from '../../../../components/forms/schema-based-editors/integration-tests/schema-based-editors.integration.spec';
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
 import {LimitToPipe} from '../../../../filters/limit-to.pipe';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PageContextService} from '../../../../services/page-context.service';
 import {UrlService} from '../../../../services/contextual/url.service';
 import {WindowDimensionsService} from '../../../../services/contextual/window-dimensions.service';
@@ -58,6 +58,11 @@ import {UrlInterpolationService} from '../../../../domain/utilities/url-interpol
 import {WindowRef} from '../../../../services/contextual/window-ref.service';
 import {CheckpointCelebrationUtilityService} from '../../services/checkpoint-celebration-utility.service';
 import {ConceptCardManagerService} from '../../services/concept-card-manager.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockCheckpointCelebrationUtilityService {
   private _openLessonInformationModalEmitter = new EventEmitter<void>();
@@ -183,15 +188,24 @@ describe('ExplorationFooterComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule],
       declarations: [
         ExplorationFooterComponent,
         MockTranslatePipe,
         LimitToPipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule],
       providers: [
         QuestionPlayerEngineService,
         LearnerViewInfoBackendApiService,
+        {
+          provide: ExplorationSummaryBackendApiService,
+          useValue: {
+            loadPublicAndPrivateExplorationSummariesAsync: async () => ({
+              summaries: [],
+            }),
+          },
+        },
         LoggerService,
         UrlInterpolationService,
         {
@@ -206,8 +220,9 @@ describe('ExplorationFooterComponent', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -242,10 +257,6 @@ describe('ExplorationFooterComponent', () => {
     ngbModal = TestBed.inject(NgbModal);
     component = fixture.componentInstance;
     fixture.detectChanges();
-
-    spyOn(playerPositionService, 'onNewCardOpened').and.returnValue(
-      new EventEmitter<StateCard>()
-    );
   });
 
   afterEach(() => {

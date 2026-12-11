@@ -16,10 +16,15 @@
  * @fileoverview Unit test for ImageLocalStorageService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {AlertsService} from './alerts.service';
 import {ImageLocalStorageService} from './image-local-storage.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('ImageLocalStorageService', () => {
   let alertsService: AlertsService;
@@ -29,7 +34,11 @@ describe('ImageLocalStorageService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
   });
 

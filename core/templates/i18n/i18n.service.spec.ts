@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for i18n service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter} from '@angular/core';
 import {
   fakeAsync,
@@ -35,6 +35,11 @@ import {UserBackendApiService} from 'services/user-backend-api.service';
 import {UserService} from 'services/user.service';
 import {I18nService} from './i18n.service';
 import {LanguageBannerService} from 'components/language-banner/language-banner.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('I18n service', () => {
   let i18nService: I18nService;
@@ -79,7 +84,7 @@ describe('I18n service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, CookieModule.forRoot()],
+      imports: [CookieModule.forRoot()],
       providers: [
         {
           provide: TranslateService,
@@ -93,6 +98,8 @@ describe('I18n service', () => {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));
@@ -320,7 +327,7 @@ describe('I18n service', () => {
       expect(userService.getUserInfoAsync).toHaveBeenCalled();
       expect(
         i18nLanguageCodeService.setI18nLanguageCode
-      ).not.toHaveBeenCalledWith(preferredLanguage);
+      ).not.toHaveBeenCalled();
       expect(i18nService.removeUrlLangParam).not.toHaveBeenCalled();
       flushMicrotasks();
     })

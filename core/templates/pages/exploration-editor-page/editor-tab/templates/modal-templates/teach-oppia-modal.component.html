@@ -7,26 +7,28 @@
   <div class="unresolved-answers-list oppia-rule-details-header">
     <p class="unresolved-answers-loading-text" [hidden]="!loadingDotsAreShown">Loading <loading-dots></loading-dots></p>
     <div [hidden]="(unresolvedAnswers.length > 0)" class="oppia-unresolved-answers-container">
-      <div class="unresolved-answer" *ngFor="let answer of unresolvedAnswers; let index = index">
-        <p class="answer-header-label"><strong>Answer</strong></p>
-        <div>
-          <oppia-interaction-display [htmlData]="answer.answerTemplate"></oppia-interaction-display>
-        </div>
-        <div>
-          <p class="response-header-label"><strong>Response</strong></p>
-          <div class="unresolved-answer-btn">
-            <button type="button" class="btn response-edit-button" (click)="openTrainUnresolvedAnswerModal(index)" ngbTooltip="Edit this response" placement="bottom">
-              <i class="material-icons md-18"> edit </i>
-            </button>
-            <button type="button" class="btn confrim-respose-button" (click)="confirmAnswerAssignment(index)" ngbTooltip="Confirm this response" placement="bottom">
-              <i class="material-icons md-18"> done </i>
-            </button>
+      @for (answer of unresolvedAnswers; track answer; let index = $index) {
+        <div class="unresolved-answer">
+          <p class="answer-header-label"><strong>Answer</strong></p>
+          <div>
+            <oppia-interaction-display [htmlData]="answer.answerTemplate"></oppia-interaction-display>
           </div>
-          <span>
-            <oppia-rte-output-display [rteString]="answer.feedbackHtml"></oppia-rte-output-display>
-          </span>
+          <div>
+            <p class="response-header-label"><strong>Response</strong></p>
+            <div class="unresolved-answer-btn">
+              <button type="button" class="btn response-edit-button" (click)="openTrainUnresolvedAnswerModal(index)" ngbTooltip="Edit this response" placement="bottom">
+                <i class="material-icons md-18"> edit </i>
+              </button>
+              <button type="button" class="btn confrim-respose-button" (click)="confirmAnswerAssignment(index)" ngbTooltip="Confirm this response" placement="bottom">
+                <i class="material-icons md-18"> done </i>
+              </button>
+            </div>
+            <span>
+              <oppia-rte-output-display [rteString]="answer.feedbackHtml"></oppia-rte-output-display>
+            </span>
+          </div>
         </div>
-      </div>
+      }
     </div>
     <div [hidden]="!(unresolvedAnswers.length === 0)">
       <p>Congratulations! You've finished addressing important unresolved answers.</p>

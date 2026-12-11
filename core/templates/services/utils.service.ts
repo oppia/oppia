@@ -69,8 +69,11 @@ export class UtilsService {
    * @param {Object} b - the second object to be compared.
    * @return {boolean} - true if a is equivalent to b, false otherwise.
    */
-  isEquivalent(a: Object | null, b: Object | null): boolean {
-    if (a === null || b === null) {
+  isEquivalent(
+    a: Object | null | undefined,
+    b: Object | null | undefined
+  ): boolean {
+    if (a === null || b === null || a === undefined || b === undefined) {
       return a === b;
     }
     if (typeof a !== typeof b) {

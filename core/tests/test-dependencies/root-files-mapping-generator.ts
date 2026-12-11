@@ -144,7 +144,7 @@ const getCallExpressionModuleImportsFromSourceFile = (
       );
     });
 
-  return importAndRequireCallExpressions.map(callExpression => {
+  return importAndRequireCallExpressions.flatMap(callExpression => {
     const moduleSpecifier = callExpression.getArguments()[0];
     if (!moduleSpecifier) {
       throw new Error(
@@ -159,6 +159,14 @@ const getCallExpressionModuleImportsFromSourceFile = (
         'The module specifier could not be evaluated in the require or import call in' +
           `${callExpression.getText()} at ${sourceFile.getFilePath()}.`
       );
+    }
+    // CI generates the source mapping before Angular builds the SSR bundle.
+    if (
+      getRelativePathToRootDirectory(sourceFile.getFilePath()) ===
+        'ssr/server.js' &&
+      moduleSpecifierValue === '../build/server/server.mjs'
+    ) {
+      return [];
     }
     return resolveModuleRelativeToRoot(
       moduleSpecifierValue,

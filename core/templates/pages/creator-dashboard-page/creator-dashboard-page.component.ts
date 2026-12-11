@@ -16,7 +16,7 @@
  * @fileoverview Component for the creator dashboard.
  */
 
-import {Component, Renderer2} from '@angular/core';
+import {Component, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {CreatorDashboardBackendApiService} from 'domain/creator_dashboard/creator-dashboard-backend-api.service';
 import {CreatorDashboardConstants} from './creator-dashboard-page.constants';
@@ -47,6 +47,8 @@ import {
   selector: 'oppia-creator-dashboard-page',
   templateUrl: './creator-dashboard-page.component.html',
   styleUrls: ['./creator-dashboard-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreatorDashboardPageComponent {
   // These properties are initialized using Angular lifecycle hooks

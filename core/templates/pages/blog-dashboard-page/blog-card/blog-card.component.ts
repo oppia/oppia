@@ -16,7 +16,7 @@
  * @fileoverview Component for a blog card.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BlogPostSummary} from 'domain/blog/blog-post-summary.model';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
@@ -31,6 +31,8 @@ import {UserService} from 'services/user.service';
   selector: 'oppia-blog-card',
   templateUrl: './blog-card.component.html',
   styleUrls: ['./blog-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogCardComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

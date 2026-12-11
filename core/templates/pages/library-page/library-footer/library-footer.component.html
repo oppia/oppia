@@ -1,5 +1,7 @@
 <div>
-  <div *ngIf="footerIsDisplayed">
-    <oppia-footer></oppia-footer>
-  </div>
+  @if (footerIsDisplayed) {
+    <div>
+      <oppia-footer></oppia-footer>
+    </div>
+  }
 </div>

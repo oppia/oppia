@@ -3,12 +3,16 @@
 </div>
 
 <div class="modal-body">
-  <p *ngIf="!isAnyMisconceptionTagged()">
-    Are you sure you want to delete this skill?
-  </p>
-  <p *ngIf="isAnyMisconceptionTagged()">
-    Are you sure you want to delete this skill? This will delete all misconceptions linked to the learner responses for this card.
-  </p>
+  @if (!isAnyMisconceptionTagged()) {
+    <p>
+      Are you sure you want to delete this skill?
+    </p>
+  }
+  @if (isAnyMisconceptionTagged()) {
+    <p>
+      Are you sure you want to delete this skill? This will delete all misconceptions linked to the learner responses for this card.
+    </p>
+  }
 </div>
 
 <div class="modal-footer">

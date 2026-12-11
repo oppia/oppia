@@ -9,100 +9,122 @@
       <div class="empty-placeholder"></div>
       <div class="item-flex-container">
         <mat-card class="item-container uncategorized-skill-ids e2e-test-uncategorized-skills-container"
-                  [ngClass]="{'skills-valid': !uncategorizedSkillSummaries?.length, 'skills-invalid': uncategorizedSkillSummaries?.length}">
+          [ngClass]="{'skills-valid': !uncategorizedSkillSummaries?.length, 'skills-invalid': $safeNavigationMigration(uncategorizedSkillSummaries?.length)}">
           <strong>Uncategorized Skills</strong>
           <div class="number-skills-container">
-            <span *ngIf="uncategorizedSkillSummaries?.length === 1"
-                  class="number-skills-text">
-              {{ uncategorizedSkillSummaries?.length }} Skill
-            </span>
-            <span *ngIf="!(uncategorizedSkillSummaries?.length === 1)"
-                  class="number-skills-text">
-              {{ uncategorizedSkillSummaries.length }} Skills
-            </span>
+            @if (uncategorizedSkillSummaries?.length === 1) {
+              <span
+                    class="number-skills-text">
+                {{ uncategorizedSkillSummaries?.length }} Skill
+              </span>
+            }
+            @if (!(uncategorizedSkillSummaries?.length === 1)) {
+              <span
+                    class="number-skills-text">
+                {{ uncategorizedSkillSummaries.length }} Skills
+              </span>
+            }
           </div>
           <div class="uncategorized-skills-container outside-container"
-               cdkDropList
-               [cdkDropListData]="uncategorizedSkillSummaries"
-               (cdkDropListDropped)="onMoveSkillEnd($event, null)">
-            <div class="skill-id"
-                      *ngFor="let skillSummary of uncategorizedSkillSummaries"
-                      cdkDrag
-                      (cdkDragStarted)="onMoveSkillStart(null, skillSummary)">
-              <div class="skill-card e2e-test-uncategorized-skill-card">
-                <a *ngIf="!isSkillDeleted(skillSummary)"
-                   class="skill-name"
-                   [href]="getSkillEditorUrl(skillSummary.getId())"
-                   target="_blank"
-                   rel="noopener">
-                   {{ skillSummary.getDescription() }}
-                </a>
+            cdkDropList
+            [cdkDropListData]="uncategorizedSkillSummaries"
+            (cdkDropListDropped)="onMoveSkillEnd($event, null)">
+            @for (skillSummary of uncategorizedSkillSummaries; track skillSummary) {
+              <div class="skill-id"
+                cdkDrag
+                (cdkDragStarted)="onMoveSkillStart(null, skillSummary)">
+                <div class="skill-card e2e-test-uncategorized-skill-card">
+                  @if (!isSkillDeleted(skillSummary)) {
+                    <a
+                       class="skill-name"
+                       [href]="getSkillEditorUrl(skillSummary.getId())"
+                       target="_blank"
+                       rel="noopener">
+                      {{ skillSummary.getDescription() }}
+                    </a>
+                  }
+                </div>
               </div>
-            </div>
-            <p class="intro-card-message e2e-test-no-uncategorized-skills"
-               *ngIf="uncategorizedSkillSummaries?.length === 0">
-              There are no unassigned skills left in the topic.
-            </p>
+            }
+            @if (uncategorizedSkillSummaries?.length === 0) {
+              <p class="intro-card-message e2e-test-no-uncategorized-skills"
+              >
+                There are no unassigned skills left in the topic.
+              </p>
+            }
           </div>
         </mat-card>
       </div>
-      <div *ngFor="let subtopic of subtopics"
-           class="item-flex-container">
-        <mat-card class="subtopic item-container">
-          <div class="subtopic-header"
-               (click)="editNameOfSubtopicWithId(subtopic.getId())">
-            <strong [ngbTooltip]="subtopic.getTitle()"
-                    placement="bottom"
-                    *ngIf="subtopic?.getTitle()?.length < 25">
-              {{ subtopic.getTitle() }} <mat-icon class="edit-icon-style">edit</mat-icon>
-            </strong>
-            <strong [ngbTooltip]="subtopic?.getTitle()"
-                    placement="bottom"
-                    *ngIf="subtopic?.getTitle().length >= 25">
-              {{ subtopic?.getTitle().substring(0,15) }}...
-            </strong>
+      @for (subtopic of subtopics; track subtopic) {
+        <div
+             class="item-flex-container">
+          <mat-card class="subtopic item-container">
+            <div class="subtopic-header"
+                 (click)="editNameOfSubtopicWithId(subtopic.getId())">
+              @if (subtopic?.getTitle()?.length < 25) {
+              <strong [ngbTooltip]="subtopic.getTitle()"
+                      placement="bottom"
+              >
+                  {{ subtopic.getTitle() }} <mat-icon class="edit-icon-style">edit</mat-icon>
+              </strong>
+            }
+            @if (subtopic?.getTitle().length >= 25) {
+              <strong [ngbTooltip]="$safeNavigationMigration(subtopic?.getTitle())"
+                      placement="bottom"
+              >
+                {{ subtopic?.getTitle().substring(0,15) }}...
+              </strong>
+            }
             <div class="number-skills-container">
-              <span *ngIf="subtopic.getSkillSummaries().length === 1"
-                    class="number-skills-text">
-                {{ subtopic?.getSkillSummaries().length }} Skill
-              </span>
-              <span *ngIf="!(subtopic?.getSkillSummaries().length === 1)"
-                    class="number-skills-text">
-                {{ subtopic?.getSkillSummaries().length }} Skills
-              </span>
+              @if (subtopic.getSkillSummaries().length === 1) {
+                <span
+                      class="number-skills-text">
+                  {{ subtopic?.getSkillSummaries().length }} Skill
+                </span>
+              }
+              @if (!(subtopic?.getSkillSummaries().length === 1)) {
+                <span
+                      class="number-skills-text">
+                  {{ subtopic?.getSkillSummaries().length }} Skills
+                </span>
+              }
             </div>
-          </div>
-          <div *ngIf="subtopic.getId() === selectedSubtopicId">
-            <input type="text" class="e2e-test-rename-subtopic-field" [(ngModel)]="editableName" maxlength="{{maxCharsInSubtopicTitle}}">
-            <button class="btn btn-secondary"
-                    (click)="editNameOfSubtopicWithId(null)">
-              Cancel
-            </button>
-            <button class="btn btn-primary e2e-test-save-reassignments"
-                    (click)="updateSubtopicTitle(subtopic.getId())">
-              Save
-            </button>
-          </div>
+            </div>
+          @if (subtopic.getId() === selectedSubtopicId) {
+            <div>
+              <input type="text" class="e2e-test-rename-subtopic-field" [(ngModel)]="editableName" maxlength="{{maxCharsInSubtopicTitle}}">
+              <button class="btn btn-secondary"
+                      (click)="editNameOfSubtopicWithId(null)">
+                Cancel
+              </button>
+              <button class="btn btn-primary e2e-test-save-reassignments"
+                      (click)="updateSubtopicTitle(subtopic.getId())">
+                Save
+              </button>
+            </div>
+          }
           <div class="subtopic-container outside-container e2e-test-subtopic-column"
-               cdkDropList
-               [cdkDropListData]="subtopic?.getSkillSummaries()"
-               (cdkDropListDropped)="onMoveSkillEnd($event, subtopic.getId())">
-            <div class="skill-id"
-                      *ngFor="let skillSummary of subtopic.getSkillSummaries()"
-                      cdkDrag
-                      (cdkDragStarted)="onMoveSkillStart(subtopic.getId(), skillSummary)">
-              <div class="skill-card">
-                <a [href]="getSkillEditorUrl(skillSummary?.getId())"
-                   class="skill-name e2e-test-subtopic-skill-description"
-                   target="_blank"
-                   rel="noopener">
-                  {{ skillSummary.getDescription() }}
-                </a>
+              cdkDropList
+              [cdkDropListData]="$safeNavigationMigration(subtopic?.getSkillSummaries())"
+              (cdkDropListDropped)="onMoveSkillEnd($event, subtopic.getId())">
+            @for (skillSummary of subtopic.getSkillSummaries(); track skillSummary) {
+              <div class="skill-id"
+                  cdkDrag
+                  (cdkDragStarted)="onMoveSkillStart(subtopic.getId(), skillSummary)">
+                <div class="skill-card">
+                  <a [href]="getSkillEditorUrl($safeNavigationMigration(skillSummary?.getId()))"
+                     class="skill-name e2e-test-subtopic-skill-description"
+                     target="_blank"
+                     rel="noopener">
+                    {{ skillSummary.getDescription() }}
+                  </a>
+                </div>
               </div>
-            </div>
+            }
           </div>
-        </mat-card>
-      </div>
+          </mat-card>
+        </div>
+      }
     </div>
   </div>
   <div class="modal-footer">

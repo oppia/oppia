@@ -37,21 +37,25 @@
   </p>
 </div>
 
-<oppia-loading-message [message]="'Loading'" *ngIf="languageAccentsAreLoading"></oppia-loading-message>
+@if (languageAccentsAreLoading) {
+  <oppia-loading-message [message]="'Loading'"></oppia-loading-message>
+}
 
-<div class="oppia-translation-tab e2e-test-translation-tab-container" *ngIf="showTranslationTabSubDirectives && !languageAccentsAreLoading">
-  <div class="oppia-translator-overview">
-    <oppia-translator-overview [isTranslationTabBusy]="isTranslationTabBusy" id="translationTabOverview"></oppia-translator-overview>
-  </div>
-  <div class="row" id="translationTabTourContainer">
-    <div class="col-lg-8 col-md-8 col-sm-8">
-      <oppia-state-translation [isTranslationTabBusy]="isTranslationTabBusy"></oppia-state-translation>
+@if (showTranslationTabSubDirectives && !languageAccentsAreLoading) {
+  <div class="oppia-translation-tab e2e-test-translation-tab-container">
+    <div class="oppia-translator-overview">
+      <oppia-translator-overview [isTranslationTabBusy]="isTranslationTabBusy" id="translationTabOverview"></oppia-translator-overview>
     </div>
-    <div class="col-lg-4 col-md-4 col-sm-4">
-      <div class="oppia-editor-sidebar d-none d-md-block">
-        <oppia-state-translation-status-graph id="translationTabStatusGraph" [isTranslationTabBusy]="isTranslationTabBusy"></oppia-state-translation-status-graph>
+    <div class="row" id="translationTabTourContainer">
+      <div class="col-lg-8 col-md-8 col-sm-8">
+        <oppia-state-translation [isTranslationTabBusy]="isTranslationTabBusy"></oppia-state-translation>
       </div>
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="oppia-editor-sidebar d-none d-md-block">
+          <oppia-state-translation-status-graph id="translationTabStatusGraph" [isTranslationTabBusy]="isTranslationTabBusy"></oppia-state-translation-status-graph>
+        </div>
+      </div>
+      <attribution-guide></attribution-guide>
     </div>
-    <attribution-guide></attribution-guide>
   </div>
-</div>
+}

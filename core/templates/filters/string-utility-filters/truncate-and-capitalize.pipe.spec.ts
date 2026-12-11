@@ -29,7 +29,7 @@ describe('Testing filters', function () {
   });
 
   it('should have all expected filters', () => {
-    expect(truncateAndCapitalizePipe).not.toEqual(null);
+    expect(truncateAndCapitalizePipe).not.toBeNull();
   });
 
   it('should capitalize first letter and truncate string at a word break', () => {

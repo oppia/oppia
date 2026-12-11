@@ -16,13 +16,18 @@
  * @fileoverview Unit tests for EditableCollectionBackendApiService.
  */
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {EditableCollectionBackendApiService} from 'domain/collection/editable-collection-backend-api.service';
 import {Collection} from 'domain/collection/collection.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Editable collection backend API service', () => {
   let editableCollectionBackendApiService: EditableCollectionBackendApiService;
@@ -76,7 +81,11 @@ describe('Editable collection backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     editableCollectionBackendApiService = TestBed.inject(

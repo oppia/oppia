@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {InteractionAnswer} from 'interactions/answer-defs';
 import {NumericExpressionInputCustomizationArgs} from 'interactions/customization-args-defs';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
@@ -38,6 +38,8 @@ interface FocusObj {
   selector: 'oppia-interactive-numeric-expression-input',
   templateUrl: './numeric-expression-input-interaction.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveNumericExpressionInput implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

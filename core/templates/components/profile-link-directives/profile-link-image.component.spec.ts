@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -25,6 +25,11 @@ import {APP_BASE_HREF} from '@angular/common';
 
 import {UserService} from 'services/user.service';
 import {ProfileLinkImageComponent} from './profile-link-image.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 /**
  * @fileoverview Unit tests for ProfileLinkImageComponent.
@@ -37,13 +42,15 @@ describe('ProfileLinkImageComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterModule.forRoot([])],
       declarations: [ProfileLinkImageComponent],
+      imports: [RouterModule.forRoot([])],
       providers: [
         {
           provide: APP_BASE_HREF,
           useValue: '/',
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

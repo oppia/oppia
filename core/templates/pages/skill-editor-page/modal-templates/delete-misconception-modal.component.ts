@@ -16,7 +16,7 @@
  * @fileoverview Controller for delete misconception modal.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {Skill} from 'domain/skill/skill.model';
@@ -26,6 +26,8 @@ import {SkillEditorStateService} from 'pages/skill-editor-page/services/skill-ed
   selector: 'delete-misconception-modal',
   templateUrl: './delete-misconception-modal.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DeleteMisconceptionModalComponent
   extends ConfirmOrCancelModal

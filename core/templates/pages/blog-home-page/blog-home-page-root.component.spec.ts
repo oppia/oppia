@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the blog home page root component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {By} from '@angular/platform-browser';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {
@@ -37,6 +37,11 @@ import {PageHeadService} from 'services/page-head.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {BlogHomePageRootComponent} from './blog-home-page-root.component';
 import {UserService} from 'services/user.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -56,8 +61,9 @@ describe('Blog Home Page Root', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [BlogHomePageRootComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageHeadService,
         UserService,
@@ -66,8 +72,9 @@ describe('Blog Home Page Root', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

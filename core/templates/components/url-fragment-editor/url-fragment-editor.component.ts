@@ -16,13 +16,21 @@
  * @fileoverview Component for a URL fragment.
  */
 
-import {Component, Input, Output, EventEmitter} from '@angular/core';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 
 @Component({
   selector: 'url-fragment-editor-component',
   templateUrl: './url-fragment-editor.component.html',
   styleUrls: ['./url-fragment-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UrlFragmentEditorComponent {
   // The heading of the input box.

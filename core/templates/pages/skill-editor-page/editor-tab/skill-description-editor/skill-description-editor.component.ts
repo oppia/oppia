@@ -23,6 +23,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SkillUpdateService} from 'domain/skill/skill-update.service';
 import {SkillEditorStateService} from 'pages/skill-editor-page/services/skill-editor-state.service';
@@ -35,6 +36,8 @@ import {ValidatorsService} from 'services/validators.service';
   selector: 'oppia-skill-description-editor',
   templateUrl: './skill-description-editor.component.html',
   styleUrls: ['./skill-description-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillDescriptionEditorComponent implements OnInit, OnDestroy {
   @Output() onSaveDescription = new EventEmitter<void>();

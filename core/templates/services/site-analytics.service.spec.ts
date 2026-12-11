@@ -1,3 +1,4 @@
+import {DOCUMENT} from '@angular/core';
 // Copyright 2020 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,7 +18,7 @@
  */
 
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
-import {DOCUMENT} from '@angular/common';
+
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {LocalStorageService} from 'services/local-storage.service';
@@ -81,10 +82,52 @@ describe('Site Analytics Service', () => {
     expect(ws.nativeWindow.gtag).toBeDefined();
   });
 
+  it('should skip analytics initialization during server rendering', () => {
+    userService.getUserInfoAsync.calls.reset();
+    const serverWindow = new WindowRef(document, null, 'server');
+    const serverAnalytics = new SiteAnalyticsService(
+      serverWindow,
+      localStorageService,
+      userService,
+      document,
+      'server'
+    );
+
+    expect(serverAnalytics).toBeDefined();
+    expect(userService.getUserInfoAsync).not.toHaveBeenCalled();
+    expect(serverWindow.nativeWindow.gtag).toBeUndefined();
+  });
+
   describe('when tested using gtag spy', () => {
     beforeEach(async () => {
       await Promise.resolve();
       gtagSpy = spyOn(ws.nativeWindow, 'gtag');
+    });
+
+    it('should register navigation, lesson engagement and account deletion events', () => {
+      sas.registerSiteLanguageChangeEvent('es');
+      sas.registerClickGuideParentsButtonEvent();
+      sas.registerClickTipforParentsButtonEvent();
+      sas.registerClickExploreLessonsButtonEvent();
+      sas.registerClickStartTeachingButtonEvent();
+      sas.registerClickVisitClassroomButtonEvent();
+      sas.registerClickBrowseLibraryButtonEvent();
+      sas.registerCommunityLessonEngagedWithEvent('lesson1', 'es');
+      sas.registerLessonEngagedWithEvent('lesson1', 'es');
+      sas.registerAccountDeletion();
+
+      expect(gtagSpy.calls.allArgs().map(call => call[1])).toEqual([
+        'page_load',
+        'guide_parents_button_click',
+        'tip_for_parents_button_click',
+        'explore_lessons_button_click',
+        'start_teaching_button_click',
+        'classroom_button_click',
+        'browse_library_button_click',
+        'community_lesson_engaged_with',
+        'lesson_engaged_with',
+        'account_deletion',
+      ]);
     });
 
     it('should register start login event', () => {

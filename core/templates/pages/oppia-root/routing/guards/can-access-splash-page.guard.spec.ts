@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for can access splash page guard.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {Route} from '@angular/router';
 
@@ -24,6 +24,11 @@ import {UserInfo} from 'domain/user/user-info.model';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {UserService} from 'services/user.service';
 import {CanAccessSplashPageGuard} from './can-access-splash-page.guard';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -40,13 +45,15 @@ describe('Can access splash page guard', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
         UserService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
     caspg = TestBed.inject(CanAccessSplashPageGuard);

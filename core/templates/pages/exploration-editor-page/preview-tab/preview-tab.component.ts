@@ -17,7 +17,13 @@
  * editor page.
  */
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import isEqual from 'lodash/isEqual';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
@@ -50,6 +56,8 @@ import {EntityTranslationsService} from 'services/entity-translations.services';
   selector: 'oppia-preview-tab',
   templateUrl: './preview-tab.component.html',
   styleUrls: ['./preview-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PreviewTabComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();
@@ -76,7 +84,8 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
     private entityVoiceoversService: EntityVoiceoversService,
     private conversationFlowService: ConversationFlowService,
     private changeListService: ChangeListService,
-    private entityTranslationsService: EntityTranslationsService
+    private entityTranslationsService: EntityTranslationsService,
+    private changeDetectorRef: ChangeDetectorRef
   ) {}
 
   getManualParamChanges(
@@ -141,6 +150,7 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
       manualParamChanges as ParamChange[]
     );
     this.isExplorationPopulated = true;
+    this.changeDetectorRef.markForCheck();
   }
 
   resetPreview(): void {
@@ -190,6 +200,7 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
     this.directiveSubscriptions.add(
       this.conversationFlowService.onPlayerStateChange.subscribe(() => {
         this.allParams = this.learnerParamsService.getAllParams();
+        this.changeDetectorRef.markForCheck();
       })
     );
 
@@ -239,6 +250,7 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
         this.entityVoiceoversService.fetchEntityVoiceovers().then(() => {
           this.updateManualVoiceoverWithChangeList();
           this.voiceoversAreLoaded = true;
+          this.changeDetectorRef.markForCheck();
         });
       });
   }

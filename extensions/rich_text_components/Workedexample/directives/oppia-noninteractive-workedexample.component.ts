@@ -40,6 +40,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 
@@ -47,6 +48,8 @@ import {HtmlEscaperService} from 'services/html-escaper.service';
   selector: 'oppia-noninteractive-workedexample',
   templateUrl: './workedexample.component.html',
   styleUrls: ['./workedexample.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NoninteractiveWorkedexample implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks

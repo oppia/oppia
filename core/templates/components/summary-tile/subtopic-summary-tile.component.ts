@@ -16,7 +16,7 @@
  * @fileoverview Component for a subtopic tile.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {TopicViewerDomainConstants} from 'domain/topic_viewer/topic-viewer-domain.constants';
@@ -32,6 +32,8 @@ import {
   selector: 'oppia-subtopic-summary-tile',
   templateUrl: './subtopic-summary-tile.component.html',
   styleUrls: ['./subtopic-summary-tile.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SubtopicSummaryTileComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

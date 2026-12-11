@@ -17,7 +17,7 @@
  * panel.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -27,6 +27,8 @@ import {UserService} from 'services/user.service';
   selector: 'oppia-classroom-admin-navbar',
   templateUrl: './classroom-admin-navbar.component.html',
   styleUrls: ['./classroom-admin-navbar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ClassroomAdminNavbarComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

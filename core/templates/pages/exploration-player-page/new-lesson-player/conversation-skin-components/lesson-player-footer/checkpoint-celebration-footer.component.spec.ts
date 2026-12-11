@@ -22,85 +22,46 @@ import {
   fakeAsync,
   tick,
 } from '@angular/core/testing';
-import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {Component, Input} from '@angular/core';
 
 import {CheckpointCelebrationFooterComponent} from './checkpoint-celebration-footer.component';
-import {NewEndChapterConfettiComponent} from '../conversation-display-components/new-end-chapter-confetti.component';
+
+@Component({
+  selector: 'oppia-new-end-chapter-confetti',
+  template: '',
+  standalone: false,
+})
+class MockEndChapterConfettiComponent {
+  @Input() topOffset = '';
+  animateConfetti = jasmine.createSpy('animateConfetti');
+}
 
 describe('CheckpointCelebrationFooterComponent', () => {
-  let component: CheckpointCelebrationFooterComponent;
   let fixture: ComponentFixture<CheckpointCelebrationFooterComponent>;
-  let mockConfettiComponent: jasmine.SpyObj<NewEndChapterConfettiComponent>;
 
   beforeEach(async () => {
-    mockConfettiComponent = jasmine.createSpyObj(
-      'NewEndChapterConfettiComponent',
-      ['animateConfetti']
-    );
-
     await TestBed.configureTestingModule({
-      declarations: [CheckpointCelebrationFooterComponent],
-      schemas: [NO_ERRORS_SCHEMA],
+      declarations: [
+        CheckpointCelebrationFooterComponent,
+        MockEndChapterConfettiComponent,
+      ],
     }).compileComponents();
-  });
 
-  beforeEach(() => {
     fixture = TestBed.createComponent(CheckpointCelebrationFooterComponent);
-    component = fixture.componentInstance;
   });
 
   it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should have confettiComponent ViewChild defined', () => {
-    component.confettiComponent = mockConfettiComponent;
+  it('should animate the confetti child asynchronously after view init', fakeAsync(() => {
     fixture.detectChanges();
+    const confetti = fixture.componentInstance.confettiComponent;
 
-    expect(component.confettiComponent).toBeDefined();
-  });
-
-  it('should call animateConfetti on confetti component after view init', fakeAsync(() => {
-    component.confettiComponent = mockConfettiComponent;
-
-    component.ngAfterViewInit();
+    expect(confetti).toBeInstanceOf(MockEndChapterConfettiComponent);
+    expect(confetti.animateConfetti).not.toHaveBeenCalled();
 
     tick(0);
-
-    expect(mockConfettiComponent.animateConfetti).toHaveBeenCalled();
-  }));
-
-  it('should call animateConfetti with setTimeout delay of 0', fakeAsync(() => {
-    component.confettiComponent = mockConfettiComponent;
-    spyOn(window, 'setTimeout').and.callThrough();
-
-    component.ngAfterViewInit();
-
-    expect(window.setTimeout).toHaveBeenCalledWith(jasmine.any(Function), 0);
-
-    tick(0);
-    expect(mockConfettiComponent.animateConfetti).toHaveBeenCalled();
-  }));
-
-  it('should ensure confetti animation is triggered asynchronously', fakeAsync(() => {
-    component.confettiComponent = mockConfettiComponent;
-
-    component.ngAfterViewInit();
-
-    expect(mockConfettiComponent.animateConfetti).not.toHaveBeenCalled();
-
-    tick(0);
-    expect(mockConfettiComponent.animateConfetti).toHaveBeenCalledTimes(1);
-  }));
-
-  it('should work correctly when called multiple times', fakeAsync(() => {
-    component.confettiComponent = mockConfettiComponent;
-
-    component.ngAfterViewInit();
-    component.ngAfterViewInit();
-
-    tick(0);
-
-    expect(mockConfettiComponent.animateConfetti).toHaveBeenCalledTimes(2);
+    expect(confetti.animateConfetti).toHaveBeenCalledTimes(1);
   }));
 });

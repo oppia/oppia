@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the component of the library page.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   NO_ERRORS_SCHEMA,
   EventEmitter,
@@ -56,6 +56,11 @@ import {
 } from './services/library-page-backend-api.service';
 import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -251,8 +256,9 @@ describe('Library Page Component', () => {
   beforeEach(waitForAsync(() => {
     windowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, MockTranslateModule],
       declarations: [LibraryPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [MockTranslateModule],
       providers: [
         LoggerService,
         {
@@ -283,8 +289,9 @@ describe('Library Page Component', () => {
           useClass: MockTranslateService,
         },
         ClassroomBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

@@ -16,7 +16,12 @@
  * @fileoverview Data and component for the blog home page.
  */
 
-import {Component, OnInit, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {AlertsService} from 'services/alerts.service';
 import {Subscription} from 'rxjs';
@@ -36,6 +41,8 @@ import {Router, ActivatedRoute} from '@angular/router';
   templateUrl: './blog-home-page.component.html',
   styleUrls: ['./blog-home-page.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogHomePageComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

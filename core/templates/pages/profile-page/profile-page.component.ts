@@ -16,7 +16,7 @@
  * @fileoverview Component for the Oppia profile page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {RatingComputationService} from 'components/ratings/rating-computation/rating-computation.service';
@@ -45,6 +45,8 @@ interface UserDisplayedStatistic {
   selector: 'oppia-profile-page',
   templateUrl: './profile-page.component.html',
   styleUrls: ['./profile-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ProfilePageComponent {
   username: ViewedProfileUsername = {

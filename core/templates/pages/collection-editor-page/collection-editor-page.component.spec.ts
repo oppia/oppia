@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for collection editor page component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
@@ -27,6 +27,11 @@ import {PageTitleService} from 'services/page-title.service';
 import {CollectionEditorPageComponent} from './collection-editor-page.component';
 import {CollectionEditorRoutingService} from './services/collection-editor-routing.service';
 import {CollectionEditorStateService} from './services/collection-editor-state.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -47,8 +52,9 @@ describe('Collection editor page component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CollectionEditorPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         CollectionEditorRoutingService,
         CollectionEditorStateService,
@@ -58,8 +64,9 @@ describe('Collection editor page component', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

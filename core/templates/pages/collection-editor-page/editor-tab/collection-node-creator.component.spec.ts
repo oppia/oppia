@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for collection node creator component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -36,6 +36,11 @@ import {ValidatorsService} from 'services/validators.service';
 import {CollectionEditorStateService} from '../services/collection-editor-state.service';
 import {CollectionLinearizerService} from '../services/collection-linearizer.service';
 import {CollectionNodeCreatorComponent} from './collection-node-creator.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection node creator component', () => {
   let fixture: ComponentFixture<CollectionNodeCreatorComponent>;
@@ -64,8 +69,9 @@ describe('Collection node creator component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CollectionNodeCreatorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AlertsService,
         CollectionEditorStateService,
@@ -75,8 +81,9 @@ describe('Collection node creator component', () => {
         SiteAnalyticsService,
         ValidatorsService,
         NormalizeWhitespacePipe,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

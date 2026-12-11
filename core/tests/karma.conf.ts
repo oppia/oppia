@@ -16,12 +16,11 @@
  * @fileoverview Karma configuration for frontend unit tests.
  *
  * This configuration uses the Angular CLI's karma builder for compilation
- * and preprocessing. The Angular CLI handles TypeScript compilation, HTML
- * template processing, and CSS processing internally via its own webpack
- * configuration.
+ * and preprocessing. The `@angular/build:karma` builder handles TypeScript
+ * compilation, HTML template processing, and CSS processing internally, so
+ * the retired `@angular-devkit/build-angular` webpack plugin must not be
+ * registered here.
  */
-
-var karma = require('karma');
 
 // Generate a random number between 0 and 999 to use as the seed for the
 // frontend test execution order.
@@ -29,27 +28,31 @@ let jasmineSeed = Math.floor(Math.random() * 1000);
 // eslint-disable-next-line no-console
 console.log(`Seed for Frontend Test Execution Order ${jasmineSeed}`);
 
-module.exports = function (config: InstanceType<typeof karma.Config>) {
-  config.set({
+module.exports = function (config: import('karma').Config) {
+  // The Karma Jasmine adapter adds this option to Karma's client config.
+  const client: import('karma').ClientOptions & {
+    jasmine: {random: boolean; seed: number};
+  } = {
+    jasmine: {
+      random: true,
+      seed: jasmineSeed,
+    },
+  };
+  // Keep the coverage reporter's plugin-specific options in the config.
+  const options = {
     basePath: '../../',
-    frameworks: ['jasmine', '@angular-devkit/build-angular'],
+    frameworks: ['jasmine'],
     plugins: [
       'karma-coverage-istanbul-reporter',
       'karma-jasmine',
       'karma-chrome-launcher',
-      require('@angular-devkit/build-angular/plugins/karma'),
     ],
-    client: {
-      jasmine: {
-        random: true,
-        seed: jasmineSeed,
-      },
-    },
+    client,
     crossOriginAttribute: true,
     reporters: ['progress', 'coverage-istanbul'],
-    // Angular 12 natively uses `karma-coverage-istanbul-reporter` for code coverage
-    // via the `@angular-devkit/build-angular` plugin. This configuration explicitly directs the output
-    // to the parent directory to maintain compatibility with existing CI scripts.
+    // The repository uses `karma-coverage-istanbul-reporter` for code coverage.
+    // This configuration explicitly directs the output to the parent directory
+    // to maintain compatibility with existing CI scripts.
     // Also note: In angular.json, `"sourceRoot": ""` allows the Angular CLI to discover files in `core/`
     // and `extensions/` for instrumentation, since they sit outside a standard `src/` folder.
     coverageIstanbulReporter: {
@@ -68,7 +71,7 @@ module.exports = function (config: InstanceType<typeof karma.Config>) {
     browserDisconnectTimeout: 60000,
     browserDisconnectTolerance: 3,
     browserConsoleLogOptions: {
-      level: 'log',
+      level: 'log' as const,
       format: '%b %T: %m',
       // Note: `KARMA_TERMINAL_ENABLED` is explicitly injected as a process environment
       // variable by `scripts/run_frontend_tests.py` when the `--verbose` flag is passed.
@@ -91,5 +94,6 @@ module.exports = function (config: InstanceType<typeof karma.Config>) {
         ],
       },
     },
-  });
+  };
+  config.set(options);
 };

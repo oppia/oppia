@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the topics and skills dashboard component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -43,6 +43,11 @@ import {
   ETopicStatusOptions,
   TopicsAndSkillsDashboardPageConstants,
 } from './topics-and-skills-dashboard-page.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 /**
  * @fileoverview Unit tests for the topics and skills dashboard component.
@@ -69,8 +74,9 @@ describe('Topics and skills dashboard page component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [TopicsAndSkillsDashboardPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         FocusManagerService,
         CreateNewSkillModalService,
@@ -82,8 +88,9 @@ describe('Topics and skills dashboard page component', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

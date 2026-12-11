@@ -16,7 +16,7 @@
  * @fileoverview Component for Delete Skill Modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {AssignedSkill} from 'domain/skill/assigned-skill.model';
@@ -40,6 +40,8 @@ export interface TopicNameToTopicAssignments {
   selector: 'oppia-delete-skill-modal',
   templateUrl: './delete-skill-modal.component.html',
   styleUrls: ['./delete-skill-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DeleteSkillModalComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

@@ -24,7 +24,7 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TranslateService} from '@ngx-translate/core';
 
 import {PageTitleService} from 'services/page-title.service';
@@ -46,6 +46,11 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 import {AppConstants} from 'app.constants';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {Subtopic} from 'domain/topic/subtopic.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -193,8 +198,9 @@ describe('Subtopic viewer page', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SubtopicViewerPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AlertsService,
         PageContextService,
@@ -222,8 +228,9 @@ describe('Subtopic viewer page', function () {
           provide: SiteAnalyticsService,
           useClass: MockSiteAnalyticsService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -313,7 +320,7 @@ describe('Subtopic viewer page', function () {
       expect(component.parentTopicTitle).toEqual(
         topicDataObject.getTopicName()
       );
-      expect(component.nextSubtopic).toEqual(
+      expect<Subtopic | null>(component.nextSubtopic).toEqual(
         subtopicDataObject.getNextSubtopic()
       );
       expect(component.prevSubtopic).toBeUndefined();
@@ -382,7 +389,7 @@ describe('Subtopic viewer page', function () {
     () => {
       component.subscribeToOnLangChange();
       spyOn(component, 'setPageTitle');
-      translateService.onLangChange.next();
+      translateService.onLangChange.next({lang: 'en', translations: {}});
 
       expect(component.setPageTitle).toHaveBeenCalled();
     }
@@ -448,7 +455,7 @@ describe('Subtopic viewer page', function () {
     expect(component.parentTopicId).toEqual(
       subtopicDataObjectWithPrevSubtopic.getParentTopicId()
     );
-    expect(component.prevSubtopic).toEqual(
+    expect<Subtopic | null>(component.prevSubtopic).toEqual(
       subtopicDataObjectWithPrevSubtopic.getPrevSubtopic()
     );
     expect(component.nextSubtopic).toBeUndefined();

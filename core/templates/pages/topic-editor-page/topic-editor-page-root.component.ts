@@ -16,7 +16,7 @@
  * @fileoverview Topic Editor page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 
@@ -24,6 +24,8 @@ import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
   selector: 'topic-editor-page-root',
   templateUrl: './topic-editor-page-root.component.html',
   styleUrls: ['./topic-editor-page-root.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicEditorPageRootComponent extends BaseRootComponent {
   title: string =

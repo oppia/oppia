@@ -23,6 +23,7 @@ import {
   ElementRef,
   QueryList,
   ViewChildren,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   CdkDragDrop,
@@ -46,6 +47,8 @@ import {Subscription} from 'rxjs';
   selector: 'oppia-interactive-drag-and-drop-sort-input',
   templateUrl: './drag-and-drop-sort-input-interaction.component.html',
   styleUrls: ['./drag-and-drop-sort-input-interaction.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveDragAndDropSortInputComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks
@@ -68,7 +71,7 @@ export class InteractiveDragAndDropSortInputComponent implements OnInit {
   rootHeight: number = 40;
   activeGroup!: number;
   activeItem!: number;
-  listSubscription!: Subscription;
+  private readonly listSubscription = new Subscription();
   @ViewChildren('listItem') listItems!: QueryList<ElementRef<HTMLDivElement>>;
   maxGroups!: number;
 
@@ -80,9 +83,11 @@ export class InteractiveDragAndDropSortInputComponent implements OnInit {
   ) {}
 
   ngAfterViewInit(): void {
-    this.listSubscription = this.listItems.changes.subscribe(_ => {
-      this.setFocus();
-    });
+    this.listSubscription.add(
+      this.listItems.changes.subscribe(() => {
+        this.setFocus();
+      })
+    );
   }
 
   ngOnDestroy(): void {

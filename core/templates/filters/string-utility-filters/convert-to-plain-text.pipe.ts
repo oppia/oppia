@@ -18,7 +18,10 @@
 
 import {Injectable, Pipe, PipeTransform} from '@angular/core';
 
-@Pipe({name: 'convertToPlainText'})
+@Pipe({
+  name: 'convertToPlainText',
+  standalone: false,
+})
 @Injectable({
   providedIn: 'root',
 })

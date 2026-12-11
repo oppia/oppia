@@ -78,6 +78,7 @@ class CustomHTMLParser(html.parser.HTMLParser):
         self.file_lines = file_lines
         self.indentation_level = 0
         self.indentation_width = 2
+        self.angular_block_depth = 0
         self.void_elements = [
             'area',
             'base',
@@ -246,7 +247,7 @@ class CustomHTMLParser(html.parser.HTMLParser):
             TagMismatchException. Identation mismatch between starting tag and
                 given tag.
         """
-        line_number, _ = self.getpos()
+        line_number, column_number = self.getpos()
         tag_line = self.file_lines[line_number - 1]
         leading_spaces_count = len(tag_line) - len(tag_line.lstrip())
 
@@ -264,8 +265,17 @@ class CustomHTMLParser(html.parser.HTMLParser):
                 'Error in line %s of file %s\n' % (line_number, self.filepath)
             )
 
-        if leading_spaces_count != last_starttag_col_num and (
-            last_starttag_line_num != line_number
+        # An Angular block can close on the same line as its enclosing tag.
+        follows_angular_block = (
+            self.filepath.endswith(('.component.html', '.directive.html'))
+            and tag_line[:column_number].strip() == '}'
+            and leading_spaces_count
+            == last_starttag_col_num + self.indentation_width
+        )
+        if (
+            leading_spaces_count != last_starttag_col_num
+            and last_starttag_line_num != line_number
+            and not follows_angular_block
         ):
             error_message = (
                 '%s --> Indentation for end tag %s on line '
@@ -294,12 +304,34 @@ class CustomHTMLParser(html.parser.HTMLParser):
         opening_block = ('{% block', '{% macro', '{% if', '{% for')
         ending_block = ('{% end', '{%- end')
 
+        is_angular_template = self.filepath.endswith(
+            ('.component.html', '.directive.html')
+        )
+
         for data_line in data_lines:
             data_line = data_line.lstrip()
             if data_line.startswith(opening_block):
                 self.indentation_level += 1
             elif data_line.startswith(ending_block):
                 self.indentation_level -= 1
+            elif is_angular_template:
+                if re.match(
+                    r'}\s*@(?:else|empty|placeholder|loading|error)\b',
+                    data_line,
+                ):
+                    # A continuation closes one block and opens another.
+                    continue
+                # Angular permits a control-flow block after inline text.
+                if re.search(
+                    r'@(if|for|switch|case|default|empty|defer|placeholder|'
+                    r'loading|error|else)\b.*\{\s*$',
+                    data_line,
+                ):
+                    self.angular_block_depth += 1
+                    self.indentation_level += 1
+                elif self.angular_block_depth and data_line.rstrip() == '}':
+                    self.angular_block_depth -= 1
+                    self.indentation_level -= 1
 
     def _check_space_between_attributes_and_values(
         self,

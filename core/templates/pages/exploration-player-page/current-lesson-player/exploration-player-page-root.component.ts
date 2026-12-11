@@ -16,11 +16,13 @@
  * @fileoverview Exploration player page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-exploration-player-page-root',
   templateUrl: './exploration-player-page-root.component.html',
   styleUrls: ['./exploration-player-page-root.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationPlayerPageRootComponent {}

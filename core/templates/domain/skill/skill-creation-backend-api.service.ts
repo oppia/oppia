@@ -16,6 +16,7 @@
  * @fileoverview Backend service for creating a new skills
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 
@@ -89,26 +90,25 @@ export class SkillCreationBackendApiService {
     let body = new FormData();
     body.append('payload', JSON.stringify(postData));
 
-    this.http
-      .post<SkillCreationBackendResponse>(
+    lastValueFrom(
+      this.http.post<SkillCreationBackendResponse>(
         '/skill_editor_handler/create_new',
         body
       )
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback({
-              skillId: response.skillId,
-            });
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback({
+            skillId: response.skillId,
+          });
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   async createSkillAsync(

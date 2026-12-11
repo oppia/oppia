@@ -25,7 +25,7 @@ import {StateEditorService} from 'components/state-editor/state-editor-propertie
 import {StateInteractionIdService} from 'components/state-editor/state-editor-properties-services/state-interaction-id.service';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 import {ResponsesService} from '../services/responses.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {Outcome} from 'domain/exploration/outcome.model';
 import {TrainingDataService} from './training-data.service';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
@@ -35,6 +35,11 @@ import {ExplorationWarningsService} from 'pages/exploration-editor-page/services
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {Interaction} from 'domain/exploration/interaction.model';
 import {AngularNameService} from 'pages/exploration-editor-page/services/angular-name.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -92,8 +97,9 @@ describe('Training Modal Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [TrainingModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: ExplorationDataService,
@@ -128,8 +134,9 @@ describe('Training Modal Component', () => {
         ResponsesService,
         ExplorationWarningsService,
         GraphDataService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     });
   });
 

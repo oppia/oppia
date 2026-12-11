@@ -16,7 +16,13 @@
  * @fileoverview Component for the exploration history tab.
  */
 
-import {Component, OnInit, OnDestroy, ChangeDetectorRef} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectorRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {PageEvent} from '@angular/material/paginator';
 import {Subscription} from 'rxjs';
@@ -55,6 +61,8 @@ interface VersionMetadata {
   selector: 'oppia-history-tab',
   templateUrl: './history-tab.component.html',
   styleUrls: ['./history-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class HistoryTabComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

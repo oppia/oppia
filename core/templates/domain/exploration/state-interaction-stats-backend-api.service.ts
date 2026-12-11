@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for state interaction stats.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -46,8 +47,8 @@ export class StateInteractionStatsBackendApiService {
     name: string
   ): Promise<VisualizationInfo[]> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<StateInteractionStatsBackendDict>(
+      lastValueFrom(
+        this.http.get<StateInteractionStatsBackendDict>(
           this.urlInterpolationService.interpolateUrl(
             this.STATE_INTERACTION_STATS_URL_TEMPLATE,
             {
@@ -56,20 +57,19 @@ export class StateInteractionStatsBackendApiService {
             }
           )
         )
-        .toPromise()
-        .then(
-          backendDict => {
-            let visualizationInfoObjects = backendDict.visualizations_info.map(
-              visInfoDict => {
-                return VisualizationInfo.createFromBackendDict(visInfoDict);
-              }
-            );
-            resolve(visualizationInfoObjects);
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        backendDict => {
+          let visualizationInfoObjects = backendDict.visualizations_info.map(
+            visInfoDict => {
+              return VisualizationInfo.createFromBackendDict(visInfoDict);
+            }
+          );
+          resolve(visualizationInfoObjects);
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 }

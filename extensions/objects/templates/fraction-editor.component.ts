@@ -16,7 +16,14 @@
  * @fileoverview Component for fraction editor.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Fraction} from 'domain/objects/fraction.model';
 import {EventBusGroup, EventBusService} from 'app-events/event-bus.service';
 import {FractionAnswer} from 'interactions/answer-defs';
@@ -25,6 +32,8 @@ import {FractionAnswer} from 'interactions/answer-defs';
   selector: 'fraction-editor',
   templateUrl: './fraction-editor.component.html',
   styleUrls: ['./fraction-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class FractionEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

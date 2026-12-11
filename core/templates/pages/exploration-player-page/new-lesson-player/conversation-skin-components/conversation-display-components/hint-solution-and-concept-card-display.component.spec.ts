@@ -18,8 +18,8 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {ChangeDetectorRef, EventEmitter} from '@angular/core';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {ChangeDetectorRef} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -48,6 +48,11 @@ import {ConceptCardManagerService} from '../../../../../pages/exploration-player
 import {ExplorationEngineService} from '../../../../../pages/exploration-player-page/services/exploration-engine.service';
 import {PageContextService} from '../../../../../services/page-context.service';
 import {UrlService} from '../../../../../services/contextual/url.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('HintSolutionAndConceptCardDisplayComponent', () => {
   let component: HintSolutionAndConceptCardDisplayComponent;
@@ -124,16 +129,18 @@ describe('HintSolutionAndConceptCardDisplayComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         HintSolutionAndConceptCardDisplayComponent,
         MockTranslatePipe,
       ],
+      imports: [],
       providers: [
         {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));
@@ -158,19 +165,6 @@ describe('HintSolutionAndConceptCardDisplayComponent', () => {
     pageContextService = TestBed.inject(PageContextService);
     urlService = TestBed.inject(UrlService);
 
-    spyOn(playerPositionService, 'onNewCardOpened').and.returnValue(
-      new EventEmitter<StateCard>()
-    );
-    spyOn(playerPositionService, 'onActiveCardChanged').and.returnValue(
-      new EventEmitter<void>()
-    );
-    spyOn(hintsAndSolutionManagerService, 'onHintConsumed').and.returnValue(
-      new EventEmitter<void>()
-    );
-    spyOn(
-      hintsAndSolutionManagerService,
-      'onSolutionViewedEventEmitter'
-    ).and.returnValue(new EventEmitter<void>());
     spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
       true
     );

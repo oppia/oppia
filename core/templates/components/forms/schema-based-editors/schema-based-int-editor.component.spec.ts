@@ -25,7 +25,7 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {
-  FormControl,
+  UntypedFormControl,
   FormsModule,
   NG_VALIDATORS,
   NG_VALUE_ACCESSOR,
@@ -134,13 +134,13 @@ describe('Schema Based Int Editor Component', () => {
   });
 
   it('should return errors for invalid value type', () => {
-    expect(component.validate(new FormControl(false))).toEqual({
+    expect(component.validate(new UntypedFormControl(false))).toEqual({
       invalidType: 'boolean',
     });
-    expect(component.validate(new FormControl('4'))).toEqual({
+    expect(component.validate(new UntypedFormControl('4'))).toEqual({
       invalidType: 'string',
     });
-    expect(component.validate(new FormControl(3))).toEqual(null);
+    expect(component.validate(new UntypedFormControl(3))).toEqual(null);
   });
 
   it('should expose itself as a control value accessor and validator', () => {

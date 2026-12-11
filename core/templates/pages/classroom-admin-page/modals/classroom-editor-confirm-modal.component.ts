@@ -16,13 +16,15 @@
  * @fileoverview Close classroom editor confirmation modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
 @Component({
   selector: 'oppia-classroom-editor-confirm-modal',
   templateUrl: './classroom-editor-confirm-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ClassroomEditorConfirmModalComponent extends ConfirmOrCancelModal {
   constructor(private ngbActiveModal: NgbActiveModal) {

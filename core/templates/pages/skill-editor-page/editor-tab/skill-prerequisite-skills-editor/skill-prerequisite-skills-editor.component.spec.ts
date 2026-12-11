@@ -36,7 +36,7 @@ import {
 } from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {Skill} from 'domain/skill/skill.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
 import {
   SkillSummary,
@@ -44,6 +44,11 @@ import {
 } from 'domain/skill/skill-summary.model';
 import {of} from 'rxjs';
 import {FetchSkillResponse} from 'domain/skill/skill-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 const createSkillWithId = (
   skillId: string,
   // The backend sends null when a skill has no superseding skill, but
@@ -96,8 +101,9 @@ describe('Skill editor main tab Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SkillPrerequisiteSkillsEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         SkillUpdateService,
         SkillEditorStateService,
@@ -110,8 +116,9 @@ describe('Skill editor main tab Component', () => {
           },
         },
         NgbModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

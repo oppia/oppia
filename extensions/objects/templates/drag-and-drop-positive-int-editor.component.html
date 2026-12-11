@@ -1,7 +1,9 @@
 <div class="container-fluid">
   <select (change)="onSelectionChange($event)" id="choice">
-    <option *ngFor="let rank of allowedRanks" [selected]="rank === value">
-      {{ rank }}
-    </option>
+    @for (rank of allowedRanks; track rank) {
+      <option [selected]="rank === value">
+        {{ rank }}
+      </option>
+    }
   </select>
 </div>

@@ -16,14 +16,20 @@
  * @fileoverview Unit tests for PromoBarBackendApiService.
  */
 
+import {Injector, PLATFORM_ID} from '@angular/core';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {PromoBar} from 'domain/promo_bar/promo-bar.model';
 import {PromoBarBackendApiService} from 'services/promo-bar-backend-api.service';
 import {ServicesConstants} from './services.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Promo bar backend api service', () => {
   const initialValue = ServicesConstants.ENABLE_PROMO_BAR;
@@ -36,8 +42,12 @@ describe('Promo bar backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [PromoBarBackendApiService],
+      imports: [],
+      providers: [
+        PromoBarBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     promoBarBackendApiService = TestBed.inject(PromoBarBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);
@@ -45,6 +55,21 @@ describe('Promo bar backend api service', () => {
 
   afterEach(() => {
     httpTestingController.verify();
+  });
+
+  it('should return a disabled promo bar during server rendering', async () => {
+    const serverService = Injector.create({
+      providers: [
+        PromoBarBackendApiService,
+        {provide: PLATFORM_ID, useValue: 'server'},
+      ],
+      parent: TestBed.inject(Injector),
+    }).get(PromoBarBackendApiService);
+
+    expect(await serverService.getPromoBarDataAsync()).toEqual(
+      PromoBar.createEmpty()
+    );
+    httpTestingController.expectNone('/promo_bar_handler');
   });
 
   it('should successfully fetch data from the backend', fakeAsync(() => {

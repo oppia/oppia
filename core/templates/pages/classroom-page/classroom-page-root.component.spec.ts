@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the classroom page root component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -32,6 +32,11 @@ import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {ClassroomPageRootComponent} from './classroom-page-root.component';
 import {AccessValidationBackendApiService} from 'pages/oppia-root/routing/access-validation-backend-api.service';
 import {UrlService} from 'services/contextual/url.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Classroom Root Page', () => {
   let fixture: ComponentFixture<ClassroomPageRootComponent>;
@@ -42,10 +47,15 @@ describe('Classroom Root Page', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ClassroomPageRootComponent, MockTranslatePipe],
-      providers: [PageHeadService, UrlService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        PageHeadService,
+        UrlService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

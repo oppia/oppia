@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for AddGoalsModal
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {MatDialogRef, MAT_DIALOG_DATA} from '@angular/material/dialog';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
@@ -25,6 +25,11 @@ import {AddGoalsModalComponent} from './add-goals-modal.component';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {By} from '@angular/platform-browser';
 import {of} from 'rxjs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 const data = {
   checkedTopics: new Set(),
   completedTopics: new Set(),
@@ -49,7 +54,9 @@ describe('AddGoalsModalComponent', () => {
     ]);
     matDialogSpy.afterClosed.and.returnValue(of(true));
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule],
+      declarations: [AddGoalsModalComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         {
           provide: MatDialogRef,
@@ -59,9 +66,9 @@ describe('AddGoalsModalComponent', () => {
           provide: MAT_DIALOG_DATA,
           useValue: data,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      declarations: [AddGoalsModalComponent, MockTranslatePipe],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

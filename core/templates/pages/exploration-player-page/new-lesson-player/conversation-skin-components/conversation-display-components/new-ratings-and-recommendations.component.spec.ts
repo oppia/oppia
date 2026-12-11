@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   EventEmitter,
   NO_ERRORS_SCHEMA,
@@ -60,8 +60,16 @@ import {LessonFeedbackModalComponent} from '../../sidebar-components/lesson-feed
 import {CustomizableThankYouModalComponent} from '../../sidebar-components/customizable-thank-you-modal.component';
 import {MockTranslatePipe} from '../../../../../tests/unit-test-utils';
 import {of} from 'rxjs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'limitTo'})
+@Pipe({
+  name: 'limitTo',
+  standalone: false,
+})
 export class MockLimitToPipe implements PipeTransform {
   transform(value: string): string {
     return value;
@@ -120,12 +128,13 @@ describe('New Ratings and recommendations component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         NewRatingsAndRecommendationsComponent,
         MockLimitToPipe,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AlertsService,
         LearnerViewRatingService,
@@ -157,8 +166,9 @@ describe('New Ratings and recommendations component', () => {
           provide: MatBottomSheet,
           useValue: jasmine.createSpyObj('MatBottomSheet', ['open']),
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

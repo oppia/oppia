@@ -16,13 +16,15 @@
  * @fileoverview Component for the Pencil code reset confirmation modal.
  */
 
-import {Component, Optional} from '@angular/core';
+import {Component, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 
 @Component({
   selector: 'oppia-pencil-code-reset-confirmation',
   templateUrl: './pencil-code-reset-confirmation.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PencilCodeResetConfirmation {
   constructor(

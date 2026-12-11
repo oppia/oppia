@@ -30,11 +30,16 @@ import {
   TopicsAndSkillsDashboardBackendApiService,
   TopicsAndSkillDashboardData,
 } from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TopicQuestionsTabComponent} from './topic-questions-tab.component';
 import {QuestionsListComponent} from '../../../components/question-directives/questions-list/questions-list.component';
 import {TopicEditorStateService} from '../services/topic-editor-state.service';
 import {Topic} from 'domain/topic/topic-object.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 let skillSummaryBackendDict: SkillSummaryBackendDict = {
   id: 'test_id',
@@ -46,11 +51,8 @@ let skillSummaryBackendDict: SkillSummaryBackendDict = {
   skill_model_last_updated: 3,
 };
 
-let categorizedSkillsDictData: {
-  topicName: {
-    uncategorized: [];
-    test: [];
-  };
+const categorizedSkillsDictData = {
+  topicName: {uncategorized: [], test: []},
 };
 
 let skillIdToRubricsObject = {};
@@ -112,16 +114,18 @@ describe('Topic questions tab', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [TopicQuestionsTabComponent, QuestionsListComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         TopicsAndSkillsDashboardBackendApiService,
         {
           provide: TopicsAndSkillsDashboardBackendApiService,
           useClass: MockTopicsAndSkillsDashboardBackendApiService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

@@ -16,7 +16,7 @@
  * @fileoverview Tests for the voiceover admin component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -38,6 +38,11 @@ import {MatTableModule} from '@angular/material/table';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {CloudTaskRun} from 'domain/cloud-task/cloud-task-run.model';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -65,8 +70,9 @@ describe('Voiceover Admin Page component ', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
+      declarations: [VoiceoverAdminPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
       imports: [
-        HttpClientTestingModule,
         BrowserAnimationsModule,
         MaterialModule,
         FormsModule,
@@ -74,7 +80,6 @@ describe('Voiceover Admin Page component ', () => {
         ReactiveFormsModule,
         MatTableModule,
       ],
-      declarations: [VoiceoverAdminPageComponent, MockTranslatePipe],
       providers: [
         VoiceoverBackendApiService,
         {
@@ -85,14 +90,37 @@ describe('Voiceover Admin Page component ', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     fixture = TestBed.createComponent(VoiceoverAdminPageComponent);
     component = fixture.componentInstance;
     voiceoverBackendApiService = TestBed.inject(VoiceoverBackendApiService);
     ngbModal = TestBed.inject(NgbModal);
     languageUtilService = TestBed.inject(LanguageUtilService);
+  });
+
+  it('should label the exploration ID input and accent controls', () => {
+    spyOn(component, 'ngOnInit');
+    component.pageIsInitialized = true;
+    component.languageAccentCodeIsPresent = true;
+    component.supportedLanguageAccentCodesToDescriptions = {
+      'en-US': 'English (United States)',
+    };
+    component.languageAccentCodesToSupportsAutogeneration = {'en-US': true};
+    component.cloudSupportedLanguageAccentCodes = ['en-US'];
+    fixture.detectChanges();
+
+    const page: HTMLElement = fixture.nativeElement;
+    const input = page.querySelector<HTMLInputElement>('.exploration-id-input');
+    expect(input?.labels?.item(0)?.textContent).toBe('Exploration ID:');
+    expect(page.querySelector('mat-select')?.getAttribute('aria-label')).toBe(
+      'Supports autogeneration for English (United States)'
+    );
+    expect(
+      page.querySelector('mat-list-item button')?.getAttribute('aria-label')
+    ).toBe('Remove support for English (United States)');
   });
 
   it('should initialize the component', fakeAsync(() => {
@@ -444,7 +472,7 @@ describe('Voiceover Admin Page component ', () => {
 
     component.updateLanguageAccentForVoiceoverRegenerationChoice('en-US');
 
-    expect(
+    expect<string | null>(
       component.selectedLanguageAccentForExplorationVoiceoverRegeneration
     ).toBe('en-US');
   });
@@ -498,9 +526,9 @@ describe('Voiceover Admin Page component ', () => {
       'en-US',
       'hi-IN',
     ]);
-    expect(component.explorationTitleForVoiceoverRegeneration).toBe(
-      'Test Exploration'
-    );
+    expect<string | null>(
+      component.explorationTitleForVoiceoverRegeneration
+    ).toBe('Test Exploration');
   }));
 
   it('should get frontend function id text', () => {

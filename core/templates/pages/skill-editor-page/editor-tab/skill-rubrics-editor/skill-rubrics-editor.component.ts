@@ -16,7 +16,12 @@
  * @fileoverview Component for the skill rubrics editor.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {Rubric} from 'domain/skill/rubric.model';
 import {SkillUpdateService} from 'domain/skill/skill-update.service';
@@ -28,6 +33,8 @@ import {WindowDimensionsService} from 'services/contextual/window-dimensions.ser
   selector: 'oppia-skill-rubrics-editor',
   templateUrl: './skill-rubrics-editor.component.html',
   styleUrls: ['./skill-rubrics-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillRubricsEditorComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

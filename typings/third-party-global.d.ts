@@ -1,6 +1,11 @@
 declare var MathJax: any;
 declare var gtag: any;
 
+declare module '*.css';
+declare module '*.png';
+declare module 'leaflet/dist/leaflet.css';
+declare module 'vanilla-picker';
+
 declare namespace google {
   namespace visualization {
     class PieChart {

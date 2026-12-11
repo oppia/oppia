@@ -12,15 +12,17 @@
             (click)="cancel()">
       Close
     </button>
-    <button class="btn btn-success"
-            *ngIf="isInTestMode && !isLastConceptCard()"
-            (click)="goToNextConceptCard()">
-      Next
-    </button>
-    <button class="btn btn-success"
-            *ngIf="isInTestMode && isLastConceptCard()"
-            (click)="retryTest()">
-      Retry Test
-    </button>
+    @if (isInTestMode && !isLastConceptCard()) {
+      <button class="btn btn-success"
+              (click)="goToNextConceptCard()">
+        Next
+      </button>
+    }
+    @if (isInTestMode && isLastConceptCard()) {
+      <button class="btn btn-success"
+              (click)="retryTest()">
+        Retry Test
+      </button>
+    }
   </div>
 </div>

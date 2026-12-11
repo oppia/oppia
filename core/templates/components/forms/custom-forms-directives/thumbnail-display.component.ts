@@ -16,7 +16,13 @@
  * @fileoverview Component for thumbnail display.
  */
 
-import {Component, Input, OnChanges, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {SafeResourceUrl} from '@angular/platform-browser';
 
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
@@ -25,6 +31,8 @@ import {SvgSanitizerService} from 'services/svg-sanitizer.service';
   selector: 'oppia-thumbnail-display',
   templateUrl: './thumbnail-display.component.html',
   styleUrls: ['./thumbnail-display.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ThumbnailDisplayComponent implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks

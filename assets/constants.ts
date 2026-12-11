@@ -3,7 +3,7 @@
 // "eslint disable next line" for each of them.
 /* eslint-disable oppia/no-multiline-disable */
 /* eslint-disable quote-props */
-/* eslint-disable  @typescript-eslint/quotes */
+/* eslint-disable  @stylistic/quotes */
 /* Don't modify anything outside the {} brackets.
  * Insides of the {} brackets should be formatted as a JSON object.
  * JSON rules:
@@ -6666,6 +6666,10 @@ export default {
   // logout) without a dedicated page to audit. They cannot have a Lighthouse
   // page entry, so the Lighthouse coverage and shard checks skip them.
   "ROUTES_WITH_NO_STANDALONE_PAGE": ["LOGIN", "LOGOUT"],
+
+  // Keys in PAGES_REGISTERED_WITH_FRONTEND to prerender for each site language.
+  // Each key requires a lazy loader in static-page-routes.ts.
+  "PRERENDERED_PAGE_KEYS": ["TERMS", "MAINTENANCE"],
 
   // Pages registered with angular router.
   "PAGES_REGISTERED_WITH_FRONTEND": {

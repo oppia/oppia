@@ -1,6 +1,6 @@
 <oppia-titled-background-banner [title]="bannerTitleI18nKey"
-                                [buttonText]="bannerButtonI18nKey"
-                                (bannerClick)="onBack()">
+  [buttonText]="bannerButtonI18nKey"
+  (bannerClick)="onBack()">
 </oppia-titled-background-banner>
 <div class="intro-card-container">
   <div class="intro-card">
@@ -14,9 +14,11 @@
       <li>
         {{ questionCountInstructionI18nKey | translate: { questions: totalQuestions } }}
       </li>
-      <li *ngFor="let instructionKey of staticInstructionI18nKeys">
-        {{ instructionKey | translate }}
-      </li>
+      @for (instructionKey of staticInstructionI18nKeys; track instructionKey) {
+        <li>
+          {{ instructionKey | translate }}
+        </li>
+      }
     </ul>
 
     <div class="cta-row">

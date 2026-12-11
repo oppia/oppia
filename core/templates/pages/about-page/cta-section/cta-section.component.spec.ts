@@ -17,7 +17,7 @@
  */
 
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {MatTabsModule} from '@angular/material/tabs';
 import {NgbAccordionModule, NgbModule} from '@ng-bootstrap/ng-bootstrap';
@@ -27,6 +27,11 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 import {PrimaryButtonComponent} from 'components/button-directives/primary-button.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {CtaSectionComponent} from './cta-section.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -42,17 +47,16 @@ describe('CtaSectionComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        NoopAnimationsModule,
-        MatTabsModule,
-        NgbAccordionModule,
-        NgbModule,
-      ],
       declarations: [
         CtaSectionComponent,
         MockTranslatePipe,
         PrimaryButtonComponent,
+      ],
+      imports: [
+        NoopAnimationsModule,
+        MatTabsModule,
+        NgbAccordionModule,
+        NgbModule,
       ],
       providers: [
         UrlInterpolationService,
@@ -60,6 +64,8 @@ describe('CtaSectionComponent', () => {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   });
@@ -75,6 +81,26 @@ describe('CtaSectionComponent', () => {
 
   it('should successfully instantiate the component', () => {
     expect(component).toBeDefined();
+  });
+
+  it('should reveal the mobile volunteer carousel when the accordion opens', () => {
+    fixture.componentRef.setInput('screenType', 'mobile');
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const carouselSelector = '.e2e-test-about-page-volunteer-carousel-mobile';
+    const volunteerButton = root.querySelector<HTMLButtonElement>(
+      '.e2e-test-about-page-volunteer-mobile-tab'
+    );
+    if (!volunteerButton) {
+      throw new Error('Expected the mobile volunteer accordion button');
+    }
+    expect(root.querySelector(carouselSelector)).toBeNull();
+
+    volunteerButton.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector(carouselSelector)).not.toBeNull();
+    expect(component.volunteerCarouselMobile).toBeDefined();
   });
 
   it('should move the correct volunteer carousel to the previous slide', () => {

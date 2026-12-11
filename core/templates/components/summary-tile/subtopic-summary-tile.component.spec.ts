@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for SubtopicSummaryTileComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {Subtopic} from 'domain/topic/subtopic.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -25,6 +25,11 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {SubtopicSummaryTileComponent} from './subtopic-summary-tile.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -42,13 +47,15 @@ describe('SubtopicSummaryTileComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SubtopicSummaryTileComponent, MockTranslatePipe],
+      imports: [],
       providers: [
         {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

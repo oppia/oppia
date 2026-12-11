@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the question misconception selector component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
@@ -25,6 +25,11 @@ import {
   Misconception,
 } from 'domain/skill/misconception.model';
 import {QuestionMisconceptionSelectorComponent} from './question-misconception-selector.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Question Misconception Selector Component', () => {
   let component: QuestionMisconceptionSelectorComponent;
@@ -35,10 +40,14 @@ describe('Question Misconception Selector Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [QuestionMisconceptionSelectorComponent],
-      providers: [StateEditorService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        StateEditorService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

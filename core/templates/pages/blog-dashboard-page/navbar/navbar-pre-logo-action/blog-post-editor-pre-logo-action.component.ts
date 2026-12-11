@@ -17,7 +17,12 @@
  *  of the blog dashboard.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-dashboard-page.service';
 
@@ -25,6 +30,8 @@ import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-
   selector: 'oppia-blog-post-editor-pre-logo-action',
   templateUrl: './blog-post-editor-pre-logo-action.component.html',
   styleUrls: ['./blog-post-editor-pre-logo-action.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogPostEditorNavbarPreLogoActionComponent
   implements OnInit, OnDestroy

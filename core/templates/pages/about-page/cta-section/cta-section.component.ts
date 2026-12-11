@@ -23,6 +23,7 @@ import {
   Output,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbCarousel} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -60,6 +61,8 @@ interface PartnerCtaBoxData {
   templateUrl: './cta-section.component.html',
   styleUrls: ['./cta-section.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CtaSectionComponent {
   @Input() screenType!: 'desktop' | 'tablet' | 'mobile';

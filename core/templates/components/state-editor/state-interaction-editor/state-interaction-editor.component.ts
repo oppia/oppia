@@ -25,6 +25,7 @@ import {
   Output,
   ViewChild,
   ElementRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -68,6 +69,8 @@ export interface InitializeAnswerGroups {
   selector: 'oppia-state-interaction-editor',
   templateUrl: './state-interaction-editor.component.html',
   styleUrls: ['./state-interaction-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateInteractionEditorComponent implements OnInit, OnDestroy {
   @Output() markAllAudioAsNeedingUpdateModalIfRequired = new EventEmitter<
@@ -180,7 +183,7 @@ export class StateInteractionEditorComponent implements OnInit, OnDestroy {
     this.onSaveStateContent.emit(this.stateContentService.displayed);
   }
 
-  focusOnCustomizeInteraction(event: KeyboardEvent): void {
+  focusOnCustomizeInteraction(event: Event): void {
     if (
       this.getCurrentInteractionName() !== '' &&
       this.interactionEditorIsShown

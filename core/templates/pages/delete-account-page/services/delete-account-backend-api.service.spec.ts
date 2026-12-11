@@ -17,14 +17,19 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {fakeAsync, flushMicrotasks, TestBed, tick} from '@angular/core/testing';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {DeleteAccountBackendApiService} from './delete-account-backend-api.service';
 import {UserService} from 'services/user.service';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -59,7 +64,7 @@ describe('Delete Account Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: WindowRef,
@@ -69,6 +74,8 @@ describe('Delete Account Service', () => {
           provide: UserService,
           useClass: MockUserService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   });

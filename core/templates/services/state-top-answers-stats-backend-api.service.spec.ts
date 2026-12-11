@@ -17,12 +17,17 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {StateTopAnswersStatsBackendApiService} from 'services/state-top-answers-stats-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('StateTopAnswersStatsBackendApiService', () => {
   let httpTestingController: HttpTestingController;
@@ -43,8 +48,12 @@ describe('StateTopAnswersStatsBackendApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [StateTopAnswersStatsBackendApiService],
+      imports: [],
+      providers: [
+        StateTopAnswersStatsBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     stateTopAnswersStatsBackendApiService = TestBed.inject(
       StateTopAnswersStatsBackendApiService

@@ -23,6 +23,7 @@ import {
   Input,
   Output,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {AppConstants} from 'app.constants';
 
@@ -30,6 +31,8 @@ import {AppConstants} from 'app.constants';
   selector: 'oppia-audio-file-uploader',
   templateUrl: './audio-file-uploader.component.html',
   styleUrls: ['./audio-file-uploader.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AudioFileUploaderComponent {
   // These properties are initialized using Angular lifecycle hooks

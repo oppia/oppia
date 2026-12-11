@@ -17,7 +17,7 @@
  */
 
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SubtopicPreviewTab} from './subtopic-preview-tab.component';
 import {Topic} from 'domain/topic/topic-object.model';
 import {Subtopic} from 'domain/topic/subtopic.model';
@@ -30,6 +30,11 @@ import {WindowDimensionsService} from 'services/contextual/window-dimensions.ser
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {EventEmitter} from '@angular/core';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -76,8 +81,9 @@ describe('SubtopicPreviewTab', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SubtopicPreviewTab],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         TopicEditorStateService,
         TopicEditorRoutingService,
@@ -86,8 +92,9 @@ describe('SubtopicPreviewTab', () => {
           provide: PlatformFeatureService,
           useClass: MockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

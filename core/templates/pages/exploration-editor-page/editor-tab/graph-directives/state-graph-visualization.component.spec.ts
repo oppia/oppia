@@ -44,9 +44,14 @@ import {
   StateGraphVisualization,
 } from './state-graph-visualization.component';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {GraphDataService} from 'pages/exploration-editor-page/services/graph-data.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -66,7 +71,10 @@ class MockRouterService {
   onCenterGraph = of(new Event('resize'));
 }
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: number): string {
     return value;
@@ -163,8 +171,9 @@ describe('State Graph Visualization Component when graph is redrawn', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StateGraphVisualization, MockTruncatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
@@ -186,8 +195,9 @@ describe('State Graph Visualization Component when graph is redrawn', () => {
           provide: WindowDimensionsService,
           useClass: MockWindowDimensionsService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

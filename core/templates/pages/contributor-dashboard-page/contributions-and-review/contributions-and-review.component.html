@@ -8,145 +8,200 @@
         </span>
       </div>
 
-      <div *ngIf="dropdownShown" class="oppia-contributions-dropdown-list-container">
-        <div class="oppia-contributions-option-group-label"
-             *ngIf="reviewTabs.length > 0">
-          Available Tasks
+      @if (dropdownShown) {
+        <div class="oppia-contributions-dropdown-list-container">
+          @if (reviewTabs.length > 0) {
+            <div class="oppia-contributions-option-group-label"
+            >
+              Available Tasks
+            </div>
+          }
+          @for (tab of reviewTabs; track tab) {
+            <div class="oppia-contributions-dropdown-list-option e2e-test-mobile-contribution-dropdown-option"
+                 (click)="switchToTab(TAB_TYPE_REVIEWS, tab.tabSubType)"
+              [ngClass]="isActiveTab(TAB_TYPE_REVIEWS, tab.tabSubType) ? 'oppia-contributions-dropdown-list-option-selected' : ''">
+              {{ tab.text }}
+            </div>
+          }
+          @if (userIsLoggedIn) {
+            <div class="oppia-contributions-option-group-label"
+            >
+              Contributions
+            </div>
+          }
+          @for (tab of contributionTabs; track tab) {
+            <div class="oppia-contributions-dropdown-list-option">
+              @if (tab && tab.enabled) {
+                <div
+                     class="e2e-test-mobile-contribution-dropdown-option"
+                     (click)="switchToTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType)"
+                  [ngClass]="isActiveTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType) ? 'oppia-contributions-dropdown-list-option-selected' : ''">
+                  {{ tab.text }}
+                </div>
+              }
+            </div>
+          }
+          @if (userIsLoggedIn) {
+            <div class="oppia-contributions-option-group-label e2e-test-accomplishments-tab-enabled-indicator"
+            >
+              Accomplishments
+            </div>
+          }
+          @for (tab of accomplishmentsTabs; track tab) {
+            <div class="oppia-contributions-dropdown-list-option">
+              @if (tab && tab.enabled) {
+                <div
+                     class="e2e-test-mobile-contribution-dropdown-option"
+                     (click)="switchToTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType)"
+                  [ngClass]="isActiveTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType) ? 'oppia-contributions-dropdown-list-option-selected' : ''">
+                  {{ tab.text }}
+                </div>
+              }
+            </div>
+          }
         </div>
-        <div class="oppia-contributions-dropdown-list-option e2e-test-mobile-contribution-dropdown-option"
-             *ngFor="let tab of reviewTabs"
-             (click)="switchToTab(TAB_TYPE_REVIEWS, tab.tabSubType)"
-             [ngClass]="isActiveTab(TAB_TYPE_REVIEWS, tab.tabSubType) ? 'oppia-contributions-dropdown-list-option-selected' : ''">
-          {{ tab.text }}
-        </div>
-        <div class="oppia-contributions-option-group-label"
-             *ngIf="userIsLoggedIn">
-          Contributions
-        </div>
-        <div class="oppia-contributions-dropdown-list-option" *ngFor="let tab of contributionTabs">
-          <div *ngIf="tab && tab.enabled"
-               class="e2e-test-mobile-contribution-dropdown-option"
-               (click)="switchToTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType)"
-               [ngClass]="isActiveTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType) ? 'oppia-contributions-dropdown-list-option-selected' : ''">
-            {{ tab.text }}
-          </div>
-        </div>
-        <div class="oppia-contributions-option-group-label e2e-test-accomplishments-tab-enabled-indicator"
-             *ngIf="userIsLoggedIn">
-          Accomplishments
-        </div>
-        <div class="oppia-contributions-dropdown-list-option" *ngFor="let tab of accomplishmentsTabs">
-          <div *ngIf="tab && tab.enabled"
-               class="e2e-test-mobile-contribution-dropdown-option"
-               (click)="switchToTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType)"
-               [ngClass]="isActiveTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType) ? 'oppia-contributions-dropdown-list-option-selected' : ''">
-            {{ tab.text }}
-          </div>
-        </div>
-      </div>
+      }
 
     </div>
   </div>
   <div class="oppia-contributions-show-review-side-navbar-container" >
-    <div class="oppia-contributions-side-navbar-part e2e-test-available-task-label" *ngIf="reviewTabs.length > 0" tabindex="0">
-      <div class="oppia-contributions-navbar-items-list" navbar-label="Available Tasks" aria-label="Available tasks">
-        <div class="oppia-contributions-navbar-item e2e-test-review-buttons" *ngFor="let tab of reviewTabs">
-          <button class="oppia-contributions-navbar-button e2e-test-contribution-tab"
-                  (click)="switchToTab(TAB_TYPE_REVIEWS, tab.tabSubType)"
-                  [ngClass]="isActiveTab(TAB_TYPE_REVIEWS, tab.tabSubType) ? 'oppia-contributions-active-navbar' : ''">{{tab.text}}
-          </button>
+    @if (reviewTabs.length > 0) {
+      <div class="oppia-contributions-side-navbar-part e2e-test-available-task-label" tabindex="0">
+        <div class="oppia-contributions-navbar-items-list" navbar-label="Available Tasks" aria-label="Available tasks">
+          @for (tab of reviewTabs; track tab) {
+            <div class="oppia-contributions-navbar-item e2e-test-review-buttons">
+              <button class="oppia-contributions-navbar-button e2e-test-contribution-tab"
+                      (click)="switchToTab(TAB_TYPE_REVIEWS, tab.tabSubType)"
+                [ngClass]="isActiveTab(TAB_TYPE_REVIEWS, tab.tabSubType) ? 'oppia-contributions-active-navbar' : ''">{{tab.text}}
+              </button>
+            </div>
+          }
         </div>
       </div>
-    </div>
-    <div class="oppia-contributions-side-navbar-part" *ngIf="userIsLoggedIn" tabindex="0">
-      <div class="oppia-contributions-navbar-items-list" navbar-label="Contributions" aria-label="Contributions">
-        <div class="oppia-contributions-navbar-item" *ngFor="let tab of contributionTabs">
-          <button *ngIf="tab && tab.enabled"
-                  class="oppia-contributions-navbar-button e2e-test-contribution-tab"
-                  (click)="switchToTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType)"
+    }
+    @if (userIsLoggedIn) {
+      <div class="oppia-contributions-side-navbar-part" tabindex="0">
+        <div class="oppia-contributions-navbar-items-list" navbar-label="Contributions" aria-label="Contributions">
+          @for (tab of contributionTabs; track tab) {
+            <div class="oppia-contributions-navbar-item">
+              @if (tab && tab.enabled) {
+                <button
+                        class="oppia-contributions-navbar-button e2e-test-contribution-tab"
+                        (click)="switchToTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType)"
                   [ngClass]="isActiveTab(TAB_TYPE_CONTRIBUTIONS, tab.tabSubType) ? 'oppia-contributions-active-navbar e2e-test-active' : ''">{{tab.text}}
-          </button>
+                </button>
+              }
+            </div>
+          }
         </div>
-      </div>
-      <div class="oppia-contributions-side-navbar-part" *ngIf="userIsLoggedIn" tabindex="0">
-        <div class="oppia-contributions-navbar-items-list" navbar-label="Accomplishments" aria-label="Accomplishments">
-          <div class="oppia-contributions-navbar-item" *ngFor="let tab of accomplishmentsTabs">
-            <button *ngIf="tab && tab.enabled"
-                    class="oppia-contributions-navbar-button e2e-test-contribution-tab"
-                    (click)="switchToTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType)"
-                    [ngClass]="isActiveTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType) ? 'oppia-contributions-active-navbar e2e-test-active' : ''">{{tab.text}}
-            </button>
+        @if (userIsLoggedIn) {
+          <div class="oppia-contributions-side-navbar-part" tabindex="0">
+            <div class="oppia-contributions-navbar-items-list" navbar-label="Accomplishments" aria-label="Accomplishments">
+              @for (tab of accomplishmentsTabs; track tab) {
+                <div class="oppia-contributions-navbar-item">
+                  @if (tab && tab.enabled) {
+                    <button
+                            class="oppia-contributions-navbar-button e2e-test-contribution-tab"
+                            (click)="switchToTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType)"
+                      [ngClass]="isActiveTab(TAB_TYPE_ACCOMPLISHMENTS, tab.tabSubType) ? 'oppia-contributions-active-navbar e2e-test-active' : ''">{{tab.text}}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
           </div>
-        </div>
+        }
       </div>
-    </div>
+    }
   </div>
   <div [ngClass]="!isAccomplishmentsTabActive() ? 'oppia-contributions-show-review-container' : 'oppia-contributor-accomplishments-container'">
-    <div class="oppia-login-required" *ngIf="!userDetailsLoading && !userIsLoggedIn">
-      <login-required-message></login-required-message>
-    </div>
-    <div class="oppia-login-required" *ngIf="userDetailsLoading || userIsLoggedIn">
-      <div *ngIf="activeExplorationId === '' && isReviewTranslationsTab() && !isAccomplishmentsTabActive()" class="oppia-language-selector-container">
-        <review-translation-language-selector class="oppia-language-selector e2e-test-language-dropdown"
-                                              [activeLanguageCode]="languageCode"
-                                              (setActiveLanguageCode)="onChangeLanguage($event)">
-        </review-translation-language-selector>
+    @if (!userDetailsLoading && !userIsLoggedIn) {
+      <div class="oppia-login-required">
+        <login-required-message></login-required-message>
       </div>
-      <div class="oppia-contributions-tab-panel oppia-contributions-tab-panel-container" [hidden]="!isReviewQuestionsTab()">
-        <span class="sort-questions-select float-end"
-              *ngIf="isReviewQuestionsTab()">
-          <p class="sort-by-text">Sort By</p>
-          <select [(ngModel)]="reviewableQuestionsSortKey"
-                  class="sort-options"
-                  aria-label="Sort by"
-                  (change)="setReviewableQuestionsSortKey(reviewableQuestionsSortKey)">
-            <option *ngFor="let key of REVIEWABLE_QUESTIONS_SORT_KEYS"
-                    [value]="key"
+    }
+    @if (userDetailsLoading || userIsLoggedIn) {
+      <div class="oppia-login-required">
+        @if (activeExplorationId === '' && isReviewTranslationsTab() && !isAccomplishmentsTabActive()) {
+          <div class="oppia-language-selector-container">
+            <review-translation-language-selector class="oppia-language-selector e2e-test-language-dropdown"
+              [activeLanguageCode]="languageCode"
+              (setActiveLanguageCode)="onChangeLanguage($event)">
+            </review-translation-language-selector>
+          </div>
+        }
+        <div class="oppia-contributions-tab-panel oppia-contributions-tab-panel-container" [hidden]="!isReviewQuestionsTab()">
+          @if (isReviewQuestionsTab()) {
+            <span class="sort-questions-select float-end"
+            >
+              <p class="sort-by-text">Sort By</p>
+              <select [(ngModel)]="reviewableQuestionsSortKey"
+                      class="sort-options"
+                      aria-label="Sort by"
+                      (change)="setReviewableQuestionsSortKey(reviewableQuestionsSortKey)">
+                @for (key of REVIEWABLE_QUESTIONS_SORT_KEYS; track key) {
+                  <option
+                          [value]="key"
                     [innerHTML]="key">
-            </option>
-          </select>
-        </span>
-      </div>
-      <lazy-loading *ngIf="activeExplorationId === '' && isReviewTranslationsTab() && activeEntityType !== ENTITY_TYPE_SKILL && !isAccomplishmentsTabActive() && !topicReady"></lazy-loading>
-      <oppia-opportunities-list *ngIf="activeExplorationId === '' && isReviewTranslationsTab() && activeEntityType !== ENTITY_TYPE_SKILL && !isAccomplishmentsTabActive() && topicReady"
-                                [loadOpportunities]="loadReviewableTranslationOpportunities.bind(this)"
-                                (clickActionButton)="onClickReviewableTranslations($event)"
-                                (clickPinButton)="pinReviewableTranslationOpportunity($event)"
-                                (clickUnpinButton)="unpinReviewableTranslationOpportunity($event)"
-                                [labelRequired]="!activeReviewTab"
-                                [progressBarRequired]="true"
-                                [disableButtonOnComplete]="false"
-                                [opportunityType]="'translation'"
-                                [showOpportunityButton]="true"
-                                [showPinUnpinButton]="true"
-                                #opportunitiesList>
-      </oppia-opportunities-list>
-      <div *ngIf="(activeExplorationId !== '' || activeEntityType === ENTITY_TYPE_SKILL || !isReviewTranslationsTab()) && !isAccomplishmentsTabActive()">
-        <div *ngIf="isReviewTranslationsTab() && activeEntityType !== ENTITY_TYPE_SKILL" class="oppia-contributions-back-to-lessons-container">
-          <button aria-label="Back to reviewable lessons"
-                  (click)="onClickBackToReviewableLessons()"
-                  class="oppia-contributions-back-button mat-raised-button e2e-test-back-to-lesson-button">
-            <i class="fa fa-arrow-left oppia-vcenter arrow-left" aria-hidden="true"></i>
-          </button>
-          <div class="oppia-contributions-back-button-label">Back to lessons</div>
+                  </option>
+                }
+              </select>
+            </span>
+          }
         </div>
-        <oppia-opportunities-list [loadOpportunities]="loadOpportunities.bind(this)"
-                                  [loadMoreOpportunities]="loadMoreOpportunities.bind(this)"
-                                  (clickActionButton)="onClickViewSuggestion($event)"
-                                  [labelRequired]="!isReviewTranslationsTab()"
-                                  [opportunityHeadingTruncationLength]="30"
-                                  [showOpportunityButton]="false"
-                                  [showPinUnpinButton]="false">
-        </oppia-opportunities-list>
+        @if (activeExplorationId === '' && isReviewTranslationsTab() && activeEntityType !== ENTITY_TYPE_SKILL && !isAccomplishmentsTabActive() && !topicReady) {
+          <lazy-loading></lazy-loading>
+        }
+        @if (activeExplorationId === '' && isReviewTranslationsTab() && activeEntityType !== ENTITY_TYPE_SKILL && !isAccomplishmentsTabActive() && topicReady) {
+          <oppia-opportunities-list
+            [loadOpportunities]="loadReviewableTranslationOpportunities.bind(this)"
+            (clickActionButton)="onClickReviewableTranslations($event)"
+            (clickPinButton)="pinReviewableTranslationOpportunity($event)"
+            (clickUnpinButton)="unpinReviewableTranslationOpportunity($event)"
+            [labelRequired]="!activeReviewTab"
+            [progressBarRequired]="true"
+            [disableButtonOnComplete]="false"
+            [opportunityType]="'translation'"
+            [showOpportunityButton]="true"
+            [showPinUnpinButton]="true"
+            #opportunitiesList>
+          </oppia-opportunities-list>
+        }
+        @if ((activeExplorationId !== '' || activeEntityType === ENTITY_TYPE_SKILL || !isReviewTranslationsTab()) && !isAccomplishmentsTabActive()) {
+          <div>
+            @if (isReviewTranslationsTab() && activeEntityType !== ENTITY_TYPE_SKILL) {
+              <div class="oppia-contributions-back-to-lessons-container">
+                <button aria-label="Back to reviewable lessons"
+                        (click)="onClickBackToReviewableLessons()"
+                        class="oppia-contributions-back-button mat-raised-button e2e-test-back-to-lesson-button">
+                  <i class="fa fa-arrow-left oppia-vcenter arrow-left" aria-hidden="true"></i>
+                </button>
+                <div class="oppia-contributions-back-button-label">Back to lessons</div>
+              </div>
+            }
+            <oppia-opportunities-list [loadOpportunities]="loadOpportunities.bind(this)"
+              [loadMoreOpportunities]="loadMoreOpportunities.bind(this)"
+              (clickActionButton)="onClickViewSuggestion($event)"
+              [labelRequired]="!isReviewTranslationsTab()"
+              [opportunityHeadingTruncationLength]="30"
+              [showOpportunityButton]="false"
+              [showPinUnpinButton]="false">
+            </oppia-opportunities-list>
+          </div>
+        }
+        @if (isAccomplishmentsTabActive() && activeTabSubtype === 'stats') {
+          <div>
+            <contributor-stats [type]="defaultContributionType">
+            </contributor-stats>
+          </div>
+        }
+        @if (isAccomplishmentsTabActive() && activeTabSubtype === 'badges') {
+          <div>
+            <contributor-badges>
+            </contributor-badges>
+          </div>
+        }
       </div>
-      <div *ngIf="isAccomplishmentsTabActive() && activeTabSubtype === 'stats'">
-        <contributor-stats [type]="defaultContributionType">
-        </contributor-stats>
-      </div>
-      <div *ngIf="isAccomplishmentsTabActive() && activeTabSubtype === 'badges'">
-        <contributor-badges>
-        </contributor-badges>
-      </div>
-    </div>
+    }
   </div>
 </div>

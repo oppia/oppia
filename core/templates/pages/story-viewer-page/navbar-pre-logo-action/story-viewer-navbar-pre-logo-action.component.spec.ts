@@ -17,12 +17,17 @@
  */
 
 import {ComponentFixture, TestBed, fakeAsync} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {StoryViewerNavbarPreLogoActionComponent} from './story-viewer-navbar-pre-logo-action.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
 import {UrlService} from 'services/contextual/url.service';
 import {StoryPlaythrough} from 'domain/story_viewer/story-playthrough.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockUrlService {
   getTopicUrlFragmentFromLearnerUrl() {
@@ -46,7 +51,7 @@ describe('Subtopic viewer navbar breadcrumb component', () => {
   beforeEach(fakeAsync(() => {
     TestBed.configureTestingModule({
       declarations: [StoryViewerNavbarPreLogoActionComponent],
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: StoryViewerBackendApiService,
@@ -68,6 +73,8 @@ describe('Subtopic viewer navbar breadcrumb component', () => {
         },
         {provide: UrlService, useClass: MockUrlService},
         UrlInterpolationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

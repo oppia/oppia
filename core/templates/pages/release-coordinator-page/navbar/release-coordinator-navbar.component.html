@@ -36,8 +36,8 @@
                   <li>
                     <button type="button" class="dropdown-item oppia-dropdown-item-text nav-link oppia-navbar-tab e2e-test-beam-jobs-mobile"
                             (click)="switchTab(TAB_ID_BEAM_JOBS)"
-                            [ngClass]="{ 'active': activeTab == TAB_ID_BEAM_JOBS }"
-                            ngbTooltip="Jobs"
+                      [ngClass]="{ 'active': activeTab == TAB_ID_BEAM_JOBS }"
+                      ngbTooltip="Jobs"
                             placement="bottom"
                             container="body">
                       Beam Jobs
@@ -46,8 +46,8 @@
                   <li>
                     <button type="button" class="dropdown-item oppia-dropdown-item-text nav-link oppia-navbar-tab e2e-test-features-tab-mobile"
                             (click)="switchTab(TAB_ID_FEATURES)"
-                            [ngClass]="{ 'active': activeTab == TAB_ID_FEATURES }"
-                            ngbTooltip="Features"
+                      [ngClass]="{ 'active': activeTab == TAB_ID_FEATURES }"
+                      ngbTooltip="Features"
                             placement="bottom"
                             container="body">
                       Features
@@ -56,8 +56,8 @@
                   <li>
                     <button type="button" class="dropdown-item oppia-dropdown-item-text nav-link oppia-navbar-tab e2e-test-misc-tab-mobile"
                             (click)="switchTab(TAB_ID_MISC)"
-                            [ngClass]="{ 'active': activeTab == TAB_ID_MISC }"
-                            ngbTooltip="Miscellaneous"
+                      [ngClass]="{ 'active': activeTab == TAB_ID_MISC }"
+                      ngbTooltip="Miscellaneous"
                             placement="bottom"
                             container="body">
                       Misc
@@ -72,8 +72,8 @@
               <li class="nav-item oppia-clickable-navbar-element float-end">
                 <button type="button" class="nav-link oppia-navbar-tab e2e-test-beam-jobs"
                         (click)="switchTab(TAB_ID_BEAM_JOBS)"
-                        [ngClass]="{ 'active': activeTab == TAB_ID_BEAM_JOBS }"
-                        ngbTooltip="Jobs"
+                  [ngClass]="{ 'active': activeTab == TAB_ID_BEAM_JOBS }"
+                  ngbTooltip="Jobs"
                         placement="bottom"
                         container="body">
                   Beam Jobs
@@ -82,8 +82,8 @@
               <li class="nav-item oppia-clickable-navbar-element float-end e2e-test-features-tab">
                 <button type="button" class="nav-link oppia-navbar-tab"
                         (click)="switchTab(TAB_ID_FEATURES)"
-                        [ngClass]="{ 'active': activeTab == TAB_ID_FEATURES }"
-                        ngbTooltip="Features"
+                  [ngClass]="{ 'active': activeTab == TAB_ID_FEATURES }"
+                  ngbTooltip="Features"
                         placement="bottom"
                         container="body">
                   Features
@@ -92,8 +92,8 @@
               <li class="nav-item oppia-clickable-navbar-element float-end">
                 <button type="button" class="nav-link oppia-navbar-tab"
                         (click)="switchTab(TAB_ID_MISC)"
-                        [ngClass]="{ 'active': activeTab == TAB_ID_MISC }"
-                        ngbTooltip="Miscellaneous"
+                  [ngClass]="{ 'active': activeTab == TAB_ID_MISC }"
+                  ngbTooltip="Miscellaneous"
                         placement="bottom"
                         container="body">
                   Misc
@@ -107,16 +107,20 @@
                 <a ngbDropdownToggle class="nav-link oppia-navbar-dropdown-toggle e2e-test-navbar-dropdown-toggle"
                    (mouseenter)="activateProfileDropdown()"
                    (mouseleave)="deactivateProfileDropdown()">
-                  <picture *ngIf="profilePicturePngDataUrl">
-                    <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
-                    <source type="image/png" [srcset]="profilePicturePngDataUrl">
-                    <img [src]="profilePicturePngDataUrl"
-                         class="oppia-navbar-profile-picture rounded-circle"
-                         alt="User profile picture">
-                  </picture>
-                  <div *ngIf="!profilePicturePngDataUrl" class="dropdown-toggle">
-                    <i class="fas fa-user-circle md-40 oppia-dropdown-toggle-icon"></i>
-                  </div>
+                  @if (profilePicturePngDataUrl) {
+                    <picture>
+                      <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
+                      <source type="image/png" [srcset]="profilePicturePngDataUrl">
+                      <img [src]="profilePicturePngDataUrl"
+                           class="oppia-navbar-profile-picture rounded-circle"
+                           alt="User profile picture">
+                    </picture>
+                  }
+                  @if (!profilePicturePngDataUrl) {
+                    <div class="dropdown-toggle">
+                      <i class="fas fa-user-circle md-40 oppia-dropdown-toggle-icon"></i>
+                    </div>
+                  }
                 </a>
                 <ul ngbDropdownMenu class="dropdown-menu dropdown-menu oppia-navbar-dropdown"
                     role="menu"

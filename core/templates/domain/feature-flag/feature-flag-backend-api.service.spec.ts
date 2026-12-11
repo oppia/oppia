@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -28,6 +28,11 @@ import {FeatureFlag} from 'domain/feature-flag/feature-flag.model';
 import {FeatureStage} from 'domain/platform-parameter/platform-parameter.model';
 import {FeatureStatusSummary} from 'domain/feature-flag/feature-status-summary.model';
 import {UserGroup} from 'domain/release_coordinator/user-group.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('FeatureFlagBackendApiService', () => {
   let httpTestingController: HttpTestingController;
@@ -56,7 +61,11 @@ describe('FeatureFlagBackendApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     featureFlagBackendApiService = TestBed.inject(FeatureFlagBackendApiService);

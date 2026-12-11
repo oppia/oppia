@@ -16,7 +16,7 @@
  * @fileoverview Component for add audio translation modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
@@ -26,6 +26,8 @@ import {PageContextService} from 'services/page-context.service';
   selector: 'oppia-add-audio-translation-modal',
   templateUrl: './add-audio-translation-modal.component.html',
   styleUrls: ['./add-audio-translation-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AddAudioTranslationModalComponent
   extends ConfirmOrCancelModal

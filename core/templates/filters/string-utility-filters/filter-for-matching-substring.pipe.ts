@@ -21,6 +21,7 @@ import {Injectable, Pipe, PipeTransform} from '@angular/core';
 
 @Pipe({
   name: 'filterForMatchingSubtring',
+  standalone: false,
 })
 @Injectable({
   providedIn: 'root',

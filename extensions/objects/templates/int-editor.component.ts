@@ -20,7 +20,13 @@
 // may be additional customization options for the editor that should be passed
 // in via initArgs.
 
-import {Component, EventEmitter, Input, OnInit} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
 interface IntValidatorSchema {
@@ -32,6 +38,8 @@ interface IntValidatorSchema {
   selector: 'int-editor',
   templateUrl: './int-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class IntEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

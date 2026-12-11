@@ -22,10 +22,36 @@ import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {Outcome} from 'domain/exploration/outcome.model';
 
 import {AppConstants} from 'app.constants';
+import {InteractionCustomizationArgs} from 'interactions/customization-args-defs';
 
 export interface Warning {
   type: string;
   message: string;
+}
+
+/**
+ * The common public surface implemented by every interaction validation
+ * service.
+ *
+ * The concrete services are stored in heterogeneous maps, so code that
+ * resolves them through Angular's `Injector` needs a single structural type
+ * in order to call the shared validation methods.
+ */
+export interface InteractionValidationService {
+  // Each validator accepts the customization arguments for its own interaction.
+  // eslint-disable-next-line @typescript-eslint/method-signature-style
+  getCustomizationArgsWarnings(
+    customizationArgs: InteractionCustomizationArgs
+  ): Warning[];
+
+  // Preserve method parameter variance for the interaction-specific validators.
+  // eslint-disable-next-line @typescript-eslint/method-signature-style
+  getAllWarnings(
+    stateName: string | null,
+    customizationArgs: InteractionCustomizationArgs,
+    answerGroups: AnswerGroup[],
+    defaultOutcome: Outcome | null
+  ): Warning[];
 }
 
 @Injectable({

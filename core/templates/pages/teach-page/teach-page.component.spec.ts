@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the teach page.
  */
 import {EventEmitter, NO_ERRORS_SCHEMA, Renderer2} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {TeachPageComponent} from './teach-page.component';
@@ -30,6 +30,11 @@ import {UserService} from 'services/user.service';
 import {of} from 'rxjs';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {AppConstants} from '../../app.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 class MockWindowRef {
   _window = {
     location: {
@@ -109,7 +114,11 @@ describe('Teach Page', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     loaderService = TestBed.inject(LoaderService);
     userService = TestBed.inject(UserService);

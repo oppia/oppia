@@ -16,11 +16,13 @@
  * @fileoverview Component for showing the loading screen with a message.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-loading-message',
   templateUrl: './loading-message.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LoadingMessageComponent {
   // This property is initialized using Angular lifecycle hooks

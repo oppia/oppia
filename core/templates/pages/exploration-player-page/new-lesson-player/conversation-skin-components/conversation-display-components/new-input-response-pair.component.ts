@@ -16,7 +16,14 @@
  * @fileoverview Component for an input/response pair in the learner view.
  */
 
-import {Component, EventEmitter, Input, Output, ViewChild} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbPopover} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {InputResponsePair} from 'domain/state_card/state-card.model';
@@ -78,6 +85,8 @@ import {animate, style, transition, trigger} from '@angular/animations';
       ]),
     ]),
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NewInputResponsePairComponent {
   // This property is initialized using component interactions

@@ -16,7 +16,7 @@
  * @fileoverview Component for the financial campaign banner displayed on the top of the page during
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
@@ -27,6 +27,8 @@ import {WindowRef} from 'services/contextual/window-ref.service';
   selector: 'campaign-banner',
   templateUrl: './campaign-banner.component.html',
   styleUrls: ['./campaign-banner.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CampaignBannerComponent implements OnInit {
   constructor(

@@ -25,10 +25,15 @@ import {
 import {SkillSelectorEditorComponent} from './skill-selector-editor.component';
 import {FormsModule} from '@angular/forms';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
 import {PageContextService} from 'services/page-context.service';
 import {AppConstants} from 'app.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('SkillSelectorEditorComponent', () => {
   let component: SkillSelectorEditorComponent;
@@ -116,9 +121,13 @@ describe('SkillSelectorEditorComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientTestingModule],
       declarations: [SkillSelectorEditorComponent],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

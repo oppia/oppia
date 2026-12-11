@@ -33,7 +33,12 @@ import {BeamJob} from 'domain/jobs/beam-job.model';
 import {StartNewBeamJobDialogComponent} from 'pages/release-coordinator-page/components/start-new-beam-job-dialog.component';
 import {ReleaseCoordinatorBackendApiService} from 'pages/release-coordinator-page/services/release-coordinator-backend-api.service';
 import {AlertsService} from 'services/alerts.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Start new beam job dialog', () => {
   const beamJob = new BeamJob('FooJob');
@@ -51,7 +56,6 @@ describe('Start new beam job dialog', () => {
     TestBed.configureTestingModule({
       declarations: [StartNewBeamJobDialogComponent],
       imports: [
-        HttpClientTestingModule,
         MatDialogModule,
         MatButtonModule,
         MatProgressBarModule,
@@ -62,8 +66,11 @@ describe('Start new beam job dialog', () => {
         {provide: MAT_DIALOG_DATA, useValue: beamJob},
         {provide: MatDialogRef, useValue: mockDialogRef},
         ReleaseCoordinatorBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
+    // NOTE: This allows tests to compile the DOM of each dialog component.
     await TestBed.compileComponents();
 
     backendApiService = TestBed.inject(ReleaseCoordinatorBackendApiService);

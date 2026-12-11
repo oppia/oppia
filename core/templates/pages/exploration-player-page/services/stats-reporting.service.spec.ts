@@ -22,7 +22,7 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {
   AggregatedStats,
@@ -35,6 +35,11 @@ import {PlaythroughService} from '../../../services/playthrough.service';
 import {SiteAnalyticsService} from '../../../services/site-analytics.service';
 import {StatsReportingService} from './stats-reporting.service';
 import {Stopwatch} from '../../../domain/utilities/stopwatch.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Stats reporting service ', () => {
   let pageContextService: PageContextService;
@@ -53,7 +58,11 @@ describe('Stats reporting service ', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     pageContextService = TestBed.inject(PageContextService);

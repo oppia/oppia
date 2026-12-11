@@ -6,10 +6,12 @@
     <h3 class="oppia-mobile-question-header" title="{{questionHeader}}">
       {{questionHeader.substring(0, 25)}}{{questionHeader.length > 25 ? "...": ""}}
     </h3>
-    <h4 class="author-header"
-        *ngIf="reviewable">
-      Submitted by {{authorName}}
-    </h4>
+    @if (reviewable) {
+      <h4 class="author-header"
+        >
+        Submitted by {{authorName}}
+      </h4>
+    }
   </div>
   <button type="button"
           class="btn-close oppia-close-button-position e2e-test-close-modal-button"
@@ -23,28 +25,34 @@
     <strong class="oppia-difficulty-title">
       Selected Difficulty: {{skillDifficultyLabel}}
     </strong>
-    <div *ngIf="skillRubricExplanations.length > 0">
-      <strong class="oppia-skill-rubrics"
-              title="Use these notes to make sure your question is at the right difficulty.">
-        Notes from Skill Rubric
-      </strong>
-      <ul>
-        <li *ngFor="let explanation of skillRubricExplanations">
-          <span class="oppia-skill-explanation" [innerHtml]="explanation"></span>
-        </li>
-      </ul>
+    @if (skillRubricExplanations.length > 0) {
+      <div>
+        <strong class="oppia-skill-rubrics"
+                title="Use these notes to make sure your question is at the right difficulty.">
+          Notes from Skill Rubric
+        </strong>
+        <ul>
+          @for (explanation of skillRubricExplanations; track explanation) {
+            <li>
+              <span class="oppia-skill-explanation" [innerHtml]="explanation"></span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+  @if (showQuestion) {
+    <div>
+      <oppia-question-editor [questionId]="questionId"
+        [misconceptionsBySkill]="misconceptionsBySkill"
+        [questionStateData]="questionStateData"
+                             [question]="question"
+        [userCanEditQuestion]="canEditQuestion"
+        (questionChange)="questionChanged()"
+                             tabindex="0">
+      </oppia-question-editor>
     </div>
-  </div>
-  <div *ngIf="showQuestion">
-    <oppia-question-editor [questionId]="questionId"
-                           [misconceptionsBySkill]="misconceptionsBySkill"
-                           [questionStateData]="questionStateData"
-                           [question]="question"
-                           [userCanEditQuestion]="canEditQuestion"
-                           (questionChange)="questionChanged()"
-                           tabindex="0">
-    </oppia-question-editor>
-  </div>
+  }
   <section [hidden]="!reviewable"
            class="oppia-reviewer-actions">
     <div class="oppia-suggestion-review-message">
@@ -52,7 +60,7 @@
       <textarea class="e2e-test-suggestion-review-message w-100"
                 id="question-review-message"
                 rows="3"
-                [(ngModel)]="reviewMessage">
+        [(ngModel)]="reviewMessage">
       </textarea>
     </div>
   </section>
@@ -63,7 +71,7 @@
     <br>
     <strong>Review message: </strong>
     <div class="oppia-review-message">
-      {{reviewMessage}}
+        {{reviewMessage}}
     </div>
   </div>
 </div>
@@ -71,25 +79,28 @@
 <div class="modal-footer">
   <div class="oppia-review-buttons">
     <div ngbTooltip="Enter review message before rejecting" placement="bottom" [disableTooltip]="!(reviewMessage.length == 0)">
-      <button type="button" class="btn btn-danger e2e-test-question-suggestion-review-reject-button"
-              *ngIf="reviewable"
-              [disabled]="reviewMessage.length == 0"
-              (click)="reject()">Reject
-      </button>
+      @if (reviewable) {
+        <button type="button" class="btn btn-danger e2e-test-question-suggestion-review-reject-button"
+                [disabled]="reviewMessage.length == 0"
+                (click)="reject()">Reject
+        </button>
+      }
     </div>
     <div tooltip-placement="bottom">
-      <button class="btn btn-secondary oppia-review-button e2e-test-question-suggestion-review-edit-button"
-              *ngIf="reviewable"
-              (click)="edit()">
-        Edit
-      </button>
+      @if (reviewable) {
+        <button class="btn btn-secondary oppia-review-button e2e-test-question-suggestion-review-edit-button"
+                (click)="edit()">
+            Edit
+        </button>
+      }
     </div>
     <div tooltip-placement="bottom">
-      <button class="btn btn-success oppia-review-button e2e-test-question-suggestion-review-accept-button"
-              *ngIf="reviewable"
-              (click)="accept()">
-        Accept
-      </button>
+      @if (reviewable) {
+        <button class="btn btn-success oppia-review-button e2e-test-question-suggestion-review-accept-button"
+                (click)="accept()">
+            Accept
+        </button>
+      }
     </div>
   </div>
   <div class="oppia-pagination-container">
@@ -103,7 +114,7 @@
             class="oppia-pagination-button"
             (click)="goToNextItem()"
             [disabled]="isLastItem">
-      Next<i class="fas fa-angle-right"></i>
+        Next<i class="fas fa-angle-right"></i>
     </button>
   </div>
 </div>

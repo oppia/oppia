@@ -16,7 +16,7 @@
  * @fileoverview Component for create feedback thread modal.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgForm} from '@angular/forms';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -26,6 +26,8 @@ import {AppConstants} from 'app.constants';
   selector: 'oppia-create-feedback-thread-modal',
   templateUrl: './create-feedback-thread-modal.component.html',
   styleUrls: ['./create-feedback-thread-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateFeedbackThreadModalComponent
   extends ConfirmOrCancelModal

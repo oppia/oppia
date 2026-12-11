@@ -28,6 +28,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {Subscription} from 'rxjs';
 import {ExternalSaveService} from 'services/external-save.service';
@@ -42,6 +43,8 @@ interface UnicodeStringEditorArguments {
 @Component({
   selector: 'unicode-string-editor',
   templateUrl: './unicode-string-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UnicodeStringEditorComponent
   implements OnInit, OnChanges, OnDestroy

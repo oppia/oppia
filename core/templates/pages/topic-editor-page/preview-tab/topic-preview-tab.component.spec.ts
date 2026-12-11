@@ -298,7 +298,7 @@ describe('Topic Preview Tab Component', () => {
   it('should update page title on language change', () => {
     spyOn(componentInstance, 'setPageTitle');
     componentInstance.subscribeToOnLangChange();
-    mockTranslateService.onLangChange.next();
+    mockTranslateService.onLangChange.next({lang: 'en', translations: {}});
     expect(componentInstance.setPageTitle).toHaveBeenCalled();
   });
 });

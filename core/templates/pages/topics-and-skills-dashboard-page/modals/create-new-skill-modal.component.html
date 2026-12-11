@@ -11,19 +11,21 @@
       </div>
       <input type="text" class="form-control e2e-test-new-skill-description-field"
              placeholder="eg: Adding Fractions" (change)="updateSkillDescriptionAndCheckIfExists()"
-             [(ngModel)]="this.newSkillDescription" [ngModelOptions]="{standalone: true}"
+        [(ngModel)]="this.newSkillDescription" [ngModelOptions]="{standalone: true}"
              autofocus [attr.maxlength]="MAX_CHARS_IN_SKILL_DESCRIPTION"
-             attr.label="Skill Description">
+             label="Skill Description">
       <span class="oppia-input-box-subtitle">
         <i>
           Skill description should be at most {{ MAX_CHARS_IN_SKILL_DESCRIPTION }} characters.
         </i>
       </span>
-      <span *ngIf="errorMsg" class="skill-description-error-message">
-        <i>
-          {{errorMsg}}
-        </i>
-      </span>
+      @if (errorMsg) {
+        <span class="skill-description-error-message">
+          <i>
+            {{errorMsg}}
+          </i>
+        </span>
+      }
     </div>
     <div class="skill-review-material-box">
       <div class="oppia-rule-details-header e2e-test-open-concept-card" (click)="openConceptCardExplanationEditor()">
@@ -36,15 +38,19 @@
         </div>
       </div>
 
-      <div *ngIf="conceptCardExplanationEditorIsShown">
-        <schema-based-editor [schema]="getHtmlSchema()" class="e2e-test-concept-card-text"
-                             [localValue]="bindableDict.displayedConceptCardExplanation"
-                             (localValueChange)="updateExplanation($event)">
-        </schema-based-editor>
-        <div *ngIf="checkExtraWorkedexample()" class="oppia-length-validation-error e2e-test-more-than-2-workedexamples" aria-live="assertive">
-          <p>Skills can have a maximum of {{ skillEditorWorkedExampleLimit }} worked examples. Please remove any additional ones.</p>
+      @if (conceptCardExplanationEditorIsShown) {
+        <div>
+          <schema-based-editor [schema]="getHtmlSchema()" class="e2e-test-concept-card-text"
+            [localValue]="bindableDict.displayedConceptCardExplanation"
+            (localValueChange)="updateExplanation($event)">
+          </schema-based-editor>
+          @if (checkExtraWorkedexample()) {
+            <div class="oppia-length-validation-error e2e-test-more-than-2-workedexamples" aria-live="assertive">
+              <p>Skills can have a maximum of {{ skillEditorWorkedExampleLimit }} worked examples. Please remove any additional ones.</p>
+            </div>
+          }
         </div>
-      </div>
+      }
     </div>
   </div>
 
@@ -53,7 +59,7 @@
     <button class="btn btn-success e2e-test-confirm-skill-creation-button"
             type="submit"
             [disabled]="bindableDict.displayedConceptCardExplanation.length === 0 || newSkillDescription.length === 0 || errorMsg !== '' || workedExampleLimitExceeded">
-            Save
+      Save
     </button>
   </div>
 </form>

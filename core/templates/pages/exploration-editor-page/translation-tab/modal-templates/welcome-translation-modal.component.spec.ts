@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for welcome translation tab.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
@@ -24,6 +24,11 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 import {PageContextService} from 'services/page-context.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {WelcomeTranslationModalComponent} from './welcome-translation-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -45,8 +50,9 @@ describe('Welcome Translation Modal Component', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [WelcomeTranslationModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageContextService,
         UrlInterpolationService,
@@ -55,8 +61,9 @@ describe('Welcome Translation Modal Component', function () {
           useClass: MockActiveModal,
         },
         SiteAnalyticsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
   beforeEach(() => {

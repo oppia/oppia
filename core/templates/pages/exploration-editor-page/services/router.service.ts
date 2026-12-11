@@ -17,7 +17,7 @@
  */
 
 import {PlatformLocation} from '@angular/common';
-import {Injectable, EventEmitter, NgZone} from '@angular/core';
+import {Injectable, EventEmitter, NgZone, signal} from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {ExplorationInitStateNameService} from 'pages/exploration-editor-page/services/exploration-init-state-name.service';
@@ -48,7 +48,7 @@ export class RouterService {
   private SLUG_PREVIEW = 'preview';
   private SLUG_TRANSLATION = 'translation';
   private PREVIEW_TAB_WAIT_TIME_MSEC = 200;
-  private _activeTabName = this.TABS.MAIN.name;
+  private readonly activeTabName = signal(this.TABS.MAIN.name);
   private refreshSettingsTabEventEmitter = new EventEmitter();
   private refreshStatisticsTabEventEmitter = new EventEmitter();
   private refreshTranslationTabEventEmitter = new EventEmitter();
@@ -94,7 +94,7 @@ export class RouterService {
     this.externalSaveService.onExternalSave.emit();
 
     if (newPath.indexOf(this.TABS.TRANSLATION.path) === 0) {
-      this._activeTabName = this.TABS.TRANSLATION.name;
+      this.activeTabName.set(this.TABS.TRANSLATION.name);
       const [stateName, contentId, languageCode] = newPath
         .substring(this.TABS.TRANSLATION.path.length + 1)
         .split('/');
@@ -126,22 +126,22 @@ export class RouterService {
         }, 300);
       });
     } else if (newPath.indexOf(this.TABS.PREVIEW.path) === 0) {
-      this._activeTabName = this.TABS.PREVIEW.name;
+      this.activeTabName.set(this.TABS.PREVIEW.name);
       this._doNavigationWithState(newPath, this.SLUG_PREVIEW);
     } else if (newPath === this.TABS.SETTINGS.path) {
-      this._activeTabName = this.TABS.SETTINGS.name;
+      this.activeTabName.set(this.TABS.SETTINGS.name);
       this.refreshSettingsTabEventEmitter.emit();
     } else if (newPath === this.TABS.STATS.path) {
-      this._activeTabName = this.TABS.STATS.name;
+      this.activeTabName.set(this.TABS.STATS.name);
       this.refreshStatisticsTabEventEmitter.emit();
     } else if (newPath === this.TABS.IMPROVEMENTS.path) {
-      this._activeTabName = this.TABS.IMPROVEMENTS.name;
+      this.activeTabName.set(this.TABS.IMPROVEMENTS.name);
 
       Promise.resolve(
         this.explorationImprovementsService.isImprovementsTabEnabledAsync()
       ).then(improvementsTabIsEnabled => {
         if (
-          this._activeTabName === this.TABS.IMPROVEMENTS.name &&
+          this.activeTabName() === this.TABS.IMPROVEMENTS.name &&
           !improvementsTabIsEnabled
         ) {
           // Redirect to the main tab.
@@ -153,11 +153,11 @@ export class RouterService {
       this.refreshVersionHistoryEventEmitter.emit({
         forceRefresh: false,
       });
-      this._activeTabName = this.TABS.HISTORY.name;
+      this.activeTabName.set(this.TABS.HISTORY.name);
     } else if (newPath.indexOf(this.TABS.FEEDBACK.path) === 0) {
-      this._activeTabName = this.TABS.FEEDBACK.name;
+      this.activeTabName.set(this.TABS.FEEDBACK.name);
     } else if (newPath.indexOf('/gui/') === 0) {
-      this._activeTabName = this.TABS.MAIN.name;
+      this.activeTabName.set(this.TABS.MAIN.name);
       this._doNavigationWithState(newPath, this.SLUG_GUI);
     } else {
       if (this.explorationInitStateNameService.savedMemento) {
@@ -183,13 +183,13 @@ export class RouterService {
             clearInterval(waitForStatesToLoad);
             if (this.explorationStatesService.hasState(putativeStateName)) {
               this.stateEditorService.setActiveStateName(putativeStateName);
-              // We need to check this._activeTabName because the user may have
+              // We need to check the active tab because the user may have
               // navigated to a different tab before the states finish loading.
               // In such a case, we should not switch back to the editor main
               // tab.
               if (
                 pathType === this.SLUG_GUI &&
-                this._activeTabName === this.TABS.MAIN.name
+                this.activeTabName() === this.TABS.MAIN.name
               ) {
                 this.windowRef.nativeWindow.location.hash = path;
                 this.stateEditorRefreshService.onRefreshStateEditor.emit();
@@ -235,15 +235,17 @@ export class RouterService {
   }
 
   getActiveTabName(): string {
-    return this._activeTabName;
+    return this.activeTabName();
   }
 
   isLocationSetToNonStateEditorTab(): boolean {
-    let currentPath =
-      '/' +
-        this.windowRef.nativeWindow.location.hash
-          ?.split('#')[1]
-          ?.split('/')[1] ?? '';
+    // The fallback has to be grouped before the concatenation. Without the
+    // parentheses the `??` applies to the already-concatenated string, which
+    // can never be nullish and would append "undefined" to the path instead.
+    const currentTab =
+      this.windowRef.nativeWindow.location.hash?.split('#')[1]?.split('/')[1] ??
+      '';
+    let currentPath = '/' + currentTab;
 
     return (
       currentPath === this.TABS.MAIN.path ||
@@ -270,7 +272,7 @@ export class RouterService {
       return;
     }
 
-    if (this._activeTabName === this.TABS.MAIN.name) {
+    if (this.activeTabName() === this.TABS.MAIN.name) {
       const container = document.querySelector(
         '.oppia-editor-cards-container'
       ) as HTMLElement;
@@ -351,7 +353,7 @@ export class RouterService {
   }
 
   navigateToPreviewTab(): void {
-    if (this._activeTabName !== this.TABS.PREVIEW.name) {
+    if (this.activeTabName() !== this.TABS.PREVIEW.name) {
       this._savePendingChanges();
       setTimeout(() => {
         this._actuallyNavigate(this.SLUG_PREVIEW, null);

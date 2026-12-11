@@ -16,17 +16,17 @@
  * @fileoverview Component for the 'terms' page.
  */
 
-import {Component} from '@angular/core';
-import {AppConstants} from 'app.constants';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
+import {MatCardModule} from '@angular/material/card';
 
 @Component({
   selector: 'terms-page',
   templateUrl: './terms-page.component.html',
   styleUrls: ['./terms-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [MatCardModule],
 })
 export class TermsPageComponent {
-  PAGES_REGISTERED_WITH_FRONTEND = AppConstants.PAGES_REGISTERED_WITH_FRONTEND;
-
   scrollTo(el: HTMLElement): void {
     el.scrollIntoView({behavior: 'smooth'});
   }

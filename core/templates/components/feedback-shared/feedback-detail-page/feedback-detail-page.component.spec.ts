@@ -16,8 +16,9 @@
  * @fileoverview Unit tests for FeedbackDetailPageComponent.
  */
 
+import {TranslateModule} from '@ngx-translate/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FeedbackDetailPageComponent} from './feedback-detail-page.component';
 import {DateTimeFormatService} from 'services/date-time-format.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -31,6 +32,11 @@ import {
   ReportType,
 } from 'domain/feedback/feedback.model';
 import {LessonFeedbackDetailResponse} from '../../../domain/feedback/feedback.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('FeedbackDetailPageComponent', () => {
   let component: FeedbackDetailPageComponent;
@@ -140,7 +146,11 @@ describe('FeedbackDetailPageComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [FeedbackSharedModule, HttpClientTestingModule],
+      imports: [FeedbackSharedModule, TranslateModule.forRoot()],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 

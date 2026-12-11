@@ -1,0 +1,118 @@
+// Material Design 3 theme for the Angular app.
+//
+// Angular Material components (MatCard, MatButton, MatDialog, ...) read their
+// colors, typography and elevation from the --mat-sys-* custom properties
+// emitted here. Without this theme those properties are unset, which makes the
+// MDC-based components render with transparent backgrounds and no elevation.
+// The legacy classes in oppia-material.css do not cover MDC components.
+//
+// The cyan/blue palettes approximate the teal (#009688) and blue branding of
+// the legacy Material 2 theme that oppia-material.css was generated from.
+@use 'sass:map';
+@use '@angular/material' as mat;
+
+// Angular Material expresses its type scale in rem units, but oppia.css sets
+// the root font size to 62.5% (10px) so that 1rem = 10px for Oppia's own
+// layout. Using the rem-based type scale as-is would shrink all Material text
+// by 37.5%. These values restate the Material 3 type scale in px, assuming the
+// standard 16px base font size.
+$_type-scale: (
+  display-large: (
+    size: 57px,
+    line-height: 64px,
+    tracking: -0.25px,
+  ),
+  display-medium: (
+    size: 45px,
+    line-height: 52px,
+    tracking: 0,
+  ),
+  display-small: (
+    size: 36px,
+    line-height: 44px,
+    tracking: 0,
+  ),
+  headline-large: (
+    size: 32px,
+    line-height: 40px,
+    tracking: 0,
+  ),
+  headline-medium: (
+    size: 28px,
+    line-height: 36px,
+    tracking: 0,
+  ),
+  headline-small: (
+    size: 24px,
+    line-height: 32px,
+    tracking: 0,
+  ),
+  title-large: (
+    size: 22px,
+    line-height: 28px,
+    tracking: 0,
+  ),
+  title-medium: (
+    size: 16px,
+    line-height: 24px,
+    tracking: 0.15px,
+  ),
+  title-small: (
+    size: 14px,
+    line-height: 20px,
+    tracking: 0.1px,
+  ),
+  body-large: (
+    size: 16px,
+    line-height: 24px,
+    tracking: 0.5px,
+  ),
+  body-medium: (
+    size: 14px,
+    line-height: 20px,
+    tracking: 0.25px,
+  ),
+  body-small: (
+    size: 12px,
+    line-height: 16px,
+    tracking: 0.4px,
+  ),
+  label-large: (
+    size: 14px,
+    line-height: 20px,
+    tracking: 0.1px,
+  ),
+  label-medium: (
+    size: 12px,
+    line-height: 16px,
+    tracking: 0.5px,
+  ),
+  label-small: (
+    size: 11px,
+    line-height: 16px,
+    tracking: 0.5px,
+  ),
+);
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$cyan-palette,
+        tertiary: mat.$blue-palette,
+        theme-type: light,
+      ),
+      typography: (
+        plain-family: 'Roboto, Arial, sans-serif',
+        brand-family: 'Roboto, Arial, sans-serif',
+      ),
+      density: 0,
+    )
+  );
+
+  @each $name, $values in $_type-scale {
+    --mat-sys-#{$name}-size: #{map.get($values, size)};
+    --mat-sys-#{$name}-line-height: #{map.get($values, line-height)};
+    --mat-sys-#{$name}-tracking: #{map.get($values, tracking)};
+  }
+}

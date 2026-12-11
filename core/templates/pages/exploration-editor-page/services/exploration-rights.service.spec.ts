@@ -19,8 +19,8 @@
 
 import {TestBed, fakeAsync, tick} from '@angular/core/testing';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {AlertsService} from 'services/alerts.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
@@ -32,7 +32,12 @@ import {
   ModeratorRightsBackendData,
 } from './exploration-rights-backend-api.service';
 import cloneDeep from 'lodash/cloneDeep';
-import {HttpErrorResponse} from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration rights service', () => {
   let ers: ExplorationRightsService;
@@ -59,7 +64,7 @@ describe('Exploration rights service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: ExplorationDataService,
@@ -71,6 +76,8 @@ describe('Exploration rights service', () => {
           },
         },
         ExplorationRightsBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

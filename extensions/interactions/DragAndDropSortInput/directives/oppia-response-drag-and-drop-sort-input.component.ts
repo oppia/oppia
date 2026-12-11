@@ -16,7 +16,7 @@
  * @fileoverview Component for the DragAndDropSortInput response.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {DragAndDropAnswer} from 'interactions/answer-defs';
 
@@ -24,6 +24,8 @@ import {DragAndDropAnswer} from 'interactions/answer-defs';
   selector: 'oppia-response-drag-and-drop-sort-input',
   templateUrl: './drag-and-drop-sort-input-response.component.html',
   styleUrls: ['./drag-and-drop-sort-input-response.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ResponseDragAndDropSortInputComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

@@ -20,9 +20,11 @@
       </schema-based-editor>
     </div>
   </form>
-  <div *ngIf="isHintLengthExceeded(tmpHint)" class="oppia-length-validation-error" tabindex="0">
-    The hint length is too long. Please use at most 500 characters.
-  </div>
+  @if (isHintLengthExceeded(tmpHint)) {
+    <div class="oppia-length-validation-error" tabindex="0">
+      The hint length is too long. Please use at most 500 characters.
+    </div>
+  }
 </div>
 
 <div class="modal-footer">

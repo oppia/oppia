@@ -20,10 +20,15 @@
 
 import {TestBed, waitForAsync} from '@angular/core/testing';
 import {CheckpointProgressService} from './checkpoint-progress.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TranslateModule} from '@ngx-translate/core';
 import {PlayerTranscriptService} from './player-transcript.service';
 import {ExplorationEngineService} from './exploration-engine.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('CheckpointProgressService', () => {
   let checkpointProgressService: CheckpointProgressService;
@@ -32,8 +37,12 @@ describe('CheckpointProgressService', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, TranslateModule.forRoot()],
-      providers: [CheckpointProgressService],
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        CheckpointProgressService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

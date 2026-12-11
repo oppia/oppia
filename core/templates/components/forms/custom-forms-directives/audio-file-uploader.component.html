@@ -4,7 +4,7 @@
            class="e2e-test-upload-audio-input"
            aria-label="Upload voiceover file"
            (change)="this.addAudio($event)"
-           #fileInput>
+      #fileInput>
   </form>
   <div class="license-warning" tabindex="0">
     Please only upload audio files that you created yourself and that you are willing to license under the site's
@@ -16,8 +16,10 @@
     Audio translation files should be less than <b>five minutes</b> long.
   </div>
 
-  <div *ngIf="errorMessage" class="error-message e2e-test-upload-error-message">
-    <i class="fas fa-exclamation-triangle"></i>
-    {{errorMessage}}
-  </div>
+  @if (errorMessage) {
+    <div class="error-message e2e-test-upload-error-message">
+      <i class="fas fa-exclamation-triangle"></i>
+      {{errorMessage}}
+    </div>
+  }
 </div>

@@ -16,8 +16,9 @@
  * @fileoverview Component for the logout page.
  */
 
-import {Component, OnInit} from '@angular/core';
-import firebase from 'firebase/app';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/auth';
 
 import {AlertsService} from 'services/alerts.service';
 import {AuthService} from 'services/auth.service';
@@ -28,6 +29,8 @@ import {UtilsService} from 'services/utils.service';
 @Component({
   selector: 'logout-page',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LogoutPageComponent implements OnInit {
   constructor(

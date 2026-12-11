@@ -25,13 +25,18 @@ import {
 } from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {MaterialModule} from 'modules/material.module';
 
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
 import {AlertsService} from 'services/alerts.service';
 
 import {TopicManagerRoleEditorModalComponent} from './topic-manager-role-editor-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('TopicManagerRoleEditorModalComponent', () => {
   let component: TopicManagerRoleEditorModalComponent;
@@ -42,9 +47,15 @@ describe('TopicManagerRoleEditorModalComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [FormsModule, MaterialModule, HttpClientTestingModule],
       declarations: [TopicManagerRoleEditorModalComponent],
-      providers: [NgbActiveModal, AdminBackendApiService, AlertsService],
+      imports: [FormsModule, MaterialModule],
+      providers: [
+        NgbActiveModal,
+        AdminBackendApiService,
+        AlertsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

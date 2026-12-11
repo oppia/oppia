@@ -28,7 +28,7 @@ import sys
 import threading
 
 from core import feconf
-from scripts import common
+from scripts import common, lighthouse_gzip_proxy
 
 import psutil
 from typing import (
@@ -231,6 +231,41 @@ def managed_dev_appserver(
         )
         common.wait_for_port_to_be_in_use(port)
         yield proc
+
+
+@contextlib.contextmanager
+def managed_gzip_proxy(
+    upstream_port: int, port: int, host: str = '127.0.0.1'
+) -> Iterator[None]:
+    """Returns a context manager for a gzip proxy in front of a local server.
+
+    The App Engine development server does not compress responses, while the
+    production Google Front End does. The proxy lets the Lighthouse checks
+    measure compressed response sizes that match production.
+
+    Args:
+        upstream_port: int. The port of the server whose responses should be
+            proxied and compressed.
+        port: int. The port the proxy should listen on.
+        host: str. The host the proxy should bind to.
+
+    Yields:
+        None. Yields control while the proxy is running.
+    """
+    proxy_server = lighthouse_gzip_proxy.create_server(
+        port=port, upstream_port=upstream_port, host=host
+    )
+    proxy_thread = threading.Thread(
+        target=proxy_server.serve_forever, daemon=True
+    )
+    proxy_thread.start()
+    try:
+        common.wait_for_port_to_be_in_use(port)
+        yield
+    finally:
+        proxy_server.shutdown()
+        proxy_server.server_close()
+        proxy_thread.join()
 
 
 @contextlib.contextmanager
@@ -474,9 +509,14 @@ def managed_ng_build(
         if watch_mode:
             for line in iter(read_line_func, None):
                 common.write_stdout_safe(line)
-                # Message printed when a compilation has succeeded. We break
-                # after the first one to ensure the site is ready to be visited.
-                if b'Build at: ' in line:
+                # Angular 21 and earlier printed "Build at:". Angular 22's
+                # application builder prints this completion message instead.
+                # Break after the first successful build so the site is ready
+                # to be visited.
+                if (
+                    b'Build at: ' in line
+                    or b'Application bundle generation complete' in line
+                ):
                     break
             else:
                 # If none of the lines contained the string 'Built at',

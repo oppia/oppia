@@ -22,6 +22,7 @@ import {
   ElementRef,
   Input,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {MathFormulaDetectionService} from 'services/math-formula-detection.service';
@@ -161,6 +162,8 @@ export interface ImageDetails {
   selector: 'oppia-translation-modal',
   templateUrl: './translation-modal.component.html',
   styleUrls: ['./translation-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslationModalComponent {
   // These properties below are initialized using Angular lifecycle hooks
@@ -173,7 +176,7 @@ export class TranslationModalComponent {
   mathWarningIsMinimized: boolean = false;
   activeContentType!: string;
   activeRuleDescription!: string;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-restricted-types
   originalOpenCustomizationModal!: Function;
   uploadingTranslation: boolean = false;
   subheading!: string;

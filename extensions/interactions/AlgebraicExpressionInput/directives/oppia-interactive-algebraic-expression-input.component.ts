@@ -20,7 +20,13 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {CurrentInteractionService} from 'pages/exploration-player-page/services/current-interaction.service';
 import {GuppyConfigurationService} from 'services/guppy-configuration.service';
 import {GuppyInitializationService} from 'services/guppy-initialization.service';
@@ -39,6 +45,8 @@ interface FocusObj {
   selector: 'oppia-interactive-algebraic-expression-input',
   templateUrl: './algebraic-expression-input-interaction.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AlgebraicExpressionInputInteractionComponent
   implements OnInit, OnDestroy

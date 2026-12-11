@@ -18,7 +18,11 @@
 
 import {ElementRef} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {FormControl, FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {
+  UntypedFormControl,
+  FormsModule,
+  ReactiveFormsModule,
+} from '@angular/forms';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {MaterialModule} from 'modules/material.module';
 import {MultiSelectionFieldComponent} from './multi-selection-field.component';
@@ -58,7 +62,7 @@ describe('Multi Selection Field Component', () => {
           callb(input);
         },
       },
-    } as FormControl;
+    } as UntypedFormControl;
     componentInstance.ngOnInit();
     input = 'selection 1';
     componentInstance.formCtrl = {
@@ -67,7 +71,7 @@ describe('Multi Selection Field Component', () => {
           callb(input);
         },
       },
-    } as FormControl;
+    } as UntypedFormControl;
     componentInstance.ngOnInit();
     expect(componentInstance.readOnlySelections).toEqual(
       componentInstance.selections

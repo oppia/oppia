@@ -20,9 +20,11 @@ import {Injectable} from '@angular/core';
 
 import {FractionAnswer} from 'interactions/answer-defs';
 import {Fraction} from 'domain/objects/fraction.model';
-import {BaseInteractionValidationService} from 'interactions/base-interaction-validation.service';
+import {
+  BaseInteractionValidationService,
+  Warning,
+} from 'interactions/base-interaction-validation.service';
 import {AppConstants} from 'app.constants';
-import {Warning} from 'services/alerts.service';
 import {FractionInputCustomizationArgs} from 'interactions/customization-args-defs';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {Outcome} from 'domain/exploration/outcome.model';

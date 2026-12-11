@@ -30,15 +30,23 @@ import {
 } from './state-diff-modal.component';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {HistoryTabYamlConversionService} from '../services/history-tab-yaml-conversion.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('State Diff Modal Component', () => {
   let component: StateDiffModalComponent;
   let fixture: ComponentFixture<StateDiffModalComponent>;
   let historyTabYamlConversionService: HistoryTabYamlConversionService;
 
-  let headers: headersAndYamlStrs;
+  const headers: headersAndYamlStrs = {
+    leftPane: 'Old state',
+    rightPane: 'New state',
+  };
   let newState: State | null;
   let newStateName = 'New state';
   let oldState: State | null;
@@ -46,10 +54,15 @@ describe('State Diff Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StateDiffModalComponent],
-      providers: [NgbActiveModal, HistoryTabYamlConversionService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        NgbActiveModal,
+        HistoryTabYamlConversionService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

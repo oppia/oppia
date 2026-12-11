@@ -12,10 +12,12 @@
     <div class="progress-bar" [ngClass]="{'reverse-checkpoint-order': isLanguageRTL()}">
       <div class="completed-progress-bar" [style.width.%]="getCompletedProgressBarWidth()"></div>
     </div>
-    <div *ngFor="let checkpointNode of checkpointStatusArray; index as idx"
-         [ngClass]="{'completed-checkpoint-node': checkpointStatusArray[idx] === 'completed', 'in-progress-checkpoint-node': checkpointStatusArray[idx] === 'in-progress', 'incomplete-checkpoint-node': checkpointStatusArray[idx] === 'incomplete'}">
-      {{ idx + 1 }}
-    </div>
+    @for (checkpointNode of checkpointStatusArray; track checkpointNode; let idx = $index) {
+      <div
+        [ngClass]="{'completed-checkpoint-node': checkpointStatusArray[idx] === 'completed', 'in-progress-checkpoint-node': checkpointStatusArray[idx] === 'in-progress', 'incomplete-checkpoint-node': checkpointStatusArray[idx] === 'incomplete'}">
+        {{ idx + 1 }}
+      </div>
+    }
   </div>
   <div class="continue-text e2e-test-progress-reminder-continue-text">
     {{ 'I18N_PROGRESS_REMINDER_CONTINUE_TEXT' | translate }}

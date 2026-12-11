@@ -20,7 +20,14 @@
 // may be additional customization options for the editor that should be passed
 // in via initArgs.
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {GuppyInitializationService} from 'services/guppy-initialization.service';
@@ -29,6 +36,8 @@ import {GuppyInitializationService} from 'services/guppy-initialization.service'
   selector: 'allowed-variables-editor',
   templateUrl: './allowed-variables-editor.component.html',
   styleUrls: ['./allowed-variables-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AllowedVariablesEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

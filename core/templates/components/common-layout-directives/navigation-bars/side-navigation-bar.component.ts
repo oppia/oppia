@@ -16,7 +16,7 @@
  * @fileoverview Component for the side navigation bar.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {NavbarAndFooterGATrackingPages} from 'app.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -31,6 +31,8 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
   selector: 'oppia-side-navigation-bar',
   templateUrl: './side-navigation-bar.component.html',
   styleUrls: ['./side-navigation-bar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SideNavigationBarComponent {
   // These properties are initialized using Angular lifecycle hooks
@@ -63,7 +65,7 @@ export class SideNavigationBarComponent {
   learnSubmenuIsShown: boolean = true;
   aboutSubmenuIsShown: boolean = false;
   impactReportSubmenuIsShown: boolean = false;
-  userIsLoggedIn!: boolean;
+  userIsLoggedIn: boolean = false;
 
   PAGES_REGISTERED_WITH_FRONTEND = AppConstants.PAGES_REGISTERED_WITH_FRONTEND;
 

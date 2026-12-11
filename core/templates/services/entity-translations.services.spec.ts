@@ -16,7 +16,7 @@
  * @fileoverview Tests for EntityTranslationsService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks, tick} from '@angular/core/testing';
 import {
   EntityTranslation,
@@ -25,6 +25,11 @@ import {
 import {EntityTranslationBackendApiService} from 'pages/exploration-editor-page/services/entity-translation-backend-api.service';
 import {EntityTranslationsService} from './entity-translations.services';
 import {TranslatedContent} from 'domain/exploration/translated-content.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Entity translations service', () => {
   let entityTranslationsService: EntityTranslationsService;
@@ -34,8 +39,12 @@ describe('Entity translations service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [EntityTranslationsService],
+      imports: [],
+      providers: [
+        EntityTranslationsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     entityTranslationsService = TestBed.inject(EntityTranslationsService);
     etbs = TestBed.inject(EntityTranslationBackendApiService);

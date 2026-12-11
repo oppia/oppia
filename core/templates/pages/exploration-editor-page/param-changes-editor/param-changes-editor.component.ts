@@ -17,7 +17,14 @@
  * both the exploration settings tab and the state editor page).
  */
 
-import {Component, Injector, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Injector,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {Subscription} from 'rxjs';
 import {ExplorationParamSpecsService} from '../services/exploration-param-specs.service';
@@ -31,7 +38,7 @@ import {StateParamChangesService} from 'components/state-editor/state-editor-pro
 import {ExplorationParamChangesService} from '../services/exploration-param-changes.service';
 import cloneDeep from 'lodash/cloneDeep';
 import {ParamSpecs} from 'domain/exploration/param-specs.model';
-import {CdkDragSortEvent, moveItemInArray} from '@angular/cdk/drag-drop';
+import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
 
 interface RandomSelectorCustomizationArgs {
   list_of_values: (string | number | boolean)[];
@@ -64,6 +71,8 @@ const PARAM_GENERATOR_IDS = {
   selector: 'param-changes-editor',
   templateUrl: './param-changes-editor.component.html',
   styleUrls: ['./param-changes-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ParamChangesEditorComponent implements OnInit, OnDestroy {
   @Input() paramChangesServiceName!:
@@ -125,7 +134,7 @@ export class ParamChangesEditorComponent implements OnInit, OnDestroy {
     private injector: Injector
   ) {}
 
-  drop(event: CdkDragSortEvent<ParamChange[]>): void {
+  drop(event: CdkDragDrop<ParamChange[]>): void {
     moveItemInArray(
       this.displayedParamChanges,
       event.previousIndex,
@@ -363,9 +372,9 @@ export class ParamChangesEditorComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.paramChangesService = this.injector.get(
-      this.SERVICE_MAPPING[this.paramChangesServiceName]
-    );
+    this.paramChangesService = this.injector.get<
+      ExplorationParamChangesService | StateParamChangesService
+    >(this.SERVICE_MAPPING[this.paramChangesServiceName]);
 
     this.isParamChangesEditorOpen = false;
     this.warningText = '';

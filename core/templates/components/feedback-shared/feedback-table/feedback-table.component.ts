@@ -42,6 +42,7 @@ import type {
   templateUrl: './feedback-table.component.html',
   styleUrls: ['./feedback-table.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
 export class FeedbackTableComponent {
   @Input() feedbackSummaries: (

@@ -16,7 +16,13 @@
  * @fileoverview Component for the practice session.
  */
 
-import {ChangeDetectorRef, Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 import {UrlService} from 'services/contextual/url.service';
@@ -40,6 +46,8 @@ enum PracticeSessionType {
   selector: 'practice-session-page',
   templateUrl: './practice-session-page.component.html',
   styleUrls: ['./practice-session-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PracticeSessionPageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

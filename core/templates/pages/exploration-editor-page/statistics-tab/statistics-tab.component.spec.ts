@@ -30,7 +30,7 @@ import {
 import {States, StateObjectsBackendDict} from 'domain/exploration/states.model';
 import {AlertsService} from 'services/alerts.service';
 import {ComputeGraphService} from 'services/compute-graph.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   FetchExplorationBackendResponse,
@@ -43,6 +43,11 @@ import {StatisticsTabComponent} from './statistics-tab.component';
 import {ExplorationDataService} from '../services/exploration-data.service';
 import {ExplorationStats} from 'domain/statistics/exploration-stats.model';
 import {StateStatsModalComponent} from './templates/state-stats-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Statistics Tab Component', () => {
   let component: StatisticsTabComponent;
@@ -63,8 +68,9 @@ describe('Statistics Tab Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [StateStatsModalComponent, StatisticsTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         {
           provide: ExplorationDataService,
@@ -76,8 +82,9 @@ describe('Statistics Tab Component', () => {
           provide: RouterService,
           useClass: MockRouterService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
@@ -376,7 +383,7 @@ describe('Statistics Tab Component', () => {
       refreshStatisticsTabEventEmitter.emit();
       tick();
 
-      expect(component.statsGraphData).toEqual(undefined);
+      expect(component.statsGraphData).toBeUndefined();
       expect(component.pieChartData).toEqual([
         ['Type', 'Number'],
         ['Completions', 5],

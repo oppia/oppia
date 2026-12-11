@@ -16,7 +16,7 @@
  * @fileoverview Controller for keyboard shortcut help modal.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlService} from 'services/contextual/url.service';
 import {PageContextService} from 'services/page-context.service';
@@ -25,6 +25,8 @@ import {PageContextService} from 'services/page-context.service';
   selector: 'keyboard-shortcut-help-modal',
   templateUrl: './keyboard-shortcut-help-modal.component.html',
   styleUrls: ['./keyboard-shortcut-help-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class KeyboardShortcutHelpModalComponent implements OnInit {
   constructor(

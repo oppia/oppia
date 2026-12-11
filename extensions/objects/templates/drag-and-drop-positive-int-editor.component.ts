@@ -16,11 +16,20 @@
  * @fileoverview Component for drag and drop positive int editor.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 @Component({
   selector: 'drag-and-drop-positive-int-editor',
   templateUrl: './drag-and-drop-positive-int-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DragAndDropPositiveIntEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

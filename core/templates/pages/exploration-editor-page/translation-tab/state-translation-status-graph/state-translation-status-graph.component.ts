@@ -16,7 +16,7 @@
  * @fileoverview Compoennt for the state translation status graph.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 import {GraphDataService} from 'pages/exploration-editor-page/services/graph-data.service';
@@ -27,6 +27,8 @@ import {TranslationStatusService} from '../services/translation-status.service';
   selector: 'oppia-state-translation-status-graph',
   templateUrl: './state-translation-status-graph.component.html',
   styleUrls: ['./state-translation-status-graph.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateTranslationStatusGraphComponent {
   // This property is initialized using Angular lifecycle hooks

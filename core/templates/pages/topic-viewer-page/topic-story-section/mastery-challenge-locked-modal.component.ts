@@ -17,7 +17,7 @@
  * trophy icon in the navigation bar before completing all story chapters.
  */
 
-import {Component, Optional} from '@angular/core';
+import {Component, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -26,6 +26,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'mastery-challenge-locked-modal',
   templateUrl: './mastery-challenge-locked-modal.component.html',
   styleUrls: ['./mastery-challenge-locked-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MasteryChallengeLockedModalComponent extends ConfirmOrCancelModal {
   bottomSheetRef: MatBottomSheetRef | undefined;

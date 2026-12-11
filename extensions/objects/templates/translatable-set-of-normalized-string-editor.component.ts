@@ -22,6 +22,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
@@ -34,6 +35,8 @@ export interface TranslatableSetOfStringSchema {
 @Component({
   selector: 'translatable-set-of-normalized-string-editor',
   templateUrl: './translatable-set-of-normalized-string-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslatableSetOfNormalizedStringEditorComponent
   implements OnInit

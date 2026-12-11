@@ -20,12 +20,12 @@ import {
   AfterViewInit,
   ChangeDetectorRef,
   Component,
-  ComponentFactoryResolver,
   Input,
   OnChanges,
   SimpleChange,
   ViewChild,
   ViewContainerRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {CopierComponent} from '../../../../../extensions/value_generators/templates/copier.component';
 import {RandomSelectorComponent} from '../../../../../extensions/value_generators/templates/random-selector.component';
@@ -33,6 +33,8 @@ import {RandomSelectorComponent} from '../../../../../extensions/value_generator
 @Component({
   selector: 'oppia-value-generator-editor',
   templateUrl: './value-generator-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ValueGeneratorEditorComponent implements OnChanges, AfterViewInit {
   @Input() generatorId!: string;
@@ -53,24 +55,16 @@ export class ValueGeneratorEditorComponent implements OnChanges, AfterViewInit {
     'random-selector': RandomSelectorComponent,
   };
 
-  constructor(
-    private componentFactoryResolver: ComponentFactoryResolver,
-    private changeDetectorRef: ChangeDetectorRef
-  ) {}
+  constructor(private changeDetectorRef: ChangeDetectorRef) {}
 
   ngAfterViewInit(): void {
     const componentName: 'copier' | 'random-selector' = this.generatorId
       .replace(/([a-z])([A-Z])/g, '$1-$2')
       .toLowerCase() as 'copier' | 'random-selector';
 
-    const componentFactory =
-      this.componentFactoryResolver.resolveComponentFactory<
-        CopierComponent | RandomSelectorComponent
-      >(this.TAG_TO_INTERACTION_MAPPING[componentName]);
-
     const componentRef = this.viewContainerRef.createComponent<
       CopierComponent | RandomSelectorComponent
-    >(componentFactory);
+    >(this.TAG_TO_INTERACTION_MAPPING[componentName]);
 
     componentRef.instance.customizationArgs = this.customizationArgs;
     componentRef.instance.generatorId = this.generatorId;

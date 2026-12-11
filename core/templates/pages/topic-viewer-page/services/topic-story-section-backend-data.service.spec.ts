@@ -20,7 +20,7 @@ import {TestBed} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
 
 import {StoryNode} from 'domain/story/story-node.model';
-import {StorySummary} from 'domain/story/story-summary.model';
+import {ArcBackendDict, StorySummary} from 'domain/story/story-summary.model';
 import {QuestionBackendApiService} from 'domain/question/question-backend-api.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {UrlService} from 'services/contextual/url.service';
@@ -295,7 +295,9 @@ describe('TopicStorySectionBackendDataService', () => {
   it('should return empty module groups when arcs are null', () => {
     const node1 = createStoryNodeSpy('Lesson 1', 'Desc', 'exp_1', 'node_1');
     const storySummary = createStorySummarySpy(['Lesson 1'], [node1]);
-    storySummary.getArcs.and.returnValue(null);
+    const getArcs: jasmine.Spy<() => ArcBackendDict[] | null> =
+      storySummary.getArcs;
+    getArcs.and.returnValue(null);
 
     const groups = service.buildModuleGroups([node1], storySummary, []);
 

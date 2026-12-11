@@ -3,7 +3,9 @@
   <div leaflet
        id="interactiveMap"
        class="oppia-interactive-map"
-       [leafletOptions]="mapOptions">
-    <div *ngIf="mapMarkers" [leafletLayer]="mapMarkers"></div>
+    [leafletOptions]="mapOptions">
+    @if (mapMarkers) {
+      <div [leafletLayer]="mapMarkers"></div>
+    }
   </div>
 </div>

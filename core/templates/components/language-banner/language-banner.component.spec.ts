@@ -16,7 +16,8 @@
  * @fileoverview Unit tests for LanguageBannerComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {Injector, PLATFORM_ID} from '@angular/core';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   TestBed,
@@ -34,6 +35,11 @@ import {UserService} from 'services/user.service';
 import {Router} from '@angular/router';
 import {RouterTestingModule} from '@angular/router/testing';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockUserService {
   getUserInfoAsync() {
@@ -63,16 +69,13 @@ describe('LanguageBannerComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        FormsModule,
-        CookieModule.forRoot(),
-        HttpClientTestingModule,
-        RouterTestingModule,
-      ],
       declarations: [LanguageBannerComponent, MockTranslatePipe],
+      imports: [FormsModule, CookieModule.forRoot(), RouterTestingModule],
       providers: [
         {provide: Router, useClass: MockRouter},
         {provide: UserService, useClass: MockUserService},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   });
@@ -107,6 +110,22 @@ describe('LanguageBannerComponent', () => {
       value: originalNavigatorLanguage,
       configurable: true,
     });
+  });
+
+  it('should keep the banner hidden during server rendering', () => {
+    const getUserInfo = spyOn(userService, 'getUserInfoAsync');
+    const serverComponent = Injector.create({
+      providers: [
+        LanguageBannerComponent,
+        {provide: PLATFORM_ID, useValue: 'server'},
+      ],
+      parent: fixture.debugElement.injector,
+    }).get(LanguageBannerComponent);
+
+    serverComponent.ngOnInit();
+
+    expect(serverComponent.bannerIsVisible).toBeFalse();
+    expect(getUserInfo).not.toHaveBeenCalled();
   });
 
   it('should create', () => {

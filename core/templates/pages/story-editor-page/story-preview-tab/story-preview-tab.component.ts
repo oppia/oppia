@@ -16,7 +16,12 @@
  * @fileoverview Component for the story preview tab.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {StoryNode} from 'domain/story/story-node.model';
 import {StoryContents} from 'domain/story/story-contents-object.model';
 import {Story} from 'domain/story/story.model';
@@ -38,6 +43,8 @@ interface IconsArray {
   selector: 'oppia-story-preview-tab',
   templateUrl: './story-preview-tab.component.html',
   styleUrls: ['./story-preview-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryPreviewTabComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

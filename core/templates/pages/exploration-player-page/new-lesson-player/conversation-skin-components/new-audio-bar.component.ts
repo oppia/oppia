@@ -21,6 +21,7 @@ import {
   Component,
   ElementRef,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {Voiceover} from 'domain/exploration/voiceover.model';
@@ -41,6 +42,8 @@ import {MobileMenuService} from 'pages/exploration-player-page/services/mobile-m
   selector: 'oppia-new-audio-bar',
   templateUrl: './new-audio-bar.component.html',
   styleUrls: ['./new-audio-bar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NewAudioBarComponent {
   @ViewChild('audioControls', {static: false}) audioControlsRef!: ElementRef;

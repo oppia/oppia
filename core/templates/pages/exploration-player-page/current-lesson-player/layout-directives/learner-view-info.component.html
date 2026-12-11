@@ -5,23 +5,33 @@
       <h1 class="oppia-exploration-h1">
         <span class="e2e-test-exploration-header oppia-exploration-header"
               itemprop="description">
-          <span *ngIf="!isHackyExpTitleTranslationDisplayed()">
-            {{ explorationTitle }}
-          </span>
-          <span *ngIf="isHackyExpTitleTranslationDisplayed()">
-            {{ explorationTitleTranslationKey | translate }}
-          </span>
+          @if (!isHackyExpTitleTranslationDisplayed()) {
+            <span>
+              {{ explorationTitle }}
+            </span>
+          }
+          @if (isHackyExpTitleTranslationDisplayed()) {
+            <span>
+              {{ explorationTitleTranslationKey | translate }}
+            </span>
+          }
         </span>
       </h1>
-      <a class="oppia-topic-title" *ngIf="isLinkedToTopic == true"
-         [href]="getTopicUrl()">
-        <span *ngIf="!isHackyTopicNameTranslationDisplayed()">
-          {{ topicName }}
-        </span>
-        <span *ngIf="isHackyTopicNameTranslationDisplayed()">
-          {{ topicNameTranslationKey | translate }}
-        </span>
-      </a>
+      @if (isLinkedToTopic == true) {
+        <a class="oppia-topic-title"
+           [href]="getTopicUrl()">
+          @if (!isHackyTopicNameTranslationDisplayed()) {
+            <span>
+              {{ topicName }}
+            </span>
+          }
+          @if (isHackyTopicNameTranslationDisplayed()) {
+            <span>
+              {{ topicNameTranslationKey | translate }}
+            </span>
+          }
+        </a>
+      }
     </div>
   </li>
 </ul>

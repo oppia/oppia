@@ -34,7 +34,7 @@ import {ExplorationStats} from 'domain/statistics/exploration-stats.model';
 import {ExplorationStatsService} from 'services/exploration-stats.service';
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
 import {HighBounceRateTask} from 'domain/improvements/high-bounce-rate-task.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {PlaythroughIssuesBackendApiService} from 'services/playthrough-issues-backend-api.service';
 import {Playthrough} from 'domain/statistics/playthrough.model';
@@ -45,6 +45,11 @@ import {StateTopAnswersStatsService} from 'services/state-top-answers-stats.serv
 import {UserExplorationPermissionsService} from 'pages/exploration-editor-page/services/user-exploration-permissions.service';
 import {GenerateContentIdService} from './generate-content-id.service';
 import {ExplorationTask} from 'domain/improvements/exploration-task.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -156,7 +161,8 @@ describe('Exploration Improvements Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      declarations: [ConfirmDeleteStateModalComponent],
+      imports: [],
       providers: [
         ExplorationImprovementsService,
         ChangeListService,
@@ -164,8 +170,9 @@ describe('Exploration Improvements Service', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      declarations: [ConfirmDeleteStateModalComponent],
     });
   });
 

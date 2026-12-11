@@ -26,6 +26,7 @@ import {Injectable, Pipe, PipeTransform} from '@angular/core';
 // We can all specify ascending and descending orders using 'isDescending'.
 @Pipe({
   name: 'sortBy',
+  standalone: false,
 })
 @Injectable({
   providedIn: 'root',

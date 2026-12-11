@@ -16,13 +16,41 @@
  * @fileoverview Entry point for angular AoT build.
  */
 
-import 'pages/common-imports';
-import {platformBrowserDynamic} from '@angular/platform-browser-dynamic';
-import {enableProdMode} from '@angular/core';
-import {AppModule} from 'pages/oppia-root/app.module';
+// The prerendered document remains readable while Angular is unloaded.
+const isPrerendered = document.querySelector('oppia-root[ngh]') !== null;
 
-enableProdMode();
+const bootstrap = async (): Promise<void> => {
+  const [{enableProdMode}, {platformBrowser}] = await Promise.all([
+    import('@angular/core'),
+    import('@angular/platform-browser'),
+    import('pages/common-imports'),
+  ]);
+  enableProdMode();
 
-platformBrowserDynamic()
-  .bootstrapModule(AppModule)
-  .catch(err => console.error(err));
+  const rootModule = isPrerendered
+    ? (await import('pages/oppia-root/static-pages-browser.module'))
+        .StaticPagesBrowserModule
+    : (await import('pages/oppia-root/app.module')).AppModule;
+  await platformBrowser().bootstrapModule(rootModule);
+};
+
+const start = (): void => {
+  bootstrap().catch(err => console.error(err));
+};
+
+if (isPrerendered) {
+  const listeners = new AbortController();
+  const startOnInteraction = (): void => {
+    listeners.abort();
+    start();
+  };
+  // Angular's event replay queues input while the static page hydrates.
+  for (const event of ['pointerdown', 'focusin', 'keydown', 'click']) {
+    document.addEventListener(event, startOnInteraction, {
+      capture: true,
+      signal: listeners.signal,
+    });
+  }
+} else {
+  start();
+}

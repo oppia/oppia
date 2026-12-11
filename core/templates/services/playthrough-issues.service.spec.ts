@@ -18,8 +18,13 @@
 
 import {TestBed} from '@angular/core/testing';
 import {PlaythroughIssuesService} from './playthrough-issues.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PlaythroughIssuesBackendApiService} from 'services/playthrough-issues-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Playthrough Issues Service', () => {
   let playthroughIssuesService: PlaythroughIssuesService;
@@ -27,8 +32,13 @@ describe('Playthrough Issues Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [PlaythroughIssuesService, PlaythroughIssuesBackendApiService],
+      imports: [],
+      providers: [
+        PlaythroughIssuesService,
+        PlaythroughIssuesBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     playthroughIssuesService = TestBed.inject(PlaythroughIssuesService);

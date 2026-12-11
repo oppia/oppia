@@ -130,14 +130,14 @@
   width: max-content;
 }
 
-.preview-button /deep/ .mat-button-wrapper {
+.preview-button ::ng-deep .mat-button-wrapper {
   color: #555;
   display: flex;
   flex-direction: column;
   float: right;
 }
 
-.mat-spinner /deep/ circle {
+.mat-spinner ::ng-deep circle {
   stroke: #fff;
 }
 
@@ -166,11 +166,11 @@
 }
 
 
-.tag /deep/ .mat-button-toggle-label-content {
+.tag ::ng-deep .mat-button-toggle-label-content {
   line-height: 14px;
 }
 
-.tag /deep/ .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
+.tag ::ng-deep .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
   padding: 3px 6px;
 }
 
@@ -199,7 +199,7 @@
   font-size: 40px;
 }
 
-.blog-post-content-display /deep/ h1 {
+.blog-post-content-display ::ng-deep h1 {
   color: #333;
   font-family: 'Roboto', Arial, sans-serif;
   font-size: 24px;
@@ -209,7 +209,7 @@
   margin-bottom: 1rem;
 }
 
-.blog-post-content-display /deep/ p {
+.blog-post-content-display ::ng-deep p {
   color: #333;
   font-family: 'Roboto', Arial, sans-serif;
   font-size: 20px;
@@ -218,7 +218,7 @@
   line-height: 30px;
 }
 
-.blog-post-content-display /deep/ ol {
+.blog-post-content-display ::ng-deep ol {
   color: #333;
   font-family: 'Roboto', Arial, sans-serif;
   font-size: 20px;
@@ -227,11 +227,11 @@
   line-height: 30px;
 }
 
-.blog-post-content-display /deep/ strong {
+.blog-post-content-display ::ng-deep strong {
   font-weight: 600;
 }
 
-.blog-post-content-display /deep/ blockquote {
+.blog-post-content-display ::ng-deep blockquote {
   box-shadow: inset 3px 0 0 0 rgb(41 41 41);
   margin-left: 20px;
   padding-left: 23px;
@@ -247,23 +247,23 @@
     width: 16vw;
   }
 
-  .blog-post-content-display /deep/ p {
+  .blog-post-content-display ::ng-deep p {
     font-size: 16px;
     font-weight: 300;
     line-height: 20px;
   }
 
-  .blog-post-content-display /deep/ ol {
+  .blog-post-content-display ::ng-deep ol {
     font-size: 16px;
     font-weight: 300;
     line-height: 20px;
   }
 
-  .blog-post-content-display /deep/ strong {
+  .blog-post-content-display ::ng-deep strong {
     font-weight: 600;
   }
 
-  .blog-post-content-display /deep/ h1 {
+  .blog-post-content-display ::ng-deep h1 {
     font-size: 18px;
     line-height: 26px;
     margin-bottom: 1rem;
@@ -345,24 +345,24 @@
       width: 66.667vw;
     }
 
-    .blog-post-content-display /deep/ p {
+    .blog-post-content-display ::ng-deep p {
       font-size: 12px;
       font-weight: 300;
       line-height: 18px;
       margin-bottom: 12px;
     }
 
-    .blog-post-content-display /deep/ ol {
+    .blog-post-content-display ::ng-deep ol {
       font-size: 12px;
       font-weight: 300;
       line-height: 18px;
     }
 
-    .blog-post-content-display /deep/ strong {
+    .blog-post-content-display ::ng-deep strong {
       font-weight: 600;
     }
 
-    .blog-post-content-display /deep/ h1 {
+    .blog-post-content-display ::ng-deep h1 {
       font-size: 13px;
       line-height: 24px;
       margin-bottom: 1rem;

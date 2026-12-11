@@ -15,7 +15,7 @@
 /**
  * @fileoverview Component for Technical feedback dashboard.
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {FeedbackBackendApiService} from 'domain/feedback/feedback-backend-api.service';
 import {AppConstants} from 'app.constants';
@@ -40,6 +40,8 @@ import {
   selector: 'oppia-technical-feedback-dashboard-page',
   templateUrl: './technical-feedback-dashboard-page.component.html',
   styleUrls: ['./technical-feedback-dashboard-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TechnicalFeedbackDashboardPageComponent {
   constructor(

@@ -18,7 +18,12 @@
 
 import {Subscription} from 'rxjs';
 import {SavePendingChangesModalComponent} from 'components/save-pending-changes/save-pending-changes-modal.component';
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {StoryEditorStateService} from '../services/story-editor-state.service';
@@ -52,6 +57,8 @@ interface StoryEditorFormSchema {
   selector: 'oppia-story-editor',
   templateUrl: './story-editor.component.html',
   styleUrls: ['./story-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryEditorComponent implements OnInit, OnDestroy {
   story!: Story;

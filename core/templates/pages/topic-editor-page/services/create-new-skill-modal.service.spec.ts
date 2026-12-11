@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for CreateNewSkillModalService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, TestBed, tick, waitForAsync} from '@angular/core/testing';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {Rubric} from 'domain/skill/rubric.model';
@@ -27,6 +27,11 @@ import {AlertsService} from 'services/alerts.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {CreateNewSkillModalService} from './create-new-skill-modal.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Create New Skill Modal Service', () => {
   let createNewSkillModalService: CreateNewSkillModalService;
@@ -95,7 +100,7 @@ describe('Create New Skill Modal Service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
@@ -114,6 +119,8 @@ describe('Create New Skill Modal Service', () => {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

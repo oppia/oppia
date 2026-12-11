@@ -1,12 +1,22 @@
 <div class="modal-body">
   <p>
     <span>{{successMessage | translate}}</span>
-    <span class="primary-color" *ngFor="let username of invitedUsernames; let last = last; let first = first">
-      <span *ngIf="first && first !== last">{{username}}</span>
-      <span *ngIf="!first && !last">, {{username}}</span>
-      <span *ngIf="first === last">{{username}}</span>
-      <span *ngIf="first !== last"> and {{username}}</span>
-    </span>
+    @for (username of invitedUsernames; track username; let last = $last; let first = $first) {
+      <span class="primary-color">
+        @if (first && first !== last) {
+          <span>{{username}}</span>
+        }
+        @if (!first && !last) {
+          <span>, {{username}}</span>
+        }
+        @if (first === last) {
+          <span>{{username}}</span>
+        }
+        @if (first !== last) {
+          <span> and {{username}}</span>
+        }
+      </span>
+    }
   </p>
   <div class="btn-close" (click)="cancel()">
   </div>

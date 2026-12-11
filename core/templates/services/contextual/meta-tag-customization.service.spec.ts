@@ -1,3 +1,4 @@
+import {DOCUMENT} from '@angular/core';
 // Copyright 2020 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -18,15 +19,14 @@
 
 import {TestBed} from '@angular/core/testing';
 import {MetaTagCustomizationService} from 'services/contextual/meta-tag-customization.service';
-import {WindowRef} from 'services/contextual/window-ref.service';
 
 describe('Meta Tag Customization Service', () => {
   let mtcs: MetaTagCustomizationService;
-  let wrs: WindowRef;
+  let document: Document;
 
   beforeEach(() => {
     mtcs = TestBed.inject(MetaTagCustomizationService);
-    wrs = TestBed.inject(WindowRef);
+    document = TestBed.inject(DOCUMENT);
   });
 
   it('should replace a meta tag in the html head', () => {
@@ -40,19 +40,19 @@ describe('Meta Tag Customization Service', () => {
 
     let removeSpy = jasmine.createSpy();
 
-    spyOn(wrs.nativeWindow.document, 'querySelector').and.returnValue({
+    spyOn(document, 'querySelector').and.returnValue({
       remove: () => {
         removeSpy();
       },
     } as Element);
 
     const appendChildSpy = spyOn(
-      wrs.nativeWindow.document.head,
+      document.head,
       'appendChild'
     ).and.callThrough();
     mtcs.addOrReplaceMetaTags(metaTags);
 
-    const meta = wrs.nativeWindow.document.createElement('meta');
+    const meta = document.createElement('meta');
     meta.setAttribute('name', 'application-name');
     meta.setAttribute('content', 'Oppia.org');
 

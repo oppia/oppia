@@ -16,7 +16,7 @@
  * @fileoverview Component for Assign Skill To Topic Modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {SelectableTopicSummary} from '../topic-selector/select-topics.component';
@@ -25,6 +25,8 @@ import {SelectableTopicSummary} from '../topic-selector/select-topics.component'
   selector: 'oppia-assign-skill-to-topic-modal',
   templateUrl: './assign-skill-to-topic-modal.component.html',
   styleUrls: ['./assign-skill-to-topic-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AssignSkillToTopicModalComponent extends ConfirmOrCancelModal {
   // This property is initialized using component interactions

@@ -20,7 +20,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {TechnicalFeedbackDashboardPageComponent} from './technical-feedback-dashboard-page.component';
 import {TechnicalFeedbackDashboardPageModule} from './technical-feedback-dashboard-page.module';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {RouterTestingModule} from '@angular/router/testing';
 import {
@@ -46,6 +46,11 @@ import {
   CreatorFeedbackType,
   ReportType,
 } from '../../domain/feedback/feedback.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('TechnicalFeedbackDashboardPageComponent', () => {
   let component: TechnicalFeedbackDashboardPageComponent;
@@ -92,12 +97,8 @@ describe('TechnicalFeedbackDashboardPageComponent', () => {
   beforeEach(async () => {
     paramMapSubject = new BehaviorSubject(convertToParamMap({}));
     await TestBed.configureTestingModule({
-      imports: [
-        TechnicalFeedbackDashboardPageModule,
-        HttpClientTestingModule,
-        RouterTestingModule,
-      ],
       declarations: [MockTranslatePipe],
+      imports: [TechnicalFeedbackDashboardPageModule, RouterTestingModule],
       providers: [
         {
           provide: Location,
@@ -109,6 +110,8 @@ describe('TechnicalFeedbackDashboardPageComponent', () => {
             paramMap: paramMapSubject.asObservable(),
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   });

@@ -28,74 +28,102 @@
           <span translate="I18N_LEARNER_GROUP_PROGRESS_IN_STORIES_SECTION"></span>
         </div>
       </div>
-      <div class="skill-analysis-tab overview-tab-sections-subtab" *ngIf="isTabActive(EDIT_OVERVIEW_SECTIONS_I18N_IDS.SKILLS_ANALYSIS)">
-        <div class="tab-description">
-          <span translate="I18N_LEARNER_GROUP_SKILLS_SECTION_PROGRESS_DESCRIPTION"></span>
-          <div *ngIf="learnersProgress">
-            <div *ngFor="let subtopicSummary of learnersProgress[0].subtopicsProgress">
-              <div class="progress-summary">
-                <div class="progress-summary-header">
-                  <div class="progress-summary-title">
-                    {{subtopicSummary.subtopicTitle}}
+      @if (isTabActive(EDIT_OVERVIEW_SECTIONS_I18N_IDS.SKILLS_ANALYSIS)) {
+        <div class="skill-analysis-tab overview-tab-sections-subtab">
+          <div class="tab-description">
+            <span translate="I18N_LEARNER_GROUP_SKILLS_SECTION_PROGRESS_DESCRIPTION"></span>
+            @if (learnersProgress) {
+              <div>
+                @for (subtopicSummary of learnersProgress[0].subtopicsProgress; track subtopicSummary) {
+                  <div>
+                    <div class="progress-summary">
+                      <div class="progress-summary-header">
+                        <div class="progress-summary-title">
+                          {{subtopicSummary.subtopicTitle}}
+                        </div>
+                        <div class="progress-summary-info"
+                             [ngClass]="{'warning': getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length > 0}">
+                          {{getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length}}
+                          @if (getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length === 1) {
+                            <span>learner is</span>
+                          }
+                          @if (getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length !== 1) {
+                            <span>learners are</span>
+                          }
+                          struggling with this skill
+                        </div>
+                      </div>
+                      @if (getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length > 0) {
+                        <div class="progress-summary-learners">
+                          @for (learnerInfo of getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId); track learnerInfo) {
+                            <div class="learner-info-card">
+                              <picture>
+                                <source type="image/webp"
+                                        [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
+                                <source type="image/png"
+                                        [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
+                                <img [src]="getProfileImagePngDataUrl(learnerInfo.username)"
+                                     alt="User profile picture">
+                              </picture>
+                              <div>{{learnerInfo.username}}</div>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
                   </div>
-                  <div class="progress-summary-info"
-                       [ngClass]="{'warning': getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length > 0}">
-                    {{getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length}}
-                    <span *ngIf="getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length === 1">learner is</span>
-                    <span *ngIf="getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length !== 1">learners are</span>
-                    struggling with this skill
-                  </div>
-                </div>
-                <div *ngIf="getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId).length > 0" class="progress-summary-learners">
-                  <div class="learner-info-card" *ngFor="let learnerInfo of getStrugglingLearnersInfoInSubtopics(subtopicSummary.subtopicPageId)">
-                    <picture>
-                      <source type="image/webp"
-                              [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
-                      <source type="image/png"
-                              [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
-                      <img [src]="getProfileImagePngDataUrl(learnerInfo.username)"
-                           alt="User profile picture">
-                    </picture>
-                    <div>{{learnerInfo.username}}</div>
-                  </div>
-                </div>
+                }
               </div>
-            </div>
+            }
           </div>
         </div>
-      </div>
-      <div class="stories-progress-tab overview-tab-sections-subtab" *ngIf="isTabActive(EDIT_OVERVIEW_SECTIONS_I18N_IDS.PROGRESS_IN_STORIES)">
-        <span translate="I18N_LEARNER_GROUP_STORIES_SECTION_PROGRESS_DESCRIPTION"></span>
-        <div *ngIf="learnersProgress">
-          <div *ngFor="let storySummary of learnersProgress[0].storiesProgress">
-            <div class="progress-summary">
-              <div class="progress-summary-header">
-                <div class="progress-summary-title">
-                  {{storySummary.getTitle()}} · {{storySummary.getNodeTitles().length}} Lessons
+      }
+      @if (isTabActive(EDIT_OVERVIEW_SECTIONS_I18N_IDS.PROGRESS_IN_STORIES)) {
+        <div class="stories-progress-tab overview-tab-sections-subtab">
+          <span translate="I18N_LEARNER_GROUP_STORIES_SECTION_PROGRESS_DESCRIPTION"></span>
+          @if (learnersProgress) {
+            <div>
+              @for (storySummary of learnersProgress[0].storiesProgress; track storySummary) {
+                <div>
+                  <div class="progress-summary">
+                    <div class="progress-summary-header">
+                      <div class="progress-summary-title">
+                        {{storySummary.getTitle()}} · {{storySummary.getNodeTitles().length}} Lessons
+                      </div>
+                      <div class="progress-summary-info">
+                        {{getStoryCompletionsInfo(storySummary.getId()).length}}
+                        @if (getStoryCompletionsInfo(storySummary.getId()).length === 1) {
+                          <span>learner has</span>
+                        }
+                        @if (getStoryCompletionsInfo(storySummary.getId()).length !== 1) {
+                          <span>learners have</span>
+                        }
+                        completed this story
+                      </div>
+                    </div>
+                    @if (getStoryCompletionsInfo(storySummary.getId()).length > 0) {
+                      <div class="progress-summary-learners">
+                        @for (learnerInfo of getStoryCompletionsInfo(storySummary.getId()); track learnerInfo) {
+                          <div class="learner-info-card">
+                            <picture>
+                              <source type="image/webp"
+                                      [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
+                              <source type="image/png"
+                                      [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
+                              <img [src]="getProfileImagePngDataUrl(learnerInfo.username)">
+                            </picture>
+                            <div>{{learnerInfo.username}}</div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
                 </div>
-                <div class="progress-summary-info">
-                  {{getStoryCompletionsInfo(storySummary.getId()).length}}
-                  <span *ngIf="getStoryCompletionsInfo(storySummary.getId()).length === 1">learner has</span>
-                  <span *ngIf="getStoryCompletionsInfo(storySummary.getId()).length !== 1">learners have</span>
-                  completed this story
-                </div>
-              </div>
-              <div *ngIf="getStoryCompletionsInfo(storySummary.getId()).length > 0" class="progress-summary-learners">
-                <div class="learner-info-card" *ngFor="let learnerInfo of getStoryCompletionsInfo(storySummary.getId())">
-                  <picture>
-                    <source type="image/webp"
-                            [srcset]="getProfileImageWebpDataUrl(learnerInfo.username)">
-                    <source type="image/png"
-                            [srcset]="getProfileImagePngDataUrl(learnerInfo.username)">
-                    <img [src]="getProfileImagePngDataUrl(learnerInfo.username)">
-                  </picture>
-                  <div>{{learnerInfo.username}}</div>
-                </div>
-              </div>
+              }
             </div>
-          </div>
+          }
         </div>
-      </div>
+      }
     </div>
   </div>
 </div>

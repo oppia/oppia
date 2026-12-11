@@ -16,7 +16,12 @@
  * @fileoverview Component for the error 404 page.
  */
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -27,6 +32,8 @@ import {PageTitleService} from 'services/page-title.service';
   selector: 'oppia-error-404-page',
   templateUrl: './error-404-page.component.html',
   styleUrls: ['./error-404-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class Error404PageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

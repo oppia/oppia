@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 
 export interface Answer {
@@ -30,6 +30,8 @@ export interface Answer {
 @Component({
   selector: 'oppia-response-pencil-code-editor',
   templateUrl: './pencil-code-editor-response.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ResponePencilCodeEditor implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

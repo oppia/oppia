@@ -18,7 +18,12 @@
  * adding a new exploration.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {CollectionUpdateService} from 'domain/collection/collection-update.service';
 import {CollectionValidationService} from 'domain/collection/collection-validation.service';
@@ -32,6 +37,8 @@ import {CollectionEditorStateService} from '../services/collection-editor-state.
   selector: 'collection-details-editor',
   templateUrl: './collection-details-editor.component.html',
   styleUrls: ['./collection-details-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionDetailsEditorComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

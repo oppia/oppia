@@ -16,7 +16,7 @@
  * @fileoverview Component for questions opportunities select difficulty modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -37,6 +37,8 @@ import {ImageLocalStorageService} from 'services/image-local-storage.service';
   styleUrls: [
     './questions-opportunities-select-difficulty-modal.component.css',
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class QuestionsOpportunitiesSelectDifficultyModalComponent
   extends ConfirmOrCancelModal

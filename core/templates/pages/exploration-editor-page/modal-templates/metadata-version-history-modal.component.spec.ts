@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for metadata version history modal.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -36,6 +36,11 @@ import {
 import {MetadataVersionHistoryModalComponent} from './metadata-version-history-modal.component';
 import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
 import {ParamSpecs} from 'domain/exploration/param-specs.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Metadata version history modal', () => {
   let component: MetadataVersionHistoryModalComponent;
@@ -48,16 +53,18 @@ describe('Metadata version history modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [MetadataVersionHistoryModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         NgbActiveModal,
         PageContextService,
         VersionHistoryService,
         VersionHistoryBackendApiService,
         HistoryTabYamlConversionService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

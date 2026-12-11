@@ -23,7 +23,12 @@
 // eslint-disable-next-line oppia/disallow-httpclient
 import {HttpClient} from '@angular/common/http';
 import {ErrorHandler} from '@angular/core';
+import {lastValueFrom} from 'rxjs';
 import {LoggerService} from 'services/contextual/logger.service';
+
+interface ErrorWithCode extends Error {
+  code?: string;
+}
 
 export class AppErrorHandler extends ErrorHandler {
   // AngularFire throws duplicate errors because it uses setTimeout() to manage
@@ -62,16 +67,13 @@ export class AppErrorHandler extends ErrorHandler {
   }
 
   handleError(error: Error): void {
+    const errorWithCode = error as ErrorWithCode;
     if (
       typeof error === 'object' &&
       error !== null &&
       'code' in error &&
-      typeof (error as {code: string}).code === 'string' &&
-      AppErrorHandler.EXPECTED_ERROR_CODES.includes(
-        // The firebase.auth.Error is not compatible with javascript's Error type.
-        // That's why explicit type conversion is used here.
-        (error as {code: string}).code
-      )
+      typeof errorWithCode.code === 'string' &&
+      AppErrorHandler.EXPECTED_ERROR_CODES.includes(errorWithCode.code)
     ) {
       return;
     }
@@ -96,7 +98,9 @@ export class AppErrorHandler extends ErrorHandler {
       try {
         throw new Error(`${error}`);
       } catch (errorInstance) {
-        error = errorInstance;
+        if (errorInstance instanceof Error) {
+          error = errorInstance;
+        }
       }
     }
 
@@ -110,19 +114,18 @@ export class AppErrorHandler extends ErrorHandler {
     // To prevent an overdose of errors, throttle to at most 1 error
     // every MIN_TIME_BETWEEN_ERRORS_MSEC.
     if (timeDifference > this.MIN_TIME_BETWEEN_ERRORS_MSEC) {
-      this.http
-        .post('/frontend_errors', {
+      lastValueFrom(
+        this.http.post('/frontend_errors', {
           error: messageAndStackTrace,
         })
-        .toPromise()
-        .then(
-          () => {
-            this.timeOfLastPostedError = Date.now();
-          },
-          () => {
-            this.loggerService.warn('Error logging failed.');
-          }
-        );
+      ).then(
+        () => {
+          this.timeOfLastPostedError = Date.now();
+        },
+        () => {
+          this.loggerService.warn('Error logging failed.');
+        }
+      );
     }
 
     this.loggerService.error(error.message);

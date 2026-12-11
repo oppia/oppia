@@ -16,7 +16,14 @@
  * @fileoverview Component for editing user roles.
  */
 
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {AdminDataService} from '../services/admin-data.service';
 import {
@@ -34,6 +41,8 @@ import constants from 'assets/constants';
   selector: 'oppia-admin-roles-tab',
   templateUrl: './admin-roles-tab.component.html',
   styleUrls: ['./admin-roles-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AdminRolesTabComponent implements OnInit {
   @Output() setStatusMessage: EventEmitter<string> = new EventEmitter();
@@ -66,7 +75,8 @@ export class AdminRolesTabComponent implements OnInit {
     private adminDataService: AdminDataService,
     private adminBackendApiService: AdminBackendApiService,
     private alertsService: AlertsService,
-    private modalService: NgbModal
+    private modalService: NgbModal,
+    private changeDetectorRef: ChangeDetectorRef
   ) {}
 
   addWarning(errorMessage: string): void {
@@ -84,9 +94,12 @@ export class AdminRolesTabComponent implements OnInit {
         this.managedTopicIds = userRoles.managed_topic_ids;
         this.coordinatedLanguageIds = userRoles.coordinated_language_ids;
         this.userIsBanned = userRoles.banned;
+        // Promise callbacks need to schedule a render in zoneless Angular.
+        this.changeDetectorRef.markForCheck();
       },
       errorResponse => {
         this.roleIsCurrentlyBeingEdited = false;
+        this.changeDetectorRef.markForCheck();
         this.setStatusMessage.emit(errorResponse);
       }
     );
@@ -114,6 +127,7 @@ export class AdminRolesTabComponent implements OnInit {
         }
         this.userRoles.splice(roleIndex, 1);
         this.roleCurrentlyBeingUpdatedInBackend = null;
+        this.changeDetectorRef.markForCheck();
       });
   }
 
@@ -134,6 +148,7 @@ export class AdminRolesTabComponent implements OnInit {
         this.userRoles.push('TOPIC_MANAGER');
       }
       this.roleSelectorIsShown = false;
+      this.changeDetectorRef.markForCheck();
     });
   }
 
@@ -158,6 +173,7 @@ export class AdminRolesTabComponent implements OnInit {
         this.userRoles.push('TRANSLATION_COORDINATOR');
       }
       this.roleSelectorIsShown = false;
+      this.changeDetectorRef.markForCheck();
     });
   }
 
@@ -180,6 +196,7 @@ export class AdminRolesTabComponent implements OnInit {
       .addUserRoleAsync(role, this.username)
       .then(() => {
         this.roleCurrentlyBeingUpdatedInBackend = null;
+        this.changeDetectorRef.markForCheck();
       }, this.addWarning.bind(this));
   }
 
@@ -189,6 +206,7 @@ export class AdminRolesTabComponent implements OnInit {
       this.bannedStatusChangeInProgress = false;
       this.userIsBanned = true;
       this.userRoles = [];
+      this.changeDetectorRef.markForCheck();
     }, this.addWarning.bind(this));
   }
 
@@ -223,6 +241,7 @@ export class AdminRolesTabComponent implements OnInit {
       this.HUMAN_READABLE_ROLES = adminDataObject.humanReadableRoles;
       this.topicSummaries = adminDataObject.topicSummaries;
       this.roleToActions = adminDataObject.roleToActions;
+      this.changeDetectorRef.markForCheck();
     });
   }
 }

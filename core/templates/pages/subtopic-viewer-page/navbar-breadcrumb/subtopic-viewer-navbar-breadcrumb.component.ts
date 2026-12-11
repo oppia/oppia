@@ -16,7 +16,7 @@
  * @fileoverview Component for the navbar breadcrumb of the subtopic viewer.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {ClassroomDomainConstants} from 'domain/classroom/classroom-domain.constants';
 import {ReadOnlySubtopicPageData} from 'domain/subtopic_viewer/read-only-subtopic-page-data.model';
@@ -32,6 +32,8 @@ import {
   selector: 'subtopic-viewer-navbar-breadcrumb',
   templateUrl: './subtopic-viewer-navbar-breadcrumb.component.html',
   styleUrls: ['./subtopic-viewer-navbar-breadcrumb.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SubtopicViewerNavbarBreadcrumbComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

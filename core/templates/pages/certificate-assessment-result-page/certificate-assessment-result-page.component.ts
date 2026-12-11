@@ -16,11 +16,13 @@
  * @fileoverview Certificate assessment result page component.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'certificate-assessment-result-page',
   templateUrl: './certificate-assessment-result-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateAssessmentResultPageComponent {
   @Input() attemptId = '';

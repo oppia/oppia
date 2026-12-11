@@ -16,11 +16,13 @@
  * @fileoverview Component for the Oppia privacy page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-privacy-page',
   templateUrl: './privacy-page.component.html',
   styleUrls: ['./privacy-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PrivacyPageComponent {}

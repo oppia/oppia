@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for Android page.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {TestBed, fakeAsync, tick, flushMicrotasks} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
@@ -27,6 +27,11 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 import {PageTitleService} from 'services/page-title.service';
 import {AlertsService} from 'services/alerts.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -43,8 +48,9 @@ describe('Android page', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [AndroidPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AlertsService,
         MailingListBackendApiService,
@@ -54,8 +60,9 @@ describe('Android page', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

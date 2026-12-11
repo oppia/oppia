@@ -16,7 +16,14 @@
  * @fileoverview Component for the assessment introduction card.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {CertificateAssessmentOfferingData} from 'domain/certificate-assessment/certificate-assessment.model';
 import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api.service';
@@ -27,6 +34,8 @@ import {AssetsBackendApiService} from 'services/assets-backend-api.service';
   selector: 'oppia-assessment-introduction-card',
   templateUrl: './assessment-introduction-card.component.html',
   styleUrls: ['./assessment-introduction-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AssessmentIntroductionCardComponent implements OnInit {
   @Input() certificateOffering!: CertificateAssessmentOfferingData;

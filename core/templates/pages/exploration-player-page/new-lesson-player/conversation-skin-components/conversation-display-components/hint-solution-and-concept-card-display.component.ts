@@ -16,7 +16,13 @@
  * @fileoverview Component for the hint, solution and concept card display.
  */
 
-import {ChangeDetectorRef, Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ExplorationModeService} from 'pages/exploration-player-page/services/exploration-mode.service';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {HintAndSolutionModalService} from 'pages/exploration-player-page/services/hint-and-solution-modal.service';
@@ -34,6 +40,8 @@ import {ExplorationEngineService} from 'pages/exploration-player-page/services/e
   selector: 'oppia-hint-solution-and-concept-card-display',
   templateUrl: './hint-solution-and-concept-card-display.component.html',
   styleUrls: ['./hint-solution-and-concept-card-display.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class HintSolutionAndConceptCardDisplayComponent
   implements OnInit, OnDestroy

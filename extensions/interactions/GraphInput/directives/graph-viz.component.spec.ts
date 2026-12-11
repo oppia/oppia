@@ -377,7 +377,7 @@ describe('GraphVizComponent', () => {
     });
     expect(component.state.currentMode).toBe(component._MODES.ADD_EDGE);
     expect(component.usingMobileDevice).toBe(true);
-    expect(component.helpText).toBe(
+    expect<string | null>(component.helpText).toBe(
       'I18N_INTERACTIONS_GRAPH_EDGE_INITIAL_HELPTEXT'
     );
   });
@@ -410,7 +410,7 @@ describe('GraphVizComponent', () => {
       // The help text must be displayed only if the user is using a mobile.
       // Therefore we check that the value of usingMobileDevice is true.
       expect(component.usingMobileDevice).toBe(true);
-      expect(component.helpText).toBe(
+      expect<string | null>(component.helpText).toBe(
         'I18N_INTERACTIONS_GRAPH_MOVE_INITIAL_HELPTEXT'
       );
     }
@@ -441,7 +441,7 @@ describe('GraphVizComponent', () => {
       // The help text must be displayed only if the user is using a mobile.
       // Therefore we check that the value of usingMobileDevice is true.
       expect(component.usingMobileDevice).toBe(true);
-      expect(component.helpText).toBe('');
+      expect<string | null>(component.helpText).toBe('');
     }
   );
 
@@ -457,7 +457,7 @@ describe('GraphVizComponent', () => {
     // Therefore we check that the value of usingMobileDevice is false
     // to make sure that the help text was not set.
     expect(component.usingMobileDevice).toBe(false);
-    expect(component.helpText).toBe('');
+    expect<string | null>(component.helpText).toBe('');
   });
 
   it('should return default edge colour if interaction is not active', () => {
@@ -1426,7 +1426,9 @@ describe('GraphVizComponent', () => {
     // This is a pre-condition for setting a mode.
     expect(component.interactionIsActive).toBe(true);
     expect(Event.prototype.preventDefault).toHaveBeenCalled();
-    expect(component.state.currentMode).toBe(component._MODES.MOVE);
+    expect<number | null>(component.state.currentMode).toBe(
+      component._MODES.MOVE
+    );
     expect(component.state.addEdgeVertex).toBeNull();
     expect(component.state.selectedVertex).toBeNull();
     expect(component.state.selectedEdge).toBeNull();
@@ -1474,7 +1476,9 @@ describe('GraphVizComponent', () => {
     // This is a pre-condition for setting a mode.
     expect(component.interactionIsActive).toBe(true);
     expect(Event.prototype.preventDefault).toHaveBeenCalled();
-    expect(component.state.currentMode).toBe(component._MODES.ADD_EDGE);
+    expect<number | null>(component.state.currentMode).toBe(
+      component._MODES.ADD_EDGE
+    );
     expect(component.state.addEdgeVertex).toBeNull();
     expect(component.state.selectedVertex).toBeNull();
     expect(component.state.selectedEdge).toBeNull();
@@ -1522,7 +1526,9 @@ describe('GraphVizComponent', () => {
     // This is a pre-condition for setting a mode.
     expect(component.interactionIsActive).toBe(true);
     expect(Event.prototype.preventDefault).toHaveBeenCalled();
-    expect(component.state.currentMode).toBe(component._MODES.ADD_VERTEX);
+    expect<number | null>(component.state.currentMode).toBe(
+      component._MODES.ADD_VERTEX
+    );
     expect(component.state.addEdgeVertex).toBeNull();
     expect(component.state.selectedVertex).toBeNull();
     expect(component.state.selectedEdge).toBeNull();
@@ -1572,7 +1578,9 @@ describe('GraphVizComponent', () => {
     // This is a pre-condition for setting a mode.
     expect(component.interactionIsActive).toBe(true);
     expect(Event.prototype.preventDefault).toHaveBeenCalled();
-    expect(component.state.currentMode).toBe(component._MODES.DELETE);
+    expect<number | null>(component.state.currentMode).toBe(
+      component._MODES.DELETE
+    );
     expect(component.state.addEdgeVertex).toBeNull();
     expect(component.state.selectedVertex).toBeNull();
     expect(component.state.selectedEdge).toBeNull();

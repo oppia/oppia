@@ -16,13 +16,15 @@
  * @fileoverview Diagnostic Test Player page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 
 @Component({
   selector: 'oppia-diagnostic-test-player-page-root',
   templateUrl: './diagnostic-test-player-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DiagnosticTestPlayerPageRootComponent extends BaseRootComponent {
   title: string =

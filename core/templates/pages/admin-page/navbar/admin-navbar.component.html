@@ -33,12 +33,14 @@
                 <ul ngbDropdownMenu class="dropdown-menu dropdown-menu oppia-navbar-dropdown"
                     (mouseenter)="activateDropdownMenu()"
                     (mouseleave)="deactivateDropdownMenu()">
-                  <li *ngFor="let tab of ADMIN_TAB_URLS | keyvalue">
-                    <a class="dropdown-item oppia-dropdown-item-text nav-link oppia-navbar-tab protractor-test-admin-{{ tab.key | lowercase }}-tab-mobile"
-                       [href]="'/admin' + tab.value">
-                      {{ tab.key }}
-                    </a>
-                  </li>
+                  @for (tab of ADMIN_TAB_URLS | keyvalue; track tab) {
+                    <li>
+                      <a class="dropdown-item oppia-dropdown-item-text nav-link oppia-navbar-tab protractor-test-admin-{{ tab.key | lowercase }}-tab-mobile"
+                         [href]="'/admin' + tab.value">
+                        {{ tab.key }}
+                      </a>
+                    </li>
+                  }
                 </ul>
               </li>
             </ul>
@@ -62,7 +64,7 @@
                    ngbTooltip="Platform Parameters"
                    placement="bottom"
                    container="body">
-                   Platform Parameters
+                  Platform Parameters
                 </a>
               </li>
               <li class="nav-item oppia-clickable-navbar-element float-end">
@@ -93,16 +95,20 @@
                 <a ngbDropdownToggle class="nav-link oppia-navbar-dropdown-toggle e2e-test-navbar-dropdown-toggle"
                    (mouseenter)="activateProfileDropdown()"
                    (mouseleave)="deactivateProfileDropdown()">
-                  <picture *ngIf="profilePicturePngDataUrl">
-                    <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
-                    <source type="image/png" [srcset]="profilePicturePngDataUrl">
-                    <img [src]="profilePicturePngDataUrl"
-                         class="oppia-navbar-profile-picture rounded-circle"
-                         alt="User profile picture">
-                  </picture>
-                  <div *ngIf="!profilePicturePngDataUrl" class="dropdown-toggle">
-                    <i class="material-icons mat-icon-40 oppia-dropdown-toggle-icon">&#xE853;</i>
-                  </div>
+                  @if (profilePicturePngDataUrl) {
+                    <picture>
+                      <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
+                      <source type="image/png" [srcset]="profilePicturePngDataUrl">
+                      <img [src]="profilePicturePngDataUrl"
+                           class="oppia-navbar-profile-picture rounded-circle"
+                           alt="User profile picture">
+                    </picture>
+                  }
+                  @if (!profilePicturePngDataUrl) {
+                    <div class="dropdown-toggle">
+                      <i class="material-icons mat-icon-40 oppia-dropdown-toggle-icon">&#xE853;</i>
+                    </div>
+                  }
                 </a>
                 <ul ngbDropdownMenu class="dropdown-menu dropdown-menu oppia-navbar-dropdown"
                     (mouseenter)="activateProfileDropdown()"
@@ -139,22 +145,26 @@
                       Preferences
                     </a>
                   </li>
-                  <li *ngIf="isModerator">
-                    <a href="/moderator"
-                       target="_blank"
-                       rel="noopener"
-                       class="dropdown-item oppia-dropdown-item-text">
-                      Moderator Page
-                    </a>
-                  </li>
-                  <li *ngIf="isSuperAdmin">
-                    <a href="/admin"
-                       target="_blank"
-                       rel="noopener"
-                       class="dropdown-item oppia-dropdown-item-text">
-                      Admin Page
-                    </a>
-                  </li>
+                  @if (isModerator) {
+                    <li>
+                      <a href="/moderator"
+                         target="_blank"
+                         rel="noopener"
+                         class="dropdown-item oppia-dropdown-item-text">
+                        Moderator Page
+                      </a>
+                    </li>
+                  }
+                  @if (isSuperAdmin) {
+                    <li>
+                      <a href="/admin"
+                         target="_blank"
+                         rel="noopener"
+                         class="dropdown-item oppia-dropdown-item-text">
+                        Admin Page
+                      </a>
+                    </li>
+                  }
                   <hr class="oppia-top-right-menu-item-separator">
                   <li>
                     <a [href]="logoutUrl"

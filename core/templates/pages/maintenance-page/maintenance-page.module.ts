@@ -16,31 +16,13 @@
  * @fileoverview Module for the maintenance page.
  */
 
-import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
-import {RouterModule} from '@angular/router';
+import {NgModule} from '@angular/core';
 
-import {SharedComponentsModule} from 'components/shared-component.module';
-import {MaintenancePageComponent} from 'pages/maintenance-page/maintenance-page.component';
-import {ToastrModule} from 'ngx-toastr';
-import {toastrConfig} from 'pages/oppia-root/app.module';
 import {MaintenancePageRootComponent} from './maintenance-page-root.component';
-import {CommonModule} from '@angular/common';
+import {MaintenancePageRoutingModule} from './maintenance-page-routing.module';
 
 @NgModule({
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [
-    CommonModule,
-    RouterModule.forRoot([]),
-    SharedComponentsModule,
-    ToastrModule.forRoot(toastrConfig),
-    RouterModule.forChild([
-      {
-        path: '',
-        component: MaintenancePageRootComponent,
-      },
-    ]),
-  ],
-  declarations: [MaintenancePageComponent, MaintenancePageRootComponent],
-  bootstrap: [MaintenancePageComponent],
+  imports: [MaintenancePageRoutingModule, MaintenancePageRootComponent],
+  exports: [MaintenancePageRootComponent],
 })
 export class MaintenancePageModule {}

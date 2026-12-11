@@ -16,7 +16,7 @@
  * @fileoverview Component for the navbar breadcrumb of the collection editor.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Collection} from 'domain/collection/collection.model';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {CollectionEditorPageConstants} from '../collection-editor-page.constants';
@@ -34,6 +34,8 @@ import {CollectionEditorStateService} from '../services/collection-editor-state.
   selector: 'collection-editor-navbar-breadcrumb',
   templateUrl: './collection-editor-navbar-breadcrumb.component.html',
   styleUrls: ['./collection-editor-navbar-breadcrumb.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionEditorNavbarBreadcrumbComponent {
   // These properties are initialized using Angular lifecycle hooks

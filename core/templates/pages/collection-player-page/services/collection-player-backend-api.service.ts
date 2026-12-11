@@ -16,6 +16,7 @@
  * @fileoverview Backend Api Service for the Collection Player Page
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {FetchCollectionSummariesResponse} from '../collection-player-page.component';
@@ -29,8 +30,8 @@ export class CollectionPlayerBackendApiService {
   async fetchCollectionSummariesAsync(
     collectionId: string
   ): Promise<FetchCollectionSummariesResponse> {
-    return this.http
-      .get<FetchCollectionSummariesResponse>(
+    return lastValueFrom(
+      this.http.get<FetchCollectionSummariesResponse>(
         '/collectionsummarieshandler/data',
         {
           params: {
@@ -38,6 +39,6 @@ export class CollectionPlayerBackendApiService {
           },
         }
       )
-      .toPromise();
+    );
   }
 }

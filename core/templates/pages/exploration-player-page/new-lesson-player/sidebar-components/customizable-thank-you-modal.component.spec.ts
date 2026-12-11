@@ -16,13 +16,18 @@
  * @fileoverview Unit tests for CustomizableThankYouModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {SharedPipesModule} from '../../../../filters/shared-pipes.module';
 import {CustomizableThankYouModalComponent} from './customizable-thank-you-modal.component';
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Customizable Thank You modal', () => {
   let component: CustomizableThankYouModalComponent;
@@ -37,9 +42,13 @@ describe('Customizable Thank You modal', () => {
       ]);
 
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule, SharedPipesModule],
         declarations: [CustomizableThankYouModalComponent, MockTranslatePipe],
-        providers: [{provide: MatBottomSheetRef, useValue: bottomSheetRefSpy}],
+        imports: [SharedPipesModule],
+        providers: [
+          {provide: MatBottomSheetRef, useValue: bottomSheetRefSpy},
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+        ],
       }).compileComponents();
 
       bottomSheetRef = TestBed.inject(
@@ -79,9 +88,13 @@ describe('Customizable Thank You modal', () => {
       ]);
 
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule, SharedPipesModule],
         declarations: [CustomizableThankYouModalComponent, MockTranslatePipe],
-        providers: [{provide: NgbActiveModal, useValue: ngbActiveModalSpy}],
+        imports: [SharedPipesModule],
+        providers: [
+          {provide: NgbActiveModal, useValue: ngbActiveModalSpy},
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+        ],
       }).compileComponents();
 
       ngbActiveModal = TestBed.inject(
@@ -108,9 +121,12 @@ describe('Customizable Thank You modal', () => {
   describe('without any modal services', () => {
     beforeEach(waitForAsync(() => {
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule, SharedPipesModule],
         declarations: [CustomizableThankYouModalComponent, MockTranslatePipe],
-        providers: [],
+        imports: [SharedPipesModule],
+        providers: [
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+        ],
       }).compileComponents();
     }));
 

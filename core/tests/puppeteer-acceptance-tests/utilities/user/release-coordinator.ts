@@ -219,7 +219,11 @@ export class ReleaseCoordinator extends BaseUser {
       }
 
       throw new Error(`Feature flag: "${featureName}" not found.`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(
         `Failed to edit feature flag: "${featureName}". Error: ${error.message}`
       );
@@ -319,7 +323,11 @@ export class ReleaseCoordinator extends BaseUser {
       }
 
       throw new Error(`Feature flag: "${featureName}" not found.`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(
         `Failed to enable feature flag: "${featureName}". Error: ${error.message}`
       );

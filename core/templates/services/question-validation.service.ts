@@ -27,6 +27,7 @@ import {
   InteractionSpecsConstants,
   InteractionSpecsKey,
 } from 'pages/interaction-specs.constants';
+import {InteractionValidationService} from 'interactions/base-interaction-validation.service';
 import {AlgebraicExpressionInputValidationService} from 'interactions/AlgebraicExpressionInput/directives/algebraic-expression-input-validation.service';
 import {CodeReplValidationService} from 'interactions/CodeRepl/directives/code-repl-validation.service';
 import {ContinueValidationService} from 'interactions/Continue/directives/continue-validation.service';
@@ -104,7 +105,7 @@ export class QuestionValidationService {
     const interaction = question.getStateData().interaction;
     const interactionId = interaction.id as InteractionSpecsKey;
     let validatorServiceName = interactionId + 'ValidationService';
-    let validatorService = this.injector.get(
+    let validatorService = this.injector.get<InteractionValidationService>(
       INTERACTION_SERVICE_MAPPING[
         validatorServiceName as keyof typeof INTERACTION_SERVICE_MAPPING
       ]

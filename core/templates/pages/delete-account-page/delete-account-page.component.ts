@@ -16,7 +16,7 @@
  * @fileoverview Component for the Oppia 'Delete Account' page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {DeleteAccountBackendApiService} from './services/delete-account-backend-api.service';
 import {DeleteAccountModalComponent} from './templates/delete-account-modal.component';
@@ -25,6 +25,8 @@ import {DeleteAccountModalComponent} from './templates/delete-account-modal.comp
   selector: 'oppia-delete-account-page',
   templateUrl: './delete-account-page.component.html',
   styleUrls: ['./delete-account-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DeleteAccountPageComponent {
   constructor(

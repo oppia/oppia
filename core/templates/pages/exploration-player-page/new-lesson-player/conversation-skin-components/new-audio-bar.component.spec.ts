@@ -17,7 +17,7 @@
  */
 
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -29,7 +29,10 @@ import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {NewAudioBarComponent} from './new-audio-bar.component';
 import {Voiceover} from 'domain/exploration/voiceover.model';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
-import {AudioPlayerService} from 'services/audio-player.service';
+import {
+  AudioPlayerService,
+  AutoPlayAudioEvent,
+} from 'services/audio-player.service';
 import {AudioPreloaderService} from 'pages/exploration-player-page/services/audio-preloader.service';
 import {PlayerPositionService} from 'pages/exploration-player-page/services/player-position.service';
 import {PageContextService} from 'services/page-context.service';
@@ -39,6 +42,11 @@ import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {MobileMenuService} from 'pages/exploration-player-page/services/mobile-menu.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('NewAudioBarComponent', () => {
   let component: NewAudioBarComponent;
@@ -58,14 +66,17 @@ describe('NewAudioBarComponent', () => {
 
   let mockOnTranslationLanguageChanged: EventEmitter<void>;
   let mockOnActiveVoiceoverChanged: EventEmitter<void>;
-  let mockOnAutoplayAudio: EventEmitter<void>;
+  let mockOnAutoplayAudio: EventEmitter<void | AutoPlayAudioEvent>;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [NewAudioBarComponent, MockTranslatePipe],
-      providers: [],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 
@@ -87,7 +98,7 @@ describe('NewAudioBarComponent', () => {
 
     mockOnTranslationLanguageChanged = new EventEmitter<void>();
     mockOnActiveVoiceoverChanged = new EventEmitter<void>();
-    mockOnAutoplayAudio = new EventEmitter<void>();
+    mockOnAutoplayAudio = new EventEmitter<void | AutoPlayAudioEvent>();
 
     spyOnProperty(
       voiceoverPlayerService,

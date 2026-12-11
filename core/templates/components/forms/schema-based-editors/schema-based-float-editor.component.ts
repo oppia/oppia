@@ -24,6 +24,7 @@ import {
   OnInit,
   Output,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -58,6 +59,8 @@ import {Validator as OppiaValidator} from 'interactions/TextInput/directives/tex
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SchemaBasedFloatEditorComponent
   implements ControlValueAccessor, OnInit, Validator

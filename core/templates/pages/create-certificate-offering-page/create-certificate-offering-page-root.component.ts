@@ -16,7 +16,7 @@
  * @fileoverview Root component for the create certificate offering page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
@@ -26,6 +26,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 @Component({
   selector: 'oppia-create-certificate-offering-page-root',
   templateUrl: './create-certificate-offering-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreateCertificateOfferingPageRootComponent extends BaseRootComponent {
   isCertificateOfferingEnabled: boolean;

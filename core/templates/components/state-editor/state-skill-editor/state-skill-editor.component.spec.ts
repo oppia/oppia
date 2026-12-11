@@ -50,12 +50,17 @@ import {
 } from 'domain/skill/skill-summary.model';
 import {SkillSelectorComponent} from 'components/skill-selector/skill-selector.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {CreatorTopicSummary} from 'domain/topic/creator-topic-summary.model';
 import {UserService} from 'services/user.service';
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
 import {MaterialModule} from 'modules/material.module';
 import {Skill} from 'domain/skill/skill.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('State Skill Editor Component', () => {
   let fixture: ComponentFixture<StateSkillEditorComponent>;
@@ -191,19 +196,18 @@ describe('State Skill Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      declarations: [
+        StateSkillEditorComponent,
+        DeleteStateSkillModalComponent,
+        SelectSkillModalComponent,
+        SkillSelectorComponent,
+      ],
       imports: [
         MatCardModule,
         MatCheckboxModule,
         MatRadioModule,
         FormsModule,
         MaterialModule,
-        HttpClientTestingModule,
-      ],
-      declarations: [
-        StateSkillEditorComponent,
-        DeleteStateSkillModalComponent,
-        SelectSkillModalComponent,
-        SkillSelectorComponent,
       ],
       providers: [
         TopicsAndSkillsDashboardBackendApiService,
@@ -219,6 +223,8 @@ describe('State Skill Editor Component', () => {
           provide: TopicsAndSkillsDashboardBackendApiService,
           useClass: MockTopicsAndSkillsDashboardBackendApiService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

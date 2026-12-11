@@ -16,6 +16,7 @@
  * @fileoverview Service for fetching contributor admin dashboard stats.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -198,36 +199,37 @@ export class ContributorDashboardAdminStatsBackendApiService {
 
   async fetchCommunityStats(): Promise<CommunityContributionStatsBackendDict> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<CommunityContributionStatsBackendDict>(
+      lastValueFrom(
+        this.http.get<CommunityContributionStatsBackendDict>(
           PageConstants.COMMUNITY_CONTRIBUTION_STATS_URL
         )
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              translation_reviewers_count: response.translation_reviewers_count,
-              question_reviewers_count: response.question_reviewers_count,
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        response => {
+          resolve({
+            translation_reviewers_count: response.translation_reviewers_count,
+            question_reviewers_count: response.question_reviewers_count,
+          });
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
   async fetchAssignedLanguageIds(username: string): Promise<string[]> {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<UserRolesBackendResponse>(PageConstants.ADMIN_ROLE_HANDLER_URL, {
-          params: {
-            filter_criterion: 'username',
-            username: username,
-          },
-        })
-        .toPromise()
-        .then(response => resolve(response.coordinated_language_ids));
+      lastValueFrom(
+        this.http.get<UserRolesBackendResponse>(
+          PageConstants.ADMIN_ROLE_HANDLER_URL,
+          {
+            params: {
+              filter_criterion: 'username',
+              username: username,
+            },
+          }
+        )
+      ).then(response => resolve(response.coordinated_language_ids));
     });
   }
 
@@ -272,79 +274,76 @@ export class ContributorDashboardAdminStatsBackendApiService {
         AppConstants.CONTRIBUTION_STATS_SUBTYPE_SUBMISSION
       ) {
         return new Promise((resolve, reject) => {
-          this.http
-            .get<TranslationSubmitterStatsBackendDict>(url, {
+          lastValueFrom(
+            this.http.get<TranslationSubmitterStatsBackendDict>(url, {
               params: this.params,
             } as Object)
-            .toPromise()
-            .then(
-              response => {
-                resolve({
-                  stats: response.stats.map(backendDict =>
-                    TranslationSubmitterStats.createFromBackendDict(backendDict)
-                  ),
-                  nextOffset: response.next_offset,
-                  more: response.more,
-                });
-              },
-              errorResponse => {
-                reject(errorResponse.error.error);
-              }
-            );
+          ).then(
+            response => {
+              resolve({
+                stats: response.stats.map(backendDict =>
+                  TranslationSubmitterStats.createFromBackendDict(backendDict)
+                ),
+                nextOffset: response.next_offset,
+                more: response.more,
+              });
+            },
+            errorResponse => {
+              reject(errorResponse.error.error);
+            }
+          );
         });
       } else if (
         contributionSubtype === AppConstants.CONTRIBUTION_STATS_SUBTYPE_REVIEW
       ) {
         return new Promise((resolve, reject) => {
-          this.http
-            .get<TranslationReviewerStatsBackendDict>(url, {
+          lastValueFrom(
+            this.http.get<TranslationReviewerStatsBackendDict>(url, {
               params: this.params,
             } as Object)
-            .toPromise()
-            .then(
-              response => {
-                resolve({
-                  stats: response.stats.map(backendDict =>
-                    TranslationReviewerStats.createFromBackendDict(backendDict)
-                  ),
-                  nextOffset: response.next_offset,
-                  more: response.more,
-                });
-              },
-              errorResponse => {
-                reject(errorResponse.error.error);
-              }
-            );
+          ).then(
+            response => {
+              resolve({
+                stats: response.stats.map(backendDict =>
+                  TranslationReviewerStats.createFromBackendDict(backendDict)
+                ),
+                nextOffset: response.next_offset,
+                more: response.more,
+              });
+            },
+            errorResponse => {
+              reject(errorResponse.error.error);
+            }
+          );
         });
       } else if (
         contributionSubtype ===
         AppConstants.CONTRIBUTION_STATS_SUBTYPE_COORDINATE
       ) {
         return new Promise((resolve, reject) => {
-          this.http
-            .get<TranslationCoordinatorStatsBackendDict>(url, {
+          lastValueFrom(
+            this.http.get<TranslationCoordinatorStatsBackendDict>(url, {
               params: this.params,
             } as Object)
-            .toPromise()
-            .then(
-              response => {
-                const stats: TranslationCoordinatorStats[] = [];
-                response.stats.forEach(languageDict => {
-                  languageDict.coordinator_activity_list.forEach(activity => {
-                    stats.push(
-                      TranslationCoordinatorStats.createFromBackendDict(
-                        languageDict,
-                        activity
-                      )
-                    );
-                  });
+          ).then(
+            response => {
+              const stats: TranslationCoordinatorStats[] = [];
+              response.stats.forEach(languageDict => {
+                languageDict.coordinator_activity_list.forEach(activity => {
+                  stats.push(
+                    TranslationCoordinatorStats.createFromBackendDict(
+                      languageDict,
+                      activity
+                    )
+                  );
                 });
-                resolve({stats, nextOffset: 0, more: false});
-              },
-              errorResponse => {
-                reject(errorResponse.error.error);
-              }
-            );
+              });
+              resolve({stats, nextOffset: 0, more: false});
+            },
+            errorResponse => {
+              reject(errorResponse.error.error);
+            }
+          );
         });
       }
     } else if (
@@ -355,74 +354,71 @@ export class ContributorDashboardAdminStatsBackendApiService {
         AppConstants.CONTRIBUTION_STATS_SUBTYPE_SUBMISSION
       ) {
         return new Promise((resolve, reject) => {
-          this.http
-            .get<QuestionSubmitterStatsBackendDict>(url, {
+          lastValueFrom(
+            this.http.get<QuestionSubmitterStatsBackendDict>(url, {
               params: this.params,
             } as Object)
-            .toPromise()
-            .then(
-              response => {
-                resolve({
-                  stats: response.stats.map(backendDict =>
-                    QuestionSubmitterStats.createFromBackendDict(backendDict)
-                  ),
-                  nextOffset: response.next_offset,
-                  more: response.more,
-                });
-              },
-              errorResponse => {
-                reject(errorResponse.error.error);
-              }
-            );
+          ).then(
+            response => {
+              resolve({
+                stats: response.stats.map(backendDict =>
+                  QuestionSubmitterStats.createFromBackendDict(backendDict)
+                ),
+                nextOffset: response.next_offset,
+                more: response.more,
+              });
+            },
+            errorResponse => {
+              reject(errorResponse.error.error);
+            }
+          );
         });
       } else if (
         contributionSubtype === AppConstants.CONTRIBUTION_STATS_SUBTYPE_REVIEW
       ) {
         return new Promise((resolve, reject) => {
-          this.http
-            .get<QuestionReviewerStatsBackendDict>(url, {
+          lastValueFrom(
+            this.http.get<QuestionReviewerStatsBackendDict>(url, {
               params: this.params,
             } as Object)
-            .toPromise()
-            .then(
-              response => {
-                resolve({
-                  stats: response.stats.map(backendDict =>
-                    QuestionReviewerStats.createFromBackendDict(backendDict)
-                  ),
-                  nextOffset: response.next_offset,
-                  more: response.more,
-                });
-              },
-              errorResponse => {
-                reject(errorResponse.error.error);
-              }
-            );
+          ).then(
+            response => {
+              resolve({
+                stats: response.stats.map(backendDict =>
+                  QuestionReviewerStats.createFromBackendDict(backendDict)
+                ),
+                nextOffset: response.next_offset,
+                more: response.more,
+              });
+            },
+            errorResponse => {
+              reject(errorResponse.error.error);
+            }
+          );
         });
       } else if (
         contributionSubtype ===
         AppConstants.CONTRIBUTION_STATS_SUBTYPE_COORDINATE
       ) {
         return new Promise((resolve, reject) => {
-          this.http
-            .get<QuestionCoordinatorStatsBackendDict>(url, {
+          lastValueFrom(
+            this.http.get<QuestionCoordinatorStatsBackendDict>(url, {
               params: this.params,
             } as Object)
-            .toPromise()
-            .then(
-              response => {
-                resolve({
-                  stats: response.stats.map(backendDict =>
-                    QuestionCoordinatorStats.createFromBackendDict(backendDict)
-                  ),
-                  nextOffset: 0,
-                  more: false,
-                });
-              },
-              errorResponse => {
-                reject(errorResponse.error.error);
-              }
-            );
+          ).then(
+            response => {
+              resolve({
+                stats: response.stats.map(backendDict =>
+                  QuestionCoordinatorStats.createFromBackendDict(backendDict)
+                ),
+                nextOffset: 0,
+                more: false,
+              });
+            },
+            errorResponse => {
+              reject(errorResponse.error.error);
+            }
+          );
         });
       }
     }

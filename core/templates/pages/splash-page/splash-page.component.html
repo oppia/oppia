@@ -22,22 +22,26 @@
       </div>
     </div>
     <div class="oppia-splash-section-one-right">
-      <picture class="oppia-splash-main-image" *ngIf="!isWindowNarrow">
-        <source type="image/webp" [srcset]="getImageSet('/splash/splashMainDesktop', 'webp')">
-        <source type="image/png" [srcset]="getImageSet('/splash/splashMainDesktop', 'png')">
-        <img [src]="getStaticImageUrl('/splash/splashMainDesktop1x.png')"
-             width="800"
-             height="663"
-             alt="Photo of two kids and a tutor">
-      </picture>
-      <picture class="oppia-splash-main-image" *ngIf="isWindowNarrow">
-        <source type="image/webp" [srcset]="getStaticImageUrl('/splash/splashMainMobile.webp')">
-        <source type="image/png" [srcset]="getStaticImageUrl('/splash/splashMainMobile.png')">
-        <img [src]="getStaticImageUrl('/splash/splashMainMobile.png')"
-             width="629"
-             height="415"
-             alt="Photo of a girl in front of computer">
-      </picture>
+      @if (!isWindowNarrow) {
+        <picture class="oppia-splash-main-image">
+          <source type="image/webp" [srcset]="getImageSet('/splash/splashMainDesktop', 'webp')">
+          <source type="image/png" [srcset]="getImageSet('/splash/splashMainDesktop', 'png')">
+          <img [src]="getStaticImageUrl('/splash/splashMainDesktop1x.png')"
+               width="800"
+               height="663"
+               alt="Photo of two kids and a tutor">
+        </picture>
+      }
+      @if (isWindowNarrow) {
+        <picture class="oppia-splash-main-image">
+          <source type="image/webp" [srcset]="getStaticImageUrl('/splash/splashMainMobile.webp')">
+          <source type="image/png" [srcset]="getStaticImageUrl('/splash/splashMainMobile.png')">
+          <img [src]="getStaticImageUrl('/splash/splashMainMobile.png')"
+               width="629"
+               height="415"
+               alt="Photo of a girl in front of computer">
+        </picture>
+      }
     </div>
   </div>
 
@@ -50,7 +54,7 @@
            alt="">
       <div class="splash-icon-text-container">
         <span class="splash-icon-text"
-              [innerHTML]="'I18N_SPLASH_ICON_ONE_TEXT' | translate">
+          [innerHTML]="'I18N_SPLASH_ICON_ONE_TEXT' | translate">
         </span>
       </div>
     </div>
@@ -62,7 +66,7 @@
            alt="">
       <div class="splash-icon-text-container">
         <span class="splash-icon-text"
-              [innerHTML]="'I18N_SPLASH_ICON_TWO_TEXT' | translate:{languageCount: 4}">
+          [innerHTML]="'I18N_SPLASH_ICON_TWO_TEXT' | translate:{languageCount: 4}">
         </span>
       </div>
     </div>
@@ -74,7 +78,7 @@
            alt="">
       <div class="splash-icon-text-container">
         <span class="splash-icon-text"
-              [innerHTML]="'I18N_SPLASH_ICON_THREE_TEXT' | translate:{lessonCount: 40}">
+          [innerHTML]="'I18N_SPLASH_ICON_THREE_TEXT' | translate:{lessonCount: 40}">
         </span>
       </div>
     </div>
@@ -83,7 +87,9 @@
 
   <div class="oppia-splash-section-three">
     <div class="oppia-splash-section-three-left">
-      <h3 *ngIf="isWindowNarrow" [innerHTML]="'I18N_SPLASH_BENEFITS_TITLE' | translate"></h3>
+      @if (isWindowNarrow) {
+        <h3 [innerHTML]="'I18N_SPLASH_BENEFITS_TITLE' | translate"></h3>
+      }
       <img class="splash-matthew-image"
            [src]="getStaticImageUrl('/splash/matthew_fractions.svg')"
            width="600"
@@ -92,7 +98,9 @@
            alt="Illustration of a young person in front of part of Oppia fraction lesson">
     </div>
     <div class="oppia-splash-section-three-right">
-      <h3 *ngIf="!isWindowNarrow" [innerHTML]="'I18N_SPLASH_BENEFITS_TITLE' | translate"></h3>
+      @if (!isWindowNarrow) {
+        <h3 [innerHTML]="'I18N_SPLASH_BENEFITS_TITLE' | translate"></h3>
+      }
       <div class="splash-benefits-list">
         <div class="splash-benefit-bullets-column">
           <img [src]="getStaticImageUrl('/splash/bullet1.svg')"
@@ -121,17 +129,19 @@
   </div>
 
   <div class="oppia-splash-section-four">
-    <div class="oppia-splash-section-four-image-mobile" *ngIf="isWindowNarrow">
-      <picture class="splash-student-desk-image">
-        <source type="image/webp" [srcset]="getStaticImageUrl('/splash/student_desk_mobile.webp')">
-        <source type="image/png" [srcset]="getStaticImageUrl('/splash/student_desk_mobile.png')">
-        <img [src]="getStaticImageUrl('/splash/student_desk_mobile.png')"
-             width="500"
-             height="520"
-             loading="lazy"
-             alt="">
-      </picture>
-    </div>
+    @if (isWindowNarrow) {
+      <div class="oppia-splash-section-four-image-mobile">
+        <picture class="splash-student-desk-image">
+          <source type="image/webp" [srcset]="getStaticImageUrl('/splash/student_desk_mobile.webp')">
+          <source type="image/png" [srcset]="getStaticImageUrl('/splash/student_desk_mobile.png')">
+          <img [src]="getStaticImageUrl('/splash/student_desk_mobile.png')"
+               width="500"
+               height="520"
+               loading="lazy"
+               alt="">
+        </picture>
+      </div>
+    }
     <div class="oppia-splash-section-four-left" tabindex="0">
       <h2 [innerHTML]="'I18N_SPLASH_FOR_STUDENTS' | translate"></h2>
       <h3 [innerHTML]="'I18N_SPLASH_STUDENTS_TITLE' | translate"></h3>
@@ -145,32 +155,36 @@
         </oppia-primary-button>
       </div>
     </div>
-    <div class="oppia-splash-section-four-right" *ngIf="!isWindowNarrow">
-      <picture class="splash-student-desk-image">
-        <source type="image/webp" [srcset]="getImageSet('/splash/student_desk', 'webp')">
-        <source type="image/png" [srcset]="getImageSet('/splash/student_desk', 'png')">
-        <img [src]="getStaticImageUrl('/splash/student_desk1x.png')"
-             width="500"
-             height="520"
-             loading="lazy"
-             alt="Photo of a kid thinking about fractions">
-      </picture>
-    </div>
+    @if (!isWindowNarrow) {
+      <div class="oppia-splash-section-four-right">
+        <picture class="splash-student-desk-image">
+          <source type="image/webp" [srcset]="getImageSet('/splash/student_desk', 'webp')">
+          <source type="image/png" [srcset]="getImageSet('/splash/student_desk', 'png')">
+          <img [src]="getStaticImageUrl('/splash/student_desk1x.png')"
+               width="500"
+               height="520"
+               loading="lazy"
+               alt="Photo of a kid thinking about fractions">
+        </picture>
+      </div>
+    }
   </div>
 
   <div class="oppia-splash-section-five" [ngStyle]="{'background-image': 'getTestimonialBackgroundUrl()'}">
-    <div class="oppia-splash-section-five-image" *ngIf="isWindowNarrow">
-      <picture class="splash-student-image">
-        <source type="image/webp" [srcset]="testimonials[displayedTestimonialId].imageUrlWebp">
-        <source type="image/png" [srcset]="testimonials[displayedTestimonialId].imageUrl">
-        <img [src]="testimonials[displayedTestimonialId].imageUrl"
-             [ngClass]="{'image-with-border': testimonials[displayedTestimonialId].borderPresent}"
-             width="350"
-             height="350"
-             loading="lazy"
-             alt="">
-      </picture>
-    </div>
+    @if (isWindowNarrow) {
+      <div class="oppia-splash-section-five-image">
+        <picture class="splash-student-image">
+          <source type="image/webp" [srcset]="testimonials[displayedTestimonialId].imageUrlWebp">
+          <source type="image/png" [srcset]="testimonials[displayedTestimonialId].imageUrl">
+          <img [src]="testimonials[displayedTestimonialId].imageUrl"
+            [ngClass]="{'image-with-border': testimonials[displayedTestimonialId].borderPresent}"
+               width="350"
+               height="350"
+               loading="lazy"
+               alt="">
+        </picture>
+      </div>
+    }
     <div class="oppia-splash-section-five-left">
       <div class="oppia-splash-section-five-left-testimonial">
         <p class="testimonial-quote-details" [innerHTML]="testimonials[displayedTestimonialId].quote | translate"></p>
@@ -183,18 +197,20 @@
         </span>
       </div>
     </div>
-    <div class="oppia-splash-section-five-right" *ngIf="!isWindowNarrow">
-      <picture class="splash-student-image">
-        <source type="image/webp" [srcset]="testimonials[displayedTestimonialId].imageUrlWebp">
-        <source type="image/png" [srcset]="testimonials[displayedTestimonialId].imageUrl">
-        <img [src]="testimonials[displayedTestimonialId].imageUrl"
-             [ngClass]="{'image-with-border': testimonials[displayedTestimonialId].borderPresent}"
-             width="350"
-             height="350"
-             loading="lazy"
-             alt="">
-      </picture>
-    </div>
+    @if (!isWindowNarrow) {
+      <div class="oppia-splash-section-five-right">
+        <picture class="splash-student-image">
+          <source type="image/webp" [srcset]="testimonials[displayedTestimonialId].imageUrlWebp">
+          <source type="image/png" [srcset]="testimonials[displayedTestimonialId].imageUrl">
+          <img [src]="testimonials[displayedTestimonialId].imageUrl"
+            [ngClass]="{'image-with-border': testimonials[displayedTestimonialId].borderPresent}"
+               width="350"
+               height="350"
+               loading="lazy"
+               alt="">
+        </picture>
+      </div>
+    }
   </div>
 
   <div class="oppia-splash-section-six">
@@ -222,17 +238,19 @@
   </div>
 
   <div class="oppia-splash-section-seven" [ngStyle]="{'background-image': 'getCommunityBackgroundUrl()'}">
-    <div class="oppia-splash-section-seven-image" *ngIf="isWindowNarrow">
-      <picture class="splash-vol-image">
-        <source type="image/webp" [srcset]="getImageSet('/splash/volunteer_section', 'webp')">
-        <source type="image/png" [srcset]="getImageSet('/splash/volunteer_section', 'png')">
-        <img [src]="getStaticImageUrl('/splash/volunteer_section1x.png')"
-             width="400"
-             height="428"
-             loading="lazy"
-             alt="Logo of Oppia containing photos of contributors">
-      </picture>
-    </div>
+    @if (isWindowNarrow) {
+      <div class="oppia-splash-section-seven-image">
+        <picture class="splash-vol-image">
+          <source type="image/webp" [srcset]="getImageSet('/splash/volunteer_section', 'webp')">
+          <source type="image/png" [srcset]="getImageSet('/splash/volunteer_section', 'png')">
+          <img [src]="getStaticImageUrl('/splash/volunteer_section1x.png')"
+               width="400"
+               height="428"
+               loading="lazy"
+               alt="Logo of Oppia containing photos of contributors">
+        </picture>
+      </div>
+    }
     <div class="oppia-splash-section-seven-left" tabindex="0">
       <h2 [innerHTML]="'I18N_SPLASH_FOR_VOLUNTEERS' | translate"></h2>
       <h3 [innerHTML]="'I18N_SPLASH_VOLUNTEERS_TITLE' | translate"></h3>
@@ -246,16 +264,18 @@
         </oppia-primary-button>
       </div>
     </div>
-    <div class="oppia-splash-section-seven-right" *ngIf="!isWindowNarrow">
-      <picture class="splash-vol-image">
-        <source type="image/webp" [srcset]="getImageSet('/splash/volunteer_section', 'webp')">
-        <source type="image/png" [srcset]="getImageSet('/splash/volunteer_section', 'png')">
-        <img [src]="getStaticImageUrl('/splash/volunteer_section1x.png')"
-             width="400"
-             height="428"
-             loading="lazy"
-             alt="Logo of Oppia containing photos of contributors">
-      </picture>
-    </div>
+    @if (!isWindowNarrow) {
+      <div class="oppia-splash-section-seven-right">
+        <picture class="splash-vol-image">
+          <source type="image/webp" [srcset]="getImageSet('/splash/volunteer_section', 'webp')">
+          <source type="image/png" [srcset]="getImageSet('/splash/volunteer_section', 'png')">
+          <img [src]="getStaticImageUrl('/splash/volunteer_section1x.png')"
+               width="400"
+               height="428"
+               loading="lazy"
+               alt="Logo of Oppia containing photos of contributors">
+        </picture>
+      </div>
+    }
   </div>
 </div>

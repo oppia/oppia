@@ -31,7 +31,6 @@ import {DragAndDropPositiveIntEditorComponent} from './templates/drag-and-drop-p
 import {FractionEditorComponent} from './templates/fraction-editor.component';
 import {FormsModule} from '@angular/forms';
 import {FilepathEditorComponent} from './templates/filepath-editor.component';
-import {ImageEditorComponent} from './templates/image-editor.component';
 import {GraphInputInteractionModule} from 'interactions/GraphInput/graph-input-interactions.module';
 import {GraphEditorComponent} from './templates/graph-editor.component';
 import {SharedFormsModule} from 'components/forms/shared-forms.module';
@@ -61,7 +60,6 @@ import {SetOfAlgebraicIdentifierEditorComponent} from './templates/set-of-algebr
 import {SetOfTranslatableHtmlContentIdsEditorComponent} from './templates/set-of-translatable-html-content-ids-editor.component';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {SubtitledHtmlEditorComponent} from './templates/subtitled-html-editor.component';
-import {SvgEditorComponent} from './templates/svg-editor.component';
 import {NormalizedStringEditorComponent} from './templates/normalized-string-editor.component';
 import {UnicodeStringEditorComponent} from './templates/unicode-string-editor.component';
 import {SkillSelectorEditorComponent} from './templates/skill-selector-editor.component';
@@ -80,6 +78,7 @@ import {RichTextComponentsModule} from 'rich_text_components/rich-text-component
   imports: [
     CommonModule,
     CommonElementsModule,
+    FilepathEditorComponent,
     FormsModule,
     LeafletModule,
     SharedFormsModule,
@@ -102,8 +101,6 @@ import {RichTextComponentsModule} from 'rich_text_components/rich-text-component
     CoordTwoDimEditorComponent,
     AllowedVariablesEditorComponent,
     DragAndDropPositiveIntEditorComponent,
-    FilepathEditorComponent,
-    ImageEditorComponent,
     FractionEditorComponent,
     GraphEditorComponent,
     HtmlEditorComponent,
@@ -132,7 +129,6 @@ import {RichTextComponentsModule} from 'rich_text_components/rich-text-component
     SkillSelectorEditorComponent,
     SubtitledHtmlEditorComponent,
     SubtitledUnicodeEditorComponent,
-    SvgEditorComponent,
     TranslatableHtmlContentIdEditorComponent,
     TranslatableSetOfNormalizedStringEditorComponent,
     TranslatableSetOfUnicodeStringEditorComponent,
@@ -146,7 +142,6 @@ import {RichTextComponentsModule} from 'rich_text_components/rich-text-component
     AllowedVariablesEditorComponent,
     DragAndDropPositiveIntEditorComponent,
     FilepathEditorComponent,
-    ImageEditorComponent,
     FractionEditorComponent,
     GraphEditorComponent,
     HtmlEditorComponent,
@@ -175,7 +170,6 @@ import {RichTextComponentsModule} from 'rich_text_components/rich-text-component
     SkillSelectorEditorComponent,
     SubtitledHtmlEditorComponent,
     SubtitledUnicodeEditorComponent,
-    SvgEditorComponent,
     TranslatableHtmlContentIdEditorComponent,
     TranslatableSetOfNormalizedStringEditorComponent,
     TranslatableSetOfUnicodeStringEditorComponent,

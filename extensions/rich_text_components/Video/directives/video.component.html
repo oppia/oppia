@@ -1,11 +1,13 @@
 <div class="oppia-noninteractive-video-iframe-container">
   <div class="oppia-noninteractive-video-iframe">
-    <youtube-player *ngIf="videoId"
-                    class="e2e-test-youtube-player"
-                    [videoId]="videoId"
-                    [startSeconds]="start"
-                    [endSeconds]="end"
-                    [playerVars]="playerVars">
-    </youtube-player>
+    @if (videoId) {
+      <youtube-player
+                      class="e2e-test-youtube-player"
+        [videoId]="videoId"
+        [startSeconds]="start"
+        [endSeconds]="end"
+        [playerVars]="playerVars">
+      </youtube-player>
+    }
   </div>
 </div>

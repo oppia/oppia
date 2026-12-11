@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {
@@ -37,6 +37,11 @@ import {
 import {BlogPostBackendDict, BlogPostData} from 'domain/blog/blog-post.model';
 import {BlogHomePageConstants} from 'pages/blog-home-page/blog-home-page.constants';
 import {BlogAuthorDetailsBackendDict} from './blog-dashboard-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Blog home page backend api service', () => {
   let bhpbas: BlogHomePageBackendApiService;
@@ -81,7 +86,11 @@ describe('Blog home page backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     bhpbas = TestBed.inject(BlogHomePageBackendApiService);

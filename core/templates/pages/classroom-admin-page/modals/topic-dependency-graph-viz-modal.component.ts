@@ -16,7 +16,7 @@
  * @fileoverview Topic dependency graph vizualization modal component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {
@@ -46,6 +46,8 @@ interface NodeData {
   selector: 'oppia-topics-dependency-graph',
   templateUrl: './topic-dependency-graph-viz-modal.component.html',
   styleUrls: ['./topic-dependency-graph-viz-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicsDependencyGraphModalComponent extends ConfirmOrCancelModal {
   constructor(

@@ -16,7 +16,13 @@
  * @fileoverview Component for the SortedTiles visualization.
  */
 
-import {Component, Input, OnInit, ViewChildren} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  ViewChildren,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {AnswerContentModalComponent} from 'components/common-layout-directives/common-elements/answer-content-modal.component';
 import {sum} from 'd3-array';
@@ -28,6 +34,8 @@ import {UtilsService} from 'services/utils.service';
   selector: 'oppia-visualization-sorted-tiles',
   templateUrl: './oppia-visualization-sorted-tiles.component.html',
   styleUrls: ['./oppia-visualization-sorted-tiles.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class VisualizationSortedTilesComponent implements OnInit {
   // These properties below are initialized using Angular lifecycle hooks

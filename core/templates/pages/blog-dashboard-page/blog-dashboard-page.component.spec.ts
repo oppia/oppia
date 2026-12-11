@@ -17,7 +17,7 @@
  */
 
 import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -45,6 +45,11 @@ import {WindowDimensionsService} from 'services/contextual/window-dimensions.ser
 import {of} from 'rxjs';
 import {UserService} from 'services/user.service';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Blog Dashboard Page Component', () => {
   let alertsService: AlertsService;
@@ -84,12 +89,13 @@ describe('Blog Dashboard Page Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, MatTabsModule, NgbModalModule],
       declarations: [
         BlogDashboardPageComponent,
         BlogAuthorDetailsEditorComponent,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [MatTabsModule, NgbModalModule],
       providers: [
         AlertsService,
         {
@@ -110,8 +116,9 @@ describe('Blog Dashboard Page Component', () => {
         BlogDashboardBackendApiService,
         BlogDashboardPageService,
         LoaderService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

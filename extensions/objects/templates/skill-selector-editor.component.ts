@@ -23,6 +23,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {ObjectFormValidityChangeEvent} from 'app-events/app-events';
 import {EventBusGroup, EventBusService} from 'app-events/event-bus.service';
@@ -35,6 +36,8 @@ import {PageContextService} from 'services/page-context.service';
   selector: 'skill-selector-editor',
   templateUrl: './skill-selector-editor.component.html',
   styleUrls: ['./skill-selector-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillSelectorEditorComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

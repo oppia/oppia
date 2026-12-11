@@ -1,176 +1,226 @@
 <mat-card>
   <h3>Voiceovers</h3>
-  <div *ngIf="voiceoversAreLoaded && !voiceoverAdminConfigIsLoading">
-    <div *ngIf="unsupportedLanguageCode" class="unsupported-language-warning">
-      <i>Voiceover functionality for this language is not yet supported in Oppia.
-        Please contact a server admin if you would like it to be added.
-      </i>
-    </div>
-    <div *ngIf="!unsupportedLanguageCode && !contentAvailableForVoiceovers" class="content-unavailable-warning">
-      <i>
-        No content is available for voiceover in the selected language.
-        As a result, manual or automatic voiceovers cannot be added or regenerated at this state.
-      </i>
-    </div>
-    <div *ngIf="doesTranslationForActiveContentNeedsUpdate()" class="content-unavailable-warning">
-      <i>
-        The translation for this content is outdated. Please update the translation before updating the voiceovers.
-      </i>
-
-    </div>
-  </div>
-
-  <div *ngIf="voiceoversAreLoaded && !unsupportedLanguageCode && !voiceoverAdminConfigIsLoading">
-    <div class="manual-voiceovers">
-      <h4 class="voiceover-type-heading">Manual Voiceover</h4>
-      <div class="voiceovers-component" *ngIf="manualVoiceover">
-        <button class="btn btn-secondary audio-button e2e-test-play-voiceover-button"
-                [attr.aria-label]="isManualVoiceoverPlaying ? 'Pause recorded audio' : 'Play recorded audio'"
-                (click)="playAndPauseVoiceover(manualVoiceover.filename, 'manual')">
-          <mat-icon *ngIf="!isManualVoiceoverPlaying && !manualVoiceoverIsLoading" matTooltip="Play" class="e2e-test-play">play_arrow</mat-icon>
-          <mat-icon *ngIf="isManualVoiceoverPlaying && !manualVoiceoverIsLoading" matTooltip="Pause" class="e2e-test-pause">pause_arrow</mat-icon>
-          <mat-spinner class="mx-auto" [diameter]="30" *ngIf="manualVoiceoverIsLoading"></mat-spinner>
-
-        </button>
-
-        <mat-progress-bar mode="determinate"
-                          [value]="manualVoiceoverProgress"
-                          class="voiceover-progress e2e-test-voiceover-progress-bar">
-        </mat-progress-bar>
-
-        <span class="voiceover-timer">
-          {{roundedManualVoiceoverCurrentDuration | formatTime}} / {{manualVoiceoverTotalDuration | formatTime}}
-        </span>
-
-        <div class="voiceover-action-buttons">
-          <button (click)="toggleAudioNeedsUpdate()"
-                  class="e2e-test-audio-status-update-button"
-                  [disabled]="doesTranslationForActiveContentNeedsUpdate()"
-                  [ngClass]="manualVoiceover.needsUpdate == true ? 'needs-update-button-icon' : 'does-not-needs-update-button-icon'">
-            <mat-icon matTooltip="Audio needs update"
-                      *ngIf="manualVoiceover.needsUpdate"
-                      class="warning-icon">
-              warning
-            </mat-icon>
-            <mat-icon matTooltip="Audio is up-to-date"
-                      *ngIf="!manualVoiceover.needsUpdate">
-              check_circle
-            </mat-icon>
-          </button>
-
-          <button (click)="deleteManualVoiceover()"
-                  class="delete-manual-voiceover-icon e2e-test-delete-voiceover-button">
-            <mat-icon matTooltip="Delete voiceover">delete</mat-icon>
-          </button>
+  @if (voiceoversAreLoaded && !voiceoverAdminConfigIsLoading) {
+    <div>
+      @if (unsupportedLanguageCode) {
+        <div class="unsupported-language-warning">
+          <i>Voiceover functionality for this language is not yet supported in Oppia.
+            Please contact a server admin if you would like it to be added.
+          </i>
         </div>
-
-      </div>
-
-      <div *ngIf="manualVoiceover && !doesTranslationForActiveContentNeedsUpdate()" class="stale-manual-voiceover-warning">
-        <i *ngIf="manualVoiceover.needsUpdate">The current manual voiceover is stale.</i>
-      </div>
-      <div class="add-voiceover-button-container" *ngIf="!manualVoiceover">
-        <button (click)="addManualVoiceover()"
-                class="add-manual-voiceover-button e2e-test-voiceover-upload-audio"
-                [disabled]="!contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()">
-          <mat-icon>attach_file</mat-icon>
-          ADD MANUAL VOICEOVER
-        </button>
-      </div>
-    </div>
-
-    <div class="automatic-voiceovers" *ngIf="isAutomaticVoiceoverRegenerationFromExpFeatureEnabled()">
-      <h4 class="voiceover-type-heading">Automatic Voiceover (generated using Azure)</h4>
-      <div *ngIf="shouldShowAutoVoiceoverRegenerationSection()">
-        <div class="voiceovers-component"
-             *ngIf="automaticVoiceover && automaticVoiceoverGenerationStatus !== 'GENERATING'">
-          <button class="btn btn-secondary audio-button" (click)="playAndPauseVoiceover(automaticVoiceover.filename, 'auto')">
-            <mat-icon *ngIf="!isAutomaticVoiceoverPlaying && !automaticVoiceoverIsLoading" matTooltip="Play">play_arrow</mat-icon>
-            <mat-icon *ngIf="isAutomaticVoiceoverPlaying && !automaticVoiceoverIsLoading" matTooltip="Pause">pause_arrow</mat-icon>
-            <mat-spinner class="mx-auto" [diameter]="30" *ngIf="automaticVoiceoverIsLoading"></mat-spinner>
-          </button>
-          <mat-progress-bar mode="determinate"
-                            [value]="automaticVoiceoverProgress"
-                            class="voiceover-progress">
-          </mat-progress-bar>
-          <span class="voiceover-timer">
-            {{roundedAutomaticVoiceoverCurrentDuration | formatTime}} / {{automaticVoiceoverTotalDuration | formatTime}}
-          </span>
-          <div class="voiceover-action-buttons">
-            <button (click)="generateVoiceover()"
-                    [disabled]="!isGenerateAutomaticVoiceoverOptionEnabled || !contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()"
-                    class="regenerate-voiceover-button">
-              <mat-icon matTooltip="Regenerate voiceover" *ngIf="!isAutomaticVoiceoverGenerating">
-                sync
-              </mat-icon>
-              <mat-icon class="rotating" *ngIf="isAutomaticVoiceoverGenerating">
-                rotate_right
-              </mat-icon>
-            </button>
-          </div>
+      }
+      @if (!unsupportedLanguageCode && !contentAvailableForVoiceovers) {
+        <div class="content-unavailable-warning">
+          <i>
+            No content is available for voiceover in the selected language.
+            As a result, manual or automatic voiceovers cannot be added or regenerated at this state.
+          </i>
         </div>
-        <div *ngIf="automaticVoiceoverGenerationStatus === 'GENERATING'">
+      }
+      @if (doesTranslationForActiveContentNeedsUpdate()) {
+        <div class="content-unavailable-warning">
+          <i>
+            The translation for this content is outdated. Please update the translation before updating the voiceovers.
+          </i>
+        </div>
+      }
+    </div>
+  }
+
+  @if (voiceoversAreLoaded && !unsupportedLanguageCode && !voiceoverAdminConfigIsLoading) {
+    <div>
+      <div class="manual-voiceovers">
+        <h4 class="voiceover-type-heading">Manual Voiceover</h4>
+        @if (manualVoiceover) {
           <div class="voiceovers-component">
-            <button class="btn btn-secondary audio-button" [disabled]="true">
-              <mat-icon matTooltip="Play">play_arrow</mat-icon>
+            <button class="btn btn-secondary audio-button e2e-test-play-voiceover-button"
+                    [attr.aria-label]="isManualVoiceoverPlaying ? 'Pause recorded audio' : 'Play recorded audio'"
+                    (click)="playAndPauseVoiceover(manualVoiceover.filename, 'manual')">
+              @if (!isManualVoiceoverPlaying && !manualVoiceoverIsLoading) {
+                <mat-icon matTooltip="Play" class="e2e-test-play">play_arrow</mat-icon>
+              }
+              @if (isManualVoiceoverPlaying && !manualVoiceoverIsLoading) {
+                <mat-icon matTooltip="Pause" class="e2e-test-pause">pause_arrow</mat-icon>
+              }
+              @if (manualVoiceoverIsLoading) {
+                <mat-spinner class="mx-auto" [diameter]="30"></mat-spinner>
+              }
             </button>
-            <mat-progress-bar mode="indeterminate"
-                              class="voiceover-progress">
+            <mat-progress-bar mode="determinate"
+                              [value]="manualVoiceoverProgress"
+                              class="voiceover-progress e2e-test-voiceover-progress-bar">
             </mat-progress-bar>
             <span class="voiceover-timer">
-              00:00 / 00:00
+              {{roundedManualVoiceoverCurrentDuration | formatTime}} / {{manualVoiceoverTotalDuration | formatTime}}
             </span>
             <div class="voiceover-action-buttons">
-              <button (click)="generateVoiceover()"
-                      [disabled]="true"
-                      class="regenerate-voiceover-button">
-                <mat-icon>sync</mat-icon>
+              <button (click)="toggleAudioNeedsUpdate()"
+                      class="e2e-test-audio-status-update-button"
+                      [disabled]="doesTranslationForActiveContentNeedsUpdate()"
+                      [ngClass]="manualVoiceover.needsUpdate == true ? 'needs-update-button-icon' : 'does-not-needs-update-button-icon'">
+                @if (manualVoiceover.needsUpdate) {
+                  <mat-icon matTooltip="Audio needs update"
+                            class="warning-icon">
+                    warning
+                  </mat-icon>
+                }
+                @if (!manualVoiceover.needsUpdate) {
+                  <mat-icon matTooltip="Audio is up-to-date"
+                    >
+                    check_circle
+                  </mat-icon>
+                }
+              </button>
+              <button (click)="deleteManualVoiceover()"
+                      class="delete-manual-voiceover-icon e2e-test-delete-voiceover-button">
+                <mat-icon matTooltip="Delete voiceover">delete</mat-icon>
               </button>
             </div>
           </div>
-          <div class="automatic-voiceover-enable-instruction">
-            <span>
-              Automatic voiceover for this content is currently being generated
-              in the background. Please wait until the process is complete.
-            </span>
+        }
+        @if (manualVoiceover && !doesTranslationForActiveContentNeedsUpdate()) {
+          <div class="stale-manual-voiceover-warning">
+            @if (manualVoiceover.needsUpdate) {
+              <i>The current manual voiceover is stale.</i>
+            }
           </div>
-        </div>
-        <div class="add-voiceover-button-container"
-             *ngIf="!automaticVoiceover && automaticVoiceoverGenerationStatus !== 'GENERATING'">
-          <button (click)="generateVoiceover()"
-                  class="add-automatic-voiceover-button e2e-test-regenerate-voiceover"
-                  [disabled]="!isGenerateAutomaticVoiceoverOptionEnabled || !contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()">
-            <span *ngIf="!isAutomaticVoiceoverGenerating">
-              <mat-icon>sync</mat-icon>
-              GENERATE AUTOMATIC VOICEOVER
-            </span>
-            <span *ngIf="isAutomaticVoiceoverGenerating">
-              <span>GENERATING VOICEOVER</span>
-              <span><mat-icon class="rotating">rotate_right</mat-icon></span>
-            </span>
-          </button>
-        </div>
-        <div class="automatic-voiceover-enable-instruction"
-             *ngIf="automaticVoiceoverGenerationStatus === 'FAILED'">
-          <span>
-            Automatic voiceover regeneration for this content has failed.
-            Please contact voiceover admin for more details, or try regenerating
-            the voiceover manually.
-          </span>
-        </div>
-        <div class="automatic-voiceover-enable-instruction"
-             *ngIf="!isGenerateAutomaticVoiceoverOptionEnabled">
-          <i>Save all the draft changes to activate the Generate Automatic Voiceover button.</i>
-        </div>
+        }
+        @if (!manualVoiceover) {
+          <div class="add-voiceover-button-container">
+            <button (click)="addManualVoiceover()"
+                    class="add-manual-voiceover-button e2e-test-voiceover-upload-audio"
+                    [disabled]="!contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()">
+              <mat-icon>attach_file</mat-icon>
+              ADD MANUAL VOICEOVER
+            </button>
+          </div>
+        }
       </div>
-      <div *ngIf="!shouldShowAutoVoiceoverRegenerationSection()" class="automatic-voiceover-disable-reason">
-        <i>{{getAutomaticVoiceoverDisableReason()}}</i>
-      </div>
+      @if (isAutomaticVoiceoverRegenerationFromExpFeatureEnabled()) {
+        <div class="automatic-voiceovers">
+          <h4 class="voiceover-type-heading">Automatic Voiceover (generated using Azure)</h4>
+          @if (shouldShowAutoVoiceoverRegenerationSection()) {
+            <div>
+              @if (automaticVoiceover && automaticVoiceoverGenerationStatus !== 'GENERATING') {
+                <div class="voiceovers-component"
+                  >
+                  <button class="btn btn-secondary audio-button" (click)="playAndPauseVoiceover(automaticVoiceover.filename, 'auto')">
+                    @if (!isAutomaticVoiceoverPlaying && !automaticVoiceoverIsLoading) {
+                      <mat-icon matTooltip="Play">play_arrow</mat-icon>
+                    }
+                    @if (isAutomaticVoiceoverPlaying && !automaticVoiceoverIsLoading) {
+                      <mat-icon matTooltip="Pause">pause_arrow</mat-icon>
+                    }
+                    @if (automaticVoiceoverIsLoading) {
+                      <mat-spinner class="mx-auto" [diameter]="30"></mat-spinner>
+                    }
+                  </button>
+                  <mat-progress-bar mode="determinate"
+                                    [value]="automaticVoiceoverProgress"
+                                    class="voiceover-progress">
+                  </mat-progress-bar>
+                  <span class="voiceover-timer">
+                    {{roundedAutomaticVoiceoverCurrentDuration | formatTime}} / {{automaticVoiceoverTotalDuration | formatTime}}
+                  </span>
+                  <div class="voiceover-action-buttons">
+                    <button (click)="generateVoiceover()"
+                            [disabled]="!isGenerateAutomaticVoiceoverOptionEnabled || !contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()"
+                            class="regenerate-voiceover-button">
+                      @if (!isAutomaticVoiceoverGenerating) {
+                        <mat-icon matTooltip="Regenerate voiceover">
+                          sync
+                        </mat-icon>
+                      }
+                      @if (isAutomaticVoiceoverGenerating) {
+                        <mat-icon class="rotating">
+                          rotate_right
+                        </mat-icon>
+                      }
+                    </button>
+                  </div>
+                </div>
+              }
+              @if (automaticVoiceoverGenerationStatus === 'GENERATING') {
+                <div>
+                  <div class="voiceovers-component">
+                    <button class="btn btn-secondary audio-button" [disabled]="true">
+                      <mat-icon matTooltip="Play">play_arrow</mat-icon>
+                    </button>
+                    <mat-progress-bar mode="indeterminate"
+                                      class="voiceover-progress">
+                    </mat-progress-bar>
+                    <span class="voiceover-timer">
+                      00:00 / 00:00
+                    </span>
+                    <div class="voiceover-action-buttons">
+                      <button (click)="generateVoiceover()"
+                              [disabled]="true"
+                              class="regenerate-voiceover-button">
+                        <mat-icon>sync</mat-icon>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="automatic-voiceover-enable-instruction">
+                    <span>
+                      Automatic voiceover for this content is currently being generated
+                      in the background. Please wait until the process is complete.
+                    </span>
+                  </div>
+                </div>
+              }
+              @if (!automaticVoiceover && automaticVoiceoverGenerationStatus !== 'GENERATING') {
+                <div class="add-voiceover-button-container"
+                  >
+                  <button (click)="generateVoiceover()"
+                          class="add-automatic-voiceover-button e2e-test-regenerate-voiceover"
+                          [disabled]="!isGenerateAutomaticVoiceoverOptionEnabled || !contentAvailableForVoiceovers || doesTranslationForActiveContentNeedsUpdate()">
+                    @if (!isAutomaticVoiceoverGenerating) {
+                      <span>
+                        <mat-icon>sync</mat-icon>
+                        GENERATE AUTOMATIC VOICEOVER
+                      </span>
+                    }
+                    @if (isAutomaticVoiceoverGenerating) {
+                      <span>
+                        <span>GENERATING VOICEOVER</span>
+                        <span><mat-icon class="rotating">rotate_right</mat-icon></span>
+                      </span>
+                    }
+                  </button>
+                </div>
+              }
+              @if (automaticVoiceoverGenerationStatus === 'FAILED') {
+                <div class="automatic-voiceover-enable-instruction"
+                  >
+                  <span>
+                    Automatic voiceover regeneration for this content has failed.
+                    Please contact voiceover admin for more details, or try regenerating
+                    the voiceover manually.
+                  </span>
+                </div>
+              }
+              @if (!isGenerateAutomaticVoiceoverOptionEnabled) {
+                <div class="automatic-voiceover-enable-instruction"
+                  >
+                  <i>Save all the draft changes to activate the Generate Automatic Voiceover button.</i>
+                </div>
+              }
+            </div>
+          }
+          @if (!shouldShowAutoVoiceoverRegenerationSection()) {
+            <div class="automatic-voiceover-disable-reason">
+              <i>{{getAutomaticVoiceoverDisableReason()}}</i>
+            </div>
+          }
+        </div>
+      }
     </div>
-  </div>
+  }
 
-  <div *ngIf="!voiceoversAreLoaded || voiceoverAdminConfigIsLoading">
-    <p>Loading...</p>
-    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-  </div>
+  @if (!voiceoversAreLoaded || voiceoverAdminConfigIsLoading) {
+    <div>
+      <p>Loading...</p>
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    </div>
+  }
 </mat-card>

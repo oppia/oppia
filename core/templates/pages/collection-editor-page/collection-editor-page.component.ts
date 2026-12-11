@@ -16,7 +16,12 @@
  * @fileoverview Primary component for the collection editor page.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -28,6 +33,8 @@ import {CollectionEditorStateService} from './services/collection-editor-state.s
 @Component({
   selector: 'oppia-collection-editor-page',
   templateUrl: './collection-editor-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionEditorPageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

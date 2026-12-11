@@ -17,14 +17,14 @@
  */
 
 import {Injectable} from '@angular/core';
-import {CanLoad, Route, UrlSegment} from '@angular/router';
+import {Route, UrlSegment} from '@angular/router';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {UserService} from 'services/user.service';
 
 @Injectable({
   providedIn: 'root',
 })
-export class CanAccessSplashPageGuard implements CanLoad {
+export class CanAccessSplashPageGuard {
   constructor(
     private userService: UserService,
     private windowRef: WindowRef

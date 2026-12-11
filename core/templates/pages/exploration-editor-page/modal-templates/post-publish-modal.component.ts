@@ -16,7 +16,7 @@
  * @fileoverview Component for the Post Publish Modal.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {PageContextService} from 'services/page-context.service';
@@ -27,6 +27,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-post-publish-modal',
   templateUrl: './post-publish-modal.component.html',
   styleUrls: ['./post-publish-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PostPublishModalComponent
   extends ConfirmOrCancelModal

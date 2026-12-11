@@ -16,7 +16,7 @@
  * @fileoverview Component for displaying roles and actions.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -25,6 +25,8 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
   selector: 'oppia-roles-and-actions-visualizer',
   templateUrl: './roles-and-actions-visualizer.component.html',
   styleUrls: ['./roles-and-actions-visualizer.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RolesAndActionsVisualizerComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

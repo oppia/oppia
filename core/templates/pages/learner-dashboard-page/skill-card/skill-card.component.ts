@@ -15,7 +15,7 @@
 /**
  * @fileoverview Component for skills
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {PracticeSessionPageConstants} from 'pages/practice-session-page/practice-session-page.constants';
 import {LearnerTopicSummary} from 'domain/topic/learner-topic-summary.model';
@@ -30,6 +30,8 @@ import {WindowRef} from 'services/contextual/window-ref.service';
   selector: 'oppia-skill-card',
   templateUrl: './skill-card.component.html',
   styleUrls: ['./skill-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillCardComponent {
   @Input() topic!: LearnerTopicSummary;

@@ -17,7 +17,7 @@
  */
 
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {RouterTestingModule} from '@angular/router/testing';
 import {TranslateModule} from '@ngx-translate/core';
@@ -25,6 +25,11 @@ import {TranslateModule} from '@ngx-translate/core';
 import {CreateCertificateOfferingPageRootComponent} from './create-certificate-offering-page-root.component';
 import {PageHeadService} from 'services/page-head.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('CreateCertificateAssessmentOfferingPageRootComponent', () => {
   let component: CreateCertificateOfferingPageRootComponent;
@@ -44,20 +49,18 @@ describe('CreateCertificateAssessmentOfferingPageRootComponent', () => {
     );
 
     TestBed.configureTestingModule({
-      imports: [
-        TranslateModule.forRoot(),
-        HttpClientTestingModule,
-        RouterTestingModule,
-      ],
       declarations: [CreateCertificateOfferingPageRootComponent],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [TranslateModule.forRoot(), RouterTestingModule],
       providers: [
         PageHeadService,
         {
           provide: PlatformFeatureService,
           useValue: platformFeatureServiceSpy,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(

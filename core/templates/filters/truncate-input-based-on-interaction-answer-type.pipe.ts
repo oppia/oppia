@@ -29,6 +29,7 @@ interface TruncatableInput {
 
 @Pipe({
   name: 'truncateInputBasedOnInteractionAnswerTypePipe',
+  standalone: false,
 })
 export class TruncateInputBasedOnInteractionAnswerTypePipe
   implements PipeTransform

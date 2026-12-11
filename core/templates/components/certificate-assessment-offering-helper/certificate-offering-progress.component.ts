@@ -22,6 +22,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {
@@ -37,6 +38,8 @@ import {
   selector: 'oppia-certificate-offering-progress',
   templateUrl: './certificate-offering-progress.component.html',
   styleUrls: ['./certificate-offering-progress.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateOfferingProgressComponent implements OnChanges, OnInit {
   @Input() pageTitle: string = '';

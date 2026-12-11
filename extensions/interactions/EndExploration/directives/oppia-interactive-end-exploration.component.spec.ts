@@ -28,12 +28,17 @@ import {
   fakeAsync,
 } from '@angular/core/testing';
 import {InteractiveEndExplorationComponent} from './oppia-interactive-end-exploration.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PageContextService} from 'services/page-context.service';
 import {EndExplorationBackendApiService} from './end-exploration-backend-api.service';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Interactive ratio expression input', () => {
   let component: InteractiveEndExplorationComponent;
@@ -73,7 +78,8 @@ describe('Interactive ratio expression input', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [InteractiveEndExplorationComponent],
-      imports: [HttpClientTestingModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: InteractionAttributesExtractorService,
@@ -84,8 +90,9 @@ describe('Interactive ratio expression input', () => {
           useClass: MockEndExplorationBackendApiService,
         },
         PageContextService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

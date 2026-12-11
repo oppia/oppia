@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {Answer} from './oppia-response-code-repl.component';
@@ -29,6 +29,8 @@ import {Answer} from './oppia-response-code-repl.component';
   selector: 'oppia-short-response-code-repl',
   templateUrl: './code-repl-short-response.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ShortResponseCodeRepl implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

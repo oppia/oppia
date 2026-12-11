@@ -16,12 +16,17 @@
  * @fileoverview Unit tests for the ExplorationStatsService.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {ExplorationStatsBackendApiService} from 'services/exploration-stats-backend-api.service';
 import {ExplorationStats} from 'domain/statistics/exploration-stats.model';
 import {ExplorationStatsService} from 'services/exploration-stats.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration stats service', function () {
   let explorationStatsBackendApiService: ExplorationStatsBackendApiService;
@@ -29,7 +34,13 @@ describe('Exploration stats service', function () {
   let explorationStats: ExplorationStats;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({imports: [HttpClientTestingModule]});
+    TestBed.configureTestingModule({
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
+    });
 
     explorationStatsBackendApiService = TestBed.inject(
       ExplorationStatsBackendApiService

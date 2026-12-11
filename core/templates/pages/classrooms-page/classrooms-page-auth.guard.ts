@@ -20,7 +20,6 @@
 import {Injectable} from '@angular/core';
 import {
   ActivatedRouteSnapshot,
-  CanActivate,
   Router,
   RouterStateSnapshot,
 } from '@angular/router';
@@ -31,7 +30,7 @@ import {AccessValidationBackendApiService} from 'pages/oppia-root/routing/access
 @Injectable({
   providedIn: 'root',
 })
-export class ClassroomsPageAuthGuard implements CanActivate {
+export class ClassroomsPageAuthGuard {
   constructor(
     private accessValidationBackendApiService: AccessValidationBackendApiService,
     private router: Router,

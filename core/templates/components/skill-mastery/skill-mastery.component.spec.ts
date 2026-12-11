@@ -17,12 +17,17 @@
  */
 
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {SkillMasteryViewerComponent} from './skill-mastery.component';
 import {SkillMasteryListConstants} from 'components/skills-mastery-list/skills-mastery-list.constants';
 import {SkillMasteryBackendApiService} from 'domain/skill/skill-mastery-backend-api.service';
 import {SkillMastery} from 'domain/skill/skill-mastery.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 let component: SkillMasteryViewerComponent;
 let fixture: ComponentFixture<SkillMasteryViewerComponent>;
@@ -36,8 +41,12 @@ describe('SkillMasteryViewerComponent', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [SkillMasteryViewerComponent],
-      providers: [SkillMasteryBackendApiService],
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        SkillMasteryBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
     skillMasteryBackendApiService = TestBed.inject(
       SkillMasteryBackendApiService

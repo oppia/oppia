@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for stats reporting.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -111,8 +112,8 @@ export class StatsReportingBackendApiService {
     previousStateName: string,
     nextStateName: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.getFullStatsUrl(
           'STATS_EVENTS',
           explorationId,
@@ -126,7 +127,7 @@ export class StatsReportingBackendApiService {
           exp_version: expVersion,
         }
       )
-      .toPromise();
+    );
   }
 
   async recordExpStartedAsync(
@@ -140,8 +141,8 @@ export class StatsReportingBackendApiService {
     previousStateName: string,
     nextStateName: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.getFullStatsUrl(
           'EXPLORATION_STARTED',
           explorationId,
@@ -157,7 +158,7 @@ export class StatsReportingBackendApiService {
           version: expVersion,
         }
       )
-      .toPromise();
+    );
   }
 
   async recordStateHitAsync(
@@ -172,8 +173,8 @@ export class StatsReportingBackendApiService {
     previousStateName: string,
     nextStateName: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.getFullStatsUrl(
           'STATE_HIT',
           explorationId,
@@ -190,7 +191,7 @@ export class StatsReportingBackendApiService {
           session_id: sessionId,
         }
       )
-      .toPromise();
+    );
   }
 
   async recordExplorationActuallyStartedAsync(
@@ -203,8 +204,8 @@ export class StatsReportingBackendApiService {
     previousStateName: string,
     nextStateName: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.getFullStatsUrl(
           'EXPLORATION_ACTUALLY_STARTED',
           explorationId,
@@ -219,7 +220,7 @@ export class StatsReportingBackendApiService {
           session_id: sessionId,
         }
       )
-      .toPromise();
+    );
   }
 
   async recordSolutionHitAsync(
@@ -233,8 +234,8 @@ export class StatsReportingBackendApiService {
     previousStateName: string,
     nextStateName: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.getFullStatsUrl(
           'SOLUTION_HIT',
           explorationId,
@@ -250,7 +251,7 @@ export class StatsReportingBackendApiService {
           time_spent_in_state_secs: timeSpentInStateSecs,
         }
       )
-      .toPromise();
+    );
   }
 
   async recordLeaveForRefresherExpAsync(
@@ -265,8 +266,8 @@ export class StatsReportingBackendApiService {
     previousStateName: string,
     nextStateName: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.getFullStatsUrl(
           'LEAVE_FOR_REFRESHER_EXP',
           explorationId,
@@ -283,7 +284,7 @@ export class StatsReportingBackendApiService {
           time_spent_in_state_secs: timeSpentInStateSecs,
         }
       )
-      .toPromise();
+    );
   }
 
   async recordStateCompletedAsync(
@@ -297,8 +298,8 @@ export class StatsReportingBackendApiService {
     previousStateName: string,
     nextStateName: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.getFullStatsUrl(
           'STATE_COMPLETED',
           explorationId,
@@ -314,7 +315,7 @@ export class StatsReportingBackendApiService {
           time_spent_in_state_secs: timeSpentInStateSecs,
         }
       )
-      .toPromise();
+    );
   }
 
   async recordExplorationCompletedAsync(
@@ -330,8 +331,8 @@ export class StatsReportingBackendApiService {
     previousStateName: string,
     nextStateName: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.getFullStatsUrl(
           'EXPLORATION_COMPLETED',
           explorationId,
@@ -349,7 +350,7 @@ export class StatsReportingBackendApiService {
           version: version,
         }
       )
-      .toPromise();
+    );
   }
 
   async recordAnswerSubmittedAsync(
@@ -368,8 +369,8 @@ export class StatsReportingBackendApiService {
     previousStateName: string,
     nextStateName: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.getFullStatsUrl(
           'ANSWER_SUBMITTED',
           explorationId,
@@ -390,7 +391,7 @@ export class StatsReportingBackendApiService {
           classification_categorization: classificationCategorization,
         }
       )
-      .toPromise();
+    );
   }
 
   async recordMaybeLeaveEventAsync(
@@ -406,8 +407,8 @@ export class StatsReportingBackendApiService {
     previousStateName: string,
     nextStateName: string
   ): Promise<Object> {
-    return this.http
-      .post(
+    return lastValueFrom(
+      this.http.post(
         this.getFullStatsUrl(
           'EXPLORATION_MAYBE_LEFT',
           explorationId,
@@ -425,6 +426,6 @@ export class StatsReportingBackendApiService {
           version: version,
         }
       )
-      .toPromise();
+    );
   }
 }

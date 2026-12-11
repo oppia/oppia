@@ -16,7 +16,14 @@
  * @fileoverview Component for the concept cards viewer.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ConceptCardBackendApiService} from 'domain/skill/concept-card-backend-api.service';
 import {ConceptCard} from 'domain/skill/concept-card.model';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
@@ -26,6 +33,8 @@ import {ContentTranslationLanguageService} from 'pages/exploration-player-page/s
   selector: 'oppia-concept-card',
   templateUrl: './concept-card.component.html',
   styleUrls: ['./concept-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ConceptCardComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

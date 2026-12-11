@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the answer classification service
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 
 import {AnswerClassificationResult} from '../../../domain/classifier/answer-classification-result.model';
@@ -31,6 +31,11 @@ import {Outcome} from '../../../domain/exploration/outcome.model';
 import {State, StateBackendDict} from '../../../domain/state/state.model';
 import {TextInputRulesService} from '../../../../../extensions/interactions/TextInput/directives/text-input-rules.service';
 import {AlertsService} from '../../../services/alerts.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Answer Classification Service', () => {
   const stateName = 'Test State';
@@ -42,8 +47,12 @@ describe('Answer Classification Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [CamelCaseToHyphensPipe],
+      imports: [],
+      providers: [
+        CamelCaseToHyphensPipe,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     alertsService = TestBed.inject(AlertsService);

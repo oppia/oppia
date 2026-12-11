@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 interface ClickRegion {
   clickPosition: number[];
@@ -30,6 +30,8 @@ interface ClickRegion {
   selector: 'oppia-short-response-image-click-input',
   templateUrl: './image-click-input-short-response.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ShortResponseImageClickInput implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

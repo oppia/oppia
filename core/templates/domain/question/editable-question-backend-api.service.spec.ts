@@ -18,8 +18,8 @@
 
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {Question, QuestionBackendDict} from 'domain/question/question.model';
 import {
@@ -28,6 +28,11 @@ import {
 } from 'domain/question/editable-question-backend-api.service';
 import {SkillBackendDict} from 'domain/skill/skill.model';
 import {CsrfTokenService} from 'services/csrf-token.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('EditableQuestionBackendApiService', () => {
   let editableQuestionBackendApiService: EditableQuestionBackendApiService;
@@ -117,8 +122,13 @@ describe('EditableQuestionBackendApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [EditableQuestionBackendApiService, CsrfTokenService],
+      imports: [],
+      providers: [
+        EditableQuestionBackendApiService,
+        CsrfTokenService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     editableQuestionBackendApiService = TestBed.inject(

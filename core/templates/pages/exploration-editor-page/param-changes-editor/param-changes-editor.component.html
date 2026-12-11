@@ -1,74 +1,93 @@
 
-<div *ngIf="isParamChangesEditorOpen && editabilityService.isEditableOutsideTutorialMode()">
-  <div cdkDropList
-       (cdkDropListDropped)="drop($event)"
-       class="oppia-param-change-draggable-area">
-    <div *ngFor="let paramChange of displayedParamChanges; let index = index"
-         cdkDrag
-         class="oppia-param-editor-row e2e-test-param-changes-list">
-      <span class="oppia-param-change-sort-handle" *ngIf="displayedParamChanges.length > 1">
-        <picture>
-          <source type="image/webp" [src]="getStaticImageUrl('/general/drag_dots.webp')">
-          <source type="image/png" [src]="getStaticImageUrl('/general/drag_dots.png')">
-          <img *ngIf="editabilityService.isEditable()" [src]="getStaticImageUrl('/general/drag_dots.png')" width="10">
-        </picture>
-      </span>
-      <span>
-        Change
-        <select class="form-select e2e-test-history-version-dropdown-first"
-                [(ngModel)]="paramChange.generatorId"
-                (change)="onChangeGeneratorType(paramChange)">
-          <option *ngFor="let choice of PREAMBLE_TEXT | keyvalue; index as index" [value]="choice.key">{{ choice.value }}</option>
-        </select>
-        <br>
-        <oppia-value-generator-editor [generatorId]="paramChange.generatorId"
-                                      [customizationArgs]="getCustomizationArgs(paramChange)"
-                                      [objType]="'UnicodeString'">
-        </oppia-value-generator-editor>
-      </span>
-      <button type="button" class="oppia-delete-param-change-button oppia-transition-200"
-              (click)="deleteParamChange(index)" title="Delete parameter change">
-        <i class="material-icons md-18" *ngIf="editabilityService.isEditable()">&#xE5CD;</i>
+@if (isParamChangesEditorOpen && editabilityService.isEditableOutsideTutorialMode()) {
+  <div>
+    <div cdkDropList
+      (cdkDropListDropped)="drop($event)"
+         class="oppia-param-change-draggable-area">
+      @for (paramChange of displayedParamChanges; track paramChange; let index = $index) {
+        <div
+          cdkDrag
+             class="oppia-param-editor-row e2e-test-param-changes-list">
+          @if (displayedParamChanges.length > 1) {
+            <span class="oppia-param-change-sort-handle">
+              <picture>
+                <source type="image/webp" [src]="getStaticImageUrl('/general/drag_dots.webp')">
+                <source type="image/png" [src]="getStaticImageUrl('/general/drag_dots.png')">
+                @if (editabilityService.isEditable()) {
+                  <img [src]="getStaticImageUrl('/general/drag_dots.png')" width="10">
+                }
+              </picture>
+            </span>
+          }
+          <span>
+            Change
+            <select class="form-select e2e-test-history-version-dropdown-first"
+              [(ngModel)]="paramChange.generatorId"
+                    (change)="onChangeGeneratorType(paramChange)">
+              @for (choice of PREAMBLE_TEXT | keyvalue; track choice; let index = $index) {
+                <option [value]="choice.key">{{ choice.value }}</option>
+              }
+            </select>
+            <br>
+            <oppia-value-generator-editor [generatorId]="paramChange.generatorId"
+                [customizationArgs]="getCustomizationArgs(paramChange)"
+                [objType]="'UnicodeString'">
+            </oppia-value-generator-editor>
+          </span>
+          <button type="button" class="oppia-delete-param-change-button oppia-transition-200"
+                  (click)="deleteParamChange(index)" title="Delete parameter change">
+            @if (editabilityService.isEditable()) {
+              <i class="material-icons md-18">&#xE5CD;</i>
+            }
+          </button>
+        </div>
+      }
+    </div>
+    <div>
+      <button type="button" class="btn btn-secondary btn-sm e2e-test-add-param-button"
+              (click)="addParamChange()">
+          Add parameter change
       </button>
     </div>
-  </div>
-
-  <div>
-    <button type="button" class="btn btn-secondary btn-sm e2e-test-add-param-button"
-            (click)="addParamChange()">
-      Add parameter change
+    @if (warningText) {
+      <div class="oppia-serious-warning-text oppia-serious-warning-text-container">
+        <i class="material-icons">&#xE002;</i>
+          {{ warningText }}
+      </div>
+    }
+    <button type="button"
+            class="btn btn-success oppia-save-state-item-button float-end e2e-test-save-param-changes-button"
+            (click)="saveParamChanges()"
+            [disabled]="!areDisplayedParamChangesValid()">
+        Save Changes
     </button>
+    <button type="button" class="btn btn-secondary float-end" (click)="cancelEdit()">Cancel</button>
+    <div class="oppia-clear"></div>
   </div>
+}
 
-  <div *ngIf="warningText" class="oppia-serious-warning-text oppia-serious-warning-text-container">
-    <i class="material-icons">&#xE002;</i>
-    {{ warningText }}
-  </div>
-
-  <button type="button"
-          class="btn btn-success oppia-save-state-item-button float-end e2e-test-save-param-changes-button"
-          (click)="saveParamChanges()"
-          [disabled]="!areDisplayedParamChangesValid()">
-    Save Changes
-  </button>
-  <button type="button" class="btn btn-secondary float-end" (click)="cancelEdit()">Cancel</button>
-  <div class="oppia-clear"></div>
-</div>
-
-<div *ngIf="!isParamChangesEditorOpen" (click)="openParamChangesEditor()"
-     [ngClass]="{'oppia-editable-section': editabilityService.isEditable()}">
-  <i *ngIf="editabilityService.isEditable()" class="material-icons oppia-editor-edit-icon"
-     title="Edit Card Parameter Changes">&#xE254;
-  </i>
-  <div class="oppia-param-changes-display oppia-card-parameter oppia-transition-200"
-       [ngClass]="{'oppia-prevent-selection': editabilityService.isEditable()}"
-       title="Card Parameter Changes">
-    <span *ngIf="savedParamChanges && savedParamChanges.length === 0">
-      <em>No parameter changes.</em>
-    </span>
-    <div class="oppia-param-display-row" *ngFor="let paramChange of savedParamChanges; index as index">
-      {{ index + 1 }}. Change <span class="badge text-bg-info">{{ paramChange.name }}</span>
-      {{ getHumanReadableArgs(paramChange) }}
+@if (!isParamChangesEditorOpen) {
+  <div (click)="openParamChangesEditor()"
+      [ngClass]="{'oppia-editable-section': editabilityService.isEditable()}">
+    @if (editabilityService.isEditable()) {
+      <i class="material-icons oppia-editor-edit-icon"
+         title="Edit Card Parameter Changes">&#xE254;
+      </i>
+    }
+    <div class="oppia-param-changes-display oppia-card-parameter oppia-transition-200"
+        [ngClass]="{'oppia-prevent-selection': editabilityService.isEditable()}"
+         title="Card Parameter Changes">
+      @if (savedParamChanges && savedParamChanges.length === 0) {
+        <span>
+          <em>No parameter changes.</em>
+        </span>
+      }
+      @for (paramChange of savedParamChanges; track paramChange; let index = $index) {
+        <div class="oppia-param-display-row">
+            {{ index + 1 }}. Change <span class="badge text-bg-info">{{ paramChange.name }}</span>
+            {{ getHumanReadableArgs(paramChange) }}
+        </div>
+      }
     </div>
   </div>
-</div>
+}

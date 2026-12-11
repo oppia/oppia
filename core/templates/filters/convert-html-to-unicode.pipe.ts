@@ -18,7 +18,10 @@
 
 import {Pipe, PipeTransform} from '@angular/core';
 
-@Pipe({name: 'convertHtmlToUnicode'})
+@Pipe({
+  name: 'convertHtmlToUnicode',
+  standalone: false,
+})
 export class ConvertHtmlToUnicodePipe implements PipeTransform {
   transform(html: string): string {
     const domparser = new DOMParser();

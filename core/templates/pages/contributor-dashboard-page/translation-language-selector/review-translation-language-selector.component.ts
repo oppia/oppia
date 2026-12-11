@@ -25,6 +25,7 @@ import {
   HostListener,
   ViewChild,
   ElementRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {
@@ -44,6 +45,8 @@ interface Options {
   selector: 'review-translation-language-selector',
   templateUrl: './review-translation-language-selector.component.html',
   styleUrls: ['./review-translation-language-selector.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ReviewTranslationLanguageSelectorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

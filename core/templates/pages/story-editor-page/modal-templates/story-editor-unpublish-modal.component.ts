@@ -16,7 +16,7 @@
  * @fileoverview Component for the Story Editor Unpublish Modal Component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {
   STORY_PUBLICATION_ACTION_PERMANENT_UNPUBLISH,
@@ -28,6 +28,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
   selector: 'oppia-story-editor-unpublish-modal',
   templateUrl: './story-editor-unpublish-modal.component.html',
   styleUrls: ['./story-editor-unpublish-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryEditorUnpublishModalComponent {
   constructor(

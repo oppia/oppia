@@ -18,8 +18,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {
   fakeAsync,
@@ -34,6 +34,11 @@ import {
   RecentCommitResponse,
   RecentFeedbackMessages,
 } from './moderator-page-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Moderator Page Backend Api Service', () => {
   let moderatorPageBackendApiService: ModeratorPageBackendApiService;
@@ -43,7 +48,11 @@ describe('Moderator Page Backend Api Service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
   }));
 

@@ -2869,10 +2869,11 @@ export class ExplorationEditor extends BaseUser {
       }
     };
     const fillExplorationMetadataDetails = async () => {
-      await this.clickOnElementWithSelector(explorationTitleInput);
-      await this.typeInInputField(explorationTitleInput, title);
-      await this.clickOnElementWithSelector(explorationGoalInput);
-      await this.typeInInputField(explorationGoalInput, goal);
+      // Keyboard focus floats the Material label away from the empty input.
+      await this.expectElementToBeVisible(explorationTitleInput);
+      await this.page.type(explorationTitleInput, title);
+      await this.expectElementToBeVisible(explorationGoalInput);
+      await this.page.type(explorationGoalInput, goal);
       await this.clickOnElementWithSelector(explorationCategoryDropdown);
       await this.clickOnElementWithText(category);
       if (tags) {
@@ -2919,7 +2920,11 @@ export class ExplorationEditor extends BaseUser {
 
     try {
       return await confirmPublish();
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       showMessage('Failed to publish the exploration.\n' + error.stack);
 
       const errorSavingExplorationElement = await this.page.$(
@@ -3417,7 +3422,11 @@ export class ExplorationEditor extends BaseUser {
       } else {
         throw new Error('The goal does not match the expected goal.');
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error('Error:', error.message);
       throw error;
     }
@@ -3543,13 +3552,14 @@ export class ExplorationEditor extends BaseUser {
     // When adding a tag in the exploration settings UI, it gets auto-converted
     // to lowercase by the input field.
     const lowercaseExpectedTags = expectedTags.map(tag => tag.toLowerCase());
-    await this.page.waitForSelector('mat-chip-list');
+    await this.page.waitForSelector('mat-chip-grid');
     const observedTags = await this.page.evaluate(() => {
-      const tagElements = Array.from(document.querySelectorAll('mat-chip'));
+      const tagElements = Array.from(document.querySelectorAll('mat-chip-row'));
       return tagElements
         .map(tag => {
-          const textContent =
-            tag.querySelector('.mat-chip-remove')?.previousSibling?.textContent;
+          const textContent = tag.querySelector(
+            '.mdc-evolution-chip__text-label'
+          )?.textContent;
           return textContent ? textContent.trim() : '';
         })
         .filter(Boolean);
@@ -4397,7 +4407,11 @@ export class ExplorationEditor extends BaseUser {
         currentCardNameContainerSelector,
         headingName
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       if (retry) {
         showMessage(`Unable to navigate to the card ${cardName}. Retrying...`);
         await this.navigateToCard(cardName, false);
@@ -4636,8 +4650,9 @@ export class ExplorationEditor extends BaseUser {
       visible: true,
     });
 
-    let checkboxState = await this.page.$eval(
-      `${setAsCheckpointButton} input.mat-checkbox-input`,
+    const checkboxSelector = `${setAsCheckpointButton} input[type="checkbox"]`;
+    const checkboxState = await this.page.$eval(
+      checkboxSelector,
       el => (el as HTMLInputElement).checked
     );
 
@@ -4645,15 +4660,7 @@ export class ExplorationEditor extends BaseUser {
       await this.clickOnElementWithSelector(setAsCheckpointButton);
     }
 
-    // Check checkbox value again and throw error if it's still not checked.
-    checkboxState = await this.page.$eval(
-      `${setAsCheckpointButton} input.mat-checkbox-input`,
-      el => (el as HTMLInputElement).checked
-    );
-
-    if (!checkboxState) {
-      throw new Error('Failed to set the state as a checkpoint.');
-    }
+    await this.page.waitForSelector(`${checkboxSelector}:checked`);
   }
 
   /**
@@ -5263,7 +5270,11 @@ export class ExplorationEditor extends BaseUser {
         expectedCardContent,
         matchCase
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       throw new Error(
         `Card content ${matchCase ? 'did not' : 'did'} match expected content.\n` +
           `Original Error: ${error.stack}`
@@ -7321,13 +7332,11 @@ export class ExplorationEditor extends BaseUser {
     tags: string[]
   ): Promise<void> {
     await this.expectElementToBeVisible(explorationTitleInput);
-    await this.clickOnElementWithSelector(explorationTitleInput);
-    await this.typeInInputField(explorationTitleInput, explorationTitle);
+    await this.page.type(explorationTitleInput, explorationTitle);
     await this.expectElementValueToBe(explorationTitleInput, explorationTitle);
 
     await this.expectElementToBeVisible(explorationGoalInput);
-    await this.clickOnElementWithSelector(explorationGoalInput);
-    await this.typeInInputField(explorationGoalInput, goal);
+    await this.page.type(explorationGoalInput, goal);
     await this.expectElementValueToBe(explorationGoalInput, goal);
 
     await this.expectElementToBeVisible(explorationCategoryDropdown);

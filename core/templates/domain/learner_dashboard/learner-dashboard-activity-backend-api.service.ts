@@ -16,6 +16,7 @@
  * @fileoverview Service related to the learner dashboard activities.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {Injectable} from '@angular/core';
 
 import {AlertsService} from 'services/alerts.service';
@@ -62,9 +63,9 @@ export class LearnerDashboardActivityBackendApiService {
         activityId: activityId,
       }
     );
-    var response = await this.http
-      .post<LearnerGoalsResponseObject>(this.addToLearnerGoalsUrl, {})
-      .toPromise();
+    var response = await lastValueFrom(
+      this.http.post<LearnerGoalsResponseObject>(this.addToLearnerGoalsUrl, {})
+    );
     if (response.belongs_to_learnt_list) {
       this.successfullyAdded = false;
       this.alertsService.addInfoMessage(
@@ -104,7 +105,7 @@ export class LearnerDashboardActivityBackendApiService {
     modelRef.componentInstance.activityTitle = activityTitle;
     await modelRef.result.then(
       activityUrl => {
-        this.http.delete<void>(activityUrl).toPromise();
+        lastValueFrom(this.http.delete<void>(activityUrl));
         this.removeActivityModalStatus = 'removed';
       },
       () => {

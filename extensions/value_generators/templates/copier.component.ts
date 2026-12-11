@@ -16,11 +16,13 @@
  * @fileoverview Component for copier value generator.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'copier',
   templateUrl: './Copier.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CopierComponent {
   // These properties below are initialized using Angular lifecycle hooks

@@ -1100,12 +1100,12 @@ export class ExplorationEditor extends BaseUser {
     const sortedExpectedTags = expectedTags
       .map(tag => tag.toLowerCase())
       .sort();
-    const tagChipsSelector = `mat-chip-list:has(${settingsTagsInput}) mat-chip`;
+    const tagChipsSelector = `mat-chip-grid:has(${settingsTagsInput}) mat-chip-row`;
     const getTags = (chips: Element[]): string[] =>
       chips.map(chip =>
         (
-          chip.querySelector('.mat-chip-remove')?.previousSibling
-            ?.textContent ?? ''
+          chip.querySelector('.mdc-evolution-chip__text-label')?.textContent ??
+          ''
         ).trim()
       );
 
@@ -1116,7 +1116,7 @@ export class ExplorationEditor extends BaseUser {
             document.querySelectorAll(selector)
           ).map(chip =>
             (
-              chip.querySelector('.mat-chip-remove')?.previousSibling
+              chip.querySelector('.mdc-evolution-chip__text-label')
                 ?.textContent ?? ''
             ).trim()
           );
@@ -1717,24 +1717,15 @@ export class ExplorationEditor extends BaseUser {
   async setTheStateAsCheckpoint(): Promise<void> {
     await this.expectElementToBeVisible(setAsCheckpointButton);
 
-    let checkboxState = await this.page.$eval(
-      `${setAsCheckpointButton} input.mat-checkbox-input`,
-      el => (el as HTMLInputElement).checked
-    );
-
-    if (!checkboxState) {
+    const checkboxSelector = `${setAsCheckpointButton} input[type="checkbox"]`;
+    const checkbox = this.page.locator(checkboxSelector);
+    if (!(await checkbox.isChecked())) {
       await this.clickOnElementWithSelector(setAsCheckpointButton);
     }
 
-    // Check checkbox value again and throw error if it's still not checked.
-    checkboxState = await this.page.$eval(
-      `${setAsCheckpointButton} input.mat-checkbox-input`,
-      el => (el as HTMLInputElement).checked
-    );
-
-    if (!checkboxState) {
-      throw new Error('Failed to set the state as a checkpoint.');
-    }
+    await this.page
+      .locator(`${checkboxSelector}:checked`)
+      .waitFor({state: 'attached'});
   }
 
   /**
@@ -1771,10 +1762,9 @@ export class ExplorationEditor extends BaseUser {
     };
 
     const fillExplorationMetadataDetails = async () => {
-      await this.clickOnElementWithSelector(explorationTitleInput);
-      await this.typeInInputField(explorationTitleInput, title);
-      await this.clickOnElementWithSelector(explorationGoalInput);
-      await this.typeInInputField(explorationGoalInput, goal);
+      // Filling the inputs focuses them and moves the floating labels.
+      await this.page.locator(explorationTitleInput).fill(title);
+      await this.page.locator(explorationGoalInput).fill(goal);
       await this.clickOnElementWithSelector(explorationCategoryDropdown);
       await this.clickOnElementWithText(category);
       if (tags) {

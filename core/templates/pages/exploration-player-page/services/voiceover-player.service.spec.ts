@@ -17,7 +17,7 @@
  * entity in a given language accent code.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {
   EntityVoiceovers,
@@ -30,6 +30,11 @@ import {
 } from '../../../domain/exploration/voiceover.model';
 import {VoiceoverPlayerService} from './voiceover-player.service';
 import {AppConstants} from '../../../app.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Voiceover player service', () => {
   let entityVoiceoversService: EntityVoiceoversService;
@@ -40,8 +45,13 @@ describe('Voiceover player service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [EntityVoiceoversService, VoiceoverPlayerService],
+      imports: [],
+      providers: [
+        EntityVoiceoversService,
+        VoiceoverPlayerService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
     voiceoverPlayerService = TestBed.inject(VoiceoverPlayerService);

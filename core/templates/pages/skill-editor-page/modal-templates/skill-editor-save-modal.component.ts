@@ -16,7 +16,11 @@
  * @fileoverview Component for skill editor save modal.
  */
 
-import {ChangeDetectorRef, Component} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {AppConstants} from 'app.constants';
@@ -24,6 +28,8 @@ import {AppConstants} from 'app.constants';
 @Component({
   selector: 'skill-editor-save-modal',
   templateUrl: './skill-editor-save-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillEditorSaveModalComponent extends ConfirmOrCancelModal {
   // These properties are initialized using Angular lifecycle hooks

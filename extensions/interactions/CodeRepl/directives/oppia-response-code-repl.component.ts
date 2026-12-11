@@ -19,7 +19,7 @@
  * into the directive is: the name of the parameter, followed by 'With',
  * followed by the name of the arg.
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 
@@ -34,6 +34,8 @@ export interface Answer {
   selector: 'oppiaResponseCodeRepl',
   templateUrl: './code-repl-response.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ResponseCodeReplComponent implements OnInit {
   @Input() answer!: string;

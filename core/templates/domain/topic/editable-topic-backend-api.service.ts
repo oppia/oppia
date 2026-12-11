@@ -16,6 +16,7 @@
  * @fileoverview Service to send changes to a topic to the backend.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -138,31 +139,28 @@ export class EditableTopicBackendApiService {
       }
     );
 
-    this.http
-      .get<FetchTopicBackendResponse>(topicDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback({
-              topicDict: response.topic_dict,
-              groupedSkillSummaries: response.grouped_skill_summary_dicts,
-              skillIdToDescriptionDict: response.skill_id_to_description_dict,
-              skillQuestionCountDict: {
-                ...response.skill_question_count_dict,
-              },
-              skillIdToRubricsDict: response.skill_id_to_rubrics_dict,
-              classroomUrlFragment: response.classroom_url_fragment,
-              classroomName: response.classroom_name,
-              skillCreationIsAllowed: response.skill_creation_is_allowed,
-              curriculumAdminUsernames: response.curriculum_admin_usernames,
-            });
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error);
+    lastValueFrom(this.http.get<FetchTopicBackendResponse>(topicDataUrl)).then(
+      response => {
+        if (successCallback) {
+          successCallback({
+            topicDict: response.topic_dict,
+            groupedSkillSummaries: response.grouped_skill_summary_dicts,
+            skillIdToDescriptionDict: response.skill_id_to_description_dict,
+            skillQuestionCountDict: {
+              ...response.skill_question_count_dict,
+            },
+            skillIdToRubricsDict: response.skill_id_to_rubrics_dict,
+            classroomUrlFragment: response.classroom_url_fragment,
+            classroomName: response.classroom_name,
+            skillCreationIsAllowed: response.skill_creation_is_allowed,
+            curriculumAdminUsernames: response.curriculum_admin_usernames,
+          });
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error);
+      }
+    );
   }
 
   private _fetchStories(
@@ -177,20 +175,19 @@ export class EditableTopicBackendApiService {
       }
     );
 
-    this.http
-      .get<FetchStoriesBackendResponse>(storiesDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          let canonicalStorySummaries = response.canonical_story_summary_dicts;
-          if (successCallback) {
-            successCallback(canonicalStorySummaries);
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error);
+    lastValueFrom(
+      this.http.get<FetchStoriesBackendResponse>(storiesDataUrl)
+    ).then(
+      response => {
+        let canonicalStorySummaries = response.canonical_story_summary_dicts;
+        if (successCallback) {
+          successCallback(canonicalStorySummaries);
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error);
+      }
+    );
   }
 
   private _fetchSubtopicPage(
@@ -207,20 +204,19 @@ export class EditableTopicBackendApiService {
       }
     );
 
-    this.http
-      .get<FetchSubtopicPageBackendResponse>(subtopicPageDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          let topic = response.subtopic_page_dict;
-          if (successCallback) {
-            successCallback(topic);
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error);
+    lastValueFrom(
+      this.http.get<FetchSubtopicPageBackendResponse>(subtopicPageDataUrl)
+    ).then(
+      response => {
+        let topic = response.subtopic_page_dict;
+        if (successCallback) {
+          successCallback(topic);
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error);
+      }
+    );
   }
 
   private _fetchStudyGuide(
@@ -237,20 +233,19 @@ export class EditableTopicBackendApiService {
       }
     );
 
-    this.http
-      .get<FetchStudyGuideBackendResponse>(studyGuideDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          let topic = response.study_guide_dict;
-          if (successCallback) {
-            successCallback(topic);
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error);
+    lastValueFrom(
+      this.http.get<FetchStudyGuideBackendResponse>(studyGuideDataUrl)
+    ).then(
+      response => {
+        let topic = response.study_guide_dict;
+        if (successCallback) {
+          successCallback(topic);
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error);
+      }
+    );
   }
 
   private _deleteTopic(
@@ -264,19 +259,18 @@ export class EditableTopicBackendApiService {
         topic_id: topicId,
       }
     );
-    this.http
-      .delete<DeleteTopicBackendResponse>(topicDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback(response.status);
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error);
+    lastValueFrom(
+      this.http.delete<DeleteTopicBackendResponse>(topicDataUrl)
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback(response.status);
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error);
+      }
+    );
   }
 
   private _updateTopic(
@@ -301,25 +295,24 @@ export class EditableTopicBackendApiService {
       commit_message: commitMessage,
       topic_and_subtopic_page_change_dicts: changeList,
     };
-    this.http
-      .put<UpdateTopicBackendResponse>(editableTopicDataUrl, putData)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            // Here also, a dict with 2 fields are passed instead of just 2
-            // parameters, due to the same reason as written for _fetchTopic().
-            successCallback({
-              topicDict: response.topic_dict,
-              skillIdToDescriptionDict: response.skill_id_to_description_dict,
-              skillIdToRubricsDict: response.skill_id_to_rubrics_dict,
-            });
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error.error);
+    lastValueFrom(
+      this.http.put<UpdateTopicBackendResponse>(editableTopicDataUrl, putData)
+    ).then(
+      response => {
+        if (successCallback) {
+          // Here also, a dict with 2 fields are passed instead of just 2
+          // parameters, due to the same reason as written for _fetchTopic().
+          successCallback({
+            topicDict: response.topic_dict,
+            skillIdToDescriptionDict: response.skill_id_to_description_dict,
+            skillIdToRubricsDict: response.skill_id_to_rubrics_dict,
+          });
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error.error);
+      }
+    );
   }
 
   private _doesTopicWithUrlFragmentExist(
@@ -333,19 +326,20 @@ export class EditableTopicBackendApiService {
         topic_url_fragment: topicUrlFragment,
       }
     );
-    this.http
-      .get<DoesTopicWithUrlFragmentExistBackendResponse>(topicUrlFragmentUrl)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback(response.topic_url_fragment_exists);
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse);
+    lastValueFrom(
+      this.http.get<DoesTopicWithUrlFragmentExistBackendResponse>(
+        topicUrlFragmentUrl
+      )
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback(response.topic_url_fragment_exists);
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse);
+      }
+    );
   }
 
   private _doesTopicWithNameExist(
@@ -359,19 +353,18 @@ export class EditableTopicBackendApiService {
         topic_name: topicName,
       }
     );
-    this.http
-      .get<DoesTopicWithNameExistBackendResponse>(topicNameUrl)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback(response.topic_name_exists);
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error);
+    lastValueFrom(
+      this.http.get<DoesTopicWithNameExistBackendResponse>(topicNameUrl)
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback(response.topic_name_exists);
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error);
+      }
+    );
   }
 
   async fetchTopicAsync(topicId: string): Promise<FetchTopicResponse> {
@@ -465,19 +458,18 @@ export class EditableTopicBackendApiService {
       }
     );
 
-    this.http
-      .get<TopicIdToTopicNameBackendResponse>(topicIdToTopicNameUrl)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback(response.topic_id_to_topic_name);
-          }
-        },
-        errorResponse => {
-          errorCallback(errorResponse.error.error);
+    lastValueFrom(
+      this.http.get<TopicIdToTopicNameBackendResponse>(topicIdToTopicNameUrl)
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback(response.topic_id_to_topic_name);
         }
-      );
+      },
+      errorResponse => {
+        errorCallback(errorResponse.error.error);
+      }
+    );
   }
 
   async getTopicIdToTopicNameAsync(

@@ -19,11 +19,16 @@
 // @ts-nocheck
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
 import {ExplorationDataBackendApiService} from './exploration-data-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration data backend api service', () => {
   let edbas: ExplorationDataBackendApiService;
@@ -31,7 +36,11 @@ describe('Exploration data backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     edbas = TestBed.inject(ExplorationDataBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);

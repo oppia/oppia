@@ -17,12 +17,17 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {FacilitatorDashboardBackendApiService} from './facilitator-dashboard-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Teacher Dashboard Backend API Service', () => {
   var facilitatorDashboardBackendApiService: FacilitatorDashboardBackendApiService;
@@ -40,8 +45,12 @@ describe('Teacher Dashboard Backend API Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [FacilitatorDashboardBackendApiService],
+      imports: [],
+      providers: [
+        FacilitatorDashboardBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     facilitatorDashboardBackendApiService = TestBed.inject(
       FacilitatorDashboardBackendApiService

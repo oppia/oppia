@@ -24,19 +24,23 @@
                 {{getWarningsCount()}}
               </span>
             </div>
-            <ul ngbDropdownMenu
-                class="dropdown-menu oppia-editor-warnings-box skill-editor-warning-box"
-                *ngIf="warningsAreShown">
-              <span class="oppia-editor-warnings-header">Warnings</span>
-              <li class="oppia-editor-warnings-text"
-                  *ngFor="let issue of skill.getValidationIssues()">
-                <hr class="oppia-editor-warnings-separator">
-                {{issue}}
-              </li>
-            </ul>
+            @if (warningsAreShown) {
+              <ul ngbDropdownMenu
+                  class="dropdown-menu oppia-editor-warnings-box skill-editor-warning-box"
+              >
+                <span class="oppia-editor-warnings-header">Warnings</span>
+                @for (issue of skill.getValidationIssues(); track issue) {
+                  <li class="oppia-editor-warnings-text"
+                  >
+                    <hr class="oppia-editor-warnings-separator">
+                    {{issue}}
+                  </li>
+                }
+              </ul>
+            }
           </li>
           <li class="navbar-tab icon nav-list-item e2e-test-questions-tab"
-              [ngClass]="{'navbar-tab-active': getActiveTabName() === 'questions'}"
+            [ngClass]="{'navbar-tab-active': getActiveTabName() === 'questions'}"
               (click)="selectQuestionsTab()">
             <a ngbTooltip="Questions"
                placement="bottom">
@@ -46,10 +50,10 @@
             </a>
           </li>
           <li class="navbar-tab icon nav-list-item e2e-test-question-preview-tab"
-              [ngClass]="{'navbar-tab-active': getActiveTabName() === 'preview'}"
+            [ngClass]="{'navbar-tab-active': getActiveTabName() === 'preview'}"
               (click)="selectPreviewTab()" >
             <a class="nav-link"
-               ngbTooltip="Preview"
+              ngbTooltip="Preview"
                placement="bottom">
               <i class="fas fa-play navbar-tab-icon"
                 [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'preview'}">
@@ -61,15 +65,12 @@
     </div>
   </div>
 
-  <div *ngIf="getActiveTabName() === 'main'">
-    <oppia-skill-editor-main-tab></oppia-skill-editor-main-tab>
-  </div>
+  @if (getActiveTabName() === 'main') {
+    <div>
+      <oppia-skill-editor-main-tab></oppia-skill-editor-main-tab>
+    </div>
+  }
 
-  <div *ngIf="getActiveTabName() === 'questions'">
-    <oppia-questions-tab></oppia-questions-tab>
-  </div>
-
-  <div *ngIf="getActiveTabName() === 'preview'">
-    <oppia-skill-preview-tab></oppia-skill-preview-tab>
-  </div>
+  <oppia-skill-editor-secondary-tabs [activeTab]="getActiveTabName()">
+  </oppia-skill-editor-secondary-tabs>
 </div>

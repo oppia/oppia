@@ -95,7 +95,10 @@ export class UrlInterpolationService {
     if (this.DEV_MODE) {
       return prefix + this._getUrlWithSlug(path);
     } else {
-      return '/build' + prefix + this._getUrlWithSlug(path);
+      // Angular's application builder writes the browser bundle (including
+      // the statically copied assets) into `build/browser`, and `app.yaml`
+      // serves the `build` directory at `/build`.
+      return '/build/browser' + prefix + this._getUrlWithSlug(path);
     }
   }
 

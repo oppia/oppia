@@ -25,7 +25,7 @@ import {
 } from '@angular/core/testing';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {LearnerGroupsTabComponent} from './learner-groups-tab.component';
@@ -37,6 +37,11 @@ import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {LearnerDashboardBackendApiService} from 'domain/learner_dashboard/learner-dashboard-backend-api.service';
 import {LearnerGroupData} from 'domain/learner_group/learner-group.model';
 import {LearnerGroupBackendApiService} from 'domain/learner_group/learner-group-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Learner groups tab Component', () => {
   let component: LearnerGroupsTabComponent;
@@ -69,13 +74,9 @@ describe('Learner groups tab Component', () => {
   beforeEach(waitForAsync(() => {
     mockResizeEmitter = new EventEmitter();
     TestBed.configureTestingModule({
-      imports: [
-        BrowserAnimationsModule,
-        MaterialModule,
-        FormsModule,
-        HttpClientTestingModule,
-      ],
       declarations: [MockTranslatePipe, LearnerGroupsTabComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [BrowserAnimationsModule, MaterialModule, FormsModule],
       providers: [
         UrlInterpolationService,
         {
@@ -85,8 +86,9 @@ describe('Learner groups tab Component', () => {
             getResizeEvent: () => mockResizeEmitter,
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

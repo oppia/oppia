@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -39,6 +39,11 @@ import {UrlService} from 'services/contextual/url.service';
 import {CollectionEditorRoutingService} from '../services/collection-editor-routing.service';
 import {CollectionEditorStateService} from '../services/collection-editor-state.service';
 import {CollectionEditorNavbarComponent} from './collection-editor-navbar.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection editor navbar component', () => {
   let fixture: ComponentFixture<CollectionEditorNavbarComponent>;
@@ -80,8 +85,9 @@ describe('Collection editor navbar component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CollectionEditorNavbarComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         CollectionEditorRoutingService,
         CollectionEditorStateService,
@@ -89,8 +95,9 @@ describe('Collection editor navbar component', () => {
         CollectionValidationService,
         UndoRedoService,
         UrlSerializer,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

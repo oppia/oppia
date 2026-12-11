@@ -52,7 +52,7 @@ describe('Sort By Pipe', () => {
   });
 
   it('should have all expected pipes', () => {
-    expect(sortByPipe).not.toEqual(null);
+    expect(sortByPipe).not.toBeNull();
   });
 
   it(

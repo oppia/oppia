@@ -30,6 +30,7 @@ import Headroom from 'headroom.js';
 
 @Directive({
   selector: '[headroom]',
+  standalone: false,
 })
 export class HeadroomDirective implements OnDestroy {
   @Input() tolerance?: Headroom.Tolerance;

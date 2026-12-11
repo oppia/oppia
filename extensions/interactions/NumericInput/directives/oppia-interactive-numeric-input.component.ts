@@ -20,7 +20,13 @@
  * followed by the name of the arg.
  */
 
-import {ChangeDetectorRef, Component, Input, OnInit} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import isUndefined from 'lodash/isUndefined';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
 import {CurrentInteractionService} from 'pages/exploration-player-page/services/current-interaction.service';
@@ -40,6 +46,8 @@ interface NumericInputFormSchema {
 @Component({
   selector: 'oppia-interactive-numeric-input',
   templateUrl: './numeric-input-interaction.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveNumericInput implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

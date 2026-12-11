@@ -97,7 +97,8 @@ var publishExplorationButton = '.e2e-test-publish-exploration';
 var explorationTitleInput = '.e2e-test-exploration-title-input-modal';
 var explorationGoalInput = '.e2e-test-exploration-objective-input-modal';
 var expCategoryDropdownElement =
-  '.e2e-test-exploration-category-metadata-modal';
+  '.e2e-test-exploration-category-metadata-modal mat-select';
+var expCategoryOption = '.e2e-test-exploration-category-selector-choice';
 var expConfirmPublishButton = '.e2e-test-confirm-pre-publication';
 var explorationConfirmPublish = '.e2e-test-confirm-publish';
 var createTopicButtonSelector = '.e2e-test-create-topic-button';
@@ -452,9 +453,11 @@ const logout = async function (browser, page) {
 
 const setRole = async function (browser, page, role) {
   try {
-    await page.waitForSelector(addNewRoleButton);
+    await page.waitForSelector(addNewRoleButton, {visible: true});
     await page.click(addNewRoleButton);
 
+    // Angular renders the selector after handling the Add role click.
+    await page.waitForSelector(roleSelect, {visible: true});
     await page.click(roleSelect);
     await page.waitForSelector('mat-option');
     const roleOptionWasSelected = await page.evaluate(
@@ -616,21 +619,15 @@ const getExplorationEditorUrl = async function (browser, page) {
     await page.waitForTimeout(3000);
     await page.waitForSelector(expCategoryDropdownElement, {visible: true});
     await page.click(expCategoryDropdownElement);
-    await page.waitForSelector('mat-option .mat-option-text', {
-      visible: true,
-    });
-    await page.evaluate(() => {
-      const options = Array.from(
-        document.querySelectorAll('mat-option .mat-option-text')
+    await page.waitForSelector(expCategoryOption, {visible: true});
+    await page.$$eval(expCategoryOption, options => {
+      const algebra = options.find(
+        option => option.textContent.trim() === 'Algebra'
       );
-
-      const match = options.find(el => el.textContent.trim() === 'Algebra');
-
-      if (match) {
-        match.closest('mat-option').click();
-      } else {
+      if (!algebra) {
         throw new Error('Could not find Algebra category option');
       }
+      algebra.click();
     });
 
     await page.waitForTimeout(3000);

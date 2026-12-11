@@ -16,6 +16,7 @@
  * @fileoverview Backend api service for End Exploration;
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {AppConstants} from 'app.constants';
@@ -37,8 +38,8 @@ export class EndExplorationBackendApiService {
   getRecommendExplorationsData(
     authorRecommendedExplorationIds: string[]
   ): Promise<RecommendExplorationBackendDict> {
-    return this.http
-      .get<RecommendExplorationBackendDict>(
+    return lastValueFrom(
+      this.http.get<RecommendExplorationBackendDict>(
         AppConstants.EXPLORATION_SUMMARY_DATA_URL_TEMPLATE,
         {
           params: {
@@ -48,6 +49,6 @@ export class EndExplorationBackendApiService {
           },
         }
       )
-      .toPromise();
+    );
   }
 }

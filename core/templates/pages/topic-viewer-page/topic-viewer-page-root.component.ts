@@ -16,7 +16,11 @@
  * @fileoverview Topic Viewer page root component.
  */
 
-import {Component, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 
@@ -25,6 +29,8 @@ import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
   templateUrl: './topic-viewer-page-root.component.html',
   styleUrls: ['./topic-viewer-page.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicViewerPageRootComponent extends BaseRootComponent {
   title: string =

@@ -33,27 +33,29 @@
       </div>
       <div class="oppia-flex-item">
         <div class="oppia-flex-box oppia-flex-row oppia-flex-mobile-column">
-          <div class="oppia-flex-item oppia-langing-page-qualities" *ngFor="let quality of lessonsQualities">
-            <div class="oppia-flex-box oppia-flex-column oppia-flex-mobile-row">
-              <div class="oppia-flex-item oppia-landing-page-image-container">
-                <picture>
-                  <source type="image/webp" [srcset]="getLessonQualityImageSrc(quality.imageWebpFilename)">
-                  <source type="image/png" [srcset]="getLessonQualityImageSrc(quality.imagePngFilename)">
-                  <img [src]="getLessonQualityImageSrc(quality.imagePngFilename)" [alt]="quality.imageAlt">
-                </picture>
-              </div>
-              <div class="oppia-flex-item oppia-landing-qualities-description">
-                <div class="oppia-flex-box oppia-flex-column">
-                  <div class="oppia-flex-item oppia-text-align-left">
-                    <h3>{{ quality.title }}</h3>
-                  </div>
-                  <div class="oppia-flex-item oppia-text-align-left">
-                    <p>{{ quality.description }}</p>
+          @for (quality of lessonsQualities; track quality) {
+            <div class="oppia-flex-item oppia-langing-page-qualities">
+              <div class="oppia-flex-box oppia-flex-column oppia-flex-mobile-row">
+                <div class="oppia-flex-item oppia-landing-page-image-container">
+                  <picture>
+                    <source type="image/webp" [srcset]="getLessonQualityImageSrc(quality.imageWebpFilename)">
+                    <source type="image/png" [srcset]="getLessonQualityImageSrc(quality.imagePngFilename)">
+                    <img [src]="getLessonQualityImageSrc(quality.imagePngFilename)" [alt]="quality.imageAlt">
+                  </picture>
+                </div>
+                <div class="oppia-flex-item oppia-landing-qualities-description">
+                  <div class="oppia-flex-box oppia-flex-column">
+                    <div class="oppia-flex-item oppia-text-align-left">
+                      <h3>{{ quality.title }}</h3>
+                    </div>
+                    <div class="oppia-flex-item oppia-text-align-left">
+                      <p>{{ quality.description }}</p>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          }
         </div>
       </div>
       <div class="oppia-flex-item oppia-only-display-in-mobile">

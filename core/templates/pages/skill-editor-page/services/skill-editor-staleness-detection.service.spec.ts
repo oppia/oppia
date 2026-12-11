@@ -15,7 +15,7 @@
  * @fileoverview Unit tests for skill editor staleness detection service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
@@ -27,6 +27,11 @@ import {LocalStorageService} from 'services/local-storage.service';
 import {StalenessDetectionService} from 'services/staleness-detection.service';
 import {SkillEditorStalenessDetectionService} from './skill-editor-staleness-detection.service';
 import {SkillEditorStateService} from './skill-editor-state.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -96,7 +101,7 @@ describe('Skill editor staleness detection service', () => {
   beforeEach(() => {
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         StalenessDetectionService,
         SkillEditorStateService,
@@ -107,6 +112,8 @@ describe('Skill editor staleness detection service', () => {
           provide: WindowRef,
           useValue: mockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

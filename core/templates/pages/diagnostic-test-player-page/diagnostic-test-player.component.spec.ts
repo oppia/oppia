@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -39,7 +39,12 @@ import {TranslateService} from '@ngx-translate/core';
 import {EventEmitter} from '@angular/core';
 import {Router} from '@angular/router';
 import {WindowRef} from 'services/contextual/window-ref.service';
-import {HttpErrorResponse} from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 import {AlertsService} from 'services/alerts.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {PlatformFeatureService} from '../../services/platform-feature.service';
@@ -73,6 +78,7 @@ class MockWindowRef {
     },
     gtag: () => {},
     onhashchange: () => {},
+    removeEventListener: () => {},
     addEventListener: (
       type: string,
       listener: EventListenerOrEventListenerObject,
@@ -183,8 +189,9 @@ describe('Diagnostic test player component', () => {
     windowRef = new MockWindowRef();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [DiagnosticTestPlayerComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PreventPageUnloadEventService,
         {provide: WindowRef, useValue: windowRef},
@@ -201,8 +208,9 @@ describe('Diagnostic test player component', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     router = TestBed.inject(Router);

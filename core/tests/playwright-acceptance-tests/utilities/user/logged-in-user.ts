@@ -57,7 +57,6 @@ const audioLanguageSearchInputSelector =
   'input.mat-select-search-input:not(.mat-select-search-hidden)';
 const explorationLanguageInputSelector =
   '.e2e-test-preferred-exploration-language-input';
-const optionText = '.mat-option-text';
 const checkboxesSelector = '.checkbox';
 const saveChangesButtonSelector = '.e2e-test-save-changes-button';
 const goToProfilePageButton = '.e2e-test-go-to-profile-page';
@@ -405,14 +404,10 @@ export class LoggedInUser extends BaseUser {
   async expectAdminEmailSuggestion(expectedSuggestion: string): Promise<void> {
     await this.expectElementToBeVisible(signUpEmailField);
     await this.clickOnElementWithSelector(signUpEmailField);
-    await this.expectElementToBeVisible(optionText);
-    const suggestion = await this.page.$eval(optionText, el => el.textContent);
-
-    if (suggestion?.trim() !== expectedSuggestion) {
-      throw new Error(
-        `Suggestion does not match. Expected: ${expectedSuggestion}, but got: ${suggestion}`
-      );
-    }
+    await this.page
+      .getByRole('listbox')
+      .getByRole('option', {name: expectedSuggestion, exact: true})
+      .waitFor({state: 'visible'});
 
     // Click anywhere on the page to remove focus from the email field.
     await this.page.click('body');
@@ -2425,7 +2420,10 @@ export class LoggedInUser extends BaseUser {
 
     await this.clickOnElementWithSelector(explorationLanguageInputSelector);
 
-    await this.clickOnElementWithSelectorAndText(optionText, language);
+    await this.page
+      .getByRole('listbox')
+      .getByRole('option', {name: language, exact: true})
+      .click();
 
     const foundExplorationLanguages = await this.page.$$eval(
       explorationLanguagePerferenceChipsSelector,

@@ -15,12 +15,14 @@
 /**
  * @fileoverview Component for classroom buttons
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 @Component({
   selector: 'oppia-classroom-button',
   templateUrl: './classroom-button.component.html',
   styleUrls: ['./classroom-button.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ClassroomButtonComponent {
   @Input() classroom!: string;

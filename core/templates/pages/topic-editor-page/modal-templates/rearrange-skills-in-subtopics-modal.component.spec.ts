@@ -17,7 +17,7 @@
  */
 
 import {CdkDrag, CdkDragDrop, CdkDropList} from '@angular/cdk/drag-drop';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/compiler';
 import {EventEmitter} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
@@ -30,6 +30,11 @@ import {TopicEditorStateService} from '../services/topic-editor-state.service';
 import {RearrangeSkillsInSubtopicsModalComponent} from './rearrange-skills-in-subtopics-modal.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {SubtopicValidationService} from '../services/subtopic-validation.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -80,10 +85,17 @@ class DragAndDropEventClass<T> {
     return {
       previousIndex: previousIndex,
       currentIndex: currentIndex,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      item: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      container: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      previousContainer: null!,
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
-    } as CdkDragDrop<T[], T[]>;
+      event: new MouseEvent('mouseup'),
+    };
   }
 
   private createContainer(model: ContainerModel<T>): CdkDropList<T[]> {
@@ -105,8 +117,9 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [RearrangeSkillsInSubtopicsModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         TopicEditorStateService,
         TopicUpdateService,
@@ -116,8 +129,9 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
           provide: NgbActiveModal,
           useClass: MockActiveModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
@@ -254,6 +268,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let moveSkillSpy = spyOn(topicUpdateService, 'moveSkillToSubtopic');
@@ -291,6 +306,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -328,6 +344,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -403,7 +420,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
     component.selectedSubtopicId = 5;
     component.editNameOfSubtopicWithId(null);
     expect(component.editableName).toEqual('');
-    expect(component.selectedSubtopicId).toEqual(null);
+    expect(component.selectedSubtopicId).toBeNull();
   });
 
   it('should not call removeSkillFromSubtopic when newSubtopicId equals oldSubtopicId', () => {
@@ -433,6 +450,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -453,14 +471,18 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       id: 'sameContainer',
       data: containerData,
     };
-    const event = {
+    const event: CdkDragDrop<ShortSkillSummary[]> = {
       previousIndex: 0,
       currentIndex: 2,
-      previousContainer: container,
-      container: container,
-      item: {data: containerData[0]},
+      previousContainer: container as CdkDropList<ShortSkillSummary[]>,
+      container: container as CdkDropList<ShortSkillSummary[]>,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      item: null!,
+      isPointerOverContainer: true,
+      distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
-    } as CdkDragDrop<ShortSkillSummary[]>;
+      event: new MouseEvent('mouseup'),
+    };
 
     let moveSkillSpy = spyOn(topicUpdateService, 'moveSkillToSubtopic');
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -556,6 +578,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     spyOn(topicUpdateService, 'moveSkillToSubtopic');

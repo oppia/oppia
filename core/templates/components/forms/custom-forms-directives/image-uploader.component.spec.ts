@@ -15,7 +15,7 @@
  * @fileoverview Unit tests for ImageUploaderComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -30,6 +30,11 @@ import {ImageUploadHelperService} from 'services/image-upload-helper.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {ImageUploaderModalComponent} from './image-uploader-modal.component';
 import {ImageUploaderComponent} from './image-uploader.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('ImageUploaderComponent', () => {
   let fixture: ComponentFixture<ImageUploaderComponent>;
@@ -56,14 +61,18 @@ describe('ImageUploaderComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         ImageUploaderComponent,
         ImageUploaderModalComponent,
         MockTranslatePipe,
       ],
-      providers: [ImageUploadHelperService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        ImageUploadHelperService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

@@ -20,7 +20,13 @@
  * followed by the name of the arg.
  */
 
-import {ChangeDetectorRef, Component, Input, OnInit} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import type {TextInputAnswer} from 'interactions/answer-defs';
 import {TextInputCustomizationArgs} from 'interactions/customization-args-defs';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
@@ -42,6 +48,8 @@ interface TextInputSchema {
 @Component({
   selector: 'oppia-interactive-text-input',
   templateUrl: './text-input-interaction.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveTextInputComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

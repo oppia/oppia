@@ -36,9 +36,14 @@ import {SvgSanitizerService} from 'services/svg-sanitizer.service';
 import {PageContextService} from 'services/page-context.service';
 import {AlertsService} from 'services/alerts.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {SvgFileFetcherBackendApiService} from './svg-file-fetcher-backend-api.service';
 import {of} from 'rxjs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 var initializeMockDocument = (svgFilenameCtrl: SvgEditorComponent) => {
   document
@@ -228,9 +233,7 @@ describe('SvgEditor', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      declarations: [SvgEditorComponent],
-      schemas: [NO_ERRORS_SCHEMA],
+      imports: [SvgEditorComponent],
       providers: [
         {
           provide: AssetsBackendApiService,
@@ -252,8 +255,14 @@ describe('SvgEditor', () => {
           provide: SvgSanitizerService,
           useValue: mockSvgSanitizerService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(SvgEditorComponent, {
+        set: {imports: [], schemas: [NO_ERRORS_SCHEMA]},
+      })
+      .compileComponents();
     svgSanitizerService = TestBed.inject(SvgSanitizerService);
     pageContextService = TestBed.inject(PageContextService);
     csrfService = TestBed.inject(CsrfTokenService);
@@ -1014,7 +1023,10 @@ describe('SvgEditor', () => {
   });
 
   it('should handle undefined shape on selection', () => {
-    spyOn(component.canvas, 'getActiveObject').and.returnValue(undefined);
+    spyOn<{getActiveObject: () => Object | undefined}>(
+      component.canvas,
+      'getActiveObject'
+    ).and.returnValue(undefined);
     component.canvas.fire('selection:created');
   });
 
@@ -1088,8 +1100,7 @@ describe('SvgEditor initialized with value attribute', () => {
   };
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      declarations: [SvgEditorComponent],
+      imports: [SvgEditorComponent],
       providers: [
         {
           provide: AssetsBackendApiService,
@@ -1099,9 +1110,14 @@ describe('SvgEditor initialized with value attribute', () => {
           provide: ImagePreloaderService,
           useValue: mockImagePreloaderService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    })
+      .overrideComponent(SvgEditorComponent, {
+        set: {imports: [], schemas: [NO_ERRORS_SCHEMA]},
+      })
+      .compileComponents();
     component = TestBed.createComponent(SvgEditorComponent).componentInstance;
     component.value = 'svgimageFilename1.svg';
     pageContextService = TestBed.inject(PageContextService);
@@ -1235,8 +1251,7 @@ describe('SvgEditor with image save destination as local storage', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      declarations: [SvgEditorComponent],
+      imports: [SvgEditorComponent],
       providers: [
         {
           provide: AssetsBackendApiService,
@@ -1258,9 +1273,14 @@ describe('SvgEditor with image save destination as local storage', () => {
           provide: SvgSanitizerService,
           useValue: mockSvgSanitizerService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    })
+      .overrideComponent(SvgEditorComponent, {
+        set: {imports: [], schemas: [NO_ERRORS_SCHEMA]},
+      })
+      .compileComponents();
     pageContextService = TestBed.inject(PageContextService);
     spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
       AppConstants.IMAGE_SAVE_DESTINATION_LOCAL_STORAGE

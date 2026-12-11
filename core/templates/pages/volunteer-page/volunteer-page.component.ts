@@ -16,7 +16,12 @@
  * @fileoverview Component for the volunteer page.
  */
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ViewEncapsulation} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {NgbCarouselConfig} from '@ng-bootstrap/ng-bootstrap';
@@ -44,6 +49,8 @@ interface VolunteerSkillGroup {
   styleUrls: ['./volunteer-page.component.css'],
   encapsulation: ViewEncapsulation.None,
   providers: [NgbCarouselConfig],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class VolunteerPageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

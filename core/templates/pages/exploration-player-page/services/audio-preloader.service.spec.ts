@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {
   waitForAsync,
@@ -40,6 +40,11 @@ import {
   Voiceover,
   VoiceoverBackendDict,
 } from '../../../domain/exploration/voiceover.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Audio preloader service', () => {
   let httpTestingController: HttpTestingController;
@@ -47,8 +52,11 @@ describe('Audio preloader service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
     httpTestingController = TestBed.inject(HttpTestingController);
   }));

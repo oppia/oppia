@@ -40,6 +40,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {
@@ -62,6 +63,8 @@ interface Dimension {
   selector: 'oppia-noninteractive-image',
   templateUrl: './image.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NoninteractiveImage implements OnInit, OnChanges {
   @Input() altTextIsDisplayed: boolean = false;

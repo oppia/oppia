@@ -16,7 +16,7 @@
  * @fileoverview Component for new chapter title modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import newChapterConstants from 'assets/constants';
@@ -32,6 +32,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
   selector: 'oppia-new-chapter-title-modal',
   templateUrl: './new-chapter-title-modal.component.html',
   styleUrls: ['./new-chapter-title-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NewChapterTitleModalComponent implements OnInit {
   @Input() nodeTitles!: string | string[];

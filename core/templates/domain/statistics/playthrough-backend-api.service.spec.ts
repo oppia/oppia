@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -29,6 +29,11 @@ import {
   PlaythroughBackendDict,
 } from 'domain/statistics/playthrough.model';
 import {LearnerActionType} from 'domain/statistics/learner-action.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Playthrough backend api service', () => {
   let pbas: PlaythroughBackendApiService;
@@ -36,7 +41,11 @@ describe('Playthrough backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     pbas = TestBed.inject(PlaythroughBackendApiService);

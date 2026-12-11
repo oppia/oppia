@@ -17,13 +17,18 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {ProfilePageBackendApiService} from 'pages/profile-page/profile-page-backend-api.service';
 import {UrlService} from 'services/contextual/url.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Profile test backend API service', () => {
   let profilePageBackendApiService: ProfilePageBackendApiService;
@@ -35,8 +40,12 @@ describe('Profile test backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ProfilePageBackendApiService],
+      imports: [],
+      providers: [
+        ProfilePageBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     profilePageBackendApiService = TestBed.inject(ProfilePageBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);

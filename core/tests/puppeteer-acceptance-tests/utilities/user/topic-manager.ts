@@ -105,7 +105,6 @@ const questionContentSelector = '.e2e-test-conversation-content';
 const numericInputInteractionField = '.e2e-test-conversation-input';
 const skillNameInputSelector = '.e2e-test-skill-name-input';
 const radioInnerCircleSelector = '.mat-radio-inner-circle';
-const radioInnerCircleContainerSelector = '.mat-radio-container';
 const confirmSkillSelectionButtonSelector =
   '.e2e-test-confirm-skill-selection-button';
 const questionTextSelector = '.e2e-test-question-text';
@@ -692,7 +691,11 @@ export class TopicManager extends BaseUser {
       }
 
       showMessage('Verified: Error 401 Unauthorized is displayed as expected.');
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -1112,7 +1115,11 @@ export class TopicManager extends BaseUser {
       if (this.isViewportAtMobileWidth()) {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -1139,7 +1146,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Filtered topics by classroom: ${classroom}`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -1170,7 +1181,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Filtered topics by keyword: ${keyword}`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -1229,7 +1244,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Sorted topics by: ${sortOption}`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -1335,7 +1354,11 @@ export class TopicManager extends BaseUser {
         {},
         practiceTabToggle
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -1367,7 +1390,11 @@ export class TopicManager extends BaseUser {
           'Expected practice tab to be enabled, but it was disabled.'
         );
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to verify status of practice tab: ${error}`
       );
@@ -1460,7 +1487,11 @@ export class TopicManager extends BaseUser {
       }
 
       showMessage('Verified: Topic name field is disabled as expected.');
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -1864,15 +1895,14 @@ export class TopicManager extends BaseUser {
     if (!skillElement) {
       throw new Error(`Skill ${skillName} not found in Skill Selection Modal`);
     }
-    const radioInnerCircleSelectorElement = await skillElement.waitForSelector(
-      radioInnerCircleContainerSelector
-    );
-
-    if (!radioInnerCircleSelectorElement) {
-      throw new Error('Radio inner circle selector not found');
+    const skillLabel = await skillElement.waitForSelector('label', {
+      visible: true,
+    });
+    if (!skillLabel) {
+      throw new Error(`Radio label for skill ${skillName} not found`);
     }
 
-    await radioInnerCircleSelectorElement.click();
+    await this.clickOnElement(skillLabel);
 
     await this.clickOnElementWithSelector(confirmSkillSelectionButtonSelector);
     await this.expectElementToBeVisible(
@@ -1991,7 +2021,11 @@ export class TopicManager extends BaseUser {
       }
 
       throw new Error(`Question "${questionText}" not found`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(`Error deleting question: ${error.message}`);
       throw error;
     }
@@ -2047,7 +2081,11 @@ export class TopicManager extends BaseUser {
           `Expected to find element for interaction type "${expectedType}", but it was not found`
         );
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(`Error in expectPreviewInteractionType: ${error.message}`);
       throw error;
     }
@@ -2074,7 +2112,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Filtered skill by status: ${status}`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -2107,7 +2149,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Filtered skills by keyword: ${keyword}`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -2134,7 +2180,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Sorted skills by: ${sortOption}`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -2182,7 +2232,11 @@ export class TopicManager extends BaseUser {
       await this.page.waitForSelector(itemsPerPageDropdown);
       await this.page.waitForSelector(itemsPerPageDropdown);
       await this.page.select(itemsPerPageDropdown, itemsPerPage.toString());
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -2241,7 +2295,11 @@ export class TopicManager extends BaseUser {
       showMessage(
         'Page change status after clicking the next button is as expected.'
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -2308,7 +2366,11 @@ export class TopicManager extends BaseUser {
         throw new Error('Skills are not in the expected order.');
       }
       showMessage('Skills are in the expected order.');
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -2357,7 +2419,11 @@ export class TopicManager extends BaseUser {
       showMessage(
         'Page change status after clicking the next button is as expected.'
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       console.error(error.stack);
       throw error;
     }
@@ -2953,7 +3019,11 @@ export class TopicManager extends BaseUser {
           }
         }
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(`Failed to open subtopic editor: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -3060,7 +3130,11 @@ export class TopicManager extends BaseUser {
       throw new Error(
         `Subtopic ${subtopicName} not found in topic ${topicName}.`
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to delete subtopic from topic: ${error}`
       );
@@ -3203,7 +3277,11 @@ export class TopicManager extends BaseUser {
         hidden: true,
       });
       await this.saveTopicDraft(topicName);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to change subtopic assignments. Original error: ${error.message}`
       );
@@ -3547,7 +3625,11 @@ export class TopicManager extends BaseUser {
       throw new Error(
         `Story with name ${storyName} not found in topic ${topicName}.`
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to open story editor for story ${storyName} in topic ${topicName}: ${error}`
       );
@@ -3604,7 +3686,11 @@ export class TopicManager extends BaseUser {
       showMessage(
         `Story ${storyName} is ${shouldExist ? 'found' : 'not found'} in topic ${topicName}, as expected.`
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to verify story presence in topic: ${error}`
       );
@@ -3661,7 +3747,11 @@ export class TopicManager extends BaseUser {
       }
 
       throw new Error(`Story ${storyName} not found in topic ${topicName}.`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(`Failed to delete story from topic: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -3860,7 +3950,11 @@ export class TopicManager extends BaseUser {
       throw new Error(
         `Chapter with name ${chapterName} not found in story ${storyName} and topic ${topicName}. Available chapters: ${availableChapterNames.join(', ')}`
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to open chapter editor for chapter ${chapterName} in story ${storyName} and topic ${topicName}: ${error}`
       );
@@ -3957,7 +4051,11 @@ export class TopicManager extends BaseUser {
           `Expected description to be ${explanation} but found ${description}`
         );
       }
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to validate chapter preview: ${error}`
       );
@@ -4688,7 +4786,11 @@ export class TopicManager extends BaseUser {
       showMessage(
         `Chapter ${chapterName} is ${shouldExist ? 'found' : 'not found'} in story ${storyName}, as expected.`
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to verify chapter presence in story: ${error}`
       );
@@ -4763,7 +4865,11 @@ export class TopicManager extends BaseUser {
       throw new Error(
         `Chapter ${chapterName} not found in story ${storyName} of topic ${topicName}.`
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(
         `Failed to delete chapter from story: ${error}`
       );

@@ -16,7 +16,15 @@
  * @fileoverview Component for the Base Transclusion Component.
  */
 
-import {ChangeDetectorRef, Component, Directive} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  Directive,
+  Inject,
+  PLATFORM_ID,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 import {AppConstants} from 'app.constants';
 import {CookieService} from 'ngx-cookie';
 import {Subscription} from 'rxjs';
@@ -36,6 +44,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
   selector: 'oppia-base-content',
   templateUrl: './base-content.component.html',
   styleUrls: ['./base-content.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BaseContentComponent {
   loadingMessage: string = '';
@@ -60,29 +70,33 @@ export class BaseContentComponent {
     private urlService: UrlService,
     private cookieService: CookieService,
     private i18nLanguageCodeService: I18nLanguageCodeService,
-    private router: Router
+    private router: Router,
+    @Inject(PLATFORM_ID) private platformId: string
   ) {}
 
   ngOnInit(): void {
-    /**
-     * Scroll to the top of the page while navigating
-     * through the static pages.
-     */
-    this.router.events.subscribe(evt => {
-      if (evt instanceof NavigationEnd) {
-        window.scrollTo(0, 0);
+    const isBrowser = isPlatformBrowser(this.platformId);
+    if (isBrowser) {
+      /**
+       * Scroll to the top of the page while navigating
+       * through the static pages.
+       */
+      this.router.events.subscribe(evt => {
+        if (evt instanceof NavigationEnd) {
+          window.scrollTo(0, 0);
+        }
+      });
+      /**
+       * Redirect any developers using the old appspot URL to the
+       * test server (see issue #7867 for details).
+       */
+      if (this.isMainProdServer()) {
+        this.windowRef.nativeWindow.location.href =
+          'https://oppiatestserver.appspot.com' +
+          this.windowRef.nativeWindow.location.pathname +
+          this.windowRef.nativeWindow.location.search +
+          this.windowRef.nativeWindow.location.hash;
       }
-    });
-    /**
-     * Redirect any developers using the old appspot URL to the
-     * test server (see issue #7867 for details).
-     */
-    if (this.isMainProdServer()) {
-      this.windowRef.nativeWindow.location.href =
-        'https://oppiatestserver.appspot.com' +
-        this.windowRef.nativeWindow.location.pathname +
-        this.windowRef.nativeWindow.location.search +
-        this.windowRef.nativeWindow.location.hash;
     }
     this.iframed = this.urlService.isIframed();
     this.directiveSubscriptions.add(
@@ -91,13 +105,15 @@ export class BaseContentComponent {
         this.changeDetectorRef.detectChanges();
       })
     );
-    this.keyboardShortcutService.bindNavigationShortcuts();
-    this.keyboardShortcutService.bindLibraryPageShortcuts();
+    if (isBrowser) {
+      this.keyboardShortcutService.bindNavigationShortcuts();
+      this.keyboardShortcutService.bindLibraryPageShortcuts();
 
-    // TODO(sll): Use 'touchstart' for mobile.
-    this.windowRef.nativeWindow.document.addEventListener('click', () => {
-      this.sidebarStatusService.onDocumentClick();
-    });
+      // TODO(sll): Use 'touchstart' for mobile.
+      this.windowRef.nativeWindow.document.addEventListener('click', () => {
+        this.sidebarStatusService.onDocumentClick();
+      });
+    }
     this.isRtl = this.i18nLanguageCodeService.isCurrentLanguageRTL();
     this.directiveSubscriptions.add(
       this.i18nLanguageCodeService.onI18nLanguageCodeChange.subscribe(() => {
@@ -154,6 +170,9 @@ export class BaseContentComponent {
   }
 
   skipToMainContent(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
     // 'getElementById' can return null if the element provided as
     // an argument is invalid.
     let mainContentElement: HTMLElement | null =
@@ -168,6 +187,13 @@ export class BaseContentComponent {
   }
 
   hasAcknowledgedCookies(): boolean {
+    // The server DOM implementation used for prerendering does not implement
+    // `document.cookie`, so reading it would throw. Treating the cookies as
+    // not acknowledged keeps the banner in the prerendered markup; the
+    // browser re-evaluates this on boot and hides the banner if needed.
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
     let cookieSetDateMsecs = this.cookieService.get(
       this.COOKIE_NAME_COOKIES_ACKNOWLEDGED
     );
@@ -205,6 +231,7 @@ export class BaseContentComponent {
  */
 @Directive({
   selector: 'navbar-breadcrumb',
+  standalone: false,
 })
 export class BaseContentNavBarBreadCrumbDirective {}
 
@@ -213,6 +240,7 @@ export class BaseContentNavBarBreadCrumbDirective {}
  */
 @Directive({
   selector: 'nav-options',
+  standalone: false,
 })
 export class BaseContentNavOptionsDirective {}
 
@@ -221,6 +249,7 @@ export class BaseContentNavOptionsDirective {}
  */
 @Directive({
   selector: 'navbar-pre-logo-action',
+  standalone: false,
 })
 export class BaseContentNavBarPreLogoActionDirective {}
 
@@ -229,5 +258,6 @@ export class BaseContentNavBarPreLogoActionDirective {}
  */
 @Directive({
   selector: 'page-footer',
+  standalone: false,
 })
 export class BaseContentPageFooterDirective {}

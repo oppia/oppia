@@ -16,7 +16,7 @@
  * @fileoverview Component for the NumberWithUnits response.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {NumberWithUnits} from 'domain/objects/number-with-units.model';
 import {NumberWithUnitsAnswer} from 'interactions/answer-defs';
@@ -25,6 +25,8 @@ import {NumberWithUnitsAnswer} from 'interactions/answer-defs';
   selector: 'oppia-response-number-with-units',
   templateUrl: './number-with-units-response.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ResponseNumberWithUnitsComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

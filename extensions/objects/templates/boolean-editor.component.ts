@@ -17,12 +17,20 @@
  */
 
 // The value for this editor is always editable.
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 @Component({
   selector: 'boolean-editor',
   templateUrl: './boolean-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BooleanEditorComponent {
   @Input() value: boolean = false;

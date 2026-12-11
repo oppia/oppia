@@ -13,45 +13,66 @@
 // limitations under the License.
 
 /**
- * @fileoverview Unit tests for the rule type selector component.
+ * @fileoverview Unit tests for the rule type selector.
  */
 
-import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {StateInteractionIdService} from 'components/state-editor/state-editor-properties-services/state-interaction-id.service';
-import {ReplaceInputsWithEllipsesPipe} from 'filters/string-utility-filters/replace-inputs-with-ellipses.pipe';
+import {RuleTypeSelectorDirectiveModule} from 'components/shared_parts/rule-type-selector-directive.module';
 import {RuleTypeSelector} from './rule-type-selector.directive';
 
-class MockReplaceInputsWithEllipsesPipe {
-  transform(input: string): string {
-    return input;
-  }
-}
-
-describe('Rule Type Selector Component', () => {
-  let fixture: ComponentFixture<RuleTypeSelector>;
+describe('Rule Type Selector', () => {
   let component: RuleTypeSelector;
+  let fixture: ComponentFixture<RuleTypeSelector>;
+  let stateInteractionIdService: StateInteractionIdService;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [RuleTypeSelector],
-      providers: [
-        StateInteractionIdService,
-        {
-          provide: ReplaceInputsWithEllipsesPipe,
-          useClass: MockReplaceInputsWithEllipsesPipe,
-        },
-      ],
-      schemas: [NO_ERRORS_SCHEMA],
+      imports: [RuleTypeSelectorDirectiveModule],
     }).compileComponents();
   }));
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RuleTypeSelector);
     component = fixture.componentInstance;
-    TestBed.inject(StateInteractionIdService).savedMemento =
-      'ItemSelectionInput';
+    stateInteractionIdService = TestBed.inject(StateInteractionIdService);
+    stateInteractionIdService.savedMemento = 'MultipleChoiceInput';
+  });
+
+  it('should create the component', () => {
+    expect(component).toBeDefined();
+  });
+
+  it('should build the rule type choices on init', () => {
+    component.ngOnInit();
+
+    expect(component.choices.length).toBeGreaterThan(0);
+    component.choices.forEach(choice => {
+      expect(choice.id).toBeDefined();
+      expect(choice.text).toBeDefined();
+    });
+  });
+
+  it('should keep an existing rule type selection', () => {
+    component.localValue = 'Equals';
+    spyOn(component.onSelectionChange, 'emit');
+
+    component.ngOnInit();
+
+    expect(component.localValue).toBe('Equals');
+    expect(component.onSelectionChange.emit).toHaveBeenCalledWith('Equals');
+  });
+
+  it('should move the Equals rule to the front and select it by default', () => {
+    stateInteractionIdService.savedMemento = 'SetInput';
+    spyOn(component.onSelectionChange, 'emit');
+
+    component.ngOnInit();
+
+    expect(component.choices[0].id).toBe('Equals');
+    expect(component.localValue).toBe('Equals');
+    expect(component.onSelectionChange.emit).toHaveBeenCalledWith('Equals');
   });
 
   // A rule selected via the keyboard does not fire a click event on the

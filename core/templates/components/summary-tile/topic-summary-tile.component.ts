@@ -16,7 +16,7 @@
  * @fileoverview Component for a topic tile.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {ClassroomDomainConstants} from 'domain/classroom/classroom-domain.constants';
 import {CreatorTopicSummary} from 'domain/topic/creator-topic-summary.model';
@@ -31,6 +31,8 @@ import {
   selector: 'oppia-topic-summary-tile',
   templateUrl: './topic-summary-tile.component.html',
   styleUrls: ['./topic-summary-tile.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicSummaryTileComponent {
   // These properties are initialized using Angular lifecycle hooks

@@ -22,6 +22,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -32,6 +33,8 @@ const FALLBACK_THUMBNAIL_IMAGE_PATH = '/splash/student_desk1x.webp';
   selector: 'topic-module-end-test-card',
   templateUrl: './module-end-test-card.component.html',
   styleUrls: ['./module-end-test-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ModuleEndTestCardComponent implements OnInit, OnChanges {
   @Input() practiceTitle: string = '';

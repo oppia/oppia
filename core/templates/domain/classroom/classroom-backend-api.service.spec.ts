@@ -16,9 +16,10 @@
  * @fileoverview Unit tests for ClassroomBackendApiService.
  */
 
+import {Injector, PLATFORM_ID} from '@angular/core';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -26,6 +27,11 @@ import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api
 import {ClassroomData} from 'domain/classroom/classroom-data.model';
 import {CreatorTopicSummaryBackendDict} from 'domain/topic/creator-topic-summary.model';
 import {ClassroomDomainConstants} from 'domain/classroom/classroom-domain.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Classroom backend API service', function () {
   let classroomBackendApiService: ClassroomBackendApiService;
@@ -130,7 +136,11 @@ describe('Classroom backend API service', function () {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     classroomBackendApiService = TestBed.inject(ClassroomBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);
@@ -155,6 +165,32 @@ describe('Classroom backend API service', function () {
 
   afterEach(() => {
     httpTestingController.verify();
+  });
+
+  it('should expose the classroom translation initialization event', () => {
+    const onInitializeTranslation = jasmine.createSpy('initializeTranslation');
+    const subscription =
+      classroomBackendApiService.onInitializeTranslation.subscribe(
+        onInitializeTranslation
+      );
+
+    classroomBackendApiService.onInitializeTranslation.emit();
+
+    expect(onInitializeTranslation).toHaveBeenCalledTimes(1);
+    subscription.unsubscribe();
+  });
+
+  it('should skip fetching classroom summaries during server rendering', async () => {
+    const serverService = Injector.create({
+      providers: [
+        ClassroomBackendApiService,
+        {provide: PLATFORM_ID, useValue: 'server'},
+      ],
+      parent: TestBed.inject(Injector),
+    }).get(ClassroomBackendApiService);
+
+    expect(await serverService.getAllClassroomsSummaryAsync()).toEqual([]);
+    httpTestingController.expectNone(() => true);
   });
 
   it('should successfully fetch classroom data from the backend', fakeAsync(() => {

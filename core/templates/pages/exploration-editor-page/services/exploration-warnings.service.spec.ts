@@ -22,12 +22,17 @@ import {StateTopAnswersStats} from 'domain/statistics/state-top-answers-stats.mo
 import {TestBed} from '@angular/core/testing';
 import {ExplorationParamChangesService} from 'pages/exploration-editor-page/services/exploration-param-changes.service';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ExplorationInitStateNameService} from 'pages/exploration-editor-page/services/exploration-init-state-name.service';
 import {ExplorationWarningsService} from './exploration-warnings.service';
 import {StateTopAnswersStatsService} from 'services/state-top-answers-stats.service';
 import {StateTopAnswersStatsBackendApiService} from 'services/state-top-answers-stats-backend-api.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -72,7 +77,7 @@ describe('Exploration Warnings Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
@@ -87,6 +92,8 @@ describe('Exploration Warnings Service', () => {
         StateTopAnswersStatsBackendApiService,
         StateTopAnswersStatsService,
         ExplorationWarningsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

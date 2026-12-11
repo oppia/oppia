@@ -28,7 +28,6 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
-import {EventEmitter} from '@angular/core';
 import {
   OppiaRteNode,
   OppiaRteParserService,
@@ -37,7 +36,7 @@ import {RichTextComponentsModule} from './rich-text-components.module';
 import {RteOutputDisplayComponent} from './rte-output-display.component';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {FeatureStatusChecker} from 'domain/feature-flag/feature-status-summary.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {AutomaticVoiceoverHighlightService} from '../../core/templates/services/automatic-voiceover-highlight-service';
 import {EntityVoiceoversService} from '../../core/templates/services/entity-voiceovers.services';
 import {PageContextService} from '../../core/templates/services/page-context.service';
@@ -49,6 +48,11 @@ import {
   EntityVoiceovers,
   EntityVoiceoversBackendDict,
 } from 'domain/voiceover/entity-voiceovers.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   get status(): object {
@@ -75,12 +79,14 @@ describe('RTE display component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [RichTextComponentsModule, HttpClientTestingModule],
+      imports: [RichTextComponentsModule],
       providers: [
         {
           provide: PlatformFeatureService,
           useClass: MockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
     rteParserService = TestBed.inject(OppiaRteParserService);
@@ -98,11 +104,6 @@ describe('RTE display component', () => {
     localStorageService = TestBed.inject(LocalStorageService);
     audioplayerService = TestBed.inject(AudioPlayerService);
     component = fixture.componentInstance;
-
-    spyOn(
-      entityVoiceoversService,
-      'onLanguageAccentCodeChange'
-    ).and.returnValue(new EventEmitter<void>());
   }));
   const createElementCollection = (
     elements: HTMLElement[]
@@ -842,7 +843,7 @@ describe('RTE display component', () => {
       } else if (className === 'highlightBlock2') {
         return 'New element';
       }
-      return null;
+      return '';
     });
 
     spyOn(document, 'getElementsByClassName').and.callFake(
@@ -907,7 +908,7 @@ describe('RTE display component', () => {
         } else if (className === 'highlightBlock2') {
           return 'New element';
         }
-        return null;
+        return '';
       });
 
       spyOn(document, 'getElementsByClassName').and.callFake(

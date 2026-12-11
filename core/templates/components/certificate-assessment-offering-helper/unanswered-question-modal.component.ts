@@ -17,7 +17,12 @@
  * questions.
  */
 
-import {Component, Input, Optional} from '@angular/core';
+import {
+  Component,
+  Input,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
@@ -27,6 +32,8 @@ export const SUBMIT_ANYWAY_RESULT = 'submit-anyway';
   selector: 'oppia-unanswered-question-modal',
   templateUrl: './unanswered-question-modal.component.html',
   styleUrls: ['./unanswered-question-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UnansweredQuestionModalComponent {
   @Input() unansweredQuestionCount = 3;

@@ -17,7 +17,7 @@
  * both the learner-facing topic viewer page and the topic editor preview tab.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {StorySummary} from 'domain/story/story-summary.model';
 import {Subtopic} from 'domain/topic/subtopic.model';
 
@@ -37,6 +37,8 @@ export interface TopicViewerStorySectionData {
   selector: 'topic-viewer-content',
   templateUrl: './topic-viewer-content.component.html',
   styleUrls: ['./topic-viewer-content.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicViewerContentComponent {
   readonly VIEW_NAMES = {

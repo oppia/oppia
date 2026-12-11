@@ -29,7 +29,10 @@ import cloneDeep from 'lodash/cloneDeep';
 
 describe('MusicNotesInputValidationService', () => {
   let validatorService: MusicNotesInputValidationService;
-  let customizationArgs: MusicNotesInputCustomizationArgs;
+  const customizationArgs: MusicNotesInputCustomizationArgs = {
+    sequenceToGuess: {value: []},
+    initialSequence: {value: []},
+  };
 
   let currentState: string;
   let answerGroups: AnswerGroup[],

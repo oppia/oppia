@@ -16,26 +16,59 @@
  * @fileoverview Unit tests for SocialButtonsComponent
  */
 
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
-import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {SocialButtonsComponent} from './social-buttons.component';
-import {TestBed, waitForAsync} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
 
 describe('SocialButtonsComponent', () => {
-  let i18nLanguageCodeService: I18nLanguageCodeService;
+  let fixture: ComponentFixture<SocialButtonsComponent>;
+  let component: SocialButtonsComponent;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SocialButtonsComponent, MockTranslatePipe],
     }).compileComponents();
   }));
 
   beforeEach(() => {
-    i18nLanguageCodeService = TestBed.inject(I18nLanguageCodeService);
-    spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
-      true
+    fixture = TestBed.createComponent(SocialButtonsComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create the component', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('should render the follow-us heading', () => {
+    const nativeElement: HTMLElement = fixture.nativeElement;
+    const heading = nativeElement.querySelector('.oppia-follow-us p');
+
+    expect(heading?.textContent?.trim()).toBe('I18N_FOOTER_FOLLOW_US');
+  });
+
+  it('should render the social media links so they open in a new tab', () => {
+    const nativeElement: HTMLElement = fixture.nativeElement;
+    const links = nativeElement.querySelectorAll<HTMLAnchorElement>(
+      '.oppia-footer-social-icons a'
+    );
+
+    expect(links.length).toBe(6);
+    links.forEach(link => {
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noopener');
+      expect(link.getAttribute('href')?.startsWith('https://')).toBe(true);
+    });
+  });
+
+  it('should link to the Android app on the Play Store', () => {
+    const nativeElement: HTMLElement = fixture.nativeElement;
+    const androidLink = nativeElement.querySelector<HTMLAnchorElement>(
+      '.e2e-test-oppia-android-app'
+    );
+
+    expect(androidLink?.getAttribute('href')).toBe(
+      'https://play.google.com/store/apps/details?id=org.oppia.android'
     );
   });
 });

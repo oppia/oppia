@@ -16,13 +16,15 @@
  * @fileoverview Component for the navbar breadcrumb of the skill editor.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {SkillEditorStateService} from 'pages/skill-editor-page/services/skill-editor-state.service';
 
 @Component({
   selector: 'oppia-skill-editor-navbar-breadcrumb',
   templateUrl: './skill-editor-navbar-breadcrumb.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillEditorNavbarBreadcrumbComponent {
   constructor(private skillEditorStateService: SkillEditorStateService) {}

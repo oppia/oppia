@@ -96,7 +96,7 @@ describe('CoordTwoDimEditorComponent', () => {
       },
     } as alias.DragEndEvent;
     spyOn(component, 'leafletMove').and.callThrough();
-    spyOn(alias, 'marker').and.returnValue({
+    spyOn(component, 'markerFactory').and.returnValue({
       on: (txt: string, func: alias.DragEndEventHandlerFn) => {
         func(e);
       },

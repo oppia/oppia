@@ -16,6 +16,7 @@
  * @fileoverview Service to get subtopic data.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -51,23 +52,20 @@ export class SubtopicViewerBackendApiService {
       }
     );
 
-    this.http
-      .get<SubtopicDataBackendDict>(subtopicDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          let subtopicDataObject =
-            ReadOnlySubtopicPageData.createFromBackendDict(response);
-          if (successCallback) {
-            successCallback(subtopicDataObject);
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    lastValueFrom(this.http.get<SubtopicDataBackendDict>(subtopicDataUrl)).then(
+      response => {
+        let subtopicDataObject =
+          ReadOnlySubtopicPageData.createFromBackendDict(response);
+        if (successCallback) {
+          successCallback(subtopicDataObject);
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   async fetchSubtopicDataAsync(

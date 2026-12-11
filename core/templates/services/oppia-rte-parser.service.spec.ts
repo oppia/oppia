@@ -1,3 +1,4 @@
+import {DOCUMENT} from '@angular/core';
 // Copyright 2021 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,7 +18,6 @@
  */
 // @ts-nocheck
 
-import {DOCUMENT} from '@angular/common';
 import {TestBed} from '@angular/core/testing';
 import {
   OppiaRteNode,

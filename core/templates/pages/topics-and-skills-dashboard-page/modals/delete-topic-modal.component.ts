@@ -16,7 +16,7 @@
  * @fileoverview Component for Delete Topic Modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 
@@ -24,6 +24,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-delete-topic-modal',
   templateUrl: './delete-topic-modal.component.html',
   styleUrls: ['./delete-topic-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DeleteTopicModalComponent extends ConfirmOrCancelModal {
   // This property is initialized using Angular lifecycle hooks

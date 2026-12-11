@@ -13,8 +13,12 @@
 
 <div class="modal-body">
   <p class="add-syllabus-success-message">You have successfully added {{itemsAddedCount}}
-    <span *ngIf="itemsAddedCount === 1">item </span>
-    <span *ngIf="itemsAddedCount > 1">items </span>
+    @if (itemsAddedCount === 1) {
+      <span>item </span>
+    }
+    @if (itemsAddedCount > 1) {
+      <span>items </span>
+    }
     into the syllabus!
   </p>
 </div>

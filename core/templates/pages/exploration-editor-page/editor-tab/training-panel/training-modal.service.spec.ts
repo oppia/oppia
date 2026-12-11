@@ -17,12 +17,17 @@
  */
 
 import {fakeAsync, TestBed, tick} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {AlertsService} from 'services/alerts.service';
 import {TrainingModalService} from './training-modal.service';
 import {ExternalSaveService} from 'services/external-save.service';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {EventEmitter} from '@angular/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Training Modal Service', () => {
   let trainingModalService: TrainingModalService;
@@ -31,12 +36,14 @@ describe('Training Modal Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         TrainingModalService,
         AlertsService,
         ExternalSaveService,
         NgbModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

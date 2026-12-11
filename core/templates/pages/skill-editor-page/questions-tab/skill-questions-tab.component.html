@@ -4,7 +4,7 @@
                         [selectSkillModalIsShown]="false"
                         [canEditQuestion]="true"
                         [skillIdToRubricsObject]="skillIdToRubricsObject"
-                        [selectedSkillId]="skill?.getId()"
+                        [selectedSkillId]="$safeNavigationMigration(skill?.getId())"
                         [groupedSkillSummaries]="groupedSkillSummaries"
                         [skillsCategorizedByTopics]="skillsCategorizedByTopics"
                         [untriagedSkillSummaries]="untriagedSkillSummaries"

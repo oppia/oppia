@@ -18,7 +18,6 @@
 import {Injectable} from '@angular/core';
 import {
   ActivatedRouteSnapshot,
-  CanActivate,
   Router,
   RouterStateSnapshot,
   UrlTree,
@@ -27,7 +26,7 @@ import {
 @Injectable({
   providedIn: 'root',
 })
-export class NormalizeUrlCaseGuard implements CanActivate {
+export class NormalizeUrlCaseGuard {
   constructor(private router: Router) {}
 
   canActivate(

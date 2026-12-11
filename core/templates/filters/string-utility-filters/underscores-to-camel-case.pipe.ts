@@ -18,7 +18,10 @@
 
 import {Pipe, PipeTransform} from '@angular/core';
 
-@Pipe({name: 'underscoresToCamelCase'})
+@Pipe({
+  name: 'underscoresToCamelCase',
+  standalone: false,
+})
 export class UnderscoresToCamelCasePipe implements PipeTransform {
   transform(input: string): string {
     return input.replace(/_+(.)/g, function (match, group1) {

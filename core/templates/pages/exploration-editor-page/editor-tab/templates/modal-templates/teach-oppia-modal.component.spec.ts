@@ -18,15 +18,16 @@
 
 // @ts-nocheck
 
-import {EventEmitter, Injector, NO_ERRORS_SCHEMA} from '@angular/core';
+import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
   TestBed,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
+import {TextInputRulesService} from 'interactions/TextInput/directives/text-input-rules.service';
 import {StateInteractionIdService} from 'components/state-editor/state-editor-properties-services/state-interaction-id.service';
 import {StateBackendDict, State} from 'domain/state/state.model';
 import {TrainingDataService} from '../../training-panel/training-data.service';
@@ -49,6 +50,11 @@ import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {TeachOppiaModalBackendApiService} from './teach-oppia-modal-backend-api.service';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {InteractionAnswer} from 'interactions/answer-defs';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Teach Oppia Modal Component', () => {
   let component: TeachOppiaModalComponent;
@@ -66,7 +72,6 @@ describe('Teach Oppia Modal Component', () => {
   let teachOppiaModalBackendApiService: TeachOppiaModalBackendApiService;
   let explorationId = 'exp1';
   let stateName = 'Introduction';
-  let injector: Injector;
   let onchange = new EventEmitter();
   let state: StateBackendDict = {
     classifier_model_id: null,
@@ -162,10 +167,14 @@ describe('Teach Oppia Modal Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [TeachOppiaModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
-        Injector,
+        {
+          provide: 'TextInputRulesService',
+          useExisting: TextInputRulesService,
+        },
         TruncateInputBasedOnInteractionAnswerTypePipe,
         TeachOppiaModalBackendApiService,
         AnswerClassificationService,
@@ -181,15 +190,15 @@ describe('Teach Oppia Modal Component', () => {
           provide: TrainingModalService,
           useClass: MockTrainingModalService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(TeachOppiaModalComponent);
     component = fixture.componentInstance;
-    injector = TestBed.inject(Injector);
     stateInteractionIdService = TestBed.inject(StateInteractionIdService);
     trainingDataService = TestBed.inject(TrainingDataService);
     trainingModalService = TestBed.inject(TrainingModalService);
@@ -236,7 +245,6 @@ describe('Teach Oppia Modal Component', () => {
       trainingDataService = TestBed.inject(TrainingDataService);
       trainingModalService = TestBed.inject(TrainingModalService);
 
-      spyOn(injector, 'get').and.stub();
       spyOn(pageContextService, 'getExplorationId').and.returnValue(
         explorationId
       );
@@ -260,10 +268,6 @@ describe('Teach Oppia Modal Component', () => {
       );
 
       component.ngOnInit();
-    });
-
-    afterEach(() => {
-      component.ngOnDestroy();
     });
 
     it(

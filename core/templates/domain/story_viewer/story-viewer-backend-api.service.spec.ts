@@ -17,19 +17,21 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {EventEmitter} from '@angular/core';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
 import {StoryPlaythrough} from 'domain/story_viewer/story-playthrough.model';
-import {
-  StoryDataDict,
-  StoryViewerBackendApiService,
-} from 'domain/story_viewer/story-viewer-backend-api.service';
+import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
 import {ChapterProgressSummary} from 'domain/exploration/chapter-progress-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Story viewer backend API service', () => {
   let storyViewerBackendApiService: StoryViewerBackendApiService;
@@ -37,7 +39,11 @@ describe('Story viewer backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     storyViewerBackendApiService = TestBed.inject(StoryViewerBackendApiService);
@@ -182,9 +188,8 @@ describe('Story viewer backend API service', () => {
   }));
 
   it('should emit the story data event correctly', function () {
-    let storyDataEventEmitter = new EventEmitter<StoryDataDict>();
-    expect(storyViewerBackendApiService.onSendStoryData).toEqual(
-      storyDataEventEmitter
+    expect(storyViewerBackendApiService.onSendStoryData).toBeInstanceOf(
+      EventEmitter
     );
   });
 

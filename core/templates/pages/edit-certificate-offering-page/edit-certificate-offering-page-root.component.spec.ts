@@ -17,7 +17,7 @@
  */
 
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {RouterTestingModule} from '@angular/router/testing';
 import {TranslateModule} from '@ngx-translate/core';
@@ -25,6 +25,11 @@ import {TranslateModule} from '@ngx-translate/core';
 import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
 import {EditCertificateOfferingPageRootComponent} from './edit-certificate-offering-page-root.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('EditCertificateOfferingPageRootComponent', () => {
   let component: EditCertificateOfferingPageRootComponent;
@@ -32,14 +37,14 @@ describe('EditCertificateOfferingPageRootComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [
-        TranslateModule.forRoot(),
-        HttpClientTestingModule,
-        RouterTestingModule,
-      ],
       declarations: [EditCertificateOfferingPageRootComponent],
-      providers: [PageHeadService],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [TranslateModule.forRoot(), RouterTestingModule],
+      providers: [
+        PageHeadService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(EditCertificateOfferingPageRootComponent);

@@ -16,20 +16,18 @@
  * @fileoverview Service to add custom attributes to the <html> element.
  */
 
-import {Injectable} from '@angular/core';
-
-import {WindowRef} from 'services/contextual/window-ref.service';
+import {Inject, Injectable, DOCUMENT} from '@angular/core';
 
 @Injectable({
   providedIn: 'root',
 })
 export class DocumentAttributeCustomizationService {
-  constructor(private windowRef: WindowRef) {}
+  constructor(@Inject(DOCUMENT) private document: Document) {}
 
   addAttribute(attribute: string, value: string): void {
-    this.windowRef.nativeWindow.document.documentElement.setAttribute(
-      attribute,
-      value
-    );
+    // DOCUMENT is provided by Angular on both the browser and the server, so
+    // this service remains usable while rendering the lightweight pages with
+    // Angular SSR.
+    this.document.documentElement.setAttribute(attribute, value);
   }
 }

@@ -46,12 +46,16 @@ import {PageContextService} from 'services/page-context.service';
 import {RearrangeSkillsInSubtopicsModalComponent} from '../modal-templates/rearrange-skills-in-subtopics-modal.component';
 import {ChangeSubtopicAssignmentModalComponent} from '../modal-templates/change-subtopic-assignment-modal.component';
 import {SavePendingChangesModalComponent} from 'components/save-pending-changes/save-pending-changes-modal.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {TopicsAndSkillsDashboardBackendApiService} from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
-import {CdkDragDrop} from '@angular/cdk/drag-drop';
 import {UrlFragmentEditorComponent} from '../../../components/url-fragment-editor/url-fragment-editor.component';
 import {By} from '@angular/platform-browser';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -116,7 +120,6 @@ describe('Topic editor tab directive', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule, ReactiveFormsModule],
       declarations: [
         TopicEditorTabComponent,
         RearrangeSkillsInSubtopicsModalComponent,
@@ -124,6 +127,8 @@ describe('Topic editor tab directive', () => {
         SavePendingChangesModalComponent,
         UrlFragmentEditorComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule, ReactiveFormsModule],
       providers: [
         UrlInterpolationService,
         TopicEditorStateService,
@@ -154,8 +159,9 @@ describe('Topic editor tab directive', () => {
           provide: ImageUploadHelperService,
           useClass: MockImageUploadHelperService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -248,8 +254,17 @@ describe('Topic editor tab directive', () => {
     component.drop({
       previousIndex: 1,
       currentIndex: 2,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      item: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      container: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      previousContainer: null!,
+      isPointerOverContainer: false,
+      distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
-    } as CdkDragDrop<Subtopic[]>);
+      event: new MouseEvent('mouseup'),
+    });
 
     expect(topicUpdateService.rearrangeSubtopic).toHaveBeenCalled();
     expect(component.initEditor).toHaveBeenCalled();
@@ -292,7 +307,7 @@ describe('Topic editor tab directive', () => {
 
   it('should toggle the subtopic card', () => {
     let index = 1;
-    expect(component.subtopicCardSelectedIndexes[index]).toEqual(undefined);
+    expect(component.subtopicCardSelectedIndexes[index]).toBeUndefined();
     component.toggleSubtopicCard(index);
     expect(component.subtopicCardSelectedIndexes[index]).toEqual(true);
     component.toggleSubtopicCard(index);
@@ -397,7 +412,7 @@ describe('Topic editor tab directive', () => {
       };
     }
     spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
-    const modalSpy = spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+    const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => {
       return {
         componentInstance: MockNgbModalRef,
         result: Promise.resolve(),
@@ -657,7 +672,7 @@ describe('Topic editor tab directive', () => {
       };
     }
     spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
-    const modalSpy = spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+    const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => {
       return {
         componentInstance: MockNgbModalRef,
         result: Promise.resolve(),
@@ -745,7 +760,7 @@ describe('Topic editor tab directive', () => {
         };
       }
 
-      const modalSpy = spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+      const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => {
         return {
           componentInstance: MockNgbModalRef,
           result: Promise.resolve(),
@@ -904,7 +919,7 @@ describe('Topic editor tab directive', () => {
   it('should return early from initEditor when entityType is null', () => {
     const mockPageContextService = TestBed.inject(PageContextService);
     const imageUploadHelperService = TestBed.inject(ImageUploadHelperService);
-    spyOn(mockPageContextService, 'getEntityType').and.returnValue(null);
+    spyOn(mockPageContextService, 'getEntityType').and.returnValue(undefined);
     const getTrustedResourceUrlSpy = spyOn(
       imageUploadHelperService,
       'getTrustedResourceUrlForThumbnailFilename'

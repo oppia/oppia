@@ -16,7 +16,12 @@
  * @fileoverview Component for the collection player navbar
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {Subscription} from 'rxjs';
 
@@ -27,6 +32,8 @@ import {UrlService} from 'services/contextual/url.service';
   selector: 'collection-navbar',
   templateUrl: './collection-navbar.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionNavbarComponent implements OnInit, OnDestroy {
   collectionTitle: string = '';

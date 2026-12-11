@@ -18,17 +18,19 @@
                 <span> {{ 'I18N_DONATE_PAGE_CONTENT_TEXT_1_NORMAL' | translate }} </span>
               </p>
             </div>
-            <div class="donate-message-1 donate-message-1-border" *ngFor="let donationValue of donationValues">
-              <p class="donate-heading-1 donate-font-green donate-font-weight-600">
-                {{
+            @for (donationValue of donationValues; track donationValue) {
+              <div class="donate-message-1 donate-message-1-border">
+                <p class="donate-heading-1 donate-font-green donate-font-weight-600">
+                  {{
                   'I18N_DONATE_PAGE_CONTENT_DONATION_AMOUNT'
-                    | translate : { amount: donationValue.amount }
-                }}
-              </p>
-              <p class="donate-text-1">
-                {{ donationValue.description | translate }}
-              </p>
-            </div>
+                  | translate : { amount: donationValue.amount }
+                  }}
+                </p>
+                <p class="donate-text-1">
+                  {{ donationValue.description | translate }}
+                </p>
+              </div>
+            }
           </div>
         </div>
         <div class="donate-content-2 e2e-test-dp-our-impact-section">
@@ -46,17 +48,25 @@
                 {{ 'I18N_DONATE_PAGE_CONTENT_TEXT_2' | translate }}
               </p>
             </div>
-            <div class="donate-stats-container" *ngFor="let impactStatRow of impactStats; index as i">
-              <div class="donate-stat" *ngFor="let impactStat of impactStatRow">
-                <div>
-                  <div class="donate-stat-svg-container" [ngClass]="{'donate-stat-svg-container-sm': i > 0 }">
-                    <img [src]="getStaticImageUrl(impactStat.imageUrl)" *ngIf="impactStat.imageUrl !== null" loading="lazy" alt="Graphic for the statistic">
-                    <div *ngIf="impactStat.stat !== null">{{ impactStat.stat }}</div>
+            @for (impactStatRow of impactStats; track impactStatRow; let i = $index) {
+              <div class="donate-stats-container">
+                @for (impactStat of impactStatRow; track impactStat) {
+                  <div class="donate-stat">
+                    <div>
+                      <div class="donate-stat-svg-container" [ngClass]="{'donate-stat-svg-container-sm': i > 0 }">
+                        @if (impactStat.imageUrl !== null) {
+                          <img [src]="getStaticImageUrl(impactStat.imageUrl)" loading="lazy" alt="Graphic for the statistic">
+                        }
+                        @if (impactStat.stat !== null) {
+                          <div>{{ impactStat.stat }}</div>
+                        }
+                      </div>
+                      <p [ngClass]="{'donate-stat-text-sm': i > 0 , 'donate-stat-text-lg' : i !== 0}">{{ impactStat.text | translate }}</p>
+                    </div>
                   </div>
-                  <p [ngClass]="{'donate-stat-text-sm': i > 0 , 'donate-stat-text-lg' : i !== 0}">{{ impactStat.text | translate }}</p>
-                </div>
+                }
               </div>
-            </div>
+            }
           </div>
         </div>
         <div class="donate-content-1 no-border e2e-test-dp-our-network-section">
@@ -70,17 +80,19 @@
             <div class="donate-highlights e2e-test-donate-highlights">
               <p>{{ 'I18N_DONATE_PAGE_CONTENT_HIGHLIGHTS' | translate }}</p>
               <div>
-                <div class="donate-hightlights-tile" *ngFor="let highlight of highlights">
-                  <picture>
-                    <source type="image/webp" [srcset]="getStaticImageUrl(highlight.imageUrl + '.webp')">
-                    <source type="image/png" [srcset]="getStaticImageUrl(highlight.imageUrl + '.png')">
-                    <img class="highlight-tile-img" [src]="getStaticImageUrl(highlight.imageUrl + '.png')" loading="lazy" alt="Photo of the hightlight's partners">
-                  </picture>
-                  <div>
-                    <p>{{ highlight.heading | translate }}</p>
-                    <p>{{ highlight.text | translate }}</p>
+                @for (highlight of highlights; track highlight) {
+                  <div class="donate-hightlights-tile">
+                    <picture>
+                      <source type="image/webp" [srcset]="getStaticImageUrl(highlight.imageUrl + '.webp')">
+                      <source type="image/png" [srcset]="getStaticImageUrl(highlight.imageUrl + '.png')">
+                      <img class="highlight-tile-img" [src]="getStaticImageUrl(highlight.imageUrl + '.png')" loading="lazy" alt="Photo of the hightlight's partners">
+                    </picture>
+                    <div>
+                      <p>{{ highlight.heading | translate }}</p>
+                      <p>{{ highlight.text | translate }}</p>
+                    </div>
                   </div>
-                </div>
+                }
               </div>
             </div>
             <div class="donate-learners-section e2e-test-donate-our-learners">
@@ -89,32 +101,36 @@
                 <button class="donate-learner-carousel-prev-btn e2e-test-donate-page-learner-carousel-prev-btn"
                         (click)="moveLearnerCarouselToPreviousSlide()">
                   <i class="donate-learner-testimonial-carousel-prev-icon fas"
-                      [ngClass]="{'fa-chevron-left': !isLanguageRTL(), 'fa-chevron-right': isLanguageRTL()}">
+                    [ngClass]="{'fa-chevron-left': !isLanguageRTL(), 'fa-chevron-right': isLanguageRTL()}">
                   </i>
                   <span class="visually-hidden">Previous</span>
                 </button>
                 <ngb-carousel #learnerCarousel [interval]="5000" [showNavigationArrows]="false" [showNavigationIndicators]="false" [animation]="false" (slid)="onLearnerSlideChange($event)">
-                  <ng-template ngbSlide *ngFor="let learner of learners; index as i" [id]="i.toString()">
-                    <div class="donate-learners-tile">
-                      <picture>
-                        <source class="donate-learners-img" type="image/webp" [srcset]="getStaticImageUrl(learner.webpUrl)">
-                        <source class="donate-learners-img" type="image/png" [srcset]="getStaticImageUrl(learner.imageUrl)">
-                        <img class="donate-learners-img" [src]="getStaticImageUrl(learner.imageUrl)" loading="lazy" alt="Photo of learner">
-                      </picture>
-                    </div>
-                    <div class="donate-learners-content">
-                      <p class="donate-learners-country">{{ learner.country | translate }}</p>
-                      <div class="donate-learners-text">
-                        <p *ngFor="let quoteLearner of learners"
-                           class="donate-learners-quote"
-                           [ngClass]="{'donate-learners-quote-hidden': quoteLearner !== learner}"
-                           [attr.aria-hidden]="quoteLearner !== learner ? 'true' : null">
-                          {{ quoteLearner.text | translate }}
-                        </p>
+                  @for (learner of learners; track learner; let i = $index) {
+                    <ng-template ngbSlide [id]="i.toString()">
+                      <div class="donate-learners-tile">
+                        <picture>
+                          <source class="donate-learners-img" type="image/webp" [srcset]="getStaticImageUrl(learner.webpUrl)">
+                          <source class="donate-learners-img" type="image/png" [srcset]="getStaticImageUrl(learner.imageUrl)">
+                          <img class="donate-learners-img" [src]="getStaticImageUrl(learner.imageUrl)" loading="lazy" alt="Photo of learner">
+                        </picture>
                       </div>
-                      <p class="donate-learners-name">- {{ learner.name | translate }} </p>
-                    </div>
-                  </ng-template>
+                      <div class="donate-learners-content">
+                        <p class="donate-learners-country">{{ learner.country | translate }}</p>
+                        <div class="donate-learners-text">
+                          @for (quoteLearner of learners; track quoteLearner) {
+                            <p
+                               class="donate-learners-quote"
+                              [ngClass]="{'donate-learners-quote-hidden': quoteLearner !== learner}"
+                               [attr.aria-hidden]="quoteLearner !== learner ? 'true' : null">
+                              {{ quoteLearner.text | translate }}
+                            </p>
+                          }
+                        </div>
+                        <p class="donate-learners-name">- {{ learner.name | translate }} </p>
+                      </div>
+                    </ng-template>
+                  }
                 </ngb-carousel>
                 <button class="donate-learner-carousel-next-btn e2e-test-donate-page-learner-carousel-next-btn"
                         (click)="moveLearnerCarouselToNextSlide()">
@@ -124,14 +140,16 @@
                   <span class="visually-hidden">Next</span>
                 </button>
                 <div class="donate-learner-carousel-indicators">
-                  <button *ngFor="let learner of learners; index as i"
-                          type="button"
-                          class="donate-learner-carousel-indicator e2e-test-donate-page-learner-carousel-indicator"
-                          [ngClass]="{'active': i === activeLearnerSlideIndex}"
-                          [attr.aria-label]="'Go to slide ' + (i + 1)"
-                          [attr.aria-current]="i === activeLearnerSlideIndex"
-                          (click)="selectLearnerSlide(i)">
-                  </button>
+                  @for (learner of learners; track learner; let i = $index) {
+                    <button
+                            type="button"
+                            class="donate-learner-carousel-indicator e2e-test-donate-page-learner-carousel-indicator"
+                      [ngClass]="{'active': i === activeLearnerSlideIndex}"
+                            [attr.aria-label]="'Go to slide ' + (i + 1)"
+                            [attr.aria-current]="i === activeLearnerSlideIndex"
+                            (click)="selectLearnerSlide(i)">
+                    </button>
+                  }
                 </div>
               </div>
             </div>

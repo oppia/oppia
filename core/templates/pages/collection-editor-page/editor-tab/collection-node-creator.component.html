@@ -23,7 +23,9 @@ or
          type="text"
          placeholder="Enter exploration id to be added">
   <button class="btn btn-success e2e-test-add-exploration-button" type="submit" [disabled]="!newExplorationId">Add Existing Exploration</button>
-  <span class="form-text d-block oppia-form-text" *ngIf="isIdMalformed(newExplorationId)">
-    <em>The trailing '#' is not part of the ID.</em>
-  </span>
+  @if (isIdMalformed(newExplorationId)) {
+    <span class="form-text d-block oppia-form-text">
+      <em>The trailing '#' is not part of the ID.</em>
+    </span>
+  }
 </form>

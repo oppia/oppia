@@ -21,7 +21,12 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {DeleteStateSkillModalComponent} from './delete-state-skill-modal.component';
 import {ResponsesService} from '../../services/responses.service';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Delete Topic Modal Component', () => {
   let fixture: ComponentFixture<DeleteStateSkillModalComponent>;
@@ -30,9 +35,13 @@ describe('Delete Topic Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [DeleteStateSkillModalComponent],
-      providers: [NgbActiveModal],
+      imports: [],
+      providers: [
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

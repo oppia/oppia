@@ -23,11 +23,15 @@ import {PageContextService} from 'services/page-context.service';
 import {
   ChangeDetectorRef,
   Component,
+  Inject,
   Input,
   OnDestroy,
   OnInit,
+  PLATFORM_ID,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 import {SidebarStatusService} from 'services/sidebar-status.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
@@ -47,7 +51,7 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 import {LanguageBannerService} from 'components/language-banner/language-banner.service';
 import {SignInEventService} from 'services/sign-in-event.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
-import {ContentTranslationManagerService} from 'pages/exploration-player-page/services/content-translation-manager.service';
+import {ContentTranslationLanguageChangeService} from 'services/content-translation-language-change.service';
 import {FeedbackModalComponent} from 'base-components/feedback-modal.component';
 import {FeedbackModalType} from 'domain/feedback/feedback.model';
 
@@ -62,6 +66,8 @@ interface LanguageInfo {
   templateUrl: './top-navigation-bar.component.html',
   styleUrls: ['./top-navigation-bar.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopNavigationBarComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks
@@ -203,15 +209,19 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
     private platformFeatureService: PlatformFeatureService,
     private languageBannerService: LanguageBannerService,
     private signInEventService: SignInEventService,
-    private contentTranslationManagerService: ContentTranslationManagerService
+    private contentTranslationManagerService: ContentTranslationLanguageChangeService,
+    @Inject(PLATFORM_ID) private platformId: string
   ) {}
 
   ngOnInit(): void {
+    const isBrowser = isPlatformBrowser(this.platformId);
     this.currentUrl =
       this.windowRef.nativeWindow.location.pathname.split('/')[1];
     this.url = new URL(this.windowRef.nativeWindow.location.toString());
     this.labelForClearingFocus = AppConstants.LABEL_FOR_CLEARING_FOCUS;
-    this.focusManagerService.setFocus(this.labelForClearingFocus);
+    if (isBrowser) {
+      this.focusManagerService.setFocus(this.labelForClearingFocus);
+    }
     this.userMenuIsShown = this.currentUrl !== this.NAV_MODE_SIGNUP;
     this.inClassroomPage = false;
     this.pageIsIframed = this.urlService.isIframed();
@@ -245,7 +255,9 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
     this.isWebFeedbackModalEnabled =
       this.isWebFeedbackModalFeatureFlagEnabled();
 
-    this.i18nService.updateViewToUserPreferredSiteLanguage();
+    if (isBrowser) {
+      this.i18nService.updateViewToUserPreferredSiteLanguage();
+    }
 
     this.userService
       .getUserInfoAsync()
@@ -291,20 +303,23 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
         this.authStatusResolved = true;
       });
 
-    this.directiveSubscriptions.add(
-      this.windowDimensionsService.getResizeEvent().subscribe(() => {
-        this.windowIsNarrow = this.windowDimensionsService.isWindowNarrow();
-        // Keep the sidebar open when mobile browser controls resize the viewport.
-        if (!this.windowIsNarrow) {
-          this.sidebarStatusService.closeSidebar();
-        }
-        this.sidebarIsShown = this.sidebarStatusService.isSidebarShown();
-        // The available space on the right of the dropdowns changes when the
-        // window is resized, so recompute the offsets explicitly.
-        this.updateGetInvolvedMenuOffset();
-        this.updateLearnDropdownOffset();
-      })
-    );
+    if (isBrowser) {
+      this.directiveSubscriptions.add(
+        this.windowDimensionsService.getResizeEvent().subscribe(() => {
+          this.windowIsNarrow = this.windowDimensionsService.isWindowNarrow();
+          // Keep the sidebar open when mobile browser controls resize the
+          // viewport.
+          if (!this.windowIsNarrow) {
+            this.sidebarStatusService.closeSidebar();
+          }
+          this.sidebarIsShown = this.sidebarStatusService.isSidebarShown();
+          // The available space on the right of the dropdowns changes when the
+          // window is resized, so recompute the offsets explicitly.
+          this.updateGetInvolvedMenuOffset();
+          this.updateLearnDropdownOffset();
+        })
+      );
+    }
 
     this.directiveSubscriptions.add(
       this.i18nLanguageCodeService.onI18nLanguageCodeChange.subscribe(code => {
@@ -340,6 +355,9 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
    * window is resized, or the classroom count is loaded.
    */
   updateLearnDropdownOffset(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
     // The number of classrooms changes the dropdown's width (via the
     // 'two-columns'/'three-columns' classes), so the layout changes must be
     // applied before measuring the space available on the right.
@@ -368,6 +386,9 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
    * opened or the window is resized.
    */
   updateGetInvolvedMenuOffset(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
     this.getInvolvedMenuOffset = this.getDropdownOffset(
       '.get-involved',
       '.get-involved-dropdown'
@@ -380,6 +401,9 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
   // available on the right to calculate the offset. It returns zero if
   // there is enough space to fit the content.
   getDropdownOffset(cssClass: string, dropdownClass: string): number {
+    if (!isPlatformBrowser(this.platformId)) {
+      return 0;
+    }
     let learnTab: HTMLElement | null = document.querySelector(cssClass);
     let dropdown: HTMLElement | null = document.querySelector(dropdownClass);
     if (!learnTab || !dropdown) {
@@ -506,7 +530,9 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.directiveSubscriptions.unsubscribe();
 
-    this.windowRef.nativeWindow.document.body.style.overflowY = 'auto';
+    if (isPlatformBrowser(this.platformId)) {
+      this.windowRef.nativeWindow.document.body.style.overflowY = 'auto';
+    }
   }
 
   isHackyTopicTitleTranslationDisplayed(index: number): boolean {

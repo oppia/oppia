@@ -24,7 +24,10 @@ import {CertificateAssessmentTitledBackgroundBannerComponent} from './certificat
 
 // Mock the 'translate' pipe used in the template so the TestBed can compile
 // the component without pulling in the real i18n/translate module.
-@Pipe({name: 'translate'})
+@Pipe({
+  name: 'translate',
+  standalone: false,
+})
 class MockTranslatePipe implements PipeTransform {
   transform(value: string): string {
     return `translated:${value}`;

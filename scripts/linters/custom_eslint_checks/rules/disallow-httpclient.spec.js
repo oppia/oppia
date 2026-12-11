@@ -22,11 +22,11 @@ var rule = require('./disallow-httpclient');
 var RuleTester = require('eslint').RuleTester;
 
 var ruleTester = new RuleTester({
-  parserOptions: {
+  languageOptions: {
     ecmaVersion: 2016,
     sourceType: 'module',
+    parser: require('@typescript-eslint/parser'),
   },
-  parser: require.resolve('@typescript-eslint/parser'),
 });
 
 ruleTester.run('disallow-httpclient', rule, {

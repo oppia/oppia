@@ -17,7 +17,7 @@
  * changes for the translation.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -28,6 +28,8 @@ import {EntityTranslationsService} from 'services/entity-translations.services';
 @Component({
   selector: 'oppia-mark-translations-as-needing-update-modal',
   templateUrl: './mark-translations-as-needing-update-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MarkTranslationsAsNeedingUpdateModalComponent extends ConfirmOrCancelModal {
   @Input() contentId!: string;

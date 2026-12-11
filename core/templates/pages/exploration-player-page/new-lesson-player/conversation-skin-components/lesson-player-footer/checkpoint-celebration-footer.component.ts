@@ -16,13 +16,20 @@
  * @fileoverview Component for the correctness footer in the lesson player.
  */
 
-import {AfterViewInit, Component, ViewChild} from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NewEndChapterConfettiComponent} from '../conversation-display-components/new-end-chapter-confetti.component';
 
 @Component({
   selector: 'oppia-checkpoint-celebration-footer',
   templateUrl: './checkpoint-celebration-footer.component.html',
   styleUrls: ['./checkpoint-celebration-footer.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CheckpointCelebrationFooterComponent implements AfterViewInit {
   @ViewChild('confetti') confettiComponent!: NewEndChapterConfettiComponent;

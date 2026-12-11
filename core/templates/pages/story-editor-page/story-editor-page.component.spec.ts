@@ -18,7 +18,7 @@
 
 import {EventEmitter} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {EntityEditorBrowserTabsInfo} from 'domain/entity_editor_browser_tabs_info/entity-editor-browser-tabs-info.model';
 import {EntityEditorBrowserTabsInfoDomainConstants} from 'domain/entity_editor_browser_tabs_info/entity-editor-browser-tabs-info-domain.constants';
@@ -42,6 +42,11 @@ import {Story, StoryBackendDict} from 'domain/story/story.model';
 import {EditableStoryBackendApiService} from '../../domain/story/editable-story-backend-api.service';
 import {StoryEditorNavigationService} from './services/story-editor-navigation.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockStoryEditorNavigationService {
   activeTab: string = 'story_editor';
@@ -155,8 +160,9 @@ describe('Story Editor Page Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StoryEditorPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageTitleService,
         PreventPageUnloadEventService,
@@ -178,8 +184,9 @@ describe('Story Editor Page Component', () => {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 

@@ -23,8 +23,9 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
-import {FormControl, FormGroup} from '@angular/forms';
+import {UntypedFormControl, UntypedFormGroup} from '@angular/forms';
 import {Subscription} from 'rxjs';
 import cloneDeep from 'lodash/cloneDeep';
 import {PageContextService} from 'services/page-context.service';
@@ -47,6 +48,8 @@ interface HintFormSchema {
   selector: 'oppia-hint-editor',
   templateUrl: './hint-editor.component.html',
   styleUrls: ['./hint-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class HintEditorComponent implements OnInit, OnDestroy {
   @Output() saveHint = new EventEmitter<void>();
@@ -57,7 +60,7 @@ export class HintEditorComponent implements OnInit, OnDestroy {
   @Input() indexPlusOne!: number;
   hintEditorIsOpen!: boolean;
   hintMemento!: Hint;
-  editHintForm!: FormGroup;
+  editHintForm!: UntypedFormGroup;
   HINT_FORM_SCHEMA!: HintFormSchema;
   isEditable: boolean = false;
   directiveSubscriptions = new Subscription();
@@ -104,8 +107,8 @@ export class HintEditorComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.editHintForm = new FormGroup({
-      schemaBasedEditor: new FormControl(''),
+    this.editHintForm = new UntypedFormGroup({
+      schemaBasedEditor: new UntypedFormControl(''),
     });
 
     this.directiveSubscriptions.add(

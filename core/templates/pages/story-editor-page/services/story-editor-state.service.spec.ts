@@ -17,7 +17,11 @@
  */
 
 import {fakeAsync, TestBed, tick} from '@angular/core/testing';
-import {HttpClientModule} from '@angular/common/http';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 import {Subscription} from 'rxjs';
 import {Story} from 'domain/story/story.model';
@@ -156,13 +160,14 @@ describe('Story editor state service', () => {
     };
 
     TestBed.configureTestingModule({
-      imports: [HttpClientModule],
+      imports: [],
       providers: [
         {
           provide: EditableStoryBackendApiService,
           useValue: fakeEditableStoryBackendApiService,
         },
         StoryUpdateService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
       ],
     }).compileComponents();
 

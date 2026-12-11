@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for StorySummaryTileComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {StorySummary} from 'domain/story/story-summary.model';
 import {StoryNode} from 'domain/story/story-node.model';
@@ -25,6 +25,11 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {StorySummaryTileComponent} from './story-summary-tile.component';
 import {PlatformFeatureService} from '../../services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -43,13 +48,15 @@ describe('StorySummaryTileComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StorySummaryTileComponent, MockTranslatePipe],
+      imports: [],
       providers: [
         {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));
@@ -265,7 +272,7 @@ describe('StorySummaryTileComponent', () => {
       });
       spyOn(wds, 'getWidth').and.returnValue(460);
 
-      expect(component.chaptersDisplayed).toBe(undefined);
+      expect(component.chaptersDisplayed).toBeUndefined();
 
       component.ngOnInit();
 
@@ -291,7 +298,7 @@ describe('StorySummaryTileComponent', () => {
       });
       spyOn(wds, 'getWidth').and.returnValue(650);
 
-      expect(component.chaptersDisplayed).toBe(undefined);
+      expect(component.chaptersDisplayed).toBeUndefined();
 
       component.ngOnInit();
 
@@ -316,7 +323,7 @@ describe('StorySummaryTileComponent', () => {
       });
       spyOn(wds, 'getWidth').and.returnValue(800);
 
-      expect(component.chaptersDisplayed).toBe(undefined);
+      expect(component.chaptersDisplayed).toBeUndefined();
 
       component.ngOnInit();
 
@@ -718,12 +725,12 @@ describe('StorySummaryTileComponent', () => {
       all_node_dicts: [],
     });
 
-    expect(component.initialCount).toBe(undefined);
-    expect(component.chaptersDisplayed).toBe(undefined);
+    expect(component.initialCount).toBeUndefined();
+    expect(component.chaptersDisplayed).toBeUndefined();
 
     component.ngOnInit();
 
-    expect(component.initialCount).toBe(undefined);
+    expect(component.initialCount).toBeUndefined();
     expect(component.chaptersDisplayed).toBe(1);
 
     component.showAllChapters();
@@ -749,7 +756,7 @@ describe('StorySummaryTileComponent', () => {
         all_node_dicts: [],
       });
 
-      expect(component.chaptersDisplayed).toBe(undefined);
+      expect(component.chaptersDisplayed).toBeUndefined();
 
       component.ngOnInit();
 

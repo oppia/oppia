@@ -16,7 +16,7 @@
  * @fileoverview Component for registration session expired modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {UserService} from 'services/user.service';
@@ -24,6 +24,8 @@ import {UserService} from 'services/user.service';
 @Component({
   selector: 'oppia-registration-session-expired-modal',
   templateUrl: './registration-session-expired-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RegistrationSessionExpiredModalComponent {
   constructor(

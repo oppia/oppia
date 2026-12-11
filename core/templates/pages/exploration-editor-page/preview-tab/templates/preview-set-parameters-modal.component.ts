@@ -16,7 +16,7 @@
  * @fileoverview Component for preview set parameters modal.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -26,6 +26,8 @@ import {ParamChange} from 'domain/exploration/param-change.model';
   selector: 'oppia-preview-set-parameters-modal',
   templateUrl: './preview-set-parameters-modal.component.html',
   styleUrls: ['./preview-set-parameters-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PreviewSetParametersModalComponent extends ConfirmOrCancelModal {
   // This property is initialized using Angular lifecycle hooks

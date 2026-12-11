@@ -17,10 +17,15 @@
  */
 
 import {ClassroomAdminDataService} from './classroom-admin-data.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, TestBed, tick, waitForAsync} from '@angular/core/testing';
 import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api.service';
 import {ExistingClassroomData} from '../existing-classroom.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const dummyThumbnailData = {
   filename: 'thumbnail.svg',
@@ -56,8 +61,12 @@ describe('Classroom Admin Data Service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ClassroomBackendApiService],
+      imports: [],
+      providers: [
+        ClassroomBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

@@ -6,32 +6,36 @@
         <a ngbNavLink>Recent Commits</a>
         <ng-template ngbNavContent>
           <h3>Recent Commits (all non-private explorations)</h3>
-          <div *ngIf="allCommits.length">
-            <table class="oppia-padded-table">
-              <tr class="e2e-test-commit-table-header-row">
-                <th>Timestamp</th>
-                <th>Exploration</th>
-                <th>Category</th>
-                <th>Username</th>
-                <th>Commit message</th>
-                <th>Community-owned?</th>
-              </tr>
-              <tr *ngFor="let commit of allCommits" class="e2e-test-commit-row">
-                <td>{{ getDatetimeAsString(commit.last_updated) }}</td>
-                <td>
-                  <a [href]="getExplorationCreateUrl(commit.exploration_id)">
-                    {{ explorationData[commit.exploration_id].title }}
-                  </a>
-                </td>
-                <td>
-                  {{ explorationData[commit.exploration_id].category }}
-                </td>
-                <td>{{ commit.username }}</td>
-                <td>{{ commit.commit_message }}</td>
-                <td>{{ commit.post_commit_community_owned }}</td>
-              </tr>
-            </table>
-          </div>
+          @if (allCommits.length) {
+            <div>
+              <table class="oppia-padded-table">
+                <tr class="e2e-test-commit-table-header-row">
+                  <th>Timestamp</th>
+                  <th>Exploration</th>
+                  <th>Category</th>
+                  <th>Username</th>
+                  <th>Commit message</th>
+                  <th>Community-owned?</th>
+                </tr>
+                @for (commit of allCommits; track commit) {
+                  <tr class="e2e-test-commit-row">
+                    <td>{{ getDatetimeAsString(commit.last_updated) }}</td>
+                    <td>
+                      <a [href]="getExplorationCreateUrl(commit.exploration_id)">
+                        {{ explorationData[commit.exploration_id].title }}
+                      </a>
+                    </td>
+                    <td>
+                      {{ explorationData[commit.exploration_id].category }}
+                    </td>
+                    <td>{{ commit.username }}</td>
+                    <td>{{ commit.commit_message }}</td>
+                    <td>{{ commit.post_commit_community_owned }}</td>
+                  </tr>
+                }
+              </table>
+            </div>
+          }
         </ng-template>
       </div>
 
@@ -42,25 +46,31 @@
           (Note that some of these links may be to private explorations, and thus result in authorization errors.)
           <br>
           <br>
-          <div *ngIf="allFeedbackMessages.length">
-            <table class="oppia-padded-table">
-              <tr>
-                <th>Timestamp</th>
-                <th>Exploration ID</th>
-                <th>Username</th>
-              </tr>
-              <tr *ngFor="let message of allFeedbackMessages" class="e2e-test-feedback-messages-row">
-                <td>{{ getDatetimeAsString(message.createdOnMsecs) }}</td>
-                <td>
-                  <a *ngIf="isMessageFromExploration(message)"
-                     [href]="getExplorationCreateUrl(message.entityId)">
-                    {{ message.entityId }}
-                  </a>
-                </td>
-                <td>{{ message.authorUsername }}</td>
-              </tr>
-            </table>
-          </div>
+          @if (allFeedbackMessages.length) {
+            <div>
+              <table class="oppia-padded-table">
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Exploration ID</th>
+                  <th>Username</th>
+                </tr>
+                @for (message of allFeedbackMessages; track message) {
+                  <tr class="e2e-test-feedback-messages-row">
+                    <td>{{ getDatetimeAsString(message.createdOnMsecs) }}</td>
+                    <td>
+                      @if (isMessageFromExploration(message)) {
+                        <a
+                           [href]="getExplorationCreateUrl(message.entityId)">
+                          {{ message.entityId }}
+                        </a>
+                      }
+                    </td>
+                    <td>{{ message.authorUsername }}</td>
+                  </tr>
+                }
+              </table>
+            </div>
+          }
         </ng-template>
       </div>
 
@@ -72,8 +82,8 @@
           <br>
 
           <schema-based-editor [schema]="getSchema()"
-                               [localValue]="displayedFeaturedActivityReferencesAsSchemaDefault"
-                               (localValueChange)="updateDisplayedFeaturedActivityReferences($event)">
+                      [localValue]="displayedFeaturedActivityReferencesAsSchemaDefault"
+                      (localValueChange)="updateDisplayedFeaturedActivityReferences($event)">
           </schema-based-editor>
           <br>
           <br>

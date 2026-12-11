@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   fakeAsync,
@@ -79,6 +79,11 @@ import {InteractionCustomizationArgs} from 'interactions/customization-args-defs
 import {RecordedVoiceovers} from '../../../domain/exploration/recorded-voiceovers.model';
 import {InteractionAnswer} from 'interactions/answer-defs';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Conversation flow service', () => {
   let conversationFlowService: ConversationFlowService;
@@ -156,7 +161,8 @@ describe('Conversation flow service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         CurrentEngineService,
         ExplorationEngineService,
@@ -165,8 +171,9 @@ describe('Conversation flow service', () => {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     });
 
     answerClassificationService = TestBed.inject(AnswerClassificationService);

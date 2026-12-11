@@ -16,6 +16,7 @@
  * collection_id.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -37,26 +38,25 @@ export class CollectionCreationBackendService {
     successCallback: (value: CollectionCreationResponse) => void,
     errorCallback: (reason: string) => void
   ): void {
-    this.http
-      .post<CollectionCreationBackendDict>(
+    lastValueFrom(
+      this.http.post<CollectionCreationBackendDict>(
         '/collection_editor_handler/create_new',
         {}
       )
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback({
-              collectionId: response.collection_id,
-            });
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
+    ).then(
+      response => {
+        if (successCallback) {
+          successCallback({
+            collectionId: response.collection_id,
+          });
         }
-      );
+      },
+      errorResponse => {
+        if (errorCallback) {
+          errorCallback(errorResponse.error.error);
+        }
+      }
+    );
   }
 
   async createCollectionAsync(): Promise<CollectionCreationResponse> {

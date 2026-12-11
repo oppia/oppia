@@ -16,7 +16,7 @@
  * @fileoverview Update classrooms order modal component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {classroomDisplayInfo} from '../../../domain/classroom/classroom-backend-api.service';
@@ -26,6 +26,8 @@ import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
   selector: 'oppia-update-classrooms-order-modal',
   templateUrl: './update-classrooms-order-modal.component.html',
   styleUrls: ['./update-classrooms-order-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class UpdateClassroomsOrderModalComponent extends ConfirmOrCancelModal {
   constructor(private ngbActiveModal: NgbActiveModal) {

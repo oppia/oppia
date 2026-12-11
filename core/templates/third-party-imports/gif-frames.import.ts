@@ -17,10 +17,14 @@
  */
 
 import {Injectable} from '@angular/core';
-import * as gifFrames from 'gif-frames';
+// The `gif-frames` package ships a browser-ready UMD bundle at
+// `dist/gif-frames.js`. The tsconfig `paths` alias points here so the bundler
+// never tries to resolve the Node builtins (`fs`, `stream`, `zlib`) used by the
+// package's CommonJS entry point.
+import gifFrames from 'gif-frames';
 
 // Define options and frame interface for gif-frames.
-export type GifFramesOptions = Record<string, unknown>;
+export type GifFramesOptions = Record<string, string | number | boolean>;
 
 interface GifFrame {
   getImage: () => HTMLCanvasElement;

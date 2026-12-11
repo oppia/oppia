@@ -15,7 +15,7 @@
 /**
  * @fileoverview Tests for PracticeSessionAccessGuard
  */
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {Location} from '@angular/common';
 import {TestBed, fakeAsync, tick} from '@angular/core/testing';
 import {
@@ -29,6 +29,11 @@ import {AppConstants} from '../../app.constants';
 import {PracticeSessionAccessGuard} from './practice-session-page-auth.guard';
 import {AccessValidationBackendApiService} from '../../pages/oppia-root/routing/access-validation-backend-api.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockAccessValidationBackendApiService {
   validateAccessToPracticeSessionPage(
@@ -86,7 +91,7 @@ describe('PracticeSessionAccessGuard', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterTestingModule],
+      imports: [RouterTestingModule],
       providers: [
         PracticeSessionAccessGuard,
         {
@@ -96,6 +101,8 @@ describe('PracticeSessionAccessGuard', () => {
         {provide: Router, useClass: MockRouter},
         {provide: PlatformFeatureService, useClass: MockPlatformFeatureService},
         Location,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

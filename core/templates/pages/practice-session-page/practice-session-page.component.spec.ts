@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for practice session page component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -39,6 +39,11 @@ import {LoaderService} from 'services/loader.service';
 import {PageTitleService} from 'services/page-title.service';
 import {PracticeSessionsBackendApiService} from './practice-session-backend-api.service';
 import {PlatformFeatureService} from '../../services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockPlatformFeatureService {
   status = {
@@ -67,8 +72,9 @@ describe('Practice session page', () => {
     mockPlatformFeatureService = new MockPlatformFeatureService();
 
     TestBed.configureTestingModule({
+      declarations: [PracticeSessionPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
       imports: [
-        HttpClientTestingModule,
         TranslateModule.forRoot({
           loader: {
             provide: TranslateLoader,
@@ -76,7 +82,6 @@ describe('Practice session page', () => {
           },
         }),
       ],
-      declarations: [PracticeSessionPageComponent],
       providers: [
         TranslateService,
         PracticeSessionsBackendApiService,
@@ -89,8 +94,9 @@ describe('Practice session page', () => {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -390,7 +396,7 @@ describe('Practice session page', () => {
   it('should append arc mastered markers to dashboard URL for arc sessions', fakeAsync(() => {
     mockPlatformFeatureService.status.StoryEditorArcs.isEnabled = true;
     spyOn(urlService, 'getArcIdFromUrl').and.returnValue('1');
-    spyOn(urlService, 'getNodeIdFromPracticeUrl').and.returnValue(null);
+    spyOn(urlService, 'getNodeIdFromPracticeUrl').and.returnValue('');
     spyOn(urlService, 'getPathname').and.returnValue(
       '/learn/math/fractions/test/arc/1'
     );

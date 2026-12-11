@@ -17,7 +17,7 @@
  * translation language.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {ExplorationLanguageCodeService} from 'pages/exploration-editor-page/services/exploration-language-code.service';
@@ -57,6 +57,8 @@ import {AutomaticVoiceoverHighlightService} from 'services/automatic-voiceover-h
   selector: 'oppia-translator-overview',
   templateUrl: './translator-overview.component.html',
   styleUrls: ['./translator-overview.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslatorOverviewComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

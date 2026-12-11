@@ -16,7 +16,12 @@
  * @fileoverview Component for the learner's view of a collection.
  */
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -69,6 +74,8 @@ export interface CollectionHandler {
   selector: 'oppia-collection-player-page',
   templateUrl: './collection-player-page.component.html',
   styleUrls: ['./collection-player-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionPlayerPageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

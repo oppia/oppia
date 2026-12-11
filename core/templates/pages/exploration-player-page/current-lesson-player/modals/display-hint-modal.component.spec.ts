@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for DisplayHintModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {SubtitledHtml} from '../../../../domain/exploration/subtitled-html.model';
@@ -30,6 +30,11 @@ import {DisplayHintModalComponent} from './display-hint-modal.component';
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
 import {Interaction} from '../../../../domain/exploration/interaction.model';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Display hint modal', () => {
   let fixture: ComponentFixture<DisplayHintModalComponent>;
@@ -42,8 +47,9 @@ describe('Display hint modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [DisplayHintModalComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         NgbActiveModal,
         AudioPlayerService,
@@ -51,8 +57,9 @@ describe('Display hint modal', () => {
         HintsAndSolutionManagerService,
         PlayerPositionService,
         PlayerTranscriptService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

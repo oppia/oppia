@@ -16,7 +16,7 @@
  * @fileoverview Component for refresher exploration confirmation modal.
  */
 
-import {Component, EventEmitter} from '@angular/core';
+import {Component, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -28,6 +28,8 @@ import {PageContextService} from 'services/page-context.service';
   selector: 'oppia-refresher-confirmation-modal',
   templateUrl: './refresher-exploration-confirmation-modal.component.html',
   styleUrls: ['./refresher-exploration-confirmation-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RefresherExplorationConfirmationModal extends ConfirmOrCancelModal {
   confirmRedirectEventEmitter: EventEmitter<void> = new EventEmitter();

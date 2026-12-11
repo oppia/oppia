@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for state version history modal.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -35,6 +35,11 @@ import {
 } from '../services/version-history.service';
 import {StateVersionHistoryModalComponent} from './state-version-history-modal.component';
 import {StateBackendDict, State} from 'domain/state/state.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('State version history modal', () => {
   let component: StateVersionHistoryModalComponent;
@@ -47,16 +52,18 @@ describe('State version history modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [StateVersionHistoryModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         NgbActiveModal,
         PageContextService,
         VersionHistoryService,
         VersionHistoryBackendApiService,
         HistoryTabYamlConversionService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

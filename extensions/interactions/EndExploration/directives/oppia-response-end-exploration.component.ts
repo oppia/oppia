@@ -20,11 +20,13 @@
  * followed by the name of the arg.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-response-end-exploration',
   templateUrl: './end-exploration-response.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ResponseEndExplorationComponent {}

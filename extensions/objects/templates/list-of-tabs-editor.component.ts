@@ -19,7 +19,14 @@
 // Every editor component should implement an alwaysEditable option. There
 // may be additional customization options for the editor that should be passed
 // in via initArgs.
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
 interface ListOfTabsEditorSchema {
@@ -61,6 +68,8 @@ interface ListOfTabsEditorSchema {
   selector: 'list-of-tabs-editor',
   templateUrl: './list-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ListOfTabsEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

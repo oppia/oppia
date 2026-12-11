@@ -24,10 +24,11 @@ import {
   Input,
   Output,
   EventEmitter,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {COMMA, ENTER} from '@angular/cdk/keycodes';
 import {MatAutocompleteTrigger} from '@angular/material/autocomplete';
-import {FormControl} from '@angular/forms';
+import {UntypedFormControl} from '@angular/forms';
 import {
   debounceTime,
   distinctUntilChanged,
@@ -39,6 +40,8 @@ import {Observable} from 'rxjs';
 @Component({
   selector: 'oppia-topic-filter',
   templateUrl: './topic-filter.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicFilterComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks
@@ -49,7 +52,7 @@ export class TopicFilterComponent implements OnInit {
   @Output() selectionsChange: EventEmitter<string[]> = new EventEmitter();
 
   separatorKeysCodes: number[] = [ENTER, COMMA];
-  topicFilter = new FormControl('');
+  topicFilter = new UntypedFormControl('');
   searchDropDownTopics: string[] = [];
   filteredTopics!: Observable<string[]>;
 

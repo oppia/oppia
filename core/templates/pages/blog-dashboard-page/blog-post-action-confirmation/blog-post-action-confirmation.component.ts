@@ -16,7 +16,7 @@
  * @fileoverview Component for confirming blog post actions.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-dashboard-page.service';
@@ -26,6 +26,8 @@ import {BlogDashboardPageConstants} from 'pages/blog-dashboard-page/blog-dashboa
   selector: 'oppia-blog-post-action-confirmation-modal',
   templateUrl: './blog-post-action-confirmation.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogPostActionConfirmationModalComponent
   extends ConfirmOrCancelModal

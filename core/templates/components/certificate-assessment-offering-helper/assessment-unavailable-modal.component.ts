@@ -25,12 +25,15 @@ import {
   Input,
   Output,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 @Component({
   selector: 'oppia-assessment-unavailable-modal',
   templateUrl: './assessment-unavailable-modal.component.html',
   styleUrls: ['./assessment-unavailable-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AssessmentUnavailableModalComponent implements AfterViewInit {
   @Input() isVisible = true;

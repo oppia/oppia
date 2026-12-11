@@ -25,13 +25,18 @@ import {
 } from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {FormsModule} from '@angular/forms';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {MaterialModule} from 'modules/material.module';
 
 import {ContributorDashboardAdminBackendApiService} from '../services/contributor-dashboard-admin-backend-api.service';
 import {AlertsService} from 'services/alerts.service';
 
 import {CdAdminTranslationRoleEditorModal} from './cd-admin-translation-role-editor-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('CdAdminTranslationRoleEditorModal', () => {
   let component: CdAdminTranslationRoleEditorModal;
@@ -42,12 +47,14 @@ describe('CdAdminTranslationRoleEditorModal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [FormsModule, MaterialModule, HttpClientTestingModule],
       declarations: [CdAdminTranslationRoleEditorModal],
+      imports: [FormsModule, MaterialModule],
       providers: [
         NgbActiveModal,
         ContributorDashboardAdminBackendApiService,
         AlertsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

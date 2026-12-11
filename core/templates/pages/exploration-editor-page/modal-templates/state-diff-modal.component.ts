@@ -16,7 +16,7 @@
  * @fileoverview Component for state diff modal.
  */
 
-import {Input, OnInit} from '@angular/core';
+import {Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Component} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -40,6 +40,8 @@ interface mergeviewOptions {
   selector: 'oppia-state-diff',
   templateUrl: './state-diff-modal.component.html',
   styleUrls: ['./state-diff-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateDiffModalComponent
   extends ConfirmOrCancelModal

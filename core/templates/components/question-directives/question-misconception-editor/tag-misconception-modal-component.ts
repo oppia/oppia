@@ -16,7 +16,7 @@
  * @fileoverview Component for tag misconception modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
@@ -29,6 +29,8 @@ import {MisconceptionUpdatedValues} from './question-misconception-editor.compon
 @Component({
   selector: 'oppia-tag-misconception-modal',
   templateUrl: './tag-misconception-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TagMisconceptionModalComponent
   extends ConfirmOrCancelModal

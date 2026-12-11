@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -53,6 +53,11 @@ import {of} from 'rxjs';
 import {RteOutputDisplayComponent} from 'rich_text_components/rte-output-display.component';
 import {UndoSnackbarComponent} from 'components/custom-snackbar/undo-snackbar.component';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockChangeDetectorRef {
   detectChanges(): void {}
@@ -92,11 +97,12 @@ describe('Translation Suggestion Review Modal Component', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, OverlayModule, MatSnackBarModule],
       declarations: [
         TranslationSuggestionReviewModalComponent,
         UndoSnackbarComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [OverlayModule, MatSnackBarModule],
       providers: [
         NgbActiveModal,
         AlertsService,
@@ -114,8 +120,9 @@ describe('Translation Suggestion Review Modal Component', function () {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -889,6 +896,13 @@ describe('Translation Suggestion Review Modal Component', function () {
       mockPlatformFeatureService.status.CdAllowUndoingTranslationReview.isEnabled =
         true;
       component.ngOnInit();
+    });
+
+    it('should initialize the suggestion under review when the undo feature is enabled', () => {
+      expect(component.isUndoFeatureEnabled).toBe(true);
+      expect(component.activeSuggestionId).toBe('suggestion_1');
+      expect(component.activeSuggestion).toEqual(suggestion1);
+      expect(component.heading).toBe('Review Translation Contributions');
     });
   });
 

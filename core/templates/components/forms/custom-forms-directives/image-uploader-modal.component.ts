@@ -22,6 +22,7 @@ import {
   ElementRef,
   Input,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {ImageUploaderParameters} from './image-uploader.component';
 import {SafeResourceUrl} from '@angular/platform-browser';
@@ -39,6 +40,8 @@ import {
   selector: 'oppia-image-uploader-modal',
   templateUrl: './image-uploader-modal.component.html',
   styleUrls: ['./image-uploader-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ImageUploaderModalComponent extends ConfirmOrCancelModal {
   @Input() imageUploaderParameters!: ImageUploaderParameters;

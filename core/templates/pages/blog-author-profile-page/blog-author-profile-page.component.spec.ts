@@ -24,7 +24,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
@@ -50,8 +50,16 @@ import {UserService} from 'services/user.service';
 // suppress this error because rte-text-components are not strictly typed yet.
 // @ts-ignore
 import {RichTextComponentsModule} from 'rich_text_components/rich-text-components.module';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
-@Pipe({name: 'truncate'})
+@Pipe({
+  name: 'truncate',
+  standalone: false,
+})
 class MockTruncatePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
@@ -92,18 +100,17 @@ describe('Blog home page component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        FormsModule,
-        NgbModule,
-        MaterialModule,
-        RichTextComponentsModule,
-      ],
       declarations: [
         BlogAuthorProfilePageComponent,
         BlogCardComponent,
         MockTranslatePipe,
         MockTruncatePipe,
+      ],
+      imports: [
+        FormsModule,
+        NgbModule,
+        MaterialModule,
+        RichTextComponentsModule,
       ],
       providers: [
         {
@@ -111,6 +118,8 @@ describe('Blog home page component', () => {
           useClass: MockWindowDimensionsService,
         },
         LoaderService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

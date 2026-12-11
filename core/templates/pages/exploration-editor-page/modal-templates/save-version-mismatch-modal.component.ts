@@ -16,7 +16,13 @@
  * @fileoverview Component for version mismatch modal.
  */
 
-import {Component, ElementRef, Input, OnInit} from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {LoggerService} from 'services/contextual/logger.service';
 import {ExplorationDataService} from 'pages/exploration-editor-page/services/exploration-data.service';
@@ -32,6 +38,8 @@ import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
 @Component({
   selector: 'oppia-save-version-mismatch-modal',
   templateUrl: './save-version-mismatch-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SaveVersionMismatchModalComponent
   extends ConfirmOrCancelModal

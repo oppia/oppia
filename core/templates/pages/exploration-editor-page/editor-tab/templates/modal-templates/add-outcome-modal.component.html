@@ -10,10 +10,12 @@
     <oppia-outcome-feedback-editor [outcome]="outcome">
     </oppia-outcome-feedback-editor>
   </form>
-  <div *ngIf="isFeedbackLengthExceeded()"
-       class="oppia-length-validation-error">
-    The feedback length is too long. Please use at most 500 characters.
-  </div>
+  @if (isFeedbackLengthExceeded()) {
+    <div
+         class="oppia-length-validation-error">
+      The feedback length is too long. Please use at most 500 characters.
+    </div>
+  }
 </div>
 
 <div class="modal-footer">

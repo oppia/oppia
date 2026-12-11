@@ -16,7 +16,13 @@
  * @fileoverview Component for topic-viewer subtopics list.
  */
 
-import {Component, Input, OnInit, ViewEncapsulation} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {Subtopic} from 'domain/topic/subtopic.model';
 import {
@@ -29,6 +35,8 @@ import {
   templateUrl: './subtopics-list.component.html',
   styleUrls: ['./subtopics-list.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SubtopicsListComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

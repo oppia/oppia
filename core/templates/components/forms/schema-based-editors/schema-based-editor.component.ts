@@ -25,6 +25,7 @@ import {
   AfterViewInit,
   ViewChild,
   OnDestroy,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   NG_VALUE_ACCESSOR,
@@ -56,6 +57,8 @@ import {
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SchemaBasedEditorComponent
   implements AfterViewInit, OnDestroy, ControlValueAccessor, Validator

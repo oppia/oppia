@@ -20,7 +20,7 @@
  * followed by the name of the arg.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ConvertToPlainTextPipe} from 'filters/string-utility-filters/convert-to-plain-text.pipe';
 import {TruncateAtFirstLinePipe} from 'filters/string-utility-filters/truncate-at-first-line.pipe';
 import {HtmlEscaperService} from 'services/html-escaper.service';
@@ -29,6 +29,8 @@ import {HtmlEscaperService} from 'services/html-escaper.service';
   selector: 'oppia-short-response-multiple-choice-input',
   templateUrl: './multiple-choice-input-short-response.component.html',
   providers: [TruncateAtFirstLinePipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ShortResponseMultipleChoiceInputComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

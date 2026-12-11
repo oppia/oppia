@@ -19,7 +19,14 @@
 // NOTE TO DEVELOPERS: This editor requires ExplorationParamSpecsService to be
 // available in the context in which it is used.
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {ExplorationParamSpecsService} from 'pages/exploration-editor-page/services/exploration-param-specs.service';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
@@ -27,6 +34,8 @@ import {SchemaDefaultValue} from 'services/schema-default-value.service';
 @Component({
   selector: 'parameter-name-editor',
   templateUrl: './parameter-name-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ParameterNameEditorComponent implements OnInit {
   @Output() valueChanged = new EventEmitter();

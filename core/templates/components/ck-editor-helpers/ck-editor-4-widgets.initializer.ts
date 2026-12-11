@@ -22,48 +22,8 @@
 import {NgZone} from '@angular/core';
 import {PageContextService} from 'services/page-context.service';
 import {HtmlEscaperService} from 'services/html-escaper.service';
-import {CustomizationArgsForRteType} from 'services/rte-helper-modal.component';
-
-export interface CustomizationArgSpec {
-  name: string;
-  default_value: string | number | boolean | object;
-  default_value_obtainable_from_highlight: boolean;
-}
-
-export interface RteComponentSpecs {
-  backendId: string;
-  customizationArgSpecs: {
-    name: string;
-    value: string;
-    default_value: string;
-    default_value_obtainable_from_highlight: boolean;
-  }[];
-  id: string;
-  iconDataUrl: string;
-  isComplex: boolean;
-  isBlockElement: boolean;
-  requiresFs: boolean;
-  requiresInternet?: boolean;
-  tooltip: string;
-}
-
-export interface RteHelperService {
-  createCustomizationArgDictFromAttrs: (
-    attrs: Record<string, string>
-  ) => Record<string, string>;
-  getRichTextComponents: () => RteComponentSpecs[];
-  isInlineComponent: (arg0: string) => boolean;
-  openCustomizationModal: (
-    componentIsNewlyCreated: boolean,
-    componentId: string,
-    customizationArgSpecs: CustomizationArgSpec[],
-    attrsCustomizationArgsDict: Partial<CustomizationArgsForRteType>,
-    onSubmitCallback: (
-      customizationArgsDict: Partial<CustomizationArgsForRteType>
-    ) => void,
-    onDismissCallback: (widgetShouldBeRemoved: boolean) => void
-  ) => void;
-}
+import {RteHelperService} from 'services/rte-helper.service';
+import {loadCkEditor} from 'third-party-imports/ckeditor.import';
 
 interface WidgetDefinition {
   wrapper: CKEDITOR.dom.element;
@@ -85,16 +45,39 @@ import {Injectable} from '@angular/core';
   providedIn: 'root',
 })
 export class CkEditorInitializerService {
-  static initialized = true;
-  static ckEditorInitializer(
+  // The CKEditor library is ~1 MB, so importing it eagerly would put it in
+  // every page's bundle, including pages that never render a rich text
+  // editor. We therefore load it on demand, only when the initializer is
+  // actually invoked on a page that uses the RTE. The promise is cached so
+  // that concurrent calls share a single load.
+  private static ckEditorLoadPromise: Promise<void> | null = null;
+
+  private static loadCkEditor(): Promise<void> {
+    if (CkEditorInitializerService.ckEditorLoadPromise === null) {
+      CkEditorInitializerService.ckEditorLoadPromise = loadCkEditor().catch(
+        error => {
+          CkEditorInitializerService.ckEditorLoadPromise = null;
+          throw error;
+        }
+      );
+    }
+    return CkEditorInitializerService.ckEditorLoadPromise;
+  }
+
+  static async ckEditorInitializer(
     rteHelperService: RteHelperService,
     htmlEscaperService: HtmlEscaperService,
     pageContextService: PageContextService,
     ngZone: NgZone
-  ): void {
+  ): Promise<void> {
     if (rteHelperService === undefined) {
       return;
     }
+
+    // Loads the CKEditor library, and only then registers the widgets. This
+    // keeps CKEditor out of the initial bundle for pages without an RTE.
+    await CkEditorInitializerService.loadCkEditor();
+
     ngZone.runOutsideAngular(() => {
       var _RICH_TEXT_COMPONENTS = rteHelperService.getRichTextComponents();
       _RICH_TEXT_COMPONENTS.forEach(function (componentDefn) {

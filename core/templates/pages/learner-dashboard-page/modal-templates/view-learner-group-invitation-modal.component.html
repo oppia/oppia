@@ -20,10 +20,16 @@
   <div class="group-facilitator">
     <b [innerHTML]="'I18N_LEARNER_GROUP_FACILITATOR_LABEL_TEXT' | translate"></b>
     <div>
-      <span *ngFor="let facilitator of learnerGroup.facilitatorUsernames; let last = last">
-        <span *ngIf="last">{{ facilitator }}</span>
-        <span *ngIf="!last">{{ facilitator }}, </span>
-      </span>
+      @for (facilitator of learnerGroup.facilitatorUsernames; track facilitator; let last = $last) {
+        <span>
+          @if (last) {
+            <span>{{ facilitator }}</span>
+          }
+          @if (!last) {
+            <span>{{ facilitator }}, </span>
+          }
+        </span>
+      }
     </div>
   </div>
   <div class="learner-groups-progress-sharing-info">

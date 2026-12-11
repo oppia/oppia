@@ -19,7 +19,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -40,6 +40,11 @@ import {ExtractImageFilenamesFromModelService} from 'pages/exploration-player-pa
 import {AlertsService} from 'services/alerts.service';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {QuestionsOpportunitiesSelectDifficultyModalComponent} from './questions-opportunities-select-difficulty-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockActiveModal {
   close(): void {
@@ -86,8 +91,9 @@ describe('Questions Opportunities Select Difficulty Modal Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [QuestionsOpportunitiesSelectDifficultyModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         AlertsService,
         AssetsBackendApiService,
@@ -97,8 +103,9 @@ describe('Questions Opportunities Select Difficulty Modal Component', () => {
           useClass: MockActiveModal,
         },
         SkillBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

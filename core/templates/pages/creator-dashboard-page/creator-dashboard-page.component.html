@@ -6,454 +6,529 @@
     <oppia-create-activity-button></oppia-create-activity-button>
   </div>
 
-  <div class="m-auto oppia-dashboard-aggregated-stats oppia-creator-dashboard-main-content pt-1"
-       *ngIf="explorationsList?.length > 0 || collectionsList?.length > 0"
-       [ngClass]="{'oppia-creator-dashboard-mobile-mode': checkMobileView()}">
-    <mat-card layout="row" class="oppia-mat-card">
-      <div class="average-ratings stats-card"
-           tabindex="0" >
-        <p class="stat-description" [innerHTML]="'I18N_DASHBOARD_STATS_AVERAGE_RATING' | translate"></p>
-        <h2 class="stat-value-with-rating e2e-test-oppia-average-rating"
-            [attr.aria-hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays"
-            [hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays">
-            {{ dashboardStats.averageRatings || 'N/A' }}
-        </h2>
-        <h2 class="stat-value-without-rating"
-            [attr.aria-hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays"
-            [hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays">
-            {{ dashboardStats.averageRatings || 'N/A' }}
-        </h2>
-        <div class="e2e-test-oppia-total-users" [hidden]="!dashboardStats.numRatings">
-          <p *ngIf="dashboardStats.numRatings === 1">
-            (by {{ dashboardStats.numRatings }} user)
-          </p>
-          <p *ngIf="dashboardStats.numRatings > 1">
-            (by {{ dashboardStats.numRatings }} users)
-          </p>
-        </div>
-      </div>
-      <div class="total-plays stats-card" tabindex="0">
-        <p class="stat-description" [innerHTML]="'I18N_DASHBOARD_STATS_TOTAL_PLAYS' | translate"></p>
-        <h2 class="stat-value-with-rating e2e-test-oppia-total-plays"
-            [attr.aria-hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays"
-            [hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays">
-            {{ dashboardStats.totalPlays }}
-        </h2>
-        <h2 class="stat-value-without-rating"
-            [attr.aria-hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays"
-            [hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays">
-            {{ dashboardStats.totalPlays }}
-        </h2>
-        <p [hidden]="!relativeChangeInTotalPlays" [attr.aria-hidden]="!relativeChangeInTotalPlays">
-          (+{{ relativeChangeInTotalPlays }} from last week)
-        </p>
-      </div>
-      <div class="total-open-feedback stats-card" tabindex="0">
-        <ng-container *ngIf="!isNewCreatorFeedbackTabEnabled()">
-          <p class="stat-description"
-            [innerHTML]="'I18N_DASHBOARD_STATS_OPEN_FEEDBACK' | translate">
-          </p>
-          <h2 class="stat-value-with-rating e2e-test-oppia-open-feedback"
+  @if (explorationsList?.length > 0 || collectionsList?.length > 0) {
+    <div class="m-auto oppia-dashboard-aggregated-stats oppia-creator-dashboard-main-content pt-1"
+      [ngClass]="{'oppia-creator-dashboard-mobile-mode': checkMobileView()}">
+      <mat-card layout="row" class="oppia-mat-card">
+        <div class="average-ratings stats-card"
+             tabindex="0" >
+          <p class="stat-description" [innerHTML]="'I18N_DASHBOARD_STATS_AVERAGE_RATING' | translate"></p>
+          <h2 class="stat-value-with-rating e2e-test-oppia-average-rating"
               [attr.aria-hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays"
               [hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays">
-            {{ dashboardStats.totalOpenFeedback }}
+            {{ dashboardStats.averageRatings || 'N/A' }}
           </h2>
           <h2 class="stat-value-without-rating"
               [attr.aria-hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays"
               [hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays">
-            {{ dashboardStats.totalOpenFeedback }}
+            {{ dashboardStats.averageRatings || 'N/A' }}
           </h2>
-        </ng-container>
-        <div *ngIf="isNewCreatorFeedbackTabEnabled()"
-             class="oppia-feedback-status-breakdown">
-          <p class="stat-description"
-            [innerHTML]="'I18N_DASHBOARD_STATS_FEEDBACK' | translate">
+          <div class="e2e-test-oppia-total-users" [hidden]="!dashboardStats.numRatings">
+            @if (dashboardStats.numRatings === 1) {
+              <p>
+                (by {{ dashboardStats.numRatings }} user)
+              </p>
+            }
+            @if (dashboardStats.numRatings > 1) {
+              <p>
+                (by {{ dashboardStats.numRatings }} users)
+              </p>
+            }
+          </div>
+        </div>
+        <div class="total-plays stats-card" tabindex="0">
+          <p class="stat-description" [innerHTML]="'I18N_DASHBOARD_STATS_TOTAL_PLAYS' | translate"></p>
+          <h2 class="stat-value-with-rating e2e-test-oppia-total-plays"
+              [attr.aria-hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays"
+              [hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays">
+            {{ dashboardStats.totalPlays }}
+          </h2>
+          <h2 class="stat-value-without-rating"
+              [attr.aria-hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays"
+              [hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays">
+            {{ dashboardStats.totalPlays }}
+          </h2>
+          <p [hidden]="!relativeChangeInTotalPlays" [attr.aria-hidden]="!relativeChangeInTotalPlays">
+            (+{{ relativeChangeInTotalPlays }} from last week)
           </p>
-          <span>
-            {{ feedbackStatusCounts?.open || 0 }} Open
-          </span>
-          <span>
-            {{ feedbackStatusCounts?.fixed || 0 }} Fixed
-          </span>
-          <span>
-            {{ feedbackStatusCounts?.compliment || 0 }} Compliments
-          </span>
-          <span>
-            {{ feedbackStatusCounts?.not_actionable || 0 }} Not Actionable
-          </span>
-          <span>
-            {{ feedbackStatusCounts?.total || 0 }} Total
-          </span>
         </div>
-      </div>
-      <div class="total-open-feedback stats-card" tabindex="0">
-        <p class="stat-description" [innerHTML]="'I18N_DASHBOARD_STATS_TOTAL_SUBSCRIBERS' | translate"></p>
-        <h2 class="stat-value-with-rating e2e-test-oppia-total-subscribers"
-            [attr.aria-hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays"
-            [hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays">
-            {{ subscribersList?.length }}
-        </h2>
-        <h2 class="stat-value-without-rating"
-            [attr.aria-hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays"
-            [hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays">
-            {{ subscribersList?.length }}
-        </h2>
-      </div>
-    </mat-card>
-  </div>
-
-  <div *ngIf="explorationsList?.length > 0 || collectionsList?.length > 0">
-    <ul class="oppia-dashboard-tabs">
-      <li *ngIf="explorationsList?.length > 0"
-          [ngClass]="{'oppia-dashboard-tabs-active': activeTab === 'myExplorations'}">
-        <a class="oppia-dashboard-tabs-text"
-           tabindex="0"
-           (keydown.enter)="setActiveTab('myExplorations')"
-           (click)="setActiveTab('myExplorations')"
-           [innerHTML]="'I18N_DASHBOARD_EXPLORATIONS' | translate">
-        </a>
-      </li>
-      <li *ngIf="canCreateCollections && collectionsList?.length > 0"
-          [ngClass]="{'oppia-dashboard-tabs-active': activeTab === 'myCollections'}">
-        <a class="oppia-dashboard-tabs-text e2e-test-collections-tab"
-           tabindex="0"
-           (keydown.enter)="setActiveTab('myCollections')"
-           (click)="setActiveTab('myCollections')"
-           [innerHTML]="'I18N_DASHBOARD_COLLECTIONS' | translate">
-        </a>
-      </li>
-      <li *ngIf="subscribersList?.length > 0"
-          class="e2e-test-subscription-tab"
-          [ngClass]="{'oppia-dashboard-tabs-active': activeTab === 'mySubscribers'}">
-        <a class="oppia-dashboard-tabs-text"
-           tabindex="0"
-           (keydown.enter)="setActiveTab('mySubscribers')"
-           (click)="setActiveTab('mySubscribers')"
-           [innerHTML]="'I18N_DASHBOARD_SUBSCRIBERS' | translate">
-        </a>
-      </li>
-
-      <li class="list-card-view-toggle dashboard-hide-mobile"
-          *ngIf="activeTab === 'myExplorations' && explorationsList?.length > 0">
-        <button class="card-view-btn"
-                [ngClass]="{'dashboard-active-view': myExplorationsView === 'card'}"
-                (click)="setMyExplorationsView('card')"
-                aria-label="Card View">
-          <span class="fa fa-th-large"></span>
-        </button>
-        <button class="list-view-btn e2e-test-oppia-list-view-btn"
-                [ngClass]="{'dashboard-active-view': myExplorationsView === 'list'}"
-                (click)="setMyExplorationsView('list')"
-                aria-label="List View">
-          <span class="fa fa-list"></span>
-        </button>
-      </li>
-    </ul>
-  </div>
-
-  <div *ngIf="activeTab === 'myExplorations'">
-    <div *ngIf="explorationsList.length === 0 && collectionsList.length === 0" class="oppia-dashboard-empty-text pt-1">
-      <mat-card layout="row"
-                class="oppia-page-card oppia-dashboard-intro-card">
-        <div>
-          <p [innerHTML]="'I18N_DASHBOARD_EXPLORATIONS_EMPTY_MESSAGE' | translate"></p>
+        <div class="total-open-feedback stats-card" tabindex="0">
+          @if (!isNewCreatorFeedbackTabEnabled()) {
+            <p class="stat-description"
+              [innerHTML]="'I18N_DASHBOARD_STATS_OPEN_FEEDBACK' | translate">
+            </p>
+            <h2 class="stat-value-with-rating e2e-test-oppia-open-feedback"
+                [attr.aria-hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays"
+                [hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays">
+              {{ dashboardStats.totalOpenFeedback }}
+            </h2>
+            <h2 class="stat-value-without-rating"
+                [attr.aria-hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays"
+                [hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays">
+              {{ dashboardStats.totalOpenFeedback }}
+            </h2>
+          }
+          @if (isNewCreatorFeedbackTabEnabled()) {
+            <div
+                 class="oppia-feedback-status-breakdown">
+              <p class="stat-description"
+                [innerHTML]="'I18N_DASHBOARD_STATS_FEEDBACK' | translate">
+              </p>
+              <span>
+                {{ feedbackStatusCounts?.open || 0 }} Open
+              </span>
+              <span>
+                {{ feedbackStatusCounts?.fixed || 0 }} Fixed
+              </span>
+              <span>
+                {{ feedbackStatusCounts?.compliment || 0 }} Compliments
+              </span>
+              <span>
+                {{ feedbackStatusCounts?.not_actionable || 0 }} Not Actionable
+              </span>
+              <span>
+                {{ feedbackStatusCounts?.total || 0 }} Total
+              </span>
+            </div>
+          }
         </div>
-        <div class="oppia-dashboard-intro-picture">
-          <img [src]="emptyDashboardImgUrl" alt="emptyDashboardImageUrl">
+        <div class="total-open-feedback stats-card" tabindex="0">
+          <p class="stat-description" [innerHTML]="'I18N_DASHBOARD_STATS_TOTAL_SUBSCRIBERS' | translate"></p>
+          <h2 class="stat-value-with-rating e2e-test-oppia-total-subscribers"
+              [attr.aria-hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays"
+              [hidden]="!dashboardStats.numRatings || relativeChangeInTotalPlays">
+            {{ subscribersList?.length }}
+          </h2>
+          <h2 class="stat-value-without-rating"
+              [attr.aria-hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays"
+              [hidden]="dashboardStats.numRatings || relativeChangeInTotalPlays">
+            {{ subscribersList?.length }}
+          </h2>
         </div>
       </mat-card>
     </div>
+  }
 
-    <div *ngIf="explorationsList?.length > 0" class="oppia-dashboard-tab-panel oppia-dashboard-tab-panel-container">
-      <span class="sort-explorations-select float-end"
-            *ngIf="activeTab === 'myExplorations'"
-            [ngClass]="{'sort-explorations-select-three-tabs': (collectionsList?.length !== 0 && subscribersList?.length !== 0)}">
-        <p class="sort-by-text" [innerHTML]="'I18N_DASHBOARD_EXPLORATIONS_SORT_BY' | translate">Sort By</p>
-        <select [(ngModel)]="currentSortType"
-                class="sort-options"
-                aria-label="Sort Type"
-                (change)="setExplorationsSortingOptions(currentSortType)">
-          <option *ngFor="let item of HUMAN_READABLE_EXPLORATIONS_SORT_BY_KEYS | keyvalue"
-                  [value]="EXPLORATIONS_SORT_BY_KEYS[item.key]"
-                  [innerHTML]="item.value | translate">
-          </option>
-        </select>
-        <span class="sort-order fas"
-              (click)="setExplorationsSortingOptions(currentSortType)"
-              tabindex="0"
-              (keydown.enter)="setExplorationsSortingOptions(currentSortType)"
-              [ngClass]="isCurrentSortDescending ? 'fa-long-arrow-alt-up': 'fa-long-arrow-alt-down'"
-              role="button"
-              [attr.aria-label]="'Sort by ' + (isCurrentSortDescending ? 'descending' : 'ascending') + ' order'">
-        </span>
-      </span>
+  @if (explorationsList?.length > 0 || collectionsList?.length > 0) {
+    <div>
+      <ul class="oppia-dashboard-tabs">
+        @if (explorationsList?.length > 0) {
+          <li
+            [ngClass]="{'oppia-dashboard-tabs-active': activeTab === 'myExplorations'}">
+            <a class="oppia-dashboard-tabs-text"
+               tabindex="0"
+               (keydown.enter)="setActiveTab('myExplorations')"
+               (click)="setActiveTab('myExplorations')"
+              [innerHTML]="'I18N_DASHBOARD_EXPLORATIONS' | translate">
+            </a>
+          </li>
+        }
+        @if (canCreateCollections && collectionsList?.length > 0) {
+          <li
+            [ngClass]="{'oppia-dashboard-tabs-active': activeTab === 'myCollections'}">
+            <a class="oppia-dashboard-tabs-text e2e-test-collections-tab"
+               tabindex="0"
+               (keydown.enter)="setActiveTab('myCollections')"
+               (click)="setActiveTab('myCollections')"
+              [innerHTML]="'I18N_DASHBOARD_COLLECTIONS' | translate">
+            </a>
+          </li>
+        }
+        @if (subscribersList?.length > 0) {
+          <li
+              class="e2e-test-subscription-tab"
+            [ngClass]="{'oppia-dashboard-tabs-active': activeTab === 'mySubscribers'}">
+            <a class="oppia-dashboard-tabs-text"
+               tabindex="0"
+               (keydown.enter)="setActiveTab('mySubscribers')"
+               (click)="setActiveTab('mySubscribers')"
+              [innerHTML]="'I18N_DASHBOARD_SUBSCRIBERS' | translate">
+            </a>
+          </li>
+        }
+        @if (activeTab === 'myExplorations' && explorationsList?.length > 0) {
+          <li class="list-card-view-toggle dashboard-hide-mobile"
+          >
+            <button class="card-view-btn"
+              [ngClass]="{'dashboard-active-view': myExplorationsView === 'card'}"
+                    (click)="setMyExplorationsView('card')"
+                    aria-label="Card View">
+              <span class="fa fa-th-large"></span>
+            </button>
+            <button class="list-view-btn e2e-test-oppia-list-view-btn"
+              [ngClass]="{'dashboard-active-view': myExplorationsView === 'list'}"
+                    (click)="setMyExplorationsView('list')"
+                    aria-label="List View">
+              <span class="fa fa-list"></span>
+            </button>
+          </li>
+        }
+      </ul>
     </div>
+  }
 
-    <div *ngIf="myExplorationsView === 'list' && explorationsList?.length > 0">
-      <mat-card layout="row"
-                class="oppia-dashboard-list-view-item">
-        <table class="oppia-dashboard-table">
-          <colgroup>
-            <col class="oppia-colgroup-col-1">
-            <col class="oppia-colgroup-col-2">
-            <col class="oppia-colgroup-col-3">
-            <col class="oppia-colgroup-col-4">
-            <col class="oppia-colgroup-col-5">
-            <col class="oppia-colgroup-col-6">
-          </colgroup>
-          <tr>
-            <th *ngFor="let item of EXPLORATIONS_SORT_BY_KEYS | keyvalue: returnZero"
-                class="oppia-dashboard-table-headings"
-                tabindex="0"
-                scope="col"
-                [attr.aria-label]="(item.key === 'TITLE' ? 'Exploration.' :
+  @if (activeTab === 'myExplorations') {
+    <div>
+      @if (explorationsList.length === 0 && collectionsList.length === 0) {
+        <div class="oppia-dashboard-empty-text pt-1">
+          <mat-card layout="row"
+                    class="oppia-page-card oppia-dashboard-intro-card">
+            <div>
+              <p [innerHTML]="'I18N_DASHBOARD_EXPLORATIONS_EMPTY_MESSAGE' | translate"></p>
+            </div>
+            <div class="oppia-dashboard-intro-picture">
+              <img [src]="emptyDashboardImgUrl" alt="emptyDashboardImageUrl">
+            </div>
+          </mat-card>
+        </div>
+      }
+      @if (explorationsList?.length > 0) {
+        <div class="oppia-dashboard-tab-panel oppia-dashboard-tab-panel-container">
+          @if (activeTab === 'myExplorations') {
+            <span class="sort-explorations-select float-end"
+              [ngClass]="{'sort-explorations-select-three-tabs': (collectionsList?.length !== 0 && subscribersList?.length !== 0)}">
+              <p class="sort-by-text" [innerHTML]="'I18N_DASHBOARD_EXPLORATIONS_SORT_BY' | translate">Sort By</p>
+              <select [(ngModel)]="currentSortType"
+                      class="sort-options"
+                      aria-label="Sort Type"
+                      (change)="setExplorationsSortingOptions(currentSortType)">
+                @for (item of HUMAN_READABLE_EXPLORATIONS_SORT_BY_KEYS | keyvalue; track item) {
+                  <option
+                          [value]="EXPLORATIONS_SORT_BY_KEYS[item.key]"
+                    [innerHTML]="item.value | translate">
+                  </option>
+                }
+              </select>
+              <span class="sort-order fas"
+                    (click)="setExplorationsSortingOptions(currentSortType)"
+                    tabindex="0"
+                    (keydown.enter)="setExplorationsSortingOptions(currentSortType)"
+                [ngClass]="isCurrentSortDescending ? 'fa-long-arrow-alt-up': 'fa-long-arrow-alt-down'"
+                    role="button"
+                    [attr.aria-label]="'Sort by ' + (isCurrentSortDescending ? 'descending' : 'ascending') + ' order'">
+              </span>
+            </span>
+          }
+        </div>
+      }
+      @if (myExplorationsView === 'list' && explorationsList?.length > 0) {
+        <div>
+          <mat-card layout="row"
+                    class="oppia-dashboard-list-view-item">
+            <table class="oppia-dashboard-table">
+              <colgroup>
+                <col class="oppia-colgroup-col-1">
+                <col class="oppia-colgroup-col-2">
+                <col class="oppia-colgroup-col-3">
+                <col class="oppia-colgroup-col-4">
+                <col class="oppia-colgroup-col-5">
+                <col class="oppia-colgroup-col-6">
+              </colgroup>
+              <tr>
+                @for (item of EXPLORATIONS_SORT_BY_KEYS | keyvalue: returnZero; track item) {
+                  <th
+                      class="oppia-dashboard-table-headings"
+                      tabindex="0"
+                      scope="col"
+                      [attr.aria-label]="(item.key === 'TITLE' ? 'Exploration.' :
                 (item.key === 'RATING' ? 'Rating.' :
                  (item.key === 'NUM_VIEWS' ? 'Plays.' :
                   (item.key === 'OPEN_FEEDBACK' ? 'Open Threads.' :
                    (item.key === 'LAST_UPDATED' ? 'Last Updated.' :
                     ''))))) +
                ' Sort by ' + (isCurrentSortDescending ? 'descending' : 'ascending') + ' order button'"
-                (keydown.enter)="setExplorationsSortingOptions(item.value)"
-                (click)="setExplorationsSortingOptions(item.value)">
-              <p *ngIf="item.key === 'TITLE'" [innerHTML]="'I18N_DASHBOARD_TABLE_HEADING_EXPLORATION' | translate"></p>
-              <p *ngIf="item.key === 'RATING'" [innerHTML]="'I18N_DASHBOARD_TABLE_HEADING_RATING' | translate"></p>
-              <p *ngIf="item.key === 'NUM_VIEWS'" [innerHTML]="'I18N_DASHBOARD_TABLE_HEADING_PLAYS' | translate"></p>
-              <p *ngIf="item.key === 'OPEN_FEEDBACK'" [innerHTML]="'I18N_DASHBOARD_TABLE_HEADING_OPEN_THREADS' | translate"></p>
-              <p *ngIf="item.key === 'LAST_UPDATED'" [innerHTML]="'I18N_DASHBOARD_TABLE_HEADING_LAST_UPDATED' | translate"></p>
-              <span class="fas"
-                    *ngIf="currentSortType === item.value"
-                    [ngClass]="isCurrentSortDescending ? 'fa-caret-up': 'fa-caret-down'">
-              </span>
-            </th>
-          </tr>
-          <hr>
-          <tr *ngFor="let exploration of explorationsList | sortBy: isCurrentSortDescending: sortByFunction()"
-              class="exploration-list-item">
-            <td>
-              <a [href]="getExplorationUrl(exploration.id)"
-                 [attr.aria-label]="'Exploration: ' + (exploration.title || DEFAULT_EMPTY_TITLE)"
-                 class="oppia-dashboard-list-summary e2e-test-exp-summary-row-title">
-                {{ exploration.title || DEFAULT_EMPTY_TITLE }}
-              </a>
-            </td>
-            <td colspan="3"
-                *ngIf="exploration.status === 'private'"
-                class="exp-private-text">
-              <a [href]="getExplorationUrl(exploration.id)" class="oppia-dashboard-list-summary">
-                {{ publishText }}
-              </a>
-            </td>
-            <td *ngIf="exploration.status !== 'private'">
-              <a [href]="getExplorationUrl(exploration.id)"
-                 [attr.aria-label]="'Rating: ' + ((getAverageRating(exploration.ratings) | number:'1.1-1') || 'N/A')"
-                 class="oppia-dashboard-list-summary e2e-test-exp-summary-row-rating">
-                {{ (getAverageRating(exploration.ratings) | number:'1.1-1') || 'N/A' }}
-              </a>
-            </td>
-            <td *ngIf="exploration.status !== 'private'">
-              <a [href]="getExplorationUrl(exploration.id)"
-                 [attr.aria-label]="'Plays: ' + exploration.numViews"
-                 class="oppia-dashboard-list-summary e2e-test-exp-summary-row-num-views">
-                {{ exploration.numViews }}
-              </a>
-            </td>
-            <td *ngIf="exploration.status !== 'private'">
-              <a [href]="'/create/' + exploration.id +'#/feedback'"
-                 [attr.aria-label]="'Open Threads' + exploration.numOpenThreads"
-                 class="oppia-dashboard-list-summary e2e-test-exp-summary-row-open-feedback">
-                {{ exploration.numOpenThreads }}
-              </a>
-            </td>
-            <td>
-              <a [href]="getExplorationUrl(exploration.id)"
-                 [attr.aria-label]="'Last updated: ' + getLocaleAbbreviatedDatetimeString(exploration.lastUpdatedMsec)"
-                 class="oppia-dashboard-list-summary e2e-test-exp-summary-row-last-updated">
-                {{ getLocaleAbbreviatedDatetimeString(exploration.lastUpdatedMsec) }}
-              </a>
-            </td>
-          </tr>
-        </table>
-      </mat-card>
-    </div>
-
-    <div *ngIf="myExplorationsView === 'card' && explorationsList?.length > 0"
-         class="oppia-card-view-wrap">
-      <mat-card *ngFor="let exploration of explorationsList | sortBy: isCurrentSortDescending: sortByFunction()"
-                class="oppia-activity-summary-tile oppia-dashboard-card-view-item e2e-test-exploration-dashboard-card"
-                is-private="exploration.status === 'private'">
-        <a [href]="'/create/' + exploration.id">
-          <div class="title-section"
-               [ngStyle]="{'background-color': exploration.thumbnailBgColor}">
-            <img class="thumbnail-image"
-                 alt=""
-                 [src]="getCompleteThumbnailIconUrl(exploration.thumbnailIconUrl)">
-            <h2 class="activity-title e2e-test-exp-summary-tile-title">
-              <span>{{ truncate(exploration.title || DEFAULT_EMPTY_TITLE, 40) }}</span>
-            </h2>
-          </div>
-          <div class="mask-wrap e2e-test-title-mask">
-            <div class="title-section-mask"></div>
-          </div>
-        </a>
-        <div section="right-section" class="float-none h-auto w-100">
-          <a [ngClass]="checkMobileView() ? 'oppia-dashboard-mobile-statistics-card-link': 'oppia-dashboard-statistics-card-link'"
-             aria-label="Dashboard Statistics"
-             [href]="getExplorationUrl(exploration.id)">
-          </a>
-          <div class="exp-private-text" *ngIf="exploration.status === 'private'" tabindex="0">
-            {{ publishText }}
-          </div>
-          <div *ngIf="exploration.status !== 'private'"
-               fxLayout="row"
-               layout-wrap
-               class="metrics"
-               fxLayoutAlign="space-between center">
-            <ul class="row-one d-flex justify-content-start">
-              <li class="w-50 text-start e2e-test-exp-summary-tile-rating">
-                <span>
-                  <span class="fa fa-star oppia-dashboard-card-statistic-icon"
-                        ngbTooltip="{{ 'I18N_LIBRARY_RATINGS_TOOLTIP' | translate }}"
-                        placement="top">
-                  </span>
-                  <span class="oppia-dashboard-card-statistic-value" tabindex="0" [attr.aria-label]="'Ratings ' + (getAverageRating(exploration.ratings) | number:'1.1-1') || 'N/A'">
-                    {{ (getAverageRating(exploration.ratings) | number:'1.1-1') || 'N/A' }}
-                  </span>
-                </span>
-              </li>
-
-              <li class="w-50 text-start e2e-test-exp-summary-tile-open-feedback"
-                  tabindex="0"
-                  [attr.aria-label]="'Feedbacks ' + exploration.numOpenThreads ">
-                <span class="fa fa-comments oppia-dashboard-card-statistic-icon"
-                      ngbTooltip="{{ 'I18N_DASHBOARD_OPEN_FEEDBACK' | translate }}"
-                      placement="top">
-                </span>
-                <a *ngIf="exploration.numOpenThreads != 0"
-                   [href]="'/create/' + exploration.id + '#/feedback'"
-                   class="oppia-dashboard-card-statistic-value">
-                  {{ exploration.numOpenThreads }}
-                </a>
-                <span *ngIf="exploration.numOpenThreads === 0"
-                      class="oppia-dashboard-card-statistic-value">
-                  {{ exploration.numOpenThreads }}
-                </span>
-              </li>
-            </ul>
-
-            <ul class="row-two d-flex justify-content-start">
-              <li class="w-50 text-start e2e-test-exp-summary-tile-num-views">
-                <span class="fa fa-eye oppia-dashboard-card-statistic-icon"
-                      ngbTooltip="{{ 'I18N_LIBRARY_VIEWS_TOOLTIP' | translate }}"
-                      placement="top">
-                </span>
-                <span class="oppia-dashboard-card-statistic-value"
-                      tabindex="0"
-                      [attr.aria-label]="'Views ' + exploration.numViews">
-                  {{ exploration.numViews }}
-                </span>
-              </li>
-
-              <li class="w-50 text-start e2e-test-exp-summary-tile-last-updated">
-                <span class="far fa-clock oppia-dashboard-card-statistic-icon"
-                      ngbTooltip="{{ 'I18N_LIBRARY_LAST_UPDATED' | translate }}"
-                      placement="top">
-                </span>
-                <span class="oppia-dashboard-card-statistic-value"
-                      tabindex="0"
-                      [attr.aria-label]="'Last updated ' + getLocaleAbbreviatedDatetimeString(exploration.lastUpdatedMsec)">
-                  {{ getLocaleAbbreviatedDatetimeString(exploration.lastUpdatedMsec) }}
-                </span>
-              </li>
-            </ul>
-            <div class="row-three w-100">
-              <sharing-links *ngIf="exploration.status !== 'private'"
-                             (click)="$event.stopPropagation()"
-                             class="position-relative w-100 mt-2"
-                             layoutType="row"
-                             layoutAlignType="start center"
-                             twitter-text="DEFAULT_TWITTER_SHARE_MESSAGE_DASHBOARD"
-                             shareType="exploration"
-                              [smallFont]="true"
-                             [explorationId]="exploration.id">
-              </sharing-links>
-            </div>
-          </div>
+                      (keydown.enter)="setExplorationsSortingOptions(item.value)"
+                      (click)="setExplorationsSortingOptions(item.value)">
+                    @if (item.key === 'TITLE') {
+                      <p [innerHTML]="'I18N_DASHBOARD_TABLE_HEADING_EXPLORATION' | translate"></p>
+                    }
+                    @if (item.key === 'RATING') {
+                      <p [innerHTML]="'I18N_DASHBOARD_TABLE_HEADING_RATING' | translate"></p>
+                    }
+                    @if (item.key === 'NUM_VIEWS') {
+                      <p [innerHTML]="'I18N_DASHBOARD_TABLE_HEADING_PLAYS' | translate"></p>
+                    }
+                    @if (item.key === 'OPEN_FEEDBACK') {
+                      <p [innerHTML]="'I18N_DASHBOARD_TABLE_HEADING_OPEN_THREADS' | translate"></p>
+                    }
+                    @if (item.key === 'LAST_UPDATED') {
+                      <p [innerHTML]="'I18N_DASHBOARD_TABLE_HEADING_LAST_UPDATED' | translate"></p>
+                    }
+                    @if (currentSortType === item.value) {
+                      <span class="fas"
+                      [ngClass]="isCurrentSortDescending ? 'fa-caret-up': 'fa-caret-down'">
+                      </span>
+                    }
+                  </th>
+                }
+              </tr>
+              <hr>
+              @for (exploration of explorationsList | sortBy: isCurrentSortDescending: sortByFunction(); track exploration) {
+                <tr
+                    class="exploration-list-item">
+                  <td>
+                    <a [href]="getExplorationUrl(exploration.id)"
+                       [attr.aria-label]="'Exploration: ' + (exploration.title || DEFAULT_EMPTY_TITLE)"
+                       class="oppia-dashboard-list-summary e2e-test-exp-summary-row-title">
+                      {{ exploration.title || DEFAULT_EMPTY_TITLE }}
+                    </a>
+                  </td>
+                  @if (exploration.status === 'private') {
+                    <td colspan="3"
+                        class="exp-private-text">
+                      <a [href]="getExplorationUrl(exploration.id)" class="oppia-dashboard-list-summary">
+                        {{ publishText }}
+                      </a>
+                    </td>
+                  }
+                  @if (exploration.status !== 'private') {
+                    <td>
+                      <a [href]="getExplorationUrl(exploration.id)"
+                         [attr.aria-label]="'Rating: ' + ((getAverageRating(exploration.ratings) | number:'1.1-1') || 'N/A')"
+                         class="oppia-dashboard-list-summary e2e-test-exp-summary-row-rating">
+                        {{ (getAverageRating(exploration.ratings) | number:'1.1-1') || 'N/A' }}
+                      </a>
+                    </td>
+                  }
+                  @if (exploration.status !== 'private') {
+                    <td>
+                      <a [href]="getExplorationUrl(exploration.id)"
+                         [attr.aria-label]="'Plays: ' + exploration.numViews"
+                         class="oppia-dashboard-list-summary e2e-test-exp-summary-row-num-views">
+                        {{ exploration.numViews }}
+                      </a>
+                    </td>
+                  }
+                  @if (exploration.status !== 'private') {
+                    <td>
+                      <a [href]="'/create/' + exploration.id +'#/feedback'"
+                         [attr.aria-label]="'Open Threads' + exploration.numOpenThreads"
+                         class="oppia-dashboard-list-summary e2e-test-exp-summary-row-open-feedback">
+                        {{ exploration.numOpenThreads }}
+                      </a>
+                    </td>
+                  }
+                  <td>
+                    <a [href]="getExplorationUrl(exploration.id)"
+                       [attr.aria-label]="'Last updated: ' + getLocaleAbbreviatedDatetimeString(exploration.lastUpdatedMsec)"
+                       class="oppia-dashboard-list-summary e2e-test-exp-summary-row-last-updated">
+                      {{ getLocaleAbbreviatedDatetimeString(exploration.lastUpdatedMsec) }}
+                    </a>
+                  </td>
+                </tr>
+              }
+            </table>
+          </mat-card>
         </div>
-      </mat-card>
+      }
+      @if (myExplorationsView === 'card' && explorationsList?.length > 0) {
+        <div
+             class="oppia-card-view-wrap">
+          @for (exploration of explorationsList | sortBy: isCurrentSortDescending: sortByFunction(); track exploration) {
+            <mat-card
+                      class="oppia-activity-summary-tile oppia-dashboard-card-view-item e2e-test-exploration-dashboard-card"
+                      is-private="exploration.status === 'private'">
+              <a [href]="'/create/' + exploration.id">
+                <div class="title-section"
+                  [ngStyle]="{'background-color': exploration.thumbnailBgColor}">
+                  <img class="thumbnail-image"
+                       alt=""
+                       [src]="getCompleteThumbnailIconUrl(exploration.thumbnailIconUrl)">
+                  <h2 class="activity-title e2e-test-exp-summary-tile-title">
+                    <span>{{ truncate(exploration.title || DEFAULT_EMPTY_TITLE, 40) }}</span>
+                  </h2>
+                </div>
+                <div class="mask-wrap e2e-test-title-mask">
+                  <div class="title-section-mask"></div>
+                </div>
+              </a>
+              <div section="right-section" class="float-none h-auto w-100">
+                <a [ngClass]="checkMobileView() ? 'oppia-dashboard-mobile-statistics-card-link': 'oppia-dashboard-statistics-card-link'"
+                   aria-label="Dashboard Statistics"
+                   [href]="getExplorationUrl(exploration.id)">
+                </a>
+                @if (exploration.status === 'private') {
+                  <div class="exp-private-text" tabindex="0">
+                    {{ publishText }}
+                  </div>
+                }
+                @if (exploration.status !== 'private') {
+                  <div
+                    fxLayout="row"
+                       layout-wrap
+                       class="metrics"
+                    fxLayoutAlign="space-between center">
+                    <ul class="row-one d-flex justify-content-start">
+                      <li class="w-50 text-start e2e-test-exp-summary-tile-rating">
+                        <span>
+                          <span class="fa fa-star oppia-dashboard-card-statistic-icon"
+                            ngbTooltip="{{ 'I18N_LIBRARY_RATINGS_TOOLTIP' | translate }}"
+                                placement="top">
+                          </span>
+                          <span class="oppia-dashboard-card-statistic-value" tabindex="0" [attr.aria-label]="'Ratings ' + (getAverageRating(exploration.ratings) | number:'1.1-1') || 'N/A'">
+                            {{ (getAverageRating(exploration.ratings) | number:'1.1-1') || 'N/A' }}
+                          </span>
+                        </span>
+                      </li>
+                      <li class="w-50 text-start e2e-test-exp-summary-tile-open-feedback"
+                          tabindex="0"
+                          [attr.aria-label]="'Feedbacks ' + exploration.numOpenThreads ">
+                        <span class="fa fa-comments oppia-dashboard-card-statistic-icon"
+                          ngbTooltip="{{ 'I18N_DASHBOARD_OPEN_FEEDBACK' | translate }}"
+                              placement="top">
+                        </span>
+                        @if (exploration.numOpenThreads != 0) {
+                          <a
+                             [href]="'/create/' + exploration.id + '#/feedback'"
+                             class="oppia-dashboard-card-statistic-value">
+                            {{ exploration.numOpenThreads }}
+                          </a>
+                        }
+                        @if (exploration.numOpenThreads === 0) {
+                          <span
+                                class="oppia-dashboard-card-statistic-value">
+                            {{ exploration.numOpenThreads }}
+                          </span>
+                        }
+                      </li>
+                    </ul>
+                    <ul class="row-two d-flex justify-content-start">
+                      <li class="w-50 text-start e2e-test-exp-summary-tile-num-views">
+                        <span class="fa fa-eye oppia-dashboard-card-statistic-icon"
+                          ngbTooltip="{{ 'I18N_LIBRARY_VIEWS_TOOLTIP' | translate }}"
+                              placement="top">
+                        </span>
+                        <span class="oppia-dashboard-card-statistic-value"
+                              tabindex="0"
+                              [attr.aria-label]="'Views ' + exploration.numViews">
+                          {{ exploration.numViews }}
+                        </span>
+                      </li>
+                      <li class="w-50 text-start e2e-test-exp-summary-tile-last-updated">
+                        <span class="far fa-clock oppia-dashboard-card-statistic-icon"
+                          ngbTooltip="{{ 'I18N_LIBRARY_LAST_UPDATED' | translate }}"
+                              placement="top">
+                        </span>
+                        <span class="oppia-dashboard-card-statistic-value"
+                              tabindex="0"
+                              [attr.aria-label]="'Last updated ' + getLocaleAbbreviatedDatetimeString(exploration.lastUpdatedMsec)">
+                          {{ getLocaleAbbreviatedDatetimeString(exploration.lastUpdatedMsec) }}
+                        </span>
+                      </li>
+                    </ul>
+                    <div class="row-three w-100">
+                      @if (exploration.status !== 'private') {
+                        <sharing-links
+                                       (click)="$event.stopPropagation()"
+                                       class="position-relative w-100 mt-2"
+                          layoutType="row"
+                          layoutAlignType="start center"
+                                       twitter-text="DEFAULT_TWITTER_SHARE_MESSAGE_DASHBOARD"
+                          shareType="exploration"
+                          [smallFont]="true"
+                          [explorationId]="exploration.id">
+                        </sharing-links>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </mat-card>
+          }
+        </div>
+      }
     </div>
-  </div>
+  }
 
-  <div *ngIf="activeTab === 'mySubscribers'" class="oppia-dashboard-subscribers-tab-panel-container">
-    <div class="oppia-dashboard-tab-panel">
-      <span *ngIf="subscribersList?.length > 1"
-            class="oppia-subscriber-text"
-            [innerHTML]="'I18N_TOTAL_SUBSCRIBERS_TEXT' | translate: {totalSubscribers: subscribersList?.length, messageFormat: true}">
-      </span>
-      <span *ngIf="subscribersList?.length === 1"
-            class="oppia-subscriber-text"
+  @if (activeTab === 'mySubscribers') {
+    <div class="oppia-dashboard-subscribers-tab-panel-container">
+      <div class="oppia-dashboard-tab-panel">
+        @if (subscribersList?.length > 1) {
+          <span
+                class="oppia-subscriber-text"
+            [innerHTML]="'I18N_TOTAL_SUBSCRIBERS_TEXT' | translate: {totalSubscribers: $safeNavigationMigration(subscribersList?.length), messageFormat: true}">
+          </span>
+        }
+        @if (subscribersList?.length === 1) {
+          <span
+                class="oppia-subscriber-text"
             [innerHTML]="'I18N_ONE_SUBSCRIBER_TEXT' | translate">
-      </span>
-      <span class="sort-explorations-select float-end"
-            *ngIf="activeTab === 'mySubscribers'"
+          </span>
+        }
+        @if (activeTab === 'mySubscribers') {
+          <span class="sort-explorations-select float-end"
             [ngClass]="{'sort-explorations-select-three-tabs': (collectionsList?.length !== 0 && subscribersList?.length !== 0)}">
-        <p class="sort-by-text">Sort By</p>
-        <select [(ngModel)]="currentSubscribersSortType"
-                class="sort-options oppia-sort-options"
-                (change)="setSubscriptionSortingOptions(currentSubscribersSortType)">
-          <option *ngFor="let item of HUMAN_READABLE_SUBSCRIPTION_SORT_BY_KEYS | keyvalue">{{ SUBSCRIPTION_SORT_BY_KEYS[item.key] }}</option>
-        </select>
-        <span class="sort-order fas"
-              (click)="setSubscriptionSortingOptions(currentSubscribersSortType)"
+            <p class="sort-by-text">Sort By</p>
+            <select [(ngModel)]="currentSubscribersSortType"
+                    class="sort-options oppia-sort-options"
+                    (change)="setSubscriptionSortingOptions(currentSubscribersSortType)">
+              @for (item of HUMAN_READABLE_SUBSCRIPTION_SORT_BY_KEYS | keyvalue; track item) {
+                <option>{{ SUBSCRIPTION_SORT_BY_KEYS[item.key] }}</option>
+              }
+            </select>
+            <span class="sort-order fas"
+                  (click)="setSubscriptionSortingOptions(currentSubscribersSortType)"
               [ngClass]="isCurrentSubscriptionSortDescending ? 'fa-long-arrow-alt-up': 'fa-long-arrow-alt-down'">
-        </span>
-      </span>
+            </span>
+          </span>
+        }
+      </div>
+      @for (subscriber of subscribersList | sortBy: isCurrentSubscriptionSortDescending: sortSubscriptionFunction(); track subscriber) {
+        <mat-card class="oppia-subscription-card e2e-test-subscription-card"
+        >
+          <a class="oppia-subscription-profile-link" [href]="'/profile/' + subscriber.username" target="_blank" rel="noopener">
+            <picture>
+              <source type="image/webp"
+                      [srcset]="getProfileImageWebpDataUrl(subscriber.username)">
+              <source type="image/png"
+                      [srcset]="getProfileImagePngDataUrl(subscriber.username)">
+              <img class="oppia-subscription-card-profile-picture rounded-circle"
+                   [src]="getProfileImagePngDataUrl(subscriber.username)"
+                   alt="subscriberImageUrl">
+            </picture>
+            <span class="oppia-subscription-card-summary">
+              <div class="oppia-subscription-name-container">
+                <strong class="e2e-test-subscription-name"
+                  ngbPopover="showUsernamePopover(subscriber.username)">
+                  {{ truncate(subscriber.username, 10) }}
+                </strong>
+              </div>
+              <div class="oppia-impact-text">
+                <span>Impact</span>
+                <span>{{ subscriber.impact || 0 }}</span>
+              </div>
+            </span>
+          </a>
+        </mat-card>
+      }
     </div>
-    <mat-card class="oppia-subscription-card e2e-test-subscription-card"
-              *ngFor="let subscriber of subscribersList | sortBy: isCurrentSubscriptionSortDescending: sortSubscriptionFunction()">
-      <a class="oppia-subscription-profile-link" [href]="'/profile/' + subscriber.username" target="_blank" rel="noopener">
-        <picture>
-          <source type="image/webp"
-                  [srcset]="getProfileImageWebpDataUrl(subscriber.username)">
-          <source type="image/png"
-                  [srcset]="getProfileImagePngDataUrl(subscriber.username)">
-          <img class="oppia-subscription-card-profile-picture rounded-circle"
-               [src]="getProfileImagePngDataUrl(subscriber.username)"
-               alt="subscriberImageUrl">
-        </picture>
-        <span class="oppia-subscription-card-summary">
-          <div class="oppia-subscription-name-container">
-            <strong class="e2e-test-subscription-name"
-                    ngbPopover="showUsernamePopover(subscriber.username)">
-              {{ truncate(subscriber.username, 10) }}
-            </strong>
-          </div>
-          <div class="oppia-impact-text">
-            <span>Impact</span>
-            <span>{{ subscriber.impact || 0 }}</span>
-          </div>
-        </span>
-      </a>
-    </mat-card>
-  </div>
+  }
 
-  <div *ngIf="canCreateCollections && activeTab === 'myCollections'">
-    <div *ngIf="collectionsList?.length === 0" class="oppia-dashboard-empty-text">
-      <em>There are no collections to display.</em>
+  @if (canCreateCollections && activeTab === 'myCollections') {
+    <div>
+      @if (collectionsList?.length === 0) {
+        <div class="oppia-dashboard-empty-text">
+          <em>There are no collections to display.</em>
+        </div>
+      }
+      @if (activeTab === 'myCollections' && collectionsList?.length > 0) {
+        <ul class="oppia-dashboard-tiles"
+        >
+          @for (collection of collectionsList; track collection) {
+            <span>
+              <oppia-collection-summary-tile [getCollectionId]="collection.id"
+                [getCollectionTitle]="collection.title"
+                [getLastUpdatedMsec]="collection.lastUpdatedMsec"
+                [getNodeCount]="collection.nodeCount"
+                [getObjective]="collection.objective"
+                [getThumbnailIconUrl]="collection.thumbnailIconUrl"
+                [getThumbnailBgColor]="collection.thumbnailBgColor"
+                [isLinkedToEditorPage]="true">
+              </oppia-collection-summary-tile>
+            </span>
+          }
+        </ul>
+      }
     </div>
-
-    <ul class="oppia-dashboard-tiles"
-        *ngIf="activeTab === 'myCollections' && collectionsList?.length > 0">
-      <span *ngFor="let collection of collectionsList">
-        <oppia-collection-summary-tile [getCollectionId]="collection.id"
-                                       [getCollectionTitle]="collection.title"
-                                       [getLastUpdatedMsec]="collection.lastUpdatedMsec"
-                                       [getNodeCount]="collection.nodeCount"
-                                       [getObjective]="collection.objective"
-                                       [getThumbnailIconUrl]="collection.thumbnailIconUrl"
-                                       [getThumbnailBgColor]="collection.thumbnailBgColor"
-                                       [isLinkedToEditorPage]="true">
-        </oppia-collection-summary-tile>
-      </span>
-    </ul>
-  </div>
+  }
 </div>

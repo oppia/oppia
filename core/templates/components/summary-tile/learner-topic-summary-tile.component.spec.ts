@@ -17,12 +17,17 @@
  */
 
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {LearnerTopicSummary} from 'domain/topic/learner-topic-summary.model';
 import {LearnerTopicSummaryTileComponent} from './learner-topic-summary-tile.component';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Learner Topic Summary Tile Component', () => {
   let component: LearnerTopicSummaryTileComponent;
@@ -31,10 +36,14 @@ describe('Learner Topic Summary Tile Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [LearnerTopicSummaryTileComponent, MockTranslatePipe],
-      providers: [UrlInterpolationService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        UrlInterpolationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

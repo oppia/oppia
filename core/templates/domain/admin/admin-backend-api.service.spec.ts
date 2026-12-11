@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -33,6 +33,11 @@ import {CsrfTokenService} from 'services/csrf-token.service';
 import {SkillSummary} from 'domain/skill/skill-summary.model';
 import {Story} from 'domain/story/story.model';
 import {AdminPageConstants} from 'pages/admin-page/admin-page.constants';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Admin backend api service', () => {
   let abas: AdminBackendApiService;
@@ -150,7 +155,11 @@ describe('Admin backend api service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
 
     abas = TestBed.inject(AdminBackendApiService);

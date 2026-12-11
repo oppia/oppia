@@ -17,7 +17,7 @@
  *   versions of an exploration.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {State} from 'domain/state/state.model';
@@ -69,6 +69,8 @@ interface DiffGraphData {
   selector: 'oppia-version-diff-visualization',
   templateUrl: './version-diff-visualization.component.html',
   styleUrls: ['./version-diff-visualization.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class VersionDiffVisualizationComponent implements OnInit {
   // An object with the following properties:

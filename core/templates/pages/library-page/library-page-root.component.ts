@@ -16,7 +16,7 @@
  * @fileoverview Root component for library page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
@@ -24,6 +24,8 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-library-page-root',
   templateUrl: './library-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LibraryPageRootComponent {
   constructor(private pageHeadService: PageHeadService) {}

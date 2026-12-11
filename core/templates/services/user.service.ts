@@ -16,7 +16,8 @@
  * @fileoverview Service for user data.
  */
 
-import {Injectable} from '@angular/core';
+import {Inject, Injectable, PLATFORM_ID} from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 
 import {AppConstants} from 'app.constants';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
@@ -41,7 +42,8 @@ export class UserService {
     private urlInterpolationService: UrlInterpolationService,
     private urlService: UrlService,
     private windowRef: WindowRef,
-    private userBackendApiService: UserBackendApiService
+    private userBackendApiService: UserBackendApiService,
+    @Inject(PLATFORM_ID) private platformId: string
   ) {}
 
   // This property will be null when the user does not have
@@ -62,6 +64,12 @@ export class UserService {
   private returnUrl = '';
 
   async getUserInfoAsync(): Promise<UserInfo> {
+    // Server-side rendering has no logged-in session and cannot issue XHR
+    // requests, so every component that reads the user info during the render
+    // should see the anonymous user instead of waiting on a failed request.
+    if (!isPlatformBrowser(this.platformId)) {
+      return UserInfo.createDefault();
+    }
     const pathname = this.urlService.getPathname();
     if (['/logout', '/signup'].includes(pathname)) {
       return UserInfo.createDefault();

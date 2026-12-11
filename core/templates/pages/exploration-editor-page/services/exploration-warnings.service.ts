@@ -33,6 +33,7 @@ import {
   GraphLink,
   GraphNodes,
 } from 'services/compute-graph.service';
+import {InteractionValidationService} from 'interactions/base-interaction-validation.service';
 import {AlgebraicExpressionInputValidationService} from 'interactions/AlgebraicExpressionInput/directives/algebraic-expression-input-validation.service';
 import {CodeReplValidationService} from 'interactions/CodeRepl/directives/code-repl-validation.service';
 import {ContinueValidationService} from 'interactions/Continue/directives/continue-validation.service';
@@ -362,7 +363,7 @@ export class ExplorationWarningsService {
         let validatorServiceName =
           _states.getState(stateName).interaction.id + 'ValidationService';
 
-        let validatorService = this.injector.get(
+        let validatorService = this.injector.get<InteractionValidationService>(
           INTERACTION_SERVICE_MAPPING[
             validatorServiceName as keyof typeof INTERACTION_SERVICE_MAPPING
           ]

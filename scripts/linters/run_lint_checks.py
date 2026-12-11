@@ -21,7 +21,7 @@ list of lint errors to the terminal. If the directory path is passed,
 it will lint all Python and JavaScript files in that directory; otherwise,
 it will only lint files that have been touched in this commit.
 
-This script ignores all filepaths contained within .eslintignore.
+This script ignores all filepaths contained within .lintignore.
 
 =====================
 CUSTOMIZATION OPTIONS
@@ -340,7 +340,7 @@ def _get_filepaths_from_path(
 ) -> List[str]:
     """Get paths to all lintable files recursively under a path.
 
-    This function applies some ignore rules (from .eslintignore) but not
+    This function applies some ignore rules (from .lintignore) but not
     all.
 
     Args:
@@ -361,7 +361,7 @@ def _get_filepaths_from_path(
     if os.path.isfile(input_path):
         return [input_path]
     else:
-        eslintignore_path = os.path.join(os.getcwd(), '.eslintignore')
+        eslintignore_path = os.path.join(os.getcwd(), '.lintignore')
         excluded_glob_patterns = [
             line.strip() for line in file_cache.readlines(eslintignore_path)
         ]
@@ -373,7 +373,7 @@ def _get_filepaths_from_non_other_shard(
 ) -> List[str]:
     """Get paths to lintable files in a shard besides the other shard.
 
-    This function applies some ignore rules (from .eslintignore) but not
+    This function applies some ignore rules (from .lintignore) but not
     all.
 
     Args:
@@ -414,7 +414,7 @@ def _get_filepaths_from_other_shard(
 ) -> List[str]:
     """Get paths to lintable files in the other shard.
 
-    This function applies some ignore rules (from .eslintignore) but not
+    This function applies some ignore rules (from .lintignore) but not
     all. The other shard has the name specified by OTHER_SHARD_NAME.
 
     Returns:

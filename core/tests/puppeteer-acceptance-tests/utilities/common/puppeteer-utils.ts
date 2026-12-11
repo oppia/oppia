@@ -383,7 +383,9 @@ export class BaseUser {
     }
     await this.clickOnElementWithText('Sign in');
     await this.typeInInputField(testConstants.SignInDetails.inputField, email);
-    await this.clickAndWaitForNavigation('Sign In');
+    // Dismiss the email autocomplete, which can cover the button on mobile.
+    await this.page.keyboard.press('Escape');
+    await this.clickAndWaitForNavigation('.e2e-test-sign-in-button', true);
   }
 
   /**
@@ -1308,13 +1310,14 @@ export class BaseUser {
     // To wait for all images to load and the page to be stable.
     await currentPage.waitForTimeout(5000);
 
-    // Disable all CSS transitions and animations before taking the
-    // screenshot to prevent snapshot mismatches caused by transitions
-    // being mid-way when the screenshot is captured.
+    // Disable transitions and animations before taking the screenshot.
+    // Material's completed bottom sheet animation holds the sheet in view.
     const styleHandle = await currentPage.addStyleTag({
       content: `
         *, *::before, *::after {
           transition: none !important;
+        }
+        *:not(.mat-bottom-sheet-container-enter), *::before, *::after {
           animation: none !important;
         }
       `,
@@ -1384,7 +1387,11 @@ export class BaseUser {
             )
           : path.join(testPath, dirName, 'new-snapshots'),
       });
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       var errorMessage = error.message;
       if (runningInCI) {
         errorMessage +=
@@ -1428,7 +1435,11 @@ export class BaseUser {
   ): Promise<void> {
     try {
       await page.waitForNetworkIdle(options);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       if (error.message.includes('Timeout')) {
         showMessage(
           'Network did not become idle within the specified timeout, but we can continue.'
@@ -1693,7 +1704,11 @@ export class BaseUser {
       );
 
       showMessage(`Text content of "${selector}" is "${text}".`);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const actualTextContent = await this.page.evaluate(
         (selector: string, context: HTMLElement | null) => {
           const element = context
@@ -1764,7 +1779,11 @@ export class BaseUser {
         selector,
         text
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const actualText = await this.page.evaluate((selector: string) => {
         const element = document.querySelector(selector);
         return element?.textContent?.trim();
@@ -1819,7 +1838,11 @@ export class BaseUser {
         selector,
         value
       );
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       throw new Error(
         `Element ${selector} does not have the expected value "${value}". ` +
           `Found "${await selector.evaluate(el => (el as HTMLInputElement).value)}".\n` +
@@ -2081,7 +2104,11 @@ export class BaseUser {
 
       // Verify the value of the select is updated.
       await this.expectTextContentToBe(selector, value);
-    } catch (error) {
+    } catch (caughtError) {
+      const error =
+        caughtError instanceof Error
+          ? caughtError
+          : new Error(String(caughtError));
       const newError = new Error(`Failed to update mat-option: ${error}`);
       newError.stack = error.stack;
       throw newError;

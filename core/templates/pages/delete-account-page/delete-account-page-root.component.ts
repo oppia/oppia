@@ -16,9 +16,14 @@
  * @fileoverview Root component for delete account page.
  */
 
-import {Component, OnDestroy} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
-import {Subscription} from 'rxjs';
+import {firstValueFrom, Subscription} from 'rxjs';
 
 import {AppConstants} from 'app.constants';
 import {AccessValidationBackendApiService} from 'pages/oppia-root/routing/access-validation-backend-api.service';
@@ -28,8 +33,10 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-delete-account-page-root',
   templateUrl: './delete-account-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
-export class DeleteAccountPageRootComponent implements OnDestroy {
+export class DeleteAccountPageRootComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();
   pageIsShown: boolean = false;
   errorPageIsShown: boolean = false;
@@ -62,7 +69,17 @@ export class DeleteAccountPageRootComponent implements OnDestroy {
     this.accessValidationBackendApiService
       .validateCanManageOwnAccount()
       .then(
-        () => {
+        async () => {
+          // Wait for the initial translations so the page's text has its
+          // final height when the loading screen is removed.
+          await firstValueFrom(
+            this.translateService.get(
+              AppConstants.PAGES_REGISTERED_WITH_FRONTEND.DELETE_ACCOUNT.TITLE
+            )
+          ).catch(() => {
+            // Allow the page to render with fallback text if loading fails.
+          });
+          this.setPageTitleAndMetaTags();
           this.pageIsShown = true;
         },
         err => {

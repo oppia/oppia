@@ -4,8 +4,12 @@
     <div class="sub-heading-container">User Role</div>
     <div class="attribute-container">
       <span (click)="toggleQuestionSubmitter()" (keydown.space)="toggleQuestionSubmitter()" tabindex="0">
-        <i *ngIf="!rights.isQuestionSubmitter" class="material-icons md-18 question-submitter-role-checkbox e2e-test-question-submitter-checkbox e2e-test-checkbox-unchecked">&#xE835;</i>
-        <i *ngIf="rights.isQuestionSubmitter" class="material-icons md-18 question-submitter-role-checkbox e2e-test-question-submitter-checkbox e2e-test-checkbox-checked">&#xE834;</i>
+        @if (!rights.isQuestionSubmitter) {
+          <i class="material-icons md-18 question-submitter-role-checkbox e2e-test-question-submitter-checkbox e2e-test-checkbox-unchecked">&#xE835;</i>
+        }
+        @if (rights.isQuestionSubmitter) {
+          <i class="material-icons md-18 question-submitter-role-checkbox e2e-test-question-submitter-checkbox e2e-test-checkbox-checked">&#xE834;</i>
+        }
       </span>
       <div class="label-container">
         <div class="label">Question Submitter</div>
@@ -14,8 +18,12 @@
     </div>
     <div class="attribute-container">
       <span (click)="toggleQuestionReviewer()" (keydown.space)="toggleQuestionReviewer()" tabindex="0">
-        <i *ngIf="!rights.isQuestionReviewer" class="material-icons md-18 question-submitter-role-checkbox e2e-test-question-reviewer-checkbox e2e-test-checkbox-unchecked">&#xE835;</i>
-        <i *ngIf="rights.isQuestionReviewer" class="material-icons md-18 question-submitter-role-checkbox e2e-test-question-reviewer-checkbox e2e-test-checkbox-checked">&#xE834;</i>
+        @if (!rights.isQuestionReviewer) {
+          <i class="material-icons md-18 question-submitter-role-checkbox e2e-test-question-reviewer-checkbox e2e-test-checkbox-unchecked">&#xE835;</i>
+        }
+        @if (rights.isQuestionReviewer) {
+          <i class="material-icons md-18 question-submitter-role-checkbox e2e-test-question-reviewer-checkbox e2e-test-checkbox-checked">&#xE834;</i>
+        }
       </span>
       <div class="label-container">
         <div class="label">Question Reviewer</div>

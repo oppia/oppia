@@ -44,7 +44,7 @@ describe('Outcome Feedback Editor Component', () => {
   });
 
   it('should set outcome feedback schema on initialization', () => {
-    expect(component.OUTCOME_FEEDBACK_SCHEMA).toBe(undefined);
+    expect(component.OUTCOME_FEEDBACK_SCHEMA).toBeUndefined();
 
     spyOn(pageContextService, 'getEntityType').and.returnValue('notQuestion');
     component.ngOnInit();

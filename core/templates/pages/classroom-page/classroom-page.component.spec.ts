@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for classroom page component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {
   ComponentFixture,
@@ -44,6 +44,11 @@ import {ClassroomPageComponent} from './classroom-page.component';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {UserService} from 'services/user.service';
 import {UserInfo} from 'domain/user/user-info.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockCapitalizePipe {
   transform(input: string): string {
@@ -87,8 +92,9 @@ describe('Classroom Page Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterTestingModule],
       declarations: [ClassroomPageComponent, MockTranslatePipe, CapitalizePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [RouterTestingModule],
       providers: [
         AlertsService,
         {
@@ -113,8 +119,9 @@ describe('Classroom Page Component', () => {
         SiteAnalyticsService,
         UrlInterpolationService,
         UrlService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -288,7 +295,7 @@ describe('Classroom Page Component', () => {
     );
   });
 
-  it('should link to the classroom certificate assessment page', () => {
+  it('should link to the classroom certificate assessment page', async () => {
     component.classroomData = ClassroomData.createFromBackendData(
       'mathid',
       'Math',
@@ -306,8 +313,16 @@ describe('Classroom Page Component', () => {
     );
     component.isUserLoggedIn = true;
 
-    spyOn(component, 'ngOnInit').and.stub();
+    spyOn(urlService, 'getClassroomUrlFragmentFromUrl').and.returnValue('math');
+    spyOn(
+      accessValidationBackendApiService,
+      'validateAccessToClassroomPage'
+    ).and.resolveTo();
+    spyOn(classroomBackendApiService, 'fetchClassroomDataAsync').and.resolveTo(
+      component.classroomData
+    );
     fixture.detectChanges();
+    await fixture.whenStable();
 
     let certificateAssessmentLink = fixture.nativeElement.querySelector(
       '.e2e-test-take-certificate-assessment'
@@ -317,7 +332,7 @@ describe('Classroom Page Component', () => {
     );
   });
 
-  it('should hide the classroom certificate assessment entry when disabled', () => {
+  it('should hide the classroom certificate assessment entry when disabled', async () => {
     mockPlatformFeatureService.status.EnableCertificateAssessment.isEnabled =
       false;
     component.classroomData = ClassroomData.createFromBackendData(
@@ -337,8 +352,16 @@ describe('Classroom Page Component', () => {
     );
     component.isUserLoggedIn = true;
 
-    spyOn(component, 'ngOnInit').and.stub();
+    spyOn(urlService, 'getClassroomUrlFragmentFromUrl').and.returnValue('math');
+    spyOn(
+      accessValidationBackendApiService,
+      'validateAccessToClassroomPage'
+    ).and.resolveTo();
+    spyOn(classroomBackendApiService, 'fetchClassroomDataAsync').and.resolveTo(
+      component.classroomData
+    );
     fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(
       fixture.nativeElement.querySelector(

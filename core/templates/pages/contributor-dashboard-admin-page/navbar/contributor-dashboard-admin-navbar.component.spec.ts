@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for contributor dashboard admin navbar component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   waitForAsync,
   ComponentFixture,
@@ -31,6 +31,11 @@ import {RouterModule} from '@angular/router';
 import {UserService} from 'services/user.service';
 
 import {ContributorDashboardAdminNavbarComponent} from './contributor-dashboard-admin-navbar.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Contributor dashboard admin navbar component', () => {
   let component: ContributorDashboardAdminNavbarComponent;
@@ -45,13 +50,15 @@ describe('Contributor dashboard admin navbar component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterModule.forRoot([])],
       declarations: [ContributorDashboardAdminNavbarComponent],
+      imports: [RouterModule.forRoot([])],
       providers: [
         {
           provide: APP_BASE_HREF,
           useValue: '/',
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

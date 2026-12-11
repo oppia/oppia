@@ -1,304 +1,353 @@
-<div *ngIf="topic"
-     class="subtopic-content e2e-test-subtopic-editor-container">
-  <p class="oppia-mobile-back-to-parent"
-     (click)="navigateToTopicEditor()">
-    <i class="fa fa-angle-left"></i>
-    <span>Back to Topic</span>
-  </p>
-  <div class="subtopic-header-text">
-    <span class="topic-name"
-          (click)="navigateToTopicEditor()"
-          tabindex="0"
-          role="button"
-          [attr.aria-label]="'Navigate back to ' + topic?.getName()"
-          (keydown.enter)="navigateToTopicEditor()">
-      {{ topic?.getName() + ' / ' }}
-    </span>
-    <span class="subtopic-name">{{ editableTitle }}</span>
-  </div>
-  <div class="subtopic-content-box">
-    <div class="subtopic-left-box">
-      <mat-card class="subtopic-item-container oppia-mobile-collapsible-card">
-        <div class="skill-card-header oppia-mobile-collapsible-card-header"
-             (click)="toggleSubtopicEditorCard()">
-          <h3 class="subtopic-card-heading">Review Material</h3>
-          <i class="fa fa-caret-down"
-             *ngIf="!subtopicEditorCardIsShown"
-             aria-hidden="true">
-          </i>
-          <i class="fa fa-caret-up"
-             *ngIf="subtopicEditorCardIsShown"
-             aria-hidden="true">
-          </i>
-        </div>
-        <div class="oppia-subtopics-list-card oppia-mobile-collapsible-card-content"
-             *ngIf="subtopicEditorCardIsShown">
-          <div class="subtopic-title" tabindex="0">
-            <p>
-              <strong>Title*</strong>
-            </p>
-            <form class="form-horizontal" role="form">
-              <input class="form-control e2e-test-subtopic-title-field"
-                     type="text"
-                     (blur)="updateSubtopicTitle(editableTitle)"
-                     [(ngModel)]="editableTitle"
-                     aria-label="Input field to add Subtopic title"
-                     [ngModelOptions]="{standalone: true}"
-                     [maxlength]="maxCharsInSubtopicTitle"
-                     (change)="resetErrorMsg()">
-              <span class="oppia-input-box-subtitle">
-                <em>
-                  Subtopic title should be at most {{ maxCharsInSubtopicTitle }} characters.
-                </em>
-              </span>
-            </form>
-            <span class="form-text error-msg" *ngIf="errorMsg">
-              <em>{{ errorMsg }}</em>
-            </span>
-            <span class="form-text error-message" *ngIf="editableTitle?.length === maxCharsInSubtopicTitle">
-              <em>The maximum length of subtopic title is {{ maxCharsInSubtopicTitle }} characters.</em>
-            </span>
-          </div>
-          <div class="subtopic-url-fragment e2e-test-subtopic-url-fragment-field" tabindex="0">
-            <url-fragment-editor-component label="Url Fragment"
-                                           placeholder="Enter url fragment for the subtopic."
-                                           [maxLength]="MAX_CHARS_IN_SUBTOPIC_URL_FRAGMENT"
-                                           fragmentType="subtopic"
-                                           [generatedUrlPrefix]="generatedUrlPrefix"
-                                           [fragmentIsDuplicate]="subtopicUrlFragmentExists"
-                                           [disabled]="false"
-                                           [(urlFragment)]="editableUrlFragment"
-                                           (urlFragmentChange)="onSubtopicUrlFragmentChange($event)">
-            </url-fragment-editor-component>
-          </div>
-          <div *ngIf="!isShowRestructuredStudyGuidesFeatureEnabled()" class="subtopic-html" tabindex="0">
-            <div (click)="showSchemaEditor()"
-                 class="e2e-test-edit-html-content"
-                 role="button"
-                 aria-label="Edit explanation of the subtopic"
-                 tabindex="0"
-                 (keydown.enter)="showSchemaEditor()">
-              <p>
-                <strong>Explanation of the subtopic*</strong>
-                <i class="fa fa-pen edit-icon" *ngIf="!schemaEditorIsShown"></i>
-              </p>
-            </div>
-            <span class="oppia-input-box-subtitle">
-              <em>
-                Gives learner an overview of how to perform a skill. Go to the preview tab to preview.
-              </em>
-            </span>
-            <div *ngIf="schemaEditorIsShown">
-              <schema-based-editor [schema]="SUBTOPIC_PAGE_SCHEMA"
-                                   class="e2e-test-edit-subtopic-page-contents"
-                                   [localValue]="htmlData"
-                                   (localValueChange)="onHtmlDataChange($event)">
-              </schema-based-editor>
-              <div class="text-end pt-3">
-                <button class="btn btn-outline-dark"
-                        (click)="cancelHtmlDataChange()">
-                  Cancel
-                </button>
-                <button class="btn btn-success e2e-test-save-subtopic-content-button"
-                        (click)="updateHtmlData()">
-                  Save
-                </button>
-              </div>
-            </div>
-            <div *ngIf="!schemaEditorIsShown"
-                 (click)="showSchemaEditor()"
-                 class="subtopic-html-content e2e-test-edit-html-content">
-              <oppia-rte-output-display class="e2e-test-subtopic-html-content"
-                                        [rteString]="htmlData">
-              </oppia-rte-output-display>
-            </div>
-          </div>
-          <div class="subtopic-thumbnail e2e-test-subtopic-thumbnail">
-            <p>
-              <strong>Thumbnail Image*</strong>
-            </p>
-            <oppia-thumbnail-uploader [filename]="subtopic?.getThumbnailFilename()"
-                                      [useLocalStorage]="false"
-                                      (updateFilename)="updateSubtopicThumbnailFilename($event)"
-                                      [bgColor]="subtopic?.getThumbnailBgColor()"
-                                      (updateBgColor)="updateSubtopicThumbnailBgColor($event)"
-                                      [allowedBgColors]="allowedBgColors"
-                                      [aspectRatio]="'4:3'"
-                                      [previewTitle]="editableTitle"
-                                      previewDescriptionBgColor="#BE563C">
-            </oppia-thumbnail-uploader>
-          </div>
-        </div>
-        <div *ngIf="editableThumbnailFilename && subtopicEditorCardIsShown">
-          <div *ngIf="!subtopicPreviewCardIsShown">
-            <button class="btn btn-secondary show-subtopic-preview-button"
-                    tabindex="0"
-                    (keydown.enter)="toggleSubtopicPreview()"
-                    (click)="toggleSubtopicPreview()">
-              Expand Preview
-              <i class="fa fa-angle-down"></i>
-            </button>
-          </div>
-          <div *ngIf="subtopicPreviewCardIsShown">
-            <button class="btn btn-secondary show-subtopic-preview-button"
-                    tabindex="0"
-                    (keydown.enter)="toggleSubtopicPreview()"
-                    (click)="toggleSubtopicPreview()">
-              Collapse Preview
-              <i class="fa fa-angle-up"></i>
-            </button>
-          </div>
-          <div *ngIf="subtopicPreviewCardIsShown">
-            <oppia-preview-thumbnail [name]="editableTitle"
-                                     [aspectRatio]="'4:3'"
-                                     [filename]="editableThumbnailFilename"
-                                     [thumbnailBgColor]="editableThumbnailBgColor"
-                                     [bgColor]="'#2F6687'">
-            </oppia-preview-thumbnail>
-          </div>
-        </div>
-      </mat-card>
-      <mat-card *ngIf="isShowRestructuredStudyGuidesFeatureEnabled()" class="oppia-editor-card-with-avatar oppia-mobile-collapsible-card">
-        <div class="oppia-editor-card-body">
-          <div class="oppia-editor-card-section study-guide-section-content">
-            <div class="oppia-study-guide-sections-header oppia-mobile-collapsible-card-header"
-                 (click)="toggleSectionsList()"
-                 role="button"
-                 tabindex="0">
-              <strong class="heading-text">Sections</strong>
-              <i class="fa fa-caret-down e2e-test-show-study-guide-sections-list"
-                 *ngIf="!sectionsListIsShown"
-                 [attr.aria-hidden]="true">
+@if (topic) {
+  <div
+       class="subtopic-content e2e-test-subtopic-editor-container">
+    <p class="oppia-mobile-back-to-parent"
+       (click)="navigateToTopicEditor()">
+      <i class="fa fa-angle-left"></i>
+      <span>Back to Topic</span>
+    </p>
+    <div class="subtopic-header-text">
+      <span class="topic-name"
+            (click)="navigateToTopicEditor()"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="'Navigate back to ' + topic?.getName()"
+            (keydown.enter)="navigateToTopicEditor()">
+        {{ topic?.getName() + ' / ' }}
+      </span>
+      <span class="subtopic-name">{{ editableTitle }}</span>
+    </div>
+    <div class="subtopic-content-box">
+      <div class="subtopic-left-box">
+        <mat-card class="subtopic-item-container oppia-mobile-collapsible-card">
+          <div class="skill-card-header oppia-mobile-collapsible-card-header"
+               (click)="toggleSubtopicEditorCard()">
+            <h3 class="subtopic-card-heading">Review Material</h3>
+            @if (!subtopicEditorCardIsShown) {
+              <i class="fa fa-caret-down"
+                 aria-hidden="true">
               </i>
+            }
+            @if (subtopicEditorCardIsShown) {
               <i class="fa fa-caret-up"
-                 *ngIf="sectionsListIsShown"
-                 [attr.aria-hidden]="true">
+                 aria-hidden="true">
               </i>
-            </div>
-            <div *ngIf="sectionsListIsShown" class="oppia-mobile-collapsible-card-content">
-              <p class="study-guide-section-subtitle">
-                Sections of the study guide.
-              </p>
-              <div>
-                <ul class="oppia-study-guide-section-preview oppia-option-list nav-stacked nav-pills study-guide-sections-list">
-                  <li *ngFor="let section of sections; let index = index"
-                      [ngClass]="{'active': activeSectionIndex === index}"
-                      class="oppia-rule-block oppia-prevent-selection">
-                    <button (click)="changeActiveSectionIndex(index)"
-                            class="oppia-rule-tab e2e-test-study-guide-section-{{ index }} oppia-study-guide-section-preview-list"
-                            [ngClass]="{'oppia-rule-tab-active': activeSectionIndex === index}">
-                      <oppia-summary-list-header [index]="index"
-                                                 [disableSorting]="true"
-                                                 [summary]="section.getHeadingText()"
-                                                 [shortSummary]="section.getHeadingText()"
-                                                 [isActive]="index === activeSectionIndex"
-                                                 [isDeleteAvailable]="sections.length > 1"
-                                                 (summaryDelete)="deleteSection($event.index)">
-                      </oppia-summary-list-header>
-                    </button>
-                    <div *ngIf="activeSectionIndex === index" class="oppia-editor-card-section e2e-test-study-guide-section-{{ index }}-expanded">
-                      <oppia-study-guide-section-editor [section]="section"
-                                                        [index]="index"
-                                                        [isEditable]="isEditable">
-                      </oppia-study-guide-section-editor>
-                    </div>
-                  </li>
-                </ul>
+            }
+          </div>
+          @if (subtopicEditorCardIsShown) {
+            <div class="oppia-subtopics-list-card oppia-mobile-collapsible-card-content"
+            >
+              <div class="subtopic-title" tabindex="0">
+                <p>
+                  <strong>Title*</strong>
+                </p>
+                <form class="form-horizontal" role="form">
+                  <input class="form-control e2e-test-subtopic-title-field"
+                         type="text"
+                         (blur)="updateSubtopicTitle(editableTitle)"
+                    [(ngModel)]="editableTitle"
+                         aria-label="Input field to add Subtopic title"
+                    [ngModelOptions]="{standalone: true}"
+                         [maxlength]="maxCharsInSubtopicTitle"
+                         (change)="resetErrorMsg()">
+                  <span class="oppia-input-box-subtitle">
+                    <em>
+                      Subtopic title should be at most {{ maxCharsInSubtopicTitle }} characters.
+                    </em>
+                  </span>
+                </form>
+                @if (errorMsg) {
+                  <span class="form-text error-msg">
+                    <em>{{ errorMsg }}</em>
+                  </span>
+                }
+                @if (editableTitle?.length === maxCharsInSubtopicTitle) {
+                  <span class="form-text error-message">
+                    <em>The maximum length of subtopic title is {{ maxCharsInSubtopicTitle }} characters.</em>
+                  </span>
+                }
               </div>
-              <button type="button"
-                      class="btn btn-add-study-guide-section skill-editor-add-btn e2e-test-add-study-guide-section"
-                      [disabled]="activeSectionIndex!==-1"
-                      (click)="openAddSectionModal()"
+              <div class="subtopic-url-fragment e2e-test-subtopic-url-fragment-field" tabindex="0">
+                <url-fragment-editor-component label="Url Fragment"
+                                               placeholder="Enter url fragment for the subtopic."
+                  [maxLength]="MAX_CHARS_IN_SUBTOPIC_URL_FRAGMENT"
+                  fragmentType="subtopic"
+                  [generatedUrlPrefix]="generatedUrlPrefix"
+                  [fragmentIsDuplicate]="subtopicUrlFragmentExists"
+                                               [disabled]="false"
+                  [(urlFragment)]="editableUrlFragment"
+                  (urlFragmentChange)="onSubtopicUrlFragmentChange($event)">
+                </url-fragment-editor-component>
+              </div>
+              @if (!isShowRestructuredStudyGuidesFeatureEnabled()) {
+                <div class="subtopic-html" tabindex="0">
+                  <div (click)="showSchemaEditor()"
+                       class="e2e-test-edit-html-content"
+                       role="button"
+                       aria-label="Edit explanation of the subtopic"
+                       tabindex="0"
+                       (keydown.enter)="showSchemaEditor()">
+                    <p>
+                      <strong>Explanation of the subtopic*</strong>
+                      @if (!schemaEditorIsShown) {
+                        <i class="fa fa-pen edit-icon"></i>
+                      }
+                    </p>
+                  </div>
+                  <span class="oppia-input-box-subtitle">
+                    <em>
+                      Gives learner an overview of how to perform a skill. Go to the preview tab to preview.
+                    </em>
+                  </span>
+                  @if (schemaEditorIsShown) {
+                    <div>
+                      <schema-based-editor [schema]="SUBTOPIC_PAGE_SCHEMA"
+                                           class="e2e-test-edit-subtopic-page-contents"
+                        [localValue]="htmlData"
+                        (localValueChange)="onHtmlDataChange($event)">
+                      </schema-based-editor>
+                      <div class="text-end pt-3">
+                        <button class="btn btn-outline-dark"
+                                (click)="cancelHtmlDataChange()">
+                          Cancel
+                        </button>
+                        <button class="btn btn-success e2e-test-save-subtopic-content-button"
+                                (click)="updateHtmlData()">
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  }
+                  @if (!schemaEditorIsShown) {
+                    <div
+                         (click)="showSchemaEditor()"
+                         class="subtopic-html-content e2e-test-edit-html-content">
+                      <oppia-rte-output-display class="e2e-test-subtopic-html-content"
+                        [rteString]="htmlData">
+                      </oppia-rte-output-display>
+                    </div>
+                  }
+                </div>
+              }
+              <div class="subtopic-thumbnail e2e-test-subtopic-thumbnail">
+                <p>
+                  <strong>Thumbnail Image*</strong>
+                </p>
+                <oppia-thumbnail-uploader [filename]="$safeNavigationMigration(subtopic?.getThumbnailFilename())"
+                  [useLocalStorage]="false"
+                  (updateFilename)="updateSubtopicThumbnailFilename($event)"
+                  [bgColor]="$safeNavigationMigration(subtopic?.getThumbnailBgColor())"
+                  (updateBgColor)="updateSubtopicThumbnailBgColor($event)"
+                  [allowedBgColors]="allowedBgColors"
+                  [aspectRatio]="'4:3'"
+                  [previewTitle]="editableTitle"
+                  previewDescriptionBgColor="#BE563C">
+                </oppia-thumbnail-uploader>
+              </div>
+            </div>
+          }
+          @if (editableThumbnailFilename && subtopicEditorCardIsShown) {
+            <div>
+              @if (!subtopicPreviewCardIsShown) {
+                <div>
+                  <button class="btn btn-secondary show-subtopic-preview-button"
+                          tabindex="0"
+                          (keydown.enter)="toggleSubtopicPreview()"
+                          (click)="toggleSubtopicPreview()">
+                    Expand Preview
+                    <i class="fa fa-angle-down"></i>
+                  </button>
+                </div>
+              }
+              @if (subtopicPreviewCardIsShown) {
+                <div>
+                  <button class="btn btn-secondary show-subtopic-preview-button"
+                          tabindex="0"
+                          (keydown.enter)="toggleSubtopicPreview()"
+                          (click)="toggleSubtopicPreview()">
+                    Collapse Preview
+                    <i class="fa fa-angle-up"></i>
+                  </button>
+                </div>
+              }
+              @if (subtopicPreviewCardIsShown) {
+                <div>
+                  <oppia-preview-thumbnail [name]="editableTitle"
+                    [aspectRatio]="'4:3'"
+                                           [filename]="editableThumbnailFilename"
+                    [thumbnailBgColor]="editableThumbnailBgColor"
+                    [bgColor]="'#2F6687'">
+                  </oppia-preview-thumbnail>
+                </div>
+              }
+            </div>
+          }
+        </mat-card>
+        @if (isShowRestructuredStudyGuidesFeatureEnabled()) {
+          <mat-card class="oppia-editor-card-with-avatar oppia-mobile-collapsible-card">
+            <div class="oppia-editor-card-body">
+              <div class="oppia-editor-card-section study-guide-section-content">
+                <div class="oppia-study-guide-sections-header oppia-mobile-collapsible-card-header"
+                     (click)="toggleSectionsList()"
+                     role="button"
+                     tabindex="0">
+                  <strong class="heading-text">Sections</strong>
+                  @if (!sectionsListIsShown) {
+                    <i class="fa fa-caret-down e2e-test-show-study-guide-sections-list"
+                       [attr.aria-hidden]="true">
+                    </i>
+                  }
+                  @if (sectionsListIsShown) {
+                    <i class="fa fa-caret-up"
+                       [attr.aria-hidden]="true">
+                    </i>
+                  }
+                </div>
+                @if (sectionsListIsShown) {
+                  <div class="oppia-mobile-collapsible-card-content">
+                    <p class="study-guide-section-subtitle">
+                      Sections of the study guide.
+                    </p>
+                    <div>
+                      <ul class="oppia-study-guide-section-preview oppia-option-list nav-stacked nav-pills study-guide-sections-list">
+                        @for (section of sections; track section; let index = $index) {
+                          <li
+                            [ngClass]="{'active': activeSectionIndex === index}"
+                              class="oppia-rule-block oppia-prevent-selection">
+                            <button (click)="changeActiveSectionIndex(index)"
+                                    class="oppia-rule-tab e2e-test-study-guide-section-{{ index }} oppia-study-guide-section-preview-list"
+                              [ngClass]="{'oppia-rule-tab-active': activeSectionIndex === index}">
+                              <oppia-summary-list-header [index]="index"
+                                [disableSorting]="true"
+                                                         [summary]="section.getHeadingText()"
+                                [shortSummary]="section.getHeadingText()"
+                                [isActive]="index === activeSectionIndex"
+                                [isDeleteAvailable]="sections.length > 1"
+                                (summaryDelete)="deleteSection($event.index)">
+                              </oppia-summary-list-header>
+                            </button>
+                            @if (activeSectionIndex === index) {
+                              <div class="oppia-editor-card-section e2e-test-study-guide-section-{{ index }}-expanded">
+                                <oppia-study-guide-section-editor [section]="section"
+                                                                  [index]="index"
+                                  [isEditable]="isEditable">
+                                </oppia-study-guide-section-editor>
+                              </div>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                    <button type="button"
+                            class="btn btn-add-study-guide-section skill-editor-add-btn e2e-test-add-study-guide-section"
+                            [disabled]="activeSectionIndex!==-1"
+                            (click)="openAddSectionModal()"
                       [matTooltip]="activeSectionIndex !== -1 ? 'Please close any open sections before adding a new one.' : ''"
                       [matTooltipDisabled]="activeSectionIndex === -1"
                       matTooltipPosition="below">
-                + ADD SECTION
-              </button>
-            </div>
-          </div>
-        </div>
-      </mat-card>
-      <mat-card class="oppia-subtopics-list-card subtopic-skill-card subtopic-item-container oppia-mobile-collapsible-card" tabindex="0">
-        <div class="skill-card-header oppia-mobile-collapsible-card-header"
-             (click)="togglePreviewSkillCard()">
-          <h3>Skills</h3>
-          <i class="fa fa-caret-down"
-             *ngIf="!skillsListIsShown"
-             aria-hidden="true">
-          </i>
-          <i class="fa fa-caret-up"
-             *ngIf="skillsListIsShown"
-             aria-hidden="true">
-          </i>
-        </div>
-        <div *ngIf="skillsListIsShown" class="oppia-mobile-collapsible-card-content">
-          <div *ngIf="!subtopic?.getSkillSummaries()?.length">
-            <span>There are no skills assigned to this subtopic.</span>
-          </div>
-          <div *ngIf="subtopic?.getSkillSummaries()?.length">
-            <div class="list-header">
-              <span>Name</span>
-              <span class="number-skills-header"># of Questions</span>
-            </div>
-            <div class="skills-list" cdkDropList (cdkDropListDropped)="drop($event)">
-              <div *ngFor="let skillSummary of subtopic?.getSkillSummaries();index as idx"
-                   class="skill-list-item"
-                   cdkDrag>
-                <span class="fas fa-grip-vertical draggable-icon-indicator"></span>
-                <a *ngIf="!isSkillDeleted(skillSummary)"
-                   tabindex="0"
-                   [href]="getSkillEditorUrl(skillSummary.getId())" target="_blank" rel="noopener">
-                  {{ skillSummary.getDescription() }}
-                </a>
-                <div class="skill-options-box">
-                  <span tabindex="0" [attr.aria-label]="'Number of questions: ' + skillQuestionCountDict[skillSummary.getId()]">{{ skillQuestionCountDict[skillSummary.getId()]  }}</span>
-                  <i class="fa fa-ellipsis-v"
-                     tabindex="0"
-                     (click)="showSkillEditOptions(idx)"
-                     role="button"
-                     aria-label="More options"
-                     (keydown.enter)="showSkillEditOptions(idx)">
-                  </i>
-                </div>
-                <div class="skill-option-box"
-                     *ngIf="selectedSkillEditOptionsIndex === idx"
-                     (mouseleave)="showSkillEditOptions(null)"
-                     (click)="showSkillEditOptions(null)">
-                  <div class="skill-edit-option"
-                       tabindex="0"
-                       role="button"
-                       (keydown.enter)="removeSkillFromSubtopic(skillSummary)"
-                       (click)="removeSkillFromSubtopic(skillSummary)">
-                    <i class="fa fa-trash"></i>
-                    <span>Remove from subtopic</span>
+                      + ADD SECTION
+                    </button>
                   </div>
-                  <div class="skill-edit-option remove-from-topic-option"
-                       tabindex="0"
-                       role="button"
-                       (keydown.enter)="removeSkillFromTopic(skillSummary)"
-                       (blur)="showSkillEditOptions(null)"
-                       (click)="removeSkillFromTopic(skillSummary)">
-                    <i class="fa fa-trash"></i>
-                    <span>Remove from topic</span>
-                  </div>
-                </div>
+                }
               </div>
             </div>
+          </mat-card>
+        }
+        <mat-card class="oppia-subtopics-list-card subtopic-skill-card subtopic-item-container oppia-mobile-collapsible-card" tabindex="0">
+          <div class="skill-card-header oppia-mobile-collapsible-card-header"
+               (click)="togglePreviewSkillCard()">
+            <h3>Skills</h3>
+            @if (!skillsListIsShown) {
+              <i class="fa fa-caret-down"
+                 aria-hidden="true">
+              </i>
+            }
+            @if (skillsListIsShown) {
+              <i class="fa fa-caret-up"
+                 aria-hidden="true">
+              </i>
+            }
           </div>
-        </div>
-      </mat-card>
-    </div>
-    <div class="subtopic-right-box">
-      <div class="entity-count" tabindex="0">
-        <div class="skill-count">
-          <span class="skill-count-value">{{ skillIds?.length }}</span>
-          <span class="skill-count-text">Skills</span>
-        </div>
-        <div class="question-count">
-          <span class="question-count-value">{{ questionCount }}</span>
-          <span class="question-count-text">Questions</span>
+          @if (skillsListIsShown) {
+            <div class="oppia-mobile-collapsible-card-content">
+              @if (!subtopic?.getSkillSummaries()?.length) {
+                <div>
+                  <span>There are no skills assigned to this subtopic.</span>
+                </div>
+              }
+              @if (subtopic?.getSkillSummaries()?.length) {
+                <div>
+                  <div class="list-header">
+                    <span>Name</span>
+                    <span class="number-skills-header"># of Questions</span>
+                  </div>
+                  <div class="skills-list" cdkDropList (cdkDropListDropped)="drop($event)">
+                    @for (skillSummary of subtopic?.getSkillSummaries(); track skillSummary; let idx = $index) {
+                      <div
+                           class="skill-list-item"
+                        cdkDrag>
+                        <span class="fas fa-grip-vertical draggable-icon-indicator"></span>
+                        @if (!isSkillDeleted(skillSummary)) {
+                          <a
+                             tabindex="0"
+                             [href]="getSkillEditorUrl(skillSummary.getId())" target="_blank" rel="noopener">
+                            {{ skillSummary.getDescription() }}
+                          </a>
+                        }
+                        <div class="skill-options-box">
+                          <span tabindex="0" [attr.aria-label]="'Number of questions: ' + skillQuestionCountDict[skillSummary.getId()]">{{ skillQuestionCountDict[skillSummary.getId()]  }}</span>
+                          <i class="fa fa-ellipsis-v"
+                             tabindex="0"
+                             (click)="showSkillEditOptions(idx)"
+                             role="button"
+                             aria-label="More options"
+                             (keydown.enter)="showSkillEditOptions(idx)">
+                          </i>
+                        </div>
+                        @if (selectedSkillEditOptionsIndex === idx) {
+                          <div class="skill-option-box"
+                               (mouseleave)="showSkillEditOptions(null)"
+                               (click)="showSkillEditOptions(null)">
+                            <div class="skill-edit-option"
+                                 tabindex="0"
+                                 role="button"
+                                 (keydown.enter)="removeSkillFromSubtopic(skillSummary)"
+                                 (click)="removeSkillFromSubtopic(skillSummary)">
+                              <i class="fa fa-trash"></i>
+                              <span>Remove from subtopic</span>
+                            </div>
+                            <div class="skill-edit-option remove-from-topic-option"
+                                 tabindex="0"
+                                 role="button"
+                                 (keydown.enter)="removeSkillFromTopic(skillSummary)"
+                                 (blur)="showSkillEditOptions(null)"
+                                 (click)="removeSkillFromTopic(skillSummary)">
+                              <i class="fa fa-trash"></i>
+                              <span>Remove from topic</span>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </mat-card>
+      </div>
+      <div class="subtopic-right-box">
+        <div class="entity-count" tabindex="0">
+          <div class="skill-count">
+            <span class="skill-count-value">{{ skillIds?.length }}</span>
+            <span class="skill-count-text">Skills</span>
+          </div>
+          <div class="question-count">
+            <span class="question-count-value">{{ questionCount }}</span>
+            <span class="question-count-text">Questions</span>
+          </div>
         </div>
       </div>
     </div>
   </div>
-</div>
+}

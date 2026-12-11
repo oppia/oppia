@@ -10,17 +10,19 @@
     {{ node.getTitle() }}
   </span>
 </div>
-<div *ngIf="node">
-  <oppia-story-node-editor [nodeId]="node.getId()"
-                           [thumbnailFilename]="node.getThumbnailFilename()"
-                           [thumbnailBgColor]="node.getThumbnailBgColor()"
-                           [outline]="node.getOutline()"
-                           [description]="node.getDescription()"
-                           [explorationId]="node.getExplorationId()"
-                           [outlineIsFinalized]="node.getOutlineStatus()"
-                           [destinationNodeIds]="node.getDestinationNodeIds()"
-                           [prerequisiteSkillIds]="node.getPrerequisiteSkillIds()"
-                           [acquiredSkillIds]="node.getAcquiredSkillIds()"
-                           [plannedPublicationDateMsecs]="node.getPlannedPublicationDateMsecs()">
-  </oppia-story-node-editor>
-</div>
+@if (node) {
+  <div>
+    <oppia-story-node-editor [nodeId]="node.getId()"
+      [thumbnailFilename]="node.getThumbnailFilename()"
+      [thumbnailBgColor]="node.getThumbnailBgColor()"
+                             [outline]="node.getOutline()"
+                             [description]="node.getDescription()"
+      [explorationId]="node.getExplorationId()"
+      [outlineIsFinalized]="node.getOutlineStatus()"
+      [destinationNodeIds]="node.getDestinationNodeIds()"
+      [prerequisiteSkillIds]="node.getPrerequisiteSkillIds()"
+      [acquiredSkillIds]="node.getAcquiredSkillIds()"
+      [plannedPublicationDateMsecs]="node.getPlannedPublicationDateMsecs()">
+    </oppia-story-node-editor>
+  </div>
+}

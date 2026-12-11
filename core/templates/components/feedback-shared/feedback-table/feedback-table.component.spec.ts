@@ -17,7 +17,7 @@
  */
 
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FeedbackTableComponent} from './feedback-table.component';
 import {FeedbackSharedModule} from '../feedback-shared.module';
 import {
@@ -27,6 +27,11 @@ import {
   ReportAnIssueCategory,
   ReportType,
 } from '../../../domain/feedback/feedback.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 const mockLessonFeedbackSummary: LessonFeedbackSummary = {
   id: 'test_feedback_id',
@@ -53,7 +58,11 @@ describe('FeedbackTableComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [FeedbackSharedModule, HttpClientTestingModule],
+      imports: [FeedbackSharedModule],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 

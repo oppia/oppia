@@ -19,9 +19,10 @@
  * BW. Create and edit blog post.
  */
 
-import {test} from '@playwright/test';
+import {expect, test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {BlogPostEditor} from '../../utilities/user/blog-post-editor';
+import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 import testConstants, {FILEPATHS} from '../../utilities/common/test-constants';
 
 const ROLES = testConstants.Roles;
@@ -34,7 +35,7 @@ const LABELS = {
 test.describe.configure({mode: 'serial'});
 
 test.describe('Blog Post Writer', function () {
-  let blogPostWriter: BlogPostEditor;
+  let blogPostWriter: BlogPostEditor & LoggedOutUser;
 
   test.beforeAll(async function ({browser}) {
     blogPostWriter = await UserFactory.createNewUser(
@@ -104,21 +105,15 @@ test.describe('Blog Post Writer', function () {
     await licensePage.bringToFront();
     await blogPostWriter.expectScreenshotToMatch('licensePage', licensePage);
 
-    const originalPage = blogPostWriter.page;
-    blogPostWriter.page = licensePage;
-
-    await blogPostWriter.clickAndVerifyAnchorWithInnerText(
-      'CC-BY-SA 4.0',
-      'https://creativecommons.org/licenses/by-sa/4.0/legalcode',
-      licensePage
+    await expect(
+      licensePage.getByRole('link', {name: 'CC-BY-SA 4.0', exact: true})
+    ).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by-sa/4.0/legalcode'
     );
-    await blogPostWriter.clickAndVerifyAnchorWithInnerText(
-      'Apache 2.0',
-      'https://www.apache.org/licenses/',
-      licensePage
-    );
-
-    blogPostWriter.page = originalPage;
+    await expect(
+      licensePage.getByRole('link', {name: 'Apache 2.0', exact: true})
+    ).toHaveAttribute('href', 'https://www.apache.org/licenses/');
 
     await licensePage.close();
     await blogPostWriter.page.bringToFront();

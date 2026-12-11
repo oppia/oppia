@@ -16,6 +16,8 @@
  * @fileoverview Component for svg editor.
  */
 
+import {lastValueFrom} from 'rxjs';
+import {NgClass, NgStyle} from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -23,9 +25,14 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {SafeResourceUrl} from '@angular/platform-browser';
+import {NgbTooltipModule} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
+import {ImageReceiverModule} from 'components/forms/custom-forms-directives/image-receiver.module';
 import {fabric} from 'fabric';
 import {ImagePreloaderService} from 'pages/exploration-player-page/services/image-preloader.service';
 import {AlertsService} from 'services/alerts.service';
@@ -106,6 +113,15 @@ type FabricSvgLoadCallback = (
   selector: 'svg-editor',
   templateUrl: './svg-editor.component.html',
   styleUrls: ['./svg-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [
+    FormsModule,
+    ImageReceiverModule,
+    MatProgressSpinnerModule,
+    NgbTooltipModule,
+    NgClass,
+    NgStyle,
+  ],
 })
 export class SvgEditorComponent implements OnInit {
   @Input() value!: string;
@@ -423,9 +439,14 @@ export class SvgEditorComponent implements OnInit {
     dimensions: Dimensions,
     resampledFile: Blob
   ): Promise<{filename: string}> {
-    return this.svgFileFetcherBackendApiService
-      .postSvgFile(resampledFile, dimensions, this.entityType, this.entityId)
-      .toPromise();
+    return lastValueFrom(
+      this.svgFileFetcherBackendApiService.postSvgFile(
+        resampledFile,
+        dimensions,
+        this.entityType,
+        this.entityId
+      )
+    );
   }
 
   saveImageToLocalStorage(dimensions: Dimensions, svgDataURI: string): void {

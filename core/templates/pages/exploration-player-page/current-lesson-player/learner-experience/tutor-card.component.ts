@@ -22,6 +22,7 @@ import {
   SimpleChanges,
   ViewChild,
   Renderer2,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {AppConstants} from 'app.constants';
@@ -108,6 +109,8 @@ import {VoiceoverPlayerService} from '../../services/voiceover-player.service';
       ]),
     ]),
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TutorCardComponent {
   // These properties are initialized using Angular lifecycle hooks

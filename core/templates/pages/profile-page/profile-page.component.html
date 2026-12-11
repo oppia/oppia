@@ -4,150 +4,182 @@
     <div class="oppia-profile-user-container">
       <div class="oppia-profile-picture-container">
         <div class="oppia-profile-picture">
-          <a *ngIf="profileIsOfCurrentUser"
-             href="/preferences"
-             class="oppia-profile-preferences">
-            <div class="oppia-profile-picture-mask">
-              <div class="oppia-profile-picture-edit-prompt">
-               Edit avatar
-                <i class="fas fa-pen" title="Edit Profile Picture"></i>
+          @if (profileIsOfCurrentUser) {
+            <a
+               href="/preferences"
+               class="oppia-profile-preferences">
+              <div class="oppia-profile-picture-mask">
+                <div class="oppia-profile-picture-edit-prompt">
+                  Edit avatar
+                  <i class="fas fa-pen" title="Edit Profile Picture"></i>
+                </div>
               </div>
-            </div>
-          </a>
-          <picture>
-            <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
-            <source type="image/png" [srcset]="profilePicturePngDataUrl">
-            <img [src]="profilePicturePngDataUrl"
-                 class="oppia-profile-picture-fullsize e2e-test-profile-user-photo"
-                 alt="User profile picture">
-          </picture>
+            </a>
+          }
+          @if (profilePicturePngDataUrl) {
+            <picture>
+              <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
+              <source type="image/png" [srcset]="profilePicturePngDataUrl">
+              <img [src]="profilePicturePngDataUrl"
+                   class="oppia-profile-picture-fullsize e2e-test-profile-user-photo"
+                   alt="User profile picture">
+            </picture>
+          }
         </div>
       </div>
 
       <div class="oppia-profile-text">
         <h1 class="oppia-profile-username-large-screen">
           <span placement="right"
-                [ngbPopover]="usernameIsLong ? username.helpText : undefined"
+            [ngbPopover]="usernameIsLong ? username.helpText : undefined"
                 triggers="mouseenter:mouseleave">
             <strong>{{ username.value | truncate:16 }}</strong>
           </span>
         </h1>
         <h1 class="oppia-profile-username-small-screen">
           <span placement="right"
-                [ngbPopover]="username.helpText"
+            [ngbPopover]="username.helpText"
                 triggers="mouseenter:mouseleave">
             <strong>{{ username.value | truncate:11 }}</strong>
           </span>
         </h1>
 
-        <p class="oppia-profile-first-contributed"
-           tabindex="0"
-           *ngIf="firstContributionMsec">
-          Contributing since: {{ getLocaleDateString(firstContributionMsec) }}
-        </p>
+        @if (firstContributionMsec) {
+          <p class="oppia-profile-first-contributed"
+             tabindex="0"
+          >
+            Contributing since: {{ getLocaleDateString(firstContributionMsec) }}
+          </p>
+        }
       </div>
     </div>
 
     <div class="oppia-profile-user-stat-container-large-screen" tabindex="0">
-      <div *ngFor="let stat of userDisplayedStatistics" class="oppia-profile-user-stat">
-        <div placement="right"
-             [ngbPopover]="stat.helpText"
-             triggers="mouseenter:mouseleave">
-          <span class="oppia-stats-value-text e2e-test-profile-{{ stat.title | lowercase }}-stat">
-            <strong>{{ stat.value || 0 }}</strong>
-          </span>
-          <span>{{ stat.title }}</span>
+      @for (stat of userDisplayedStatistics; track stat) {
+        <div class="oppia-profile-user-stat">
+          <div placement="right"
+            [ngbPopover]="stat.helpText"
+               triggers="mouseenter:mouseleave">
+            <span class="oppia-stats-value-text e2e-test-profile-{{ stat.title | lowercase }}-stat">
+              <strong>{{ stat.value || 0 }}</strong>
+            </span>
+            <span>{{ stat.title }}</span>
+          </div>
         </div>
-      </div>
+      }
     </div>
 
     <p class="oppia-profile-user-bio e2e-test-profile-bio" tabindex="0">
-      <span *ngIf="userBio" [attr.dir]="'auto'" class="oppia-user-bio-text">{{ userBio }}</span>
-      <span *ngIf="!userBio">
-        <em>This user has not supplied a bio yet.</em>
-      </span>
+      @if (userBio) {
+        <span [attr.dir]="'auto'" class="oppia-user-bio-text">{{ userBio }}</span>
+      }
+      @if (!userBio) {
+        <span>
+          <em>This user has not supplied a bio yet.</em>
+        </span>
+      }
     </p>
 
     <p class="oppia-profile-subject-interest-container" tabindex="0">
       Interests:
-      <span class="oppia-profile-subject-interest-blocks" *ngIf="subjectInterests.length > 0">
-        <span *ngFor="let interest of subjectInterests; index as index">
-          <span class="oppia-profile-subject-interest e2e-test-profile-interest">
-            {{ interest }}
-          </span>
+      @if (subjectInterests.length > 0) {
+        <span class="oppia-profile-subject-interest-blocks">
+          @for (interest of subjectInterests; track interest; let index = $index) {
+            <span>
+              <span class="oppia-profile-subject-interest e2e-test-profile-interest">
+                {{ interest }}
+              </span>
+            </span>
+          }
         </span>
-      </span>
-      <span *ngIf="subjectInterests.length === 0"
-            class="oppia-profile-no-interests-text e2e-test-profile-no-interest">
-        <em>none specified</em>
-      </span>
+      }
+      @if (subjectInterests.length === 0) {
+        <span
+              class="oppia-profile-no-interests-text e2e-test-profile-no-interest">
+          <em>none specified</em>
+        </span>
+      }
     </p>
 
     <hr class="oppia-profile-stat-container-line-small-screen">
     <div class="oppia-profile-user-stat-container-small-screen" tabindex="0">
-      <div *ngFor="let stat of userDisplayedStatistics" class="oppia-profile-user-stat">
-        <div placement="right"
-             [ngbPopover]="stat.helpText"
-             triggers="mouseenter:mouseleave">
-          <span class="oppia-stats-value-text"><strong>{{ stat.value || 0 }}</strong></span>
-          <span>{{ stat.title }}</span>
+      @for (stat of userDisplayedStatistics; track stat) {
+        <div class="oppia-profile-user-stat">
+          <div placement="right"
+            [ngbPopover]="stat.helpText"
+               triggers="mouseenter:mouseleave">
+            <span class="oppia-stats-value-text"><strong>{{ stat.value || 0 }}</strong></span>
+            <span>{{ stat.title }}</span>
+          </div>
         </div>
-      </div>
+      }
     </div>
     <hr class="oppia-profile-stat-container-line-small-screen">
 
-    <div *ngIf="!isUserVisitingOwnProfile" class="oppia-align-center">
-      <button class="btn oppia-subscription-button oppia-transition-200 e2e-test-subscription-button"
-              (click)="changeSubscriptionStatus()"
-              placement="right"
-              [ngbPopover]="subscriptionButtonPopoverText"
-              triggers="mouseenter:mouseleave">
-        <span class="e2e-test-subscribe-label" *ngIf="!isAlreadySubscribed">
-           {{ 'I18N_SUBSCRIBE_BUTTON_TEXT' | translate }}
-        </span>
-        <span class="e2e-test-unsubscribe-label" *ngIf="isAlreadySubscribed">
-           {{ 'I18N_UNSUBSCRIBE_BUTTON_TEXT' | translate }}
-        </span>
-      </button>
-    </div>
+    @if (!isUserVisitingOwnProfile) {
+      <div class="oppia-align-center">
+        <button class="btn oppia-subscription-button oppia-transition-200 e2e-test-subscription-button"
+                (click)="changeSubscriptionStatus()"
+                placement="right"
+          [ngbPopover]="subscriptionButtonPopoverText"
+                triggers="mouseenter:mouseleave">
+          @if (!isAlreadySubscribed) {
+            <span class="e2e-test-subscribe-label">
+              {{ 'I18N_SUBSCRIBE_BUTTON_TEXT' | translate }}
+            </span>
+          }
+          @if (isAlreadySubscribed) {
+            <span class="e2e-test-unsubscribe-label">
+              {{ 'I18N_UNSUBSCRIBE_BUTTON_TEXT' | translate }}
+            </span>
+          }
+        </button>
+      </div>
+    }
   </mat-card>
 
   <mat-card class="oppia-profile-content-card">
     <div class="oppia-profile-portfolio-container">
       <mat-card-content class="oppia-profile-portfolio-container">
-        <oppia-exploration-summary-tile *ngFor="let expl of getExplorationsToDisplay()"
-                                        [explorationId]="expl.id"
-                                        [explorationTitle]="expl.title"
-                                        [lastUpdatedMsec]="expl.lastUpdatedMsec"
-                                        [objective]="expl.objective"
-                                        [category]="expl.category"
-                                        [ratings]="expl.ratings"
-                                        [thumbnailIconUrl]="expl.thumbnailIconUrl"
-                                        [thumbnailBgColor]="expl.thumbnailBgColor"
-                                        [numViews]="expl.numViews"
-                                        [isCommunityOwned]="expl.communityOwned"
-                                        [mobileCutoffPx]="610">
-        </oppia-exploration-summary-tile>
+        @for (expl of getExplorationsToDisplay(); track expl) {
+          <oppia-exploration-summary-tile
+            [explorationId]="expl.id"
+            [explorationTitle]="expl.title"
+            [lastUpdatedMsec]="expl.lastUpdatedMsec"
+                                          [objective]="expl.objective"
+                                          [category]="expl.category"
+                                          [ratings]="expl.ratings"
+            [thumbnailIconUrl]="expl.thumbnailIconUrl"
+            [thumbnailBgColor]="expl.thumbnailBgColor"
+            [numViews]="expl.numViews"
+            [isCommunityOwned]="expl.communityOwned"
+            [mobileCutoffPx]="610">
+          </oppia-exploration-summary-tile>
+        }
 
-        <div *ngIf="userEditedExplorations.length === 0">
+        @if (userEditedExplorations.length === 0) {
+          <div>
             {{ 'I18N_PROFILE_NO_EXPLORATIONS' | translate }}
-          <br><em></em>
-        </div>
+            <br><em></em>
+          </div>
+        }
       </mat-card-content>
 
-      <span class="oppia-profile-portfolio-pages" *ngIf="numUserPortfolioExplorations > 6">
-        <button class="fas fa-arrow-left oppia-navigation-button"
-                [disabled]="startingExplorationNumber === 1"
-                (click)="goToPreviousPage()"
-                [ngClass]="{'oppia-navigation-mouse-pointer': startingExplorationNumber !== 1}">
-        </button>
-        Showing {{ startingExplorationNumber }} - {{ endingExplorationNumber }} of {{ numUserPortfolioExplorations }}
-        <button class="fas fa-arrow-right oppia-navigation-button"
-                [disabled]="endingExplorationNumber >= numUserPortfolioExplorations"
-                (click)="goToNextPage()"
-                [ngClass]="{'oppia-navigation-mouse-pointer': endingExplorationNumber < numUserPortfolioExplorations}">
-        </button>
-      </span>
+      @if (numUserPortfolioExplorations > 6) {
+        <span class="oppia-profile-portfolio-pages">
+          <button class="fas fa-arrow-left oppia-navigation-button"
+                  [disabled]="startingExplorationNumber === 1"
+                  (click)="goToPreviousPage()"
+            [ngClass]="{'oppia-navigation-mouse-pointer': startingExplorationNumber !== 1}">
+          </button>
+          Showing {{ startingExplorationNumber }} - {{ endingExplorationNumber }} of {{ numUserPortfolioExplorations }}
+          <button class="fas fa-arrow-right oppia-navigation-button"
+                  [disabled]="endingExplorationNumber >= numUserPortfolioExplorations"
+                  (click)="goToNextPage()"
+            [ngClass]="{'oppia-navigation-mouse-pointer': endingExplorationNumber < numUserPortfolioExplorations}">
+          </button>
+        </span>
+      }
     </div>
   </mat-card>
 </div>

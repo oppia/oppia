@@ -16,7 +16,7 @@
  * @fileoverview Component for revert exploration modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {CheckRevertService} from 'pages/exploration-editor-page/history-tab/services/check-revert.service';
@@ -24,6 +24,8 @@ import {CheckRevertService} from 'pages/exploration-editor-page/history-tab/serv
 @Component({
   selector: 'oppia-check-revert-exploration-modal',
   templateUrl: './check-revert-exploration-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CheckRevertExplorationModalComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

@@ -38,6 +38,7 @@ import {FocusManagerService} from 'services/stateful/focus-manager.service';
 
 @Directive({
   selector: '[oppiaFocusOn]',
+  standalone: false,
 })
 export class FocusOnDirective implements OnDestroy {
   // This property is initialized using component interactions

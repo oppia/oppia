@@ -23,6 +23,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {Outcome} from 'domain/exploration/outcome.model';
 import {PageContextService} from 'services/page-context.service';
@@ -36,6 +37,8 @@ interface HtmlSchema {
   selector: 'oppia-outcome-feedback-editor',
   templateUrl: './outcome-feedback-editor.component.html',
   styleUrls: ['./outcome-feedback-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OutcomeFeedbackEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

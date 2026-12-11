@@ -16,13 +16,18 @@
  * @fileoverview Unit tests for HelpModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {HelpModalComponent} from './help-modal.component';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {PageContextService} from 'services/page-context.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Player Suggestion Modal Controller', function () {
   let component: HelpModalComponent;
@@ -34,10 +39,16 @@ describe('Exploration Player Suggestion Modal Controller', function () {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [HelpModalComponent],
-      providers: [SiteAnalyticsService, PageContextService, NgbActiveModal],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        SiteAnalyticsService,
+        PageContextService,
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

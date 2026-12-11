@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for supplemental card component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ChangeDetectorRef,
   EventEmitter,
@@ -48,6 +48,11 @@ import {InteractionCustomizationArgs} from '../../../../../../extensions/interac
 import {VoiceoverPlayerService} from '../../services/voiceover-player.service';
 import {TranslateModule} from '@ngx-translate/core';
 import {ConversationFlowService} from '../../services/conversation-flow.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Supplemental card component', () => {
   let fixture: ComponentFixture<SupplementalCardComponent>;
@@ -83,8 +88,9 @@ describe('Supplemental card component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, TranslateModule.forRoot()],
       declarations: [SupplementalCardComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [TranslateModule.forRoot()],
       providers: [
         AudioPlayerService,
         ConversationFlowService,
@@ -96,8 +102,9 @@ describe('Supplemental card component', () => {
         PlayerPositionService,
         UrlInterpolationService,
         WindowRef,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

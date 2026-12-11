@@ -23,8 +23,9 @@ import {
   ChangeDetectorRef,
   ViewChild,
   ElementRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
-import {FormBuilder, FormGroup} from '@angular/forms';
+import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 
@@ -51,6 +52,8 @@ interface MemoryCacheProfile {
   selector: 'oppia-release-coordinator-page',
   templateUrl: './release-coordinator-page.component.html',
   styleUrls: ['./release-coordinator-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ReleaseCoordinatorPageComponent implements OnInit {
   @ViewChild('userInputToAddUserToGroup')
@@ -61,7 +64,7 @@ export class ReleaseCoordinatorPageComponent implements OnInit {
   statusMessage!: string;
   activeTab!: string;
   memoryCacheProfile!: MemoryCacheProfile;
-  promoBarConfigForm!: FormGroup;
+  promoBarConfigForm!: UntypedFormGroup;
   memoryCacheDataFetched: boolean = false;
   submitButtonDisabled: boolean = false;
   directiveSubscriptions = new Subscription();
@@ -97,7 +100,7 @@ export class ReleaseCoordinatorPageComponent implements OnInit {
   TAB_ID_MISC: string = ReleaseCoordinatorPageConstants.TAB_ID_MISC;
 
   constructor(
-    private formBuilder: FormBuilder,
+    private formBuilder: UntypedFormBuilder,
     private backendApiService: ReleaseCoordinatorBackendApiService,
     private promoBarBackendApiService: PromoBarBackendApiService,
     private cdr: ChangeDetectorRef,

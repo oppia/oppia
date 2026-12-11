@@ -22,7 +22,7 @@ import {
   fakeAsync,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {Subject} from 'rxjs';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 
@@ -40,6 +40,11 @@ import {EditableExplorationBackendApiService} from 'domain/exploration/editable-
 import {PageContextService} from 'services/page-context.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open = jasmine.createSpy('open').and.returnValue({
@@ -175,8 +180,9 @@ describe('ProgressTrackerComponent', () => {
       new MockReadOnlyExplorationBackendApiService();
 
     await TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ProgressTrackerComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {provide: NgbModal, useValue: mockNgbModal},
         {provide: ProgressUrlService, useValue: mockProgressUrlService},
@@ -204,8 +210,9 @@ describe('ProgressTrackerComponent', () => {
           provide: ReadOnlyExplorationBackendApiService,
           useValue: mockReadOnlyExplorationBackendApiService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
@@ -459,7 +466,9 @@ describe('ProgressTrackerComponent', () => {
     tick();
 
     expect(mockProgressUrlService.setUniqueProgressUrlId).toHaveBeenCalled();
-    expect(component.loggedOutProgressUniqueUrlId).toBe('new-id');
+    expect<string | null>(component.loggedOutProgressUniqueUrlId).toBe(
+      'new-id'
+    );
     expect(component.loggedOutProgressUniqueUrl).toBe(
       'http://localhost/progress/new-id'
     );

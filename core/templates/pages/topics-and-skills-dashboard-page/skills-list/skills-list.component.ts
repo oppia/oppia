@@ -16,7 +16,7 @@
  * @fileoverview Component for the skills list viewer.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {MergeSkillModalComponent} from 'components/skill-selector/merge-skill-modal.component';
 import {BackendChangeObject} from 'domain/editor/undo_redo/change.model';
@@ -53,6 +53,8 @@ interface MergeModalResult {
   selector: 'oppia-skills-list',
   templateUrl: './skills-list.component.html',
   styleUrls: ['./skills-list.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SkillsListComponent {
   // These properties below are initialized using Angular lifecycle hooks

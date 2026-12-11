@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -32,6 +32,11 @@ import {
 import {CreatorTopicSummary} from 'domain/topic/creator-topic-summary.model';
 import {SkillSummary} from 'domain/skill/skill-summary.model';
 import {Story} from 'domain/story/story.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Admin Data Service', () => {
   let adminDataService: AdminDataService;
@@ -110,8 +115,12 @@ describe('Admin Data Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [AdminDataService],
+      imports: [],
+      providers: [
+        AdminDataService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     adminDataService = TestBed.inject(AdminDataService);
     httpTestingController = TestBed.inject(HttpTestingController);

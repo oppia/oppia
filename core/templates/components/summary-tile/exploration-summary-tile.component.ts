@@ -16,7 +16,13 @@
  * @fileoverview Component for an exploration summary tile.
  */
 
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {RatingComputationService} from 'components/ratings/rating-computation/rating-computation.service';
@@ -54,6 +60,8 @@ const NO_RATINGS: ExplorationRatings = {
   selector: 'oppia-exploration-summary-tile',
   templateUrl: './exploration-summary-tile.component.html',
   styleUrls: ['./exploration-summary-tile.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationSummaryTileComponent implements OnInit, OnDestroy {
   // These properties are initialized using Angular lifecycle hooks

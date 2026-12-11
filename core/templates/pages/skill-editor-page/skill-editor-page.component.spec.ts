@@ -16,11 +16,11 @@
  * @fileoverview Unit tests for skill editor page component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/compiler';
-import {EventEmitter} from '@angular/core';
 import {
   ComponentFixture,
+  DeferBlockBehavior,
   fakeAsync,
   TestBed,
   tick,
@@ -41,9 +41,17 @@ import {PreventPageUnloadEventService} from 'services/prevent-page-unload-event.
 import {SkillEditorRoutingService} from './services/skill-editor-routing.service';
 import {SkillEditorStalenessDetectionService} from './services/skill-editor-staleness-detection.service';
 import {SkillEditorStateService} from './services/skill-editor-state.service';
-import {SkillEditorPageComponent} from './skill-editor-page.component';
+import {
+  SkillEditorPageComponent,
+  SkillEditorSecondaryTabsComponent,
+} from './skill-editor-page.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -52,6 +60,8 @@ class MockNgbModalRef {
 }
 
 class MockWindowRef {
+  private events = new EventTarget();
+
   nativeWindow = {
     location: {
       pathname: '/path/name',
@@ -59,13 +69,9 @@ class MockWindowRef {
       hash: '123',
     },
     onresize: () => {},
-    dispatchEvent: (ev: Event) => true,
-    addEventListener(
-      event: string,
-      callback: (arg0: {returnValue: null}) => void
-    ) {
-      callback({returnValue: null});
-    },
+    dispatchEvent: this.events.dispatchEvent.bind(this.events),
+    addEventListener: this.events.addEventListener.bind(this.events),
+    removeEventListener: this.events.removeEventListener.bind(this.events),
     scrollTo: () => {},
   };
 }
@@ -87,8 +93,9 @@ describe('Skill editor page', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModule],
       declarations: [SkillEditorPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModule],
       providers: [
         PreventPageUnloadEventService,
         QuestionUndoRedoService,
@@ -101,8 +108,9 @@ describe('Skill editor page', () => {
           provide: WindowRef,
           useClass: MockWindowRef,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
@@ -495,62 +503,33 @@ describe('Skill editor page', () => {
     'should create or update skill editor browser tabs info on ' +
       'local storage when a new tab opens',
     () => {
-      let BrowserTabsInfo = EntityEditorBrowserTabsInfo.create(
-        'skill',
-        'skill_id',
-        2,
-        1,
-        false
-      );
-      spyOn(
-        localStorageService,
-        'getEntityEditorBrowserTabsInfo'
-      ).and.returnValue(BrowserTabsInfo);
+      const getBrowserTabsInfo = () =>
+        localStorageService.getEntityEditorBrowserTabsInfo(
+          EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS,
+          skill.getId()
+        );
       spyOn(skillEditorStateService, 'loadSkill').and.stub();
       spyOn(urlService, 'getSkillIdFromUrl').and.returnValue('skill_1');
-      component.ngOnInit();
 
-      let skillEditorBrowserTabsInfo: EntityEditorBrowserTabsInfo =
-        localStorageService.getEntityEditorBrowserTabsInfo(
-          EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS,
-          skill.getId()
-        ) as EntityEditorBrowserTabsInfo;
-
-      expect(skillEditorBrowserTabsInfo).toBe(skillEditorBrowserTabsInfo);
-
-      // Opening the first tab.
-      skillEditorStateService.onSkillChange.emit();
-      skillEditorBrowserTabsInfo =
-        localStorageService.getEntityEditorBrowserTabsInfo(
-          EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS,
-          skill.getId()
-        ) as EntityEditorBrowserTabsInfo;
-
-      expect(skillEditorBrowserTabsInfo).toBeDefined();
-      expect(skillEditorBrowserTabsInfo.getNumberOfOpenedTabs()).toEqual(1);
-
-      // Opening the second tab.
       component.ngOnInit();
       skillEditorStateService.onSkillChange.emit();
-      skillEditorBrowserTabsInfo =
-        localStorageService.getEntityEditorBrowserTabsInfo(
-          EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS,
-          skill.getId()
-        ) as EntityEditorBrowserTabsInfo;
 
-      expect(skillEditorBrowserTabsInfo.getNumberOfOpenedTabs()).toEqual(1);
-      expect(skillEditorBrowserTabsInfo.getLatestVersion()).toEqual(3);
+      expect(getBrowserTabsInfo()?.getNumberOfOpenedTabs()).toBe(1);
 
-      // Save some changes on the skill which will increment its version.
+      const secondTab = TestBed.createComponent(
+        SkillEditorPageComponent
+      ).componentInstance;
+      secondTab.ngOnInit();
+      skillEditorStateService.onSkillChange.emit();
+
+      expect(getBrowserTabsInfo()?.getNumberOfOpenedTabs()).toBe(2);
+      expect(getBrowserTabsInfo()?.getLatestVersion()).toBe(3);
+
       spyOn(skill, 'getVersion').and.returnValue(4);
       skillEditorStateService.onSkillChange.emit();
-      skillEditorBrowserTabsInfo =
-        localStorageService.getEntityEditorBrowserTabsInfo(
-          EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS,
-          skill.getId()
-        ) as EntityEditorBrowserTabsInfo;
 
-      expect(skillEditorBrowserTabsInfo.getLatestVersion()).toEqual(4);
+      expect(getBrowserTabsInfo()?.getNumberOfOpenedTabs()).toBe(2);
+      expect(getBrowserTabsInfo()?.getLatestVersion()).toBe(4);
     }
   );
 
@@ -611,61 +590,32 @@ describe('Skill editor page', () => {
     'should decrement number of opened skill editor tabs when ' +
       'a tab is closed',
     () => {
-      let BrowserTabsInfo = EntityEditorBrowserTabsInfo.create(
-        'skill',
-        'skill_id',
-        2,
-        1,
-        false
+      const storageKey =
+        EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS;
+      localStorageService.updateEntityEditorBrowserTabsInfo(
+        EntityEditorBrowserTabsInfo.create(
+          'skill',
+          skill.getId(),
+          skill.getVersion(),
+          2,
+          true
+        ),
+        storageKey
       );
-      spyOn(
-        localStorageService,
-        'getEntityEditorBrowserTabsInfo'
-      ).and.returnValue(BrowserTabsInfo);
       spyOn(preventPageUnloadEventService, 'addListener');
       spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
       spyOn(skillEditorStateService, 'loadSkill').and.stub();
       spyOn(urlService, 'getSkillIdFromUrl').and.returnValue('skill_1');
 
-      // Opening of the first tab.
       component.ngOnInit();
-      skillEditorStateService.onSkillChange.emit();
-      // Opening of the second tab.
-      component.ngOnInit();
-      skillEditorStateService.onSkillChange.emit();
+      windowRef.nativeWindow.dispatchEvent(new Event('beforeunload'));
 
-      let skillEditorBrowserTabsInfo: EntityEditorBrowserTabsInfo =
-        localStorageService.getEntityEditorBrowserTabsInfo(
-          EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS,
-          skill.getId()
-        ) as EntityEditorBrowserTabsInfo;
-
-      // Making some unsaved changes on the editor page.
-      skillEditorBrowserTabsInfo.setSomeTabHasUnsavedChanges(true);
-      localStorageService.updateEntityEditorBrowserTabsInfo(
-        skillEditorBrowserTabsInfo,
-        EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS
+      const tabsInfo = localStorageService.getEntityEditorBrowserTabsInfo(
+        storageKey,
+        skill.getId()
       );
-
-      expect(skillEditorBrowserTabsInfo.doesSomeTabHaveUnsavedChanges()).toBe(
-        true
-      );
-      expect(skillEditorBrowserTabsInfo.getNumberOfOpenedTabs()).toEqual(1);
-
-      component.onClosingSkillEditorBrowserTab();
-      skillEditorBrowserTabsInfo =
-        localStorageService.getEntityEditorBrowserTabsInfo(
-          EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS,
-          skill.getId()
-        ) as EntityEditorBrowserTabsInfo;
-
-      expect(skillEditorBrowserTabsInfo.getNumberOfOpenedTabs()).toEqual(0);
-
-      // Since the tab containing unsaved changes is closed, the value of
-      // unsaved changes status will become false.
-      expect(skillEditorBrowserTabsInfo.doesSomeTabHaveUnsavedChanges()).toBe(
-        false
-      );
+      expect(tabsInfo?.getNumberOfOpenedTabs()).toBe(1);
+      expect(tabsInfo?.doesSomeTabHaveUnsavedChanges()).toBeFalse();
     }
   );
 
@@ -684,29 +634,27 @@ describe('Skill editor page', () => {
         localStorageService,
         'getEntityEditorBrowserTabsInfo'
       ).and.returnValue(BrowserTabsInfo);
-      let staleTabEventEmitter = new EventEmitter();
-      let presenceOfUnsavedChangesEventEmitter = new EventEmitter();
       let storageEvent = new StorageEvent('storage', {
         key: EntityEditorBrowserTabsInfoDomainConstants.OPENED_SKILL_EDITOR_BROWSER_TABS,
       });
 
-      spyOn(
+      const showStaleTabInfoModal = spyOn(
         skillEditorStalenessDetectionService,
-        'staleTabEventEmitter'
-      ).and.returnValue(staleTabEventEmitter);
-      spyOn(
+        'showStaleTabInfoModal'
+      );
+      const showPresenceOfUnsavedChangesModal = spyOn(
         skillEditorStalenessDetectionService,
-        'presenceOfUnsavedChangesEventEmitter'
-      ).and.returnValue(presenceOfUnsavedChangesEventEmitter);
+        'showPresenceOfUnsavedChangesModal'
+      );
       spyOn(skillEditorStateService, 'loadSkill').and.stub();
       spyOn(urlService, 'getSkillIdFromUrl').and.returnValue('skill_1');
 
       component.ngOnInit();
 
-      staleTabEventEmitter.emit();
-      presenceOfUnsavedChangesEventEmitter.emit();
       windowRef.nativeWindow.dispatchEvent(storageEvent);
 
+      expect(showStaleTabInfoModal).toHaveBeenCalled();
+      expect(showPresenceOfUnsavedChangesModal).toHaveBeenCalled();
       expect(component.skillIsInitialized).toBe(false);
     }
   );
@@ -745,4 +693,26 @@ describe('Skill editor page', () => {
       ).toHaveBeenCalled();
     }
   );
+});
+
+describe('Skill editor secondary tabs', () => {
+  it('should create a deferred block only for the selected secondary tab', async () => {
+    TestBed.configureTestingModule({
+      imports: [SkillEditorSecondaryTabsComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+    });
+    const fixture = TestBed.createComponent(SkillEditorSecondaryTabsComponent);
+
+    fixture.componentRef.setInput('activeTab', 'main');
+    fixture.detectChanges();
+    expect(await fixture.getDeferBlocks()).toHaveSize(0);
+
+    fixture.componentRef.setInput('activeTab', 'questions');
+    fixture.detectChanges();
+    expect(await fixture.getDeferBlocks()).toHaveSize(1);
+
+    fixture.componentRef.setInput('activeTab', 'preview');
+    fixture.detectChanges();
+    expect(await fixture.getDeferBlocks()).toHaveSize(1);
+  });
 });

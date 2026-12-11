@@ -16,7 +16,13 @@
  * @fileoverview Component for the study guide section editor.
  */
 
-import {ChangeDetectorRef, Component, Input, OnInit} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {StudyGuideSection} from 'domain/topic/study-guide-sections.model';
 import {TopicUpdateService} from 'domain/topic/topic-update.service';
 import {TopicEditorStateService} from '../services/topic-editor-state.service';
@@ -41,6 +47,8 @@ interface Container {
   selector: 'oppia-study-guide-section-editor',
   templateUrl: './study-guide-section-editor.component.html',
   styleUrls: ['./study-guide-section-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StudyGuideSectionEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

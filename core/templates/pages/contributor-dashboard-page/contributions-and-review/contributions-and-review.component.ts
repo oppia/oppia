@@ -25,6 +25,7 @@ import {
   ViewChild,
   HostListener,
   Input,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {HttpErrorResponse} from '@angular/common/http';
 import {NgbModalRef, NgbModal} from '@ng-bootstrap/ng-bootstrap';
@@ -153,6 +154,8 @@ const COMMIT_TIMEOUT_DURATION = 30000;
   selector: 'oppia-contributions-and-review',
   templateUrl: './contributions-and-review.component.html',
   styleUrls: ['./contributions-and-review.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ContributionsAndReview implements OnInit, OnDestroy, OnChanges {
   @Input() activeTopicId: string = '';
@@ -955,7 +958,7 @@ export class ContributionsAndReview implements OnInit, OnDestroy, OnChanges {
   }
 
   @HostListener('document:click', ['$event'])
-  closeDropdownWhenClickedOutside(clickEvent: {target: Node}): void {
+  closeDropdownWhenClickedOutside(clickEvent: Pick<Event, 'target'>): void {
     const dropdown = document.querySelector(
       '.oppia-contributions-dropdown-container'
     );
@@ -963,7 +966,8 @@ export class ContributionsAndReview implements OnInit, OnDestroy, OnChanges {
       return;
     }
 
-    const clickOccurredWithinDropdown = dropdown.contains(clickEvent.target);
+    const clickOccurredWithinDropdown =
+      clickEvent.target instanceof Node && dropdown.contains(clickEvent.target);
     if (clickOccurredWithinDropdown) {
       return;
     }

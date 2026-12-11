@@ -23,6 +23,7 @@ import {
   Injector,
   Input,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {
@@ -97,6 +98,8 @@ interface QuestionReviewStats extends Stat {
   selector: 'contributor-stats',
   templateUrl: './contributor-stats.component.html',
   styleUrls: ['./contributor-stats.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ContributorStatsComponent {
   @Input() type!: string;

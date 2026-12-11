@@ -16,11 +16,13 @@
  * @fileoverview Component for the license page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-license-page',
   templateUrl: './license-page.component.html',
   styleUrls: ['./license-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LicensePageComponent {}

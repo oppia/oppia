@@ -9,111 +9,148 @@
                  class="e2e-test-username-for-role-editor"
                  type="text"
                  placeholder="Username"
-                 [(ngModel)]="username"
+            [(ngModel)]="username"
                  [disabled]="rolesFetched">
-          <button mat-button *ngIf="username" matSuffix mat-icon-button aria-label="Clear" (click)="clearEditor()">
-            <mat-icon>close</mat-icon>
-          </button>
+          @if (username) {
+            <button matSuffix mat-icon-button aria-label="Clear" (click)="clearEditor()">
+              <mat-icon>close</mat-icon>
+            </button>
+          }
         </mat-form-field>
-        <button mat-icon-button
-                color="primary"
-                class="e2e-test-role-edit-button"
-                *ngIf="username && !rolesFetched"
-                (click)="startEditing()">
-          <mat-icon aria-label="Example icon-button with a heart icon">edit</mat-icon>
-        </button>
+        @if (username && !rolesFetched) {
+          <button mat-icon-button
+                  color="primary"
+                  class="e2e-test-role-edit-button"
+                  (click)="startEditing()">
+            <mat-icon aria-label="Example icon-button with a heart icon">edit</mat-icon>
+          </button>
+        }
       </div>
-      <div *ngIf="!username">Please fill in the username above to edit the user role.</div>
+      @if (!username) {
+        <div>Please fill in the username above to edit the user role.</div>
+      }
 
       <div class="oppia-roles-editor-form-container">
-        <mat-card *ngIf="roleIsCurrentlyBeingEdited && !rolesFetched" class="oppia-roles-editor-card">
-          <mat-spinner class="mx-auto" [diameter]="30"></mat-spinner>
-        </mat-card>
-        <div *ngIf="roleIsCurrentlyBeingEdited && rolesFetched" class="e2e-test-roles-editor-card-container">
-          <mat-card *ngIf="userIsBanned" class="oppia-roles-editor-card">
-            <div class="d-flex flex-column align-items-center">
-              <h3>User "{{ username }}" is banned from the application.</h3>
-              <button mat-raised-button
-                      class="oppia-red-button"
-                      (click)="unmarkUserBanned()">
-                <div class="d-flex align-items-center">
-                  <span class="me-3">Unban this user</span>
-                  <mat-spinner *ngIf="bannedStatusChangeInProgress" [diameter]="20"></mat-spinner>
-                </div>
-              </button>
-            </div>
+        @if (roleIsCurrentlyBeingEdited && !rolesFetched) {
+          <mat-card class="oppia-roles-editor-card">
+            <mat-spinner class="mx-auto" [diameter]="30"></mat-spinner>
           </mat-card>
-          <mat-card *ngIf="!userIsBanned" class="oppia-roles-editor-card">
-            <div class="d-flex justify-content-between">
-              <h3>Existing roles of "{{ username }}":</h3>
-              <a mat-button
-                 class="oppia-red-link"
-                 (click)="markUserBanned()">
-                <div class="d-flex align-items-center">
-                  <span class="me-3">Ban this user</span>
-                  <mat-spinner *ngIf="bannedStatusChangeInProgress" [diameter]="20"></mat-spinner>
-                </div>
-              </a>
-            </div>
-            <mat-list>
-              <mat-list-item  class="oppia-flex"  *ngFor="let role of userRoles">
-                <div class="d-flex align-items-center oppia-user-role">
-                  <span class="oppia-user-role-description e2e-test-user-role-description">
-                    <strong>{{ HUMAN_READABLE_ROLES[role] | titlecase }}</strong>
-                  </span>
-                  <div class="oppia-progress-spinner e2e-test-progress-spinner" *ngIf="roleCurrentlyBeingUpdatedInBackend === role">
-                    <mat-spinner [diameter]="24"></mat-spinner>
-                  </div>
-                  <div class="d-flex" *ngIf="roleCurrentlyBeingUpdatedInBackend !== role">
-                    <button *ngIf="role === 'TOPIC_MANAGER'" mat-button matSuffix mat-icon-button aria-label="Clear" (click)="openTopicManagerRoleEditor()">
-                      <mat-icon matListIcon>edit</mat-icon>
-                    </button>
-                    <button *ngIf="role === 'TRANSLATION_COORDINATOR'" mat-button matSuffix mat-icon-button aria-label="Clear" (click)="openTranslationCoordinatorRoleEditor()" class="e2e-test-edit-language-button">
-                      <mat-icon matListIcon>edit</mat-icon>
-                    </button>
-                    <div class="e2e-test-{{HUMAN_READABLE_ROLES[role].split(' ').join('-')}}-remove-button-container">
-                      <button *ngIf="VIEWABLE_ROLES.includes(role)"
-                              mat-button matSuffix mat-icon-button
-                              aria-label="Clear"
-                              (click)="removeRole(role)">
-                        <mat-icon matListIcon>close</mat-icon>
-                      </button>
+        }
+        @if (roleIsCurrentlyBeingEdited && rolesFetched) {
+          <div class="e2e-test-roles-editor-card-container">
+            @if (userIsBanned) {
+              <mat-card class="oppia-roles-editor-card">
+                <div class="d-flex flex-column align-items-center">
+                  <h3>User "{{ username }}" is banned from the application.</h3>
+                  <button mat-raised-button
+                          class="oppia-red-button"
+                          (click)="unmarkUserBanned()">
+                    <div class="d-flex align-items-center">
+                      <span class="me-3">Unban this user</span>
+                      @if (bannedStatusChangeInProgress) {
+                        <mat-spinner [diameter]="20"></mat-spinner>
+                      }
                     </div>
-                  </div>
+                  </button>
                 </div>
-              </mat-list-item>
-              <mat-list-item *ngIf="roleSelectorIsShown">
-                <span class="oppia-user-role-description">
-                  <mat-form-field>
-                    <mat-select (selectionChange)="addNewRole($event.value)" class="e2e-test-new-role-selector">
-                      <mat-option [value]="role" *ngFor="let role of possibleRolesToAdd">
-                        {{HUMAN_READABLE_ROLES[role]}}
-                      </mat-option>
-                    </mat-select>
-                  </mat-form-field>
-                </span>
-              </mat-list-item>
-            </mat-list>
-            <button mat-button
-                    class="oppia-add-role-button e2e-test-add-new-role-button"
-                    color="primary"
-                    (click)="showNewRoleSelector()"
-                    *ngIf="!roleSelectorIsShown">
-              <div class="oppia-flex">
-                <mat-icon color="primary" aria-label="Example icon-button with a heart icon">add_circle</mat-icon>
-                <h4>Add role</h4>
-              </div>
-            </button>
-          </mat-card>
-        </div>
+              </mat-card>
+            }
+            @if (!userIsBanned) {
+              <mat-card class="oppia-roles-editor-card">
+                <div class="d-flex justify-content-between">
+                  <h3>Existing roles of "{{ username }}":</h3>
+                  <a mat-button
+                     class="oppia-red-link"
+                     (click)="markUserBanned()">
+                    <div class="d-flex align-items-center">
+                      <span class="me-3">Ban this user</span>
+                      @if (bannedStatusChangeInProgress) {
+                        <mat-spinner [diameter]="20"></mat-spinner>
+                      }
+                    </div>
+                  </a>
+                </div>
+                <mat-list>
+                  @for (role of userRoles; track role) {
+                    <mat-list-item  class="oppia-flex" >
+                      <div class="d-flex align-items-center oppia-user-role">
+                        <span class="oppia-user-role-description e2e-test-user-role-description">
+                          <strong>{{ HUMAN_READABLE_ROLES[role] | titlecase }}</strong>
+                        </span>
+                        @if (roleCurrentlyBeingUpdatedInBackend === role) {
+                          <div class="oppia-progress-spinner e2e-test-progress-spinner">
+                            <mat-spinner [diameter]="24"></mat-spinner>
+                          </div>
+                        }
+                        @if (roleCurrentlyBeingUpdatedInBackend !== role) {
+                          <div class="d-flex">
+                            @if (role === 'TOPIC_MANAGER') {
+                              <button matSuffix mat-icon-button aria-label="Clear" (click)="openTopicManagerRoleEditor()">
+                                <mat-icon matListIcon>edit</mat-icon>
+                              </button>
+                            }
+                            @if (role === 'TRANSLATION_COORDINATOR') {
+                              <button matSuffix mat-icon-button aria-label="Clear" (click)="openTranslationCoordinatorRoleEditor()" class="e2e-test-edit-language-button">
+                                <mat-icon matListIcon>edit</mat-icon>
+                              </button>
+                            }
+                            <div class="e2e-test-{{HUMAN_READABLE_ROLES[role].split(' ').join('-')}}-remove-button-container">
+                              @if (VIEWABLE_ROLES.includes(role)) {
+                                <button
+                                  matSuffix mat-icon-button
+                                        aria-label="Clear"
+                                        (click)="removeRole(role)">
+                                  <mat-icon matListIcon>close</mat-icon>
+                                </button>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </mat-list-item>
+                  }
+                  @if (roleSelectorIsShown) {
+                    <mat-list-item>
+                      <span class="oppia-user-role-description">
+                        <mat-form-field>
+                          <mat-select (selectionChange)="addNewRole($event.value)" class="e2e-test-new-role-selector">
+                            @for (role of possibleRolesToAdd; track role) {
+                              <mat-option [value]="role">
+                                {{HUMAN_READABLE_ROLES[role]}}
+                              </mat-option>
+                            }
+                          </mat-select>
+                        </mat-form-field>
+                      </span>
+                    </mat-list-item>
+                  }
+                </mat-list>
+                @if (!roleSelectorIsShown) {
+                  <button mat-button
+                          class="oppia-add-role-button e2e-test-add-new-role-button"
+                          color="primary"
+                          (click)="showNewRoleSelector()"
+                  >
+                    <div class="oppia-flex">
+                      <mat-icon color="primary" aria-label="Example icon-button with a heart icon">add_circle</mat-icon>
+                      <h4>Add role</h4>
+                    </div>
+                  </button>
+                }
+              </mat-card>
+            }
+          </div>
+        }
       </div>
     </div>
 
     <div class="col-md-4">
-      <div class="oppia-page-card oppia-long-text" *ngIf="roleToActions !== undefined">
-        <legend class="text-center">Roles</legend>
-        <oppia-roles-and-actions-visualizer [roleToActions]="roleToActions" [viewableRoles]="VIEWABLE_ROLES" [humanReadableRoles]="HUMAN_READABLE_ROLES"></oppia-roles-and-actions-visualizer>
-      </div>
+      @if (roleToActions !== undefined) {
+        <div class="oppia-page-card oppia-long-text">
+          <legend class="text-center">Roles</legend>
+          <oppia-roles-and-actions-visualizer [roleToActions]="roleToActions" [viewableRoles]="VIEWABLE_ROLES" [humanReadableRoles]="HUMAN_READABLE_ROLES"></oppia-roles-and-actions-visualizer>
+        </div>
+      }
     </div>
   </div>
 </div>

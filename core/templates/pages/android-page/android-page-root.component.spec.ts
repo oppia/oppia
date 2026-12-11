@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the Android page root component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {AppConstants} from 'app.constants';
@@ -24,6 +24,11 @@ import {PageHeadService} from 'services/page-head.service';
 
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {AndroidPageRootComponent} from './android-page-root.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Android Page Root', () => {
   let fixture: ComponentFixture<AndroidPageRootComponent>;
@@ -33,9 +38,13 @@ describe('Android Page Root', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [AndroidPageRootComponent, MockTranslatePipe],
-      imports: [HttpClientTestingModule],
-      providers: [PageHeadService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        PageHeadService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

@@ -16,10 +16,12 @@
  * @fileoverview New lesson player page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
   selector: 'oppia-new-lesson-player-page-root',
   templateUrl: './lesson-player-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NewLessonPlayerPageRootComponent {}

@@ -17,10 +17,15 @@
  */
 
 import {TestBed} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {ContributionAndReviewStatsService} from './contribution-and-review-stats.service';
 import {ContributionAndReviewStatsBackendApiService} from './contribution-and-review-stats-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Contribution and review stats service', () => {
   let cars: ContributionAndReviewStatsService;
@@ -90,10 +95,12 @@ describe('Contribution and review stats service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         UrlInterpolationService,
         ContributionAndReviewStatsBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     cars = TestBed.inject(ContributionAndReviewStatsService);

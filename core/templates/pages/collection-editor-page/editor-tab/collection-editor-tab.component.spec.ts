@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for collection editor tab component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {CollectionNode} from 'domain/collection/collection-node.model';
@@ -25,6 +25,11 @@ import {Collection} from 'domain/collection/collection.model';
 import {CollectionEditorStateService} from '../services/collection-editor-state.service';
 import {CollectionLinearizerService} from '../services/collection-linearizer.service';
 import {CollectionEditorTabComponent} from './collection-editor-tab.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection editor tab component', () => {
   let componentInstance: CollectionEditorTabComponent;
@@ -48,10 +53,15 @@ describe('Collection editor tab component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CollectionEditorTabComponent],
-      providers: [CollectionEditorStateService, CollectionLinearizerService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        CollectionEditorStateService,
+        CollectionLinearizerService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

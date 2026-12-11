@@ -16,7 +16,7 @@
  * @fileoverview Certificate offering available page component.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {AvailableCertificateAssessmentOfferingData} from 'domain/certificate-assessment/certificate-assessment.model';
@@ -40,6 +40,8 @@ interface AvailableCertificateViewModel {
   selector: 'oppia-available-certificate-offering-page',
   templateUrl: './certificate-offering-available-page.component.html',
   styleUrls: ['./certificate-offering-available-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AvailableCertificateOfferingPageComponent implements OnInit {
   @Input() classroomUrlFragment: string = '';

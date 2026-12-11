@@ -1,91 +1,98 @@
 <ng-template #ProgressBar>
-  <div class="oppia-opportunities-progress oppia-animate-fadein"
-       *ngIf="progressBarRequired">
-    <div class="oppia-opportunities-progress-bar">
-      <div [hidden]="opportunityDataIsLoading"
-           *ngIf="!translationProgressBar && !skillProgressBar"
-           class="progress">
-        <div class="progress-bar bg-success"
-             role="progressbar"
-             [attr.aria-label]="progressBarLabel"
-             title="progressBar"
-             [ngStyle]="progressBarStyle">
-        </div>
+  @if (progressBarRequired) {
+    <div class="oppia-opportunities-progress oppia-animate-fadein"
+      >
+      <div class="oppia-opportunities-progress-bar">
+        @if (!translationProgressBar && !skillProgressBar) {
+          <div [hidden]="opportunityDataIsLoading"
+               class="progress">
+            <div class="progress-bar bg-success"
+                 role="progressbar"
+                 [attr.aria-label]="progressBarLabel"
+                 title="progressBar"
+                 [ngStyle]="progressBarStyle">
+            </div>
+          </div>
+        }
+        @if (translationProgressBar) {
+          <div [hidden]="opportunityDataIsLoading"
+               class="progress">
+            <div class="progress-bar bg-success"
+                 role="progressbar"
+                 aria-hidden="true"
+                 [ngStyle]="translatedProgressStyle"
+                 ngbTooltip="{{opportunity.translationsCount}}/{{opportunity.totalCount}} cards accepted"
+                 container="body"
+                 placement="bottom">
+            </div>
+            <div class="progress-bar bg-light-green"
+                 role="progressbar"
+                 aria-hidden="true"
+                 [ngStyle]="inReviewProgressStyle"
+                 ngbTooltip="{{opportunity.inReviewCount}}/{{opportunity.totalCount}} cards awaiting review"
+                 container="body"
+                 placement="bottom">
+            </div>
+            <div class="progress-bar bg-light"
+                 role="progressbar"
+                 aria-label="Progress Bar"
+                 [ngStyle]="untranslatedProgressStyle"
+                 ngbTooltip="{{cardsAvailable}}/{{opportunity.totalCount}} cards available for translation"
+                 container="body"
+                 placement="bottom">
+            </div>
+          </div>
+        }
+        @if (skillProgressBar) {
+          <div [hidden]="opportunityDataIsLoading"
+               class="progress">
+            <div class="progress-bar bg-success"
+                 role="progressbar"
+                 aria-hidden="true"
+                 [ngStyle]="translatedProgressStyle"
+                 ngbTooltip="{{opportunity.translationsCount}}/{{opportunity.totalCount}} questions accepted"
+                 container="body"
+                 placement="bottom">
+            </div>
+            <div class="progress-bar bg-light-green"
+                 role="progressbar"
+                 aria-hidden="true"
+                 [ngStyle]="inReviewProgressStyle"
+                 ngbTooltip="{{opportunity.inReviewCount}}/{{opportunity.totalCount}} questions awaiting review"
+                 container="body"
+                 placement="bottom">
+            </div>
+            <div class="progress-bar bg-light"
+                 role="progressbar"
+                 aria-label="Progress Bar"
+                 [ngStyle]="untranslatedProgressStyle"
+                 ngbTooltip="{{cardsAvailable}}/{{opportunity.totalCount}} questions available for suggestion"
+                 container="body"
+                 placement="bottom">
+            </div>
+          </div>
+        }
       </div>
-      <div [hidden]="opportunityDataIsLoading"
-           *ngIf="translationProgressBar"
-           class="progress">
-        <div class="progress-bar bg-success"
-             role="progressbar"
-             aria-hidden="true"
-             [ngStyle]="translatedProgressStyle"
-             ngbTooltip="{{opportunity.translationsCount}}/{{opportunity.totalCount}} cards accepted"
-             container="body"
-             placement="bottom">
-        </div>
-        <div class="progress-bar bg-light-green"
-             role="progressbar"
-             aria-hidden="true"
-             [ngStyle]="inReviewProgressStyle"
-             ngbTooltip="{{opportunity.inReviewCount}}/{{opportunity.totalCount}} cards awaiting review"
-             container="body"
-             placement="bottom">
-        </div>
-        <div class="progress-bar bg-light"
-             role="progressbar"
-             aria-label="Progress Bar"
-             [ngStyle]="untranslatedProgressStyle"
-             ngbTooltip="{{cardsAvailable}}/{{opportunity.totalCount}} cards available for translation"
-             container="body"
-             placement="bottom">
-        </div>
-      </div>
-      <div [hidden]="opportunityDataIsLoading"
-           *ngIf="skillProgressBar"
-           class="progress">
-        <div class="progress-bar bg-success"
-             role="progressbar"
-             aria-hidden="true"
-             [ngStyle]="translatedProgressStyle"
-             ngbTooltip="{{opportunity.translationsCount}}/{{opportunity.totalCount}} questions accepted"
-             container="body"
-             placement="bottom">
-        </div>
-        <div class="progress-bar bg-light-green"
-             role="progressbar"
-             aria-hidden="true"
-             [ngStyle]="inReviewProgressStyle"
-             ngbTooltip="{{opportunity.inReviewCount}}/{{opportunity.totalCount}} questions awaiting review"
-             container="body"
-             placement="bottom">
-        </div>
-        <div class="progress-bar bg-light"
-             role="progressbar"
-             aria-label="Progress Bar"
-             [ngStyle]="untranslatedProgressStyle"
-             ngbTooltip="{{cardsAvailable}}/{{opportunity.totalCount}} questions available for suggestion"
-             container="body"
-             placement="bottom">
-        </div>
+      <div class="oppia-opportunities-progress-label">
+        @if (translationProgressBar) {
+          <span class="e2e-test-opportunity-list-item-progress-percentage"
+                [hidden]="opportunityDataIsLoading"
+                [disableTooltip]="!translationProgressBar"
+                ngbTooltip="Percentage of accepted translated cards"
+                placement="bottom">
+            ({{ progressPercentage }})
+          </span>
+        }
+        @if (!translationProgressBar) {
+          <span class="e2e-test-opportunity-list-item-progress-percentage"
+                [hidden]="opportunityDataIsLoading"
+                ngbTooltip="Percentage of accepted questions for skill out of target number of questions per skill ({{targetNumQuestionsPerSkill}})">
+            ({{ progressPercentage }})
+          </span>
+        }
       </div>
     </div>
-    <div class="oppia-opportunities-progress-label">
-      <span class="e2e-test-opportunity-list-item-progress-percentage"
-            *ngIf="translationProgressBar"
-            [hidden]="opportunityDataIsLoading"
-            [disableTooltip]="!translationProgressBar"
-            ngbTooltip="Percentage of accepted translated cards"
-            placement="bottom">
-        ({{ progressPercentage }})
-      </span>
-      <span class="e2e-test-opportunity-list-item-progress-percentage"
-            *ngIf="!translationProgressBar"
-            [hidden]="opportunityDataIsLoading"
-            ngbTooltip="Percentage of accepted questions for skill out of target number of questions per skill ({{targetNumQuestionsPerSkill}})">
-        ({{ progressPercentage }})
-      </span>
-    </div>
-  </div>
+  }
 </ng-template>
 
 <ng-template #OpportunitiesDetails>
@@ -94,47 +101,50 @@
       <span title="{{ opportunity?.subheading }}"
             class="e2e-test-opportunity-list-item-subheading oppia-subheading-large"
             [hidden]="opportunityDataIsLoading">
-        {{ opportunity?.subheading | wrapTextWithEllipsis : 55 }}
+        {{ $safeNavigationMigration(opportunity?.subheading) | wrapTextWithEllipsis : 55 }}
       </span>
       <span title="{{ opportunity?.subheading }}"
             class="e2e-test-mobile-opportunity-list-item-subheading oppia-subheading-small"
             [hidden]="opportunityDataIsLoading">
-        {{ opportunity?.subheading | wrapTextWithEllipsis : 25 }}
+        {{ $safeNavigationMigration(opportunity?.subheading) | wrapTextWithEllipsis : 25 }}
       </span>
     </div>
     <div class="oppia-opportunities-heading oppia-animate-fadein">
       <span class="e2e-test-opportunity-list-item-heading"
             title="{{ opportunity?.heading }}"
             [hidden]="opportunityDataIsLoading">
-        {{ opportunity?.heading | wrapTextWithEllipsis : opportunityHeadingTruncationLength }}
+        {{ $safeNavigationMigration(opportunity?.heading) | wrapTextWithEllipsis : opportunityHeadingTruncationLength }}
       </span>
     </div>
   </div>
 </ng-template>
 
 <ng-template #OpportunitiesLabel>
-  <div class="oppia-opportunities-label-container oppia-animate-fadein"
-       *ngIf="labelRequired">
-    <div class="oppia-opportunities-label"
-         [ngStyle]="labelStyle">
-      <span class="e2e-test-opportunity-list-item-label"
-            [hidden]="opportunityDataIsLoading">
+  @if (labelRequired) {
+    <div class="oppia-opportunities-label-container oppia-animate-fadein"
+      >
+      <div class="oppia-opportunities-label"
+           [ngStyle]="labelStyle">
+        <span class="e2e-test-opportunity-list-item-label"
+              [hidden]="opportunityDataIsLoading">
           {{ labelText }}
-      </span>
+        </span>
+      </div>
     </div>
-  </div>
+  }
 </ng-template>
 
 <ng-template #TranslationLengthLabel>
   <div>
-    <div class="oppia-animate-fadein"
-       *ngIf="opportunity?.translationWordCount < 20"
-       [ngStyle]="labelStyle">
-      <div class="oppia-translation-length-label"
-      ngbTooltip="Translation word count: {{opportunity.translationWordCount === 0 ? 1 : opportunity.translationWordCount}}">
-        <ng-container>Short Translation</ng-container>
+    @if (20 > opportunity?.translationWordCount) {
+      <div class="oppia-animate-fadein"
+           [ngStyle]="labelStyle">
+        <div class="oppia-translation-length-label"
+             ngbTooltip="Translation word count: {{opportunity.translationWordCount === 0 ? 1 : opportunity.translationWordCount}}">
+          <ng-container>Short Translation</ng-container>
+        </div>
       </div>
-    </div>
+    }
   </div>
 </ng-template>
 
@@ -161,52 +171,66 @@
 </div>
 
 <!-- Desktop -->
-<div *ngIf="!onMobile && !opportunityDataIsLoading"
-     class="oppia-opportunities-list-item oppia-desktop-list-item e2e-test-opportunity-list-item" tabindex="0">
-  <mat-icon *ngIf="showPinUnpinButton && !opportunity.isPinned"
-            class="pin-icon e2e-test-pin-icon"
-            (click)="pinOpportunity()">
-            push_pin
-  </mat-icon>
-  <mat-icon *ngIf="showPinUnpinButton && opportunity.isPinned"
-            class="unpin-icon"
-            (click)="unpinOpportunity()">
-            push_pin
-  </mat-icon>
-  <ng-template [ngTemplateOutlet]="OpportunitiesDetails"></ng-template>
-  <ng-template [ngTemplateOutlet]="ProgressBar"></ng-template>
-  <ng-template [ngTemplateOutlet]="OpportunitiesLabel"></ng-template>
-  <ng-template [ngTemplateOutlet]="TranslationLengthLabel"></ng-template>
-  <ng-template [ngTemplateOutlet]="OpportunitiesButton"></ng-template>
-</div>
+@if (!onMobile && !opportunityDataIsLoading) {
+  <div
+       class="oppia-opportunities-list-item oppia-desktop-list-item e2e-test-opportunity-list-item" tabindex="0">
+    @if (showPinUnpinButton && !opportunity.isPinned) {
+      <mat-icon
+                class="pin-icon e2e-test-pin-icon"
+                (click)="pinOpportunity()">
+        push_pin
+      </mat-icon>
+    }
+    @if (showPinUnpinButton && opportunity.isPinned) {
+      <mat-icon
+                class="unpin-icon"
+                (click)="unpinOpportunity()">
+        push_pin
+      </mat-icon>
+    }
+    <ng-template [ngTemplateOutlet]="OpportunitiesDetails"></ng-template>
+    <ng-template [ngTemplateOutlet]="ProgressBar"></ng-template>
+    <ng-template [ngTemplateOutlet]="OpportunitiesLabel"></ng-template>
+    <ng-template [ngTemplateOutlet]="TranslationLengthLabel"></ng-template>
+    <ng-template [ngTemplateOutlet]="OpportunitiesButton"></ng-template>
+  </div>
+}
 
 <!-- Mobile -->
-<div *ngIf="showOpportunityButton && onMobile && !opportunityDataIsLoading"
-     class="oppia-opportunities-list-item e2e-test-opportunity-list-item e2e-test-pin-icon">
-  <mat-icon *ngIf="showPinUnpinButton && !opportunity.isPinned"
-            class="pin-icon"
-            (click)="pinOpportunity()">
-            push_pin
-  </mat-icon>
-  <mat-icon *ngIf="showPinUnpinButton && opportunity.isPinned"
-            class="unpin-icon"
-            (click)="unpinOpportunity()">
-            push_pin
-  </mat-icon>
-  <ng-template [ngTemplateOutlet]="ProgressBar"></ng-template>
-  <ng-template [ngTemplateOutlet]="OpportunitiesDetails"></ng-template>
-  <ng-template [ngTemplateOutlet]="OpportunitiesLabel"></ng-template>
-  <ng-template [ngTemplateOutlet]="TranslationLengthLabel"></ng-template>
-  <ng-template [ngTemplateOutlet]="OpportunitiesButton"></ng-template>
-</div>
+@if (showOpportunityButton && onMobile && !opportunityDataIsLoading) {
+  <div
+       class="oppia-opportunities-list-item e2e-test-opportunity-list-item e2e-test-pin-icon">
+    @if (showPinUnpinButton && !opportunity.isPinned) {
+      <mat-icon
+                class="pin-icon"
+                (click)="pinOpportunity()">
+        push_pin
+      </mat-icon>
+    }
+    @if (showPinUnpinButton && opportunity.isPinned) {
+      <mat-icon
+                class="unpin-icon"
+                (click)="unpinOpportunity()">
+        push_pin
+      </mat-icon>
+    }
+    <ng-template [ngTemplateOutlet]="ProgressBar"></ng-template>
+    <ng-template [ngTemplateOutlet]="OpportunitiesDetails"></ng-template>
+    <ng-template [ngTemplateOutlet]="OpportunitiesLabel"></ng-template>
+    <ng-template [ngTemplateOutlet]="TranslationLengthLabel"></ng-template>
+    <ng-template [ngTemplateOutlet]="OpportunitiesButton"></ng-template>
+  </div>
+}
 
-<button *ngIf="!showOpportunityButton && onMobile && !opportunityDataIsLoading"
-        class="oppia-opportunities-list-item oppia-button-list-item e2e-test-opportunity-list-item"
-        [hidden]="opportunityDataIsLoading || correspondingOpportunityDeleted"
-        [disabled]="opportunityButtonDisabled"
-        (click)="clickActionButton.emit(opportunity.id)">
-  <ng-template [ngTemplateOutlet]="ProgressBar"></ng-template>
-  <ng-template [ngTemplateOutlet]="OpportunitiesDetails"></ng-template>
-  <ng-template [ngTemplateOutlet]="TranslationLengthLabel"></ng-template>
-  <ng-template [ngTemplateOutlet]="OpportunitiesLabel"></ng-template>
-</button>
+@if (!showOpportunityButton && onMobile && !opportunityDataIsLoading) {
+  <button
+          class="oppia-opportunities-list-item oppia-button-list-item e2e-test-opportunity-list-item"
+          [hidden]="opportunityDataIsLoading || correspondingOpportunityDeleted"
+          [disabled]="opportunityButtonDisabled"
+          (click)="clickActionButton.emit(opportunity.id)">
+    <ng-template [ngTemplateOutlet]="ProgressBar"></ng-template>
+    <ng-template [ngTemplateOutlet]="OpportunitiesDetails"></ng-template>
+    <ng-template [ngTemplateOutlet]="TranslationLengthLabel"></ng-template>
+    <ng-template [ngTemplateOutlet]="OpportunitiesLabel"></ng-template>
+  </button>
+}

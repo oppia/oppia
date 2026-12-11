@@ -17,7 +17,7 @@
  */
 
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
@@ -36,6 +36,11 @@ import {
   Misconception,
   MisconceptionSkillMap,
 } from 'domain/skill/misconception.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   componentInstance = {
@@ -59,10 +64,15 @@ describe('Question Misconception Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [QuestionMisconceptionEditorComponent],
-      providers: [StateEditorService, ExternalSaveService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
+      providers: [
+        StateEditorService,
+        ExternalSaveService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 
@@ -156,7 +166,7 @@ describe('Question Misconception Editor Component', () => {
     component.updateMisconception();
 
     const emittedOutcome = saveAnswerGroupFeedbackSpy.calls.first().args[0];
-    expect(emittedOutcome.feedback.html).toEqual('');
+    expect(emittedOutcome?.feedback.html).toEqual('');
   });
 
   it('should enable edit mode correctly', () => {

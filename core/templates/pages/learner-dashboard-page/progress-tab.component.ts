@@ -17,7 +17,7 @@
  * page.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {LearnerTopicSummary} from 'domain/topic/learner-topic-summary.model';
 import {SubtopicMasterySummaryBackendDict} from 'domain/learner_dashboard/learner-dashboard-backend-api.service';
 import {Subtopic} from 'domain/topic/subtopic.model';
@@ -26,6 +26,8 @@ import {Subtopic} from 'domain/topic/subtopic.model';
   selector: 'oppia-progress-tab',
   templateUrl: './progress-tab.component.html',
   styleUrls: ['./progress-tab.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ProgressTabComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

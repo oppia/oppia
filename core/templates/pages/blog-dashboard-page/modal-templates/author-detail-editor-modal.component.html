@@ -27,12 +27,14 @@
   </span>
 </div>
 <div class="modal-footer">
-  <button *ngIf="prevAuthorBio.length !== 0"
-          class="btn btn-secondary"
-          (click)="cancel()"
-          [disabled]="prevAuthorBio.length === 0">
-          {{ 'I18N_BLOG_POST_EDITOR_CANCEL_BUTTON_TEXT' | translate }}
-  </button>
+  @if (prevAuthorBio.length !== 0) {
+    <button
+            class="btn btn-secondary"
+            (click)="cancel()"
+            [disabled]="prevAuthorBio.length === 0">
+      {{ 'I18N_BLOG_POST_EDITOR_CANCEL_BUTTON_TEXT' | translate }}
+    </button>
+  }
   <span [matTooltip]="(validateAuthorDetails()).join('\n')"
         matTooltipClass="oppia-mat-tooltip-list"
         [matTooltipDisabled]="false"
@@ -42,7 +44,7 @@
             aria-label="Save Author Details."
             (click)="save()"
             [disabled]="validateAuthorDetails().length !== 0">
-            {{ 'I18N_BLOG_DASHBOARD_PAGE_SAVE_BUTTON' | translate }}
+      {{ 'I18N_BLOG_DASHBOARD_PAGE_SAVE_BUTTON' | translate }}
     </button>
   </span>
 </div>

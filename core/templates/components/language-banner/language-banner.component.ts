@@ -17,7 +17,14 @@
  */
 
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
-import {Component, OnInit} from '@angular/core';
+import {
+  Component,
+  Inject,
+  OnInit,
+  PLATFORM_ID,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 import {UserService} from 'services/user.service';
 import {LanguageBannerService} from './language-banner.service';
 import {Router} from '@angular/router';
@@ -26,6 +33,8 @@ import {Router} from '@angular/router';
   selector: 'language-banner',
   templateUrl: './language-banner.component.html',
   styleUrls: ['./language-banner.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LanguageBannerComponent implements OnInit {
   bannerIsVisible: boolean = false;
@@ -34,10 +43,16 @@ export class LanguageBannerComponent implements OnInit {
     private urlInterpolationService: UrlInterpolationService,
     private userService: UserService,
     private languageBannerService: LanguageBannerService,
-    private router: Router
+    private router: Router,
+    @Inject(PLATFORM_ID) private platformId: string
   ) {}
 
   ngOnInit(): void {
+    // The banner depends on cookies, browser language and per-session counters,
+    // none of which exist during server rendering.
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
     this.bannerIsVisible = false;
 
     this.userService.getUserInfoAsync().then(userInfo => {

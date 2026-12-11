@@ -17,7 +17,13 @@
  *               help tab in the navbar.
  */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+  signal,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {WelcomeModalComponent} from './modal-templates/welcome-modal.component';
 import {HelpModalComponent} from './modal-templates/help-modal.component';
@@ -116,6 +122,8 @@ interface ExplorationData extends ExplorationBackendDict {
   selector: 'exploration-editor-page',
   templateUrl: './exploration-editor-page.component.html',
   styleUrls: ['./exploration-editor-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();
@@ -130,7 +138,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   improvementsTabIsEnabled: boolean = false;
   reconnectedMessageTimeoutMilliseconds: number = 4000;
   disconnectedMessageTimeoutMilliseconds: number = 5000;
-  autosaveIsInProgress: boolean = false;
+  readonly autosaveIsInProgress = signal(false);
   connectedToInternet: boolean = true;
   explorationEditorPageHasInitialized: boolean = false;
   activeThread: string = '';
@@ -761,7 +769,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
     this.directiveSubscriptions.add(
       this.changeListService.autosaveIsInProgress$.subscribe(
         autosaveIsInProgress => {
-          this.autosaveIsInProgress = autosaveIsInProgress;
+          this.autosaveIsInProgress.set(autosaveIsInProgress);
         }
       )
     );

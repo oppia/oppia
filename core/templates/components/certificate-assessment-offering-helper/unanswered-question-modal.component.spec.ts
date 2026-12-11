@@ -24,7 +24,10 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {UnansweredQuestionModalComponent} from './unanswered-question-modal.component';
 
-@Pipe({name: 'translate'})
+@Pipe({
+  name: 'translate',
+  standalone: false,
+})
 class MockTranslatePipe implements PipeTransform {
   transform(
     value: string,

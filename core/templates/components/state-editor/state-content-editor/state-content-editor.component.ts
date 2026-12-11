@@ -23,6 +23,7 @@ import {
   Input,
   Output,
   EventEmitter,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {PageContextService} from 'services/page-context.service';
@@ -50,6 +51,8 @@ interface HTMLSchema {
   selector: 'oppia-state-content-editor',
   templateUrl: './state-content-editor.component.html',
   styleUrls: ['./state-content-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateContentEditorComponent implements OnInit {
   @Output() intialize: EventEmitter<void> = new EventEmitter();

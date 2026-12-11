@@ -16,7 +16,11 @@
  * @fileoverview Unit tests for the Post Publish Modal.
  */
 
-import {Component, NO_ERRORS_SCHEMA} from '@angular/core';
+import {
+  Component,
+  NO_ERRORS_SCHEMA,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -27,6 +31,8 @@ import {PostPublishModalComponent} from 'pages/exploration-editor-page/modal-tem
 @Component({
   selector: 'oppia-changes-in-human-readable-form',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 class ChangesInHumanReadableFormComponentStub {}
 

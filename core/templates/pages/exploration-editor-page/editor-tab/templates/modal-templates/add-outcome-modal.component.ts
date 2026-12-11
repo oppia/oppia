@@ -16,7 +16,7 @@
  * @fileoverview Component for add outcome modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import cloneDeep from 'lodash/cloneDeep';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -26,6 +26,8 @@ import {Outcome} from 'domain/exploration/outcome.model';
   selector: 'oppia-add-outcome-modal',
   templateUrl: './add-outcome-modal.component.html',
   styleUrls: ['./add-outcome-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AddOutcomeModalComponent
   extends ConfirmOrCancelModal

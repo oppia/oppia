@@ -1,72 +1,92 @@
 <div class="h-100">
   <!-- For the default answer group, 'rules' is null. Otherwise, 'rules' is a list of rules. -->
-  <div *ngIf="rules">
-    <strong class="oppia-answer-group-heading" tabindex="0">
-      If the learner's answer...
-    </strong>
-    <ul class="nav oppia-option-list nav-stacked nav-pills" role="tablist">
-      <li *ngFor="let rule of rules;  let index = index;let last = last;" [ngClass]="{'active': activeRuleIndex === index, 'oppia-answer-rule-block': last}" class="mt-0 oppia-rule-block oppia-sortable-rule-block e2e-test-rule-block">
-        <a (click)="openRuleEditor(index)" tabindex="0" (keydown.enter)="openRuleEditor(index)" [hidden]="activeRuleIndex === index" class="oppia-rule-tab e2e-test-answer-tab" [ngClass]="{'oppia-rule-tab-disabled': !isEditable}">
-          <div class="oppia-rule-header">
-            <span *ngIf="index > 0">or </span>
-            <span *ngIf="getCurrentInteractionId() !== 'MultipleChoiceInput' && index !== activeRuleIndex">
-              {{rule | parameterizeRuleDescriptionPipe:getCurrentInteractionId():answerChoices}}...
-            </span>
-            <span *ngIf="getCurrentInteractionId() === 'MultipleChoiceInput'">
-              <oppia-rte-output-display class="oppia-multiple-choice-rule" [rteString]="rule | parameterizeRuleDescriptionPipe:getCurrentInteractionId():answerChoices">
-              </oppia-rte-output-display>...
-            </span>
-          </div>
-        </a>
-        <span *ngIf="isEditable && rules.length > 1"
-              class="oppia-delete-rule-button oppia-transition-200 e2e-test-delete-answer"
-              (click)="deleteRule(index)">
-          <i class="material-icons md-18">&#xE5CD;</i>
-        </span>
-
-        <div *ngIf="activeRuleIndex === index">
-          <div class="oppia-editor-card-section">
-            <div class="oppia-rule-body-container">
-              <oppia-rule-editor [rule]="rules[index]" [isEditable]="isEditable" [isEditingRuleInline]="true" (onCancelRuleEdit)="cancelActiveRuleEdit()" (onSaveRule)="saveRules()" class="e2e-test-answer-body">
-              </oppia-rule-editor>
-            </div>
-          </div>
-        </div>
-      </li>
-    </ul>
-
-    <button type="button" *ngIf="isEditable" class="btn btn-secondary btn-lg oppia-add-rule-button e2e-test-add-answer" (click)="addNewRule()">
-      + Add Another Possible Answer
-    </button>
-
-    <div *ngIf="isEditable && isMLEnabled() && !isInQuestionMode()">
-      <div *ngIf="isCurrentInteractionTrainable()">
-        <button type="button" class="btn btn-secondary btn-lg oppia-modify-training-data-button" (click)="openTrainingDataEditor()">
-          <i class="material-icons md-24">playlist_add</i> Modify Training Data
+  @if (rules) {
+    <div>
+      <strong class="oppia-answer-group-heading" tabindex="0">
+        If the learner's answer...
+      </strong>
+      <ul class="nav oppia-option-list nav-stacked nav-pills" role="tablist">
+        @for (rule of rules; track rule; let index = $index; let last = $last) {
+          <li [ngClass]="{'active': activeRuleIndex === index, 'oppia-answer-rule-block': last}" class="mt-0 oppia-rule-block oppia-sortable-rule-block e2e-test-rule-block">
+            <a (click)="openRuleEditor(index)" tabindex="0" (keydown.enter)="openRuleEditor(index)" [hidden]="activeRuleIndex === index" class="oppia-rule-tab e2e-test-answer-tab" [ngClass]="{'oppia-rule-tab-disabled': !isEditable}">
+              <div class="oppia-rule-header">
+                @if (index > 0) {
+                  <span>or </span>
+                }
+                @if (getCurrentInteractionId() !== 'MultipleChoiceInput' && index !== activeRuleIndex) {
+                  <span>
+                    {{rule | parameterizeRuleDescriptionPipe:getCurrentInteractionId():answerChoices}}...
+                  </span>
+                }
+                @if (getCurrentInteractionId() === 'MultipleChoiceInput') {
+                  <span>
+                    <oppia-rte-output-display class="oppia-multiple-choice-rule" [rteString]="rule | parameterizeRuleDescriptionPipe:getCurrentInteractionId():answerChoices">
+                    </oppia-rte-output-display>...
+                  </span>
+                }
+              </div>
+            </a>
+            @if (isEditable && rules.length > 1) {
+              <span
+                    class="oppia-delete-rule-button oppia-transition-200 e2e-test-delete-answer"
+                    (click)="deleteRule(index)">
+                <i class="material-icons md-18">&#xE5CD;</i>
+              </span>
+            }
+            @if (activeRuleIndex === index) {
+              <div>
+                <div class="oppia-editor-card-section">
+                  <div class="oppia-rule-body-container">
+                    <oppia-rule-editor [rule]="rules[index]" [isEditable]="isEditable" [isEditingRuleInline]="true" (onCancelRuleEdit)="cancelActiveRuleEdit()" (onSaveRule)="saveRules()" class="e2e-test-answer-body">
+                    </oppia-rule-editor>
+                  </div>
+                </div>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      @if (isEditable) {
+        <button type="button" class="btn btn-secondary btn-lg oppia-add-rule-button e2e-test-add-answer" (click)="addNewRule()">
+          + Add Another Possible Answer
         </button>
-      </div>
+      }
+      @if (isEditable && isMLEnabled() && !isInQuestionMode()) {
+        <div>
+          @if (isCurrentInteractionTrainable()) {
+            <div>
+              <button type="button" class="btn btn-secondary btn-lg oppia-modify-training-data-button" (click)="openTrainingDataEditor()">
+                <i class="material-icons md-24">playlist_add</i> Modify Training Data
+              </button>
+            </div>
+          }
+        </div>
+      }
     </div>
-  </div>
+  }
 
-  <br *ngIf="rules">
+  @if (rules) {
+    <br>
+  }
 
   <oppia-outcome-editor [isEditable]="isEditable"
-                        [displayFeedback]="displayFeedback"
-                        (saveDest)="sendOnSaveAnswerGroupDest($event)"
-                        (saveDestIfStuck)="sendOnSaveAnswerGroupDestIfStuck($event)"
-                        (saveFeedback)="sendOnSaveAnswerGroupFeedback($event)"
-                        (saveCorrectnessLabel)="sendOnSaveAnswerGroupCorrectnessLabel($event)"
+      [displayFeedback]="displayFeedback"
+      (saveDest)="sendOnSaveAnswerGroupDest($event)"
+      (saveDestIfStuck)="sendOnSaveAnswerGroupDestIfStuck($event)"
+      (saveFeedback)="sendOnSaveAnswerGroupFeedback($event)"
+      (saveCorrectnessLabel)="sendOnSaveAnswerGroupCorrectnessLabel($event)"
                         [outcome]="outcome"
-                        [addState]="addState"
-                        [areWarningsSuppressed]="suppressWarnings">
+      [addState]="addState"
+      [areWarningsSuppressed]="suppressWarnings">
   </oppia-outcome-editor>
 
-  <oppia-question-misconception-editor [isEditable]="isEditable"
-                                       *ngIf="(isInQuestionMode() || tagMisconceptionsFeatureFlagIsEnabled) && rules"
-                                       (saveTaggedMisconception)="sendOnSaveTaggedMisconception($event)"
-                                       (saveAnswerGroupFeedback)="sendOnSaveAnswerGroupFeedback($event)"
-                                       [outcome]="misconceptionOutcome"
-                                       [rules]="rules[0]"
-                                       [taggedSkillMisconceptionId]="taggedSkillMisconceptionId">
-  </oppia-question-misconception-editor>
+  @if ((isInQuestionMode() || tagMisconceptionsFeatureFlagIsEnabled) && rules) {
+    <oppia-question-misconception-editor [isEditable]="isEditable"
+        (saveTaggedMisconception)="sendOnSaveTaggedMisconception($event)"
+        (saveAnswerGroupFeedback)="sendOnSaveAnswerGroupFeedback($event)"
+                                         [outcome]="misconceptionOutcome"
+                                         [rules]="rules[0]"
+        [taggedSkillMisconceptionId]="taggedSkillMisconceptionId">
+    </oppia-question-misconception-editor>
+  }
 </div>

@@ -28,6 +28,7 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 interface ModuleNavigationGroup {
@@ -50,6 +51,8 @@ export interface ModuleNavigationLessonSelection {
   selector: 'topic-module-navigation',
   templateUrl: './module-navigation.component.html',
   styleUrls: ['./module-navigation.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ModuleNavigationComponent
   implements AfterViewInit, OnChanges, OnDestroy

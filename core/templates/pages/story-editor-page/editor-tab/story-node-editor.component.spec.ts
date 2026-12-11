@@ -42,8 +42,13 @@ import {StoryNodeEditorComponent} from './story-node-editor.component';
 import {EditableStoryBackendApiService} from '../../../domain/story/editable-story-backend-api.service';
 import {SkillBackendApiService} from '../../../domain/skill/skill-backend-api.service';
 import {TopicsAndSkillsDashboardBackendApiService} from '../../../domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {PlatformFeatureService} from '../../../services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTopicsAndSkillsDashboardBackendApiService {
   fetchDashboardDataAsync = () => {
@@ -144,10 +149,9 @@ describe('Story node editor component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      // FormsModule is needed so that submitting the exploration ID form
-      // emits ngSubmit.
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [StoryNodeEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         WindowDimensionsService,
         StoryUpdateService,
@@ -168,8 +172,9 @@ describe('Story node editor component', () => {
           provide: TopicsAndSkillsDashboardBackendApiService,
           useClass: MockTopicsAndSkillsDashboardBackendApiService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -977,7 +982,7 @@ describe('Story node editor component', () => {
         }
       );
       let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.returnValue(
-        null
+        undefined
       );
       modalRef.result = Promise.resolve({
         summary: {
@@ -1017,7 +1022,7 @@ describe('Story node editor component', () => {
         throw new Error('skill id already exist.');
       });
       let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.returnValue(
-        null
+        undefined
       );
       spyOn(ngbModal, 'open').and.callFake(() => modalRef);
 
@@ -1232,7 +1237,7 @@ describe('Story node editor component', () => {
       Promise.resolve(false);
       spyOn(storyUpdateService, 'setStoryNodeExplorationId');
       let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.returnValue(
-        null
+        undefined
       );
 
       component.explorationIdEditorIsShown = true;
@@ -1279,7 +1284,7 @@ describe('Story node editor component', () => {
     let focusSpy = spyOn(
       focusManagerService,
       'setFocusWithoutScroll'
-    ).and.returnValue(null);
+    ).and.returnValue(undefined);
 
     component.ngOnInit();
     flush();
@@ -1297,7 +1302,7 @@ describe('Story node editor component', () => {
     let focusSpy = spyOn(
       focusManagerService,
       'setFocusWithoutScroll'
-    ).and.returnValue(null);
+    ).and.returnValue(undefined);
 
     component.ngOnInit();
     flush();

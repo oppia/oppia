@@ -18,7 +18,7 @@
 
 import cloneDeep from 'lodash/cloneDeep';
 import {COMMA, ENTER} from '@angular/cdk/keycodes';
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
 import {AlertsService} from 'services/alerts.service';
 import {AppConstants} from 'app.constants';
@@ -58,6 +58,8 @@ export interface TopicNameToPrerequisiteTopicNames {
   selector: 'oppia-classroom-admin-page',
   templateUrl: './classroom-admin-page.component.html',
   styleUrls: ['./classroom-admin-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ClassroomAdminPageComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

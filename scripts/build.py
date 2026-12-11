@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import threading
 
+from core.constants import constants
 from scripts import (
     common,
     install_python_dev_dependencies,
@@ -68,6 +69,12 @@ EXTENSIONS_DIRNAMES_TO_DIRPATHS = {
 # interprets the paths in this file as URLs.
 HASHES_JSON_FILENAME = 'hashes.json'
 HASHES_JSON_FILEPATH = os.path.join('assets', HASHES_JSON_FILENAME)
+
+# Angular renders the static pages (/terms and /maintenance) once per
+# supported language after the production build. The generated documents are
+# served directly by the backend, so they need to live inside the browser
+# output directory where the rest of the Angular assets are served from.
+PRERENDERED_STATIC_PAGES_DIR = os.path.join('build', 'browser', 'prerendered')
 
 
 REMOVE_WS = re.compile(r'\s{2,}').sub
@@ -262,7 +269,7 @@ def generate_app_yaml(deploy_mode: bool = False) -> None:
         content = replace_content_or_fail(
             content,
             r'^[ \t]*static_dir:[ \t]*dist/oppia-angular(?:/browser)?/third_party/ckeditor[ \t]*\r?$',
-            '  static_dir: build/third_party/ckeditor',
+            '  static_dir: build/browser/third_party/ckeditor',
             'CKEditor static_dir entry was not found in app.yaml content.',
         )
     if '/third_party/ckeditor-bootstrapck' in content:
@@ -273,20 +280,28 @@ def generate_app_yaml(deploy_mode: bool = False) -> None:
                 r'dist/oppia-angular(?:/browser)?/third_party/ckeditor-bootstrapck'
                 r'[ \t]*\r?$'
             ),
-            '  static_dir: build/third_party/ckeditor-bootstrapck',
+            '  static_dir: build/browser/third_party/ckeditor-bootstrapck',
             'CKEditor bootstrapck static_dir entry was not found in app.yaml content.',
         )
 
     content = content.replace(
+        'static_dir: dist/oppia-angular/browser/assets/mathjax',
+        'static_dir: build/browser/assets/mathjax',
+    )
+    content = content.replace(
         'static_dir: dist/oppia-angular/assets/mathjax',
-        'static_dir: build/assets/mathjax',
+        'static_dir: build/browser/assets/mathjax',
+    )
+    content = content.replace(
+        'static_dir: dist/oppia-angular/browser/assets/third_party_static',
+        'static_dir: build/browser/assets/third_party_static',
     )
     content = content.replace(
         'static_dir: dist/oppia-angular/assets/third_party_static',
-        'static_dir: build/assets/third_party_static',
+        'static_dir: build/browser/assets/third_party_static',
     )
     content = content.replace(
-        'static_files: extensions/', 'static_files: build/extensions/'
+        'static_files: extensions/', 'static_files: build/browser/extensions/'
     )
     if os.path.isfile(APP_YAML_FILEPATH):
         os.remove(APP_YAML_FILEPATH)
@@ -475,14 +490,53 @@ def build_using_ng() -> None:
     ), 'angular generated bundle should be non-empty'
 
 
+def render_static_pages() -> None:
+    """Renders the static pages once per supported site language.
+
+    The Angular build emits a single shell (`oppia-root.mainpage.html`) plus a
+    bundled server entry point. This invokes that entry point for every
+    (route, language) pair so the generated documents contain the real Angular
+    component styles and the translated navigation/footer chrome, instead of a
+    hand-maintained snapshot. The backend serves the matching document and
+    falls back to English when a language has not been rendered.
+    """
+    print('Rendering static pages')
+    supported_languages = [
+        language['id'] for language in constants.SUPPORTED_SITE_LANGUAGES
+    ]
+    existing_node_options = os.environ.get('NODE_OPTIONS', '')
+    memory_flag = '--max_old_space_size=%s' % MAX_OLD_SPACE_SIZE_FOR_NG_BUILD
+    environment = dict(os.environ)
+    environment['NODE_OPTIONS'] = (
+        '%s %s' % (existing_node_options, memory_flag)
+    ).strip()
+    environment['OPPIA_SUPPORTED_SITE_LANGUAGES'] = ','.join(
+        supported_languages
+    )
+
+    subprocess.run(
+        [common.NODE_BIN_PATH, 'scripts/render_static_pages.mjs'],
+        check=True,
+        env=environment,
+    )
+
+    if not os.path.isdir(PRERENDERED_STATIC_PAGES_DIR):
+        raise RuntimeError(
+            'Prerendered static pages directory %s was not created.'
+            % PRERENDERED_STATIC_PAGES_DIR
+        )
+
+
 def sync_angular_css_hashes() -> None:
     """Updates hashes.json with Angular CLI generated CSS filenames.
 
-    This should only be called during production builds where
-    Angular generates hashed filenames.
+    Angular writes its hashed stylesheets into `build/browser` (the browser
+    application output), using `styles-<hash>.css` filenames. This should only
+    be called during production builds where Angular generates hashed
+    filenames.
     """
 
-    dist_dir = 'build'
+    dist_dir = os.path.join('build', 'browser')
 
     if not os.path.exists(dist_dir):
         raise RuntimeError(
@@ -492,14 +546,12 @@ def sync_angular_css_hashes() -> None:
     dist_files = os.listdir(dist_dir)
 
     styles_files = [
-        f for f in dist_files if f.startswith('styles.') and f.endswith('.css')
+        f for f in dist_files if re.match(r'styles-[a-f0-9]+\.css$', f)
     ]
     hashed_styles_filename = styles_files[0] if styles_files else None
 
     vendor_styles_files = [
-        f
-        for f in dist_files
-        if f.startswith('vendor-styles.') and f.endswith('.css')
+        f for f in dist_files if re.match(r'vendor-styles-[a-f0-9]+\.css$', f)
     ]
     hashed_vendor_styles_filename = (
         vendor_styles_files[0] if vendor_styles_files else None
@@ -514,7 +566,7 @@ def sync_angular_css_hashes() -> None:
 
     if hashed_styles_filename:
         hash_match = re.match(
-            r'styles\.([a-f0-9]+)\.css', hashed_styles_filename
+            r'styles-([a-f0-9]+)\.css', hashed_styles_filename
         )
         if hash_match:
             styles_hash = hash_match.group(1)
@@ -523,7 +575,7 @@ def sync_angular_css_hashes() -> None:
 
     if hashed_vendor_styles_filename:
         vendor_hash_match = re.match(
-            r'vendor-styles\.([a-f0-9]+)\.css', hashed_vendor_styles_filename
+            r'vendor-styles-([a-f0-9]+)\.css', hashed_vendor_styles_filename
         )
         if vendor_hash_match:
             vendor_styles_hash = vendor_hash_match.group(1)
@@ -764,7 +816,10 @@ def clean() -> None:
 
 def rename_assets_with_hashes() -> None:
     """Renames static assets in the build directory to include their hashes."""
-    dist_dir = 'build'
+    # Angular's application builder writes the browser bundle, including the
+    # statically copied `assets` and `extensions` directories, into
+    # `build/browser`.
+    dist_dir = os.path.join('build', 'browser')
     if not os.path.exists(HASHES_JSON_FILEPATH):
         return
 
@@ -814,6 +869,14 @@ def main(args: Optional[Sequence[str]] = None) -> None:
         if not options.skip_ng_build:
             build_using_ng()
             sync_angular_css_hashes()
+            render_static_pages()
+            try:
+                subprocess.run(
+                    ['python', '-m', 'scripts.purge_css_after_build'],
+                    check=False,
+                )
+            except Exception:
+                pass
         # This must run after build_using_ng(), which uses Angular CLI's
         # default deleteOutputPath behavior to clear out the 'build/'
         # directory before writing its own output. Generating the package

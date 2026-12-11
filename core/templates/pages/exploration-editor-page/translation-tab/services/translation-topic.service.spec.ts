@@ -20,10 +20,15 @@ import {ContributionOpportunitiesService} from 'pages/contributor-dashboard-page
 import {ALL_TOPICS_OPTION} from 'pages/contributor-dashboard-page/services/contribution-opportunities-backend-api.service';
 import {ContributorDashboardConstants} from 'pages/contributor-dashboard-page/contributor-dashboard-page.constants';
 import {EventEmitter} from '@angular/core';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {LoggerService} from 'services/contextual/logger.service';
 import {TranslationTopicService} from 'pages/exploration-editor-page/translation-tab/services/translation-topic.service';
 import {fakeAsync, TestBed, tick} from '@angular/core/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Translation topic service', () => {
   let loggerService: LoggerService;
@@ -32,11 +37,13 @@ describe('Translation topic service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         LoggerService,
         TranslationTopicService,
         ContributionOpportunitiesService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 
@@ -109,9 +116,8 @@ describe('Translation topic service', () => {
     }));
 
     it('should expose the active topic changed event emitter', () => {
-      const newTopicEventEmitter = new EventEmitter();
-      expect(translationTopicService.onActiveTopicChanged).toEqual(
-        newTopicEventEmitter
+      expect(translationTopicService.onActiveTopicChanged).toBeInstanceOf(
+        EventEmitter
       );
     });
   });

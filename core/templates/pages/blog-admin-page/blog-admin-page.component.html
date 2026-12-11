@@ -12,8 +12,8 @@
                 <input type="text"
                        id="label-target-update-form-name"
                        placeholder="Enter username"
-                       [(ngModel)]="formData.updateRole.username"
-                       [ngModelOptions]="{standalone: true}"
+                    [(ngModel)]="formData.updateRole.username"
+                    [ngModelOptions]="{standalone: true}"
                        class="form-control">
               </div>
             </div>
@@ -21,10 +21,12 @@
               <label for="label-target-update-form-role-select" class="col-sm-4 col-form-label">Select Role</label>
               <div class="col-sm-8">
                 <select id="label-target-update-form-role-select"
-                        [(ngModel)]="formData.updateRole.newRole"
-                        [ngModelOptions]="{standalone: true}"
+                    [(ngModel)]="formData.updateRole.newRole"
+                    [ngModelOptions]="{standalone: true}"
                         class="form-select">
-                  <option *ngFor="let role of UPDATABLE_ROLES | keyvalue" [value]="role.key">{{ role.value }}</option>
+                  @for (role of UPDATABLE_ROLES | keyvalue; track role) {
+                    <option [value]="role.key">{{ role.value }}</option>
+                  }
                 </select>
               </div>
             </div>
@@ -47,8 +49,8 @@
                        id="label-target-form-reviewer-username"
                        class="form-control"
                        placeholder="Enter username"
-                       [(ngModel)]="formData.removeEditorRole.username"
-                       [ngModelOptions]="{standalone: true}">
+                    [(ngModel)]="formData.removeEditorRole.username"
+                    [ngModelOptions]="{standalone: true}">
               </div>
             </div>
             <button type="submit"
@@ -64,17 +66,19 @@
         <mat-card class="oppia-page-card oppia-long-text oppia-long-text-card">
           <legend class="text-center">Platform Parameters</legend>
           <div class="container ms-0">
-            <div *ngFor="let property of platformParameters | keyvalue">
-              <div class="row oppia-description-text-container">
-                <span class="col-lg-2 col-md-2 col-sm-2">
-                  <em>{{ property.value.description }}</em>
-                </span>
-                <span class="col-lg-6 col-md-6 col-sm-6">
-                  <schema-based-editor [schema]="property.value.schema" [(ngModel)]="property.value.value">
-                  </schema-based-editor>
-                </span>
+            @for (property of platformParameters | keyvalue; track property) {
+              <div>
+                <div class="row oppia-description-text-container">
+                  <span class="col-lg-2 col-md-2 col-sm-2">
+                    <em>{{ property.value.description }}</em>
+                  </span>
+                  <span class="col-lg-6 col-md-6 col-sm-6">
+                    <schema-based-editor [schema]="property.value.schema" [(ngModel)]="property.value.value">
+                    </schema-based-editor>
+                  </span>
+                </div>
               </div>
-            </div>
+            }
             <button (click)="savePlatformParameters()">Save</button>
           </div>
         </mat-card>

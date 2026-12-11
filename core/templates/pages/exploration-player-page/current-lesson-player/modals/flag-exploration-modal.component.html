@@ -11,7 +11,7 @@
     <div class="oppia-flag-modal-long-text radio">
       <label>
         <input type="radio" value="ad" [(ngModel)]="flag"
-               [ngModelOptions]="{standalone: true}"
+          [ngModelOptions]="{standalone: true}"
                class="e2e-test-report-exploration-radio-button"
                (change)="showFlagMessageTextarea(flag)">
         {{ 'I18N_PLAYER_REPORT_MODAL_BODY_AD' | translate }}
@@ -20,7 +20,7 @@
     <div class="oppia-flag-modal-long-text radio">
       <label>
         <input type="radio" value="poor_experience" [(ngModel)]="flag"
-               [ngModelOptions]="{standalone: true}"
+          [ngModelOptions]="{standalone: true}"
                class="e2e-test-report-exploration-radio-button"
                (change)="showFlagMessageTextarea(flag)">
         {{ 'I18N_PLAYER_REPORT_MODAL_BODY_POOR_EXPERIENCE' | translate }}
@@ -29,18 +29,20 @@
     <div class="oppia-flag-modal-long-text radio">
       <label>
         <input type="radio" value="other" [(ngModel)]="flag"
-               [ngModelOptions]="{standalone: true}"
+          [ngModelOptions]="{standalone: true}"
                class="e2e-test-report-exploration-radio-button"
                (change)="showFlagMessageTextarea(flag)">
         {{ 'I18N_PLAYER_REPORT_MODAL_BODY_OTHER' | translate }}
       </label>
-      <p *ngIf="flagMessageTextareaIsShown">
-        {{ 'I18N_PLAYER_REPORT_MODAL_BODY_ADDITIONAL_DETAILS' | translate }}
-        <textarea rows="3" cols="50"
-                  [(ngModel)]="flagMessage" [ngModelOptions]="{standalone: true}"
-                  class="form-control e2e-test-report-exploration-text-area report-exploration-dialog-box-textarea" oppiaFocusOn="flagMessageTextarea">
-        </textarea>
-      </p>
+      @if (flagMessageTextareaIsShown) {
+        <p>
+          {{ 'I18N_PLAYER_REPORT_MODAL_BODY_ADDITIONAL_DETAILS' | translate }}
+          <textarea rows="3" cols="50"
+            [(ngModel)]="flagMessage" [ngModelOptions]="{standalone: true}"
+                    class="form-control e2e-test-report-exploration-text-area report-exploration-dialog-box-textarea" oppiaFocusOn="flagMessageTextarea">
+          </textarea>
+        </p>
+      }
     </div>
   </form>
 </div>

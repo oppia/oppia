@@ -16,7 +16,12 @@
  * @fileoverview Component for display hint modal.
  */
 
-import {Component, Inject, Optional} from '@angular/core';
+import {
+  Component,
+  Inject,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {RecordedVoiceovers} from 'domain/exploration/recorded-voiceovers.model';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
@@ -40,6 +45,8 @@ interface HintModalData {
   selector: 'oppia-new-display-hint-modal',
   templateUrl: './display-new-hint-modal.component.html',
   styleUrls: ['./display-new-hint-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DisplayNewHintModalComponent {
   // These properties are initialized using Angular lifecycle hooks

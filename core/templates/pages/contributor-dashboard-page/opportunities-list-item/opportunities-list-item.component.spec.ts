@@ -113,7 +113,7 @@ describe('Opportunities List Item Component', () => {
       });
       expect(component.correspondingOpportunityDeleted).toBe(false);
       expect(windowResizeSpy).toHaveBeenCalled();
-      expect(component.resizeSubscription).not.toBe(undefined);
+      expect(component.resizeSubscription).not.toBeUndefined();
       expect(component.onMobile).toBeTrue();
     });
 

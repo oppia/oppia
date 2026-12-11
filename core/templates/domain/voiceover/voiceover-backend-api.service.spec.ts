@@ -17,8 +17,8 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
@@ -30,6 +30,11 @@ import {
   CloudTaskRun,
   CloudTaskRunBackendDict,
 } from 'domain/cloud-task/cloud-task-run.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Voiceover backend API service', function () {
   let voiceoverBackendApiService: VoiceoverBackendApiService;
@@ -54,7 +59,11 @@ describe('Voiceover backend API service', function () {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     voiceoverBackendApiService = TestBed.inject(VoiceoverBackendApiService);
     httpTestingController = TestBed.inject(HttpTestingController);

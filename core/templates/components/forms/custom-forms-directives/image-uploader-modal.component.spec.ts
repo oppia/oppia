@@ -25,8 +25,13 @@ import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {ImageUploaderModalComponent} from './image-uploader-modal.component';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {of} from 'rxjs';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, tick} from '@angular/core/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Image Uploader Modal', () => {
   let fixture: ComponentFixture<ImageUploaderModalComponent>;
@@ -116,7 +121,8 @@ describe('Image Uploader Modal', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ImageUploaderModalComponent, MockTranslatePipe],
-      imports: [HttpClientTestingModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         NgbActiveModal,
         SvgSanitizerService,
@@ -131,8 +137,9 @@ describe('Image Uploader Modal', () => {
             getResizeEvent: () => of(resizeEvent),
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

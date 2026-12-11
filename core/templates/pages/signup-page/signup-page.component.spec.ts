@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for sign up page component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -40,6 +40,11 @@ import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {MockTranslateModule} from 'tests/unit-test-utils';
 import {SignupPageBackendApiService} from './services/signup-page-backend-api.service';
 import {SignupPageComponent} from './signup-page.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -63,13 +68,9 @@ describe('Sign up page component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        MockTranslateModule,
-        NgbModalModule,
-        FormsModule,
-      ],
       declarations: [SignupPageComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [MockTranslateModule, NgbModalModule, FormsModule],
       providers: [
         {
           provide: WindowRef,
@@ -81,8 +82,9 @@ describe('Sign up page component', () => {
         SignupPageBackendApiService,
         SiteAnalyticsService,
         UrlService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

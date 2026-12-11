@@ -17,7 +17,11 @@
  */
 
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
-import {HttpClientModule} from '@angular/common/http';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 
 import {AutosaveInfoModalsService} from './autosave-info-modals.service';
@@ -51,8 +55,13 @@ describe('AutosaveInfoModalsService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientModule],
-      providers: [AutosaveInfoModalsService, LocalStorageService, NgbModal],
+      imports: [],
+      providers: [
+        AutosaveInfoModalsService,
+        LocalStorageService,
+        NgbModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+      ],
     });
   });
 

@@ -16,25 +16,36 @@
  * @fileoverview Module for the Android page.
  */
 
-import {HttpClientModule} from '@angular/common/http';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 import {NgModule} from '@angular/core';
 import {AndroidPageComponent} from './android-page.component';
-import {SharedComponentsModule} from 'components/shared-component.module';
 import {AndroidPageRootComponent} from './android-page-root.component';
 import {CommonModule} from '@angular/common';
+import {FormsModule} from '@angular/forms';
 import {AndroidPageRoutingModule} from './android-page-routing.module';
 import {Error404PageModule} from 'pages/error-pages/error-404/error-404-page.module';
 import {I18nModule} from 'i18n/i18n.module';
 
+import {BaseModule} from 'base-components/base.module';
+import {BackgroundBannerModule} from 'components/common-layout-directives/common-elements/background-banner.module';
+import {TranslateModule} from '@ngx-translate/core';
+
 @NgModule({
+  declarations: [AndroidPageComponent, AndroidPageRootComponent],
   imports: [
+    BaseModule,
+    BackgroundBannerModule,
+    TranslateModule,
     CommonModule,
-    HttpClientModule,
-    SharedComponentsModule,
+    FormsModule,
     AndroidPageRoutingModule,
     Error404PageModule,
     I18nModule,
   ],
-  declarations: [AndroidPageComponent, AndroidPageRootComponent],
+  providers: [provideHttpClient(withXhr(), withInterceptorsFromDi())],
 })
 export class AndroidPageModule {}

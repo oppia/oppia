@@ -24,10 +24,15 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {ExplorationObjectiveEditorComponent} from './exploration-objective-editor.component';
 import {ExplorationObjectiveService} from '../services/exploration-objective.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Objective Editor Component', () => {
   let component: ExplorationObjectiveEditorComponent;
@@ -35,10 +40,14 @@ describe('Exploration Objective Editor Component', () => {
   let explorationObjectiveService: ExplorationObjectiveService;
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule, ReactiveFormsModule],
       declarations: [ExplorationObjectiveEditorComponent],
-      providers: [ExplorationObjectiveService],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule, ReactiveFormsModule],
+      providers: [
+        ExplorationObjectiveService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

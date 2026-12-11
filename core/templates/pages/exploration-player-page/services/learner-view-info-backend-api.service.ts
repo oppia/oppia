@@ -15,6 +15,7 @@
  * @fileoverview Backend api service for fetching the learner data;
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {AppConstants} from 'app.constants';
@@ -38,8 +39,8 @@ export class LearnerViewInfoBackendApiService {
     stringifiedExpIds: string,
     includePrivateExplorations: string
   ): Promise<LearnerViewBackendDict> {
-    return this.http
-      .get<LearnerViewBackendDict>(
+    return lastValueFrom(
+      this.http.get<LearnerViewBackendDict>(
         AppConstants.EXPLORATION_SUMMARY_DATA_URL_TEMPLATE,
         {
           params: {
@@ -53,6 +54,6 @@ export class LearnerViewInfoBackendApiService {
           },
         }
       )
-      .toPromise();
+    );
   }
 }

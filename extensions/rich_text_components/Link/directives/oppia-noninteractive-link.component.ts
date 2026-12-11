@@ -40,6 +40,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {PageContextService} from 'services/page-context.service';
 import {HtmlEscaperService} from 'services/html-escaper.service';
@@ -48,6 +49,8 @@ import {HtmlEscaperService} from 'services/html-escaper.service';
   selector: 'oppia-noninteractive-link',
   templateUrl: './link.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NoninteractiveLink implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks

@@ -17,6 +17,7 @@
  * on the facilitator dashboard.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -39,20 +40,19 @@ export class FacilitatorDashboardBackendApiService {
     ShortLearnerGroupSummary[]
   > {
     return new Promise((resolve, reject) => {
-      this.http
-        .get<FacilitatorDashboardBackendResponse>(
+      lastValueFrom(
+        this.http.get<FacilitatorDashboardBackendResponse>(
           '/facilitator_dashboard_handler'
         )
-        .toPromise()
-        .then(dashboardData => {
-          resolve(
-            dashboardData.learner_groups_list.map(shortLearnerGroupSummary =>
-              ShortLearnerGroupSummary.createFromBackendDict(
-                shortLearnerGroupSummary
-              )
+      ).then(dashboardData => {
+        resolve(
+          dashboardData.learner_groups_list.map(shortLearnerGroupSummary =>
+            ShortLearnerGroupSummary.createFromBackendDict(
+              shortLearnerGroupSummary
             )
-          );
-        });
+          )
+        );
+      });
     });
   }
 

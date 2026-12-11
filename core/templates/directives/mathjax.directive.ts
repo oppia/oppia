@@ -33,6 +33,7 @@ import {
 
 @Directive({
   selector: '[oppiaMathJax]',
+  standalone: false,
 })
 export class MathJaxDirective implements OnChanges, OnInit {
   // This property is initialized using Angular lifecycle hooks

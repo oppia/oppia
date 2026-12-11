@@ -17,6 +17,7 @@
  * configured to support.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -45,23 +46,22 @@ export class ExplorationFeaturesBackendApiService {
   async fetchExplorationFeaturesAsync(
     explorationId: string
   ): Promise<ExplorationFeatures> {
-    return this.http
-      .get<ExplorationFeaturesBackendDict>(
+    return lastValueFrom(
+      this.http.get<ExplorationFeaturesBackendDict>(
         this.urlInterpolationService.interpolateUrl(
           ServicesConstants.EXPLORATION_FEATURES_URL,
           {exploration_id: explorationId}
         ) as string
       )
-      .toPromise()
-      .then(
-        response => ({
-          explorationIsCurated: response.exploration_is_curated,
-          alwaysAskLearnersForAnswerDetails:
-            response.always_ask_learners_for_answer_details,
-        }),
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    ).then(
+      response => ({
+        explorationIsCurated: response.exploration_is_curated,
+        alwaysAskLearnersForAnswerDetails:
+          response.always_ask_learners_for_answer_details,
+      }),
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 }

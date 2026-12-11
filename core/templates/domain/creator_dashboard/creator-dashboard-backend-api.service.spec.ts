@@ -17,12 +17,17 @@
  */
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {CreatorDashboardBackendApiService} from 'domain/creator_dashboard/creator-dashboard-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Creator Dashboard backend API service', () => {
   let creatorDashboardBackendApiService: CreatorDashboardBackendApiService;
@@ -201,8 +206,12 @@ describe('Creator Dashboard backend API service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [CreatorDashboardBackendApiService],
+      imports: [],
+      providers: [
+        CreatorDashboardBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
     creatorDashboardBackendApiService = TestBed.inject(
       CreatorDashboardBackendApiService

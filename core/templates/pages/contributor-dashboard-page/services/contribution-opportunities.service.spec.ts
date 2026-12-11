@@ -22,7 +22,7 @@ import {
   SkillOpportunitiesDict,
 } from '../services/contribution-opportunities.service';
 import {ContributionOpportunitiesBackendApiService} from 'pages/contributor-dashboard-page/services/contribution-opportunities-backend-api.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {LoginRequiredModalContent} from '../modal-templates/login-required-modal.component';
 import {SkillOpportunity} from 'domain/opportunity/skill-opportunity.model';
@@ -30,6 +30,11 @@ import {
   ExplorationOpportunitySummary,
   ExplorationOpportunitySummaryBackendDict,
 } from 'domain/opportunity/exploration-opportunity-summary.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 class MockNgbModalRef {
   componentInstance!: {};
 }
@@ -91,7 +96,11 @@ describe('Contribution Opportunities Service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     });
   });
 

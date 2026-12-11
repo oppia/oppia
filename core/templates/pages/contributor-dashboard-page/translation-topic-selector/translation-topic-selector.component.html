@@ -8,42 +8,48 @@
     </span>
   </div>
 
-  <div *ngIf="dropdownShown" class="oppia-translation-topic-selector-dropdown-container e2e-test-topic-selector-dropdown">
-    <!-- TODO(#15648): Re-enable "All Topics" after fetching latency is fixed. -->
-    <!-- <div class="oppia-translation-topic-selector-dropdown-label">All Topics</div> -->
-    <ng-container *ngFor="let subject of topicsPerClassroomMap | keyvalue">
-      <ng-container *ngIf="subject.key !== ''; else noClassroomTopics">
-        <div class="oppia-translation-topic-selector-dropdown-label">{{subject.key}}</div>
-        <div class="oppia-translation-topic-selector-dropdown-option oppia-translation-topic-selector-dropdown-option-indented e2e-test-topic-selector-option"
-             *ngFor="let option of subject.value"
-             (click)="selectOption(option.id)"
-             (keydown.enter)="selectOption(option.id)"
-             tabindex="0"
-             [ngClass]="{'oppia-translation-topic-selector-dropdown-option-selected' : option.id === activeTopicId}">
-          <span class="e2e-test-topic-name">{{option.name}}</span>
-          <span *ngIf="option.completeness !== null"
-                class="oppia-translation-topic-selector-completeness"
-                [ngClass]="{'oppia-translation-topic-selector-almost-complete' : option.completeness > 90}">
-            {{option.completeness | number: '1.0-0'}}%
-          </span>
-        </div>
-      </ng-container>
-
-      <ng-template #noClassroomTopics>
-        <div class="oppia-translation-topic-selector-dropdown-option e2e-test-topic-selector-option"
-             *ngFor="let option of subject.value"
-             (click)="selectOption(option.id)"
-             (keydown.enter)="selectOption(option.id)"
-             tabindex="0"
-             [ngClass]="{'oppia-translation-topic-selector-dropdown-option-selected' : option.id === activeTopicId}">
-          <span class="e2e-test-topic-name">{{option.name}}</span>
-          <span *ngIf="option.completeness !== null"
-                class="oppia-translation-topic-selector-completeness"
-                [ngClass]="{'oppia-translation-topic-selector-almost-complete' : option.completeness > 90}">
-            {{option.completeness | number: '1.0-0'}}%
-          </span>
-        </div>
-      </ng-template>
-    </ng-container>
-  </div>
+  @if (dropdownShown) {
+    <div class="oppia-translation-topic-selector-dropdown-container e2e-test-topic-selector-dropdown">
+      <!-- TODO(#15648): Re-enable "All Topics" after fetching latency is fixed. -->
+      <!-- <div class="oppia-translation-topic-selector-dropdown-label">All Topics</div> -->
+      @for (subject of topicsPerClassroomMap | keyvalue; track subject) {
+        @if (subject.key !== '') {
+          <div class="oppia-translation-topic-selector-dropdown-label">{{subject.key}}</div>
+          @for (option of subject.value; track option) {
+            <div class="oppia-translation-topic-selector-dropdown-option oppia-translation-topic-selector-dropdown-option-indented e2e-test-topic-selector-option"
+                 (click)="selectOption(option.id)"
+                 (keydown.enter)="selectOption(option.id)"
+                 tabindex="0"
+              [ngClass]="{'oppia-translation-topic-selector-dropdown-option-selected' : option.id === activeTopicId}">
+              <span class="e2e-test-topic-name">{{option.name}}</span>
+              @if (option.completeness !== null) {
+                <span
+                      class="oppia-translation-topic-selector-completeness"
+                  [ngClass]="{'oppia-translation-topic-selector-almost-complete' : option.completeness > 90}">
+                  {{option.completeness | number: '1.0-0'}}%
+                </span>
+              }
+            </div>
+          }
+        } @else {
+          @for (option of subject.value; track option) {
+            <div class="oppia-translation-topic-selector-dropdown-option e2e-test-topic-selector-option"
+                 (click)="selectOption(option.id)"
+                 (keydown.enter)="selectOption(option.id)"
+                 tabindex="0"
+              [ngClass]="{'oppia-translation-topic-selector-dropdown-option-selected' : option.id === activeTopicId}">
+              <span class="e2e-test-topic-name">{{option.name}}</span>
+              @if (option.completeness !== null) {
+                <span
+                      class="oppia-translation-topic-selector-completeness"
+                  [ngClass]="{'oppia-translation-topic-selector-almost-complete' : option.completeness > 90}">
+                  {{option.completeness | number: '1.0-0'}}%
+                </span>
+              }
+            </div>
+          }
+        }
+      }
+    </div>
+  }
 </div>

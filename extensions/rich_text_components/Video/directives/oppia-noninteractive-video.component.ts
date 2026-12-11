@@ -41,6 +41,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {AutoplayedVideosService} from 'services/autoplayed-videos.service';
 import {PageContextService} from 'services/page-context.service';
@@ -62,6 +63,8 @@ let apiLoaded = false;
   selector: 'oppia-noninteractive-video',
   templateUrl: './video.component.html',
   styleUrls: ['./video.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NoninteractiveVideo implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks

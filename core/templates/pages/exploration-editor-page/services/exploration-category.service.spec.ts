@@ -22,19 +22,26 @@ import {ExplorationPropertyService} from './exploration-property.service';
 import {ExplorationRightsService} from './exploration-rights.service';
 import {ValidatorsService} from 'services/validators.service';
 import {NormalizeWhitespacePipe} from 'filters/string-utility-filters/normalize-whitespace.pipe';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Category Service', () => {
   let service: ExplorationCategoryService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         ExplorationRightsService,
         ValidatorsService,
         NormalizeWhitespacePipe,
         ExplorationPropertyService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

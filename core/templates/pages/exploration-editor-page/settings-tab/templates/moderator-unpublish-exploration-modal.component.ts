@@ -16,7 +16,7 @@
  * @fileoverview Component for moderator unpublish exploration modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {
@@ -27,6 +27,8 @@ import {
 @Component({
   selector: 'oppia-delete-exploration-modal',
   templateUrl: './moderator-unpublish-exploration-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ModeratorUnpublishExplorationModalComponent
   extends ConfirmOrCancelModal

@@ -32,7 +32,7 @@ import {NavbarAndFooterGATrackingPages} from 'app.constants';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {MailingListBackendApiService} from 'domain/mailing-list/mailing-list-backend-api.service';
 import {AlertsService} from 'services/alerts.service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {OppiaFooterComponent} from './oppia-footer.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
@@ -42,6 +42,11 @@ import {ThanksForSubscribingModalComponent} from './thanks-for-subscribing-modal
 import {FormsModule} from '@angular/forms';
 import {FeedbackModalComponent} from './feedback-modal.component';
 import {FeedbackModalType} from 'domain/feedback/feedback.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockWindowRef {
   nativeWindow = {
@@ -82,8 +87,9 @@ describe('OppiaFooterComponent', () => {
   beforeEach(waitForAsync(() => {
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
       declarations: [OppiaFooterComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FormsModule],
       providers: [
         {
           provide: Router,
@@ -101,8 +107,9 @@ describe('OppiaFooterComponent', () => {
           provide: PlatformFeatureService,
           useClass: MockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

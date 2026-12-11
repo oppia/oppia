@@ -16,7 +16,7 @@
  * @fileoverview Component for a learner topic summary tile.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {Input} from '@angular/core';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
@@ -28,6 +28,8 @@ import {ClassroomDomainConstants} from 'domain/classroom/classroom-domain.consta
   selector: 'oppia-learner-topic-summary-tile',
   templateUrl: './learner-topic-summary-tile.component.html',
   styleUrls: ['./learner-topic-summary-tile.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LearnerTopicSummaryTileComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

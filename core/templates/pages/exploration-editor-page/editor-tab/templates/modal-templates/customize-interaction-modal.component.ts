@@ -24,6 +24,7 @@ import {
   OnInit,
   ElementRef,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -62,7 +63,10 @@ import {InteractiveMapValidationService} from 'interactions/InteractiveMap/direc
 import {MusicNotesInputValidationService} from 'interactions/MusicNotesInput/directives/music-notes-input-validation.service';
 import {FractionInputValidationService} from 'interactions/FractionInput/directives/fraction-input-validation.service';
 import {RatioExpressionInputValidationService} from 'interactions/RatioExpressionInput/directives/ratio-expression-input-validation.service';
-import {Warning} from 'interactions/base-interaction-validation.service';
+import {
+  InteractionValidationService,
+  Warning,
+} from 'interactions/base-interaction-validation.service';
 import cloneDeep from 'lodash/cloneDeep';
 import {InteractionCustomizationArgs} from 'interactions/customization-args-defs';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
@@ -119,6 +123,8 @@ const isInteractionValidationServiceName = (
   selector: 'oppia-customize-interaction',
   templateUrl: './customize-interaction-modal.component.html',
   styleUrls: ['./customize-interaction-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CustomizeInteractionModalComponent
   extends ConfirmOrCancelModal
@@ -185,7 +191,7 @@ export class CustomizeInteractionModalComponent
       return [];
     }
 
-    const validationService = this.injector.get(
+    const validationService = this.injector.get<InteractionValidationService>(
       INTERACTION_SERVICE_MAPPING[validationServiceName]
     );
     let warningsList = validationService.getCustomizationArgsWarnings(

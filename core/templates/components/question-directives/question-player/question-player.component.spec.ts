@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for Question Player Component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -41,6 +41,11 @@ import {Location} from '@angular/common';
 import {UserInfo} from 'domain/user/user-info.model';
 import {UrlService} from 'services/contextual/url.service';
 import {PlatformFeatureService} from '../../../services/platform-feature.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -92,6 +97,7 @@ describe('Question Player Component', () => {
         hash: null,
       },
       addEventListener: () => {},
+      removeEventListener: () => {},
       gtag: () => {},
     };
   }
@@ -120,8 +126,9 @@ describe('Question Player Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [QuestionPlayerComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
@@ -150,8 +157,9 @@ describe('Question Player Component', () => {
         PreventPageUnloadEventService,
         UserService,
         UrlService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -532,7 +540,7 @@ describe('Question Player Component', () => {
       },
     };
 
-    expect(component.masteryPerSkillMapping).toEqual(undefined);
+    expect(component.masteryPerSkillMapping).toBeUndefined();
 
     component.calculateMasteryDegrees(questionStateData);
 

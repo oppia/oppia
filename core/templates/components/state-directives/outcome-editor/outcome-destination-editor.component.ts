@@ -16,7 +16,15 @@
  * @fileoverview Component for the outcome destination editor.
  */
 
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {Subscription} from 'rxjs';
 import cloneDeep from 'lodash/cloneDeep';
 import {StateGraphLayoutService} from 'components/graph-services/graph-layout.service';
@@ -40,6 +48,8 @@ interface DestValidation {
   selector: 'oppia-outcome-destination-editor',
   templateUrl: './outcome-destination-editor.component.html',
   styleUrls: ['./outcome-destination-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class OutcomeDestinationEditorComponent implements OnInit {
   @Output() addState: EventEmitter<string> = new EventEmitter<string>();
@@ -72,7 +82,8 @@ export class OutcomeDestinationEditorComponent implements OnInit {
     private focusManagerService: FocusManagerService,
     private stateEditorService: StateEditorService,
     private stateGraphLayoutService: StateGraphLayoutService,
-    private userService: UserService
+    private userService: UserService,
+    private changeDetectorRef: ChangeDetectorRef
   ) {}
 
   isSelfLoop(): boolean {
@@ -188,6 +199,8 @@ export class OutcomeDestinationEditorComponent implements OnInit {
         id: this.PLACEHOLDER_OUTCOME_DEST,
         text: 'A New Card Called...',
       });
+      // Timers do not schedule a render in zoneless Angular.
+      this.changeDetectorRef.markForCheck();
       // This value of 10ms is arbitrary, it has no significance.
     }, 10);
   }

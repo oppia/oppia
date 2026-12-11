@@ -16,8 +16,12 @@
  * @fileoverview Unit tests for the release coordinator root component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  NO_ERRORS_SCHEMA,
+  EventEmitter,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -35,6 +39,11 @@ import {PageHeadService} from 'services/page-head.service';
 
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {ReleaseCoordinatorPageRootComponent} from './release-coordinator-page-root.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -53,17 +62,20 @@ describe('Release Coordinator Page Root', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [ReleaseCoordinatorPageRootComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
+        provideZonelessChangeDetection(),
         PageHeadService,
         MetaTagCustomizationService,
         {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -83,15 +95,27 @@ describe('Release Coordinator Page Root', () => {
   });
 
   it('should initialize and show page when access is valid', fakeAsync(() => {
+    let allowAccess = () => {};
+    const pendingAccess = new Promise<void>(resolve => {
+      allowAccess = resolve;
+    });
     spyOn(
       accessValidationBackendApiService,
       'validateAccessToReleaseCoordinatorPage'
-    ).and.returnValue(Promise.resolve());
+    ).and.returnValue(pendingAccess);
     spyOn(loaderService, 'showLoadingScreen');
     spyOn(loaderService, 'hideLoadingScreen');
 
-    component.ngOnInit();
-    tick();
+    fixture.autoDetectChanges();
+
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('oppia-release-coordinator-page')).toBeNull();
+
+    allowAccess();
+    // Flush the access check and the render it schedules.
+    tick(16);
+
+    expect(root.querySelector('oppia-release-coordinator-page')).not.toBeNull();
 
     expect(loaderService.showLoadingScreen).toHaveBeenCalled();
     expect(
@@ -103,15 +127,19 @@ describe('Release Coordinator Page Root', () => {
   }));
 
   it('should initialize and show error page when server respond with error', fakeAsync(() => {
+    const deniedAccess = Promise.reject(new Error('Access denied'));
     spyOn(
       accessValidationBackendApiService,
       'validateAccessToReleaseCoordinatorPage'
-    ).and.returnValue(Promise.reject());
+    ).and.returnValue(deniedAccess);
     spyOn(loaderService, 'showLoadingScreen');
     spyOn(loaderService, 'hideLoadingScreen');
 
-    component.ngOnInit();
-    tick();
+    fixture.autoDetectChanges();
+    tick(16);
+
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('oppia-error-page-root')).not.toBeNull();
 
     expect(loaderService.showLoadingScreen).toHaveBeenCalled();
     expect(

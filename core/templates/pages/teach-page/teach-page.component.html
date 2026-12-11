@@ -50,27 +50,29 @@
       {{ 'I18N_TEACH_PAGE_CREATORS_SECTION_TITLE' | translate }}
     </p>
     <div #creatorsCarouselContainer class="oppia-teach-creators-carousel e2e-test-teach-page-creators-carousel">
-      <div class="oppia-teach-creators-carousel-item" *ngFor="let index of activeCreatorsIndices">
-        <div class="oppia-teach-creators-carousel-item-header">
-          <p class="oppia-teach-subtext oppia-teach-text e2e-test-teach-page-lesson-creator-name">{{ creatorsData[index].name | translate  }}</p>
-          <p class="oppia-teach-subtext">{{ creatorsData[index].country | translate  }}</p>
+      @for (index of activeCreatorsIndices; track index) {
+        <div class="oppia-teach-creators-carousel-item">
+          <div class="oppia-teach-creators-carousel-item-header">
+            <p class="oppia-teach-subtext oppia-teach-text e2e-test-teach-page-lesson-creator-name">{{ creatorsData[index].name | translate  }}</p>
+            <p class="oppia-teach-subtext">{{ creatorsData[index].country | translate  }}</p>
+          </div>
+          <div class="oppia-teach-creators-carousel-item-image">
+            <picture>
+              <source type="image/webp" [srcset]="getStaticImageUrl(creatorsData[index].imageWebpUrl)">
+              <source type="image/png" [srcset]="getStaticImageUrl(creatorsData[index].imagePngUrl)">
+              <img [src]="getStaticImageUrl(creatorsData[index].imagePngUrl)" alt="{{ creatorsData[index].name  | translate }}">
+            </picture>
+            <p class="oppia-teach-subtext">
+              {{ creatorsData[index].role | translate  }}
+            </p>
+          </div>
+          <oppia-primary-button
+            [buttonHref]="creatorsData[index].linkedInUrl"
+            [customClasses]="['oppia-teach-btn', 'oppia-teach-secondary-btn', index === 0 ? 'e2e-test-teach-page-linkedin-button' : '']"
+            buttonText="{{ 'I18N_TEACH_PAGE_LINKEDIN_BUTTON' | translate }}">
+          </oppia-primary-button>
         </div>
-        <div class="oppia-teach-creators-carousel-item-image">
-          <picture>
-            <source type="image/webp" [srcset]="getStaticImageUrl(creatorsData[index].imageWebpUrl)">
-            <source type="image/png" [srcset]="getStaticImageUrl(creatorsData[index].imagePngUrl)">
-            <img [src]="getStaticImageUrl(creatorsData[index].imagePngUrl)" alt="{{ creatorsData[index].name  | translate }}">
-          </picture>
-          <p class="oppia-teach-subtext">
-            {{ creatorsData[index].role | translate  }}
-          </p>
-        </div>
-        <oppia-primary-button
-          [buttonHref]="creatorsData[index].linkedInUrl"
-          [customClasses]="['oppia-teach-btn', 'oppia-teach-secondary-btn', index === 0 ? 'e2e-test-teach-page-linkedin-button' : '']"
-          buttonText="{{ 'I18N_TEACH_PAGE_LINKEDIN_BUTTON' | translate }}">
-        </oppia-primary-button>
-      </div>
+      }
     </div>
     <div class="oppia-teach-creators-arrows-container">
       <button (click)="showPreviousCreators()"
@@ -113,7 +115,7 @@
         </p>
         <div class="oppia-teach-accordion-container">
           <oppia-full-expand-accordion [accordionData]="lessonCreationData"
-          [listContainerCustomClasses]="['oppia-teach-lesson-list']">
+            [listContainerCustomClasses]="['oppia-teach-lesson-list']">
           </oppia-full-expand-accordion>
         </div>
       </div>
@@ -133,17 +135,17 @@
           </picture>
           <oppia-primary-button
                                 class="oppia-teach-lesson-hover-button"
-                                buttonHref="/learn"
-                                [customClasses]="['oppia-teach-btn']"
-                                buttonText="{{ 'I18N_ACTION_VIEW_LESSONS' | translate }}">
+            buttonHref="/learn"
+            [customClasses]="['oppia-teach-btn']"
+            buttonText="{{ 'I18N_ACTION_VIEW_LESSONS' | translate }}">
           </oppia-primary-button>
         </div>
         <oppia-primary-button
                               class="oppia-teach-lesson-mobile-content"
-                              buttonHref="/learn"
-                              (onClickPrimaryButton)="onClickExploreLessonsButton()"
-                              [customClasses]="['oppia-teach-btn', 'e2e-test-teach-page-explore-lessons-button-at-the-top']"
-                              buttonText="{{ 'I18N_ACTION_EXPLORE_LESSONS' | translate }}">
+          buttonHref="/learn"
+          (onClickPrimaryButton)="onClickExploreLessonsButton()"
+          [customClasses]="['oppia-teach-btn', 'e2e-test-teach-page-explore-lessons-button-at-the-top']"
+          buttonText="{{ 'I18N_ACTION_EXPLORE_LESSONS' | translate }}">
         </oppia-primary-button>
       </div>
     </div>
@@ -229,44 +231,46 @@
       <button class="oppia-teach-testimonial-carousel-prev-btn e2e-test-teach-page-testimonial-carousel-prev-btn"
               (click)="moveTestimonialCarouselToPreviousSlide()">
         <i class="oppia-teach-testimonial-carousel-prev-icon fas"
-            [ngClass]="{'fa-chevron-left': !isLanguageRTL(), 'fa-chevron-right': isLanguageRTL()}">
+          [ngClass]="{'fa-chevron-left': !isLanguageRTL(), 'fa-chevron-right': isLanguageRTL()}">
         </i>
         <span class="visually-hidden">Previous</span>
       </button>
       <ngb-carousel #testimonialsCarousel [interval]="0" [showNavigationArrows]="false" [animation]="false">
-        <ng-template ngbSlide *ngFor="let testimonial of testimonials">
-          <div class="oppia-teach-testimonial">
-            <div class="oppia-teach-testimonial-top">
-              <div class="oppia-teach-testimonial-left">
-                <picture class="oppia-teach-testimonial-image">
-                  <source type="image/webp" [srcset]="getStaticImageUrl(testimonial.imageUrlWebp)">
-                  <source type="image/jpeg" [srcset]="getStaticImageUrl(testimonial.imageUrl)">
-                  <img [src]="getStaticImageUrl(testimonial.imageUrl)"
-                       [alt]="testimonial.altText">
-                </picture>
+        @for (testimonial of testimonials; track testimonial) {
+          <ng-template ngbSlide>
+            <div class="oppia-teach-testimonial">
+              <div class="oppia-teach-testimonial-top">
+                <div class="oppia-teach-testimonial-left">
+                  <picture class="oppia-teach-testimonial-image">
+                    <source type="image/webp" [srcset]="getStaticImageUrl(testimonial.imageUrlWebp)">
+                    <source type="image/jpeg" [srcset]="getStaticImageUrl(testimonial.imageUrl)">
+                    <img [src]="getStaticImageUrl(testimonial.imageUrl)"
+                         [alt]="testimonial.altText">
+                  </picture>
+                </div>
+                <div class="oppia-teach-testimonial-right">
+                  <p class="oppia-teach-testimonial-name e2e-test-teach-page-testimonial-name">
+                    {{ testimonial.personDetails | translate }}
+                  </p>
+                  <p class="oppia-teach-subtext oppia-teach-bolded-text">
+                    {{ testimonial.role | translate }}
+                  </p>
+                  <p class="oppia-teach-subtext oppia-teach-testimonial-quote1">
+                    {{ testimonial.quote | translate }}
+                  </p>
+                </div>
               </div>
-              <div class="oppia-teach-testimonial-right">
-                <p class="oppia-teach-testimonial-name e2e-test-teach-page-testimonial-name">
-                  {{ testimonial.personDetails | translate }}
-                </p>
-                <p class="oppia-teach-subtext oppia-teach-bolded-text">
-                  {{ testimonial.role | translate }}
-                </p>
-                <p class="oppia-teach-subtext oppia-teach-testimonial-quote1">
-                  {{ testimonial.quote | translate }}
-                </p>
-              </div>
+              <p class="oppia-teach-subtext oppia-teach-testimonial-quote2">
+                {{ testimonial.quote | translate }}
+              </p>
             </div>
-            <p class="oppia-teach-subtext oppia-teach-testimonial-quote2">
-              {{ testimonial.quote | translate }}
-            </p>
-          </div>
-        </ng-template>
+          </ng-template>
+        }
       </ngb-carousel>
       <button class="oppia-teach-testimonial-carousel-next-btn e2e-test-teach-page-testimonial-carousel-next-btn"
               (click)="moveTestimonialCarouselToNextSlide()">
         <i class="oppia-teach-testimonial-carousel-next-icon fas"
-           [ngClass]="{'fa-chevron-right': !isLanguageRTL(), 'fa-chevron-left': isLanguageRTL()}">
+          [ngClass]="{'fa-chevron-right': !isLanguageRTL(), 'fa-chevron-left': isLanguageRTL()}">
         </i>
         <span class="visually-hidden">Next</span>
       </button>
@@ -289,7 +293,7 @@
       <div class="oppia-teach-features">
         <div class="oppia-teach-feature">
           <img class="oppia-teach-feature-icon"
-               [ngClass]="{'rtl-flip': isLanguageRTL()}"
+            [ngClass]="{'rtl-flip': isLanguageRTL()}"
                [src]="getStaticImageUrl('/teach/flower-bullet-1.webp')"
                alt="Illustration of first bullet point">
           <p class="oppia-teach-feature-text">
@@ -298,7 +302,7 @@
         </div>
         <div class="oppia-teach-feature">
           <img class="oppia-teach-feature-icon"
-               [ngClass]="{'rtl-flip': isLanguageRTL()}"
+            [ngClass]="{'rtl-flip': isLanguageRTL()}"
                [src]="getStaticImageUrl('/teach/flower-bullet-2.webp')"
                alt="Illustration of second bullet point">
           <p class="oppia-teach-feature-text">
@@ -307,7 +311,7 @@
         </div>
         <div class="oppia-teach-feature">
           <img class="oppia-teach-feature-icon"
-               [ngClass]="{'rtl-flip': isLanguageRTL()}"
+            [ngClass]="{'rtl-flip': isLanguageRTL()}"
                [src]="getStaticImageUrl('/teach/flower-bullet-3.webp')"
                alt="Illustration of third bullet point">
           <p class="oppia-teach-feature-text">

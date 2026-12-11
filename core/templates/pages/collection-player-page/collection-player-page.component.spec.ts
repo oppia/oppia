@@ -23,7 +23,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/compiler';
 import {EventEmitter} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
@@ -50,6 +50,11 @@ import {CollectionNodeBackendDict} from 'domain/collection/collection-node.model
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {PageTitleService} from 'services/page-title.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
@@ -92,16 +97,18 @@ describe('Collection player page component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [CollectionPlayerPageComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageTitleService,
         {
           provide: TranslateService,
           useClass: MockTranslateService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -230,7 +237,7 @@ describe('Collection player page component', () => {
       })
     );
     spyOn(urlService, 'getCollectionIdFromUrl').and.returnValue('collectionId');
-    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue(null);
+    alertsSpy = spyOn(alertsService, 'addWarning').and.stub();
     spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
       true
     );

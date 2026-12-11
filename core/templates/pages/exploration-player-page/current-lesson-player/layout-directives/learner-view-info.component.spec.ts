@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for learner view info component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -42,6 +42,11 @@ import {SiteAnalyticsService} from '../../../../services/site-analytics.service'
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
 import {StatsReportingService} from '../../services/stats-reporting.service';
 import {LearnerViewInfoComponent} from './learner-view-info.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Learner view info component', () => {
   let fixture: ComponentFixture<LearnerViewInfoComponent>;
@@ -57,8 +62,9 @@ describe('Learner view info component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [LearnerViewInfoComponent, MockTranslatePipe],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         PageContextService,
         ReadOnlyExplorationBackendApiService,
@@ -67,8 +73,9 @@ describe('Learner view info component', () => {
         UrlInterpolationService,
         UrlService,
         TopicViewerBackendApiService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

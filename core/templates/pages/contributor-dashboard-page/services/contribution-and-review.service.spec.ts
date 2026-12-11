@@ -19,7 +19,7 @@
 // @ts-nocheck
 
 import {TestBed, fakeAsync, flushMicrotasks, tick} from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {AppConstants} from 'app.constants';
 import {
   ContributionAndReviewService,
@@ -39,6 +39,11 @@ import {StateBackendDict} from 'domain/state/state.model';
 import {FetchExplorationBackendResponse} from '../../../domain/exploration/read-only-exploration-backend-api.service';
 import {LoggerService} from 'services/contextual/logger.service';
 import {ParamSpecs} from '../../../domain/exploration/param-specs.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Contribution and review service', () => {
   let cars: ContributionAndReviewService;
@@ -110,12 +115,14 @@ describe('Contribution and review service', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         UrlInterpolationService,
         ContributionAndReviewBackendApiService,
         ReadOnlyExplorationBackendApiService,
         LoggerService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
     cars = TestBed.inject(ContributionAndReviewService);

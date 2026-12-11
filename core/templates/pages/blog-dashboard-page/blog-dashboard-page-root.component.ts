@@ -16,7 +16,7 @@
  * @fileoverview Blog dashboard page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 
@@ -24,6 +24,8 @@ import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
   selector: 'oppia-blog-dashboard-page-root',
   templateUrl: './blog-dashboard-page-root.component.html',
   styleUrls: ['./blog-dashboard-page-root.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BlogDashboardPageRootComponent extends BaseRootComponent {
   title: string =

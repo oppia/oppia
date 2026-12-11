@@ -8,12 +8,15 @@ This folder contains all the global style sheets for the oppia frontend.
 
 1. oppia.css — Custom css styles written by the oppia-devs for the frontend.
 2. oppia-material.css — Material CSS for the oppia-codebase. This css file is generated and shouldn't be modified at all.
+3. oppia-material-theme.scss — Material Design 3 theme. It defines the `--mat-sys-*` custom properties
+   that Angular Material components use for colors, typography, and elevation.
 
 ## Modification procedure:
 
 1. oppia.css can be modified with proper reasoning in the pr that modifies the file.
 2. oppia-material.css shouldn't be changed at any cost. No changes are accepted in this file.
    If, at any time, the oppia-material.css is overriding the styles in oppia.css, create a style tag in the directive and make the selectors more specific.
+3. oppia-material-theme.scss should be updated through the `mat.theme()` Sass API rather than by hand-writing the generated custom properties.
 
 ## Oppia Material
 

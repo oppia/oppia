@@ -19,7 +19,7 @@
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {State} from 'domain/state/state.model';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 import {EditabilityService} from 'services/editability.service';
@@ -39,6 +39,11 @@ import {PageContextService} from 'services/page-context.service';
 import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
 import {EntityVoiceovers} from 'domain/voiceover/entity-voiceovers.model';
 import {Voiceover} from 'domain/exploration/voiceover.model';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModalRef {
   result: Promise<void> = Promise.resolve();
@@ -72,18 +77,20 @@ describe('State Translation Editor Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         StateTranslationEditorComponent,
         MarkAudioAsNeedingUpdateModalComponent,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -337,9 +344,9 @@ describe('State Translation Editor Component', () => {
         component.activeWrittenTranslation = null;
         component.dataFormat = 'html';
         component.openTranslationEditor();
-        expect(component.activeWrittenTranslation).toEqual(
-          TranslatedContent.createNew('html')
-        );
+        expect<TranslatedContent | null>(
+          component.activeWrittenTranslation
+        ).toEqual(TranslatedContent.createNew('html'));
       });
     });
 

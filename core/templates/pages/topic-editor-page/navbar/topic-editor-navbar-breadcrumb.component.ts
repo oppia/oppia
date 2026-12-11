@@ -16,7 +16,7 @@
  * @fileoverview Component for the navbar breadcrumb of the topic editor.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {Topic} from 'domain/topic/topic-object.model';
 import {TopicEditorRoutingService} from '../services/topic-editor-routing.service';
@@ -27,6 +27,8 @@ import {TopicRights} from 'domain/topic/topic-rights.model';
   selector: 'oppia-topic-editor-navbar-breadcrumb',
   templateUrl: './topic-editor-navbar-breadcrumb.component.html',
   styleUrls: ['./topic-editor-navbar-breadcrumb.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TopicEditorNavbarBreadcrumbComponent {
   // This property is initialized using Angular lifecycle hooks

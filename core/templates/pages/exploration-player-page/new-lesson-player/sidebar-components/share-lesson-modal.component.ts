@@ -16,7 +16,12 @@
  * @fileoverview Component for share lesson modal in the new lesson player.
  */
 
-import {Component, Inject, Optional} from '@angular/core';
+import {
+  Component,
+  Inject,
+  Optional,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AlertsService} from 'services/alerts.service';
 import {UrlService} from 'services/contextual/url.service';
@@ -47,6 +52,8 @@ const MOBILE_SCREEN_BREAKPOINT = 480;
   selector: 'oppia-share-lesson-modal',
   templateUrl: './share-lesson-modal.component.html',
   styleUrls: ['./share-lesson-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ShareLessonModalComponent {
   modalStates = ModalStates;

@@ -17,7 +17,13 @@
  * editor.
  */
 
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {CdkDragSortEvent, moveItemInArray} from '@angular/cdk/drag-drop';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {Hint} from 'domain/exploration/hint-object.model';
@@ -50,6 +56,8 @@ interface AddHintModalResponse {
   selector: 'oppia-state-hints-editor',
   templateUrl: './state-hints-editor.component.html',
   styleUrls: ['./state-hints-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateHintsEditorComponent implements OnInit {
   @Output() onSaveNextContentIdIndex = new EventEmitter<number>();

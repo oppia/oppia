@@ -143,7 +143,7 @@ export class ContributionOpportunitiesService {
 
   async getTranslationOpportunitiesCountAsync(
     languageCode: string,
-    topicId: string,
+    topicId: string | undefined,
     entityType?: string
   ): Promise<number> {
     return this.contributionOpportunitiesBackendApiService.fetchOpportunitiesCountAsync(

@@ -1,50 +1,78 @@
 <div class="modal-header">
-  <h3 *ngIf="topicsAssignmentsAreFetched">
-    Are you sure you want to remove the question from this skill?
-  </h3>
-  <h3 *ngIf="!topicsAssignmentsAreFetched">
-    Checking whether the question can be removed ...
-  </h3>
+  @if (topicsAssignmentsAreFetched) {
+    <h3>
+      Are you sure you want to remove the question from this skill?
+    </h3>
+  }
+  @if (!topicsAssignmentsAreFetched) {
+    <h3>
+      Checking whether the question can be removed ...
+    </h3>
+  }
 </div>
-<div class="loading-spinner" *ngIf="!topicsAssignmentsAreFetched">
-  <mat-spinner [diameter]="30"></mat-spinner>
-</div>
-<div class="modal-body" *ngIf="!questionRemovalIsAllowed">
-  <div *ngIf="!canEditQuestion">
-    <p>User does not have enough rights to remove the question.</p>
+@if (!topicsAssignmentsAreFetched) {
+  <div class="loading-spinner">
+    <mat-spinner [diameter]="30"></mat-spinner>
   </div>
-  <div *ngIf="canEditQuestion">
-    <p>
-      The question cannot be removed because the given skill is assigned to
-      the diagnostic
-      <span *ngIf="topicsCount === 1">test</span>
-      <span *ngIf="topicsCount > 1">tests</span>
-      of the following
-      <span *ngIf="topicsCount === 1">topic,</span>
-      <span *ngIf="topicsCount > 1">topics,</span>
-      and there are only 2 questions or fewer available for that skill.
-    </p>
-    <ul>
-      <li *ngFor="let topic of topicNameToTopicId | keyvalue">
-        <a [href]="getTopicEditorUrl(topic.value)" target="_blank" rel="noopener">
-          {{ topic.key }}
-        </a>
-      </li>
-    </ul>
-    <p>
-      Please remove the skill from the above
-      <span *ngIf="topicsCount === 1">topic</span>
-      <span *ngIf="topicsCount > 1">topics</span>
-      first, then perform this operation.
-    </p>
+}
+@if (!questionRemovalIsAllowed) {
+  <div class="modal-body">
+    @if (!canEditQuestion) {
+      <div>
+        <p>User does not have enough rights to remove the question.</p>
+      </div>
+    }
+    @if (canEditQuestion) {
+      <div>
+        <p>
+          The question cannot be removed because the given skill is assigned to
+          the diagnostic
+          @if (topicsCount === 1) {
+            <span>test</span>
+          }
+          @if (topicsCount > 1) {
+            <span>tests</span>
+          }
+          of the following
+          @if (topicsCount === 1) {
+            <span>topic,</span>
+          }
+          @if (topicsCount > 1) {
+            <span>topics,</span>
+          }
+          and there are only 2 questions or fewer available for that skill.
+        </p>
+        <ul>
+          @for (topic of topicNameToTopicId | keyvalue; track topic) {
+            <li>
+              <a [href]="getTopicEditorUrl(topic.value)" target="_blank" rel="noopener">
+                {{ topic.key }}
+              </a>
+            </li>
+          }
+        </ul>
+        <p>
+          Please remove the skill from the above
+          @if (topicsCount === 1) {
+            <span>topic</span>
+          }
+          @if (topicsCount > 1) {
+            <span>topics</span>
+          }
+          first, then perform this operation.
+        </p>
+      </div>
+    }
   </div>
-</div>
+}
 <div class="modal-footer">
   <button class="btn btn-secondary" (click)="cancel()">Cancel</button>
-  <button class="btn btn-danger e2e-test-remove-question-confirmation-button"
-          (click)="confirm()"
-          [disabled]="!topicsAssignmentsAreFetched"
-          *ngIf="questionRemovalIsAllowed">
-    <span>Remove Question</span>
-  </button>
+  @if (questionRemovalIsAllowed) {
+    <button class="btn btn-danger e2e-test-remove-question-confirmation-button"
+            (click)="confirm()"
+            [disabled]="!topicsAssignmentsAreFetched"
+    >
+      <span>Remove Question</span>
+    </button>
+  }
 </div>

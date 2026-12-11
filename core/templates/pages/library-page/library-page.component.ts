@@ -21,6 +21,7 @@ import {
   Renderer2,
   ElementRef,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
@@ -56,6 +57,8 @@ interface MobileLibraryGroupProperties {
   templateUrl: './library-page.component.html',
   styleUrls: ['./library-page.component.css'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LibraryPageComponent {
   possibleBannerFilenames: string[] = [

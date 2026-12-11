@@ -18,7 +18,7 @@
  */
 
 import {Clipboard} from '@angular/cdk/clipboard';
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {
@@ -30,6 +30,8 @@ import {
   selector: 'oppia-post-certificate-offering-result-modal',
   templateUrl: './post-certificate-offering-result-modal.component.html',
   styleUrls: ['./post-certificate-offering-result-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PostCertificateOfferingResultModalComponent {
   @Input() action: CertificateOfferingResultAction =

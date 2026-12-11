@@ -16,7 +16,7 @@
  * @fileoverview Component for state changes modal.
  */
 
-import {Input, OnInit} from '@angular/core';
+import {Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Component} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -42,6 +42,8 @@ interface MergeviewOptions {
   selector: 'oppia-state-version-history-modal',
   templateUrl: './state-version-history-modal.component.html',
   styleUrls: ['./state-version-history-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StateVersionHistoryModalComponent
   extends ConfirmOrCancelModal

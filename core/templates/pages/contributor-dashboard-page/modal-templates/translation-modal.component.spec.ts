@@ -19,8 +19,8 @@
 // @ts-nocheck
 
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import {ChangeDetectorRef, ElementRef, NO_ERRORS_SCHEMA} from '@angular/core';
 
@@ -45,7 +45,6 @@ import {
 } from 'pages/contributor-dashboard-page/modal-templates/translation-modal.component';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
 import {PageContextService} from 'services/page-context.service';
-import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {
   ImageLocalStorageService,
   ImagesData,
@@ -70,6 +69,11 @@ import {UnicodeSchema} from 'services/schema-default-value.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
 import {ComputeGraphService} from 'services/compute-graph.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 enum ExpansionTabType {
   CONTENT,
@@ -153,10 +157,10 @@ describe('Translation Modal Component', () => {
   let fixture: ComponentFixture<TranslationModalComponent>;
   let component: TranslationModalComponent;
   let changeDetectorRef: MockChangeDetectorRef = new MockChangeDetectorRef();
-  let wds: WindowDimensionsService;
   let ngbModal: NgbModal;
   let mockModalRef: MockConfirmTranslationExitModal;
   let mockWindow: {
+    innerHeight: number;
     addEventListener: jasmine.Spy;
     removeEventListener: jasmine.Spy;
     gtag: jasmine.Spy;
@@ -210,6 +214,7 @@ describe('Translation Modal Component', () => {
     ]);
     mockModalRef = new MockConfirmTranslationExitModal();
     mockWindow = {
+      innerHeight: 800,
       addEventListener: jasmine.createSpy('addEventListener'),
       removeEventListener: jasmine.createSpy('removeEventListener'),
       gtag: jasmine.createSpy('gtag'),
@@ -220,7 +225,6 @@ describe('Translation Modal Component', () => {
     };
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [
         TranslationModalComponent,
         WrapTextWithEllipsisPipe,
@@ -229,6 +233,8 @@ describe('Translation Modal Component', () => {
         TranslationModalUneditedConfirmationModalComponent,
         MockTranslatePipe,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         NgbActiveModal,
         {
@@ -273,8 +279,9 @@ describe('Translation Modal Component', () => {
           provide: ComputeGraphService,
           useValue: computeGraphService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     pageContextService = TestBed.inject(PageContextService);
   }));
@@ -295,7 +302,6 @@ describe('Translation Modal Component', () => {
     translationLanguageService = TestBed.inject(TranslationLanguageService);
     translationLanguageService.setActiveLanguageCode('es');
     userService = TestBed.inject(UserService);
-    wds = TestBed.inject(WindowDimensionsService);
     ngbModal = TestBed.inject(NgbModal);
     component.contentContainer = new ElementRef({offsetHeight: 150});
     component.translationContainer = new ElementRef({offsetHeight: 150});
@@ -689,18 +695,17 @@ describe('Translation Modal Component', () => {
     expect(component.isContentOverflowing).toBe(true);
   }));
 
-  it('should correctly determine whether the editor is overflowing', fakeAsync(() => {
+  it('should correctly determine whether the editor is overflowing', () => {
     // Pre-check.
     // The default values for the overflow states are false.
     expect(component.isTranslationOverflowing).toBe(false);
 
     // Setup.
-    spyOn(wds, 'getHeight').and.returnValue(100);
+    mockWindow.innerHeight = 100;
     component.translationContainer.nativeElement.offsetHeight = 25;
 
     // Action.
-    component.computeTranslationEditorOverflowState();
-    tick(501);
+    component.ngAfterContentChecked();
 
     // Expectations.
     expect(component.isTranslationOverflowing).toBe(false);
@@ -708,12 +713,11 @@ describe('Translation Modal Component', () => {
     component.translationContainer.nativeElement.offsetHeight = 300;
 
     // Action.
-    component.computeTranslationEditorOverflowState();
-    tick(501);
+    component.ngAfterContentChecked();
 
     // Expectations.
     expect(component.isTranslationOverflowing).toBe(true);
-  }));
+  });
 
   afterEach(() => {
     httpTestingController.verify();
@@ -1577,6 +1581,7 @@ describe('Translation Modal Component', () => {
 
     describe('when handling unsaved changes when browser tab/window is closed', () => {
       interface MockWindow {
+        innerHeight: number;
         addEventListener: jasmine.Spy;
         removeEventListener: jasmine.Spy;
       }
@@ -1589,6 +1594,7 @@ describe('Translation Modal Component', () => {
         mockPlatformFeatureService = new MockPlatformFeatureService();
         TestBed.resetTestingModule();
         mockWindow = {
+          innerHeight: 800,
           addEventListener: jasmine.createSpy('addEventListener'),
           removeEventListener: jasmine.createSpy('removeEventListener'),
         };
@@ -1600,7 +1606,6 @@ describe('Translation Modal Component', () => {
         );
 
         TestBed.configureTestingModule({
-          imports: [HttpClientTestingModule],
           declarations: [
             TranslationModalComponent,
             WrapTextWithEllipsisPipe,
@@ -1609,6 +1614,8 @@ describe('Translation Modal Component', () => {
             TranslationModalUneditedConfirmationModalComponent,
             MockTranslatePipe,
           ],
+          schemas: [NO_ERRORS_SCHEMA],
+          imports: [],
           providers: [
             NgbActiveModal,
             TranslationLanguageService,
@@ -1640,6 +1647,7 @@ describe('Translation Modal Component', () => {
                 ) => {
                   successCallback();
                 },
+                getActiveIndex: () => 0,
                 getTextToTranslate: () => ({
                   text: 'Sample text',
                   more: true,
@@ -1687,8 +1695,9 @@ describe('Translation Modal Component', () => {
               provide: PlatformFeatureService,
               useValue: mockPlatformFeatureService,
             },
+            provideHttpClient(withXhr(), withInterceptorsFromDi()),
+            provideHttpClientTesting(),
           ],
-          schemas: [NO_ERRORS_SCHEMA],
         });
 
         fixture = TestBed.createComponent(TranslationModalComponent);

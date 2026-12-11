@@ -23,6 +23,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import cloneDeep from 'lodash/cloneDeep';
 import {AppConstants} from 'app.constants';
@@ -48,6 +49,8 @@ interface Container {
   selector: 'oppia-misconception-editor',
   templateUrl: './misconception-editor.component.html',
   styleUrls: ['./misconception-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MisconceptionEditorComponent implements OnInit {
   @Output() onMisconceptionChange = new EventEmitter<void>();

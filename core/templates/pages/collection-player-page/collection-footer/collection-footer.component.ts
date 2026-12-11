@@ -17,7 +17,7 @@
  * in collection player.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {UrlService} from 'services/contextual/url.service';
@@ -26,6 +26,8 @@ import {UrlService} from 'services/contextual/url.service';
   selector: 'collection-footer',
   templateUrl: './collection-footer.component.html',
   styleUrls: ['./collection-footer.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CollectionFooterComponent implements OnInit {
   collectionId: string = '';

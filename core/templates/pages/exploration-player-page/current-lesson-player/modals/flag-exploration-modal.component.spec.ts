@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for FlagExplorationModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
@@ -25,6 +25,11 @@ import {FocusManagerService} from '../../../../services/stateful/focus-manager.s
 import {PlayerPositionService} from '../../services/player-position.service';
 import {FlagExplorationModalComponent} from './flag-exploration-modal.component';
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Flag Exploration modal', () => {
   let component: FlagExplorationModalComponent;
@@ -41,8 +46,8 @@ describe('Flag Exploration modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, SharedPipesModule, FormsModule],
       declarations: [FlagExplorationModalComponent, MockTranslatePipe],
+      imports: [SharedPipesModule, FormsModule],
       providers: [
         NgbActiveModal,
         FocusManagerService,
@@ -50,6 +55,8 @@ describe('Flag Exploration modal', () => {
           provide: PlayerPositionService,
           useClass: MockPlayerPositionService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   }));

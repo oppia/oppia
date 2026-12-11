@@ -16,7 +16,7 @@
  * @fileoverview Component for license explanation modal.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -25,6 +25,8 @@ import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-e
   selector: 'oppia-license-explanation-modal',
   templateUrl: './license-explanation-modal.component.html',
   styleUrls: ['./license-explanation-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LicenseExplanationModalComponent extends ConfirmOrCancelModal {
   SITE_NAME = AppConstants.SITE_NAME;

@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for admin navbar component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {
   waitForAsync,
   ComponentFixture,
@@ -31,6 +31,11 @@ import {UserInfo} from 'domain/user/user-info.model';
 import {UserService} from 'services/user.service';
 import {AdminRouterService} from '../services/admin-router.service';
 import {AdminNavbarComponent} from './admin-navbar.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Admin Navbar component', () => {
   let component: AdminNavbarComponent;
@@ -49,13 +54,15 @@ describe('Admin Navbar component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterModule.forRoot([])],
       declarations: [AdminNavbarComponent],
+      imports: [RouterModule.forRoot([])],
       providers: [
         {
           provide: APP_BASE_HREF,
           useValue: '/',
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
 

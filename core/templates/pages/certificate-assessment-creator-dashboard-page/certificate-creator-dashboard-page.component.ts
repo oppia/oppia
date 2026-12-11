@@ -15,7 +15,7 @@
 /**
  * @fileoverview Component for certificate creator dashboard.
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {CertificateAssessmentOfferingBackendApiService} from 'domain/certificate-assessment/certificate-assessment-offering-backend-api.service';
@@ -32,6 +32,8 @@ interface CertificateSummary {
   selector: 'oppia-certificate-creator-dashboard-page',
   templateUrl: './certificate-creator-dashboard-page.component.html',
   styleUrls: ['./certificate-creator-dashboard-page.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CertificateCreatorDashboardPageComponent implements OnInit {
   readonly certificatesPerPage = 5;

@@ -16,7 +16,7 @@
  * @fileoverview Root Component for partnerships page.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
@@ -24,6 +24,8 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-partnerships-page-root',
   templateUrl: './partnerships-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class PartnershipsPageRootComponent {
   constructor(private pageHeadService: PageHeadService) {}

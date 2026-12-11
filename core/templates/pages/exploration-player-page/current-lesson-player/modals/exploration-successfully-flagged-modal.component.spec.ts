@@ -16,12 +16,17 @@
  * @fileoverview Unit tests for FlagExplorationModalComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {SharedPipesModule} from '../../../../filters/shared-pipes.module';
 import {ExplorationSuccessfullyFlaggedModalComponent} from './exploration-successfully-flagged-modal.component';
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Exploration Successfully flagged modal', () => {
   let component: ExplorationSuccessfullyFlaggedModalComponent;
@@ -29,12 +34,16 @@ describe('Exploration Successfully flagged modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, SharedPipesModule],
       declarations: [
         ExplorationSuccessfullyFlaggedModalComponent,
         MockTranslatePipe,
       ],
-      providers: [NgbActiveModal],
+      imports: [SharedPipesModule],
+      providers: [
+        NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 

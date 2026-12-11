@@ -3,12 +3,12 @@
     <!-- This form is needed for submitting answer on hitting enter. -->
     <form (ngSubmit)="runAndSubmitCode(code)">
       <div class="code-repl-input-box">
-        <ngx-codemirror [options]="editorOptions"
-                        [ngModel]="code"
+        <ngx-codemirror #codeMirror [options]="editorOptions"
+          [ngModel]="code"
                         [disabled]="!interactionIsActive"
-                        [autoFocus]="true"
-                        (ngModelChange)="onEditorChange($event)"
-                        [ngModelOptions]="{standalone: true}"
+          [autoFocus]="true"
+          (ngModelChange)="onEditorChange($event)"
+          [ngModelOptions]="{standalone: true}"
         ></ngx-codemirror>
       </div>
       <button mat-raised-button
@@ -25,11 +25,19 @@
 
   <hr>
 
-  <div *ngIf="fullError">
-    <pre class="code-repl-terminal-error e2e-test-form-error-container">{{ fullError }}</pre>
-  </div>
-  <div *ngIf="!fullError">
-    <pre *ngIf="output" class="code-repl-terminal e2e-test-code-output">{{ output }}</pre>
-    <pre *ngIf="!output" class="code-repl-terminal">[No terminal output]</pre>
-  </div>
+  @if (fullError) {
+    <div>
+      <pre class="code-repl-terminal-error e2e-test-form-error-container">{{ fullError }}</pre>
+    </div>
+  }
+  @if (!fullError) {
+    <div>
+      @if (output) {
+        <pre class="code-repl-terminal e2e-test-code-output">{{ output }}</pre>
+      }
+      @if (!output) {
+        <pre class="code-repl-terminal">[No terminal output]</pre>
+      }
+    </div>
+  }
 </div>

@@ -40,6 +40,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 
@@ -47,6 +48,8 @@ import {HtmlEscaperService} from 'services/html-escaper.service';
   selector: 'oppia-noninteractive-collapsible',
   templateUrl: './collapsible.component.html',
   styleUrls: ['./collapsible.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NoninteractiveCollapsible implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks

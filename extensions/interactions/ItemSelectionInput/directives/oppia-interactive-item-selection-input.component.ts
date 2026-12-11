@@ -26,6 +26,7 @@ import {
   HostListener,
   Input,
   OnInit,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {ItemSelectionInputCustomizationArgs} from 'interactions/customization-args-defs';
 import {BrowserCheckerService} from 'domain/utilities/browser-checker.service';
@@ -42,6 +43,8 @@ import {RecordedVoiceovers} from 'domain/exploration/recorded-voiceovers.model';
   selector: 'oppia-interactive-item-selection-input',
   templateUrl: './item-selection-input-interaction.component.html',
   styleUrls: ['../static/item_selection_input.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class InteractiveItemSelectionInputComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks
@@ -199,7 +202,7 @@ export class InteractiveItemSelectionInputComponent implements OnInit {
   }
 
   @HostListener('document:keydown.enter', ['$event'])
-  handleEnterKey(event: KeyboardEvent): void {
+  handleEnterKey(event: Event): void {
     // Only handle Enter presses meant for this interaction. Enter presses on
     // other elements (e.g. buttons in the exploration editor's modals) must
     // keep their native behaviour.

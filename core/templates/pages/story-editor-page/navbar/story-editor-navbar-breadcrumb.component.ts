@@ -16,7 +16,7 @@
  * @fileoverview Component for the navbar breadcrumb of the story editor.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
 import {Story} from 'domain/story/story.model';
@@ -29,6 +29,8 @@ import {StoryEditorStateService} from '../services/story-editor-state.service';
 @Component({
   selector: 'oppia-story-editor-navbar-breadcrumb',
   templateUrl: './story-editor-navbar-breadcrumb.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class StoryEditorNavbarBreadcrumbComponent {
   constructor(

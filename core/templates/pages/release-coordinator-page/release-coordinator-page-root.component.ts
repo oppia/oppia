@@ -16,7 +16,13 @@
  * @fileoverview Root component for Release Coordinator Page.
  */
 
-import {Component, OnDestroy} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
@@ -28,14 +34,17 @@ import {PageHeadService} from 'services/page-head.service';
 @Component({
   selector: 'oppia-release-coordinator-page-root',
   templateUrl: './release-coordinator-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
-export class ReleaseCoordinatorPageRootComponent implements OnDestroy {
+export class ReleaseCoordinatorPageRootComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();
   errorPageIsShown: boolean = false;
   pageIsShown: boolean = false;
 
   constructor(
     private accessValidationBackendApiService: AccessValidationBackendApiService,
+    private changeDetectorRef: ChangeDetectorRef,
     private loaderService: LoaderService,
     private pageHeadService: PageHeadService,
     private translateService: TranslateService
@@ -53,7 +62,7 @@ export class ReleaseCoordinatorPageRootComponent implements OnDestroy {
     );
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     this.directiveSubscriptions.add(
       this.translateService.onLangChange.subscribe(() => {
         this.setPageTitleAndMetaTags();
@@ -61,19 +70,15 @@ export class ReleaseCoordinatorPageRootComponent implements OnDestroy {
     );
 
     this.loaderService.showLoadingScreen('Loading');
-    this.accessValidationBackendApiService
-      .validateAccessToReleaseCoordinatorPage()
-      .then(
-        resp => {
-          this.pageIsShown = true;
-        },
-        err => {
-          this.errorPageIsShown = true;
-        }
-      )
-      .then(() => {
-        this.loaderService.hideLoadingScreen();
-      });
+    try {
+      await this.accessValidationBackendApiService.validateAccessToReleaseCoordinatorPage();
+      this.pageIsShown = true;
+    } catch {
+      this.errorPageIsShown = true;
+    } finally {
+      this.loaderService.hideLoadingScreen();
+      this.changeDetectorRef.markForCheck();
+    }
   }
 
   ngOnDestroy(): void {

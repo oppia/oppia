@@ -17,6 +17,7 @@
  * contributors to contribute.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 
@@ -151,30 +152,29 @@ export class ContributionOpportunitiesBackendApiService {
       params.search_query = searchQuery;
     }
 
-    return this.http
-      .get<SkillContributionOpportunitiesBackendDict>(
+    return lastValueFrom(
+      this.http.get<SkillContributionOpportunitiesBackendDict>(
         this.urlInterpolationService.interpolateUrl(this.urlTemplate, {
           opportunityType: AppConstants.OPPORTUNITY_TYPE_SKILL,
         }),
         {params}
       )
-      .toPromise()
-      .then(
-        data => {
-          const opportunities = data.opportunities.map(dict =>
-            SkillOpportunity.createFromBackendDict(dict)
-          );
+    ).then(
+      data => {
+        const opportunities = data.opportunities.map(dict =>
+          SkillOpportunity.createFromBackendDict(dict)
+        );
 
-          return {
-            opportunities: opportunities,
-            nextCursor: data.next_cursor,
-            more: data.more,
-          };
-        },
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+        return {
+          opportunities: opportunities,
+          nextCursor: data.next_cursor,
+          more: data.more,
+        };
+      },
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   async pinTranslationOpportunity(
@@ -182,25 +182,25 @@ export class ContributionOpportunitiesBackendApiService {
     topicId: string,
     explorationId: string
   ): Promise<void> {
-    return this.http
-      .put<void>(this.UPDATE_PINNED_OPPORTUNITY_HANDLER_URL, {
+    return lastValueFrom(
+      this.http.put<void>(this.UPDATE_PINNED_OPPORTUNITY_HANDLER_URL, {
         language_code: languageCode,
         topic_id: topicId,
         opportunity_id: explorationId,
       })
-      .toPromise();
+    );
   }
 
   async unpinTranslationOpportunity(
     languageCode: string,
     topicId: string
   ): Promise<void> {
-    return this.http
-      .put<void>(this.UPDATE_PINNED_OPPORTUNITY_HANDLER_URL, {
+    return lastValueFrom(
+      this.http.put<void>(this.UPDATE_PINNED_OPPORTUNITY_HANDLER_URL, {
         language_code: languageCode,
         topic_id: topicId,
       })
-      .toPromise();
+    );
   }
 
   async fetchTranslationOpportunitiesAsync(
@@ -225,46 +225,19 @@ export class ContributionOpportunitiesBackendApiService {
         params.entity_type = entityType as string;
       }
 
-      return this.http
-        .get<TranslationContributionOpportunitiesBackendDictV2>(
+      return lastValueFrom(
+        this.http.get<TranslationContributionOpportunitiesBackendDictV2>(
           '/opportunitieshandlerv2',
           {params}
         )
-        .toPromise()
-        .then(
-          data => {
-            const opportunities = data.opportunities.map(dict => {
-              const summary =
-                ExplorationOpportunitySummary.createFromBackendDictV2(dict);
-              summary.languageCode = languageCode;
-              return summary;
-            });
-
-            return {
-              opportunities: opportunities,
-              nextCursor: data.next_cursor,
-              more: data.more,
-            };
-          },
-          errorResponse => {
-            throw new Error(errorResponse.error.error);
-          }
-        );
-    }
-
-    return this.http
-      .get<TranslationContributionOpportunitiesBackendDict>(
-        this.urlInterpolationService.interpolateUrl(this.urlTemplate, {
-          opportunityType: AppConstants.OPPORTUNITY_TYPE_TRANSLATION,
-        }),
-        {params}
-      )
-      .toPromise()
-      .then(
+      ).then(
         data => {
-          const opportunities = data.opportunities.map(dict =>
-            ExplorationOpportunitySummary.createFromBackendDict(dict)
-          );
+          const opportunities = data.opportunities.map(dict => {
+            const summary =
+              ExplorationOpportunitySummary.createFromBackendDictV2(dict);
+            summary.languageCode = languageCode;
+            return summary;
+          });
 
           return {
             opportunities: opportunities,
@@ -276,6 +249,31 @@ export class ContributionOpportunitiesBackendApiService {
           throw new Error(errorResponse.error.error);
         }
       );
+    }
+
+    return lastValueFrom(
+      this.http.get<TranslationContributionOpportunitiesBackendDict>(
+        this.urlInterpolationService.interpolateUrl(this.urlTemplate, {
+          opportunityType: AppConstants.OPPORTUNITY_TYPE_TRANSLATION,
+        }),
+        {params}
+      )
+    ).then(
+      data => {
+        const opportunities = data.opportunities.map(dict =>
+          ExplorationOpportunitySummary.createFromBackendDict(dict)
+        );
+
+        return {
+          opportunities: opportunities,
+          nextCursor: data.next_cursor,
+          more: data.more,
+        };
+      },
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   /**
@@ -298,8 +296,9 @@ export class ContributionOpportunitiesBackendApiService {
    * opportunities from every topic are wanted, which the handlers express by
    * the parameter being omitted.
    */
-  private shouldFilterByTopic(topicId: string): boolean {
+  private shouldFilterByTopic(topicId: string | undefined): topicId is string {
     return (
+      topicId !== undefined &&
       topicId !== '' &&
       topicId !== ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
     );
@@ -327,47 +326,23 @@ export class ContributionOpportunitiesBackendApiService {
       if (this.shouldFilterByEntityType(entityType)) {
         params.entity_type = entityType as string;
       }
-      return this.http
-        .get<ReviewableTranslationOpportunitiesBackendDictV2>(
+      return lastValueFrom(
+        this.http.get<ReviewableTranslationOpportunitiesBackendDictV2>(
           '/getreviewableopportunitieshandlerv2',
           {
             params,
           } as Object
         )
-        .toPromise()
-        .then(
-          data => {
-            const opportunities = data.opportunities.map(dict => {
-              const summary =
-                ExplorationOpportunitySummary.createFromBackendDictV2(dict);
-              if (languageCode) {
-                summary.languageCode = languageCode;
-              }
-              return summary;
-            });
-            return {
-              opportunities,
-            };
-          },
-          errorResponse => {
-            throw new Error(errorResponse.error.error);
-          }
-        );
-    }
-
-    return this.http
-      .get<ReviewableTranslationOpportunitiesBackendDict>(
-        '/getreviewableopportunitieshandler',
-        {
-          params,
-        } as Object
-      )
-      .toPromise()
-      .then(
+      ).then(
         data => {
-          const opportunities = data.opportunities.map(dict =>
-            ExplorationOpportunitySummary.createFromBackendDict(dict)
-          );
+          const opportunities = data.opportunities.map(dict => {
+            const summary =
+              ExplorationOpportunitySummary.createFromBackendDictV2(dict);
+            if (languageCode) {
+              summary.languageCode = languageCode;
+            }
+            return summary;
+          });
           return {
             opportunities,
           };
@@ -376,17 +351,39 @@ export class ContributionOpportunitiesBackendApiService {
           throw new Error(errorResponse.error.error);
         }
       );
+    }
+
+    return lastValueFrom(
+      this.http.get<ReviewableTranslationOpportunitiesBackendDict>(
+        '/getreviewableopportunitieshandler',
+        {
+          params,
+        } as Object
+      )
+    ).then(
+      data => {
+        const opportunities = data.opportunities.map(dict =>
+          ExplorationOpportunitySummary.createFromBackendDict(dict)
+        );
+        return {
+          opportunities,
+        };
+      },
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 
   async fetchFeaturedTranslationLanguagesAsync(): Promise<
     FeaturedTranslationLanguage[]
   > {
     try {
-      const response = await this.http
-        .get<FeaturedTranslationLanguagesBackendDict>(
+      const response = await lastValueFrom(
+        this.http.get<FeaturedTranslationLanguagesBackendDict>(
           '/retrievefeaturedtranslationlanguages'
         )
-        .toPromise();
+      );
 
       return response.featured_translation_languages.map(backendDict =>
         FeaturedTranslationLanguage.createFromBackendDict(backendDict)
@@ -398,9 +395,11 @@ export class ContributionOpportunitiesBackendApiService {
 
   async fetchTranslatableTopicsAsync(): Promise<TranslatableTopic[]> {
     try {
-      const response = await this.http
-        .get<TranslatableTopicsBackendDict>('/gettranslatabletopicnames')
-        .toPromise();
+      const response = await lastValueFrom(
+        this.http.get<TranslatableTopicsBackendDict>(
+          '/gettranslatabletopicnames'
+        )
+      );
 
       return [ALL_TOPICS_OPTION, ...response.topics];
     } catch {
@@ -416,12 +415,12 @@ export class ContributionOpportunitiesBackendApiService {
       if (languageCode) {
         params = params.set('language_code', languageCode);
       }
-      const response = await this.http
-        .get<TranslatableTopicsPerClassroomBackendDict>(
+      const response = await lastValueFrom(
+        this.http.get<TranslatableTopicsPerClassroomBackendDict>(
           '/gettranslatabletopicnamesperclassroom',
           {params}
         )
-        .toPromise();
+      );
 
       const topicsPerClassroom = response.topics_per_classroom.map(
         ({classroom, topics}) => ({
@@ -444,14 +443,13 @@ export class ContributionOpportunitiesBackendApiService {
   ): Promise<void> {
     return this.userService.getUserInfoAsync().then(userInfo => {
       if (userInfo.isLoggedIn()) {
-        return this.http
-          .post<void>('/preferredtranslationlanguage', {
+        return lastValueFrom(
+          this.http.post<void>('/preferredtranslationlanguage', {
             language_code: languageCode,
           })
-          .toPromise()
-          .catch(errorResponse => {
-            throw new Error(errorResponse.error.error);
-          });
+        ).catch(errorResponse => {
+          throw new Error(errorResponse.error.error);
+        });
       }
     });
   }
@@ -462,12 +460,11 @@ export class ContributionOpportunitiesBackendApiService {
     };
     return this.userService.getUserInfoAsync().then(async userInfo => {
       if (userInfo.isLoggedIn()) {
-        const res = await this.http
-          .get<PreferredTranslationLanguageBackendDict>(
+        const res = await lastValueFrom(
+          this.http.get<PreferredTranslationLanguageBackendDict>(
             '/preferredtranslationlanguage'
           )
-          .toPromise()
-          .catch(() => emptyResponse);
+        ).catch(() => emptyResponse);
         return res.preferred_translation_language_code;
       } else {
         return null;
@@ -477,7 +474,7 @@ export class ContributionOpportunitiesBackendApiService {
 
   async fetchOpportunitiesCountAsync(
     opportunityType: string,
-    topicId: string,
+    topicId: string | undefined,
     languageCode: string = '',
     entityType?: string
   ): Promise<number> {
@@ -497,16 +494,15 @@ export class ContributionOpportunitiesBackendApiService {
       {opportunity_type: opportunityType}
     );
 
-    return this.http
-      .get<OpportunitiesCountBackendDict>(countUrl, {
+    return lastValueFrom(
+      this.http.get<OpportunitiesCountBackendDict>(countUrl, {
         params: queryParams,
       })
-      .toPromise()
-      .then(
-        response => response.total_count,
-        errorResponse => {
-          throw new Error(errorResponse.error.error);
-        }
-      );
+    ).then(
+      response => response.total_count,
+      errorResponse => {
+        throw new Error(errorResponse.error.error);
+      }
+    );
   }
 }

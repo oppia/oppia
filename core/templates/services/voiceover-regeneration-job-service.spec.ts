@@ -27,8 +27,13 @@ import {
 } from '@angular/core/testing';
 import {Subscription} from 'rxjs';
 import {VoiceoverRegenerationJobService} from './voiceover-regeneration-job-service';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Voiceover regeneration task mapping service', () => {
   let voiceoverRegenerationJobService: VoiceoverRegenerationJobService;
@@ -36,7 +41,11 @@ describe('Voiceover regeneration task mapping service', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
+      providers: [
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   }));
 
@@ -166,16 +175,14 @@ describe('Voiceover regeneration task mapping service', () => {
       voiceoverRegenerationJobService.languageAccentToContentStatusMap
     ).toEqual(status2);
 
-    let emittedValue = null;
-    voiceoverRegenerationJobService.statusSubject.subscribe(
-      v => (emittedValue = v)
-    );
+    const statusListener = jasmine.createSpy('statusListener');
+    voiceoverRegenerationJobService.statusSubject.subscribe(statusListener);
 
     tick(5000);
     tick();
     discardPeriodicTasks();
 
-    expect(emittedValue).toEqual(status2);
+    expect(statusListener).toHaveBeenCalledWith(status2);
   }));
 
   it('should be able to update newly added regeneration tasks', () => {

@@ -23,6 +23,7 @@ import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
   templateUrl: './feedback-empty-state.component.html',
   styleUrls: ['./feedback-empty-state.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
 export class FeedbackEmptyStateComponent {
   @Input() title: string = 'No feedback found';

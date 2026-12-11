@@ -44,7 +44,7 @@ module.exports = {
   create: function (context) {
     var constantsDeclarations = [];
     var args;
-    var filename = context.getFilename();
+    var filename = context.filename;
 
     var selector =
       'CallExpression[callee.property.name=constant]' +

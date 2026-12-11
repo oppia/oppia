@@ -16,7 +16,7 @@
  * @fileoverview Diagnostic test player component.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {PreventPageUnloadEventService} from 'services/prevent-page-unload-event.service';
@@ -38,6 +38,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
   selector: 'oppia-diagnostic-test-player',
   templateUrl: './diagnostic-test-player.component.html',
   styleUrls: ['./diagnostic-test-player.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class DiagnosticTestPlayerComponent implements OnInit {
   OPPIA_AVATAR_IMAGE_URL!: string;

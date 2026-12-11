@@ -29,7 +29,7 @@ describe('Testing NormalizeWhitespacePunctuationAndCasePipe', () => {
   });
 
   it('should have all expected pipes', () => {
-    expect(nwpcp).not.toEqual(null);
+    expect(nwpcp).not.toBeNull();
   });
 
   it('should normalize spaces and turn characters to lower case', () => {

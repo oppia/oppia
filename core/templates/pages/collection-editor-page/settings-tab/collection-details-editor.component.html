@@ -26,15 +26,17 @@
   <div class="mb-3" [ngClass]="{'has-error': !displayedCollectionCategory}">
     <label for="collectionCategory" class="col-lg-2 col-md-2 col-sm-2 form-label">Category</label>
     <div class="col-lg-10 col-md-10 col-sm-10">
-      <div *ngIf="hasPageLoaded()">
-        <oppia-filtered-choices-field id="collectionCategory"
-                                      [(selection)]="displayedCollectionCategory"
-                                      [choices]="CATEGORY_LIST"
-                                      placeholder="Choose or type new"
-                                      noEntriesFoundLabel="Invalid category name"
-                                      (selectionChange)="updateCollectionCategory()">
-        </oppia-filtered-choices-field>
-      </div>
+      @if (hasPageLoaded()) {
+        <div>
+          <oppia-filtered-choices-field id="collectionCategory"
+                                        [(selection)]="displayedCollectionCategory"
+                                        [choices]="CATEGORY_LIST"
+                                        placeholder="Choose or type new"
+                                        noEntriesFoundLabel="Invalid category name"
+                                        (selectionChange)="updateCollectionCategory()">
+          </oppia-filtered-choices-field>
+        </div>
+      }
     </div>
   </div>
 
@@ -45,7 +47,9 @@
               class="form-select e2e-test-exploration-language-select"
               [(ngModel)]="displayedCollectionLanguage"
               (change)="updateCollectionLanguageCode()">
-        <option *ngFor="let lc of languageListForSelect" [value]="lc.code">{{ lc.description }}</option>
+        @for (lc of languageListForSelect; track lc) {
+          <option [value]="lc.code">{{ lc.description }}</option>
+        }
       </select>
       <span class="form-text d-block oppia-form-text">
         <em>
@@ -58,15 +62,17 @@
   <div class="mb-3">
     <label for="collectionTags" class="col-lg-2 col-md-2 col-sm-2 form-label">Tags</label>
     <div class="col-lg-10 col-md-10 col-sm-10">
-      <div *ngIf="hasPageLoaded">
-        <oppia-multi-selection-field [(selections)]="displayedCollectionTags"
-                                     (selectionsChange)="updateCollectionTags()"
-                                     label="Tags"
-                                     placeholder="Skills, concepts, topics..."
-                                     [allowLowercaseOnly]="true"
-                                     validationErrorMessage="Add a new tag (using lowercase letters and spaces)...">
-        </oppia-multi-selection-field>
-      </div>
+      @if (hasPageLoaded) {
+        <div>
+          <oppia-multi-selection-field [(selections)]="displayedCollectionTags"
+                                       (selectionsChange)="updateCollectionTags()"
+                                       label="Tags"
+                                       placeholder="Skills, concepts, topics..."
+                                       [allowLowercaseOnly]="true"
+                                       validationErrorMessage="Add a new tag (using lowercase letters and spaces)...">
+          </oppia-multi-selection-field>
+        </div>
+      }
       <span class="form-text d-block oppia-form-text">
         <em>Tags help learners discover your collection when searching.</em>
       </span>

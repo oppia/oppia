@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for collection editor pre publish modal.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal, NgbModalModule} from '@ng-bootstrap/ng-bootstrap';
@@ -26,6 +26,11 @@ import {Collection} from 'domain/collection/collection.model';
 import {AlertsService} from 'services/alerts.service';
 import {CollectionEditorStateService} from '../services/collection-editor-state.service';
 import {CollectionEditorPrePublishModalComponent} from './collection-editor-pre-publish-modal.component';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 describe('Collection editor pre publish modal component', () => {
   let fixture: ComponentFixture<CollectionEditorPrePublishModalComponent>;
@@ -37,15 +42,17 @@ describe('Collection editor pre publish modal component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NgbModalModule],
       declarations: [CollectionEditorPrePublishModalComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [NgbModalModule],
       providers: [
         AlertsService,
         CollectionEditorStateService,
         CollectionUpdateService,
         NgbActiveModal,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 

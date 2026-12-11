@@ -18,7 +18,7 @@
 
 // @ts-nocheck
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
@@ -30,9 +30,15 @@ import {PlayerPositionService} from '../../../../pages/exploration-player-page/s
 import {FocusManagerService} from '../../../../services/stateful/focus-manager.service';
 import {LessonFeedbackModalComponent} from './lesson-feedback-modal.component';
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 @Directive({
   selector: '[oppiaFocusOn]',
+  standalone: false,
 })
 class MockFocusOnDirective {
   @Input() oppiaFocusOn: string = '';
@@ -76,12 +82,13 @@ describe('LessonFeedbackModalComponent', () => {
       ]);
 
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule, FormsModule],
         declarations: [
           LessonFeedbackModalComponent,
           MockTranslatePipe,
           MockFocusOnDirective,
         ],
+        schemas: [CUSTOM_ELEMENTS_SCHEMA],
+        imports: [FormsModule],
         providers: [
           {provide: MatBottomSheetRef, useValue: bottomSheetRefSpy},
           {provide: FocusManagerService, useValue: focusManagerSpy},
@@ -91,8 +98,9 @@ describe('LessonFeedbackModalComponent', () => {
             provide: FeedbackPopupBackendApiService,
             useValue: feedbackBackendSpy,
           },
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
         ],
-        schemas: [CUSTOM_ELEMENTS_SCHEMA],
       }).compileComponents();
 
       bottomSheetRef = TestBed.inject(
@@ -281,12 +289,13 @@ describe('LessonFeedbackModalComponent', () => {
       ]);
 
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule, FormsModule],
         declarations: [
           LessonFeedbackModalComponent,
           MockTranslatePipe,
           MockFocusOnDirective,
         ],
+        schemas: [CUSTOM_ELEMENTS_SCHEMA],
+        imports: [FormsModule],
         providers: [
           {provide: NgbActiveModal, useValue: ngbActiveModalSpy},
           {provide: FocusManagerService, useValue: focusManagerSpy},
@@ -296,8 +305,9 @@ describe('LessonFeedbackModalComponent', () => {
             provide: FeedbackPopupBackendApiService,
             useValue: feedbackBackendSpy,
           },
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
         ],
-        schemas: [CUSTOM_ELEMENTS_SCHEMA],
       }).compileComponents();
 
       ngbActiveModal = TestBed.inject(
@@ -354,12 +364,13 @@ describe('LessonFeedbackModalComponent', () => {
       ]);
 
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule, FormsModule],
         declarations: [
           LessonFeedbackModalComponent,
           MockTranslatePipe,
           MockFocusOnDirective,
         ],
+        schemas: [CUSTOM_ELEMENTS_SCHEMA],
+        imports: [FormsModule],
         providers: [
           {provide: FocusManagerService, useValue: focusManagerSpy},
           {provide: UserService, useValue: userServiceSpy},
@@ -368,8 +379,9 @@ describe('LessonFeedbackModalComponent', () => {
             provide: FeedbackPopupBackendApiService,
             useValue: feedbackBackendSpy,
           },
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
         ],
-        schemas: [CUSTOM_ELEMENTS_SCHEMA],
       }).compileComponents();
 
       userService = TestBed.inject(UserService) as jasmine.SpyObj<UserService>;

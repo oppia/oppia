@@ -69,20 +69,24 @@ describe('URL Interpolation Service', () => {
 
   it('should build complete URL with prefixes and hash', () => {
     expect(uis._getCompleteUrl('/test_folder', '/hash_test.html')).toBe(
-      '/build/test_folder/hash_test.' + hashes['/hash_test.html'] + '.html'
+      '/build/browser/test_folder/hash_test.' +
+        hashes['/hash_test.html'] +
+        '.html'
     );
     expect(
       uis._getCompleteUrl('/test_folder', '/path_test/hash_test.html')
     ).toBe(
-      '/build/test_folder/path_test/hash_test.' +
+      '/build/browser/test_folder/path_test/hash_test.' +
         hashes['/path_test/hash_test.html'] +
         '.html'
     );
     expect(uis._getCompleteUrl('/test_folder', '/hash_test.min.js')).toBe(
-      '/build/test_folder/hash_test.min.' + hashes['/hash_test.min.js'] + '.js'
+      '/build/browser/test_folder/hash_test.min.' +
+        hashes['/hash_test.min.js'] +
+        '.js'
     );
     expect(uis._getCompleteUrl('', '/hash_test.html')).toBe(
-      '/build/hash_test.' + hashes['/hash_test.html'] + '.html'
+      '/build/browser/hash_test.' + hashes['/hash_test.html'] + '.html'
     );
   });
 
@@ -366,51 +370,55 @@ describe('URL Interpolation Service', () => {
 
   it('should interpolate correct path', () => {
     expect(uis.getStaticImageUrl('/test.png')).toBe(
-      '/build/assets/images/test.png'
+      '/build/browser/assets/images/test.png'
     );
     expect(uis.getStaticImageUrl('/test_url/test.png')).toBe(
-      '/build/assets/images/test_url/test.png'
+      '/build/browser/assets/images/test_url/test.png'
     );
     expect(uis.getStaticImageUrl('/hash_test.png')).toBe(
-      '/build/assets/images/hash_test.' +
+      '/build/browser/assets/images/hash_test.' +
         hashes['/images/hash_test.png'] +
         '.png'
     );
 
     expect(uis.getStaticAudioUrl('/test.mp3')).toBe(
-      '/build/assets/audio/test.mp3'
+      '/build/browser/assets/audio/test.mp3'
     );
     expect(uis.getStaticAudioUrl('/test_url/test.mp3')).toBe(
-      '/build/assets/audio/test_url/test.mp3'
+      '/build/browser/assets/audio/test_url/test.mp3'
     );
     expect(uis.getStaticAudioUrl('/hash_test.mp3')).toBe(
-      '/build/assets/audio/hash_test.' + hashes['/audio/hash_test.mp3'] + '.mp3'
+      '/build/browser/assets/audio/hash_test.' +
+        hashes['/audio/hash_test.mp3'] +
+        '.mp3'
     );
 
     expect(uis.getInteractionThumbnailImageUrl('interTest')).toBe(
-      '/build/extensions/interactions/interTest/static/interTest.' +
+      '/build/browser/extensions/interactions/interTest/static/interTest.' +
         hashes['/interactions/interTest/static/interTest.png'] +
         '.png'
     );
 
-    expect(uis.getStaticAssetUrl('/test.json')).toBe('/build/assets/test.json');
+    expect(uis.getStaticAssetUrl('/test.json')).toBe(
+      '/build/browser/assets/test.json'
+    );
     expect(uis.getStaticAssetUrl('/test_url/test.json')).toBe(
-      '/build/assets/test_url/test.json'
+      '/build/browser/assets/test_url/test.json'
     );
     expect(uis.getStaticAssetUrl('/assets_test/hash_test.json')).toBe(
-      '/build/assets/assets_test/hash_test.' +
+      '/build/browser/assets/assets_test/hash_test.' +
         hashes['/assets_test/hash_test.json'] +
         '.json'
     );
 
     expect(uis.getExtensionResourceUrl('/test.html')).toBe(
-      '/build/extensions/test.html'
+      '/build/browser/extensions/test.html'
     );
     expect(uis.getExtensionResourceUrl('/test_url/test.html')).toBe(
-      '/build/extensions/test_url/test.html'
+      '/build/browser/extensions/test_url/test.html'
     );
     expect(uis.getExtensionResourceUrl('/path_test/hash_test.html')).toBe(
-      '/build/extensions/path_test/hash_test.' +
+      '/build/browser/extensions/path_test/hash_test.' +
         hashes['/path_test/hash_test.html'] +
         '.html'
     );

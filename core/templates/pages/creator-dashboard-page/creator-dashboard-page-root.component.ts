@@ -16,13 +16,15 @@
  * @fileoverview Creator dashboard page root component.
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {BaseRootComponent, MetaTagData} from 'pages/base-root.component';
 
 @Component({
   selector: 'oppia-creator-dashboard-page-root',
   templateUrl: './creator-dashboard-page-root.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CreatorDashboardPageRootComponent extends BaseRootComponent {
   title: string =

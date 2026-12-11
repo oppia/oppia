@@ -198,9 +198,8 @@ describe('Skill update service', () => {
     undoRedoService.undoChange(skill);
     expect(skill.getPrerequisiteSkillIds().length).toEqual(1);
 
-    let mockPrerequisiteSkillChangeEventEmitter = new EventEmitter();
-    expect(skillUpdateService.onPrerequisiteSkillChange).toEqual(
-      mockPrerequisiteSkillChangeEventEmitter
+    expect(skillUpdateService.onPrerequisiteSkillChange).toBeInstanceOf(
+      EventEmitter
     );
   });
 

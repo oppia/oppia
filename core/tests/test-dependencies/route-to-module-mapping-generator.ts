@@ -18,7 +18,7 @@
 
 import path from 'path';
 import fs from 'fs';
-import {Route} from '@angular/router';
+import type {Route} from '@angular/router';
 import {
   CallExpression,
   ObjectLiteralExpression,
@@ -105,16 +105,22 @@ const getModuleFromRouteObjectNode = (
  */
 const getPathMatchFromRouteObjectNode = (
   routeObjectNode: ObjectLiteralExpression
-): string | undefined => {
+): Route['pathMatch'] => {
   const pathMatchProperty = routeObjectNode.getProperty('pathMatch');
   if (pathMatchProperty === undefined) {
     return undefined;
   }
-  return pathMatchProperty
+  const pathMatch = pathMatchProperty
     .asKindOrThrow(ts.SyntaxKind.PropertyAssignment)
     .getInitializerOrThrow()
     .asKindOrThrow(ts.SyntaxKind.StringLiteral)
     .getLiteralText();
+  // Angular's `Route.pathMatch` only allows the two literal values below, so
+  // narrowing here keeps the generated `Route` key type-safe.
+  if (pathMatch !== 'prefix' && pathMatch !== 'full') {
+    throw new Error(`Unsupported pathMatch value: ${pathMatch}.`);
+  }
+  return pathMatch;
 };
 
 /**

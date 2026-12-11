@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the Exploration save service.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter} from '@angular/core';
 import {fakeAsync, flush, TestBed, tick} from '@angular/core/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
@@ -51,6 +51,11 @@ import {RouterService} from './router.service';
 import {PlatformFeatureService} from '../../../services/platform-feature.service';
 import {PageContextService} from '../../../services/page-context.service';
 import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockNgbModal {
   open() {
@@ -95,7 +100,7 @@ describe(
 
     beforeEach(() => {
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule],
+        imports: [],
         providers: [
           {
             provide: ExplorationDataService,
@@ -105,7 +110,10 @@ describe(
                 message: string,
                 successCb: (
                   arg0: boolean,
-                  arg1: {cmd: string; state_name: string}[]
+                  arg1: {
+                    cmd: string;
+                    state_name: string;
+                  }[]
                 ) => void,
                 errorCb: () => void
               ) {
@@ -152,6 +160,8 @@ describe(
               },
             },
           },
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
         ],
       });
     });
@@ -184,7 +194,7 @@ describe(
       let modalSpy = spyOn(
         autosaveInfoModalsService,
         'showVersionMismatchModal'
-      ).and.returnValue();
+      ).and.returnValue(undefined);
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       spyOn(ngbModal, 'open').and.returnValue({
@@ -210,7 +220,7 @@ describe(
         let restoreSpy = spyOn(
           explorationTitleService,
           'restoreFromMemento'
-        ).and.returnValue();
+        ).and.returnValue(undefined);
         spyOn(ngbModal, 'open').and.returnValue({
           result: Promise.reject(),
         } as NgbModalRef);
@@ -252,10 +262,8 @@ describe(
       "should return 'initExplorationPageEventEmitter' " +
         "when calling 'onInitExplorationPage'",
       fakeAsync(() => {
-        let mockEventEmitter = new EventEmitter();
-
-        expect(explorationSaveService.onInitExplorationPage).toEqual(
-          mockEventEmitter
+        expect(explorationSaveService.onInitExplorationPage).toBeInstanceOf(
+          EventEmitter
         );
       })
     );
@@ -289,7 +297,7 @@ describe(
 
     beforeEach(() => {
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule],
+        imports: [],
         providers: [
           {
             provide: ExplorationDataService,
@@ -335,6 +343,8 @@ describe(
               },
             },
           },
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
         ],
       });
     });
@@ -374,7 +384,7 @@ describe(
       let modalSpy = spyOn(
         autosaveInfoModalsService,
         'showVersionMismatchModal'
-      ).and.returnValue();
+      ).and.returnValue(undefined);
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       spyOn(explorationRightsService, 'publish').and.resolveTo();
@@ -451,7 +461,7 @@ describe(
       let editableSpy = spyOn(
         editabilityService,
         'markNotEditable'
-      ).and.returnValue();
+      ).and.returnValue(undefined);
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       spyOn(changeListService, 'discardAllChanges').and.returnValue(
@@ -504,7 +514,7 @@ describe(
 
     beforeEach(() => {
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule],
+        imports: [],
         providers: [
           {
             provide: ExplorationDataService,
@@ -513,7 +523,11 @@ describe(
                 changeList: string[],
                 message: string,
                 successCb: (arg0: boolean, arg1: string[]) => void,
-                errorCb: (arg0: {error: {error: string}}) => void
+                errorCb: (arg0: {
+                  error: {
+                    error: string;
+                  };
+                }) => void
               ) {
                 successCb(true, []);
                 errorCb({error: {error: 'errorMessage'}});
@@ -552,6 +566,8 @@ describe(
               },
             },
           },
+          provideHttpClient(withXhr(), withInterceptorsFromDi()),
+          provideHttpClientTesting(),
         ],
       });
     });
@@ -828,7 +844,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [],
       providers: [
         {
           provide: ExplorationDataService,
@@ -843,7 +859,11 @@ describe('Exploration save service ' + 'while saving changes', () => {
               changeList: string[],
               message: string,
               successCb: (arg0: boolean, arg1: string[]) => void,
-              errorCb: (arg0: {error: {error: string}}) => void
+              errorCb: (arg0: {
+                error: {
+                  error: string;
+                };
+              }) => void
             ) {
               successCb(true, []);
               errorCb({error: {error: 'errorMessage'}});
@@ -891,6 +911,8 @@ describe('Exploration save service ' + 'while saving changes', () => {
         ExplorationStatesService,
         FocusManagerService,
         ExplorationWarningsService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   });
@@ -930,7 +952,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
     let startLoadingCb = jasmine.createSpy('startLoadingCb');
     let endLoadingCb = jasmine.createSpy('endLoadingCb');
     let sampleStates = States.createFromBackendDict(statesBackendDict);
-    spyOn(routerService, 'savePendingChanges').and.returnValue();
+    spyOn(routerService, 'savePendingChanges').and.returnValue(undefined);
     spyOn(explorationStatesService, 'getStates').and.returnValue(sampleStates);
     spyOn(pageContextService, 'isExplorationLinkedToStory').and.returnValue(
       true
@@ -1010,7 +1032,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       let sampleStates = States.createFromBackendDict(statesBackendDict);
-      spyOn(routerService, 'savePendingChanges').and.returnValue();
+      spyOn(routerService, 'savePendingChanges').and.returnValue(undefined);
       spyOn(explorationStatesService, 'getStates').and.returnValue(
         sampleStates
       );
@@ -1059,7 +1081,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       let sampleStates = States.createFromBackendDict(statesBackendDict);
-      spyOn(routerService, 'savePendingChanges').and.returnValue();
+      spyOn(routerService, 'savePendingChanges').and.returnValue(undefined);
       spyOn(explorationStatesService, 'getStates').and.returnValue(
         sampleStates
       );
@@ -1105,7 +1127,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
       let startLoadingCb = jasmine.createSpy('startLoadingCb');
       let endLoadingCb = jasmine.createSpy('endLoadingCb');
       let sampleStates = States.createFromBackendDict(statesBackendDict);
-      spyOn(routerService, 'savePendingChanges').and.returnValue();
+      spyOn(routerService, 'savePendingChanges').and.returnValue(undefined);
       spyOn(explorationStatesService, 'getStates').and.returnValue(
         sampleStates
       );

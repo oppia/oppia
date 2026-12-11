@@ -16,7 +16,13 @@
  * @fileoverview Component for the translation tab.
  */
 
-import {ApplicationRef, Component, OnDestroy, OnInit} from '@angular/core';
+import {
+  ApplicationRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ShepherdService} from 'angular-shepherd';
 import {Subscription} from 'rxjs';
@@ -40,6 +46,8 @@ import {TranslationLanguageService} from './services/translation-language.servic
 @Component({
   selector: 'oppia-translation-tab',
   templateUrl: './translation-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TranslationTabComponent implements OnInit, OnDestroy {
   directiveSubscriptions = new Subscription();

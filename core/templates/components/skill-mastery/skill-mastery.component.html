@@ -3,8 +3,12 @@
     <b> Mastery Degree: </b>
     <div class="oppia-mastery-percentage-container">
       {{ getSkillMasteryPercentage() }}%
-      <span class="oppia-mastery-percentage-increment" *ngIf="masteryChange >= 0"> ({{ getMasteryChangePercentage() }}%) </span>
-      <span class="oppia-mastery-percentage-decrement" *ngIf="masteryChange < 0"> ({{ getMasteryChangePercentage() }}%) </span>
+      @if (masteryChange >= 0) {
+        <span class="oppia-mastery-percentage-increment"> ({{ getMasteryChangePercentage() }}%) </span>
+      }
+      @if (masteryChange < 0) {
+      <span class="oppia-mastery-percentage-decrement"> ({{ getMasteryChangePercentage() }}%) </span>
+      }
     </div>
   </div>
   <div class="learning-tips">

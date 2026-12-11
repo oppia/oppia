@@ -22,6 +22,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -37,6 +38,8 @@ interface RealSchema {
   selector: 'real-editor',
   templateUrl: './real-editor.component.html',
   styleUrls: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RealEditorComponent
   implements OnInit, ControlValueAccessor, Validator

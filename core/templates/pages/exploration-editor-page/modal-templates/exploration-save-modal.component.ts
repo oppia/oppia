@@ -16,7 +16,7 @@
  * @fileoverview Component for exploration save modal.
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {
   NgbActiveModal,
   NgbModal,
@@ -32,6 +32,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
   selector: 'oppia-exploration-save-modal',
   templateUrl: './exploration-save-modal.component.html',
   styleUrls: ['./exploration-save-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ExplorationSaveModalComponent extends ConfirmOrCancelModal {
   earlierVersionHeader: string = 'Last saved';

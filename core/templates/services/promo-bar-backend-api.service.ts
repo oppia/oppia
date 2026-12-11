@@ -16,8 +16,10 @@
  * @fileoverview The backend API service to fetch promo bar data.
  */
 
+import {lastValueFrom} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
-import {Injectable} from '@angular/core';
+import {Inject, Injectable, PLATFORM_ID} from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
 import {PromoBar, PromoBarBackendDict} from 'domain/promo_bar/promo-bar.model';
 
 import {ServicesConstants} from 'services/services.constants';
@@ -26,9 +28,18 @@ import {ServicesConstants} from 'services/services.constants';
   providedIn: 'root',
 })
 export class PromoBarBackendApiService {
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    @Inject(PLATFORM_ID) private platformId: string
+  ) {}
 
   async getPromoBarDataAsync(): Promise<PromoBar> {
+    // The promo bar is not part of the server-rendered page, and the server
+    // cannot issue XHR requests. Returning the empty promo bar keeps the
+    // template's initial render deterministic.
+    if (!isPlatformBrowser(this.platformId)) {
+      return PromoBar.createEmpty();
+    }
     if (!ServicesConstants.ENABLE_PROMO_BAR) {
       return new Promise((resolve, reject) => {
         resolve(PromoBar.createEmpty());
@@ -36,17 +47,16 @@ export class PromoBarBackendApiService {
     }
 
     return new Promise((resolve, reject) => {
-      this.http
-        .get<PromoBarBackendDict>(ServicesConstants.PROMO_BAR_URL, {})
-        .toPromise()
-        .then(
-          (response: PromoBarBackendDict) => {
-            resolve(PromoBar.createFromBackendDict(response));
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      lastValueFrom(
+        this.http.get<PromoBarBackendDict>(ServicesConstants.PROMO_BAR_URL, {})
+      ).then(
+        (response: PromoBarBackendDict) => {
+          resolve(PromoBar.createFromBackendDict(response));
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 
@@ -55,20 +65,19 @@ export class PromoBarBackendApiService {
     promoBarMessage: string
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.http
-        .put<PromoBarBackendDict>(ServicesConstants.PROMO_BAR_URL, {
+      lastValueFrom(
+        this.http.put<PromoBarBackendDict>(ServicesConstants.PROMO_BAR_URL, {
           promo_bar_enabled: promoBarEnabled,
           promo_bar_message: promoBarMessage,
         })
-        .toPromise()
-        .then(
-          () => {
-            resolve();
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
+      ).then(
+        () => {
+          resolve();
+        },
+        errorResponse => {
+          reject(errorResponse.error.error);
+        }
+      );
     });
   }
 }

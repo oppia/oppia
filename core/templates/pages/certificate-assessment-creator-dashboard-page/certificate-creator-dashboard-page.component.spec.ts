@@ -31,7 +31,12 @@ import {AlertsService} from 'services/alerts.service';
 import {CertificateCreatorDashboardPageComponent} from './certificate-creator-dashboard-page.component';
 import {DeleteCertificateOfferingModalComponent} from 'components/certificate-assessment-offering-helper/delete-certificate-offering-modal.component';
 import {CertificateAssessmentOfferingData} from 'domain/certificate-assessment/certificate-assessment.model';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 interface CertificateSummary {
   certificateId: string;
@@ -59,9 +64,9 @@ describe('CertificateCreatorDashboardPageComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [RouterTestingModule, HttpClientTestingModule],
       declarations: [CertificateCreatorDashboardPageComponent],
       schemas: [NO_ERRORS_SCHEMA],
+      imports: [RouterTestingModule],
       providers: [
         {
           provide: AlertsService,
@@ -87,6 +92,8 @@ describe('CertificateCreatorDashboardPageComponent', () => {
             }),
           },
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
   });

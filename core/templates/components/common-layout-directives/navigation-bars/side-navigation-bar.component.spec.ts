@@ -16,8 +16,12 @@
  * @fileoverview Unit tests for SideNavigationBarComponent.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {HttpClientModule} from '@angular/common/http';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 import {
   ComponentFixture,
   TestBed,
@@ -79,12 +83,8 @@ describe('Side Navigation Bar Component', () => {
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [
-        HttpClientModule,
-        HttpClientTestingModule,
-        RouterModule.forRoot([]),
-      ],
       declarations: [SideNavigationBarComponent, MockTranslatePipe],
+      imports: [RouterModule.forRoot([])],
       providers: [
         {
           provide: WindowRef,
@@ -98,6 +98,8 @@ describe('Side Navigation Bar Component', () => {
           provide: APP_BASE_HREF,
           useValue: '/',
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
   }));

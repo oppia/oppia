@@ -29,7 +29,7 @@ import {
   fakeAsync,
   tick,
 } from '@angular/core/testing';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TopicEditorStateService} from '../services/topic-editor-state.service';
 import {TopicUpdateService} from 'domain/topic/topic-update.service';
 import {SubtopicValidationService} from '../services/subtopic-validation.service';
@@ -43,6 +43,11 @@ import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {CdkDragDrop} from '@angular/cdk/drag-drop';
 import {UrlFragmentEditorComponent} from '../../../components/url-fragment-editor/url-fragment-editor.component';
 import {By} from '@angular/platform-browser';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockQuestionBackendApiService {
   async fetchTotalQuestionCountForSkillIdsAsync() {
@@ -105,8 +110,9 @@ describe('Subtopic editor tab', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       declarations: [SubtopicEditorTabComponent, UrlFragmentEditorComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      imports: [],
       providers: [
         TopicEditorStateService,
         TopicEditorRoutingService,
@@ -126,8 +132,9 @@ describe('Subtopic editor tab', () => {
           provide: PlatformFeatureService,
           useClass: MockPlatformFeatureService,
         },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
@@ -375,11 +382,20 @@ describe('Subtopic editor tab', () => {
     ];
     subtopic = Subtopic.createFromTitle(1, 'subtopic1');
     subtopic._skillSummaries = skillSummaries;
-    const event = {
+    const event: CdkDragDrop<string[]> = {
       previousIndex: 1,
       currentIndex: 2,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      item: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      container: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      previousContainer: null!,
+      isPointerOverContainer: false,
+      distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
-    } as CdkDragDrop<string[]>;
+      event: new MouseEvent('mouseup'),
+    };
     component.drop(event);
     expect(removeSkillSpy).toHaveBeenCalled();
   });

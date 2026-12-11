@@ -15,7 +15,7 @@
 /**
  * @fileoverview Tests for StoryViewerAccessGuard
  */
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {Location} from '@angular/common';
 import {TestBed, fakeAsync, tick} from '@angular/core/testing';
 import {
@@ -28,6 +28,11 @@ import {RouterTestingModule} from '@angular/router/testing';
 import {AppConstants} from 'app.constants';
 import {StoryViewerAccessGuard} from './story-viewer-page-auth.guard';
 import {AccessValidationBackendApiService} from 'pages/oppia-root/routing/access-validation-backend-api.service';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  withXhr,
+} from '@angular/common/http';
 
 class MockAccessValidationBackendApiService {
   validateAccessToStoryViewerPage(
@@ -52,7 +57,7 @@ describe('StoryViewerAccessGuard', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterTestingModule],
+      imports: [RouterTestingModule],
       providers: [
         StoryViewerAccessGuard,
         {
@@ -61,6 +66,8 @@ describe('StoryViewerAccessGuard', () => {
         },
         {provide: Router, useClass: MockRouter},
         Location,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
     });
 

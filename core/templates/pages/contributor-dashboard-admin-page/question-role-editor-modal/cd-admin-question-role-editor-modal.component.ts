@@ -16,7 +16,7 @@
  * @fileoverview Component for editing a user's question contribution rights.
  */
 
-import {Component, OnInit, Input} from '@angular/core';
+import {Component, OnInit, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 export interface QuestionRights {
@@ -28,6 +28,8 @@ export interface QuestionRights {
   selector: 'cd-admin-question-role-editor-modal',
   templateUrl: './cd-admin-question-role-editor-modal.component.html',
   styleUrls: ['./cd-admin-question-role-editor-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CdAdminQuestionRoleEditorModal implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

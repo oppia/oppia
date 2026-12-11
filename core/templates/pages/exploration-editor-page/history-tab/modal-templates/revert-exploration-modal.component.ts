@@ -16,7 +16,13 @@
  * @fileoverview Component for revert exploration modal.
  */
 
-import {Component, Input, ViewChild, ElementRef} from '@angular/core';
+import {
+  Component,
+  Input,
+  ViewChild,
+  ElementRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -25,6 +31,8 @@ import {ExplorationDataService} from 'pages/exploration-editor-page/services/exp
 @Component({
   selector: 'oppia-revert-exploration-modal',
   templateUrl: './revert-exploration-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RevertExplorationModalComponent extends ConfirmOrCancelModal {
   // This property is initialized using Angular lifecycle hooks
