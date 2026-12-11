@@ -4650,8 +4650,9 @@ export class ExplorationEditor extends BaseUser {
       visible: true,
     });
 
-    let checkboxState = await this.page.$eval(
-      `${setAsCheckpointButton} input.mat-checkbox-input`,
+    const checkboxSelector = `${setAsCheckpointButton} input[type="checkbox"]`;
+    const checkboxState = await this.page.$eval(
+      checkboxSelector,
       el => (el as HTMLInputElement).checked
     );
 
@@ -4659,15 +4660,7 @@ export class ExplorationEditor extends BaseUser {
       await this.clickOnElementWithSelector(setAsCheckpointButton);
     }
 
-    // Check checkbox value again and throw error if it's still not checked.
-    checkboxState = await this.page.$eval(
-      `${setAsCheckpointButton} input.mat-checkbox-input`,
-      el => (el as HTMLInputElement).checked
-    );
-
-    if (!checkboxState) {
-      throw new Error('Failed to set the state as a checkpoint.');
-    }
+    await this.page.waitForSelector(`${checkboxSelector}:checked`);
   }
 
   /**
