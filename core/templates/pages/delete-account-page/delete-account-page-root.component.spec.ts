@@ -26,6 +26,7 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
+import {Observable, of, Subject, throwError} from 'rxjs';
 
 import {AppConstants} from 'app.constants';
 import {AccessValidationBackendApiService} from 'pages/oppia-root/routing/access-validation-backend-api.service';
@@ -45,6 +46,9 @@ class MockTranslateService {
   onLangChange: EventEmitter<string> = new EventEmitter();
   instant(key: string): string {
     return key;
+  }
+  get(key: string): Observable<string> {
+    return of(key);
   }
 }
 
@@ -126,6 +130,45 @@ describe('Delete Account Page Root', () => {
     ).toHaveBeenCalled();
     expect(component.pageIsShown).toBeFalse();
     expect(component.errorPageIsShown).toBeTrue();
+    expect(loaderService.hideLoadingScreen).toHaveBeenCalled();
+  }));
+
+  it('should keep loading until the initial translations arrive', fakeAsync(() => {
+    const translations = new Subject<string>();
+    spyOn(translateService, 'get').and.returnValue(translations);
+    spyOn(
+      accessValidationBackendApiService,
+      'validateCanManageOwnAccount'
+    ).and.resolveTo();
+    spyOn(loaderService, 'hideLoadingScreen');
+
+    component.ngOnInit();
+    tick();
+
+    expect(component.pageIsShown).toBeFalse();
+    expect(loaderService.hideLoadingScreen).not.toHaveBeenCalled();
+
+    translations.next('Delete account');
+    tick();
+
+    expect(component.pageIsShown).toBeTrue();
+    expect(loaderService.hideLoadingScreen).toHaveBeenCalled();
+  }));
+
+  it('should show the page if the initial translation request fails', fakeAsync(() => {
+    spyOn(translateService, 'get').and.returnValue(
+      throwError(() => new Error('Translation request failed'))
+    );
+    spyOn(
+      accessValidationBackendApiService,
+      'validateCanManageOwnAccount'
+    ).and.resolveTo();
+    spyOn(loaderService, 'hideLoadingScreen');
+
+    component.ngOnInit();
+    tick();
+
+    expect(component.pageIsShown).toBeTrue();
     expect(loaderService.hideLoadingScreen).toHaveBeenCalled();
   }));
 
