@@ -234,9 +234,9 @@ export class TopicManager extends BaseUser {
   async saveQuestion(): Promise<void> {
     const save = this.page.locator(saveQuestionButton);
     await save.click();
-    await expect(save).toBeHidden();
-    // A pending list refresh can reset the next question's misconceptions.
+    // Wait for the save and list refreshes before checking the editor has closed.
     await this.waitForAngularStability();
+    await expect(save).toBeHidden();
   }
 
   /** Checks the refreshed list for the exact question text. */
