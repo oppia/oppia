@@ -66,6 +66,7 @@ class MockWindowRef {
     ) {
       callback({returnValue: null});
     },
+    removeEventListener: jasmine.createSpy('removeEventListener'),
     open: (url: string) => {},
     gtag: () => {},
   };

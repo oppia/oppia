@@ -230,6 +230,10 @@ describe('TranslationConfigurationTabComponent', () => {
 
   describe('language-specific providers', () => {
     beforeEach(fakeAsync(() => {
+      mockLanguageUtilService.getAllVoiceoverLanguageCodes.and.returnValue([
+        'es',
+        'fr',
+      ]);
       fixture.detectChanges();
       tick();
       component.allAvailableProviders = [
@@ -270,13 +274,33 @@ describe('TranslationConfigurationTabComponent', () => {
       expect(await selectLanguage('fr')).toEqual(['azure', 'gcp']);
     });
 
-    it('should clear the provider and update options when switching languages', async () => {
-      await selectLanguage('hi');
-      component.selectedProvider = 'azure';
+    it('should clear the provider and update options when switching languages', fakeAsync(() => {
+      fixture.detectChanges();
+      tick();
+      const language: HTMLSelectElement = fixture.nativeElement.querySelector(
+        '.e2e-test-language-dropdown'
+      );
+      const provider: HTMLSelectElement = fixture.nativeElement.querySelector(
+        '.e2e-test-provider-dropdown'
+      );
+      language.value = 'fr';
+      language.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      tick();
+      provider.value = 'azure';
+      provider.dispatchEvent(new Event('change'));
+      expect(component.selectedProvider).toBe('azure');
 
-      expect(await selectLanguage('es')).toEqual(['gcp']);
+      language.value = 'es';
+      language.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      tick();
+      expect(Array.from(provider.options).map(option => option.value)).toEqual([
+        '',
+        'gcp',
+      ]);
       expect(component.selectedProvider).toBe('');
-    });
+    }));
 
     it('should show no providers and disable Add for an unsupported language', async () => {
       expect(await selectLanguage('ak')).toEqual([]);

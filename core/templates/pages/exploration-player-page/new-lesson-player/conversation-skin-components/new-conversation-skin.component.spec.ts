@@ -107,6 +107,7 @@ class MockWindowRef {
     addEventListener(event: string, callback) {
       callback({returnValue: null, preventDefault: () => {}});
     },
+    removeEventListener: jasmine.createSpy('removeEventListener'),
     scrollTo: (x, y) => {},
   };
 }
