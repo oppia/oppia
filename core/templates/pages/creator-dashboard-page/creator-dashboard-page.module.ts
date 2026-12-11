@@ -57,9 +57,5 @@ import {CreatorDashboardPageRootComponent} from './creator-dashboard-page-root.c
     CreatorDashboardPageComponent,
     CreatorDashboardPageRootComponent,
   ],
-  entryComponents: [
-    CreatorDashboardPageComponent,
-    CreatorDashboardPageRootComponent,
-  ],
 })
 export class CreatorDashboardPageModule {}
