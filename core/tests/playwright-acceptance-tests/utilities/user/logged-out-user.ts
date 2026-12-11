@@ -69,6 +69,7 @@ const validityInfoTextSelector = '.guide-text';
 const explorationTitleSelector = '.e2e-test-exp-summary-tile-title';
 const lessonInfoTextSelector = '.e2e-test-lesson-info-header';
 const previousCardButton = '.e2e-test-back-button';
+const mainContentSelector = '.e2e-test-main-content';
 const lessonLanguageSelector = '.oppia-content-language-selector';
 const lessonInfoModalHeaderSelector = '.e2e-test-lesson-info-modal-header';
 const saveProgressButton = '.save-progress-btn';
@@ -1885,14 +1886,23 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Function to verify that the user is on the login page.
+   * @param {string} expectedReturnUrl - Optional expected return_url.
    */
-  async expectToBeOnLoginPage(): Promise<void> {
+  async expectToBeOnLoginPage(expectedReturnUrl?: string): Promise<void> {
     await this.page.waitForFunction(
-      (url: string) => {
-        const currentURL = window.location.href;
-        return currentURL.includes(url);
+      ({url, returnUrl}: {url: string; returnUrl?: string}) => {
+        const currentUrl = window.location.href;
+        if (!currentUrl.includes(url)) {
+          return false;
+        }
+        if (returnUrl !== undefined) {
+          return (
+            new URL(currentUrl).searchParams.get('return_url') === returnUrl
+          );
+        }
+        return true;
       },
-      testConstants.URLs.Login,
+      {url: testConstants.URLs.Login, returnUrl: expectedReturnUrl},
       {timeout: 60000}
     );
   }
@@ -4450,6 +4460,52 @@ export class LoggedOutUser extends BaseUser {
       await this.expectElementToBeVisible(blogSuggestedForYouHeadingSelector);
     }
   }
+
+  /**
+   * Simulates pressing a keyboard shortcut.
+   * @param {string} shortcut - The keyboard shortcut to press.
+   */
+  async simulateKeyboardShortcut(shortcut: string): Promise<void> {
+    await this.page.keyboard.press(shortcut);
+  }
+
+  /**
+   * Simulates pressing a keyboard shortcut and verifies that the expected element is focused.
+   * @param {string} shortcut - The keyboard shortcut to press.
+   */
+  async verifyFocusAfterShortcut(shortcut: string): Promise<void> {
+    await this.waitForPageToFullyLoad();
+    await this.simulateKeyboardShortcut(shortcut);
+
+    let selector = '';
+    switch (shortcut) {
+      case 's':
+        selector = mainContentSelector;
+        break;
+      case 'j':
+        selector = `${nextCardArrowButton}, ${nextCardButton}`;
+        break;
+      case 'k':
+        selector = previousCardButton;
+        break;
+      default:
+        throw new Error(`Unsupported shortcut: ${shortcut}`);
+    }
+
+    await this.page.waitForFunction(
+      (sel: string) => {
+        return Boolean(document.activeElement?.matches(sel));
+      },
+      selector,
+      {timeout: 5000}
+    );
+
+    // Remove focus from the focused element.
+    await this.page.evaluate(() => {
+      (document.activeElement as HTMLElement)?.blur();
+    });
+  }
+
   /**
    * Function to navigate to the Contact Us page.
    */
