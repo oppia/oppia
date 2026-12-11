@@ -142,6 +142,20 @@ button.oppia-button-raised.e2e-test-next-lesson-button.mat-focus-indicator.mat-r
   cursor: default;
 }
 
+.oppia-exploration-checkpoints-message[dir="rtl"] .toast-container .checkpoints-toast-info,
+.oppia-exploration-checkpoints-message .toast-container .checkpoints-toast-info.checkpoints-toast-info-rtl {
+  background-position: right 15px center;
+  padding: 15px 50px 15px 15px;
+  text-align: right;
+}
+
+@media all and (max-width: 480px) {
+  .oppia-exploration-checkpoints-message[dir="rtl"] .toast-container .checkpoints-toast-info,
+  .oppia-exploration-checkpoints-message .toast-container .checkpoints-toast-info.checkpoints-toast-info-rtl {
+    padding: 8px 50px 8px 8px;
+  }
+}
+
 @media screen and (max-width: 959px) {
   .conversation-skin-cards-container {
     display: block;

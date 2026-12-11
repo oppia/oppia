@@ -28,7 +28,6 @@ import {
   flush,
   ComponentFixture,
 } from '@angular/core/testing';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -79,6 +78,7 @@ import {LanguageCodeToEntityTranslations} from '../../services/entity-translatio
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {LostChange} from 'domain/exploration/lost-change.model';
 import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
+import {InsertScriptService} from 'services/insert-script.service';
 
 class MockNgbModalRef {
   componentInstance = {};
@@ -101,6 +101,12 @@ class MockPlatformFeatureService {
       isEnabled: false,
     },
   };
+}
+
+class MockInsertScriptService {
+  loadScript(): boolean {
+    return true;
+  }
 }
 
 describe('Exploration editor page component', () => {
@@ -310,6 +316,10 @@ describe('Exploration editor page component', () => {
           useClass: MockWindowRef,
         },
         {
+          provide: InsertScriptService,
+          useClass: MockInsertScriptService,
+        },
+        {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
         },
@@ -327,14 +337,6 @@ describe('Exploration editor page component', () => {
         },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).overrideModule(BrowserDynamicTestingModule, {
-      set: {
-        entryComponents: [
-          LostChangesModalComponent,
-          WelcomeModalComponent,
-          HelpModalComponent,
-        ],
-      },
     });
   });
 

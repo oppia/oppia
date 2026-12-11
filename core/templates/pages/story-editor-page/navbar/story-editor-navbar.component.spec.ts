@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for the story editor navbar component.
  */
 
-// @ts-nocheck
-
 import {Story, StoryBackendDict} from 'domain/story/story.model';
 import {StoryNode} from 'domain/story/story-node.model';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
@@ -31,11 +29,13 @@ import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
 import {StoryEditorStateService} from '../services/story-editor-state.service';
 import {StoryEditorNavbarComponent} from './story-editor-navbar.component';
 import {StoryEditorUnpublishModalComponent} from '../modal-templates/story-editor-unpublish-modal.component';
-import {EditableStoryBackendApiService} from 'domain/story/editable-story-backend-api.service';
+import {
+  EditableStoryBackendApiService,
+  StoryPublicationAction,
+} from 'domain/story/editable-story-backend-api.service';
 import {AlertsService} from 'services/alerts.service';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {StoryEditorNavigationService} from '../services/story-editor-navigation.service';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {NgbModal, NgbModalRef, NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {PlatformFeatureService} from '../../../services/platform-feature.service';
 import {StoryUpdateService} from 'domain/story/story-update.service';
@@ -88,13 +88,7 @@ describe('Story editor navbar component', () => {
         },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    })
-      .overrideModule(BrowserDynamicTestingModule, {
-        set: {
-          entryComponents: [StoryEditorUnpublishModalComponent],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
   });
 
   beforeEach(() => {
@@ -970,11 +964,17 @@ describe('Story editor navbar component', () => {
     let changeStoryStatusSpy = spyOn(
       storyEditorStateService,
       'changeStoryPublicationStatus'
-    ).and.callFake((newStatus: string, callback: () => void) => {
-      if (callback) {
-        callback();
+    ).and.callFake(
+      (
+        publicationAction: StoryPublicationAction,
+        successCallback: (value?: Object) => void
+      ) => {
+        if (successCallback) {
+          successCallback();
+        }
+        return true;
       }
-    });
+    );
     let unpublishStorySpy = spyOn(component, 'unpublishStory');
     let loadStorySpy = spyOn(
       storyEditorStateService,
