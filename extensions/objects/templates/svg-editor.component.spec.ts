@@ -233,9 +233,7 @@ describe('SvgEditor', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [SvgEditorComponent],
-      schemas: [NO_ERRORS_SCHEMA],
-      imports: [],
+      imports: [SvgEditorComponent],
       providers: [
         {
           provide: AssetsBackendApiService,
@@ -260,7 +258,11 @@ describe('SvgEditor', () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(SvgEditorComponent, {
+        set: {imports: [], schemas: [NO_ERRORS_SCHEMA]},
+      })
+      .compileComponents();
     svgSanitizerService = TestBed.inject(SvgSanitizerService);
     pageContextService = TestBed.inject(PageContextService);
     csrfService = TestBed.inject(CsrfTokenService);
@@ -1098,9 +1100,7 @@ describe('SvgEditor initialized with value attribute', () => {
   };
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [SvgEditorComponent],
-      schemas: [NO_ERRORS_SCHEMA],
-      imports: [],
+      imports: [SvgEditorComponent],
       providers: [
         {
           provide: AssetsBackendApiService,
@@ -1113,7 +1113,11 @@ describe('SvgEditor initialized with value attribute', () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(SvgEditorComponent, {
+        set: {imports: [], schemas: [NO_ERRORS_SCHEMA]},
+      })
+      .compileComponents();
     component = TestBed.createComponent(SvgEditorComponent).componentInstance;
     component.value = 'svgimageFilename1.svg';
     pageContextService = TestBed.inject(PageContextService);
@@ -1247,9 +1251,7 @@ describe('SvgEditor with image save destination as local storage', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [SvgEditorComponent],
-      schemas: [NO_ERRORS_SCHEMA],
-      imports: [],
+      imports: [SvgEditorComponent],
       providers: [
         {
           provide: AssetsBackendApiService,
@@ -1274,7 +1276,11 @@ describe('SvgEditor with image save destination as local storage', () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(SvgEditorComponent, {
+        set: {imports: [], schemas: [NO_ERRORS_SCHEMA]},
+      })
+      .compileComponents();
     pageContextService = TestBed.inject(PageContextService);
     spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
       AppConstants.IMAGE_SAVE_DESTINATION_LOCAL_STORAGE

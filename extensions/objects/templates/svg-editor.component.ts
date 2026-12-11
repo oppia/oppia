@@ -17,6 +17,7 @@
  */
 
 import {lastValueFrom} from 'rxjs';
+import {NgClass, NgStyle} from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -26,8 +27,12 @@ import {
   Output,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {SafeResourceUrl} from '@angular/platform-browser';
+import {NgbTooltipModule} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
+import {ImageReceiverModule} from 'components/forms/custom-forms-directives/image-receiver.module';
 import {fabric} from 'fabric';
 import {ImagePreloaderService} from 'pages/exploration-player-page/services/image-preloader.service';
 import {AlertsService} from 'services/alerts.service';
@@ -109,7 +114,14 @@ type FabricSvgLoadCallback = (
   templateUrl: './svg-editor.component.html',
   styleUrls: ['./svg-editor.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [
+    FormsModule,
+    ImageReceiverModule,
+    MatProgressSpinnerModule,
+    NgbTooltipModule,
+    NgClass,
+    NgStyle,
+  ],
 })
 export class SvgEditorComponent implements OnInit {
   @Input() value!: string;

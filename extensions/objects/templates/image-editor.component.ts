@@ -42,6 +42,7 @@
  * `this.data.metadata.uploadedImageData`, make sure that you also update
  * imgData. Failing to do so could lead to unpredictable behavior.
  */
+import {NgStyle} from '@angular/common';
 import {
   Component,
   EventEmitter,
@@ -55,8 +56,10 @@ import {
 import {SafeResourceUrl} from '@angular/platform-browser';
 // eslint-disable-next-line oppia/disallow-httpclient
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
+import {TranslateModule} from '@ngx-translate/core';
 
 import {AppConstants} from 'app.constants';
+import {ImageReceiverModule} from 'components/forms/custom-forms-directives/image-receiver.module';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {ImagePreloaderService} from 'pages/exploration-player-page/services/image-preloader.service';
 import {AlertsService} from 'services/alerts.service';
@@ -145,7 +148,7 @@ interface ImageUploadBackendResponse {
   templateUrl: './image-editor.component.html',
   styleUrls: ['./image-editor.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [ImageReceiverModule, NgStyle, TranslateModule],
 })
 export class ImageEditorComponent implements OnInit, OnChanges {
   @Input() modalId!: symbol;

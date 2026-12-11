@@ -16,13 +16,15 @@
               </div>
             </a>
           }
-          <picture>
-            <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
-            <source type="image/png" [srcset]="profilePicturePngDataUrl">
-            <img [src]="profilePicturePngDataUrl"
-                 class="oppia-profile-picture-fullsize e2e-test-profile-user-photo"
-                 alt="User profile picture">
-          </picture>
+          @if (profilePicturePngDataUrl) {
+            <picture>
+              <source type="image/webp" [srcset]="profilePictureWebpDataUrl">
+              <source type="image/png" [srcset]="profilePicturePngDataUrl">
+              <img [src]="profilePicturePngDataUrl"
+                   class="oppia-profile-picture-fullsize e2e-test-profile-user-photo"
+                   alt="User profile picture">
+            </picture>
+          }
         </div>
       </div>
 

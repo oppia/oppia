@@ -40,7 +40,7 @@ import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {AlertsService} from 'services/alerts.service';
 import {SimpleChanges} from '@angular/core';
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
-import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {MockTranslateModule} from 'tests/unit-test-utils';
 import {GifFramesService} from 'third-party-imports/gif-frames.import';
 import {of} from 'rxjs';
 import {
@@ -381,9 +381,7 @@ describe('ImageEditor', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [ImageEditorComponent, MockTranslatePipe],
-      schemas: [NO_ERRORS_SCHEMA],
-      imports: [],
+      imports: [ImageEditorComponent],
       providers: [
         {
           provide: ImageUploadHelperService,
@@ -394,7 +392,11 @@ describe('ImageEditor', () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(ImageEditorComponent, {
+        set: {imports: [MockTranslateModule], schemas: [NO_ERRORS_SCHEMA]},
+      })
+      .compileComponents();
   }));
 
   beforeEach(() => {

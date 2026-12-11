@@ -25,13 +25,15 @@ import {
   SimpleChanges,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import {ImageEditorComponent} from './image-editor.component';
+import {SvgEditorComponent} from './svg-editor.component';
 
 @Component({
   selector: 'filepath-editor',
   templateUrl: './filepath-editor.component.html',
   styleUrls: ['./filepath-editor.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [ImageEditorComponent, SvgEditorComponent],
 })
 export class FilepathEditorComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks

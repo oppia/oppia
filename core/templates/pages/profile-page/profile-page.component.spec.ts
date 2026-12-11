@@ -213,6 +213,18 @@ describe('Profile page', () => {
     mockWindowRef.nativeWindow.location.href = '';
   });
 
+  it('should render the avatar only after the profile image URL is available', fakeAsync(() => {
+    const profile: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+    expect(profile.querySelector('.e2e-test-profile-user-photo')).toBeNull();
+
+    tick();
+    fixture.detectChanges();
+    expect(
+      profile.querySelector('.e2e-test-profile-user-photo')?.getAttribute('src')
+    ).toBe('default-image-url-png');
+  }));
+
   it('should initialize', fakeAsync(() => {
     spyOn(componentInstance, 'updateSubscriptionButtonPopoverText');
     spyOn(loaderService, 'hideLoadingScreen');

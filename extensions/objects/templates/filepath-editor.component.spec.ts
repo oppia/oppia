@@ -12,8 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {NO_ERRORS_SCHEMA, SimpleChanges} from '@angular/core';
-import {waitForAsync, TestBed} from '@angular/core/testing';
+import {SimpleChanges} from '@angular/core';
+import {
+  ComponentFixture,
+  DeferBlockBehavior,
+  DeferBlockState,
+  TestBed,
+  waitForAsync,
+} from '@angular/core/testing';
 import {FilepathEditorComponent} from './filepath-editor.component';
 
 /**
@@ -21,17 +27,33 @@ import {FilepathEditorComponent} from './filepath-editor.component';
  */
 
 describe('File path editor', () => {
+  let fixture: ComponentFixture<FilepathEditorComponent>;
   let component: FilepathEditorComponent;
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [FilepathEditorComponent],
-      schemas: [NO_ERRORS_SCHEMA],
+      imports: [FilepathEditorComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
     }).compileComponents();
   }));
   beforeEach(() => {
-    component = TestBed.createComponent(
-      FilepathEditorComponent
-    ).componentInstance;
+    fixture = TestBed.createComponent(FilepathEditorComponent);
+    component = fixture.componentInstance;
+  });
+
+  it('should defer loading the diagram editor until it is opened', async () => {
+    const host: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+    expect(await fixture.getDeferBlocks()).toEqual([]);
+
+    component.onClickCreateImage();
+    fixture.detectChanges();
+    const [diagramEditor] = await fixture.getDeferBlocks();
+    await diagramEditor.render(DeferBlockState.Loading);
+
+    expect(host.querySelector('svg-editor')).toBeNull();
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(
+      'Loading diagram editor…'
+    );
   });
 
   it('should show svg editor when filepath represents an svg', () => {

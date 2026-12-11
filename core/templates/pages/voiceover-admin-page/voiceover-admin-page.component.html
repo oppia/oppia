@@ -52,6 +52,7 @@
                     @if (isAutogenerationSupportedByCloudService(languageAccentCodeToDescription.key)) {
                       <mat-form-field class="autogeneration-select-field">
                         <mat-select [(ngModel)]="languageAccentCodesToSupportsAutogeneration[languageAccentCodeToDescription.key]"
+                                    [aria-label]="'Supports autogeneration for ' + languageAccentCodeToDescription.value"
                                     (selectionChange)="updateSupportsAutogenerationField(languageAccentCodeToDescription.key, $event.value)"
                                     [ngClass]="'e2e-test-' + languageAccentCodeToDescription.key + '-supports-autogeneration-select'">
                           <mat-option class="e2e-test-autogeneration-option-selector" [value]="true">Yes</mat-option>
@@ -61,6 +62,7 @@
                     }
                   </span>
                   <button (click)="removeLanguageAccentCodeSupport(languageAccentCodeToDescription.key)"
+                          [attr.aria-label]="'Remove support for ' + languageAccentCodeToDescription.value"
                           mat-icon-button>
                     <mat-icon>close</mat-icon>
                   </button>
@@ -115,8 +117,8 @@
   @if (!isExplorationDataResponseContainerShown) {
     <div class="exploration-data-request-container">
       <div class="exploration-data-request-input-container">
-        <span class="exploration-id-label">Exploration ID: </span>
-        <input class="exploration-id-input" [(ngModel)]="explorationIDForVoiceoverRegeneration" type="text">
+        <label for="voiceover-exploration-id" class="exploration-id-label">Exploration ID:</label>
+        <input id="voiceover-exploration-id" class="exploration-id-input" [(ngModel)]="explorationIDForVoiceoverRegeneration" type="text">
         @if (!explorationDataResponseForVoiceoverRegeneration) {
           <button class="btn btn-primary exploration-data-request-button"
                   (click)="fetchExplorationDataForVoiceoverRegeneration()"

@@ -101,6 +101,28 @@ describe('Voiceover Admin Page component ', () => {
     languageUtilService = TestBed.inject(LanguageUtilService);
   });
 
+  it('should label the exploration ID input and accent controls', () => {
+    spyOn(component, 'ngOnInit');
+    component.pageIsInitialized = true;
+    component.languageAccentCodeIsPresent = true;
+    component.supportedLanguageAccentCodesToDescriptions = {
+      'en-US': 'English (United States)',
+    };
+    component.languageAccentCodesToSupportsAutogeneration = {'en-US': true};
+    component.cloudSupportedLanguageAccentCodes = ['en-US'];
+    fixture.detectChanges();
+
+    const page: HTMLElement = fixture.nativeElement;
+    const input = page.querySelector<HTMLInputElement>('.exploration-id-input');
+    expect(input?.labels?.item(0)?.textContent).toBe('Exploration ID:');
+    expect(page.querySelector('mat-select')?.getAttribute('aria-label')).toBe(
+      'Supports autogeneration for English (United States)'
+    );
+    expect(
+      page.querySelector('mat-list-item button')?.getAttribute('aria-label')
+    ).toBe('Remove support for English (United States)');
+  });
+
   it('should initialize the component', fakeAsync(() => {
     let languageAccentMasterList = {
       en: {

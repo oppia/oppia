@@ -1,18 +1,32 @@
 @if (svgEditorIsShown) {
-  <svg-editor
-              (validityChange)="validityHasChanged($event)"
-              (valueChanged)="valueHasChanged($event)"
-              (discardImage)="resetEditor()"
-              [value]="value">
-  </svg-editor>
-}
-@if (imageEditorIsShown) {
-  <image-editor
+  @defer (when svgEditorIsShown) {
+    <svg-editor
                 (validityChange)="validityHasChanged($event)"
                 (valueChanged)="valueHasChanged($event)"
-                [value]="value"
-                [modalId]="modalId">
-  </image-editor>
+                (discardImage)="resetEditor()"
+                [value]="value">
+    </svg-editor>
+  } @loading {
+    <p role="status">Loading diagram editor…</p>
+  } @error {
+    <p role="alert">The diagram editor could not load.</p>
+    <button type="button" class="btn btn-secondary" (click)="resetEditor()">Back</button>
+  }
+}
+@if (imageEditorIsShown) {
+  @defer (when imageEditorIsShown) {
+    <image-editor
+                  (validityChange)="validityHasChanged($event)"
+                  (valueChanged)="valueHasChanged($event)"
+                  [value]="value"
+                  [modalId]="modalId">
+    </image-editor>
+  } @loading {
+    <p role="status">Loading image editor…</p>
+  } @error {
+    <p role="alert">The image editor could not load.</p>
+    <button type="button" class="btn btn-secondary" (click)="resetEditor()">Back</button>
+  }
 }
 @if (!svgEditorIsShown && !imageEditorIsShown) {
   <div class="create-or-upload-image-selector-container">
