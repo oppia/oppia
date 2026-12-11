@@ -173,6 +173,47 @@ describe('Translation language selector', () => {
     expect(component.setActiveLanguageCode.emit).toHaveBeenCalledWith('fr');
   });
 
+  it('should load submitted language options once on first open', fakeAsync(() => {
+    fixture = TestBed.createComponent(TranslationLanguageSelectorComponent);
+    component = fixture.componentInstance;
+    component.includeAllOption = true;
+    component.activeLanguageCode = null;
+    const fetchSpy = spyOn(
+      contributionOpportunitiesBackendApiServiceStub,
+      'fetchFeaturedTranslationLanguagesAsync'
+    ).and.callThrough();
+
+    fixture.detectChanges();
+    expect(component.languageSelection).toBe('All languages');
+    expect(component.options).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    clickDropdown();
+    expect(component.options[0]).toEqual({
+      id: '',
+      description: 'All languages',
+    });
+    expect(component.languageIdToDescription.en).toBe('English');
+    expect(component.featuredLanguages).toEqual(featuredLanguages);
+
+    clickDropdown();
+    clickDropdown();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  }));
+
+  it('should not save preferred language when includeAllOption is true', () => {
+    component.includeAllOption = true;
+    const saveSpy = spyOn(
+      contributionOpportunitiesBackendApiServiceStub,
+      'savePreferredTranslationLanguageAsync'
+    );
+
+    component.selectOption('fr');
+    component.selectOption('');
+
+    expect(saveSpy).not.toHaveBeenCalled();
+  });
+
   it('should show details of featured language', fakeAsync(() => {
     clickDropdown();
 

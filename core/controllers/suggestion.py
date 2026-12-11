@@ -48,6 +48,8 @@ from typing import (
     Mapping,
     Optional,
     Sequence,
+    Set,
+    Tuple,
     TypedDict,
     TypeVar,
     Union,
@@ -1008,6 +1010,8 @@ class UserSubmittedSuggestionsHandlerNormalizedRequestDict(TypedDict):
     limit: int
     offset: int
     sort_key: str
+    topic_id: Optional[str]
+    language_code: Optional[str]
 
 
 class UserSubmittedSuggestionsHandler(
@@ -1051,8 +1055,74 @@ class UserSubmittedSuggestionsHandler(
                 'schema': {'type': 'basestring'},
                 'choices': feconf.SUGGESTIONS_SORT_KEYS,
             },
+            'topic_id': {
+                'schema': {'type': 'basestring'},
+                'default_value': None,
+            },
+            'language_code': {
+                'schema': {
+                    'type': 'basestring',
+                    'validators': [{'id': 'is_supported_audio_language_code'}],
+                },
+                'default_value': None,
+            },
         }
     }
+
+    def _get_translation_targets_for_topic(
+        self, topic_id: Optional[str]
+    ) -> Optional[Set[Tuple[str, str]]]:
+        """Gets the (target type, target ID) pairs linked to the given topic.
+
+        Args:
+            topic_id: str|None. The ID of the topic whose translation targets
+                should be returned. If None or empty, no topic filtering is
+                needed.
+
+        Returns:
+            set(tuple(str, str))|None. The (target type, target ID) pairs
+            linked to the topic, or None to indicate that no filtering is
+            needed.
+
+        Raises:
+            InvalidInputException. The supplied topic ID does not correspond
+                to an existing topic.
+        """
+        if not topic_id:
+            return None
+        topic = topic_fetchers.get_topic_by_id(topic_id, strict=False)
+        if topic is None:
+            raise self.InvalidInputException(
+                f'The topic ID \'{topic_id}\' is not valid'
+            )
+        if feature_flag_services.is_feature_flag_enabled(
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS.value,
+            self.user_id,
+        ):
+            return opportunity_services.get_translation_opportunity_targets_by_topic_id(
+                topic.id
+            )
+        opportunity_summaries = opportunity_services.get_exploration_opportunity_summaries_by_topic_id(
+            topic.id
+        )
+        return {
+            (feconf.ENTITY_TYPE_EXPLORATION, summary.id)
+            for summary in opportunity_summaries
+        }
+
+    def _filter_suggestions_by_topic(
+        self,
+        suggestions: Sequence[suggestion_registry.BaseSuggestion],
+        allowed_targets: Optional[Set[Tuple[str, str]]],
+    ) -> Sequence[suggestion_registry.BaseSuggestion]:
+        """Keeps suggestions whose target belongs to the selected topic."""
+        if allowed_targets is None:
+            return suggestions
+        return [
+            suggestion
+            for suggestion in suggestions
+            if (suggestion.target_type, suggestion.target_id) in allowed_targets
+        ]
 
     @acl_decorators.can_suggest_changes
     def get(self, target_type: str, suggestion_type: str) -> None:
@@ -1070,6 +1140,11 @@ class UserSubmittedSuggestionsHandler(
         limit = self.normalized_request['limit']
         offset = self.normalized_request['offset']
         sort_key = self.normalized_request['sort_key']
+        topic_id = self.normalized_request.get('topic_id')
+        language_code = self.normalized_request.get('language_code')
+        allowed_targets = None
+        if suggestion_type == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT:
+            allowed_targets = self._get_translation_targets_for_topic(topic_id)
         suggestions, next_offset = (
             suggestion_services.get_submitted_suggestions_by_offset(
                 self.user_id,
@@ -1078,6 +1153,7 @@ class UserSubmittedSuggestionsHandler(
                 offset,
                 sort_key,
                 target_type=self._get_target_type_filter(target_type),
+                language_code=language_code,
             )
         )
         if suggestion_type == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT:
@@ -1087,9 +1163,12 @@ class UserSubmittedSuggestionsHandler(
             # will be of type 'SuggestionTranslateContent'. So, to narrow
             # down the type from Sequence[BaseSuggestion] to Sequence[
             # SuggestionTranslateContent], we have used cast here.
+            raw_suggestions = suggestions
             translatable_suggestions = cast(
                 Sequence[suggestion_registry.SuggestionTranslateContent],
-                suggestions,
+                self._filter_suggestions_by_topic(
+                    raw_suggestions, allowed_targets
+                ),
             )
             suggestions_with_translatable_exps = (
                 suggestion_services.get_suggestions_with_editable_explorations(
@@ -1097,13 +1176,13 @@ class UserSubmittedSuggestionsHandler(
                 )
             )
             while (
-                len(translatable_suggestions) > 0
+                len(raw_suggestions) > 0
                 and len(suggestions_with_translatable_exps) == 0
             ):
                 # If all of the fetched suggestions are filtered out, then keep
                 # fetching until we have some suggestions to return or there
                 # are no more results.
-                translatable_suggestions, next_offset = (
+                raw_suggestions, next_offset = (
                     suggestion_services.get_submitted_suggestions_by_offset(
                         self.user_id,
                         feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
@@ -1111,7 +1190,18 @@ class UserSubmittedSuggestionsHandler(
                         next_offset,
                         sort_key,
                         target_type=self._get_target_type_filter(target_type),
+                        language_code=language_code,
                     )
+                )
+                # Here we use cast because this loop only fetches translation
+                # suggestions, so the type can be narrowed from
+                # Sequence[BaseSuggestion] to
+                # Sequence[SuggestionTranslateContent].
+                translatable_suggestions = cast(
+                    Sequence[suggestion_registry.SuggestionTranslateContent],
+                    self._filter_suggestions_by_topic(
+                        raw_suggestions, allowed_targets
+                    ),
                 )
                 suggestions_with_translatable_exps = suggestion_services.get_suggestions_with_editable_explorations(
                     translatable_suggestions
