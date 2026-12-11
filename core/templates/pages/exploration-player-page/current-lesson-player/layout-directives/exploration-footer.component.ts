@@ -191,7 +191,13 @@ export class ExplorationFooterComponent {
     const mostRecentlyReachedCheckpointIndex =
       this.getMostRecentlyReachedCheckpointIndex();
 
-    this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+    // The transcript may not contain a checkpoint card yet (e.g. when the
+    // lesson is opened from a feedback link), so the index can be 0. Clamp
+    // the count so that it never becomes negative.
+    this.completedCheckpointsCount = Math.max(
+      0,
+      mostRecentlyReachedCheckpointIndex - 1
+    );
 
     if (this.completedCheckpointsCount === 0) {
       this.conversationFlowService.onShowProgressModal.emit();
@@ -276,7 +282,13 @@ export class ExplorationFooterComponent {
     let mostRecentlyReachedCheckpointIndex =
       this.getMostRecentlyReachedCheckpointIndex();
 
-    this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+    // The transcript may not contain a checkpoint card yet (e.g. when the
+    // lesson is opened from a feedback link), so the index can be 0. Clamp
+    // the count so that it never becomes negative.
+    this.completedCheckpointsCount = Math.max(
+      0,
+      mostRecentlyReachedCheckpointIndex - 1
+    );
 
     let displayedCardIndex = this.playerPositionService.getDisplayedCardIndex();
     if (displayedCardIndex > 0) {

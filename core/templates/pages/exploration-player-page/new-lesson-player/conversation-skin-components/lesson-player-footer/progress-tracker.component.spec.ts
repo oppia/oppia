@@ -315,6 +315,22 @@ describe('ProgressTrackerComponent', () => {
     ).toHaveBeenCalled();
   });
 
+  it('should not show a negative progress count when no checkpoint has been reached', () => {
+    mockCheckpointProgressService.getMostRecentlyReachedCheckpointIndex.and.returnValue(
+      0
+    );
+    spyOn(mockConversationFlowService.onShowProgressModal, 'emit');
+    spyOn(component, 'openProgressReminderModal');
+
+    component.showProgressReminderModal();
+
+    expect(component.completedCheckpointsCount).toBe(0);
+    expect(
+      mockConversationFlowService.onShowProgressModal.emit
+    ).toHaveBeenCalled();
+    expect(component.openProgressReminderModal).not.toHaveBeenCalled();
+  });
+
   it('should open progress reminder modal when completedCheckpointsCount is greater than 0', () => {
     mockCheckpointProgressService.getMostRecentlyReachedCheckpointIndex.and.returnValue(
       3

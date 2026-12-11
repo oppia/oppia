@@ -432,6 +432,28 @@ describe('CheckpointBarComponent', () => {
     expect(component.checkpointStatusArray[3]).toBe('incomplete');
   });
 
+  it('should not set a negative completed count when no checkpoint has been reached', () => {
+    component.checkpointCount = 3;
+    component.expEnded = false;
+    mockCheckpointProgressService.getMostRecentlyReachedCheckpointIndex.and.returnValue(
+      0
+    );
+    mockPlayerPositionService.getDisplayedCardIndex.and.returnValue(0);
+    mockExplorationEngineService.getState.and.returnValue({name: 'testState'});
+    mockExplorationEngineService.getStateCardByName.and.returnValue({
+      isTerminal: jasmine.createSpy('isTerminal').and.returnValue(false),
+    });
+    spyOn(component, 'getCompletedProgressBarWidth').and.returnValue(0);
+
+    component.updateLessonProgressBar();
+
+    expect(component.completedCheckpointsCount).toBe(0);
+    expect(component.checkpointStatusArray[0]).toBe('in-progress');
+    expect(component.checkpointStatusArray[1]).toBe('incomplete');
+    expect(component.checkpointStatusArray[2]).toBe('incomplete');
+    expect(Object.keys(component.checkpointStatusArray)).not.toContain('-1');
+  });
+
   it('should set displayed card index when returning to completed checkpoint', () => {
     component.checkpointIndexes = [0, 10, 20, 30];
     component.checkpointStatusArray = [
