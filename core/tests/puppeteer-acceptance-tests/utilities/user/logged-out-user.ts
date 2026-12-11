@@ -230,8 +230,7 @@ const tabsFirstVolunteerExpectationsInVolunteerPage =
   '.e2e-test-volunteer-page-first-expectations';
 const tabsSecondVolunteerExpectationsInVolunteerPage =
   '.e2e-test-volunteer-page-second-expectations';
-// This is an external component's selector so it is not prefixed with "e2e-test".
-const tabsLabelsInVolunteerPage = '.mat-tab-label';
+const tabsLabelsInVolunteerPage = '[role="tab"]';
 const donorBoxIframe = '.e2e-test-donate-page-iframe';
 const languageDropdown = '.e2e-test-language-dropdown';
 const featuresSectionInAboutPage = '.e2e-test-about-page-features-section';
@@ -2641,53 +2640,45 @@ export class LoggedOutUser extends BaseUser {
       throw new Error('The tabs section is not visible in Volunteer page');
     }
 
-    const tabLablels = await this.page.$$(tabsLabelsInVolunteerPage);
     const expectedFirstTabHeading = 'Outreach volunteer expectations';
     const expectedSecondTabHeading = 'Software volunteer expectations';
 
-    const firstTabHeading = await this.page.$eval(
+    await this.expectTextContentToContain(
       tabsFirstVolunteerExpectationsInVolunteerPage,
-      el => el.textContent
+      expectedFirstTabHeading
     );
-    if (!firstTabHeading?.includes(expectedFirstTabHeading)) {
-      throw new Error(
-        `Expected first tab heading to contain "${expectedFirstTabHeading}" , but got "${firstTabHeading}"`
-      );
-    }
 
     // Toggle to the next tab.
     if (!this.isViewportAtMobileWidth()) {
-      await tabLablels[1].click();
+      await this.clickOnElementWithSelector(
+        tabsLabelsInVolunteerPage,
+        tabsSection,
+        2
+      );
     } else {
       await this.clickOnElementWithSelector(tabsNextButtonInVolunteerPage);
     }
 
-    const secondTabHeading = await this.page.$eval(
+    await this.expectTextContentToContain(
       tabsSecondVolunteerExpectationsInVolunteerPage,
-      el => el.textContent
+      expectedSecondTabHeading
     );
-    if (!secondTabHeading?.includes(expectedSecondTabHeading)) {
-      throw new Error(
-        `Expected second tab heading to contain "${expectedSecondTabHeading}", but got "${secondTabHeading}"`
-      );
-    }
 
     // Toggle to the previous tab.
     if (!this.isViewportAtMobileWidth()) {
-      await tabLablels[0].click();
+      await this.clickOnElementWithSelector(
+        tabsLabelsInVolunteerPage,
+        tabsSection,
+        1
+      );
     } else {
       await this.clickOnElementWithSelector(tabsPreviousButtonInVolunteerPage);
     }
 
-    const firstTabAgain = await this.page.$eval(
+    await this.expectTextContentToContain(
       tabsFirstVolunteerExpectationsInVolunteerPage,
-      el => el.textContent
+      expectedFirstTabHeading
     );
-    if (!firstTabAgain?.includes(expectedFirstTabHeading)) {
-      throw new Error(
-        `Expected first tab heading to contain "${expectedFirstTabHeading}" again, but got "${firstTabHeading}"`
-      );
-    }
   }
 
   /**

@@ -1310,13 +1310,14 @@ export class BaseUser {
     // To wait for all images to load and the page to be stable.
     await currentPage.waitForTimeout(5000);
 
-    // Disable all CSS transitions and animations before taking the
-    // screenshot to prevent snapshot mismatches caused by transitions
-    // being mid-way when the screenshot is captured.
+    // Disable transitions and animations before taking the screenshot.
+    // Material's completed bottom sheet animation holds the sheet in view.
     const styleHandle = await currentPage.addStyleTag({
       content: `
         *, *::before, *::after {
           transition: none !important;
+        }
+        *:not(.mat-bottom-sheet-container-enter), *::before, *::after {
           animation: none !important;
         }
       `,
