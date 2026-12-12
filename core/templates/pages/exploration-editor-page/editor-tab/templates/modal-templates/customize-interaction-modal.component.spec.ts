@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for Customize Interaction Modal.
  */
 
-// @ts-nocheck
-
 import {
   ChangeDetectorRef,
   EventEmitter,
@@ -574,9 +572,9 @@ describe('Customize Interaction Modal Component', () => {
     'should save and populate null for ContentIds' +
       ' for DragAndDropSortInput intreaction',
     fakeAsync(() => {
-      spyOn(component, 'getContentIdToContent').and.returnValue(
-        SubtitledUnicode.createDefault('unicode', 'contentId 1')
-      );
+      spyOn(component, 'getContentIdToContent').and.returnValue({
+        'contentId 1': 'unicode',
+      });
 
       stateInteractionIdService.displayed = 'DragAndDropSortInput';
       component.originalContentIdToContent = {};
