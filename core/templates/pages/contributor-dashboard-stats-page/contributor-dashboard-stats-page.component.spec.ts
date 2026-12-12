@@ -1,0 +1,483 @@
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS-IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+/**
+ * @fileoverview Unit tests for contributor dashboard stats page component.
+ */
+
+import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {
+  ContributorDashboardStatsBackendApiService,
+  ContributorDashboardStatsData,
+  SupportedLanguage,
+  TopicStat,
+} from './contributor-dashboard-stats-backend-api.service';
+import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {ContributorDashboardStatsPageComponent} from './contributor-dashboard-stats-page.component';
+
+describe('ContributorDashboardStatsPageComponent', () => {
+  let component: ContributorDashboardStatsPageComponent;
+  let fixture: ComponentFixture<ContributorDashboardStatsPageComponent>;
+  let statsApiService: ContributorDashboardStatsBackendApiService;
+
+  const mockStatsData: ContributorDashboardStatsData = {
+    topicStats: [
+      {
+        topicId: 'fractions_topic',
+        topicName: 'Fractions',
+        totalChaptersCount: 2,
+        totalCardsCount: 40,
+        lastProgressDate: '2026-11-20',
+        isStalled: false,
+        questionStats: {
+          totalSkillsCount: 2,
+          totalQuestionsSubmitted: 18,
+          totalQuestionsReviewed: 15,
+          targetQuestionsCount: 20,
+          skillsWithSufficientQuestionsCount: 1,
+          completedSkillsCount: 1,
+          inProgressSkillsCount: 1,
+          unstartedSkillsCount: 0,
+          progressPercentage: 75.0,
+          submissionProgressPercentage: 90.0,
+          isTopicCompleted: false,
+          skills: [],
+        },
+        translationStatsByLanguage: {
+          hi: {
+            languageCode: 'hi',
+            languageName: 'Hindi',
+            translatedCardsCount: 32,
+            submittedCardsCount: 36,
+            totalCardsCount: 40,
+            completedChaptersCount: 1,
+            inProgressChaptersCount: 1,
+            unstartedChaptersCount: 0,
+            totalChaptersCount: 2,
+            progressPercentage: 80.0,
+            submissionProgressPercentage: 90.0,
+            isTopicCompleted: false,
+            chapters: [],
+          },
+        },
+      },
+      {
+        topicId: 'addition_topic',
+        topicName: 'Basic Addition',
+        totalChaptersCount: 1,
+        totalCardsCount: 20,
+        lastProgressDate: '2026-11-20',
+        isStalled: false,
+        questionStats: {
+          totalSkillsCount: 1,
+          totalQuestionsSubmitted: 10,
+          totalQuestionsReviewed: 10,
+          targetQuestionsCount: 10,
+          skillsWithSufficientQuestionsCount: 1,
+          completedSkillsCount: 1,
+          inProgressSkillsCount: 0,
+          unstartedSkillsCount: 0,
+          progressPercentage: 100.0,
+          submissionProgressPercentage: 100.0,
+          isTopicCompleted: true,
+          skills: [],
+        },
+        translationStatsByLanguage: {
+          hi: {
+            languageCode: 'hi',
+            languageName: 'Hindi',
+            translatedCardsCount: 20,
+            submittedCardsCount: 20,
+            totalCardsCount: 20,
+            completedChaptersCount: 1,
+            inProgressChaptersCount: 0,
+            unstartedChaptersCount: 0,
+            totalChaptersCount: 1,
+            progressPercentage: 100.0,
+            submissionProgressPercentage: 100.0,
+            isTopicCompleted: true,
+            chapters: [],
+          },
+        },
+      },
+      {
+        topicId: 'stalled_topic',
+        topicName: 'Stalled Geometry',
+        totalChaptersCount: 1,
+        totalCardsCount: 15,
+        lastProgressDate: '2026-10-01',
+        isStalled: true,
+        questionStats: {
+          totalSkillsCount: 1,
+          totalQuestionsSubmitted: 5,
+          totalQuestionsReviewed: 5,
+          targetQuestionsCount: 10,
+          skillsWithSufficientQuestionsCount: 0,
+          completedSkillsCount: 0,
+          inProgressSkillsCount: 1,
+          unstartedSkillsCount: 0,
+          progressPercentage: 50.0,
+          submissionProgressPercentage: 50.0,
+          isTopicCompleted: false,
+          skills: [],
+        },
+        translationStatsByLanguage: {
+          hi: {
+            languageCode: 'hi',
+            languageName: 'Hindi',
+            translatedCardsCount: 5,
+            submittedCardsCount: 5,
+            totalCardsCount: 15,
+            completedChaptersCount: 0,
+            inProgressChaptersCount: 1,
+            unstartedChaptersCount: 0,
+            totalChaptersCount: 1,
+            progressPercentage: 33.3,
+            submissionProgressPercentage: 33.3,
+            isTopicCompleted: false,
+            chapters: [],
+          },
+        },
+      },
+      {
+        topicId: 'unstarted_topic',
+        topicName: 'Negative Numbers',
+        totalChaptersCount: 1,
+        totalCardsCount: 25,
+        lastProgressDate: '2026-10-01',
+        isStalled: false,
+        questionStats: {
+          totalSkillsCount: 1,
+          totalQuestionsSubmitted: 0,
+          totalQuestionsReviewed: 0,
+          targetQuestionsCount: 10,
+          skillsWithSufficientQuestionsCount: 0,
+          completedSkillsCount: 0,
+          inProgressSkillsCount: 0,
+          unstartedSkillsCount: 1,
+          progressPercentage: 0.0,
+          submissionProgressPercentage: 0.0,
+          isTopicCompleted: false,
+          skills: [],
+        },
+        translationStatsByLanguage: {
+          hi: {
+            languageCode: 'hi',
+            languageName: 'Hindi',
+            translatedCardsCount: 0,
+            submittedCardsCount: 0,
+            totalCardsCount: 25,
+            completedChaptersCount: 0,
+            inProgressChaptersCount: 0,
+            unstartedChaptersCount: 1,
+            totalChaptersCount: 1,
+            progressPercentage: 0.0,
+            submissionProgressPercentage: 0.0,
+            isTopicCompleted: false,
+            chapters: [],
+          },
+        },
+      },
+    ],
+    summaryStats: {
+      totalTopicsCount: 4,
+      totalChaptersCount: 5,
+      totalQuestionsCount: 33,
+      fullyTranslatedTopicsCount: 1,
+    },
+    supportedLanguages: [
+      {languageCode: 'hi', languageName: 'Hindi'},
+      {languageCode: 'es', languageName: 'Spanish'},
+    ],
+  };
+
+  beforeEach(waitForAsync(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      declarations: [ContributorDashboardStatsPageComponent, MockTranslatePipe],
+      providers: [ContributorDashboardStatsBackendApiService],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+  }));
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(ContributorDashboardStatsPageComponent);
+    component = fixture.componentInstance;
+    statsApiService = TestBed.inject(
+      ContributorDashboardStatsBackendApiService
+    );
+    spyOn(statsApiService, 'fetchStatsDataAsync').and.returnValue(
+      Promise.resolve(mockStatsData)
+    );
+  });
+
+  it('should initialize and load stats data successfully', async () => {
+    await component.ngOnInit();
+    expect(component.isLoading).toBeFalse();
+    expect(component.topicStats.length).toBe(4);
+    expect(component.selectedLanguageCode).toBe('hi');
+    expect(component.getSelectedLanguageName()).toBe('Hindi');
+  });
+
+  it('should handle API failure gracefully in loadStatsData', async () => {
+    (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
+      Promise.reject(new Error('Network error'))
+    );
+    await component.loadStatsData();
+    expect(component.isLoading).toBeFalse();
+    expect(component.hasError).toBeTrue();
+  });
+
+  it('should fallback to first language when Hindi is not available', async () => {
+    const dataWithoutHindi: ContributorDashboardStatsData = {
+      ...mockStatsData,
+      supportedLanguages: [{languageCode: 'es', languageName: 'Spanish'}],
+    };
+    (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
+      Promise.resolve(dataWithoutHindi)
+    );
+    await component.loadStatsData();
+    expect(component.selectedLanguageCode).toBe('es');
+  });
+
+  it('should handle empty supported languages in loadStatsData', async () => {
+    const dataWithoutLanguages: ContributorDashboardStatsData = {
+      ...mockStatsData,
+      supportedLanguages: [],
+    };
+    (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
+      Promise.resolve(dataWithoutLanguages)
+    );
+    component.selectedLanguageCode = '';
+    await component.loadStatsData();
+    expect(component.selectedLanguageCode).toBe('');
+  });
+
+  it('should handle null or undefined fields in API response', async () => {
+    const minimalData = {
+      topicStats: null as unknown as TopicStat[],
+      summaryStats: null,
+      supportedLanguages: null as unknown as SupportedLanguage[],
+    } as unknown as ContributorDashboardStatsData;
+    (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
+      Promise.resolve(minimalData)
+    );
+    await component.loadStatsData();
+    expect(component.topicStats).toEqual([]);
+    expect(component.hasError).toBeFalse();
+    expect(component.summaryStats).toBeNull();
+    expect(component.supportedLanguages).toEqual([]);
+  });
+
+  it('should toggle active tab and reset filters and collapse states', () => {
+    component.expandedTopicIds.add('fractions_topic');
+    component.showCompletedAccordion = true;
+    component.activeFilter = 'near-complete';
+
+    component.setActiveTab('questions');
+    expect(component.activeTab).toBe('questions');
+    expect(component.activeFilter).toBe('all');
+    expect(component.expandedTopicIds.size).toBe(0);
+    expect(component.showCompletedAccordion).toBeFalse();
+
+    component.setActiveTab('translations');
+    expect(component.activeTab).toBe('translations');
+
+    // Setting same tab should not reset filters.
+    component.activeFilter = 'near-complete';
+    component.setActiveTab('translations');
+    expect(component.activeFilter).toBe('near-complete');
+  });
+
+  it('should handle language change and search input changes', () => {
+    component.expandedTopicIds.add('fractions_topic');
+    component.showCompletedAccordion = true;
+
+    component.onLanguageChange('es');
+    expect(component.selectedLanguageCode).toBe('es');
+    expect(component.expandedTopicIds.size).toBe(0);
+    expect(component.showCompletedAccordion).toBeFalse();
+
+    component.expandedTopicIds.add('fractions_topic');
+    component.onSearchChange();
+    expect(component.expandedTopicIds.size).toBe(0);
+  });
+
+  it('should toggle topic details breakdown accordion', () => {
+    expect(component.isTopicExpanded('fractions_topic')).toBeFalse();
+    component.toggleTopicDetails('fractions_topic');
+    expect(component.isTopicExpanded('fractions_topic')).toBeTrue();
+    component.toggleTopicDetails('fractions_topic');
+    expect(component.isTopicExpanded('fractions_topic')).toBeFalse();
+  });
+
+  it('should toggle completed accordion', () => {
+    expect(component.showCompletedAccordion).toBeFalse();
+    component.toggleCompletedAccordion();
+    expect(component.showCompletedAccordion).toBeTrue();
+    component.toggleCompletedAccordion();
+    expect(component.showCompletedAccordion).toBeFalse();
+  });
+
+  it('should determine correct topic status for all states', async () => {
+    await component.ngOnInit();
+    const fractions = component.topicStats[0];
+    const addition = component.topicStats[1];
+    const stalled = component.topicStats[2];
+    const unstarted = component.topicStats[3];
+
+    // Completed.
+    expect(component.getTopicStatus(addition)).toBe('completed');
+    // Needs review (subPct 90 > revPct 80).
+    expect(component.getTopicStatus(fractions)).toBe('needs-review');
+    // Stalled.
+    expect(component.getTopicStatus(stalled)).toBe('stalled');
+    // Not started.
+    expect(component.getTopicStatus(unstarted)).toBe('not-started');
+
+    // In-progress test where sub == rev and not stalled.
+    const inProgressTopic: TopicStat = {
+      ...stalled,
+      isStalled: false,
+    };
+    expect(component.getTopicStatus(inProgressTopic)).toBe('in-progress');
+  });
+
+  it('should filter and sort topics correctly across all filter chips', async () => {
+    await component.ngOnInit();
+
+    // Default 'all'.
+    let actionable = component.getActionableTopics();
+    expect(actionable.length).toBe(3);
+    let completed = component.getCompletedTopics();
+    expect(completed.length).toBe(1);
+    expect(completed[0].topicId).toBe('addition_topic');
+
+    // Filter 'near-complete'.
+    component.setFilter('near-complete');
+    actionable = component.getActionableTopics();
+    expect(actionable.length).toBe(1);
+    expect(actionable[0].topicId).toBe('fractions_topic');
+
+    // Filter 'needs-review'.
+    component.setFilter('needs-review');
+    actionable = component.getActionableTopics();
+    expect(actionable.length).toBe(1);
+    expect(actionable[0].topicId).toBe('fractions_topic');
+
+    // Filter 'needs-contributor'.
+    component.setFilter('needs-contributor');
+    actionable = component.getActionableTopics();
+    expect(actionable.length).toBe(2);
+
+    // Filter 'completed'.
+    component.setFilter('completed');
+    completed = component.getCompletedTopics();
+    expect(completed.length).toBe(1);
+
+    // Search query filter.
+    component.setFilter('all');
+    component.searchQuery = 'stalled';
+    actionable = component.getActionableTopics();
+    expect(actionable.length).toBe(1);
+    expect(actionable[0].topicId).toBe('stalled_topic');
+  });
+
+  it('should correctly sort topics across near-complete comparisons', async () => {
+    await component.ngOnInit();
+    const topicA: TopicStat = {
+      ...component.topicStats[2],
+      topicId: 'topic_a',
+      topicName: 'Topic A',
+    };
+    const topicB: TopicStat = {
+      ...component.topicStats[0],
+      topicId: 'topic_b',
+      topicName: 'Topic B',
+      translationStatsByLanguage: {
+        hi: {
+          ...component.topicStats[0].translationStatsByLanguage.hi,
+          submissionProgressPercentage: 85.0,
+          progressPercentage: 50.0,
+        },
+      },
+    };
+    component.topicStats = [topicA, topicB];
+    component.setFilter('all');
+    const actionable = component.getActionableTopics();
+    expect(actionable[0].topicId).toBe('topic_b');
+    expect(actionable[1].topicId).toBe('topic_a');
+  });
+
+  it('should match near-complete filter when review percentage is near complete', async () => {
+    await component.ngOnInit();
+    const topicWithHighReview: TopicStat = {
+      ...component.topicStats[2],
+      translationStatsByLanguage: {
+        hi: {
+          ...component.topicStats[2].translationStatsByLanguage.hi,
+          submissionProgressPercentage: 50.0,
+          progressPercentage: 85.0,
+        },
+      },
+    };
+    component.topicStats = [topicWithHighReview];
+    component.setFilter('near-complete');
+    expect(component.getActionableTopics().length).toBe(1);
+  });
+
+  it('should correctly evaluate topic completion and stats in questions tab', async () => {
+    await component.ngOnInit();
+    component.setActiveTab('questions');
+
+    const fractions = component.topicStats[0];
+    const addition = component.topicStats[1];
+
+    expect(component.isTopicComplete(addition)).toBeTrue();
+    expect(component.isTopicComplete(fractions)).toBeFalse();
+
+    expect(component.getTopicSubmissionPct(fractions)).toBe(90.0);
+    expect(component.getTopicReviewPct(fractions)).toBe(75.0);
+
+    const emptyTopic: TopicStat = {
+      ...fractions,
+      questionStats: null as unknown as TopicStat['questionStats'],
+      translationStatsByLanguage:
+        null as unknown as TopicStat['translationStatsByLanguage'],
+    };
+    expect(component.getTopicSubmissionPct(emptyTopic)).toBe(0);
+    expect(component.getTopicReviewPct(emptyTopic)).toBe(0);
+    expect(component.getTranslationStatsForTopic(emptyTopic)).toBeNull();
+    expect(component.isTopicComplete(emptyTopic)).toBeFalse();
+  });
+
+  it('should handle missing language or null topic when checking translation stats', () => {
+    component.activeTab = 'translations';
+    component.selectedLanguageCode = 'non_existent';
+    const fractions = component.topicStats[0];
+    if (fractions) {
+      expect(component.isTopicComplete(fractions)).toBeFalse();
+    }
+    const nullTopic = null as unknown as TopicStat;
+    expect(component.getTranslationStatsForTopic(nullTopic)).toBeNull();
+  });
+
+  it('should fallback to languageCode when language name is missing', async () => {
+    await component.ngOnInit();
+    component.selectedLanguageCode = 'unknown_code';
+    expect(component.getSelectedLanguageName()).toBe('unknown_code');
+  });
+});
