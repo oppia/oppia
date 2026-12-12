@@ -17,6 +17,7 @@
  */
 
 import {EventEmitter, Injectable, NgZone} from '@angular/core';
+import {AppConstants} from 'app.constants';
 import {AudioFile} from 'domain/utilities/audio-file.model';
 import {AudioTranslations} from 'pages/exploration-player-page/services/audio-translation-manager.service';
 import {AssetsBackendApiService} from './assets-backend-api.service';
@@ -39,7 +40,9 @@ export class AudioPlayerService {
   // will be 'null' when the track is not selected or ended.
   private _currentTrackFilename: string | null = null;
   private _currentTrack: Howl | null = null;
+  private _currentSoundId: number | null = null;
   private _lastPauseOrSeekPos: number | null = null;
+  private _seekGraceUntil: number = 0;
   private _updateViewEventEmitter = new EventEmitter<void>();
   private _autoplayAudioEventEmitter =
     new EventEmitter<void | AutoPlayAudioEvent>();
@@ -57,31 +60,92 @@ export class AudioPlayerService {
     errorCallback: (reason?: string[]) => void
   ) {
     if (this._currentTrackFilename === filename) {
+      successCallback();
       return;
     }
-    this.assetsBackendApiService
-      .loadAudio(this.pageContextService.getExplorationId(), filename)
-      .then(
-        (loadedAudioFile: AudioFile) => {
-          this._currentTrack = new Howl({
-            src: [URL.createObjectURL(loadedAudioFile.data)],
-            format: ['mp3'],
-          });
-          this._currentTrack.on('load', () => {
-            this._stopIntervalSubject.next();
-            this._currentTrackFilename = loadedAudioFile.filename;
-            this._lastPauseOrSeekPos = 0;
-            successCallback();
-          });
-          this._currentTrack.on('end', () => {
-            this._stopIntervalSubject.next();
-            this._currentTrack = null;
-            this._currentTrackFilename = null;
-            this._lastPauseOrSeekPos = null;
-          });
-        },
-        e => errorCallback(e)
+    if (this._currentTrack) {
+      this._currentTrack.stop();
+      this._currentTrack.unload?.();
+      this._stopIntervalSubject.next();
+      this._currentTrack = null;
+      this._currentSoundId = null;
+    }
+    const explorationId = this.pageContextService.getExplorationId();
+
+    if (!this.assetsBackendApiService.isCached(filename)) {
+      const audioDownloadUrl = this.assetsBackendApiService.getAudioDownloadUrl(
+        AppConstants.ENTITY_TYPE.EXPLORATION,
+        explorationId,
+        filename
       );
+      this._currentTrack = new Howl({
+        src: [audioDownloadUrl],
+        format: ['mp3'],
+        html5: true,
+      });
+      this._stopIntervalSubject.next();
+      this._currentTrackFilename = filename;
+      this._lastPauseOrSeekPos = 0;
+      this._seekGraceUntil = 0;
+      this._currentTrack.on('seek', () => {
+        this._seekGraceUntil = 0;
+      });
+      const node = (
+        this._currentTrack as unknown as {
+          _sounds?: {_node?: HTMLAudioElement}[];
+        }
+      )._sounds?.[0]?._node;
+      if (node && typeof node.addEventListener === 'function') {
+        node.addEventListener('progress', () => {
+          this.ngZone.run(() => {
+            this._updateViewEventEmitter.emit();
+          });
+        });
+        node.addEventListener('seeked', () => {
+          if (
+            this._lastPauseOrSeekPos !== null &&
+            Math.abs(node.currentTime - this._lastPauseOrSeekPos) < 1.5
+          ) {
+            this._seekGraceUntil = 0;
+          }
+        });
+      }
+      successCallback();
+      this._currentTrack.on('end', () => {
+        this._stopIntervalSubject.next();
+        this._currentTrack = null;
+        this._currentTrackFilename = null;
+        this._lastPauseOrSeekPos = null;
+        this._currentSoundId = null;
+      });
+      return;
+    }
+
+    this.assetsBackendApiService.loadAudio(explorationId, filename).then(
+      (loadedAudioFile: AudioFile) => {
+        this._currentTrack = new Howl({
+          src: [URL.createObjectURL(loadedAudioFile.data)],
+          format: ['mp3'],
+        });
+        this._currentTrack.on('load', () => {
+          this._stopIntervalSubject.next();
+          this._currentTrackFilename = loadedAudioFile.filename;
+          this._lastPauseOrSeekPos = 0;
+          this._seekGraceUntil = 0;
+          successCallback();
+        });
+        this._currentTrack.on('seek', () => {
+          this._seekGraceUntil = 0;
+        });
+        this._currentTrack.on('end', () => {
+          this._stopIntervalSubject.next();
+          this._currentTrack = null;
+          this._currentTrackFilename = null;
+          this._lastPauseOrSeekPos = null;
+        });
+      },
+      e => errorCallback(e)
+    );
   }
 
   async loadAsync(filename: string): Promise<void> {
@@ -96,10 +160,16 @@ export class AudioPlayerService {
     }
 
     this.ngZone.runOutsideAngular(() => {
-      if (this._currentTrack !== null) {
-        // 'lastPauseOrSeekPos' will not be null since currentTrack exists.
-        // We can safely typecast it to 'number'.
-        this._currentTrack.seek(this._lastPauseOrSeekPos as number);
+      this._stopIntervalSubject.next();
+      if (this._currentTrack !== null && this._lastPauseOrSeekPos) {
+        if (this._currentSoundId !== null) {
+          this._currentTrack.seek(
+            this._lastPauseOrSeekPos,
+            this._currentSoundId
+          );
+        } else {
+          this._currentTrack.seek(this._lastPauseOrSeekPos);
+        }
       }
       interval(500)
         .pipe(takeUntil(this._stopIntervalSubject))
@@ -110,7 +180,12 @@ export class AudioPlayerService {
         });
       // 'currentTrack' is not null since the audio event has been emitted
       // and that is why we use '?'.
-      this._currentTrack?.play();
+      if (this._currentTrack) {
+        this._currentSoundId =
+          this._currentSoundId !== null
+            ? this._currentTrack.play(this._currentSoundId)
+            : this._currentTrack.play();
+      }
     });
   }
 
@@ -130,10 +205,42 @@ export class AudioPlayerService {
       return;
     }
     this._currentTrack.stop();
+    this._currentTrack.unload?.();
     this._stopIntervalSubject.next();
     this._currentTrack = null;
     this._currentTrackFilename = null;
     this._lastPauseOrSeekPos = null;
+    this._seekGraceUntil = 0;
+    this._currentSoundId = null;
+  }
+
+  private _seekTo(targetPos: number): void {
+    if (!this._currentTrack) {
+      return;
+    }
+    const roundedPos = Math.floor(targetPos * 10) / 10;
+    this._lastPauseOrSeekPos = roundedPos;
+    this._seekGraceUntil = Date.now() + 1500;
+
+    const track = this._currentTrack as unknown as {
+      _webAudio?: boolean;
+      _sounds?: {_node?: HTMLAudioElement; _seek?: number}[];
+    };
+    const sound = track._sounds?.[0];
+    const node = sound?._node;
+    // On HTML5 audio, Howl.seek() pauses and restarts playback via setTimeout,
+    // which causes play/pause flicker and race conditions on rapid seeks.
+    // Updating node.currentTime directly seeks natively without pausing.
+    if (!track._webAudio && node && typeof node.pause === 'function') {
+      if (sound) {
+        sound._seek = targetPos;
+      }
+      node.currentTime = targetPos;
+    } else if (this._currentSoundId !== null) {
+      this._currentTrack.seek(targetPos, this._currentSoundId);
+    } else {
+      this._currentTrack.seek(targetPos);
+    }
   }
 
   rewind(seconds: number): void {
@@ -144,8 +251,13 @@ export class AudioPlayerService {
     if (typeof currentSeconds !== 'number') {
       return;
     }
-    const rewindTo = currentSeconds - seconds;
-    this._currentTrack.seek(rewindTo > 0 ? rewindTo : 0);
+    const basePos =
+      Date.now() < this._seekGraceUntil && this._lastPauseOrSeekPos !== null
+        ? this._lastPauseOrSeekPos
+        : currentSeconds;
+    const rewindTo = basePos - seconds;
+    const targetPos = rewindTo > 0 ? rewindTo : 0;
+    this._seekTo(targetPos);
   }
 
   forward(seconds: number): void {
@@ -156,8 +268,12 @@ export class AudioPlayerService {
     if (typeof currentSeconds !== 'number') {
       return;
     }
-    if (currentSeconds + seconds < this._currentTrack.duration()) {
-      this._currentTrack.seek(currentSeconds + seconds);
+    const basePos =
+      Date.now() < this._seekGraceUntil && this._lastPauseOrSeekPos !== null
+        ? this._lastPauseOrSeekPos
+        : currentSeconds;
+    if (basePos + seconds < this._currentTrack.duration()) {
+      this._seekTo(basePos + seconds);
     }
   }
 
@@ -165,9 +281,17 @@ export class AudioPlayerService {
     if (!this._currentTrack) {
       return 0;
     }
+    const sound = (
+      this._currentTrack as unknown as {
+        _sounds?: {_node?: HTMLAudioElement}[];
+      }
+    )._sounds?.[0];
+    if (sound?._node?.seeking || Date.now() < this._seekGraceUntil) {
+      return this._lastPauseOrSeekPos ?? 0;
+    }
     const currentTime = this._currentTrack.seek();
     if (typeof currentTime !== 'number') {
-      return 0;
+      return this._lastPauseOrSeekPos ?? 0;
     }
     return Math.floor(currentTime * 10) / 10;
   }
@@ -177,15 +301,15 @@ export class AudioPlayerService {
       return;
     }
     if (val < 0) {
-      this._currentTrack.seek(0);
+      this._seekTo(0);
       return;
     }
-    if (val > this._currentTrack.duration()) {
-      this._currentTrack.seek(this._currentTrack.duration());
+    const trackDuration = this._currentTrack.duration();
+    if (trackDuration > 0 && val > trackDuration) {
+      this._seekTo(trackDuration);
       return;
     }
-    this._lastPauseOrSeekPos = val;
-    this._currentTrack.seek(Math.floor(val));
+    this._seekTo(Math.floor(val));
   }
 
   getAudioDuration(): number {
@@ -194,6 +318,34 @@ export class AudioPlayerService {
     } else {
       return 0;
     }
+  }
+
+  getBufferedTimeInSecs(): number {
+    if (!this._currentTrack) {
+      return 0;
+    }
+    const sound = (
+      this._currentTrack as unknown as {
+        _sounds?: {_node?: HTMLAudioElement}[];
+      }
+    )._sounds?.[0];
+    const node = sound?._node;
+    if (node && node.buffered) {
+      if (node.buffered.length === 0) {
+        return 0;
+      }
+      const currentTime = node.currentTime;
+      for (let i = 0; i < node.buffered.length; i++) {
+        if (
+          node.buffered.start(i) <= currentTime &&
+          currentTime <= node.buffered.end(i)
+        ) {
+          return Math.floor(node.buffered.end(i) * 10) / 10;
+        }
+      }
+      return Math.floor(node.buffered.end(node.buffered.length - 1) * 10) / 10;
+    }
+    return this.getAudioDuration();
   }
 
   isPlaying(): boolean {
@@ -210,6 +362,7 @@ export class AudioPlayerService {
     }
     this._currentTrackFilename = null;
     this._currentTrack = null;
+    this._currentSoundId = null;
   }
 
   get viewUpdate(): EventEmitter<void> {
