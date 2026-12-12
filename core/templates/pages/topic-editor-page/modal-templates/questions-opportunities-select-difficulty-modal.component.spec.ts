@@ -17,8 +17,6 @@
  * select difficulty modal component.
  */
 
-// @ts-nocheck
-
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
@@ -51,16 +49,16 @@ class MockActiveModal {
   }
 }
 
-class MockReaderObject {
-  result = null;
+class MockReaderObject extends FileReader {
   onload: () => string;
   constructor() {
+    super();
     this.onload = () => {
       return 'Fake onload executed';
     };
   }
 
-  readAsDataURL(file: string) {
+  readAsDataURL(file: File) {
     this.onload();
     return 'The file is loaded';
   }
