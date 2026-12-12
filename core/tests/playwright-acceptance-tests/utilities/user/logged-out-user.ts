@@ -150,6 +150,7 @@ const returnToLibraryButtonSelector = '.e2e-test-exploration-return-to-library';
 const backToClassroomBreadcrumbSelectorMobile =
   '.e2e-test-mobile-breadcrumbs-classroom';
 const backToClassroomLinkSelector = '.e2e-test-classroom-name';
+const classroomHeadingSelector = 'h1.e2e-test-classroom-name';
 
 const lessonInfoButton = '.oppia-lesson-info';
 const lessonInfoCardSelector = '.oppia-lesson-info-card';
@@ -2078,14 +2079,24 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Verifies that the current page URL matches the expected classroom page URL.
+   * @param {string} classroomURLFragment - The expected classroom URL fragment.
+   * @param {string} [expectedClassroomName] - The expected classroom heading.
    */
-  async expectToBeInClassroomPage(classroomURLFragment: string): Promise<void> {
+  async expectToBeInClassroomPage(
+    classroomURLFragment: string,
+    expectedClassroomName?: string
+  ): Promise<void> {
     const expectedUrl = `${testConstants.URLs.ClassroomsPage}/${classroomURLFragment}`;
 
     await this.page.waitForFunction(
       (url: string) => window.location.href === url,
       expectedUrl
     );
+    if (expectedClassroomName !== undefined) {
+      await expect(this.page.locator(classroomHeadingSelector)).toHaveText(
+        expectedClassroomName
+      );
+    }
   }
 
   /**
