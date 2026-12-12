@@ -1701,6 +1701,89 @@ class ExplorationCreateAndDeleteUnitTests(ExplorationServicesUnitTests):
         # Updated expectation: the version increases by 2.
         self.assertEqual(summary.version, initial_version + 2)
 
+    def test_exp_summary_last_updated_changes_after_human_update(self) -> None:
+        exp_id = self.EXP_0_ID
+        self.save_new_valid_exploration(
+            exp_id, self.owner_id, title='Initial Title'
+        )
+
+        # Set a known old value so this test does not depend on clock precision.
+        old_last_updated = datetime.datetime(
+            2000, 1, 1, tzinfo=datetime.timezone.utc
+        )
+        exp_summary_model = exp_models.ExpSummaryModel.get_by_id(exp_id)
+        self.assertIsNotNone(exp_summary_model)
+        exp_summary_model.exploration_model_last_updated = old_last_updated
+        exp_summary_model.update_timestamps()
+        exp_summary_model.put()
+
+        exp_services.update_exploration(
+            self.owner_id,
+            exp_id,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': 'edit_exploration_property',
+                        'property_name': 'title',
+                        'new_value': 'Updated Title',
+                    }
+                )
+            ],
+            'Changed title',
+        )
+
+        updated_exp_model = exp_models.ExplorationModel.get_by_id(exp_id)
+        updated_exp_summary_model = exp_models.ExpSummaryModel.get_by_id(exp_id)
+        self.assertIsNotNone(updated_exp_model)
+        self.assertIsNotNone(updated_exp_summary_model)
+        self.assertGreater(
+            updated_exp_summary_model.exploration_model_last_updated,
+            old_last_updated,
+        )
+        self.assertEqual(
+            updated_exp_summary_model.exploration_model_last_updated,
+            updated_exp_model.last_updated,
+        )
+
+    def test_exp_summary_last_updated_does_not_change_for_migration_bot(
+        self,
+    ) -> None:
+        exp_id = self.EXP_0_ID
+        self.save_new_valid_exploration(
+            exp_id, self.owner_id, title='Initial Title'
+        )
+
+        old_last_updated = datetime.datetime(
+            2000, 1, 1, tzinfo=datetime.timezone.utc
+        )
+        exp_summary_model = exp_models.ExpSummaryModel.get_by_id(exp_id)
+        self.assertIsNotNone(exp_summary_model)
+        exp_summary_model.exploration_model_last_updated = old_last_updated
+        exp_summary_model.update_timestamps()
+        exp_summary_model.put()
+
+        exp_services.update_exploration(
+            feconf.MIGRATION_BOT_USER_ID,
+            exp_id,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': 'edit_exploration_property',
+                        'property_name': 'title',
+                        'new_value': 'Updated by migration',
+                    }
+                )
+            ],
+            'Migration update',
+        )
+
+        updated_exp_summary_model = exp_models.ExpSummaryModel.get_by_id(exp_id)
+        self.assertIsNotNone(updated_exp_summary_model)
+        self.assertEqual(
+            updated_exp_summary_model.exploration_model_last_updated,
+            old_last_updated,
+        )
+
     def test_exp_summary_model_after_reversion(self) -> None:
         """Test that ExpSummaryModel reflects the reverted state after
         reversion.
