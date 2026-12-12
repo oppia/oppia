@@ -26,6 +26,7 @@ from core.domain import (  # pylint: disable=invalid-import-from
     change_domain,
     html_cleaner,  # pylint: disable=invalid-import-from
     html_validation_service,
+    skill_domain_errors,
     state_domain,
     translation_domain,
 )
@@ -2050,35 +2051,69 @@ class SkillSummary:
         """Validates various properties of the Skill Summary object.
 
         Raises:
-            ValidationError. One or more attributes of skill summary are
+            SkillSummaryDomainError. One or more attributes of skill summary are
                 invalid.
         """
+        if not isinstance(self.id, str):
+            raise skill_domain_errors.InvalidSkillSummaryIdTypeError()
+
+        if len(self.id) != 12:
+            raise skill_domain_errors.InvalidSkillSummaryIdError()
+
         if not isinstance(self.description, str):
-            raise utils.ValidationError('Description should be a string.')
+            raise skill_domain_errors.InvalidSkillSummaryDescriptionTypeError()
 
         if self.description == '':
-            raise utils.ValidationError('Description field should not be empty')
+            raise skill_domain_errors.EmptySkillSummaryDescriptionError()
 
         if not isinstance(self.language_code, str):
-            raise utils.ValidationError(
-                'Expected language code to be a string, received %s'
-                % self.language_code
+            raise skill_domain_errors.InvalidSkillSummaryLanguageCodeTypeError(
+                self.language_code
             )
         if not utils.is_valid_language_code(self.language_code):
-            raise utils.ValidationError(
-                'Invalid language code: %s' % self.language_code
+            raise skill_domain_errors.InvalidSkillSummaryLanguageCodeError(
+                self.language_code
             )
 
-        if not isinstance(self.misconception_count, int):
-            raise utils.ValidationError(
-                'Expected misconception_count to be an int, '
-                'received \'%s\'' % self.misconception_count
+        if isinstance(self.misconception_count, bool) or not isinstance(
+            self.misconception_count, int
+        ):
+            raise (
+                skill_domain_errors.InvalidSkillSummaryMisconceptionCountTypeError(
+                    self.misconception_count
+                )
             )
 
         if self.misconception_count < 0:
-            raise utils.ValidationError(
-                'Expected misconception_count to be non-negative, '
-                'received \'%s\'' % self.misconception_count
+            raise (
+                skill_domain_errors.NegativeSkillSummaryMisconceptionCountError(
+                    self.misconception_count
+                )
+            )
+
+        if isinstance(self.version, bool) or not isinstance(self.version, int):
+            raise skill_domain_errors.InvalidSkillSummaryVersionTypeError(
+                self.version
+            )
+
+        if self.version < 1:
+            raise skill_domain_errors.InvalidSkillSummaryVersionError(
+                self.version
+            )
+
+        if not isinstance(self.skill_model_created_on, datetime.datetime):
+            raise skill_domain_errors.InvalidSkillSummaryTimestampTypeError(
+                'skill_model_created_on', self.skill_model_created_on
+            )
+
+        if not isinstance(self.skill_model_last_updated, datetime.datetime):
+            raise skill_domain_errors.InvalidSkillSummaryTimestampTypeError(
+                'skill_model_last_updated', self.skill_model_last_updated
+            )
+
+        if self.skill_model_created_on > self.skill_model_last_updated:
+            raise skill_domain_errors.InconsistentSkillSummaryTimestampsError(
+                self.skill_model_created_on, self.skill_model_last_updated
             )
 
     def to_dict(self) -> SkillSummaryDict:

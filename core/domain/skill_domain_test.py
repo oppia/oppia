@@ -20,7 +20,12 @@ import datetime
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import skill_domain, state_domain, translation_domain
+from core.domain import (
+    skill_domain,
+    skill_domain_errors,
+    state_domain,
+    translation_domain,
+)
 from core.tests import test_utils
 
 from typing import Final
@@ -1305,10 +1310,10 @@ class SkillSummaryTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        current_time = utils.get_current_utc_datetime()
-        time_in_millisecs = utils.get_time_in_millisecs(current_time)
+        self.current_time = utils.get_current_utc_datetime()
+        time_in_millisecs = utils.get_time_in_millisecs(self.current_time)
         self.skill_summary_dict = {
-            'id': 'skill_id',
+            'id': 'skill_id_123',
             'description': 'description',
             'language_code': 'en',
             'version': 1,
@@ -1318,7 +1323,13 @@ class SkillSummaryTests(test_utils.GenericTestBase):
         }
 
         self.skill_summary = skill_domain.SkillSummary(
-            'skill_id', 'description', 'en', 1, 1, current_time, current_time
+            'skill_id_123',
+            'description',
+            'en',
+            1,
+            1,
+            self.current_time,
+            self.current_time,
         )
 
     def test_skill_summary_gets_created(self) -> None:
@@ -1330,17 +1341,38 @@ class SkillSummaryTests(test_utils.GenericTestBase):
     # TODO(#13059): Here we use MyPy ignore because after we fully type the
     # codebase we plan to get rid of the tests that intentionally test wrong
     # inputs that we can normally catch by typing.
+    def test_validation_fails_with_non_string_id(self) -> None:
+        self.skill_summary.id = 123  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            skill_domain_errors.InvalidSkillSummaryIdTypeError,
+            'Skill id should be a string.',
+        ):
+            self.skill_summary.validate()
+
+    def test_validation_fails_with_invalid_id_length(self) -> None:
+        self.skill_summary.id = 'short_id'
+        with self.assertRaisesRegex(
+            skill_domain_errors.InvalidSkillSummaryIdError,
+            'Invalid skill id.',
+        ):
+            self.skill_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
     def test_validation_fails_with_invalid_description(self) -> None:
         self.skill_summary.description = 0  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Description should be a string.'
+            skill_domain_errors.InvalidSkillSummaryDescriptionTypeError,
+            'Description should be a string.',
         ):
             self.skill_summary.validate()
 
     def test_validation_fails_with_empty_description(self) -> None:
         self.skill_summary.description = ''
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Description field should not be empty'
+            skill_domain_errors.EmptySkillSummaryDescriptionError,
+            'Description field should not be empty',
         ):
             self.skill_summary.validate()
 
@@ -1350,7 +1382,7 @@ class SkillSummaryTests(test_utils.GenericTestBase):
     def test_validation_fails_with_invalid_language_code(self) -> None:
         self.skill_summary.language_code = 0  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            skill_domain_errors.InvalidSkillSummaryLanguageCodeTypeError,
             'Expected language code to be a string, received 0',
         ):
             self.skill_summary.validate()
@@ -1358,7 +1390,8 @@ class SkillSummaryTests(test_utils.GenericTestBase):
     def test_validation_fails_with_unallowed_language_code(self) -> None:
         self.skill_summary.language_code = 'invalid'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Invalid language code: invalid'
+            skill_domain_errors.InvalidSkillSummaryLanguageCodeError,
+            'Invalid language code: invalid',
         ):
             self.skill_summary.validate()
 
@@ -1368,7 +1401,7 @@ class SkillSummaryTests(test_utils.GenericTestBase):
     def test_validation_fails_with_invalid_misconception_count(self) -> None:
         self.skill_summary.misconception_count = '10'  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            skill_domain_errors.InvalidSkillSummaryMisconceptionCountTypeError,
             'Expected misconception_count to be an int, received \'10\'',
         ):
             self.skill_summary.validate()
@@ -1376,11 +1409,69 @@ class SkillSummaryTests(test_utils.GenericTestBase):
     def test_validation_fails_with_negative_misconception_count(self) -> None:
         self.skill_summary.misconception_count = -1
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            skill_domain_errors.NegativeSkillSummaryMisconceptionCountError,
             (
                 'Expected misconception_count to be non-negative, '
                 'received \'-1\''
             ),
+        ):
+            self.skill_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_version_type(self) -> None:
+        self.skill_summary.version = '1'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            skill_domain_errors.InvalidSkillSummaryVersionTypeError,
+            'Expected version to be an int, received 1',
+        ):
+            self.skill_summary.validate()
+
+    def test_validation_fails_with_invalid_version_number(self) -> None:
+        self.skill_summary.version = 0
+        with self.assertRaisesRegex(
+            skill_domain_errors.InvalidSkillSummaryVersionError,
+            'Expected version to be greater than or equal to 1, received 0',
+        ):
+            self.skill_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_created_on_type(self) -> None:
+        self.skill_summary.skill_model_created_on = (
+            'not_a_datetime'  # type: ignore[assignment]
+        )
+        with self.assertRaisesRegex(
+            skill_domain_errors.InvalidSkillSummaryTimestampTypeError,
+            'Expected skill_model_created_on to be a datetime, '
+            'received not_a_datetime',
+        ):
+            self.skill_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_last_updated_type(self) -> None:
+        self.skill_summary.skill_model_last_updated = (
+            'not_a_datetime'  # type: ignore[assignment]
+        )
+        with self.assertRaisesRegex(
+            skill_domain_errors.InvalidSkillSummaryTimestampTypeError,
+            'Expected skill_model_last_updated to be a datetime, '
+            'received not_a_datetime',
+        ):
+            self.skill_summary.validate()
+
+    def test_validation_fails_with_inconsistent_timestamps(self) -> None:
+        self.skill_summary.skill_model_created_on = (
+            self.current_time + datetime.timedelta(seconds=10)
+        )
+        with self.assertRaisesRegex(
+            skill_domain_errors.InconsistentSkillSummaryTimestampsError,
+            'Expected skill_model_created_on .* to be less than or equal to '
+            'skill_model_last_updated .*',
         ):
             self.skill_summary.validate()
 
