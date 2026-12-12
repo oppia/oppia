@@ -375,6 +375,24 @@ const parentsTeachersGuideUrl = testConstants.URLs.ParentsTeachersGuideUrl;
 const blogPageLink = new URL(testConstants.URLs.Blog).pathname;
 const blogButtonInTeachPage = '.e2e-test-teach-page-blog-button';
 const guideButtonInTeachPage = '.e2e-test-teach-page-guide-button';
+const androidUrl = testConstants.URLs.Android;
+const exploreLessonsButtonAtTheTopInTeachPage =
+  '.e2e-test-teach-page-explore-lessons-button-at-the-top';
+const exploreLessonsButtonAtTheBottomInTeachPage =
+  '.e2e-test-teach-page-explore-lessons-button-at-the-bottom';
+const getAndroidAppButtonInTeachPage =
+  '.e2e-test-teach-page-download-android-app-button';
+const testimonialCarouselSelectorInTeachPage =
+  '.e2e-test-teach-page-testimonial-carousel';
+const testimonialCarouselNamesInTeachPage =
+  testConstants.TeachPageTestimonialsNames;
+const testimonialCarouselIndicatorsInTeachPage = '.carousel-indicators li';
+const testimonialCarouselNameInTeachPage =
+  '.carousel-item.active .e2e-test-teach-page-testimonial-name';
+const testimonialCarouselNextButton =
+  '.e2e-test-teach-page-testimonial-carousel-next-btn';
+const testimonialCarouselPrevButton =
+  '.e2e-test-teach-page-testimonial-carousel-prev-btn';
 const lessonCreatorLinkedInUrl = testConstants.URLs.LessonCreatorLinkedInUrl;
 const lessonCreatorLinkedinButtonInTeachPage =
   '.e2e-test-teach-page-linkedin-button';
@@ -4450,6 +4468,85 @@ export class LoggedOutUser extends BaseUser {
       await this.expectElementToBeVisible(blogSuggestedForYouHeadingSelector);
     }
   }
+
+  /**
+   * Navigates to the "For Parents/Teachers" (Teach) page.
+   */
+  async navigateToTeachPage(): Promise<void> {
+    await this.goto(teachUrl);
+  }
+
+  /**
+   * Clicks the "Explore Lessons" button at the top of the Teach page and
+   * checks that it opens the classrooms page. The button is only shown at
+   * mobile width, so this does nothing on desktop.
+   */
+  async clickExploreLessonsButtonAtTheTopInTeachPage(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickButtonToNavigateToNewPage(
+        exploreLessonsButtonAtTheTopInTeachPage,
+        classroomsPageUrl
+      );
+    }
+  }
+
+  /**
+   * Clicks the "Explore Lessons" button at the bottom of the Teach page and
+   * checks that it opens the classrooms page.
+   */
+  async clickExploreLessonsButtonAtTheBottomInTeachPage(): Promise<void> {
+    await this.clickButtonToNavigateToNewPage(
+      exploreLessonsButtonAtTheBottomInTeachPage,
+      classroomsPageUrl
+    );
+  }
+
+  /**
+   * Clicks the "Get Android App" button in the Teach page and checks that it
+   * opens the Android page.
+   */
+  async clickGetAndroidAppButtonInTeachPage(): Promise<void> {
+    await this.clickButtonToNavigateToNewPage(
+      getAndroidAppButtonInTeachPage,
+      androidUrl
+    );
+  }
+
+  /**
+   * Checks that the testimonials carousel in the Teach page moves to the next
+   * testimonial and back: with the next/previous buttons at mobile width, and
+   * with the slide indicators on desktop.
+   */
+  async expectTestimonialsCarouselToBeFunctionalInTeachPage(): Promise<void> {
+    await this.expectElementToBeVisible(testimonialCarouselSelectorInTeachPage);
+    const [firstName, secondName] = testimonialCarouselNamesInTeachPage;
+    const activeTestimonialName = this.page.locator(
+      testimonialCarouselNameInTeachPage
+    );
+    const carouselIndicators = this.page.locator(
+      testimonialCarouselIndicatorsInTeachPage
+    );
+
+    await expect(activeTestimonialName).toContainText(firstName);
+
+    // Move to the next testimonial.
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(testimonialCarouselNextButton);
+    } else {
+      await carouselIndicators.nth(1).click();
+    }
+    await expect(activeTestimonialName).toContainText(secondName);
+
+    // Move back to the previous testimonial.
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(testimonialCarouselPrevButton);
+    } else {
+      await carouselIndicators.nth(0).click();
+    }
+    await expect(activeTestimonialName).toContainText(firstName);
+    showMessage('The testimonial carousel in teach page is working correctly.');
+  }
+
   /**
    * Function to navigate to the Contact Us page.
    */
