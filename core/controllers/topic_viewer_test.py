@@ -21,7 +21,6 @@ from core.constants import constants
 from core.domain import (
     classroom_config_services,
     exp_fetchers,
-    platform_parameter_list,
     question_services,
     skill_services,
     story_domain,
@@ -33,6 +32,7 @@ from core.domain import (
     translation_services,
     user_services,
     voiceover_services,
+    web_platform_parameter_list,
 )
 from core.tests import test_utils
 
@@ -219,14 +219,14 @@ class TopicPageDataHandlerTests(
     @test_utils.set_platform_parameters(
         [
             (
-                platform_parameter_list.ParamName.ADMIN_EMAIL_ADDRESS,
+                web_platform_parameter_list.ParamName.ADMIN_EMAIL_ADDRESS,
                 'testadmin@example.com',
             ),
             (
-                platform_parameter_list.ParamName.SYSTEM_EMAIL_ADDRESS,
+                web_platform_parameter_list.ParamName.SYSTEM_EMAIL_ADDRESS,
                 'system@example.com',
             ),
-            (platform_parameter_list.ParamName.SYSTEM_EMAIL_NAME, '.'),
+            (web_platform_parameter_list.ParamName.SYSTEM_EMAIL_NAME, '.'),
         ]
     )
     def test_get_with_user_logged_in(self) -> None:
