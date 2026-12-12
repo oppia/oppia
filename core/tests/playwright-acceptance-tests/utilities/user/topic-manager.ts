@@ -57,16 +57,27 @@ const saveQuestionButton = 'button.e2e-test-save-question-button';
 const mobileSkillSelector = 'span.e2e-test-mobile-skill-name';
 const desktopSkillSelector = '.e2e-test-skill-description';
 const skillsTab = 'a.e2e-test-skills-tab';
+const noSkillsPresentMessageSelector = '.e2e-test-no-skills-present-message';
 const skillEditorCollapsibleCard = '.e2e-test-skill-editor-collapsible-card';
 
 const modalDiv = 'div.modal-content';
 const mobileSaveTopicButton =
   'div.navbar-mobile-options .e2e-test-mobile-save-topic-button';
+const resetTopicFilterButtonSelector = '.e2e-test-topic-filter-reset';
+const mobileTopicFilterResetSelector = '.e2e-test-mobile-topic-filter-reset';
 const mobileOptionsSelector = '.e2e-test-mobile-options-base';
 const mobileTopicSelector = 'div.e2e-test-mobile-topic-name a';
 const topicsTab = 'a.e2e-test-topics-tab';
 const closeSaveModalButton = '.e2e-test-close-save-modal-button';
 const desktopTopicSelector = 'a.e2e-test-topic-name';
+const topicStatusDropdownSelector = '.e2e-test-select-topic-status-dropdown';
+const keywordDropdownSelector = '.e2e-test-select-keyword-dropdown';
+const multiSelectionInputSelector = '.e2e-test-multi-selection-input';
+const sortDropdownSelector = '.e2e-test-select-sort-dropdown';
+const displayMobileFiltersButton = '.e2e-test-mobile-toggle-filter';
+const closeMobileFiltersButton = '.e2e-test-mobile-filter-close';
+const skillStatusDropdownSelector = '.e2e-test-select-skill-status-dropdown';
+const multiSelectionInputChipSelector = '.e2e-test-multi-selection-chip';
 const mobileSaveTopicDropdown =
   'div.navbar-mobile-options .e2e-test-mobile-save-topic-dropdown';
 const mobilePublishTopicButton =
@@ -141,6 +152,9 @@ const confirmSkillCreationButton =
 const topicNameField = 'input.e2e-test-new-topic-name-field';
 const topicUrlFragmentField =
   '.e2e-test-new-topic-url-fragment-field .e2e-test-url-fragment-field';
+const topicEditorNameField = '.e2e-test-topic-name-field';
+const topicEditorUrlFragmentField =
+  '.e2e-test-topic-url-fragment-field .e2e-test-url-fragment-field';
 const topicWebFragmentField = 'input.e2e-test-new-page-title-fragm-field';
 const topicDescriptionField = 'textarea.e2e-test-new-topic-description-field';
 const createTopicButton = 'button.e2e-test-confirm-topic-creation-button';
@@ -190,6 +204,11 @@ const addStudyGuideSectionModalSaveButton =
   '.e2e-test-add-study-guide-section-modal-save-button';
 const studyGuideSectionTileSelector = (sectionIndex: number): string =>
   `.e2e-test-study-guide-section-${sectionIndex}`;
+const topicAndSkillsOptionInProfileMenu =
+  '.e2e-test-topics-and-skills-dashboard-link';
+const topicAndSkillsDashboardPageSelector =
+  '.e2e-test-topics-and-skills-dashboard';
+const navbarBreadcrumbSelector = '.e2e-test-navbar-breadcrumb';
 
 export class TopicManager extends BaseUser {
   /**
@@ -259,6 +278,351 @@ export class TopicManager extends BaseUser {
 
     await this.waitForNetworkIdle();
     await this.expectElementToBeVisible(modalDiv, false);
+  }
+
+  /**
+   * Filters topics by status.
+   * @param {'Published' | 'Not Published' | 'All'} status - The status to filter by.
+   */
+  async filterTopicsByStatus(
+    status: 'Published' | 'Not Published' | 'All'
+  ): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(displayMobileFiltersButton);
+    }
+
+    await this.clickOnElementWithSelector(topicStatusDropdownSelector);
+    await this.selectMatOption(status, true);
+
+    await this.expectTextContentToBe(
+      `${topicStatusDropdownSelector} .mat-select-value-text`,
+      status
+    );
+
+    showMessage(`Filtered topics by status: ${status}`);
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(closeMobileFiltersButton);
+    }
+  }
+
+  /**
+   * Sorts topics by the selected option.
+   * @param {'Least Recently Updated' | 'Most Recently Updated' | 'Newly Created' | 'Oldest Created'} sortOption - The sorting option.
+   */
+  async sortTopics(
+    sortOption:
+      | 'Least Recently Updated'
+      | 'Most Recently Updated'
+      | 'Newly Created'
+      | 'Oldest Created'
+  ): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(displayMobileFiltersButton);
+    }
+
+    await this.clickOnElementWithSelector(sortDropdownSelector);
+    await this.selectMatOption(sortOption);
+
+    await this.expectTextContentToBe(
+      `${sortDropdownSelector} .mat-select-value-text`,
+      sortOption
+    );
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(closeMobileFiltersButton);
+    }
+
+    showMessage(`Sorted topics by: ${sortOption}`);
+  }
+
+  /**
+   * Filters topics by keyword.
+   * @param {string} keyword - The keyword to filter by.
+   */
+  async filterTopicsByKeyword(keyword: string): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(displayMobileFiltersButton);
+    }
+
+    await this.clickOnElementWithSelector(keywordDropdownSelector);
+    await this.typeInInputField(multiSelectionInputSelector, keyword);
+    await this.page.keyboard.press('Enter');
+
+    await this.expectTextContentToBe(
+      multiSelectionInputChipSelector,
+      `${keyword} cancel`
+    );
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(closeMobileFiltersButton);
+    }
+
+    showMessage(`Filtered topics by keyword: ${keyword}`);
+  }
+
+  /**
+   * Checks whether the expected keywords are selected.
+   * @param {string[]} keywords - The expected selected keywords.
+   */
+  async expectKeywordsSelectedToBe(keywords: string[]): Promise<void> {
+    if (keywords.length === 0) {
+      await this.expectElementToBeVisible(
+        multiSelectionInputChipSelector,
+        false
+      );
+      return;
+    }
+
+    const keywordChips = await this.page
+      .locator(multiSelectionInputChipSelector)
+      .allTextContents();
+
+    expect(keywordChips.length).toBe(keywords.length);
+
+    const missedKeywords = keywords.filter(
+      keyword => !keywordChips.includes(`${keyword} cancel`)
+    );
+
+    if (missedKeywords.length > 0) {
+      throw new Error(
+        `Keywords ${missedKeywords.join(', ')} were not found in the multi-selection input.\n` +
+          `Keywords found: ${keywordChips.join(', ')}`
+      );
+    }
+  }
+
+  /**
+   * Checks if the filtered topics match the expected topics.
+   * @param {string[]} expectedTopics - The expected topics.
+   * @param {boolean} visible - Whether the topics should be visible.
+   */
+  async expectFilteredTopics(
+    expectedTopics: string[],
+    visible: boolean = true
+  ): Promise<void> {
+    if (expectedTopics.length === 0) {
+      throw new Error("Topics list can't be empty");
+    }
+
+    const topicNameSelector = this.isViewportAtMobileWidth()
+      ? mobileTopicSelector
+      : desktopTopicSelector;
+
+    await this.waitForStaticAssetsToLoad();
+
+    const topicNames = (
+      await this.page.locator(topicNameSelector).allTextContents()
+    ).map(topicName => topicName.trim());
+
+    const missingTopics = expectedTopics.filter(
+      topic => !topicNames.includes(topic)
+    );
+    const matchedTopics = topicNames.filter(topic =>
+      expectedTopics.includes(topic)
+    );
+
+    if (visible && missingTopics.length > 0) {
+      throw new Error(
+        `Expected topics "${missingTopics.join('", "')}" to be present, but they were not found.\n` +
+          `Found topics: "${topicNames.join('", "')}"`
+      );
+    }
+
+    if (!visible && matchedTopics.length > 0) {
+      throw new Error(
+        `Expected topics "${matchedTopics.join('", "')}" to not be present, but they were found.\n` +
+          `Found topics: "${topicNames.join('", "')}"`
+      );
+    }
+
+    showMessage('Filtered topics match the expected topics.');
+  }
+
+  /**
+   * Checks if the topics are in the expected order.
+   * @param {string[]} expectedOrder - The expected order of topics.
+   */
+  async expectFilteredTopicsInOrder(expectedOrder: string[]): Promise<void> {
+    const topicNameSelector = this.isViewportAtMobileWidth()
+      ? mobileTopicSelector
+      : desktopTopicSelector;
+
+    await this.waitForStaticAssetsToLoad();
+    await this.page.locator(topicNameSelector).first().waitFor({
+      state: 'visible',
+    });
+
+    const topicNames = (
+      await this.page.locator(topicNameSelector).allTextContents()
+    ).map(topicName => topicName.trim());
+
+    if (
+      topicNames.length !== expectedOrder.length ||
+      !topicNames.every((name, index) => name === expectedOrder[index])
+    ) {
+      throw new Error(
+        'Topics are not in the expected order.\n' +
+          `Expected topics: "${expectedOrder.join('", "')}"\n` +
+          `Found topics: "${topicNames.join('", "')}"`
+      );
+    }
+
+    showMessage('Topics are in the expected order.');
+  }
+
+  /**
+   * Filters skills by status.
+   * @param {string} status - The status to filter by.
+   */
+  async filterSkillsByStatus(status: string): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.clickOnElementWithSelector(skillsTab);
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(displayMobileFiltersButton);
+    }
+
+    await this.clickOnElementWithSelector(skillStatusDropdownSelector);
+    await this.selectMatOption(status, true);
+
+    await this.expectTextContentToBe(
+      `${skillStatusDropdownSelector} .mat-select-value-text`,
+      status
+    );
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(closeMobileFiltersButton);
+    }
+
+    showMessage(`Filtered skills by status: ${status}`);
+  }
+
+  /**
+   * Filters skills by keyword.
+   * @param {string} keyword - The keyword to filter by.
+   */
+  async filterSkillsByKeyword(keyword: string): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.clickOnElementWithSelector(skillsTab);
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(displayMobileFiltersButton);
+    }
+
+    await this.clickOnElementWithSelector(keywordDropdownSelector);
+    await this.typeInInputField(multiSelectionInputSelector, keyword);
+    await this.page.keyboard.press('Enter');
+
+    await this.expectTextContentToBe(
+      multiSelectionInputChipSelector,
+      `${keyword} cancel`
+    );
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(closeMobileFiltersButton);
+    }
+
+    showMessage(`Filtered skills by keyword: ${keyword}`);
+  }
+
+  /**
+   * Sorts skills by a given option.
+   * @param {string} sortOption - The option to sort by.
+   */
+  async sortSkills(sortOption: string): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.clickOnElementWithSelector(skillsTab);
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(displayMobileFiltersButton);
+    }
+
+    await this.clickOnElementWithSelector(sortDropdownSelector);
+    await this.selectMatOption(sortOption);
+
+    await this.expectTextContentToBe(
+      `${sortDropdownSelector} .mat-select-value-text`,
+      sortOption
+    );
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(closeMobileFiltersButton);
+    }
+
+    showMessage(`Sorted skills by: ${sortOption}`);
+  }
+
+  /**
+   * Expects the filtered skills to match the provided list.
+   * @param {string[]} expectedSkills - The expected list of skills.
+   * @param {boolean} visible - Whether the skills should be visible or not.
+   */
+  async expectFilteredSkills(
+    expectedSkills: string[],
+    visible: boolean = true
+  ): Promise<void> {
+    const skillNameSelector = this.isViewportAtMobileWidth()
+      ? mobileSkillSelector
+      : desktopSkillSelector;
+
+    await this.waitForStaticAssetsToLoad();
+
+    const skillNames = (
+      await this.page.locator(skillNameSelector).allTextContents()
+    ).map(skillName => skillName.trim());
+
+    const mismatchedSkills = expectedSkills.filter(
+      skill => skillNames.includes(skill) !== visible
+    );
+
+    if (mismatchedSkills.length > 0) {
+      throw new Error(
+        `Expected skills "${mismatchedSkills.join('", "')}" to be ${
+          visible ? 'present' : 'absent'
+        }.\nFound skills: "${skillNames.join('", "')}"`
+      );
+    }
+
+    showMessage('Filtered skills match the expected skills.');
+  }
+
+  /**
+   * Expects the skills to be in a certain order.
+   * @param {string[]} expectedOrder - The expected order of skills.
+   */
+  async expectFilteredSkillsInOrder(expectedOrder: string[]): Promise<void> {
+    const skillNameSelector = this.isViewportAtMobileWidth()
+      ? mobileSkillSelector
+      : desktopSkillSelector;
+
+    await this.waitForStaticAssetsToLoad();
+    await this.page.locator(skillNameSelector).first().waitFor({
+      state: 'visible',
+    });
+
+    const skillNames = (
+      await this.page.locator(skillNameSelector).allTextContents()
+    ).map(skillName => skillName.trim());
+
+    if (
+      skillNames.length !== expectedOrder.length ||
+      !skillNames.every((name, index) => name === expectedOrder[index])
+    ) {
+      throw new Error(
+        'Skills are not in the expected order.\n' +
+          `Expected skills: "${expectedOrder.join('", "')}"\n` +
+          `Found skills: "${skillNames.join('", "')}"`
+      );
+    }
+
+    showMessage('Skills are in the expected order.');
   }
 
   /**
@@ -1051,6 +1415,85 @@ export class TopicManager extends BaseUser {
   async navigateToTopicAndSkillsDashboardPage(): Promise<void> {
     const navigationUtils = new NavigationUtils(this);
     await navigationUtils.navigateToTopicsAndSkillsDashboardPage();
+  }
+
+  /**
+   * Navigates to the skills tab in the topics and skills dashboard.
+   */
+  async navigateToSkillsTab(): Promise<void> {
+    await this.expectElementToBeVisible(skillsTab);
+    await this.clickOnElementWithSelector(skillsTab);
+
+    const skillSelector = this.isViewportAtMobileWidth()
+      ? mobileSkillSelector
+      : desktopSkillSelector;
+    const skillsVisible = await this.isElementVisible(skillSelector);
+    const noSkillsMessageVisible = await this.isElementVisible(
+      noSkillsPresentMessageSelector
+    );
+
+    expect(skillsVisible || noSkillsMessageVisible).toBe(true);
+  }
+
+  /**
+   * Clicks on Topics and Skills Dashboard option in the profile menu.
+   * It does not open the menu.
+   */
+  async clickOnTopicAndSkillsOptionInProfileMenu(): Promise<void> {
+    await this.expectElementToBeVisible(topicAndSkillsOptionInProfileMenu);
+    await this.clickOnElementWithSelector(topicAndSkillsOptionInProfileMenu);
+    await this.expectElementToBeVisible(topicAndSkillsDashboardPageSelector);
+  }
+
+  /**
+   * Checks if the breadcrumb in the navbar contains the given text.
+   * @param text The text to check for.
+   */
+  async expectNavbarBreadcrumbToContain(text: string): Promise<void> {
+    await this.expectElementToBeVisible(navbarBreadcrumbSelector);
+    await this.expectTextContentToContain(navbarBreadcrumbSelector, text);
+  }
+
+  /**
+   * Checks if the topic name field and topic URL field are disabled.
+   */
+  async expectTopicNameAndTopicURLInputToBeDisabled(): Promise<void> {
+    await expect(this.page.locator(topicEditorNameField)).toBeDisabled();
+    await expect(this.page.locator(topicEditorUrlFragmentField)).toBeDisabled();
+  }
+
+  /**
+   * Resets the topic filter in Topic and Skills Dashboard.
+   */
+  async resetTopicFilter(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(displayMobileFiltersButton);
+      await this.clickOnElementWithSelector(displayMobileFiltersButton);
+      await this.clickOnElementWithSelector(mobileTopicFilterResetSelector);
+    } else {
+      await this.expectElementToBeVisible(resetTopicFilterButtonSelector);
+      await this.clickOnElementWithSelector(resetTopicFilterButtonSelector);
+    }
+
+    // Post-check: Ensure all fields are reset.
+    await this.expectTextContentToBe(
+      `${sortDropdownSelector} .mat-select-value-text`,
+      'Most Recently Updated'
+    );
+
+    if (await this.isElementVisible(topicStatusDropdownSelector, true, 5000)) {
+      await this.expectTextContentToBe(
+        `${topicStatusDropdownSelector} .mat-select-value-text`,
+        'All'
+      );
+    }
+
+    if (await this.isElementVisible(skillStatusDropdownSelector)) {
+      await this.expectTextContentToBe(
+        `${skillStatusDropdownSelector} .mat-select-value-text`,
+        'All'
+      );
+    }
   }
 
   /**

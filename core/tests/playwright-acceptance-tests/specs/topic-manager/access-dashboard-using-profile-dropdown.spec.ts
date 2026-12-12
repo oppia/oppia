@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,26 +19,32 @@
  * TM.TD. Access dashboard using Profile Dropdown.
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
+import {TopicManager} from '../../utilities/user/topic-manager';
 import {ExplorationEditor} from '../../utilities/user/exploration-editor';
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
-import {TopicManager} from '../../utilities/user/topic-manager';
 
 const ROLES = testConstants.Roles;
 
-describe('Topic Manager', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Topic Manager', function () {
   let topicManager: TopicManager & LoggedInUser;
   let curriculumAdmin: CurriculumAdmin &
     ExplorationEditor &
     TopicManager &
     LoggedInUser;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(600000);
+
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_adm@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
@@ -50,7 +56,8 @@ describe('Topic Manager', function () {
     await curriculumAdmin.createAndPublishTopic(
       'Arithmetic Operations',
       'Addition',
-      'Addition'
+      'Addition',
+      true
     );
     await curriculumAdmin.addStoryToTopic(
       'The Broken Calculator',
@@ -67,7 +74,6 @@ describe('Topic Manager', function () {
       'Arithmetic Operations'
     );
 
-    // Create more topics and skills.
     await curriculumAdmin.createTopic('Whole Numbers', 'whole-numbers');
     await curriculumAdmin.createSkillFromSkillsDashboard(
       'Subtraction',
@@ -78,43 +84,41 @@ describe('Topic Manager', function () {
       'Review Material for Word Problems'
     );
 
-    // Create topic manager user.
     topicManager = await UserFactory.createNewUser(
       'topicManager',
       'topic_manager@example.com',
+      browser,
       [ROLES.TOPIC_MANAGER],
       'Arithmetic Operations'
     );
-  }, 600000);
+  });
 
-  it('should be able to access topic and skills dashboard using the profile menu', async function () {
+  test('should be able to access topic and skills dashboard using the profile menu', async function () {
     await topicManager.page.reload();
     await topicManager.clickOnProfileDropdown();
     await topicManager.expectProfileDropdownToContainElementWithContent(
       'Topics and Skills Dashboard'
     );
     await topicManager.clickOnTopicAndSkillsOptionInProfileMenu();
-    await topicManager.expectScreenshotToMatch(
-      'topicsAndSkillsDashboard',
-      __dirname
-    );
+    await topicManager.expectScreenshotToMatch('topicsAndSkillsDashboard');
   });
 
-  it('should be able to view the topic with no rights', async function () {
+  test('should be able to view the topic with no rights', async function () {
     await topicManager.openTopicEditor('Whole Numbers');
 
-    // Verify that the breadcrumb contains read only text.
+    // Verify that the breadcrumb contains read-only text.
     if (!topicManager.isViewportAtMobileWidth()) {
       await topicManager.expectNavbarBreadcrumbToContain(
         "View only mode, you don't have rights to edit this topic"
       );
     }
+
     await topicManager.expectTopicNameAndTopicURLInputToBeDisabled();
   });
 
-  it('should be able to filter topics and skills', async function () {
+  test('should be able to filter topics and skills', async function () {
     // Filter topics by status.
-    await topicManager.navigateToTopicsAndSkillsDashboardPage();
+    await topicManager.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
     await topicManager.filterTopicsByStatus('Published');
     await topicManager.expectFilteredTopics(['Arithmetic Operations']);
     await topicManager.expectFilteredTopics(['Whole Numbers'], false);
@@ -168,7 +172,7 @@ describe('Topic Manager', function () {
     await topicManager.expectFilteredSkills(['Word Problems'], false);
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
