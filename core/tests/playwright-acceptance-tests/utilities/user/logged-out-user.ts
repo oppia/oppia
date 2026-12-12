@@ -362,8 +362,6 @@ const mobileSidebarGetInvolvedMenuDonateButton =
   'a.e2e-mobile-test-sidebar-get-involved-menu-donate-button';
 
 // SEO and sitemap selectors and URLs.
-const volunteerUrl = testConstants.URLs.Volunteer;
-const partnershipsUrl = testConstants.URLs.Partnerships;
 const teachersUrl = testConstants.URLs.Teachers;
 const parentsUrl = testConstants.URLs.Parents;
 const robotsTxtUrl = testConstants.URLs.RobotsTxt;
