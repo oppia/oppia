@@ -157,10 +157,11 @@ class AssetDevHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
             if range_header and range_header.startswith('bytes='):
                 byte_range = range_header[6:].split('-')
                 start = int(byte_range[0]) if byte_range[0] else 0
+                max_chunk_bytes = 65536
                 end = (
                     int(byte_range[1])
                     if len(byte_range) > 1 and byte_range[1]
-                    else len(raw) - 1
+                    else min(start + max_chunk_bytes - 1, len(raw) - 1)
                 )
                 if start < len(raw):
                     end = min(end, len(raw) - 1)

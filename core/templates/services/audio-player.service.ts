@@ -223,6 +223,7 @@ export class AudioPlayerService {
     this._seekGraceUntil = Date.now() + 1500;
 
     const track = this._currentTrack as unknown as {
+      _webAudio?: boolean;
       _sounds?: {_node?: HTMLAudioElement; _seek?: number}[];
     };
     const sound = track._sounds?.[0];
@@ -230,7 +231,7 @@ export class AudioPlayerService {
     // On HTML5 audio, Howl.seek() pauses and restarts playback via setTimeout,
     // which causes play/pause flicker and race conditions on rapid seeks.
     // Updating node.currentTime directly seeks natively without pausing.
-    if (node && typeof node.addEventListener === 'function') {
+    if (!track._webAudio && node && typeof node.pause === 'function') {
       if (sound) {
         sound._seek = targetPos;
       }
