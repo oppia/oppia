@@ -164,6 +164,13 @@ describe('Contributor stats component', () => {
     Object.defineProperty($window.nativeWindow, 'innerWidth', {
       get: () => undefined,
     });
+    // Components detect mobile view via Math.min(innerWidth, screen.width),
+    // so screen.width is pinned high to keep the mocked innerWidth
+    // deterministic regardless of the test display size.
+    Object.defineProperty($window.nativeWindow.screen, 'width', {
+      get: () => 2000,
+      configurable: true,
+    });
 
     component.ngOnInit();
   }));

@@ -95,7 +95,6 @@ const mobileDiscardButtonSelector = '.e2e-test-mobile-exploration-discard-tab';
 const confirmDiscardButton = 'button.e2e-test-confirm-discard-changes';
 const stateNameInputSelector = 'input.e2e-test-state-name-input';
 const stateNameSubmitButtonSelector = '.e2e-test-state-name-submit';
-const currentOutcomeDestinationSelector = '.e2e-test-current-outcome-dest';
 const stateNodeSelector = '.e2e-test-node-label';
 const stateNodeGroupSelector = '.e2e-test-node';
 const closeModalButtonSelector = '.e2e-test-modal-close-button';

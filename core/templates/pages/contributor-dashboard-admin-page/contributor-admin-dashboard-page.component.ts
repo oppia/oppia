@@ -399,7 +399,11 @@ export class ContributorAdminDashboardPageComponent
   }
 
   checkMobileView(): boolean {
-    return this.windowRef.nativeWindow.innerWidth < 800;
+    const nativeWindow = this.windowRef.nativeWindow;
+    // On mobile devices, content wider than the screen can expand the layout
+    // viewport and make innerWidth exceed the screen width. Without the cap,
+    // this check oscillates and repeatedly re-creates the stats table.
+    return Math.min(nativeWindow.innerWidth, nativeWindow.screen.width) < 800;
   }
 
   updateSelectedContributionType(selectedContributionType: string): void {
