@@ -3017,3 +3017,77 @@ class LearnerAnswerInfoTests(test_utils.GenericTestBase):
         self._assert_validation_error(
             self.learner_answer_info, 'Expected created_on to be a datetime'
         )
+
+
+class ExplorationActualStartEventLogEntryTests(test_utils.GenericTestBase):
+    """Tests for the exploration actual-start domain object."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.event = stats_domain.ExplorationActualStartEventLogEntry(
+            'exp_id', 1, 'Second state', 'session_id', 1
+        )
+
+    def test_to_dict(self) -> None:
+        self.assertEqual(
+            self.event.to_dict(),
+            {
+                'exp_id': 'exp_id',
+                'exp_version': 1,
+                'state_name': 'Second state',
+                'session_id': 'session_id',
+                'event_schema_version': 1,
+            },
+        )
+
+    def test_valid_legacy_and_boundary_values(self) -> None:
+        for exp_id in ['6', 'a' * 12, 'A-z_0']:
+            self.event.exp_id = exp_id
+            self.event.validate()
+        for session_id in ['x', 'session with spaces/+']:
+            self.event.session_id = session_id
+            self.event.validate()
+        self.event.state_name = 'a' * 50
+        self.event.exp_version = 100
+        self.event.event_schema_version = (
+            feconf.CURRENT_EVENT_MODELS_SCHEMA_VERSION
+        )
+        self.event.validate()
+
+    def test_invalid_properties(self) -> None:
+        # Here we use type Any because invalid inputs intentionally violate
+        # the domain object's annotated property types.
+        invalid_values: Dict[str, Any] = {
+            'exp_id': [None, 1, '', 'a' * 13, 'bad/id', 'id\n'],
+            'exp_version': [None, '1', 1.5, True, False, 0, -1],
+            'state_name': [
+                None,
+                1,
+                '',
+                'a' * 51,
+                ' leading',
+                'trailing ',
+                'two  spaces',
+                '<invalid>',
+            ],
+            'session_id': [None, 1, ''],
+            'event_schema_version': [
+                None,
+                '1',
+                1.5,
+                True,
+                False,
+                0,
+                -1,
+                feconf.CURRENT_EVENT_MODELS_SCHEMA_VERSION + 1,
+            ],
+        }
+        for field, values in invalid_values.items():
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    event = stats_domain.ExplorationActualStartEventLogEntry(
+                        'exp_id', 1, 'Second state', 'session_id', 1
+                    )
+                    setattr(event, field, value)
+                    with self.assertRaisesRegex(utils.ValidationError, '.+'):
+                        event.validate()
