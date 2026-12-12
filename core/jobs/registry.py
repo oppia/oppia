@@ -78,11 +78,15 @@ from core.jobs.batch_jobs import (  # pylint: disable=unused-import
     translation_audit_jobs,
     translation_migration_jobs,
     translation_opportunity_backfill_jobs,
+    user_activities_stale_exploration_cleanup_jobs,
     user_bios_change_jobs,
     user_stats_computation_jobs,
     user_validation_jobs,
     voiceover_synthesis_jobs,
     web_feedback_cleanup_jobs,
+)
+from core.jobs.batch_jobs.datastore_audit import (  # pylint: disable=unused-import
+    config_jobs,
 )
 
 from typing import List, Type
