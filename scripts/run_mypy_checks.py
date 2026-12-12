@@ -26,7 +26,7 @@ import sys
 
 from scripts import common
 
-from typing import Final, List, Optional, Tuple
+from typing import Callable, Final, Iterable, List, Optional, Set, Tuple
 
 # List of directories whose files won't be type-annotated ever.
 EXCLUDED_DIRECTORIES: Final = [
@@ -103,6 +103,14 @@ def get_mypy_cmd(files: Optional[List[str]]) -> List[str]:
             '--config-file',
             CONFIG_FILE_PATH,
             '--warn-unreachable',
+            # Without this, mypy follows the whole import graph and reports
+            # errors from files that were not passed on the command line,
+            # which makes targeted runs slow and noisy (see issue #23034).
+            # 'silent' still follows imports so the specified files are
+            # type-checked accurately, but it suppresses errors originating
+            # from the imported modules, so only the files named on the
+            # command line are reported.
+            '--follow-imports=silent',
         ] + files
     else:
         excluded_files_regex = '|'.join(EXCLUDED_DIRECTORIES)
@@ -133,6 +141,97 @@ _ERROR_LINE_REGEX: Final = re.compile(
 _SUMMARY_LINE_REGEX: Final = re.compile(r'^Found \d+ errors? in \d+ files?')
 
 
+def _filter_and_format_mypy_output(
+    mypy_lines: Iterable[str],
+    check_stale_entries: bool,
+    on_kept_line: Optional[Callable[[str], None]] = None,
+) -> Tuple[str, int, bool]:
+    """Filters mypy's output, optionally reporting each surviving line
+    through `on_kept_line` as it is encountered.
+
+    A callback lets the caller stream lines to the user while mypy is
+    still running, instead of waiting for the whole (potentially
+    multi-minute) run to finish.
+
+    Args:
+        mypy_lines: Iterable[str]. The lines of mypy's stdout.
+        check_stale_entries: bool. Whether to flag allowlist entries
+            that produced no unreachable error this run. Only valid
+            when mypy was run against the full repo - a targeted
+            `--files` run doesn't scan most allowlisted files at all,
+            so their absence from the output means nothing.
+        on_kept_line: Optional[Callable[[str], None]]. If provided, it is
+            called with every line that survives filtering (including the
+            regenerated summary), in order.
+
+    Returns:
+        Tuple[str, int, bool]. The filtered output, the count of
+        remaining (non-suppressed) per-line errors, and whether any
+        allowlisted file's unreachable error was actually suppressed
+        during this run.
+    """
+    kept_lines: List[str] = []
+    remaining_error_count = 0
+    allowlisted_files_hit: Set[str] = set()
+
+    def emit(line: str) -> None:
+        kept_lines.append(line)
+        if on_kept_line is not None:
+            on_kept_line(line)
+
+    for line in mypy_lines:
+        unreachable_match = _UNREACHABLE_LINE_REGEX.match(line)
+        if unreachable_match and _is_allowlisted(
+            unreachable_match.group('filepath')
+        ):
+            allowlisted_files_hit.add(
+                unreachable_match.group('filepath').replace(os.sep, '/')
+            )
+            continue
+        if _SUMMARY_LINE_REGEX.match(line):
+            # Drop mypy's own summary line; we regenerate it below from
+            # the errors that actually survived filtering.
+            continue
+        if _ERROR_LINE_REGEX.match(line):
+            remaining_error_count += 1
+        emit(line)
+
+    # Flag allowlist entries that no longer produce any unreachable
+    # error - these should be removed so the allowlist doesn't quietly
+    # accumulate stale, already-fixed entries. Only meaningful on a
+    # full-repo run; see the check_stale_entries docstring above.
+    if check_stale_entries:
+        stale_entries = (
+            set(NOT_FULLY_COVERED_FILES_FOR_UNREACHABLE_CODE)
+            - allowlisted_files_hit
+        )
+        if stale_entries:
+            remaining_error_count += len(stale_entries)
+            stale_entries_str = ', '.join(sorted(stale_entries))
+            emit(
+                'error: The following files no longer produce unreachable-'
+                'code errors and must be removed from '
+                'NOT_FULLY_COVERED_FILES_FOR_UNREACHABLE_CODE in '
+                f'scripts/run_mypy_checks.py: {stale_entries_str}'
+            )
+
+    if remaining_error_count:
+        emit(
+            f'Found {remaining_error_count} error(s) '
+            'after filtering allowlisted unreachable code.'
+        )
+    else:
+        emit(
+            'Success: no issues found after filtering '
+            'allowlisted unreachable code.'
+        )
+    return (
+        '\n'.join(kept_lines),
+        remaining_error_count,
+        bool(allowlisted_files_hit),
+    )
+
+
 def filter_unreachable_errors_for_allowlisted_files(
     mypy_output: str, check_stale_entries: bool
 ) -> Tuple[str, int, bool]:
@@ -157,59 +256,8 @@ def filter_unreachable_errors_for_allowlisted_files(
         allowlisted file's unreachable error was actually suppressed
         during this run.
     """
-    kept_lines = []
-    remaining_error_count = 0
-    allowlisted_files_hit = set()
-    for line in mypy_output.splitlines():
-        unreachable_match = _UNREACHABLE_LINE_REGEX.match(line)
-        if unreachable_match and _is_allowlisted(
-            unreachable_match.group('filepath')
-        ):
-            allowlisted_files_hit.add(
-                unreachable_match.group('filepath').replace(os.sep, '/')
-            )
-            continue
-        if _SUMMARY_LINE_REGEX.match(line):
-            # Drop mypy's own summary line; we regenerate it below from
-            # the errors that actually survived filtering.
-            continue
-        if _ERROR_LINE_REGEX.match(line):
-            remaining_error_count += 1
-        kept_lines.append(line)
-
-    # Flag allowlist entries that no longer produce any unreachable
-    # error - these should be removed so the allowlist doesn't quietly
-    # accumulate stale, already-fixed entries. Only meaningful on a
-    # full-repo run; see the check_stale_entries docstring above.
-    if check_stale_entries:
-        stale_entries = (
-            set(NOT_FULLY_COVERED_FILES_FOR_UNREACHABLE_CODE)
-            - allowlisted_files_hit
-        )
-        if stale_entries:
-            remaining_error_count += len(stale_entries)
-            stale_entries_str = ', '.join(sorted(stale_entries))
-            kept_lines.append(
-                'error: The following files no longer produce unreachable-'
-                'code errors and must be removed from '
-                'NOT_FULLY_COVERED_FILES_FOR_UNREACHABLE_CODE in '
-                f'scripts/run_mypy_checks.py: {stale_entries_str}'
-            )
-
-    if remaining_error_count:
-        kept_lines.append(
-            f'Found {remaining_error_count} error(s) '
-            'after filtering allowlisted unreachable code.'
-        )
-    else:
-        kept_lines.append(
-            'Success: no issues found after filtering '
-            'allowlisted unreachable code.'
-        )
-    return (
-        '\n'.join(kept_lines),
-        remaining_error_count,
-        bool(allowlisted_files_hit),
+    return _filter_and_format_mypy_output(
+        mypy_output.splitlines(), check_stale_entries
     )
 
 
@@ -225,21 +273,51 @@ def main(args: Optional[List[str]] = None) -> int:
 
     mypy_cmd = get_mypy_cmd(parsed_args.files)
 
-    print('Starting Mypy type checks.')
+    if parsed_args.files:
+        files_str = ', '.join(parsed_args.files)
+        print(
+            'Starting Mypy type checks on the following file(s): '
+            f'{files_str}',
+            flush=True,
+        )
+    else:
+        print('Starting Mypy type checks.', flush=True)
+
+    # Setting PYTHONUNBUFFERED makes mypy flush each error as soon as it
+    # is found, so the streamed output below shows live progress instead
+    # of appearing all at once when the (potentially multi-minute) run
+    # ends.
+    mypy_env = dict(os.environ)
+    mypy_env['PYTHONUNBUFFERED'] = '1'
     process = subprocess.Popen(
-        mypy_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        mypy_cmd,
+        stdout=subprocess.PIPE,
+        # Merge stderr into stdout so that a single pipe is drained while
+        # mypy runs. Reading stdout to completion and only then reading
+        # stderr could deadlock if mypy filled the stderr pipe first.
+        stderr=subprocess.STDOUT,
+        env=mypy_env,
     )
-    stdout, stderr = process.communicate()
-    # Standard and error output is in bytes, we need to decode the line to
-    # print it.
-    raw_stdout = stdout.decode('utf-8')
-    filtered_stdout, remaining_error_count, suppressed_something = (
-        filter_unreachable_errors_for_allowlisted_files(
-            raw_stdout, check_stale_entries=not parsed_args.files
+    stdout_pipe = process.stdout
+    assert stdout_pipe is not None
+    # MyPy cannot narrow an Optional value captured in a closure, so
+    # bind a non-optional reference for the generator below to use.
+    mypy_stdout = stdout_pipe
+
+    def decoded_stdout_lines() -> Iterable[str]:
+        for raw_line in mypy_stdout:
+            yield raw_line.decode('utf-8').rstrip('\n')
+
+    # Stream mypy's output so that errors are reported as they are found,
+    # rather than only after the whole run completes.
+    _, remaining_error_count, suppressed_something = (
+        _filter_and_format_mypy_output(
+            decoded_stdout_lines(),
+            check_stale_entries=not parsed_args.files,
+            on_kept_line=lambda line: print(line, flush=True),
         )
     )
-    print(filtered_stdout)
-    print(stderr.decode('utf-8'))
+    process.wait()
 
     mypy_originally_failed = process.returncode != 0
     if mypy_originally_failed and not suppressed_something:
