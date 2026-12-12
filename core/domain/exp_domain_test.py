@@ -1463,6 +1463,19 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
             self.state, 'Continue', self.content_id_generator
         )
 
+    def test_state_validation_error_includes_card_name(self) -> None:
+        self.new_exploration.add_states(['Second card'])
+        self.new_exploration.states['Second card'].content.html = (
+            '<oppia-noninteractive-image></oppia-noninteractive-image>'
+        )
+
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Card \'Second card\': Image tag does not have '
+            '\'alt-with-value\' attribute.',
+        ):
+            self.new_exploration.validate()
+
     def test_image_rte_tag(self) -> None:
         """Validate image tag."""
         self.state.content.html = (
