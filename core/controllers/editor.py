@@ -197,10 +197,7 @@ class ExplorationHandler(
             story_id = exp_services.get_story_id_linked_to_exploration(
                 exploration_id
             )
-            # Here we use MyPy ignore because here we are defining a new
-            # 'exploration_is_linked_to_story' key on a well defined TypedDict
-            # dictionary.
-            exploration_data['exploration_is_linked_to_story'] = (  # type: ignore[typeddict-unknown-key]
+            exploration_data['exploration_is_linked_to_story'] = (
                 story_id is not None
             )
 
@@ -311,10 +308,7 @@ class ExplorationHandler(
         exploration_data = exp_services.get_user_exploration_data(
             self.user_id, exploration_id
         )
-        # Here we use MyPy ignore because here we are defining a new
-        # 'exploration_is_linked_to_story' key on a well defined TypedDict
-        # dictionary.
-        exploration_data['exploration_is_linked_to_story'] = (  # type: ignore[typeddict-unknown-key]
+        exploration_data['exploration_is_linked_to_story'] = (
             exp_services.get_story_id_linked_to_exploration(exploration_id)
             is not None
         )
