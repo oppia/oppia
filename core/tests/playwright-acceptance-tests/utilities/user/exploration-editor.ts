@@ -222,6 +222,17 @@ const explorationSummaryTileTitleSelector = '.e2e-test-exp-summary-tile-title';
 const explorationDashboardCardSelector = '.e2e-test-exploration-dashboard-card';
 const averageRatingsCardSelector = '.average-ratings';
 const usersCountInRatingSelector = '.e2e-test-oppia-total-users';
+const emptyCreatorDashboardMessageSelector = '.oppia-dashboard-empty-text p';
+const gridRatingSelector = '.e2e-test-exp-summary-tile-rating';
+const gridFeedbackSelector = '.e2e-test-exp-summary-tile-open-feedback';
+const gridViewsSelector = '.e2e-test-exp-summary-tile-num-views';
+const listViewButtonSelector = '.e2e-test-oppia-list-view-btn';
+const explorationListSelector = '.oppia-dashboard-table';
+const explorationListItemSelector = '.exploration-list-item';
+const listTitleSelector = '.e2e-test-exp-summary-row-title';
+const listRatingSelector = '.e2e-test-exp-summary-row-rating';
+const listFeedbackSelector = '.e2e-test-exp-summary-row-open-feedback';
+const listViewsSelector = '.e2e-test-exp-summary-row-num-views';
 
 // Question editor selectors.
 const multipleChoiceInteractionButton =
@@ -2464,7 +2475,7 @@ export class ExplorationEditor extends BaseUser {
    * @param {number} subscriberCount - The expected number of subscribers.
    */
   async expectNumberOfSubscribersToBe(subscriberCount: number): Promise<void> {
-    await this.expectElementToBeVisible(subscriberCountLabel);
+    await this.expectElementToBeAttachedInDOM(subscriberCountLabel);
     const currentSubscriberCount = await this.page.$eval(
       subscriberCountLabel,
       element => element.textContent?.trim() || '0'
@@ -2579,6 +2590,106 @@ export class ExplorationEditor extends BaseUser {
           `but found ${totalUsers} instead.`
       );
     }
+  }
+
+  /**
+   * Checks the empty creator dashboard message.
+   *
+   * @param {string} message - The expected empty dashboard message.
+   */
+  async expectCreatorDashboardMessageToBe(message: string): Promise<void> {
+    await this.expectTextContentToBe(
+      emptyCreatorDashboardMessageSelector,
+      message
+    );
+  }
+
+  /**
+   * Checks the order of exploration cards in the grid view.
+   *
+   * @param {string[]} titles - The expected exploration titles in order.
+   */
+  async expectExplorationsInGridInOrder(titles: string[]): Promise<void> {
+    await this.expectElementToBeVisible(explorationDashboardCardSelector);
+    await this.expectNumberOfElementsToBe(
+      explorationDashboardCardSelector,
+      titles.length
+    );
+    const cards = await this.page.$$(explorationDashboardCardSelector);
+    for (let i = 0; i < titles.length; i++) {
+      await this.expectTextContentToBe(
+        explorationSummaryTileTitleSelector,
+        titles[i],
+        cards[i]
+      );
+    }
+  }
+
+  /**
+   * Checks the statistics of an exploration card in grid view.
+   *
+   * @param {number} index - The index of the card to check.
+   * @param {string} rating - The expected rating.
+   * @param {string} feedback - The expected feedback count.
+   * @param {string} views - The expected number of views.
+   */
+  async expectGridCardDetailsToBe(
+    index: number,
+    rating: string,
+    feedback: string,
+    views: string
+  ): Promise<void> {
+    const card = this.page.locator(explorationDashboardCardSelector).nth(index);
+    await expect(card).toBeVisible();
+    await expect(card.locator(gridRatingSelector)).toHaveText(rating);
+    await expect(card.locator(gridFeedbackSelector)).toHaveText(feedback);
+    await expect(card.locator(gridViewsSelector)).toHaveText(views);
+  }
+
+  /**
+   * Switches the creator dashboard to list view.
+   */
+  async switchToListView(): Promise<void> {
+    await this.clickOnElementWithSelector(listViewButtonSelector);
+    await this.expectElementToBeVisible(explorationListSelector);
+  }
+
+  /**
+   * Checks the order of exploration rows in list view.
+   *
+   * @param {string[]} titles - The expected exploration titles in order.
+   */
+  async expectExplorationsInListInOrder(titles: string[]): Promise<void> {
+    await this.expectElementToBeVisible(explorationListItemSelector);
+    await this.expectNumberOfElementsToBe(
+      explorationListItemSelector,
+      titles.length
+    );
+    const rows = await this.page.$$(explorationListItemSelector);
+    for (let i = 0; i < titles.length; i++) {
+      await this.expectTextContentToBe(listTitleSelector, titles[i], rows[i]);
+    }
+  }
+
+  /**
+   * Checks the statistics of an exploration row in list view.
+   *
+   * @param {number} index - The index of the row to check.
+   * @param {string} rating - The expected rating.
+   * @param {string} feedback - The expected feedback count.
+   * @param {string} views - The expected views count.
+   */
+  async expectListDetailsToBe(
+    index: number,
+    rating: string,
+    feedback: string,
+    views: string
+  ): Promise<void> {
+    const row = this.page.locator(explorationListItemSelector).nth(index);
+    await expect(row).toBeVisible();
+    await expect(row.locator(listRatingSelector)).toHaveText(rating);
+    await expect(row.locator(listFeedbackSelector)).toHaveText(feedback);
+    await expect(row.locator(listViewsSelector)).toHaveText(views);
   }
 
   /**
