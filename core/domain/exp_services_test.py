@@ -5547,8 +5547,8 @@ class ExplorationSnapshotUnitTests(ExplorationServicesUnitTests):
             domain_obj.commit_cmds_user_ids, ['user_cmd_1', 'user_cmd_2']
         )
         self.assertEqual(domain_obj.content_user_ids, ['user_content_1'])
-        self.assertEqual(domain_obj.created_on, created_on)
-        self.assertEqual(domain_obj.last_updated, last_updated)
+        self.assertEqual(domain_obj.created_on, model.created_on)
+        self.assertEqual(domain_obj.last_updated, model.last_updated)
         self.assertTrue(domain_obj.deleted)
 
     def test_get_exploration_snapshots_metadata_raises_error_for_missing_model(
