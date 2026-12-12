@@ -1688,7 +1688,6 @@ class TranslatableTextHandlerTest(test_utils.GenericTestBase):
             'get_translatable_text',
             return_value=mock_get_translatable_text_return_value,
         ):
-
             # Send a GET request to retrieve the content.
             output = self.get_json(
                 '/gettranslatabletexthandler',
