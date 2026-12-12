@@ -56,6 +56,7 @@ const addSolutionButton = 'button.e2e-test-oppia-add-solution-button';
 const submitAnswerButton = '.e2e-test-submit-answer-button';
 const submitSolutionButton = 'button.e2e-test-submit-solution-button';
 const textInputInteractionButton = 'div.e2e-test-interaction-tile-TextInput';
+const interactionDiv = '.e2e-test-interaction';
 
 const saveDraftButton = 'button.e2e-test-save-draft-button';
 const commitMessageSelector = 'textarea.e2e-test-commit-message-input';
@@ -75,6 +76,7 @@ const explorationStateGraphModalSelector =
   '.e2e-test-exploration-state-graph-modal';
 const mobileStateGraphResizeButton = '.e2e-test-mobile-graph-resize-button';
 const currentCardNameContainerSelector = '.e2e-test-state-name-container';
+const nodeWarningSignSelector = '.e2e-test-node-warning-sign';
 
 const stateEditSelector = '.e2e-test-state-edit-content';
 const stateResponsesSelector = '.e2e-test-default-response-tab';
@@ -633,6 +635,19 @@ export class ExplorationEditor extends BaseUser {
     await this.clickOnElementWithSelector(saveInteractionButton);
     await this.expectElementToBeVisible(addInteractionModalSelector, false);
     showMessage('Text input interaction has been added successfully.');
+  }
+
+  /**
+   * Update the optional text input interaction content.
+   * @param content - The text input interaction content.
+   */
+  async updateTextInputInteraction(content: string): Promise<void> {
+    await this.expectElementToBeVisible(interactionDiv);
+    await this.clickOnElementWithSelector(interactionDiv);
+    await this.clickOnElementWithSelector(textInputField);
+    await this.typeInInputField(textInputField, content);
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
   }
 
   /**
@@ -1436,6 +1451,24 @@ export class ExplorationEditor extends BaseUser {
         throw err;
       }
     }
+  }
+
+  /**
+   * Expects the node warning sign to be visible or hidden.
+   * @param visible - Whether the node warning sign should be visible.
+   */
+  async expectNodeWariningSignToBeVisible(
+    visible: boolean = true
+  ): Promise<void> {
+    // Nodes are not rendered in the mobile viewport.
+    if (this.isViewportAtMobileWidth()) {
+      showMessage(
+        'Skipping node warning sign check on mobile viewport because nodes are not visible.'
+      );
+      return;
+    }
+
+    await this.expectElementToBeVisible(nodeWarningSignSelector, visible);
   }
 
   /**
