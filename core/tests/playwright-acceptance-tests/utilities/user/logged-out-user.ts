@@ -282,7 +282,6 @@ const partnerWithUsButtonAtTheTopOfPartnershipsPage =
   '.e2e-test-partnerships-page-partner-with-us-button-at-the-top';
 const partnerWithUsButtonAtTheBottomOfPartnershipsPage =
   '.e2e-test-partnerships-page-partner-with-us-button-at-the-bottom';
-const footerAboutLink = 'a.e2e-test-footer-about-link';
 const featuresSectionInAboutPage = '.e2e-test-about-page-features-section';
 const featuresAccordionExpandButtonDesktopInAboutPage =
   '.e2e-test-about-page-features-panel-title-desktop';
@@ -4476,16 +4475,6 @@ export class LoggedOutUser extends BaseUser {
     ) {
       await this.expectElementToBeVisible(blogSuggestedForYouHeadingSelector);
     }
-  }
-
-  /**
-   * Navigates to the About page using the Oppia website footer.
-   */
-  async clickOnAboutLinkInFooter(): Promise<void> {
-    await this.expectElementToBeVisible(footerAboutLink);
-    await this.clickOnElementWithSelector(footerAboutLink);
-    await this.waitForPageToFullyLoad();
-    await expect(this.page).toHaveURL(aboutUrl);
   }
 
   /**
