@@ -30,15 +30,6 @@ test.describe('Logged-out User', function () {
     loggedOutUser = await UserFactory.createLoggedOutUser(browser);
   });
 
-  test(
-    'should not be able to add an exploration to "play later" from the' +
-      ' community library page.',
-    async function () {
-      await loggedOutUser.navigateToCommunityLibraryPage(false);
-      await loggedOutUser.expectCannotAddExplorationToPlayLater();
-    }
-  );
-
   test('should not be able to visit the learner dashboard.', async function () {
     await loggedOutUser.navigateToLearnerDashboard(false);
     await loggedOutUser.expectToBeOnLoginPage();

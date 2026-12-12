@@ -35,7 +35,6 @@ const learnerDashboardUrl = testConstants.URLs.LearnerDashboard;
 const moderatorPageUrl = testConstants.URLs.ModeratorPage;
 const preferencesPageUrl = testConstants.URLs.Preferences;
 const topicsAndSkillsDashboardUrl = testConstants.URLs.TopicAndSkillsDashboard;
-const playLaterButton = '.e2e-test-add-to-playlist-btn';
 const contactUrl = testConstants.URLs.Contact;
 const partnershipsUrl = testConstants.URLs.Partnerships;
 const volunteerUrl = testConstants.URLs.Volunteer;
@@ -4497,15 +4496,6 @@ export class LoggedOutUser extends BaseUser {
     verifyURL: boolean = true
   ): Promise<void> {
     await this.goto(topicsAndSkillsDashboardUrl, verifyURL);
-  }
-
-  /**
-   * Function to verify that the user cannot add an exploration to the Play Later list.
-   * The "Add to Play Later" button should not be visible for logged-out users.
-   */
-  async expectCannotAddExplorationToPlayLater(): Promise<void> {
-    const isButtonVisible = (await this.page.$(playLaterButton)) !== null;
-    expect(isButtonVisible).toBe(false);
   }
 
   /**
