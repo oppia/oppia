@@ -130,6 +130,8 @@ const intEditorField = '.e2e-test-editor-int';
 const interactionPreviewSelector = '.e2e-test-interaction-preview';
 const interactionSelector = '.e2e-test-interaction';
 const deleteInteractionButtonSelector = '.e2e-test-delete-interaction';
+const cardContentSelector =
+  '.e2e-test-state-editor .e2e-test-state-content-display';
 const editCardContentButtonSelector = '.e2e-test-edit-content-pencil-button';
 const editOutcomeDestPencilButtonSelector =
   '.e2e-test-edit-outcome-dest-pencil-button';
@@ -3311,6 +3313,25 @@ export class ExplorationEditor extends BaseUser {
         false
       );
     }
+  }
+
+  /**
+   * Verifies that the current card content matches the expected text.
+   */
+  async expectCardContentToBe(expectedContent: string): Promise<void> {
+    await this.expectTextContentToBe(cardContentSelector, expectedContent);
+  }
+
+  /**
+   * Verifies the currently selected destination for the active outcome.
+   */
+  async expectCurrentOutcomeDestinationToBe(
+    expectedDestination: string
+  ): Promise<void> {
+    await this.expectTextContentToBe(
+      currentOutcomeDestinationSelector,
+      expectedDestination
+    );
   }
 }
 
