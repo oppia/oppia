@@ -59,9 +59,7 @@ class TopicDomainUnitTests(test_utils.GenericTestBase):
         self.user_b = user_services.get_user_actions_info(self.user_id_b)
 
     def test_topic_name_and_description_are_translatable(self) -> None:
-        contents = (
-            self.topic.get_translatable_contents_collection().content_id_to_translatable_content
-        )
+        contents = self.topic.get_translatable_contents_collection().content_id_to_translatable_content
         self.assertEqual(self.topic.get_content_count(), 2)
         self.assertEqual(
             contents[feconf.TOPIC_NAME_CONTENT_ID].content_value, 'Name'

@@ -1430,12 +1430,8 @@ def _save_topic(
     topic.version += 1
     translation_services.carry_forward_topic_translations(old_topic, topic)
 
-    old_contents = (
-        old_topic.get_translatable_contents_collection().content_id_to_translatable_content
-    )
-    new_contents = (
-        topic.get_translatable_contents_collection().content_id_to_translatable_content
-    )
+    old_contents = old_topic.get_translatable_contents_collection().content_id_to_translatable_content
+    new_contents = topic.get_translatable_contents_collection().content_id_to_translatable_content
     obsolete_content_ids = {
         content_id
         for content_id, content in old_contents.items()

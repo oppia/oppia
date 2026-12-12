@@ -348,9 +348,7 @@ def create_suggestion(
                     'Cannot create translation suggestion for an unpublished '
                     'topic.'
                 )
-            contents = (
-                topic.get_translatable_contents_collection().content_id_to_translatable_content
-            )
+            contents = topic.get_translatable_contents_collection().content_id_to_translatable_content
             if (
                 content_id not in contents
                 or contents[content_id].content_value

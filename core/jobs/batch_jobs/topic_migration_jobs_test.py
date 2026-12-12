@@ -186,7 +186,10 @@ class MigrateTopicJobTests(job_test_utils.JobTestBase):
             )
 
     def test_unmigrated_topic_carries_forward_translations(self) -> None:
-        with self.story_reference_schema_version_swap, self.update_story_reference_swap:  # pylint: disable=line-too-long
+        with (
+            self.story_reference_schema_version_swap,
+            self.update_story_reference_swap,
+        ):  # pylint: disable=line-too-long
             unmigrated_topic_model = self.create_model(
                 topic_models.TopicModel,
                 id=self.TOPIC_1_ID,
