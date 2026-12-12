@@ -19,10 +19,12 @@
 import {Component, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
+import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 
 @Component({
   selector: 'oppia-noninteractive-skillreview-concept-card-modal',
   templateUrl: './noninteractive-skillreview-concept-card-modal.component.html',
+  styleUrls: ['./noninteractive-skillreview-concept-card-modal.component.css'],
 })
 export class OppiaNoninteractiveSkillreviewConceptCardModalComponent
   extends ConfirmOrCancelModal
@@ -37,7 +39,10 @@ export class OppiaNoninteractiveSkillreviewConceptCardModalComponent
   modalHeader = 'Concept Card';
   isInTestMode = false;
 
-  constructor(protected modalInstance: NgbActiveModal) {
+  constructor(
+    protected modalInstance: NgbActiveModal,
+    private i18nLanguageCodeService: I18nLanguageCodeService
+  ) {
     super(modalInstance);
   }
 
@@ -55,5 +60,9 @@ export class OppiaNoninteractiveSkillreviewConceptCardModalComponent
 
   retryTest(): void {
     return;
+  }
+
+  isLanguageRTL(): boolean {
+    return this.i18nLanguageCodeService.isCurrentLanguageRTL();
   }
 }
