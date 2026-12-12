@@ -101,9 +101,10 @@ test.describe('Site Moderator', function () {
       'explorationId',
       'username',
     ]);
-    await siteModerator.expectTimestampToBeInDescendingOrder(
-      'feedback messages'
-    );
+    await siteModerator.expectFeedbackMessagesOrderToBe([
+      explorationId2,
+      explorationId,
+    ]);
   });
 
   test('should be able to click on feedback links', async function () {

@@ -260,29 +260,22 @@ export class Moderator extends BaseUser {
   }
 
   /**
-   * Checks if the timestamps in the commits or feedback messages are in descending order.
-   * @param {'commit' | 'feedback messages'} table - The table to check the timestamps in.
+   * Checks that feedback messages appear in the expected descending order by
+   * verifying each row's exploration link via CSS selectors.
+   * @param {string[]} expectedExplorationIds - Expected exploration IDs from
+   *   newest to oldest.
    */
-  async expectTimestampToBeInDescendingOrder(
-    table: 'commit' | 'feedback messages' = 'commit'
+  async expectFeedbackMessagesOrderToBe(
+    expectedExplorationIds: string[]
   ): Promise<void> {
-    const selector = `.e2e-test-${table.replace(' ', '-')}-row`;
-    await this.expectElementToBeVisible(selector);
-    const rowElements = await this.page.$$(selector);
-    const rawTimeValue1 = await rowElements[0].evaluate(el => {
-      return el.querySelector('td')?.textContent?.trim();
-    });
-    const rawTimeValue2 = await rowElements[1].evaluate(el => {
-      return el.querySelector('td')?.textContent?.trim();
-    });
-    const time1 = this.parseLocaleAbbreviatedDatetimeString(
-      rawTimeValue1 as string
-    );
-    const time2 = this.parseLocaleAbbreviatedDatetimeString(
-      rawTimeValue2 as string
-    );
-
-    expect(time1).toBeGreaterThanOrEqual(time2);
+    await this.expectElementToBeVisible(feedbackMessageRowSelector);
+    for (let i = 0; i < expectedExplorationIds.length; i++) {
+      const expectedRowLink = this.page
+        .locator(feedbackMessageRowSelector)
+        .nth(i)
+        .locator(`td:nth-child(2) a[href*="${expectedExplorationIds[i]}"]`);
+      await expect(expectedRowLink).toBeVisible();
+    }
   }
 
   /**
