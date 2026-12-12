@@ -418,6 +418,8 @@ const blogPostPublishDateSelector = '.mobile-published-date';
 const blogPostTagContainerSelector = '.e2e-test-blog-tag-container';
 const blogPaginationSelector = '.e2e-test-pagination';
 const blogPaginationNextSelector = '.e2e-test-pagination-next-button';
+const blogPaginationPrevSelector = '.e2e-test-pagination-prev-button';
+const blogPostTagSelector = '.e2e-test-blog-post-tag';
 const postsDisplayHeadingSelector = '.posts-display-heading';
 
 // Selectors for the blog post page.
@@ -4355,20 +4357,91 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
-   * Clicks the next button in the blog pagination controls.
+   * Expects a blog post with the given title and tag to be visible.
+   * @param {string} title - The expected blog post title.
+   * @param {string} tag - The expected tag on the blog post.
    */
-  async clickNextBlogPage(): Promise<void> {
+  async expectBlogPostWithTitleAndTagToBeVisible(
+    title: string,
+    tag: string
+  ): Promise<void> {
+    const matchingPostTile = this.page
+      .locator(blogPostTileItemSelector)
+      .filter({
+        has: this.page
+          .locator(blogPostTitleSelector)
+          .getByText(title, {exact: true}),
+      })
+      .first();
+    await expect(matchingPostTile).toBeVisible();
+    await expect(
+      matchingPostTile
+        .locator(blogPostTagSelector)
+        .getByText(tag, {exact: true})
+    ).toBeVisible();
+  }
+
+  /**
+   * Expects all blog posts to have at least one tag.
+   */
+  async expectBlogPostsToHaveAtLeastOneTag(): Promise<void> {
+    const postTagContainers = this.page.locator(blogPostTagContainerSelector);
+    await expect(postTagContainers.first()).toBeVisible();
+    const count = await postTagContainers.count();
+    for (let i = 0; i < count; i++) {
+      const tags = postTagContainers.nth(i).locator(blogPostTagSelector);
+      await expect(tags.first()).toBeVisible();
+    }
+  }
+
+  /**
+   * Function to check whether the pagination controls are visible.
+   */
+  async expectBlogPaginationControlsVisible(): Promise<void> {
+    await this.expectElementToBeVisible(blogPaginationSelector);
+  }
+
+  /**
+   * Returns the trimmed title of the first blog post visible on the page.
+   */
+  async getFirstBlogPostTitle(): Promise<string> {
     await this.expectElementToBeVisible(blogPostTitleSelector);
-    const firstPostTitle = await this.page
+    const title = await this.page
       .locator(blogPostTitleSelector)
       .first()
       .textContent();
+    return title?.trim() ?? '';
+  }
+
+  /**
+   * Clicks the previous button in the blog pagination controls.
+   * @param {string} expectedFirstPostTitle - Optional expected first post title
+   * after navigating back.
+   */
+  async clickPreviousBlogPage(expectedFirstPostTitle?: string): Promise<void> {
+    const firstPostTitle = await this.getFirstBlogPostTitle();
+
+    await this.clickOnElementWithSelector(blogPaginationPrevSelector);
+
+    const firstTitleLocator = this.page.locator(blogPostTitleSelector).first();
+    if (expectedFirstPostTitle !== undefined) {
+      await expect(firstTitleLocator).toHaveText(expectedFirstPostTitle);
+    } else {
+      await expect(firstTitleLocator).not.toHaveText(firstPostTitle);
+    }
+  }
+
+  /**
+   * Clicks the next button in the blog pagination controls.
+   */
+  async clickNextBlogPage(): Promise<void> {
+    const firstPostTitle = await this.getFirstBlogPostTitle();
 
     await this.clickOnElementWithSelector(blogPaginationNextSelector);
 
     await expect(
       this.page.locator(blogPostTitleSelector).first()
-    ).not.toHaveText(firstPostTitle ?? '');
+    ).not.toHaveText(firstPostTitle);
   }
 
   /**
