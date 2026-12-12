@@ -180,7 +180,7 @@ test.describe('Translation Coordinator', function () {
 
   test('should be able to add language translation rights for a user', async function () {
     // Navigate to the contributor dashboard admin page.
-    await translationCoordinator.navigateToContributorDashboardAdminPage();
+    await translationCoordinator.navigateToContributorAdminPage();
     await translationCoordinator.switchToTabInContributorAdminPage(
       'Translation Reviewers'
     );
@@ -260,7 +260,7 @@ test.describe('Translation Coordinator', function () {
   });
 
   test('should show the Translation Coordinators tab with stats', async function () {
-    await translationCoordinator.navigateToContributorDashboardAdminPage();
+    await translationCoordinator.navigateToContributorAdminPage();
     await translationCoordinator.switchToTabInContributorAdminPage(
       'Translation Coordinators'
     );

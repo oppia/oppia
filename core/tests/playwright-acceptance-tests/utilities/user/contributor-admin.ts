@@ -45,7 +45,7 @@ export class ContributorAdmin extends BaseUser {
   /**
    * Function for navigating to the contributor dashboard admin page.
    */
-  async navigateToContributorDashboardAdminPage(): Promise<void> {
+  async navigateToContributorAdminPage(): Promise<void> {
     await this.goto(ContributorDashboardAdminUrl);
     await this.expectElementToBeVisible(
       `${newContributorAdminDashboardPageSelector}, ${oldContributorAdminDashboardPageSelector}`
