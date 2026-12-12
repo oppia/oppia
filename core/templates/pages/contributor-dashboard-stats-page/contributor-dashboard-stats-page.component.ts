@@ -179,9 +179,7 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
       const stats = this.getTranslationStatsForTopic(topic);
       return stats ? stats.isTopicCompleted : false;
     } else {
-      return topic.questionStats
-        ? topic.questionStats.isTopicCompleted
-        : false;
+      return topic.questionStats ? topic.questionStats.isTopicCompleted : false;
     }
   }
 
@@ -259,9 +257,7 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
       const stats = this.getTranslationStatsForTopic(topic);
       return stats ? stats.progressPercentage : 0;
     } else {
-      return topic.questionStats
-        ? topic.questionStats.progressPercentage
-        : 0;
+      return topic.questionStats ? topic.questionStats.progressPercentage : 0;
     }
   }
 }
