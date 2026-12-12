@@ -84,10 +84,10 @@ export class MultiSelectionFieldComponent implements AfterViewChecked {
   }
 
   ngAfterViewChecked(): void {
-    // Angular Material adds listbox-specific attributes even when
-    // the chip list is empty. Keep its accessibility semantics valid.
+    // Angular Material's empty property also checks the input text.
+    // Listbox semantics should depend only on whether chips exist.
     const element = this.chipListElement.nativeElement;
-    const isEmpty = this.chipList.empty;
+    const isEmpty = this.chipList.chips.length === 0;
 
     const attributes: {[name: string]: string | null} = {
       role: isEmpty ? 'group' : 'listbox',

@@ -53,6 +53,15 @@
 .oppia-editor-warnings-indicator::after {
   display: none;
 }
+button.oppia-editor-warnings-indicator {
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+button.oppia-editor-warnings-indicator:focus-visible {
+  outline: 2px solid #00609c;
+  outline-offset: 2px;
+}
 
 @media screen and (max-width: 768px) {
   .navbar-helper {

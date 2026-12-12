@@ -8,46 +8,47 @@
           [attr.dropdown]="getTotalWarningsCount()"
           class="nav-item icon nav-list-item"
           ngbDropdown
-          (click)="selectMainTab()">
+          #warningsContainer
+          (mouseleave)="onWarningsMouseLeave(warningsContainer)"
+          (focusout)="onWarningsFocusOut($event, warningsContainer)">
         <button type="button" ngbTooltip="Main Editor"
                 placement="bottom"
                 class="nav-link navbar-tab"
-                aria-label="Main Editor">
+                aria-label="Main Editor"
+                (click)="selectMainTab()">
           <i class="fas fa-pen navbar-tab-icon"
              [ngClass]="{'navbar-tab-active-icon': isMainEditorTabSelected() }">
           </i>
         </button>
-        <div ngbDropdownAnchor
-             [hidden]="!getTotalWarningsCount()"
-             class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
-             (mouseover)="warningsAreShown=true"
-             (mouseleave)="hideWarnings()"
-             (click)="selectMainTab()"
-             (focus)="warningsAreShown=true"
-             role="group"
-             tabindex="0"
-             [attr.aria-label]="getTotalWarningsCount() + ' Warnings'">
+        <button type="button"
+                ngbDropdownAnchor
+                [hidden]="!getTotalWarningsCount()"
+                class="oppia-editor-warnings-indicator oppia-editor-warnings-error-color"
+                (mouseover)="warningsAreShown=true"
+                (click)="selectMainTab()"
+                (focus)="warningsAreShown=true"
+                [attr.aria-label]="getTotalWarningsCount() + ' Warnings'"
+                [attr.aria-expanded]="warningsAreShown">
           <span class="oppia-editor-warnings-count">
             {{ getTotalWarningsCount() }}
           </span>
-          <ul ngbDropdownMenu
-              *ngIf="warningsAreShown"
-              tabindex="0"
-              (blur)="hideWarnings()"
-              class="dropdown-menu topic-warning-container oppia-editor-warnings-box">
-            <li class="oppia-editor-warnings-header">Warnings</li>
-            <li class="oppia-editor-warnings-text oppia-editor-wrapped-warning-text"
-                *ngFor="let issue of validationIssues">
-              <hr class="oppia-editor-warnings-separator">
-              {{ issue }}
-            </li>
-            <li class="oppia-editor-warnings-text oppia-editor-wrapped-warning-text"
-                *ngFor="let issue of prepublishValidationIssues">
-              <hr class="oppia-editor-warnings-separator">
-              {{ issue }}
-            </li>
-          </ul>
-        </div>
+        </button>
+        <ul ngbDropdownMenu
+            *ngIf="warningsAreShown && getTotalWarningsCount()"
+            tabindex="0"
+            class="dropdown-menu topic-warning-container oppia-editor-warnings-box">
+          <li class="oppia-editor-warnings-header">Warnings</li>
+          <li class="oppia-editor-warnings-text oppia-editor-wrapped-warning-text"
+              *ngFor="let issue of validationIssues">
+            <hr class="oppia-editor-warnings-separator">
+            {{ issue }}
+          </li>
+          <li class="oppia-editor-warnings-text oppia-editor-wrapped-warning-text"
+              *ngFor="let issue of prepublishValidationIssues">
+            <hr class="oppia-editor-warnings-separator">
+            {{ issue }}
+          </li>
+        </ul>
       </li>
 
       <li *ngIf="isInTopicEditorTabs()"

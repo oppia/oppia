@@ -162,6 +162,196 @@ describe('Topic editor page', () => {
     spyOn(topicEditorStateService, 'getTopic').and.returnValue(topic);
   });
 
+  it('should render the warnings indicator as an accessible button', () => {
+    spyOn(urlService, 'getTopicIdFromUrl').and.returnValue('topic_1');
+    spyOn(topicEditorStateService, 'loadTopic').and.stub();
+    spyOn(component, 'getActiveTabName').and.returnValue('main');
+
+    fixture.detectChanges();
+
+    component.topic = topic;
+    component.validationIssues = ['Example validation warning'];
+    component.prepublishValidationIssues = [];
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const warningButton = element.querySelector<HTMLButtonElement>(
+      'button.oppia-editor-warnings-indicator'
+    );
+
+    if (!warningButton) {
+      throw new Error('Expected a native warnings indicator button.');
+    }
+
+    expect(warningButton.type).toBe('button');
+    expect(warningButton.getAttribute('aria-label')).toBe('1 Warnings');
+    expect(warningButton.hidden).toBeFalse();
+
+    warningButton.dispatchEvent(new FocusEvent('focus'));
+    fixture.detectChanges();
+
+    expect(component.warningsAreShown).toBeTrue();
+
+    const warningList = element.querySelector('.topic-warning-container');
+
+    expect(warningList).not.toBeNull();
+    expect(warningButton.contains(warningList)).toBeFalse();
+  });
+
+  it('should navigate only once when the warnings indicator is clicked', () => {
+    spyOn(urlService, 'getTopicIdFromUrl').and.returnValue('topic_1');
+    spyOn(topicEditorStateService, 'loadTopic').and.stub();
+    spyOn(component, 'getActiveTabName').and.returnValue('main');
+    const navigationSpy = spyOn(component, 'selectMainTab');
+
+    fixture.detectChanges();
+
+    component.topic = topic;
+    component.validationIssues = ['Example validation warning'];
+    component.prepublishValidationIssues = [];
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const warningIndicator = element.querySelector<HTMLElement>(
+      '.oppia-editor-warnings-indicator'
+    );
+
+    if (!warningIndicator) {
+      throw new Error('Expected warnings indicator to exist.');
+    }
+
+    warningIndicator.click();
+
+    expect(navigationSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should retain warnings when focus moves within the warning container', () => {
+    const container = document.createElement('li');
+    const warningList = document.createElement('ul');
+    container.appendChild(warningList);
+
+    component.warningsAreShown = true;
+
+    component.onWarningsFocusOut(
+      new FocusEvent('focusout', {relatedTarget: warningList}),
+      container
+    );
+
+    expect(component.warningsAreShown).toBeTrue();
+  });
+
+  it('should hide warnings when focus moves outside the warning container', () => {
+    const container = document.createElement('li');
+    const outsideButton = document.createElement('button');
+
+    component.warningsAreShown = true;
+
+    component.onWarningsFocusOut(
+      new FocusEvent('focusout', {relatedTarget: outsideButton}),
+      container
+    );
+
+    expect(component.warningsAreShown).toBeFalse();
+  });
+
+  it('should hide warnings when focus leaves without a related target', () => {
+    const container = document.createElement('li');
+
+    component.warningsAreShown = true;
+
+    component.onWarningsFocusOut(
+      new FocusEvent('focusout', {relatedTarget: null}),
+      container
+    );
+
+    expect(component.warningsAreShown).toBeFalse();
+  });
+
+  describe('Warning popup mouse-leave behaviour', () => {
+    let container: HTMLElement;
+    let warningButton: HTMLButtonElement;
+    let warningList: HTMLUListElement;
+    let warningChild: HTMLButtonElement;
+    let outsideButton: HTMLButtonElement;
+    let mainEditorButton: HTMLButtonElement;
+
+    beforeEach(() => {
+      container = document.createElement('li');
+
+      warningButton = document.createElement('button');
+      warningButton.className = 'oppia-editor-warnings-indicator';
+
+      warningList = document.createElement('ul');
+      warningList.className = 'topic-warning-container';
+      warningList.tabIndex = 0;
+
+      warningChild = document.createElement('button');
+      warningList.appendChild(warningChild);
+
+      mainEditorButton = document.createElement('button');
+      container.appendChild(mainEditorButton);
+      container.appendChild(warningButton);
+      container.appendChild(warningList);
+
+      outsideButton = document.createElement('button');
+
+      document.body.appendChild(container);
+      document.body.appendChild(outsideButton);
+
+      component.warningsAreShown = true;
+    });
+
+    afterEach(() => {
+      container.remove();
+      outsideButton.remove();
+    });
+
+    it('should retain warnings when the warning button is focused', () => {
+      warningButton.focus();
+      expect(document.activeElement).toBe(warningButton);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeTrue();
+    });
+
+    it('should retain warnings when the warning list is focused', () => {
+      warningList.focus();
+      expect(document.activeElement).toBe(warningList);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeTrue();
+    });
+
+    it('should retain warnings when a warning descendant is focused', () => {
+      warningChild.focus();
+      expect(document.activeElement).toBe(warningChild);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeTrue();
+    });
+
+    it('should hide warnings when focus is outside the container', () => {
+      outsideButton.focus();
+      expect(document.activeElement).toBe(outsideButton);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeFalse();
+    });
+
+    it('should hide warnings when an unrelated editor button is focused', () => {
+      mainEditorButton.focus();
+      expect(document.activeElement).toBe(mainEditorButton);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeFalse();
+    });
+  });
+
   it('should render accessible editor navigation buttons', () => {
     spyOn(urlService, 'getTopicIdFromUrl').and.returnValue('topic_1');
     spyOn(topicEditorStateService, 'loadTopic').and.stub();
