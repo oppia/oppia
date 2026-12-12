@@ -30,6 +30,11 @@ const baseUrl = testConstants.URLs.BaseURL;
 const classroomsPageUrl = testConstants.URLs.ClassroomsPage;
 const communityLibraryUrl = testConstants.URLs.CommunityLibrary;
 const homeUrl = testConstants.URLs.Home;
+const creatorDashboardUrl = testConstants.URLs.CreatorDashboard;
+const learnerDashboardUrl = testConstants.URLs.LearnerDashboard;
+const moderatorPageUrl = testConstants.URLs.ModeratorPage;
+const preferencesPageUrl = testConstants.URLs.Preferences;
+const topicsAndSkillsDashboardUrl = testConstants.URLs.TopicAndSkillsDashboard;
 const contactUrl = testConstants.URLs.Contact;
 const partnershipsUrl = testConstants.URLs.Partnerships;
 const volunteerUrl = testConstants.URLs.Volunteer;
@@ -4450,6 +4455,49 @@ export class LoggedOutUser extends BaseUser {
       await this.expectElementToBeVisible(blogSuggestedForYouHeadingSelector);
     }
   }
+
+  /**
+   * Function to navigate to the Creator Dashboard.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToCreatorDashboard(verifyURL: boolean = true): Promise<void> {
+    await this.goto(creatorDashboardUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Learner Dashboard.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToLearnerDashboard(verifyURL: boolean = true): Promise<void> {
+    await this.goto(learnerDashboardUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Moderator Page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToModeratorPage(verifyURL: boolean = true): Promise<void> {
+    await this.goto(moderatorPageUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Preferences Page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToPreferencesPage(verifyURL: boolean = true): Promise<void> {
+    await this.goto(preferencesPageUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Topics and Skills Dashboard Page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToTopicsAndSkillsDashboardPage(
+    verifyURL: boolean = true
+  ): Promise<void> {
+    await this.goto(topicsAndSkillsDashboardUrl, verifyURL);
+  }
+
   /**
    * Function to navigate to the Contact Us page.
    */
