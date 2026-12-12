@@ -2330,15 +2330,24 @@ class BaseFeedbackModel(BaseModel):
         When multiple status filters are provided, uses offset-based pagination
         with .fetch() instead of .fetch_page() to avoid the IN operator
         incompatibility with Datastore cursors.
+
+        Datastore requires the first sort order to be on the same property as
+        the range filter. Date filters range over created_on, so when either
+        date bound is provided we always sort by created_on, even if
+        order_by_last_updated is set. Ordering by last_updated instead makes
+        Datastore reject the query because the first sort property does not
+        match the range-filtered property.
         """
         next_cursor_str: Optional[str] = None
+        has_date_filter = date_from is not None or date_to is not None
+        sort_by_last_updated = order_by_last_updated and not has_date_filter
 
         # When multiple statuses are provided, use offset-based pagination
         # to avoid the IN + fetch_page incompatibility. This follows the
         # pattern used by suggestion models in this codebase.
         if status_filter and len(status_filter) > 1:
             sort_key = (
-                cls.last_updated if order_by_last_updated else cls.created_on
+                cls.last_updated if sort_by_last_updated else cls.created_on
             )
             query = cls._get_filtered_query(
                 author_id=author_id,
@@ -2383,7 +2392,7 @@ class BaseFeedbackModel(BaseModel):
             **kwargs,
         )
 
-        if order_by_last_updated:
+        if sort_by_last_updated:
             query = query.order(-cls.last_updated)
         else:
             query = query.order(-cls.created_on)
