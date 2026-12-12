@@ -66,6 +66,12 @@ export class GuppyInitializationService {
       divId = 'guppy_' + Math.floor(Math.random() * 100000000);
       // Dynamically assigns a unique id to the guppy div.
       guppyDivs[i].setAttribute('id', divId);
+      // Guppy renders into a plain div, so screen readers like NVDA stay in
+      // browse mode and swallow letter and top-row digit keys. A named
+      // textbox makes them switch to focus mode and pass keys through. We
+      // avoid contenteditable since Guppy's Mousetrap ignores keys there.
+      guppyDivs[i].setAttribute('role', 'textbox');
+      guppyDivs[i].setAttribute('aria-label', placeholderText);
       // Create a new guppy instance for that div.
       guppyInstance = new Guppy(divId, {});
 
