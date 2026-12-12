@@ -6,6 +6,11 @@
   border: 0;
   padding: 13px 15px 10px;
 }
+
+.oppia-collection-editor-navbar > li > .nav-link {
+  min-height: 24px;
+  min-width: 24px;
+}
 .oppia-button-container {
   margin-right: 10px;
   margin-top: 8px;
