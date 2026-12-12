@@ -61,7 +61,6 @@ label.image-receiver-upload-label-button {
   background-image: -o-linear-gradient(bottom, #f2f2f2 0%, #bfbfbf 100%);
   background-image: -moz-linear-gradient(bottom, #f2f2f2 0%, #bfbfbf 100%);
   background-image: -webkit-linear-gradient(bottom, #f2f2f2 0%, #bfbfbf 100%);
-  background-image: -ms-linear-gradient(bottom, #f2f2f2 0%, #bfbfbf 100%);
   background-image: linear-gradient(to bottom, #f2f2f2 0%, #bfbfbf 100%);
   border: solid #707070 1px;
   border-radius: 2px;
@@ -81,7 +80,6 @@ label.image-receiver-upload-label-button:hover {
   background-image: -o-linear-gradient(bottom, #eaf6fd 0%, #a7d8f5 100%);
   background-image: -moz-linear-gradient(bottom, #eaf6fd 0%, #a7d8f5 100%);
   background-image: -webkit-linear-gradient(bottom, #eaf6fd 0%, #a7d8f5 100%);
-  background-image: -ms-linear-gradient(bottom, #eaf6fd 0%, #a7d8f5 100%);
   background-image: linear-gradient(to bottom, #eaf6fd 0%, #a7d8f5 100%);
   border: #3c7fb1 solid 1px;
   cursor: pointer;
@@ -92,7 +90,6 @@ label.image-receiver-upload-label-button:active {
   background-image: -o-linear-gradient(bottom, #e5f4fc 0%, #c4e5f6 50%, #98d0ef 51%, #68b3db 100%);
   background-image: -moz-linear-gradient(bottom, #e5f4fc 0%, #c4e5f6 50%, #98d0ef 51%, #68b3db 100%);
   background-image: -webkit-linear-gradient(bottom, #e5f4fc 0%, #c4e5f6 50%, #98d0ef 51%, #68b3db 100%);
-  background-image: -ms-linear-gradient(bottom, #e5f4fc 0%, #c4e5f6 50%, #98d0ef 51%, #68b3db 100%);
   background-image: linear-gradient(to bottom, #e5f4fc 0%, #c4e5f6 50%, #98d0ef 51%, #68b3db 100%);
   border: solid #2c628b 1px;
   padding: 4px 8px;

@@ -12,8 +12,7 @@
 */
 
 /*
-  Animation keyframes. These must be placed at the top of the file
-  in order to work in IE.
+  Animation keyframes. These must be placed at the top of the file.
 */
 @-webkit-keyframes dot {
   0% { opacity: 0; }
@@ -45,12 +44,6 @@
   100% { opacity: 1; }
 }
 
-/* Internet Explorer */
-@-ms-keyframes fadein {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
 /* Opera < 12.1 */
 @-o-keyframes fadein {
   0% { opacity: 0; }
@@ -62,10 +55,6 @@
 }
 
 @-moz-viewport {
-  width: device-width;
-}
-
-@-ms-viewport {
   width: device-width;
 }
 
@@ -549,10 +538,6 @@ input.ng-dirty.ng-invalid, textarea.ng-dirty.ng-invalid, mat-form-field.ng-inval
 ::-moz-placeholder {
   font-style: italic;
 }
-::-ms-input-placeholder {
-  font-style: italic;
-}
-
 .oppia-issues-learner-action-table td,
 .oppia-issues-learner-action-table th {
   border: 1px solid black;
@@ -1857,7 +1842,6 @@ pre.oppia-pre-wrapped-text {
 
 .oppia-prevent-selection {
   -moz-user-select: none;
-  -ms-user-select: none;
   -webkit-user-select: none;
 }
 
@@ -2204,7 +2188,6 @@ pre.oppia-pre-wrapped-text {
   line-height: 22px;
   text-align: center;
 
-  -ms-transform: rotate(-10deg);
   -webkit-transform: rotate(-10deg);
   transform: rotate(-10deg);
   width: 22px;
@@ -2388,7 +2371,6 @@ oppia-parameter {
 
 .modal.in .modal-dialog {
   -webkit-transform: translate(0,0);
-  -ms-transform: translate(0,0);
   -o-transform: translate(0,0);
   transform: translate(0,0);
   -webkit-transition: -webkit-transform .3s ease-out;
@@ -2454,10 +2436,6 @@ oppia-parameter {
 }
 
 /* CSS3 Animations */
-@-ms-keyframes spin {
-  from { -ms-transform: rotate(0deg); }
-  to { -ms-transform: rotate(360deg); }
-}
 @-moz-keyframes spin {
   from { -moz-transform: rotate(0deg); }
   to { -moz-transform: rotate(360deg); }
@@ -2474,22 +2452,17 @@ oppia-parameter {
 .oppia-animate-spin {
   -webkit-animation-duration: 1000ms;
   -moz-animation-duration: 1000ms;
-  -ms-animation-duration: 1000ms;
   animation-duration: 1000ms;
   -webkit-animation-iteration-count: infinite;
   -moz-animation-iteration-count: infinite;
-  -ms-animation-iteration-count: infinite;
   animation-iteration-count: infinite;
   -webkit-animation-name: spin;
 
   -moz-animation-name: spin;
 
-  -ms-animation-name: spin;
-
   animation-name: spin;
   -webkit-animation-timing-function: ease-in-out;
   -moz-animation-timing-function: ease-in-out;
-  -ms-animation-timing-function: ease-in-out;
   animation-timing-function: ease-in-out;
 }
 
@@ -3073,7 +3046,6 @@ oppia-noninteractive-link {
 .oppia-activity-summary-tile-mobile .title-section {
   -webkit-animation: fadein 1s; /* Safari, Chrome and Opera > 12.1 */
   -moz-animation: fadein 1s; /* Firefox < 16 */
-  -ms-animation: fadein 1s; /* Internet Explorer */
   -o-animation: fadein 1s; /* Opera < 12.1 */
   animation: fadein 1s;
 }
@@ -3109,7 +3081,6 @@ oppia-noninteractive-link {
   font-family: "Capriola", "Roboto", Arial, sans-serif;
   font-size: 1em;
   font-weight: normal;
-  -ms-hyphens: auto;
   -moz-hyphens: auto;
   -webkit-hyphens: auto;
   hyphens: auto;
@@ -3488,7 +3459,6 @@ oppia-noninteractive-link {
   left: 50%;
   position: relative;
   -webkit-transform: translateX(-50%);
-  -ms-transform: translateX(-50%);
   transform: translateX(-50%);
   width: 80%;
   z-index: 1;
@@ -3778,7 +3748,6 @@ div.oppia-issues-learner-action {
   left: 27.2893px;
   position: absolute;
   -webkit-transform: scaleY(0.5774) rotate(-45deg);
-  -ms-transform: scaleY(0.5774) rotate(-45deg);
   transform: scaleY(0.5774) rotate(-45deg);
   width: 141.42px;
   z-index: -1;
@@ -3867,7 +3836,6 @@ div.oppia-issues-learner-action {
 .oppia-issues-row-eq-height {
   display: -webkit-box;
   display: -webkit-flex;
-  display: -ms-flexbox;
   display: flex;
 }
 

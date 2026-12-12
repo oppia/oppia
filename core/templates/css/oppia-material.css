@@ -218,19 +218,16 @@
 .mat-form-field-appearance-legacy.mat-form-field-can-float.mat-form-field-should-float .mat-form-field-label,
 .mat-form-field-appearance-legacy.mat-form-field-can-float .mat-input-server:focus + .mat-form-field-label-wrapper .mat-form-field-label {
   transform: translateY(-1.28125em) scale(0.75) perspective(100px) translateZ(0.00106px);
-  -ms-transform: translateY(-1.28119em) scale(0.75);
   width: 133.33339%; }
 
 .mat-form-field-appearance-legacy.mat-form-field-can-float .mat-form-field-autofill-control:-webkit-autofill + .mat-form-field-label-wrapper
 .mat-form-field-label {
   transform: translateY(-1.28125em) scale(0.75) perspective(100px) translateZ(0.00107px);
-  -ms-transform: translateY(-1.28118em) scale(0.75);
   width: 133.3334%; }
 
 .mat-form-field-appearance-legacy.mat-form-field-can-float .mat-input-server[label]:not(:label-shown) + .mat-form-field-label-wrapper
 .mat-form-field-label {
   transform: translateY(-1.28125em) scale(0.75) perspective(100px) translateZ(0.00108px);
-  -ms-transform: translateY(-1.28117em) scale(0.75);
   width: 133.33341%; }
 
 .mat-form-field-appearance-legacy .mat-form-field-label {
@@ -536,7 +533,7 @@ input.mat-input-element {
   opacity: 0; }
   .cdk-overlay-backdrop.cdk-overlay-backdrop-showing {
     opacity: 1; }
-    @media screen and (-ms-high-contrast: active) {
+    @media (forced-colors: active) {
       .cdk-overlay-backdrop.cdk-overlay-backdrop-showing {
         opacity: 0.6; } }
 
@@ -1466,8 +1463,6 @@ th.mat-header-cell, td.mat-cell, td.mat-footer-cell {
   .mat-input-element::-moz-placeholder {
     color: rgba(0, 0, 0, 0.42); }
   .mat-input-element::-webkit-input-placeholder {
-    color: rgba(0, 0, 0, 0.42); }
-  .mat-input-element:-ms-input-placeholder {
     color: rgba(0, 0, 0, 0.42); }
 
 .mat-form-field.mat-accent .mat-input-element {

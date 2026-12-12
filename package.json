@@ -22,6 +22,9 @@
     ]
   },
   "homepage": "https://github.com/oppia/oppia#readme",
+  "browserslist": [
+    "extends browserslist-config-baseline"
+  ],
   "devDependencies": {
     "@angular-builders/custom-webpack": "^12.1.3",
     "@angular-devkit/build-angular": "~12.2.18",
@@ -68,7 +71,6 @@
     "browserslist-config-baseline": "^0.5.0",
     "browserstack-local": "^1.4.2",
     "conditional-type-checks": "^1.0.5",
-    "core-js": "^2.5.3",
     "dotenv": "^10.0.0",
     "eslint": "^8.4.1",
     "eslint-config-prettier": "^9.1.0",
@@ -138,7 +140,6 @@
     "@popperjs/core": "^2.11.8",
     "@types/diff-match-patch": "^1.0.32",
     "@types/howler": "^2.2.2",
-    "@webcomponents/custom-elements": "^1.5.1",
     "bootstrap": "^5.3.3",
     "browserify-zlib": "^0.2.0",
     "chai": "^4.2.0",
@@ -160,7 +161,6 @@
     "firebase": "^8.10.0",
     "gif-frames": "^1.0.1",
     "gifshot": "^0.4.5",
-    "globalthis": "^1.0.2",
     "guppy-dev": "git+https://github.com/oppia/guppy#2e8f7",
     "hammerjs": "^2.0.8",
     "hash-wasm": "^4.4.1",
@@ -187,7 +187,6 @@
     "ngx-translate-cache": "^9.0.2",
     "ngx-trim-directive": "^1.1.0",
     "path-browserify": "^1.0.1",
-    "proxy-polyfill": "^0.3.2",
     "readable-stream": "2.3.7",
     "requireindex": "^1.2.0",
     "rxjs": "^6.6.7",
