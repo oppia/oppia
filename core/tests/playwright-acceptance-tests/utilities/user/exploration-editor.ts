@@ -279,6 +279,27 @@ export const INTERACTION_TABS_OF_INTERACTION_TYPE: Record<string, string> = {
 
 const addTitleBar = 'input#explorationTitle';
 
+const feedbackTabButton = '.e2e-test-feedback-tab';
+const mobileFeedbackTabButton = '.e2e-test-mobile-feedback-button button';
+const feedbackCardSelector = '.e2e-test-exploration-feedback-card';
+const startNewThreadButton = '.e2e-test-start-new-thread-button';
+const createFeedbackThreadModal = 'oppia-create-feedback-thread-modal';
+const createNewFeedbackButton = '.e2e-test-create-new-feedback-btn';
+const feedbackTabRowSelector = '.e2e-test-oppia-feedback-tab-row';
+const feedbackStatusInRowSelector = '.e2e-test-exploration-feedback-status';
+const feedbackAuthorInRowSelector = '.e2e-test-exploration-feedback-author';
+const feedbackActiveCardSelector = '.e2e-test-exploration-feedback-card-active';
+const feedbackMessageSelector = '.e2e-test-exploration-feedback';
+const feedbackResponseTextarea = '.e2e-test-feedback-response-textarea';
+const feedbackResponseSendButton = '.e2e-test-oppia-feedback-response-send-btn';
+const feedbackStatusMenuSelector = '.e2e-test-oppia-feedback-status-menu';
+const feedbackBackButton = '.e2e-test-oppia-feedback-back-button';
+
+const statsTabButton = '.e2e-test-stats-tab';
+const mobileStatsTabButton = '.e2e-test-mobile-stats-button button';
+const statsCardSelector = '.e2e-test-exploration-stats-card';
+const numPassersbySelector = '.e2e-test-num-passersby';
+
 // Settings tab selectors.
 const settingsGoalInput = '.e2e-test-exploration-objective-input';
 const settingsGoalWarningSelector = '.e2e-test-exploration-objective-warning';
@@ -306,6 +327,208 @@ const creatorDashboardContainerSelector =
   '.e2e-test-creator-dashboard-container';
 
 export class ExplorationEditor extends BaseUser {
+  /**
+   * Navigates to either the feedback or stats tab in the exploration editor,
+   * handling both mobile and desktop viewports.
+   */
+  private async navigateToFeedbackOrStatsTab(
+    tab: 'feedback' | 'stats'
+  ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      if (!(await this.page.locator(mobileNavbarOptions).isVisible())) {
+        await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
+      }
+      await this.clickOnElementWithSelector(mobileNavbarDropdown);
+      await this.page
+        .locator(
+          tab === 'stats' ? mobileStatsTabButton : mobileFeedbackTabButton
+        )
+        .click();
+    } else {
+      await this.clickOnElementWithSelector(
+        tab === 'stats' ? statsTabButton : feedbackTabButton
+      );
+    }
+    await expect(
+      this.page.locator(
+        tab === 'stats' ? statsCardSelector : feedbackCardSelector
+      )
+    ).toBeVisible();
+  }
+
+  /**
+   * Navigates to the feedback tab of the exploration editor.
+   */
+  async navigateToFeedbackTab(): Promise<void> {
+    await this.navigateToFeedbackOrStatsTab('feedback');
+  }
+
+  /**
+   * Navigates to the stats tab of the exploration editor.
+   */
+  async navigateToStatsTab(): Promise<void> {
+    await this.navigateToFeedbackOrStatsTab('stats');
+  }
+
+  /**
+   * Returns a locator for the feedback thread row matching the given subject.
+   */
+  private feedbackRow(subject: string): Locator {
+    return this.page.locator(feedbackTabRowSelector).filter({
+      has: this.page.getByText(subject, {exact: true}),
+    });
+  }
+
+  /**
+   * Starts a feedback thread and returns its server timestamp in milliseconds.
+   */
+  async startAFeedbackThread(
+    subject: string,
+    feedback: string
+  ): Promise<number> {
+    await this.clickOnElementWithSelector(startNewThreadButton);
+    const modal = this.page.locator(createFeedbackThreadModal);
+    await expect(modal).toBeVisible();
+    await modal.locator('input').fill(subject);
+    await modal.locator('textarea').fill(feedback);
+    const [threadListResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname.startsWith('/threadlisthandler/') &&
+          response.request().method() === 'GET' &&
+          response.ok()
+      ),
+      modal.locator(createNewFeedbackButton).click(),
+    ]);
+    await expect(modal).toBeHidden();
+    await expect(this.feedbackRow(subject)).toBeVisible();
+
+    // Oppia prefixes JSON responses with an XSSI guard on the first line.
+    const responseText = await threadListResponse.text();
+    const {
+      feedback_thread_dicts: threads,
+    }: {
+      feedback_thread_dicts: {subject: string; last_updated_msecs: number}[];
+    } = JSON.parse(responseText.slice(responseText.indexOf('\n') + 1));
+    const thread = threads.find(candidate => candidate.subject === subject);
+    if (!thread) {
+      throw new Error(
+        `Feedback thread ${subject} was missing from the response.`
+      );
+    }
+    return thread.last_updated_msecs;
+  }
+
+  /**
+   * Verifies the status badge of a feedback thread in the threads list.
+   */
+  async expectFeedbackStatusInList(
+    subject: string,
+    status: string
+  ): Promise<void> {
+    await expect(
+      this.feedbackRow(subject).locator(feedbackStatusInRowSelector)
+    ).toHaveText(status);
+  }
+
+  /**
+   * Opens the feedback thread matching the given subject.
+   */
+  async viewFeedbackThread(subject: string): Promise<void> {
+    await this.feedbackRow(subject).click();
+    await expect(this.page.locator(feedbackActiveCardSelector)).toContainText(
+      subject
+    );
+  }
+
+  /**
+   * Verifies that a feedback message is visible in the active thread.
+   */
+  async expectFeedbackMessageToBePresent(message: string): Promise<void> {
+    await expect(
+      this.page.locator(feedbackMessageSelector).filter({hasText: message})
+    ).toBeVisible();
+  }
+
+  /**
+   * Replies to the currently open feedback thread with the given status.
+   */
+  async replyToFeedback(reply: string, status: string): Promise<void> {
+    const textarea = this.page.locator(feedbackResponseTextarea);
+    const send = this.page.locator(feedbackResponseSendButton);
+    await this.select(feedbackStatusMenuSelector, status);
+    await textarea.fill(reply);
+    await send.click();
+    await this.expectFeedbackMessageToBePresent(reply);
+    await expect(send).toBeDisabled();
+  }
+
+  /**
+   * Navigates back from a thread detail view to the feedback threads table.
+   */
+  async goBackToTheFeedbackTab(): Promise<void> {
+    const back = this.page.locator(feedbackBackButton);
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(back).toBeHidden();
+  }
+
+  /**
+   * Verifies the original author in the thread list.
+   */
+  async expectFeedbackThreadAuthor(
+    subject: string,
+    originalAuthor: string
+  ): Promise<void> {
+    const row = this.feedbackRow(subject);
+    await expect(row.locator(feedbackAuthorInRowSelector)).toHaveText(
+      originalAuthor
+    );
+  }
+
+  /**
+   * Verifies that a newly created thread shows its server timestamp.
+   */
+  async expectNewFeedbackThreadTimestamp(
+    subject: string,
+    lastUpdatedMsecs: number
+  ): Promise<void> {
+    const lastUpdated = this.feedbackRow(subject).getByLabel(/^Last updated/);
+    const expectedTimestamp = await this.page.evaluate(timestamp => {
+      const date = new Date(timestamp);
+      const now = new Date();
+      if (date.getFullYear() !== now.getFullYear()) {
+        return date.toLocaleDateString('en-US', {
+          month: '2-digit',
+          day: '2-digit',
+          year: '2-digit',
+        });
+      }
+      if (date.toDateString() !== now.toDateString()) {
+        return date.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+        });
+      }
+      return date.toLocaleTimeString([], {
+        hour: 'numeric',
+        minute: 'numeric',
+        hour12: true,
+      });
+    }, lastUpdatedMsecs);
+    await expect(lastUpdated).toBeVisible();
+    await expect(lastUpdated).toHaveText(expectedTimestamp);
+  }
+
+  /**
+   * Verifies the number of passersby shown on the stats tab.
+   */
+  async expectNumberOfPassersToBe(expected: number): Promise<void> {
+    await expect(this.page.locator(numPassersbySelector)).toHaveText(
+      new RegExp(`^\\s*${expected}(?=\\s|$)`)
+    );
+  }
+
   /**
    * Navigate to creator dashboard page.
    */
