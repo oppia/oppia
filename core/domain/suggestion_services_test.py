@@ -24,6 +24,7 @@ from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.domain import (
     caching_services,
+    contribution_stats_services,
     exp_domain,
     exp_fetchers,
     exp_services,
@@ -47,6 +48,7 @@ from core.domain import (
     topic_fetchers,
     topic_services,
     translation_domain,
+    translation_fetchers,
     translation_services,
     user_services,
 )
@@ -871,6 +873,260 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
         self.assertEqual(
             updated_suggestion.status, suggestion_models.STATUS_ACCEPTED
         )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+        ]
+    )
+    def test_create_and_accept_topic_name_translation_suggestion(self) -> None:
+        topic = self.save_new_topic(
+            'topic_translation_test',
+            self.author_id,
+            name='Topic to translate',
+            description='Description to translate',
+            url_fragment='topic-trans-test',
+        )
+        topic_services.save_topic_rights(
+            topic_domain.TopicRights(topic.id, [self.author_id], True),
+            self.author_id,
+            'Publish topic',
+            [
+                topic_domain.TopicRightsChange(
+                    {'cmd': topic_domain.CMD_PUBLISH_TOPIC}
+                )
+            ],
+        )
+        opportunity_services.create_translation_opportunity(
+            {feconf.ENTITY_TYPE_TOPIC: [topic.id]}, topic_ids=[topic.id]
+        )
+        change_dict = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'state_name': constants.DEFAULT_SUGGESTION_STATE_NAME,
+            'content_id': feconf.TOPIC_NAME_CONTENT_ID,
+            'language_code': 'hi',
+            'content_html': topic.name,
+            'translation_html': 'Translated topic name',
+            'data_format': 'unicode',
+        }
+        suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_TOPIC,
+            topic.id,
+            topic.version,
+            self.author_id,
+            change_dict,
+            'Topic name translation',
+        )
+        suggestion_services.accept_suggestion(
+            suggestion.suggestion_id,
+            self.reviewer_id,
+            'UNUSED_COMMIT_MESSAGE',
+            'Accepted topic translation',
+        )
+        translated_content = translation_services.get_up_to_date_translation(
+            translation_fetchers.get_entity_translation(
+                feconf.TranslatableEntityType.TOPIC,
+                topic.id,
+                topic.version,
+                'hi',
+            ),
+            feconf.TOPIC_NAME_CONTENT_ID,
+        )
+        self.assertEqual(translated_content, 'Translated topic name')
+
+    def test_cannot_create_topic_translation_suggestion_when_flag_disabled(
+        self,
+    ) -> None:
+        topic = self.save_new_topic(
+            'topic_disabled_test',
+            self.author_id,
+            name='Topic name',
+            description='Topic description',
+        )
+        change_dict = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'state_name': constants.DEFAULT_SUGGESTION_STATE_NAME,
+            'content_id': feconf.TOPIC_NAME_CONTENT_ID,
+            'language_code': 'hi',
+            'content_html': topic.name,
+            'translation_html': 'Translated topic name',
+            'data_format': 'unicode',
+        }
+        with self.assertRaisesRegex(
+            Exception,
+            'Topic translation suggestions are currently disabled.',
+        ):
+            suggestion_services.create_suggestion(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_TOPIC,
+                topic.id,
+                topic.version,
+                self.author_id,
+                change_dict,
+                'Topic name translation',
+            )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+        ]
+    )
+    def test_rejects_topic_translation_with_outdated_source(self) -> None:
+        topic = self.save_new_topic(
+            'outdated_topic_translation',
+            self.author_id,
+            name='Current topic name',
+            description='Current topic description',
+            url_fragment='outdated-topic-trans',
+        )
+        topic_services.save_topic_rights(
+            topic_domain.TopicRights(topic.id, [self.author_id], True),
+            self.author_id,
+            'Publish topic',
+            [
+                topic_domain.TopicRightsChange(
+                    {'cmd': topic_domain.CMD_PUBLISH_TOPIC}
+                )
+            ],
+        )
+        change_dict = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'state_name': constants.DEFAULT_SUGGESTION_STATE_NAME,
+            'content_id': feconf.TOPIC_NAME_CONTENT_ID,
+            'language_code': 'hi',
+            'content_html': 'Old topic name',
+            'translation_html': 'Translated topic name',
+            'data_format': 'unicode',
+        }
+        with self.assertRaisesRegex(
+            Exception,
+            'The Topic content has changed since this translation was submitted.',
+        ):
+            suggestion_services.create_suggestion(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_TOPIC,
+                topic.id,
+                topic.version,
+                self.author_id,
+                change_dict,
+                'Outdated topic translation',
+            )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+        ]
+    )
+    def test_create_topic_translation_suggestion_with_invalid_topic_id_raises(
+        self,
+    ) -> None:
+        change_dict = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'state_name': constants.DEFAULT_SUGGESTION_STATE_NAME,
+            'content_id': feconf.TOPIC_NAME_CONTENT_ID,
+            'language_code': 'hi',
+            'content_html': 'Topic name',
+            'translation_html': 'Translated topic name',
+            'data_format': 'unicode',
+        }
+        with self.assertRaisesRegex(
+            utils.InvalidInputException,
+            'No topic with the given id exists: invalid_topic_id',
+        ):
+            suggestion_services.create_suggestion(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_TOPIC,
+                'invalid_topic_id',
+                1,
+                self.author_id,
+                change_dict,
+                'Topic translation',
+            )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+        ]
+    )
+    def test_rejects_topic_name_translation_over_character_limit(self) -> None:
+        topic = self.save_new_topic(
+            'long_topic_translation',
+            self.author_id,
+            name='Topic name',
+            description='Topic description',
+            url_fragment='long-topic-trans',
+        )
+        topic_services.save_topic_rights(
+            topic_domain.TopicRights(topic.id, [self.author_id], True),
+            self.author_id,
+            'Publish topic',
+            [
+                topic_domain.TopicRightsChange(
+                    {'cmd': topic_domain.CMD_PUBLISH_TOPIC}
+                )
+            ],
+        )
+        change_dict = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'state_name': constants.DEFAULT_SUGGESTION_STATE_NAME,
+            'content_id': feconf.TOPIC_NAME_CONTENT_ID,
+            'language_code': 'hi',
+            'content_html': topic.name,
+            'translation_html': 'T' * 40,
+            'data_format': 'unicode',
+        }
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'translation for the above content must be 39 characters or fewer',
+        ):
+            suggestion_services.create_suggestion(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_TOPIC,
+                topic.id,
+                topic.version,
+                self.author_id,
+                change_dict,
+                'Long topic name translation',
+            )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+        ]
+    )
+    def test_cannot_create_topic_translation_suggestion_for_unpublished_topic(
+        self,
+    ) -> None:
+        topic = self.save_new_topic(
+            'unpublished_topic_test',
+            self.author_id,
+            name='Unpublished topic',
+            description='Unpublished description',
+            url_fragment='unpub-topic-test',
+        )
+        change_dict = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'state_name': constants.DEFAULT_SUGGESTION_STATE_NAME,
+            'content_id': feconf.TOPIC_NAME_CONTENT_ID,
+            'language_code': 'hi',
+            'content_html': topic.name,
+            'translation_html': 'Translated topic name',
+            'data_format': 'unicode',
+        }
+        with self.assertRaisesRegex(
+            Exception,
+            'Cannot create translation suggestion for an unpublished topic.',
+        ):
+            suggestion_services.create_suggestion(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_TOPIC,
+                topic.id,
+                topic.version,
+                self.author_id,
+                change_dict,
+                'Unpublished topic translation',
+            )
 
     @test_utils.enable_feature_flags(
         [
@@ -6508,6 +6764,71 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
         )
         self.assertEqual(len(filtered_translatable_suggestions), 0)
 
+    def test_first_review_sets_first_contribution_date_of_empty_stats(
+        self,
+    ) -> None:
+        model_class = (
+            suggestion_models.QuestionReviewerTotalContributionStatsModel
+        )
+        model_class.create(
+            contributor_id='uid_new_reviewer',
+            topic_ids_with_question_reviews=[],
+            reviewed_questions_count=0,
+            accepted_questions_count=0,
+            accepted_questions_with_reviewer_edits_count=0,
+            rejected_questions_count=0,
+            first_contribution_date=datetime.date(2026, 1, 1),
+            last_contribution_date=datetime.date(2026, 1, 1),
+        )
+        stats_model = model_class.get_by_id('uid_new_reviewer')
+        assert stats_model is not None
+        stats = contribution_stats_services.get_question_reviewer_total_stats_from_model(  # pylint: disable=line-too-long
+            stats_model
+        )
+        review_datetime = datetime.datetime(2026, 2, 15, 10, 0, 0)
+
+        suggestion_services.increment_question_reviewer_total_stats(
+            stats, review_datetime, True, False
+        )
+
+        expected_date = datetime.date(2026, 2, 15)
+        self.assertEqual(stats.first_contribution_date, expected_date)
+        self.assertEqual(stats.last_contribution_date, expected_date)
+        self.assertEqual(stats.reviewed_questions_count, 1)
+
+    def test_later_review_keeps_first_contribution_date(self) -> None:
+        model_class = (
+            suggestion_models.QuestionReviewerTotalContributionStatsModel
+        )
+        model_class.create(
+            contributor_id='uid_active_reviewer',
+            topic_ids_with_question_reviews=['topic_1'],
+            reviewed_questions_count=2,
+            accepted_questions_count=1,
+            accepted_questions_with_reviewer_edits_count=0,
+            rejected_questions_count=1,
+            first_contribution_date=datetime.date(2026, 1, 1),
+            last_contribution_date=datetime.date(2026, 1, 10),
+        )
+        stats_model = model_class.get_by_id('uid_active_reviewer')
+        assert stats_model is not None
+        stats = contribution_stats_services.get_question_reviewer_total_stats_from_model(  # pylint: disable=line-too-long
+            stats_model
+        )
+        review_datetime = datetime.datetime(2026, 2, 15, 10, 0, 0)
+
+        suggestion_services.increment_question_reviewer_total_stats(
+            stats, review_datetime, True, False
+        )
+
+        self.assertEqual(
+            stats.first_contribution_date, datetime.date(2026, 1, 1)
+        )
+        self.assertEqual(
+            stats.last_contribution_date, datetime.date(2026, 2, 15)
+        )
+        self.assertEqual(stats.reviewed_questions_count, 3)
+
 
 class UserContributionProficiencyUnitTests(test_utils.GenericTestBase):
 
@@ -8832,7 +9153,9 @@ class GetSuggestionsWaitingTooLongForReviewInfoForAdminsUnitTests(
     REVIEWER_1_EMAIL: str = 'reviewer1@community.org'
     REVIEWER_2_EMAIL: str = 'reviewer2@community.org'
     COMMIT_MESSAGE: str = 'commit message'
-    mocked_current_time: datetime.datetime = datetime.datetime(2020, 6, 15, 5)
+    mocked_current_time: datetime.datetime = datetime.datetime(
+        2020, 6, 15, 5, tzinfo=datetime.timezone.utc
+    )
 
     def _create_translation_suggestion(
         self, content_id: str = 'content_0'
@@ -9650,6 +9973,200 @@ class ContributorCertificateTests(test_utils.GenericTestBase):
         )
         self.to_date = utils.get_current_local_datetime() + datetime.timedelta(
             days=1
+        )
+
+    def test_create_translation_reviewer_certificate_counts_all_reviews(
+        self,
+    ) -> None:
+        score_category: str = '%s%sEnglish' % (
+            suggestion_models.SCORE_TYPE_TRANSLATION,
+            suggestion_models.SCORE_CATEGORY_DELIMITER,
+        )
+        change_cmd = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'content_id': 'content',
+            'language_code': 'hi',
+            'content_html': '',
+            'state_name': 'Introduction',
+            'translation_html': '<p>Translation for content.</p>',
+            'data_format': 'html',
+        }
+        # self.author_id reviewed one accepted and one rejected translation
+        # authored by other users.
+        suggestion_models.GeneralSuggestionModel.create(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            'exp1',
+            1,
+            suggestion_models.STATUS_ACCEPTED,
+            'other_author_1',
+            self.author_id,
+            change_cmd,
+            score_category,
+            'exploration.exp1.thread_7',
+            'hi',
+        )
+        suggestion_models.GeneralSuggestionModel.create(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            'exp1',
+            1,
+            suggestion_models.STATUS_REJECTED,
+            'other_author_2',
+            self.author_id,
+            change_cmd,
+            score_category,
+            'exploration.exp1.thread_8',
+            'hi',
+        )
+
+        certificate_data = (
+            suggestion_services.generate_contributor_certificate_data(
+                self.username,
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                'hi',
+                self.from_date,
+                self.to_date,
+            )
+        )
+
+        assert certificate_data is not None
+        self.assertEqual(certificate_data['translated_word_count'], 0)
+        # Accepted (3) + rejected (3) reviewed words.
+        self.assertEqual(certificate_data['reviewed_word_count'], 6)
+        self.assertEqual(certificate_data['contribution_word_count'], 6)
+
+    def test_create_combined_translator_and_reviewer_certificate(
+        self,
+    ) -> None:
+        score_category: str = '%s%sEnglish' % (
+            suggestion_models.SCORE_TYPE_TRANSLATION,
+            suggestion_models.SCORE_CATEGORY_DELIMITER,
+        )
+        change_cmd = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'content_id': 'content',
+            'language_code': 'hi',
+            'content_html': '',
+            'state_name': 'Introduction',
+            'translation_html': '<p>Translation for content.</p>',
+            'data_format': 'html',
+        }
+        # self.author_id authored+accepted one translation AND reviewed
+        # another author's translation.
+        suggestion_models.GeneralSuggestionModel.create(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            'exp1',
+            1,
+            suggestion_models.STATUS_ACCEPTED,
+            self.author_id,
+            'reviewer_1',
+            change_cmd,
+            score_category,
+            'exploration.exp1.thread_9',
+            'hi',
+        )
+        suggestion_models.GeneralSuggestionModel.create(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            'exp1',
+            1,
+            suggestion_models.STATUS_ACCEPTED,
+            'other_author',
+            self.author_id,
+            change_cmd,
+            score_category,
+            'exploration.exp1.thread_10',
+            'hi',
+        )
+
+        certificate_data = (
+            suggestion_services.generate_contributor_certificate_data(
+                self.username,
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                'hi',
+                self.from_date,
+                self.to_date,
+            )
+        )
+
+        assert certificate_data is not None
+        self.assertEqual(certificate_data['translated_word_count'], 3)
+        self.assertEqual(certificate_data['reviewed_word_count'], 3)
+        # R1 invariant.
+        self.assertEqual(
+            certificate_data['contribution_word_count'],
+            certificate_data['translated_word_count']
+            + certificate_data['reviewed_word_count'],
+        )
+        self.assertEqual(
+            certificate_data['contribution_hours'],
+            self._calculate_translation_contribution_hours(6),
+        )
+
+    def test_create_question_reviewer_certificate(self) -> None:
+        content_id_generator = translation_domain.ContentIdGenerator()
+        suggestion_change: Dict[
+            str, Union[str, float, question_domain.QuestionDict]
+        ] = {
+            'cmd': (question_domain.CMD_CREATE_NEW_FULLY_SPECIFIED_QUESTION),
+            'question_dict': {
+                'id': 'test_id',
+                'version': 12,
+                'question_state_data': self._create_valid_question_data(
+                    'default_state', content_id_generator
+                ).to_dict(),
+                'language_code': 'en',
+                'question_state_data_schema_version': (
+                    feconf.CURRENT_STATE_SCHEMA_VERSION
+                ),
+                'linked_skill_ids': ['skill_1'],
+                'inapplicable_skill_misconception_ids': ['skillid12345-1'],
+                'next_content_id_index': (
+                    content_id_generator.next_content_id_index
+                ),
+            },
+            'skill_id': 1,
+            'skill_difficulty': 0.3,
+        }
+        assert isinstance(suggestion_change['question_dict'], dict)
+        test_question_dict: question_domain.QuestionDict = suggestion_change[
+            'question_dict'
+        ]
+        test_question_dict['question_state_data']['content'][
+            'html'
+        ] = '<p>No image content</p>'
+        # self.author_id reviewed a question authored by another user.
+        suggestion_models.GeneralSuggestionModel.create(
+            feconf.SUGGESTION_TYPE_ADD_QUESTION,
+            feconf.ENTITY_TYPE_SKILL,
+            'skill_1',
+            1,
+            suggestion_models.STATUS_REJECTED,
+            'other_author',
+            self.author_id,
+            suggestion_change,
+            'category1',
+            'thread_2',
+            'en',
+        )
+
+        certificate_data = (
+            suggestion_services.generate_contributor_certificate_data(
+                self.username,
+                feconf.SUGGESTION_TYPE_ADD_QUESTION,
+                None,
+                self.from_date,
+                self.to_date,
+            )
+        )
+
+        assert certificate_data is not None
+        # Reviewed (rejected) question, no image -> 12 minutes.
+        self.assertEqual(
+            certificate_data['contribution_hours'],
+            self._calculate_question_contribution_hours(False),
         )
 
     def _get_change_with_normalized_string(

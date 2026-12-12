@@ -32,9 +32,6 @@ from core.domain import (
     general_feedback_domain,
     html_cleaner,
     platform_parameter_domain,
-)
-from core.domain import platform_parameter_list as param_list
-from core.domain import (
     platform_parameter_registry,
     question_domain,
     rights_domain,
@@ -47,6 +44,7 @@ from core.domain import (
     translation_domain,
     user_services,
 )
+from core.domain import platform_parameter_list as param_list
 from core.platform import models
 from core.tests import test_utils
 
@@ -3651,7 +3649,7 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
     target_id: str = 'exp1'
     skill_id: str = 'skill_123456'
     mocked_review_submission_datetime: datetime.datetime = datetime.datetime(
-        2020, 6, 15, 5
+        2020, 6, 15, 5, tzinfo=datetime.timezone.utc
     )
     AUTHOR_USERNAME: Final = 'author'
     AUTHOR_EMAIL: Final = 'author@example.com'
@@ -5814,7 +5812,7 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
     target_id: str = 'exp1'
     skill_id: str = 'skill_123456'
     mocked_review_submission_datetime: datetime.datetime = datetime.datetime(
-        2020, 6, 15, 5
+        2020, 6, 15, 5, tzinfo=datetime.timezone.utc
     )
     AUTHOR_USERNAME: Final = 'author'
     AUTHOR_EMAIL: Final = 'author@example.com'
@@ -6881,12 +6879,8 @@ class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
 
     target_id: str = 'exp1'
     skill_id: str = 'skill_123456'
-    timezone = datetime.timezone.utc
     mocked_review_submission_datetime: datetime.datetime = datetime.datetime(
-        2023, 10, 23, 5, tzinfo=timezone
-    )
-    mocked_review_submission_datetime = (
-        mocked_review_submission_datetime.replace(tzinfo=None)
+        2023, 10, 23, 5, tzinfo=datetime.timezone.utc
     )
     AUTHOR_USERNAME: Final = 'author'
     AUTHOR_EMAIL: Final = 'author@example.com'

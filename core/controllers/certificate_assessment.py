@@ -27,15 +27,18 @@ from typing import Any, Dict, List, TypedDict
 
 
 def _format_utc_datetime(value: datetime.datetime) -> str:
-    """Formats a naive UTC datetime as an ISO-8601 string with a 'Z' suffix.
+    """Formats a UTC datetime as an ISO-8601 string with a 'Z' suffix.
 
     Args:
-        value: datetime.datetime. The naive UTC datetime to format.
+        value: datetime.datetime. The UTC datetime to format.
 
     Returns:
         str. The ISO-8601 string representation of the datetime.
     """
-    return value.isoformat() + 'Z'
+    return (
+        utils.normalize_datetime_to_utc(value).replace(tzinfo=None).isoformat()
+        + 'Z'
+    )
 
 
 class CertificateAssessmentOfferingTopicDict(TypedDict):
@@ -435,6 +438,7 @@ class StartCertificateAssessmentHandler(
 
     @acl_decorators.require_user_id_else_redirect_to_homepage
     def post(self) -> None:
+        """Handles POST requests."""
         assert self.normalized_payload is not None
         assert self.user_id is not None
         try:
@@ -502,6 +506,7 @@ class SubmitCertificateAssessmentHandler(
 
     @acl_decorators.can_submit_assessment_response
     def post(self, attempt_id: str) -> None:
+        """Handles POST requests."""
         assert self.normalized_payload is not None
         # Here we use type Any because each submitted answer can hold a
         # selected answer of any accepted interaction answer type.

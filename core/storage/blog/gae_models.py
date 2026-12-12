@@ -86,7 +86,7 @@ class BlogPostModel(base_models.BaseModel):
     thumbnail_filename = datastore_services.StringProperty(indexed=True)
     # Time when the blog post model was last published. Value will be None
     # if the blog post is not currently published.
-    published_on = datastore_services.DateTimeProperty(indexed=True)
+    published_on = datastore_services.AwareDateTimeProperty(indexed=True)
 
     @staticmethod
     def get_deletion_policy() -> base_models.DELETION_POLICY:
@@ -272,7 +272,7 @@ class BlogPostSummaryModel(base_models.BaseModel):
     thumbnail_filename = datastore_services.StringProperty(indexed=True)
     # Time when the blog post model was last published. Value will be None
     # if the blog post is currently not published.
-    published_on = datastore_services.DateTimeProperty(indexed=True)
+    published_on = datastore_services.AwareDateTimeProperty(indexed=True)
 
     @staticmethod
     def get_deletion_policy() -> base_models.DELETION_POLICY:
@@ -596,7 +596,9 @@ class BlogAuthorDetailsModel(base_models.BaseModel):
             dict. Dictionary of the data from BlogAuthorDetailModel.
         """
 
-        author_model = cls.query(cls.author_id == user_id).get()
+        author_model: Optional[BlogAuthorDetailsModel] = cls.query(
+            cls.author_id == user_id
+        ).get()
         if author_model:
             return {
                 'displayed_author_name': author_model.displayed_author_name,

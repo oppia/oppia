@@ -156,12 +156,40 @@ const createSubtopicButton = '.e2e-test-confirm-subtopic-creation-button';
 const photoBoxButton = 'div.e2e-test-photo-button';
 const createNewTopicButton = '.e2e-test-create-topic-button';
 const createNewTopicMobileButton = '.e2e-test-create-topic-mobile-button';
+const topicEditorTopicNameField = 'input.e2e-test-topic-name-field';
+const desktopTopicEditBox = '.e2e-test-topic-edit-box';
+const mobileTopicEditBox = '.e2e-test-mobile-topic-edit-box';
+const desktopDeleteTopicButton = '.e2e-test-delete-topic-button';
+const mobileDeleteTopicButton = '.e2e-test-mobile-delete-topic-button';
+const desktopCreateNewSkillButtonCircle =
+  '.e2e-test-create-skill-button-circle';
+const mobileCreateNewSkillButton =
+  '.e2e-test-mobile-create-skill-button-secondary';
+const desktopSkillEditBox = '.e2e-test-skill-edit-box p.skill-edit-box-icon';
+const mobileSkillEditBox =
+  '.e2e-test-mobile-skills-option p.skill-edit-box-icon';
+const desktopDeleteSkillButton = '.e2e-test-delete-skill-button';
+const mobileDeleteSkillButton = '.e2e-test-mobile-delete-skill-button';
 const insertWorkedExampleButton = '.cke_button__oppiaworkedexample';
 const editWorkedExampleModalQuestionRte =
   '.e2e-test-arg-editor-inner-0 .e2e-test-rte';
 const editWorkedExampleModalAnswerRte =
   '.e2e-test-arg-editor-inner-1 .e2e-test-rte';
 const rteComponentSaveButton = '.e2e-test-close-rich-text-component-editor';
+const subtopicStudyGuideHeadingField =
+  '.e2e-test-new-subtopic-study-guide-section-heading-field';
+const subtopicStudyGuideContentField =
+  '.e2e-test-create-subtopic-page-content-rich-text-editor';
+const showStudyGuideSectionsList = '.e2e-test-show-study-guide-sections-list';
+const addStudyGuideSectionButton = '.e2e-test-add-study-guide-section';
+const addStudyGuideSectionModalHeading =
+  '.e2e-test-add-study-guide-section-modal-heading-field';
+const addStudyGuideSectionModalContent =
+  '.e2e-test-add-study-guide-section-modal-content-field';
+const addStudyGuideSectionModalSaveButton =
+  '.e2e-test-add-study-guide-section-modal-save-button';
+const studyGuideSectionTileSelector = (sectionIndex: number): string =>
+  `.e2e-test-study-guide-section-${sectionIndex}`;
 
 export class TopicManager extends BaseUser {
   /**
@@ -661,6 +689,123 @@ export class TopicManager extends BaseUser {
   }
 
   /**
+   * Inserts a worked example ("Type the number one" / "1") into the rich text
+   * editor that is currently open.
+   */
+  async insertWorkedExampleInOpenRte(): Promise<void> {
+    await this.clickOnElementWithSelector(insertWorkedExampleButton);
+    await this.expectElementToBeVisible(editWorkedExampleModalQuestionRte);
+    await this.clearAllTextFrom(editWorkedExampleModalQuestionRte);
+    await this.typeInInputField(
+      editWorkedExampleModalQuestionRte,
+      'Type the number one'
+    );
+    await this.expectElementToBeVisible(editWorkedExampleModalAnswerRte);
+    await this.clearAllTextFrom(editWorkedExampleModalAnswerRte);
+    await this.waitForElementToStabilize(editWorkedExampleModalAnswerRte);
+    await this.typeInInputField(editWorkedExampleModalAnswerRte, '1');
+    await this.clickOnElementWithSelector(rteComponentSaveButton);
+    await this.expectElementToBeVisible(rteComponentSaveButton, false);
+  }
+
+  /**
+   * Creates a subtopic whose study guide has one initial section. This
+   * requires the "show_restructured_study_guides" feature flag to be enabled,
+   * since the heading and content fields only exist in that version of the
+   * create subtopic modal. The topic draft is not saved.
+   * @param {string} title - The title of the subtopic.
+   * @param {string} urlFragment - The url fragment of the subtopic.
+   * @param {string} heading - The heading of the first study guide section.
+   * @param {string} content - The content of the first study guide section.
+   * @param {string} topicName - The name of the topic the subtopic belongs to.
+   * @param {boolean} addWorkedExample - Whether to add a worked example to the
+   * first section.
+   */
+  async createSubtopicWithStudyGuideForTopic(
+    title: string,
+    urlFragment: string,
+    heading: string,
+    content: string,
+    topicName: string,
+    addWorkedExample: boolean = false
+  ): Promise<void> {
+    await this.openTopicEditor(topicName);
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(subtopicReassignHeader);
+    }
+    await this.clickOnElementWithSelector(addSubtopicButton);
+    await this.typeInInputField(subtopicTitleField, title);
+    await this.expectElementToBeVisible(subtopicUrlFragmentField);
+    await this.typeInInputField(subtopicUrlFragmentField, urlFragment);
+
+    await this.expectElementToBeVisible(subtopicStudyGuideHeadingField);
+    await this.typeInInputField(subtopicStudyGuideHeadingField, heading);
+    await this.clickOnElementWithSelector(subtopicStudyGuideContentField);
+    await this.expectElementToBeVisible(richTextAreaField);
+    await this.typeInInputField(richTextAreaField, content);
+    if (addWorkedExample) {
+      await this.insertWorkedExampleInOpenRte();
+    }
+
+    await this.clickOnElementWithSelector(subtopicPhotoBoxButton);
+    await this.expectElementToBeVisible(photoUploadModal);
+    await this.uploadFile(curriculumAdminThumbnailImage);
+    await this.expectElementToBeVisible(`${uploadPhotoButton}:not([disabled])`);
+    await this.clickOnElementWithSelector(uploadPhotoButton);
+    await this.expectElementToBeVisible(photoUploadModal, false);
+
+    await this.clickOnElementWithSelector(createSubtopicButton);
+    await this.expectElementToBeVisible(modalDiv, false);
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(showStudyGuideSectionsList);
+    }
+    await this.expectElementToBeVisible(studyGuideSectionTileSelector(0));
+    showMessage(`Subtopic ${title} with a study guide is created.`);
+  }
+
+  /**
+   * Adds a section to the study guide of the subtopic that is currently open
+   * in the subtopic editor.
+   * @param {string} sectionHeading - The heading of the new section.
+   * @param {string} sectionContent - The content of the new section.
+   * @param {number} currentNumberOfSections - How many sections the study
+   * guide has before this one is added.
+   */
+  async addSubtopicStudyGuideSection(
+    sectionHeading: string,
+    sectionContent: string,
+    currentNumberOfSections: number
+  ): Promise<void> {
+    await this.clickOnElementWithSelector(addStudyGuideSectionButton);
+    await this.expectElementToBeVisible(addStudyGuideSectionModalHeading);
+    await this.typeInInputField(
+      addStudyGuideSectionModalHeading,
+      sectionHeading
+    );
+    await this.clickOnElementWithSelector(addStudyGuideSectionModalContent);
+    await this.expectElementToBeVisible(richTextAreaField);
+    await this.typeInInputField(richTextAreaField, sectionContent);
+    await this.clickOnElementWithSelector(addStudyGuideSectionModalSaveButton);
+    await this.expectElementToBeVisible(
+      addStudyGuideSectionModalSaveButton,
+      false
+    );
+
+    // Section tiles are 0-indexed, so the new section's index equals the
+    // number of sections that existed before it.
+    const newSectionTile = studyGuideSectionTileSelector(
+      currentNumberOfSections
+    );
+    if (!(await this.isElementVisible(newSectionTile))) {
+      throw new Error(
+        `Study guide section "${sectionHeading}" was not added. Expected ` +
+          `${newSectionTile} to be visible after saving the new section.`
+      );
+    }
+    showMessage(`Study guide section ${sectionHeading} is added.`);
+  }
+
+  /**
    * Create a subtopic as a curriculum admin.
    * @param {string} title - The title of the Subtopic.
    * @param {string} urlFragment - The url fragment of the Subtopic.
@@ -710,7 +855,7 @@ export class TopicManager extends BaseUser {
     urlFragment: string,
     isFirstTopic: boolean = false
   ): Promise<string> {
-    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.navigateToTopicAndSkillsDashboardPage();
     let TopicSelectorElement = null;
     if (!isFirstTopic) {
       TopicSelectorElement = await this.expectElementToBeAttachedInDOM(
@@ -844,18 +989,7 @@ export class TopicManager extends BaseUser {
     await this.clickOnElementWithSelector(richTextAreaField);
     await this.typeInInputField(richTextAreaField, reviewMaterial);
     if (addWorkedExample) {
-      await this.clickOnElementWithSelector(insertWorkedExampleButton);
-      await this.expectElementToBeVisible(editWorkedExampleModalQuestionRte);
-      await this.clearAllTextFrom(editWorkedExampleModalQuestionRte);
-      await this.typeInInputField(
-        editWorkedExampleModalQuestionRte,
-        'Type the number one'
-      );
-      await this.expectElementToBeVisible(editWorkedExampleModalAnswerRte);
-      await this.clearAllTextFrom(editWorkedExampleModalAnswerRte);
-      await this.waitForElementToStabilize(editWorkedExampleModalAnswerRte);
-      await this.typeInInputField(editWorkedExampleModalAnswerRte, '1');
-      await this.clickOnElementWithSelector(rteComponentSaveButton);
+      await this.insertWorkedExampleInOpenRte();
     }
     await this.expectElementToBeVisible(
       `${confirmSkillCreationButton}:not([disabled])`
@@ -914,7 +1048,7 @@ export class TopicManager extends BaseUser {
   /**
    * Navigate to the topic and skills dashboard page.
    */
-  async navigateToTopicsAndSkillsDashboardPageAsTopicManager(): Promise<void> {
+  async navigateToTopicAndSkillsDashboardPage(): Promise<void> {
     const navigationUtils = new NavigationUtils(this);
     await navigationUtils.navigateToTopicsAndSkillsDashboardPage();
   }
@@ -928,7 +1062,7 @@ export class TopicManager extends BaseUser {
       ? mobileSkillSelector
       : desktopSkillSelector;
     await this.page.bringToFront();
-    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.navigateToTopicAndSkillsDashboardPage();
     await this.clickOnElementWithSelector(skillsTab);
     await this.expectElementToBeVisible(skillSelector);
     await this.clickOnElementWithSelectorAndText(skillSelector, skillName);
@@ -945,7 +1079,7 @@ export class TopicManager extends BaseUser {
     const topicNameSelector = this.isViewportAtMobileWidth()
       ? mobileTopicSelector
       : desktopTopicSelector;
-    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.navigateToTopicAndSkillsDashboardPage();
     await this.clickOnElementWithSelector(topicsTab);
     await this.expectElementToBeVisible(topicNameSelector);
 
@@ -1091,6 +1225,126 @@ export class TopicManager extends BaseUser {
       console.error(error instanceof Error ? error.stack : error);
       throw error;
     }
+  }
+
+  /**
+   * Navigates to the skills tab in the topics and skills dashboard.
+   */
+  async navigateToSkillsTab(): Promise<void> {
+    await this.expectElementToBeVisible(skillsTab);
+    await this.clickOnElementWithSelector(skillsTab);
+  }
+
+  /**
+   * Checks if the topic name field is disabled as a topic manager cannot edit
+   * the topic name of unassigned topics.
+   */
+  async expectTopicNameFieldDisabled(): Promise<void> {
+    const topicNameInput = this.page.locator(topicEditorTopicNameField);
+    await expect(topicNameInput).toBeDisabled();
+    showMessage('Verified: Topic name field is disabled as expected.');
+  }
+
+  /**
+   * Opens the story editor page with the given story ID.
+   * @param {string} storyId - The ID of the story to open.
+   */
+  async openStoryEditorWithId(storyId: string): Promise<void> {
+    await this.goto(`${testConstants.URLs.BaseURL}/story_editor/${storyId}`);
+  }
+
+  /**
+   * Checks that the "Create Topic" button is not present as a topic manager
+   * cannot create topics.
+   */
+  async expectCreateTopicButtonNotPresent(): Promise<void> {
+    const isMobileViewport = this.isViewportAtMobileWidth();
+    const createTopicButtonSelector = isMobileViewport
+      ? createNewTopicMobileButton
+      : createNewTopicButton;
+    await expect(this.page.locator(createTopicButtonSelector)).toHaveCount(0);
+    showMessage('Create topic button is not present as expected.');
+  }
+
+  /**
+   * Verifies the absence of the delete button for a given topic as a topic
+   * manager cannot delete a topic.
+   * @param {string} topicName - The name of the topic to check.
+   */
+  async verifyAbsenceOfDeleteTopicButtonInTopic(
+    topicName: string
+  ): Promise<void> {
+    const isMobile = this.isViewportAtMobileWidth();
+    const itemLocator = isMobile
+      ? this.page.locator('.topic-item').filter({
+          has: this.page.locator(mobileTopicSelector, {hasText: topicName}),
+        })
+      : this.page.locator('tr').filter({
+          has: this.page.locator(desktopTopicSelector, {hasText: topicName}),
+        });
+    await expect(itemLocator.first()).toBeVisible();
+
+    const optionsButton = itemLocator
+      .first()
+      .locator(isMobile ? mobileTopicEditBox : desktopTopicEditBox);
+    await optionsButton.click();
+
+    await expect(
+      itemLocator.first().locator('.topic-edit-options')
+    ).toBeVisible();
+
+    const deleteButtonLocator = itemLocator
+      .first()
+      .locator(isMobile ? mobileDeleteTopicButton : desktopDeleteTopicButton);
+    await expect(deleteButtonLocator).toHaveCount(0);
+    showMessage(`Delete button is not available in the topic "${topicName}".`);
+  }
+
+  /**
+   * Checks that the "Create Skill" button is not present as a topic manager
+   * cannot create skills.
+   */
+  async expectCreateSkillButtonNotPresent(): Promise<void> {
+    const isMobileViewport = this.isViewportAtMobileWidth();
+    const createSkillButtonSelector = isMobileViewport
+      ? mobileCreateNewSkillButton
+      : desktopCreateNewSkillButtonCircle;
+    await expect(this.page.locator(createSkillButtonSelector)).toHaveCount(0);
+    showMessage('Create skill button is not present as expected.');
+  }
+
+  /**
+   * Verifies the absence of the delete button for a given skill as a topic
+   * manager cannot delete a skill.
+   * @param {string} skillName - The name of the skill to check.
+   */
+  async verifyAbsenceOfDeleteSkillButtonInSkill(
+    skillName: string
+  ): Promise<void> {
+    const isMobile = this.isViewportAtMobileWidth();
+    const itemLocator = isMobile
+      ? this.page.locator('.e2e-test-mobile-skill-item').filter({
+          has: this.page.locator(mobileSkillSelector, {hasText: skillName}),
+        })
+      : this.page.locator('.e2e-test-skill-item').filter({
+          has: this.page.locator(desktopSkillSelector, {hasText: skillName}),
+        });
+    await expect(itemLocator.first()).toBeVisible();
+
+    const optionsButton = itemLocator
+      .first()
+      .locator(isMobile ? mobileSkillEditBox : desktopSkillEditBox);
+    await optionsButton.click();
+
+    await expect(
+      itemLocator.first().locator('.skill-edit-options')
+    ).toBeVisible();
+
+    const deleteButtonLocator = itemLocator
+      .first()
+      .locator(isMobile ? mobileDeleteSkillButton : desktopDeleteSkillButton);
+    await expect(deleteButtonLocator).toHaveCount(0);
+    showMessage(`Delete button is not available in the skill "${skillName}".`);
   }
 }
 export let TopicManagerFactory = (page: Page): TopicManager => {

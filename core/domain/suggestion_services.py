@@ -43,6 +43,7 @@ from core.domain import (
     state_domain,
     suggestion_registry,
     taskqueue_services,
+    topic_fetchers,
     translation_domain,
     translation_fetchers,
     user_domain,
@@ -328,6 +329,39 @@ def create_suggestion(
                             'The Skill content has changed since this translation '
                             'was submitted.'
                         )
+        elif target_type == feconf.ENTITY_TYPE_TOPIC:
+            if not feature_flag_services.is_feature_flag_enabled(
+                feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+                author_id,
+            ):
+                raise Exception(
+                    'Topic translation suggestions are currently disabled.'
+                )
+            topic = topic_fetchers.get_topic_by_id(target_id, strict=False)
+            if topic is None:
+                raise utils.InvalidInputException(
+                    'No topic with the given id exists: %s' % target_id
+                )
+            topic_rights = topic_fetchers.get_topic_rights(
+                target_id, strict=False
+            )
+            if topic_rights is None or not topic_rights.topic_is_published:
+                raise Exception(
+                    'Cannot create translation suggestion for an unpublished '
+                    'topic.'
+                )
+            contents = (
+                topic.get_translatable_contents_collection().content_id_to_translatable_content
+            )
+            if (
+                content_id not in contents
+                or contents[content_id].content_value
+                != change_cmd['content_html']
+            ):
+                raise Exception(
+                    'The Topic content has changed since this translation '
+                    'was submitted.'
+                )
         # Do not allow creating a suggestion if there is already a suggestion
         # in review for the same content_id and language_code.
         existing_suggestions = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_in_review_with_exp_id(
@@ -4538,6 +4572,12 @@ def increment_question_reviewer_total_stats(
         edited_by_reviewer: bool. A flag that indicates whether the suggestion
             is edited by the reviewer.
     """
+    if question_reviewer_total_stat.reviewed_questions_count == 0:
+        # The stats row may have been created with zero counts when review
+        # rights were granted, so the first review sets the real first date.
+        question_reviewer_total_stat.first_contribution_date = (
+            last_contribution_date.date()
+        )
     question_reviewer_total_stat.reviewed_questions_count += 1
     if suggestion_is_accepted:
         question_reviewer_total_stat.accepted_questions_count += 1
@@ -4667,6 +4707,54 @@ def generate_contributor_certificate_data(
     return data.to_dict() if data is not None else None
 
 
+def _count_words_in_translation_suggestions(
+    suggestion_source_models: Sequence[
+        suggestion_models.GeneralSuggestionModel
+    ],
+) -> int:
+    """Counts the total number of translated words across the given
+    translation suggestion models.
+
+    Args:
+        suggestion_source_models: list(GeneralSuggestionModel). Translation
+            suggestion models to count words for.
+
+    Returns:
+        int. The total number of words across the given suggestions.
+    """
+    words_count = 0
+    for model in suggestion_source_models:
+        suggestion = get_suggestion_from_model(model)
+        suggestion_change = suggestion.change_cmd
+        data_is_list = (
+            translation_domain.TranslatableContentFormat.is_data_format_list(
+                suggestion_change.data_format
+            )
+        )
+        if suggestion_change.cmd == 'add_written_translation' and data_is_list:
+            words_count += sum(
+                len(item.split()) for item in suggestion_change.translation_html
+            )
+        else:
+            # Retrieve the html content that is emphasized on the
+            # Contributor Dashboard pages. This content is what stands
+            # out for each suggestion when a user views a list of
+            # suggestions.
+            get_html_representing_suggestion = (
+                SUGGESTION_EMPHASIZED_TEXT_GETTER_FUNCTIONS[
+                    suggestion.suggestion_type
+                ]
+            )
+            plain_text = _get_plain_text_from_html_content_string(
+                get_html_representing_suggestion(suggestion)
+            )
+
+            words = plain_text.split(' ')
+            words_without_empty_strings = [word for word in words if word != '']
+            words_count += len(words_without_empty_strings)
+    return words_count
+
+
 def _generate_translation_contributor_certificate_data(
     language_code: str,
     from_date: datetime.datetime,
@@ -4714,40 +4802,23 @@ def _generate_translation_contributor_certificate_data(
             language_description.find('(') + 1 : language_description.find(')')
         ]
 
-    suggestions = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_submitted_within_given_dates(
+    submitted_suggestions = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_submitted_within_given_dates(
+        from_date, to_date_to_fetch_contributions, user_id, language_code
+    )
+    # Translations the user reviewed (accepted or rejected) in the same
+    # language and date range are combined into the same certificate so that a
+    # user who both translates and reviews receives one combined certificate.
+    reviewed_suggestions = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_reviewed_within_given_dates(
         from_date, to_date_to_fetch_contributions, user_id, language_code
     )
 
-    words_count = 0
-    for model in suggestions:
-        suggestion = get_suggestion_from_model(model)
-        suggestion_change = suggestion.change_cmd
-        data_is_list = (
-            translation_domain.TranslatableContentFormat.is_data_format_list(
-                suggestion_change.data_format
-            )
-        )
-        if suggestion_change.cmd == 'add_written_translation' and data_is_list:
-            words_count += sum(
-                len(item.split()) for item in suggestion_change.translation_html
-            )
-        else:
-            # Retrieve the html content that is emphasized on the
-            # Contributor Dashboard pages. This content is what stands
-            # out for each suggestion when a user views a list of
-            # suggestions.
-            get_html_representing_suggestion = (
-                SUGGESTION_EMPHASIZED_TEXT_GETTER_FUNCTIONS[
-                    suggestion.suggestion_type
-                ]
-            )
-            plain_text = _get_plain_text_from_html_content_string(
-                get_html_representing_suggestion(suggestion)
-            )
-
-            words = plain_text.split(' ')
-            words_without_empty_strings = [word for word in words if word != '']
-            words_count += len(words_without_empty_strings)
+    translated_word_count = _count_words_in_translation_suggestions(
+        submitted_suggestions
+    )
+    reviewed_word_count = _count_words_in_translation_suggestions(
+        reviewed_suggestions
+    )
+    words_count = translated_word_count + reviewed_word_count
     # Go to the below link for more information about how we count hours
     # contributed.# Goto the below link for more information.
     # https://docs.google.com/spreadsheets/d/1ykSNwPLZ5qTCkuO21VLdtm_2SjJ5QJ0z0PlVjjSB4ZQ/edit?usp=sharing
@@ -4764,6 +4835,8 @@ def _generate_translation_contributor_certificate_data(
         words_count,
         language_description,
         certificate_profile_name,
+        translated_word_count=translated_word_count,
+        reviewed_word_count=reviewed_word_count,
     )
 
 
@@ -4797,9 +4870,15 @@ def _generate_question_contributor_certificate_data(
     # the to_date are also counted for the certificate.
     to_date_to_fetch_contributions = to_date + datetime.timedelta(days=1)
 
-    suggestions = suggestion_models.GeneralSuggestionModel.get_question_suggestions_submitted_within_given_dates(
+    submitted_suggestions = suggestion_models.GeneralSuggestionModel.get_question_suggestions_submitted_within_given_dates(
         from_date, to_date_to_fetch_contributions, user_id
     )
+    # Questions the user reviewed (accepted or rejected) in the date range are
+    # combined into the same certificate.
+    reviewed_suggestions = suggestion_models.GeneralSuggestionModel.get_question_suggestions_reviewed_within_given_dates(
+        from_date, to_date_to_fetch_contributions, user_id
+    )
+    suggestions = list(submitted_suggestions) + list(reviewed_suggestions)
 
     minutes_contributed = 0
     for model in suggestions:
@@ -4835,4 +4914,8 @@ def _generate_question_contributor_certificate_data(
         0,
         None,
         certificate_profile_name,
+        # Word-count breakdown is translation-specific; question certificates
+        # measure effort in minutes, so these are not applicable here.
+        translated_word_count=0,
+        reviewed_word_count=0,
     )
