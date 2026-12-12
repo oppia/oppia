@@ -1185,9 +1185,16 @@ def auto_reject_translation_suggestions_for_exp_ids(exp_ids: List[str]) -> None:
             of the translation suggestions.
     """
     suggestion_ids = get_translation_suggestion_ids_with_exp_ids(exp_ids)
+    # Only suggestions that are still in review can be rejected. Suggestions
+    # that were already accepted or rejected are left unchanged.
+    in_review_suggestion_ids = [
+        suggestion.suggestion_id
+        for suggestion in get_suggestions_by_ids(suggestion_ids)
+        if suggestion is not None and not suggestion.is_handled
+    ]
 
     reject_suggestions(
-        suggestion_ids,
+        in_review_suggestion_ids,
         feconf.SUGGESTION_BOT_USER_ID,
         suggestion_models.INVALID_STORY_REJECT_TRANSLATION_SUGGESTIONS_MSG,
     )
