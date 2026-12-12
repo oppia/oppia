@@ -1065,9 +1065,34 @@ export class TopicManager extends BaseUser {
     await this.navigateToTopicAndSkillsDashboardPage();
     await this.clickOnElementWithSelector(skillsTab);
     await this.expectElementToBeVisible(skillSelector);
-    await this.clickOnElementWithSelectorAndText(skillSelector, skillName);
-    await this.expectElementToBeVisible(skillEditorCollapsibleCard);
 
+    await Promise.all([
+      this.page.evaluate(
+        ({
+          skillSelector,
+          skillName,
+        }: {
+          skillSelector: string;
+          skillName: string;
+        }) => {
+          const skillDivs = Array.from(
+            document.querySelectorAll(skillSelector)
+          );
+          const skillDivToSelect = skillDivs.find(
+            element => element?.textContent?.trim() === skillName
+          ) as HTMLElement | undefined;
+          if (skillDivToSelect) {
+            skillDivToSelect.click();
+          } else {
+            throw new Error('Cannot open skill editor page.');
+          }
+        },
+        {skillSelector, skillName}
+      ),
+      this.page.waitForNavigation({waitUntil: 'networkidle'}),
+    ]);
+
+    await this.expectElementToBeVisible(skillEditorCollapsibleCard);
     expect(this.page.url()).toContain('/skill_editor/');
   }
 
