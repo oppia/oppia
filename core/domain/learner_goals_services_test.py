@@ -25,6 +25,8 @@ from core.domain import (
     learner_progress_services,
     topic_domain,
     topic_services,
+    user_domain,
+    user_domain_errors,
 )
 from core.platform import models
 from core.tests import test_utils
@@ -397,3 +399,20 @@ class LearnerGoalsTests(test_utils.GenericTestBase):
             non_existent_user_id
         )
         self.assertEqual(learner_goals, [])
+
+    def test_save_learner_goals_validates_before_saving(self) -> None:
+        learner_goals = user_domain.LearnerGoals(
+            self.viewer_id, [self.TOPIC_ID_1, self.TOPIC_ID_1], []
+        )
+
+        with self.assertRaisesRegex(
+            user_domain_errors.DuplicateLearnerGoalsTopicIdError,
+            'Expected topic_ids_to_learn to contain no duplicates, but topic '
+            'ID %s appears more than once' % self.TOPIC_ID_1,
+        ):
+            learner_goals_services.save_learner_goals(learner_goals)
+
+        # Invalid learner goals must not be stored.
+        self.assertIsNone(
+            user_models.LearnerGoalsModel.get(self.viewer_id, strict=False)
+        )

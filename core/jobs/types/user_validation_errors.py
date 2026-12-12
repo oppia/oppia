@@ -70,3 +70,23 @@ class DraftChangeListLastUpdatedInvalidError(
             'when job was run' % model.draft_change_list_last_updated
         )
         super().__init__(message, model)
+
+
+class LearntTopicInLearnerGoalsError(
+    base_validation_errors.BaseValidationError
+):
+    """Error class for LearnerGoalsModels whose topics to learn include topics
+    that the user has already learnt.
+    """
+
+    def __init__(
+        self,
+        model: user_models.LearnerGoalsModel,
+        learnt_topic_ids: List[str],
+    ) -> None:
+        message = (
+            'topic_ids_to_learn contains topics that are already in the '
+            'learnt_topic_ids of the CompletedActivitiesModel: %s'
+            % learnt_topic_ids
+        )
+        super().__init__(message, model)
