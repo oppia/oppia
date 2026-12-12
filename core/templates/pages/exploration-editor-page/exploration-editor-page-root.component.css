@@ -3,13 +3,6 @@
   and thus need to be overriden with '!important'. The styles are being added
   here: https://github.com/oppia/guppy/blob/f509e155dc66f6310737c328cbfbc35b85194be2/build/guppy.js#L4292*/
 
-.guppy_help {
-  max-width: fit-content;
-  position: fixed !important;
-  top: 10% !important;
-  z-index: 1052;
-}
-
 .guppy_active {
   border: 1px solid rgba(81, 203, 238, 1);
   height: 100px;
