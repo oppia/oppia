@@ -36,7 +36,7 @@ import {ExplorationPermissions} from '../../../domain/exploration/exploration-pe
 import {ExplorationPermissionsBackendApiService} from '../../../domain/exploration/exploration-permissions-backend-api.service';
 import {EntityVoiceoversService} from '../../../services/entity-voiceovers.services';
 import {ExplorationPlayerPageComponent} from './exploration-player-page.component';
-
+import {WindowDimensionsService} from '../../../services/contextual/window-dimensions.service';
 /**
  * @fileoverview Unit tests for exploration player page component.
  */
@@ -59,6 +59,7 @@ describe('Exploration Player Page', () => {
   let translateService: TranslateService;
   let explorationPermissionsBackendApiService: ExplorationPermissionsBackendApiService;
   let entityVoiceoversService: EntityVoiceoversService;
+  let mockWindowDimensionsService: jasmine.SpyObj<WindowDimensionsService>;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -87,7 +88,14 @@ describe('Exploration Player Page', () => {
       ExplorationPermissionsBackendApiService
     );
     entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
+    mockWindowDimensionsService = TestBed.inject(
+      WindowDimensionsService
+    ) as jasmine.SpyObj<WindowDimensionsService>;
   }));
+
+  afterEach(() => {
+    window.sessionStorage.clear();
+  });
 
   it('should create', () => {
     expect(componentInstance).toBeDefined();
@@ -204,5 +212,36 @@ describe('Exploration Player Page', () => {
     componentInstance.ngOnDestroy();
 
     expect(componentInstance.directiveSubscriptions.closed).toBe(true);
+  });
+
+  it('should reopen the lesson feedback modal when the session storage flag is present', () => {
+    spyOn(window.sessionStorage, 'getItem').and.returnValue('true');
+    const removeItemSpy = spyOn(window.sessionStorage, 'removeItem');
+    const showModalSpy = spyOn(
+      componentInstance,
+      'showSendLessonFeedbackModal'
+    );
+
+    componentInstance.ngOnInit();
+
+    expect(window.sessionStorage.getItem).toHaveBeenCalledWith(
+      'reopenLessonFeedbackModal'
+    );
+    expect(showModalSpy).toHaveBeenCalled();
+    expect(removeItemSpy).toHaveBeenCalledWith('reopenLessonFeedbackModal');
+  });
+
+  it('should not reopen the lesson feedback modal when the session storage flag is absent', () => {
+    spyOn(window.sessionStorage, 'getItem').and.returnValue(null);
+    const removeItemSpy = spyOn(window.sessionStorage, 'removeItem');
+    const showModalSpy = spyOn(
+      componentInstance,
+      'showSendLessonFeedbackModal'
+    );
+
+    componentInstance.ngOnInit();
+
+    expect(showModalSpy).not.toHaveBeenCalled();
+    expect(removeItemSpy).not.toHaveBeenCalled();
   });
 });

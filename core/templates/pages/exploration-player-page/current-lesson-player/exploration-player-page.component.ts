@@ -35,6 +35,9 @@ import {
   LazyCssLoaderService,
   KNOWN_CSS,
 } from 'services/lazy-css-loader.service';
+import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {FeedbackModalType} from 'domain/feedback/feedback.model';
+import {FeedbackModalComponent} from 'base-components/feedback-modal.component';
 
 require('interactions/interactionsRequires.ts');
 
@@ -61,12 +64,22 @@ export class ExplorationPlayerPageComponent implements OnDestroy {
     private entityVoiceoversService: EntityVoiceoversService,
     private urlService: UrlService,
     private translateService: TranslateService,
-    private lazyCssLoaderService: LazyCssLoaderService
+    private lazyCssLoaderService: LazyCssLoaderService,
+    private ngbModal: NgbModal
   ) {}
 
   ngOnInit(): void {
     this.lazyCssLoaderService.loadCss(KNOWN_CSS.GUPPY);
     let explorationId = this.pageContextService.getExplorationId();
+
+    const shouldOpen = window.sessionStorage.getItem(
+      'reopenLessonFeedbackModal'
+    );
+    if (shouldOpen) {
+      this.showSendLessonFeedbackModal();
+      window.sessionStorage.removeItem('reopenLessonFeedbackModal');
+    }
+
     this.readOnlyExplorationBackendApiService
       .fetchExplorationAsync(explorationId, null)
       .then((response: FetchExplorationBackendResponse) => {
@@ -140,6 +153,15 @@ export class ExplorationPlayerPageComponent implements OnDestroy {
       }
     );
     this.pageTitleService.setDocumentTitle(translatedTitle);
+  }
+
+  showSendLessonFeedbackModal(): void {
+    const modalRef = this.ngbModal.open(FeedbackModalComponent, {
+      backdrop: 'static',
+    });
+
+    modalRef.componentInstance.feedbackModalType =
+      FeedbackModalType.LESSON_FEEDBACK;
   }
 
   ngOnDestroy(): void {
