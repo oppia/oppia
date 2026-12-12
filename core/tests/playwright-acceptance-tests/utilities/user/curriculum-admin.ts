@@ -16,7 +16,7 @@
  * @fileoverview Curriculum Admin users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {Page, Locator, expect} from '@playwright/test';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {TopicManager} from './topic-manager';
@@ -70,7 +70,447 @@ const mobileSaveOrPublishSkillSelector = '.e2e-test-mobile-save-skill-changes';
 const mobileSkillNavToggle =
   'div.e2e-test-mobile-toggle-skill-nav-dropdown-icon';
 
+const topicEditorMainTabFormSelector = '.e2e-test-topic-editor-main-tab';
+const oldTopicNameField = '.e2e-test-topic-name-field';
+const unpublishTopicButton = 'button.e2e-test-unpublish-topic-button';
+const mobileUnpublishTopicButton = '.e2e-test-mobile-unpublish-topic-button';
+const mobileNavbarDropdownOptions =
+  '.oppia-topic-nav-topic-nav-dropdown-options';
+const mobileSaveTopicDropdown =
+  'div.navbar-mobile-options .e2e-test-mobile-save-topic-dropdown';
+
+// Topics table selectors on the topics and skills dashboard.
+const desktopTopicsTableSelector = '.e2e-test-topics-table';
+const mobileTopicsTableSelector = '.e2e-test-mobile-topic-table';
+const desktopTopicListItemSelector = '.list-item';
+const mobileTopicListItemSelector = '.topic-item';
+const desktopTopicNameCellSelector = '.e2e-test-topic-name';
+const mobileTopicNameLinkSelector = 'div.e2e-test-mobile-topic-name a';
+const mobileTopicValueSelector = 'div.topic-item-value';
+const topicsTab = 'a.e2e-test-topics-tab';
+const desktopSkillSelector = '.e2e-test-skill-description';
+const mobileSkillSelector = 'span.e2e-test-mobile-skill-name';
+const desktopSkillListItemSelector = '.list-item';
+const mobileSkillListItemSelector = '.skill-item';
+const desktopTopicListItemOptions = '.e2e-test-topic-edit-box';
+const mobileTopicListItemOptions = '.e2e-test-mobile-topic-edit-box';
+const desktopDeleteTopicButton = '.e2e-test-delete-topic-button';
+const mobileDeleteTopicButton = '.e2e-test-mobile-delete-topic-button';
+const confirmTopicDeletionButton = '.e2e-test-confirm-topic-deletion-button';
+const desktopSkillListItemOptions = '.e2e-test-skill-edit-box';
+const mobileSkillListItemOptions = '.e2e-test-mobile-skills-option';
+const desktopDeleteSkillButton = '.e2e-test-delete-skill-button';
+const mobileDeleteSkillButton = '.e2e-test-mobile-delete-skill-button';
+const confirmSkillDeletionButton = '.e2e-test-confirm-skill-deletion-button';
+const modalDiv = 'div.modal-content';
+const removeQuestion = '.link-off-icon';
+const removeQuestionConfirmationButton =
+  '.e2e-test-remove-question-confirmation-button';
+const desktopSkillQuestionTab = '.e2e-test-questions-tab';
+const noTopicsOrSkillsMessageText =
+  'No topics or skills have been created yet.';
+
+const skillDescriptionField = 'input.e2e-test-new-skill-description-field';
+const skillReviewMaterialHeader = 'div.e2e-test-open-concept-card';
+const richTextAreaField = 'div.e2e-test-rte';
+const createNewSkillMobileButton =
+  '.e2e-test-mobile-create-skill-button-secondary';
+const createNewSkillButtonInSkillDashboardSelector =
+  '.e2e-test-create-skill-button-circle';
+const newSkillModalHeaderSelector = '.e2e-test-modal-header';
+const confirmSkillCreationButton = '.e2e-test-confirm-skill-creation-button';
+
+/**
+ * Returns a regex that matches text equal to the given text, ignoring the
+ * whitespace around it. It is used to find an item by its exact name, so that
+ * "Topic 1" does not match "Topic 10".
+ * @param {string} text - The text to match.
+ * @returns {RegExp} The regex that matches the exact text.
+ */
+const getExactTextMatcher = (text: string): RegExp => {
+  const escapedText = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^\\s*${escapedText}\\s*$`);
+};
+
+/**
+ * Waits for the topics and skills dashboard to show either its tabs or the
+ * message that no topics or skills exist, and tells which one is shown.
+ * @param {Page} page - The page showing the dashboard.
+ * @returns {Promise<boolean>} Whether the dashboard has no topics or skills.
+ */
+const isTopicsAndSkillsDashboardEmpty = async (
+  page: Page
+): Promise<boolean> => {
+  const emptyDashboardMessage = page.getByText(noTopicsOrSkillsMessageText);
+  await expect(
+    emptyDashboardMessage.or(page.locator(topicsTab)).first()
+  ).toBeVisible();
+  return emptyDashboardMessage.isVisible();
+};
+
 export class CurriculumAdmin extends TopicManager {
+  /**
+   * Deletes a topic from the topics and skills dashboard.
+   * @param {string} topicName - The name of the topic to delete.
+   */
+  async deleteTopic(topicName: string): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+
+    const isMobileWidth = this.isViewportAtMobileWidth();
+    const topicListItemSelector = isMobileWidth
+      ? mobileTopicListItemSelector
+      : desktopTopicListItemSelector;
+    const topicNameSelector = isMobileWidth
+      ? mobileTopicNameLinkSelector
+      : desktopTopicNameCellSelector;
+    const topicListItemOptions = isMobileWidth
+      ? mobileTopicListItemOptions
+      : desktopTopicListItemOptions;
+    const deleteTopicButton = isMobileWidth
+      ? mobileDeleteTopicButton
+      : desktopDeleteTopicButton;
+
+    const topicItem = this.page.locator(topicListItemSelector).filter({
+      has: this.page.locator(topicNameSelector, {
+        hasText: getExactTextMatcher(topicName),
+      }),
+    });
+    await topicItem.locator(topicListItemOptions).click();
+    await topicItem.locator(deleteTopicButton).click();
+    await this.page.locator(confirmTopicDeletionButton).click();
+    await this.expectElementToBeVisible(modalDiv, false);
+
+    showMessage(`Topic "${topicName}" has been successfully deleted.`);
+  }
+
+  /**
+   * Deletes a skill from the skills tab of the topics and skills dashboard.
+   * @param {string} skillName - The name of the skill to delete.
+   */
+  async deleteSkill(skillName: string): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.navigateToSkillsTab();
+
+    const isMobileWidth = this.isViewportAtMobileWidth();
+    const skillListItemSelector = isMobileWidth
+      ? mobileSkillListItemSelector
+      : desktopSkillListItemSelector;
+    const skillNameSelector = isMobileWidth
+      ? mobileSkillSelector
+      : desktopSkillSelector;
+    const skillListItemOptions = isMobileWidth
+      ? mobileSkillListItemOptions
+      : desktopSkillListItemOptions;
+    const deleteSkillButton = isMobileWidth
+      ? mobileDeleteSkillButton
+      : desktopDeleteSkillButton;
+
+    const skillItem = this.page.locator(skillListItemSelector).filter({
+      has: this.page.locator(skillNameSelector, {
+        hasText: getExactTextMatcher(skillName),
+      }),
+    });
+    await skillItem.locator(skillListItemOptions).click();
+    await skillItem.locator(deleteSkillButton).click();
+    await this.page.locator(confirmSkillDeletionButton).click();
+    await this.expectElementToBeVisible(modalDiv, false);
+
+    showMessage(`Skill "${skillName}" has been successfully deleted.`);
+  }
+
+  /**
+   * Removes all the questions of a skill, which is required before the skill
+   * can be deleted.
+   * @param {string} skillName - The name of the skill.
+   */
+  async removeAllQuestionsFromTheSkill(skillName: string): Promise<void> {
+    await this.openSkillEditor(skillName);
+
+    if (this.isViewportAtMobileWidth()) {
+      // The mobile layout opens the questions tab through the URL.
+      await this.goto(`${this.page.url()}questions`);
+      await this.page.reload({waitUntil: 'networkidle'});
+    } else {
+      await this.clickOnElementWithSelector(desktopSkillQuestionTab);
+    }
+
+    // The first wait is longer, because the questions load after the tab
+    // opens.
+    let timeoutMsecs = 30000;
+    while (true) {
+      const isRemoveButtonVisible = await this.isElementVisible(
+        removeQuestion,
+        true,
+        timeoutMsecs
+      );
+      if (!isRemoveButtonVisible) {
+        break;
+      }
+      timeoutMsecs = 10000;
+
+      await this.page.locator(removeQuestion).first().click();
+      await this.expectElementToBeVisible(modalDiv);
+      await this.clickOnElementWithSelector(removeQuestionConfirmationButton);
+      await this.expectElementToBeVisible(modalDiv, false);
+
+      // Reload so that the list shows only the remaining questions.
+      await this.page.reload({waitUntil: 'networkidle'});
+    }
+
+    showMessage(
+      `All questions have been removed from the skill "${skillName}".`
+    );
+  }
+
+  /**
+   * Verifies that a topic is not shown in the topics and skills dashboard.
+   * @param {string} topicName - The name of the topic.
+   */
+  async expectTopicNotInTopicsAndSkillDashboard(
+    topicName: string
+  ): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.waitForPageToFullyLoad();
+
+    if (await isTopicsAndSkillsDashboardEmpty(this.page)) {
+      showMessage(
+        `The topic "${topicName}" is not present on the dashboard as expected.`
+      );
+      return;
+    }
+
+    await this.clickOnElementWithSelector(topicsTab);
+    const isMobileWidth = this.isViewportAtMobileWidth();
+    const topicListItemSelector = isMobileWidth
+      ? mobileTopicListItemSelector
+      : desktopTopicListItemSelector;
+    const topicNameSelector = isMobileWidth
+      ? mobileTopicNameLinkSelector
+      : desktopTopicNameCellSelector;
+    const topicItem = this.page.locator(topicListItemSelector).filter({
+      has: this.page.locator(topicNameSelector, {
+        hasText: getExactTextMatcher(topicName),
+      }),
+    });
+    await expect(topicItem).toHaveCount(0);
+
+    showMessage(
+      `The topic "${topicName}" is not present on the dashboard as expected.`
+    );
+  }
+
+  /**
+   * Verifies that a skill is not shown in the topics and skills dashboard.
+   * @param {string} skillName - The name of the skill.
+   */
+  async expectSkillNotInTopicsAndSkillsDashboard(
+    skillName: string
+  ): Promise<void> {
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.waitForPageToFullyLoad();
+
+    if (await isTopicsAndSkillsDashboardEmpty(this.page)) {
+      showMessage(
+        `The skill "${skillName}" is not present on the dashboard as expected.`
+      );
+      return;
+    }
+
+    // This waits until the skills, or the message that there are none, are
+    // shown, so that the check below cannot pass before the list loads.
+    await this.navigateToSkillsTab();
+    const isMobileWidth = this.isViewportAtMobileWidth();
+    const skillListItemSelector = isMobileWidth
+      ? mobileSkillListItemSelector
+      : desktopSkillListItemSelector;
+    const skillNameSelector = isMobileWidth
+      ? mobileSkillSelector
+      : desktopSkillSelector;
+    const skillItem = this.page.locator(skillListItemSelector).filter({
+      has: this.page.locator(skillNameSelector, {
+        hasText: getExactTextMatcher(skillName),
+      }),
+    });
+    await expect(skillItem).toHaveCount(0);
+
+    showMessage(
+      `The skill "${skillName}" is not present on the dashboard as expected.`
+    );
+  }
+
+  /**
+   * Verifies that the topic editor page is open.
+   * @param {string} topicName - Optional. If provided, verifies that the
+   *     topic editor shows this topic name.
+   */
+  async expectToBeInTopicEditor(topicName?: string): Promise<void> {
+    await this.expectElementToBeVisible(topicEditorMainTabFormSelector);
+
+    if (topicName) {
+      await this.expectElementValueToBe(oldTopicNameField, topicName);
+    }
+  }
+
+  /**
+   * Verifies that the unpublish topic button is available in the topic editor.
+   */
+  async expectUnpublishTopicButtonToBeVisible(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(mobileOptionsSelector);
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+      await this.clickOnElementWithSelector(mobileSaveTopicDropdown);
+      await this.expectElementToBeVisible(mobileNavbarDropdownOptions);
+      await this.expectElementToBeVisible(mobileUnpublishTopicButton);
+    } else {
+      await this.expectElementToBeVisible(unpublishTopicButton);
+    }
+  }
+
+  /**
+   * Unpublishes a topic from the topic editor and verifies that the unpublish
+   * option is no longer available after reloading the editor.
+   * @param {string} topicName - The name of the topic to unpublish.
+   */
+  async unpublishTopic(topicName: string): Promise<void> {
+    await this.openTopicEditor(topicName);
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+      await this.clickOnElementWithSelector(mobileSaveTopicDropdown);
+      await this.expectElementToBeVisible(mobileNavbarDropdownOptions);
+      await this.clickOnElementWithSelector(mobileUnpublishTopicButton);
+
+      // Reload so that the editor reflects the saved state of the topic.
+      await this.page.reload({waitUntil: 'networkidle'});
+      await this.expectElementToBeVisible(topicEditorMainTabFormSelector);
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+      await this.clickOnElementWithSelector(mobileSaveTopicDropdown);
+      await this.expectElementToBeVisible(mobileNavbarDropdownOptions);
+      await this.expectElementToBeVisible(mobileUnpublishTopicButton, false);
+    } else {
+      await this.clickOnElementWithSelector(unpublishTopicButton);
+
+      // Reload so that the editor reflects the saved state of the topic.
+      await this.page.reload({waitUntil: 'networkidle'});
+      await this.expectElementToBeVisible(topicEditorMainTabFormSelector);
+      await this.expectElementToBeVisible(unpublishTopicButton, false);
+    }
+
+    showMessage(`Topic "${topicName}" has been unpublished successfully.`);
+  }
+
+  /**
+   * Verifies that a topic is shown as published in the topics and skills
+   * dashboard, along with its story, subtopic and skill counts.
+   * @param {string} topicName - The name of the topic.
+   * @param {number} expectedPublishedStoryCount - The expected number of
+   *     published stories.
+   * @param {number} expectedSubtopicCount - The expected number of subtopics.
+   * @param {number} expectedSkillsCount - The expected number of skills.
+   */
+  async expectTopicToBePublishedInTopicsAndSkillsDashboard(
+    topicName: string,
+    expectedPublishedStoryCount: number,
+    expectedSubtopicCount: number,
+    expectedSkillsCount: number
+  ): Promise<void> {
+    // Navigating reloads the dashboard if the user is already on it, so the
+    // topic list reflects the latest saved state.
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+
+    const exactTopicName = getExactTextMatcher(topicName);
+
+    let detailCells: Locator;
+    // Index of the cell with the published story count. The subtopic count,
+    // skill count and topic status cells follow it, in this order.
+    let firstDetailIndex: number;
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(mobileTopicsTableSelector);
+      const topicItem = this.page.locator(mobileTopicListItemSelector).filter({
+        has: this.page.locator(mobileTopicNameLinkSelector, {
+          hasText: exactTopicName,
+        }),
+      });
+      detailCells = topicItem.locator(mobileTopicValueSelector);
+      firstDetailIndex = 0;
+    } else {
+      await this.expectElementToBeVisible(desktopTopicsTableSelector);
+      const topicRow = this.page.locator(desktopTopicListItemSelector).filter({
+        has: this.page.locator(desktopTopicNameCellSelector, {
+          hasText: exactTopicName,
+        }),
+      });
+      detailCells = topicRow.locator('td');
+      firstDetailIndex = 2;
+    }
+
+    // The inner text is verified, because it excludes hidden elements, such as
+    // the warning indicator next to the skill count. The text content would
+    // include them.
+    const innerText = {useInnerText: true};
+    await expect(detailCells.nth(firstDetailIndex + 3)).toHaveText(
+      'Published',
+      innerText
+    );
+    await expect(detailCells.nth(firstDetailIndex)).toHaveText(
+      expectedPublishedStoryCount.toString(),
+      innerText
+    );
+    await expect(detailCells.nth(firstDetailIndex + 1)).toHaveText(
+      expectedSubtopicCount.toString(),
+      innerText
+    );
+    await expect(detailCells.nth(firstDetailIndex + 2)).toHaveText(
+      expectedSkillsCount.toString(),
+      innerText
+    );
+    showMessage('Topic has been published successfully!');
+  }
+
+  /**
+   * Clicks on the create skill button in the skills tab of the topics and
+   * skills dashboard and verifies that the new skill modal opens.
+   */
+  async clickOnCreateNewSkillButtonInSkillDashboard(): Promise<void> {
+    const selector = this.isViewportAtMobileWidth()
+      ? createNewSkillMobileButton
+      : createNewSkillButtonInSkillDashboardSelector;
+    await this.expectElementToBeVisible(selector);
+    await this.clickOnElementWithSelector(selector);
+
+    await this.expectElementToBeVisible(newSkillModalHeaderSelector);
+    await this.expectTextContentToContain(
+      newSkillModalHeaderSelector,
+      'New Skill'
+    );
+  }
+
+  /**
+   * Saves the new skill from the new skill modal. The skill editor opens in a
+   * new tab, which is returned.
+   * @returns {Promise<Page>} The page of the skill editor.
+   */
+  async saveNewSkillAndGetSkillEditorPage(): Promise<Page> {
+    return this.clickOnElementAndGetNewPage(confirmSkillCreationButton, true);
+  }
+
+  /**
+   * Fills the description and review material in the new skill modal.
+   * @param {string} description - The description of the skill.
+   * @param {string} reviewMaterial - The review material of the skill.
+   */
+  async fillSkillDetailsInNewSkillModal(
+    description: string,
+    reviewMaterial: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(skillDescriptionField);
+    await this.typeInInputField(skillDescriptionField, description);
+    await this.expectElementToBeVisible(skillReviewMaterialHeader);
+    await this.clickOnElementWithSelector(skillReviewMaterialHeader);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.typeInInputField(richTextAreaField, reviewMaterial);
+  }
+
   /**
    * Creates, updates, and publishes a new classroom with a topic.
    * @param {string} classroomName - The name of the classroom.

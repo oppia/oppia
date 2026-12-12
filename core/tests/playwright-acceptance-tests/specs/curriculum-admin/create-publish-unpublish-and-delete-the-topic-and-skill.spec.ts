@@ -1,4 +1,4 @@
-// Copyright 2024 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,58 +19,65 @@
  * CA. Create, publish, unpublish, and delete a topic and a skill.
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants from '../../utilities/common/test-constants';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
-import {ConsoleReporter} from '../../utilities/common/console-reporter';
-import {TopicManager} from '../../utilities/user/topic-manager';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
+import {TopicManager} from '../../utilities/user/topic-manager';
 
-const DEFAULT_SPEC_TIMEOUT_MSECS = testConstants.DEFAULT_SPEC_TIMEOUT_MSECS;
 const ROLES = testConstants.Roles;
 
-// To ignore console errors that occur when checking if the
-// topic link returns a 404 status upon unpublishing.
-ConsoleReporter.setConsoleErrorsToIgnore([
-  /HttpErrorResponse:.*404 Not Found/,
-  /Occurred at http:\/\/localhost:8181\/learn\/staging\/test-topic-one \.?/,
-  /http:\/\/localhost:8181\/learn\/staging\/test-topic-one \.?/,
-  /Failed to load resource: the server responded with a status of 404 \(Not Found\)/,
-]);
+// TODO(#26974): Once ConsoleReporter is ported to Playwright, re-add the
+// suppression for the expected 404 console errors that occur when the link of
+// the unpublished topic is opened.
 
-describe('Curriculum Admin', function () {
+// ConsoleReporter.setConsoleErrorsToIgnore([
+//   /HttpErrorResponse:.*404 Not Found/,
+//   /Occurred at http:\/\/localhost:8181\/learn\/staging\/test-topic-one \.?/,
+//   /http:\/\/localhost:8181\/learn\/staging\/test-topic-one \.?/,
+//   /Failed to load resource: the server responded with a status of 404 \(Not Found\)/,
+// ]);
+
+test.describe.configure({mode: 'serial'});
+
+test.describe('Curriculum Admin', function () {
   let curriculumAdmin: CurriculumAdmin & TopicManager & LoggedOutUser;
   let loggedInUser: LoggedInUser;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_admin@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
     loggedInUser = await UserFactory.createNewUser(
       'loggedInUser',
-      'logged_in_user@example.com'
+      'logged_in_user@example.com',
+      browser
     );
-  }, DEFAULT_SPEC_TIMEOUT_MSECS);
+  });
 
-  it('should be able to create a topic.', async function () {
-    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
-    await curriculumAdmin.createTopic('Test Topic 1', 'test-topic-one');
+  test('should be able to create a topic.', async function () {
+    await curriculumAdmin.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    // This is the first topic on a fresh server, so the topic list is not
+    // shown on the dashboard yet.
+    await curriculumAdmin.createTopic('Test Topic 1', 'test-topic-one', true);
     await curriculumAdmin.expectToBeInTopicEditor('Test Topic 1');
   });
 
-  it('should be able to publish a topic', async function () {
-    // Add Subtopic.
+  test('should be able to publish a topic', async function () {
+    // Add a subtopic.
     await curriculumAdmin.createSubtopicForTopic(
       'Test Subtopic 1',
       'test-subtopic-one',
       'Test Topic 1'
     );
 
-    // Create skill, and add it to diagnostic test.
+    // Create a skill, and add it to the diagnostic test.
     await curriculumAdmin.createSkillForTopic(
       'Test Skill 1',
       'Test Topic 1',
@@ -87,22 +94,22 @@ describe('Curriculum Admin', function () {
       'Test Topic 1'
     );
 
-    // Publish topic.
+    // Publish the topic.
     await curriculumAdmin.publishDraftTopic('Test Topic 1');
     await curriculumAdmin.expectToBeInTopicAndSkillsDashboardPage();
     await curriculumAdmin.expectTopicToBePublishedInTopicsAndSkillsDashboard(
       'Test Topic 1',
-      0, // Story added.
-      1, // Subtopic added.
-      1 // Skill added.
+      0, // Stories added.
+      1, // Subtopics added.
+      1 // Skills added.
     );
 
     await curriculumAdmin.openTopicEditor('Test Topic 1');
     await curriculumAdmin.expectUnpublishTopicButtonToBeVisible();
   });
 
-  it('should be able to create a skill', async function () {
-    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
+  test('should be able to create a skill', async function () {
+    await curriculumAdmin.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
     await curriculumAdmin.navigateToSkillsTab();
 
     await curriculumAdmin.clickOnCreateNewSkillButtonInSkillDashboard();
@@ -110,28 +117,29 @@ describe('Curriculum Admin', function () {
       'Test Skill 2',
       'Test Review Material'
     );
-    const newPage = await curriculumAdmin.clickOnElementAndGetNewPage('Save');
+    // The skill editor opens in a new tab after saving the skill.
+    const newPage = await curriculumAdmin.saveNewSkillAndGetSkillEditorPage();
     await curriculumAdmin.expectToBeInSkillEditorPage(newPage);
   });
 
-  it('should be able to unpublish a topic', async function () {
+  test('should be able to unpublish a topic', async function () {
     await curriculumAdmin.unpublishTopic('Test Topic 1');
     await loggedInUser.expectTopicLinkReturns404('test-topic-one');
   });
 
-  it('should be able to delete a topic', async function () {
+  test('should be able to delete a topic', async function () {
     await curriculumAdmin.deleteTopic('Test Topic 1');
     await curriculumAdmin.expectTopicNotInTopicsAndSkillDashboard(
       'Test Topic 1'
     );
   });
 
-  it('should be able to delete a skill', async function () {
-    // Navigate to the skill editor page and copy the URL to check for 404
-    // error afterwards.
+  test('should be able to delete a skill', async function () {
+    // Open the skill editor page and save its URL, to check for the 404 error
+    // afterwards.
     await curriculumAdmin.openSkillEditor('Test Skill 1');
     const pageURL = curriculumAdmin.page.url();
-    // User must remove all questions from the skill before deleting it.
+    // All questions must be removed from the skill before deleting it.
     await curriculumAdmin.removeAllQuestionsFromTheSkill('Test Skill 1');
     await curriculumAdmin.deleteSkill('Test Skill 1');
     await curriculumAdmin.expectSkillNotInTopicsAndSkillsDashboard(
@@ -141,7 +149,7 @@ describe('Curriculum Admin', function () {
     await curriculumAdmin.expectToBeOnErrorPage(404);
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

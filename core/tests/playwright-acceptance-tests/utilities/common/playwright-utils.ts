@@ -297,6 +297,31 @@ export class BaseUser {
   }
 
   /**
+   * Clicks on an element that opens a new tab and returns that tab. The wait
+   * for the new tab starts before the click, so that the tab opening event
+   * cannot be missed.
+   * @param {string} selector - The CSS selector of the element, or its text
+   *     if useSelector is false.
+   * @param {boolean} useSelector - Whether the given string is a CSS selector.
+   *     Defaults to false, which clicks the element with the given text.
+   * @returns {Promise<Page>} The newly opened page.
+   */
+  async clickOnElementAndGetNewPage(
+    selector: string,
+    useSelector: boolean = false
+  ): Promise<Page> {
+    const newPagePromise = this.page.context().waitForEvent('page');
+    if (useSelector) {
+      await this.clickOnElementWithSelector(selector);
+    } else {
+      await this.clickOnElementWithText(selector);
+    }
+    const newPage = await newPagePromise;
+    await newPage.waitForLoadState();
+    return newPage;
+  }
+
+  /**
    * Waits for the static assets on the page to load.
    */
   async waitForStaticAssetsToLoad(): Promise<void> {

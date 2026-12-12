@@ -177,6 +177,10 @@ const addStudyGuideSectionModalSaveButton =
 const studyGuideSectionTileSelector = (sectionIndex: number): string =>
   `.e2e-test-study-guide-section-${sectionIndex}`;
 
+const topicAndSkillDashboardSelector = '.e2e-test-topics-and-skills-dashboard';
+const skillEditorSelector = '.e2e-test-skill-editor';
+const noSkillsPresentMessageSelector = '.e2e-test-no-skills-present-message';
+
 export class TopicManager extends BaseUser {
   /**
    * Create a basic algebra question in the skill editor page.
@@ -1037,6 +1041,41 @@ export class TopicManager extends BaseUser {
   async navigateToTopicsAndSkillsDashboardPageAsTopicManager(): Promise<void> {
     const navigationUtils = new NavigationUtils(this);
     await navigationUtils.navigateToTopicsAndSkillsDashboardPage();
+  }
+
+  /**
+   * Verifies that the user is on the Topics and Skills Dashboard page.
+   */
+  async expectToBeInTopicAndSkillsDashboardPage(): Promise<void> {
+    await this.expectElementToBeVisible(topicAndSkillDashboardSelector);
+  }
+
+  /**
+   * Opens the skills tab of the Topics and Skills Dashboard page and verifies
+   * that it shows either the skills or the "no skills" message.
+   */
+  async navigateToSkillsTab(): Promise<void> {
+    await this.expectElementToBeVisible(skillsTab);
+    await this.clickOnElementWithSelector(skillsTab);
+
+    const skillSelector = this.isViewportAtMobileWidth()
+      ? mobileSkillSelector
+      : desktopSkillSelector;
+    const skillsVisible = await this.isElementVisible(skillSelector);
+    const noSkillsMessageVisible = await this.isElementVisible(
+      noSkillsPresentMessageSelector
+    );
+
+    expect(skillsVisible || noSkillsMessageVisible).toBe(true);
+  }
+
+  /**
+   * Verifies that the skill editor page is open.
+   * @param {Page} context - The page on which the skill editor should be
+   *     visible. Defaults to the user's current page.
+   */
+  async expectToBeInSkillEditorPage(context: Page = this.page): Promise<void> {
+    await this.expectElementToBeVisible(skillEditorSelector, true, context);
   }
 
   /**

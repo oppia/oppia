@@ -224,6 +224,24 @@ const profileContainerSelector = '.e2e-test-profile-container';
 
 export class LoggedInUser extends BaseUser {
   /**
+   * Verifies that the page of a topic returns the 404 error page, for example
+   * after the topic has been unpublished.
+   * @param {string} topicUrlFragment - The URL fragment of the topic.
+   */
+  async expectTopicLinkReturns404(topicUrlFragment: string): Promise<void> {
+    // Topics that are not part of a classroom are served under "staging".
+    await this.goto(
+      `${testConstants.URLs.ClassroomsPage}/staging/${topicUrlFragment}`
+    );
+    await this.expectElementToBeVisible(errorPageHeadingSelector);
+    await this.expectTextContentToContain(
+      errorPageHeadingSelector,
+      'Error 404'
+    );
+    showMessage('The link returns 404 as expected.');
+  }
+
+  /**
    * Function to add a goal in the redesigned learner dashboard.
    * @param {string} goal - The goal to add.
    */
