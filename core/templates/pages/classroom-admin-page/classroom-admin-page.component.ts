@@ -275,6 +275,18 @@ export class ClassroomAdminPageComponent implements OnInit {
     );
   }
 
+  restoreSavedTopicsToClassroomRelation(): void {
+    const savedTopicIds = Object.keys(
+      this.classroomData.getTopicIdToPrerequisiteTopicId()
+    );
+    for (const relation of this.topicsToClassroomRelation) {
+      if (savedTopicIds.includes(relation.topic_id)) {
+        relation.classroom_name = this.classroomData.getClassroomName();
+      }
+    }
+    this.filteredTopicsToClassroomRelation = this.getAvailableTopics();
+  }
+
   getAvailableTopics(): TopicClassroomRelationDict[] {
     return this.topicsToClassroomRelation.filter(
       value =>
@@ -442,6 +454,8 @@ export class ClassroomAdminPageComponent implements OnInit {
           this.setTopicDependencyByTopicName(
             this.tempClassroomData.getTopicIdToPrerequisiteTopicId()
           );
+          this.restoreSavedTopicsToClassroomRelation();
+          this.classroomDataSaveInProgress = false;
         }
       );
   }
@@ -522,6 +536,7 @@ export class ClassroomAdminPageComponent implements OnInit {
           this.setTopicDependencyByTopicName(
             this.tempClassroomData.getTopicIdToPrerequisiteTopicId()
           );
+          this.restoreSavedTopicsToClassroomRelation();
 
           this.classroomDataIsChanged = false;
           this.classroomAdminDataService.reinitializeErrorMsgs();
@@ -628,6 +643,7 @@ export class ClassroomAdminPageComponent implements OnInit {
           this.topicNames = Object.values(this.topicIdsToTopicName);
           this.topicDependencyIsLoaded = true;
         }
+        this.filteredTopicsToClassroomRelation = this.getAvailableTopics();
       });
   }
 
@@ -753,17 +769,6 @@ export class ClassroomAdminPageComponent implements OnInit {
   }
 
   deleteTopic(topicNameToDelete: string): void {
-    const topicIdToDelete =
-      Object.keys(this.topicIdsToTopicName).find(
-        id => this.topicIdsToTopicName[id] === topicNameToDelete
-      ) || '';
-    this.topicsToClassroomRelation.push({
-      topic_name: topicNameToDelete,
-      topic_id: topicIdToDelete,
-      classroom_name: null,
-      classroom_url_fragment: null,
-      feedback_recipient_email: null,
-    });
     let childTopicNodes = [];
     for (let topicName in this.topicNameToPrerequisiteTopicNames) {
       const prerequisites = this.topicNameToPrerequisiteTopicNames[topicName];
@@ -785,6 +790,14 @@ export class ClassroomAdminPageComponent implements OnInit {
       () => {
         const topicId = this.getTopicIdFromTopicName(topicNameToDelete);
         this.tempClassroomData.removeTopic(topicId);
+
+        // Show the topic as available again in the "Add Topic" dropdown.
+        const relation = this.topicsToClassroomRelation.find(
+          value => value.topic_id === topicId
+        );
+        if (relation) {
+          relation.classroom_name = null;
+        }
 
         delete this.topicNameToPrerequisiteTopicNames[topicNameToDelete];
         delete this.topicIdsToTopicName[topicId];
