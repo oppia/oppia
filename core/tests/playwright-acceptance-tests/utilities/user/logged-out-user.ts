@@ -183,6 +183,8 @@ const pauseVoiceoverButton = '.e2e-test-pause-circle';
 
 // Classroom Page.
 const classroomContentHeadingSelector = '.e2e-test-classroom-content-heading';
+const classroomNameHeadingSelector = '.e2e-test-classroom-name';
+const classroomTileContainerSelector = '.oppia-classroom-tile-container';
 const diagnosticTestPlayerSelector = 'oppia-diagnostic-test-player';
 const diagnosticTestBoxSelector = '.e2e-test-diagnostic-test-box';
 const diagnosticTestHeadingSelector = `${diagnosticTestBoxSelector} h4`;
@@ -961,6 +963,25 @@ export class LoggedOutUser extends BaseUser {
     );
     expect(cardContent.trim()).toBe(expectedCardContent);
     showMessage('Card content is as expected.');
+  }
+
+  /**
+   * Verifies that the expected number of classroom cards are present on the
+   * classrooms page.
+   * @param {number} classroomsCount - The expected number of classrooms.
+   */
+  async expectClassroomCountInClassroomsPageToBe(
+    classroomsCount: number
+  ): Promise<void> {
+    if (classroomsCount > 0) {
+      await this.expectElementToBeVisible(classroomTileContainerSelector);
+    }
+    await expect(this.page.locator(classroomTileContainerSelector)).toHaveCount(
+      classroomsCount
+    );
+    showMessage(
+      `${classroomsCount} classrooms are present in classrooms page.`
+    );
   }
 
   /**
@@ -1860,6 +1881,18 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Verifies that the user is on the correct classroom page.
+   * @param {string} classroomName - The expected name of the classroom.
+   */
+  async expectToBeOnClassroomPage(classroomName: string): Promise<void> {
+    await this.expectTextContentToBe(
+      classroomNameHeadingSelector,
+      classroomName
+    );
+    showMessage(`The ${classroomName} classroom name is visible.`);
+  }
+
+  /**
    * This function verifies that the user is on the correct classroom page.
    * @param {number} statusCode The status code of the error page.
    */
@@ -2278,6 +2311,14 @@ export class LoggedOutUser extends BaseUser {
     showMessage(
       `Navigated to classroom page: ${classroomsPageUrl}/${urlFragment}`
     );
+  }
+
+  /**
+   * Navigates to the classrooms page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToClassroomsPage(verifyURL: boolean = true): Promise<void> {
+    await this.goto(classroomsPageUrl, verifyURL);
   }
 
   /**
