@@ -20,10 +20,15 @@ import datetime
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import skill_domain, state_domain, translation_domain
+from core.domain import (
+    change_domain,
+    skill_domain,
+    state_domain,
+    translation_domain,
+)
 from core.tests import test_utils
 
-from typing import Final
+from typing import Dict, Final, List
 
 
 class SkillDomainUnitTests(test_utils.GenericTestBase):
@@ -1555,4 +1560,282 @@ class ShortSkillSummaryTests(test_utils.GenericTestBase):
         )
         self.assertEqual(
             short_skill_summary.to_dict(), self.short_skill_summary.to_dict()
+        )
+
+
+class SkillSnapshotMetadataTests(test_utils.GenericTestBase):
+    """Tests for the SkillSnapshotMetadata domain object."""
+
+    SKILL_ID: Final = 'skillid12345'
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.created_on = datetime.datetime(2026, 1, 1, 10, 0, 0)
+        self.last_updated = self.created_on + datetime.timedelta(hours=1)
+        self.user_id = 'uid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH)
+        self.commit_cmds: List[
+            Dict[str, change_domain.AcceptableChangeDictTypes]
+        ] = [{'cmd': skill_domain.CMD_CREATE_NEW}]
+        self.snapshot_metadata_dict: skill_domain.SkillSnapshotMetadataDict = {
+            'skill_id': self.SKILL_ID,
+            'version': 1,
+            'committer_id': self.user_id,
+            'commit_type': feconf.COMMIT_TYPE_CREATE,
+            'commit_message': 'New skill created.',
+            'commit_cmds': self.commit_cmds,
+            'commit_cmds_user_ids': [self.user_id],
+            'content_user_ids': [self.user_id],
+            'created_on': self.created_on,
+            'last_updated': self.last_updated,
+            'deleted': False,
+        }
+        self.snapshot_metadata = skill_domain.SkillSnapshotMetadata.from_dict(
+            self.snapshot_metadata_dict
+        )
+
+    def test_to_dict_and_from_dict(self) -> None:
+        snapshot_metadata = skill_domain.SkillSnapshotMetadata(
+            self.SKILL_ID,
+            1,
+            self.user_id,
+            feconf.COMMIT_TYPE_CREATE,
+            'New skill created.',
+            self.commit_cmds,
+            [self.user_id],
+            [self.user_id],
+            self.created_on,
+            self.last_updated,
+            False,
+        )
+        self.assertEqual(
+            snapshot_metadata.to_dict(), self.snapshot_metadata_dict
+        )
+        self.assertEqual(
+            self.snapshot_metadata.to_dict(), self.snapshot_metadata_dict
+        )
+
+    def test_validation_passes_with_valid_properties(self) -> None:
+        self.snapshot_metadata.validate()
+
+    def test_validation_passes_with_system_and_pseudonymous_committers(
+        self,
+    ) -> None:
+        self.snapshot_metadata.committer_id = feconf.SYSTEM_COMMITTER_ID
+        self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.committer_id = 'pid_%s' % (
+            'b' * feconf.USER_ID_RANDOM_PART_LENGTH
+        )
+        self.snapshot_metadata.validate()
+
+    def test_validation_passes_with_edit_and_delete_commit_types(self) -> None:
+        self.snapshot_metadata.commit_type = feconf.COMMIT_TYPE_EDIT
+        self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.commit_type = feconf.COMMIT_TYPE_DELETE
+        self.snapshot_metadata.validate()
+
+    def test_validation_passes_with_none_commit_message(self) -> None:
+        self.snapshot_metadata.commit_message = None
+        self.snapshot_metadata.validate()
+
+    def test_validation_passes_with_empty_user_id_lists(self) -> None:
+        self.snapshot_metadata.commit_cmds_user_ids = []
+        self.snapshot_metadata.content_user_ids = []
+        self.snapshot_metadata.validate()
+
+    def test_validation_skips_empty_commit_cmds(self) -> None:
+        self.snapshot_metadata.commit_cmds = [{}, {'cmd': 'create_new'}]
+        self.snapshot_metadata.validate()
+
+    def test_validation_passes_when_last_updated_equals_created_on(
+        self,
+    ) -> None:
+        self.snapshot_metadata.last_updated = self.created_on
+        self.snapshot_metadata.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_skill_id(self) -> None:
+        self.snapshot_metadata.skill_id = 123  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Skill id should be a string.'
+        )
+
+        self.snapshot_metadata.skill_id = 'short'
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Invalid skill id.'
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_version(self) -> None:
+        self.snapshot_metadata.version = '1'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Expected version to be an int, received 1'
+        )
+
+        self.snapshot_metadata.version = True
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected version to be an int, received True',
+        )
+
+        self.snapshot_metadata.version = 0
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected version to be greater than 0, received 0',
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_committer_id(self) -> None:
+        self.snapshot_metadata.committer_id = 123  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected committer_id to be a valid user ID, received 123',
+        )
+
+        self.snapshot_metadata.committer_id = 'invalid_user_id'
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected committer_id to be a valid user ID, received '
+            'invalid_user_id',
+        )
+
+    def test_validation_fails_with_revert_commit_type(self) -> None:
+        self.snapshot_metadata.commit_type = feconf.COMMIT_TYPE_REVERT
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Invalid commit_type: revert'
+        )
+
+        self.snapshot_metadata.commit_type = 'invalid'
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Invalid commit_type: invalid'
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_commit_message(self) -> None:
+        self.snapshot_metadata.commit_message = 123  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected commit_message to be a string or None, received 123',
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_commit_cmds(self) -> None:
+        self.snapshot_metadata.commit_cmds = 'cmds'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected commit_cmds to be a list, received cmds',
+        )
+
+        # Here we use MyPy ignore because we want to test that validation
+        # rejects values of the wrong type.
+        self.snapshot_metadata.commit_cmds = ['cmd']  # type: ignore[list-item]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected each commit_cmd to be a dict, received cmd',
+        )
+
+        self.snapshot_metadata.commit_cmds = [{'cmd': 'invalid_cmd'}]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Commit command .* is not valid: Command invalid_cmd is not '
+            'allowed',
+        )
+
+        self.snapshot_metadata.commit_cmds = [
+            {'cmd': skill_domain.CMD_UPDATE_SKILL_PROPERTY}
+        ]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Commit command .* is not valid: The following required '
+            'attributes are missing',
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_commit_cmds_user_ids(self) -> None:
+        self.snapshot_metadata.commit_cmds_user_ids = 'id'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected commit_cmds_user_ids to be a list, received id',
+        )
+
+        # Here we use MyPy ignore because we want to test that validation
+        # rejects values of the wrong type.
+        self.snapshot_metadata.commit_cmds_user_ids = [123]  # type: ignore[list-item]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected commit_cmds_user_ids to contain valid user IDs, '
+            'received 123',
+        )
+
+        self.snapshot_metadata.commit_cmds_user_ids = ['invalid_user_id']
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected commit_cmds_user_ids to contain valid user IDs, '
+            'received invalid_user_id',
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_content_user_ids(self) -> None:
+        self.snapshot_metadata.content_user_ids = 'id'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected content_user_ids to be a list, received id',
+        )
+
+        self.snapshot_metadata.content_user_ids = ['invalid_user_id']
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected content_user_ids to contain valid user IDs, '
+            'received invalid_user_id',
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_timestamps(self) -> None:
+        self.snapshot_metadata.created_on = 'today'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected created_on to be a datetime, received today',
+        )
+
+        self.snapshot_metadata.created_on = self.created_on
+        # Here we use MyPy ignore because we want to test that validation
+        # rejects values of the wrong type.
+        self.snapshot_metadata.last_updated = 'today'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected last_updated to be a datetime, received today',
+        )
+
+        self.snapshot_metadata.last_updated = (
+            self.created_on - datetime.timedelta(seconds=1)
+        )
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected last_updated .* to not be earlier than created_on',
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_deleted(self) -> None:
+        self.snapshot_metadata.deleted = 'no'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Expected deleted to be a bool, received no'
         )
