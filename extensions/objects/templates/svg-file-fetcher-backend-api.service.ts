@@ -19,9 +19,14 @@
 import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
-import {Dimensions} from './svg-editor.component';
 import {ImageUploadHelperService} from 'services/image-upload-helper.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
+
+// Moved here from svg-editor.component.ts to avoid a circular dependency.
+export interface Dimensions {
+  height: number;
+  width: number;
+}
 
 @Injectable({
   providedIn: 'root',
