@@ -95,7 +95,6 @@ const mobileDiscardButtonSelector = '.e2e-test-mobile-exploration-discard-tab';
 const confirmDiscardButton = 'button.e2e-test-confirm-discard-changes';
 const stateNameInputSelector = 'input.e2e-test-state-name-input';
 const stateNameSubmitButtonSelector = '.e2e-test-state-name-submit';
-const currentOutcomeDestinationSelector = '.e2e-test-current-outcome-dest';
 const stateNodeSelector = '.e2e-test-node-label';
 const stateNodeGroupSelector = '.e2e-test-node';
 const closeModalButtonSelector = '.e2e-test-modal-close-button';
@@ -306,6 +305,38 @@ const creatorDashboardContainerSelector =
   '.e2e-test-creator-dashboard-container';
 
 export class ExplorationEditor extends BaseUser {
+  /** Replaces the text of an open question editor rich-text field. */
+  private async replaceQuestionEditorText(text: string): Promise<void> {
+    const editor = this.page.locator(stateContentInputField);
+    await editor.press('ControlOrMeta+a');
+    await editor.pressSequentially(text);
+    await expect(editor).toHaveText(text);
+  }
+
+  /** Updates an existing hint in the question editor. */
+  async updateHint(hint: string): Promise<void> {
+    await this.page.locator('.e2e-test-hint-tab').click();
+    await this.page.locator('.e2e-test-open-hint-editor').click();
+    await this.replaceQuestionEditorText(hint);
+    const save = this.page.locator('.e2e-test-save-hint-edit');
+    await save.click();
+    await expect(save).toBeHidden();
+  }
+
+  /** Replaces the existing solution answer and explanation. */
+  async updateSolution(solution: string, explanation: string): Promise<void> {
+    await this.page.locator('.e2e-test-oppia-solution-tab').click();
+    await this.page.locator('.e2e-test-edit-solution').click();
+    const answer = this.page.locator(solutionInputNumeric);
+    await answer.fill(solution);
+    await expect(answer).toHaveValue(solution);
+    await this.page.locator(submitAnswerButton).click();
+    await this.replaceQuestionEditorText(explanation);
+    const save = this.page.locator(submitSolutionButton);
+    await save.click();
+    await expect(save).toBeHidden();
+  }
+
   /**
    * Navigate to creator dashboard page.
    */
