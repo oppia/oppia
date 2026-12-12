@@ -31,11 +31,13 @@ import {StateEditorService} from 'components/state-editor/state-editor-propertie
 import {StateInteractionIdService} from 'components/state-editor/state-editor-properties-services/state-interaction-id.service';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {AngularNameService} from 'pages/exploration-editor-page/services/angular-name.service';
+import {ExplorationNextContentIdIndexService} from 'pages/exploration-editor-page/services/exploration-next-content-id-index.service';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 import {ExplorationWarningsService} from 'pages/exploration-editor-page/services/exploration-warnings.service';
 import {GraphDataService} from 'pages/exploration-editor-page/services/graph-data.service';
 import {AnswerClassificationService} from 'pages/exploration-player-page/services/answer-classification.service';
 import {InteractionRulesService} from 'pages/exploration-player-page/services/answer-classification.service';
+import {GenerateContentIdService} from 'services/generate-content-id.service';
 import {TrainingDataService} from './training-data.service';
 import cloneDeep from 'lodash/cloneDeep';
 import type {InteractionAnswer} from 'interactions/answer-defs';
@@ -114,7 +116,9 @@ export class TrainingModalComponent
     private trainingDataService: TrainingDataService,
     private angularNameService: AngularNameService,
     private answerClassificationService: AnswerClassificationService,
-    private stateInteractionIdService: StateInteractionIdService
+    private stateInteractionIdService: StateInteractionIdService,
+    private explorationNextContentIdIndexService: ExplorationNextContentIdIndexService,
+    private generateContentIdService: GenerateContentIdService
   ) {
     super(ngbActiveModal);
   }
@@ -157,6 +161,8 @@ export class TrainingModalComponent
           cloneDeep(newDefaultOutcome) ?? Outcome.createNew('', '', '', [])
         );
 
+        this.explorationNextContentIdIndexService.saveDisplayedValue();
+
         this.graphDataService.recompute();
         this.explorationWarningsService.updateWarnings();
       }
@@ -164,12 +170,14 @@ export class TrainingModalComponent
   }
 
   exitTrainer(): void {
+    this.generateContentIdService.revertUnusedContentIdIndex();
     this.ngbActiveModal.close();
   }
 
   onConfirm(): void {
     let index = this.classification.answerGroupIndex;
-    if (index > this.responsesService.getAnswerGroupCount()) {
+    const answerGroupCount = this.responsesService.getAnswerGroupCount();
+    if (index > answerGroupCount) {
       let newOutcome = this.classification.newOutcome;
       let newAnswerGroup = AnswerGroup.createNew(
         [],
@@ -182,15 +190,18 @@ export class TrainingModalComponent
         this.responsesService.getAnswerGroupCount() - 1,
         this.unhandledAnswer
       );
-    } else if (index === this.responsesService.getAnswerGroupCount()) {
-      this.trainingDataService.associateWithDefaultResponse(
-        this.unhandledAnswer
-      );
     } else {
-      this.trainingDataService.associateWithAnswerGroup(
-        index,
-        this.unhandledAnswer
-      );
+      this.generateContentIdService.revertUnusedContentIdIndex();
+      if (index === answerGroupCount) {
+        this.trainingDataService.associateWithDefaultResponse(
+          this.unhandledAnswer
+        );
+      } else {
+        this.trainingDataService.associateWithAnswerGroup(
+          index,
+          this.unhandledAnswer
+        );
+      }
     }
 
     this.finishTrainingCallback.emit();

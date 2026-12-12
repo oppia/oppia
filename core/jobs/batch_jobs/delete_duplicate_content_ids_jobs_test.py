@@ -48,6 +48,35 @@ if MYPY:  # pragma: no cover
 datastore_services = models.Registry.import_datastore_services()
 
 
+def _save_exploration_bypassing_validation(
+    exploration: exp_domain.Exploration,
+) -> None:
+    """Saves an exploration directly to the datastore, bypassing validation."""
+    valid_exploration = exp_domain.Exploration.create_default_exploration(
+        exploration.id,
+        title=exploration.title,
+        category=exploration.category,
+    )
+    exp_services.save_new_exploration('owner_id', valid_exploration)
+
+    with datastore_services.get_ndb_context() as ndb_context:
+        exp_model = exp_models.ExplorationModel.get(exploration.id)
+        assert exp_model is not None
+        exploration.version = exp_model.version
+        exp_model.states = {
+            state_name: state.to_dict()
+            for state_name, state in exploration.states.items()
+        }
+        exp_model.next_content_id_index = exploration.next_content_id_index
+        exp_model.update_timestamps()
+        datastore_services.put_multi([exp_model])
+        ndb_context.clear_cache()
+
+    caching_services.delete_multi(
+        caching_services.CACHE_NAMESPACE_EXPLORATION, None, [exploration.id]
+    )
+
+
 class IdentifyExplorationsWithDuplicateContentIdsJobTests(
     job_test_utils.JobTestBase
 ):
@@ -92,7 +121,7 @@ class IdentifyExplorationsWithDuplicateContentIdsJobTests(
             content_id_generator.next_content_id_index
         )
 
-        exp_services.save_new_exploration('owner_id', exploration)
+        _save_exploration_bypassing_validation(exploration)
 
         self.assert_job_output_is(
             [
@@ -148,7 +177,7 @@ class FixExplorationsWithDuplicateContentIdsJobTests(
             content_id_generator.next_content_id_index
         )
 
-        exp_services.save_new_exploration('owner_id', exploration)
+        _save_exploration_bypassing_validation(exploration)
 
         original_content_id = state1.content.content_id
 
@@ -228,7 +257,7 @@ class FixExplorationsWithDuplicateContentIdsJobTests(
         exploration.next_content_id_index = (
             content_id_generator.next_content_id_index
         )
-        exp_services.save_new_exploration('owner_id', exploration)
+        _save_exploration_bypassing_validation(exploration)
 
         # Create a translation model that DOES NOT contain the original_content_id
         # to test the branch where old_id is not in translations_dict.
@@ -300,7 +329,7 @@ class FixExplorationsWithDuplicateContentIdsJobTests(
             content_id_generator.next_content_id_index
         )
 
-        exp_services.save_new_exploration('owner_id', exploration)
+        _save_exploration_bypassing_validation(exploration)
 
         # Simulate a previous Beam retry modifying the exploration by manually
         # incrementing its version in the datastore.
@@ -342,17 +371,12 @@ class FixExplorationsWithDuplicateContentIdsJobTests(
         state1.content.content_id = duplicate_id
         state2.content.content_id = duplicate_id
 
-        # We must save the exploration first with a valid index to pass domain validation.
-        exp_services.save_new_exploration('owner_id', exploration)
-
-        # Now bypass domain validation by saving directly to the datastore
-        # with an invalid next_content_id_index (0) to force the generator
-        # to generate the duplicate and then the collision ID before finding a unique one.
-        with datastore_services.get_ndb_context():
-            exp_model = exp_models.ExplorationModel.get('exp_id')
-            exp_model.next_content_id_index = 0
-            exp_model.update_timestamps()
-            datastore_services.put_multi([exp_model])
+        # Bypass domain validation by saving directly to the datastore with
+        # duplicate IDs and an invalid next_content_id_index (0) to force the
+        # generator to generate the duplicate and then the collision ID before
+        # finding a unique one.
+        exploration.next_content_id_index = 0
+        _save_exploration_bypassing_validation(exploration)
 
         self.assert_job_output_is(
             [
@@ -389,14 +413,9 @@ class FixExplorationsWithDuplicateContentIdsJobTests(
         state1.content.content_id = duplicate_id
         state2.content.content_id = duplicate_id
 
-        # Save to bypass domain validation manually later.
-        exp_services.save_new_exploration('owner_id', exploration)
-
-        with datastore_services.get_ndb_context():
-            exp_model = exp_models.ExplorationModel.get('exp_id_timeout')
-            exp_model.next_content_id_index = 0
-            exp_model.update_timestamps()
-            datastore_services.put_multi([exp_model])
+        # Save directly to the datastore to bypass domain validation.
+        exploration.next_content_id_index = 0
+        _save_exploration_bypassing_validation(exploration)
 
         with mock.patch.object(
             delete_duplicate_content_ids_jobs,
@@ -486,7 +505,7 @@ class AuditIdentifyExplorationsWithDuplicateContentIdsJobTests(
             content_id_generator.next_content_id_index
         )
 
-        exp_services.save_new_exploration('owner_id', exploration)
+        _save_exploration_bypassing_validation(exploration)
 
         self.assert_job_output_is(
             [
@@ -531,7 +550,7 @@ class AuditFixExplorationsWithDuplicateContentIdsJobTests(
             content_id_generator.next_content_id_index
         )
 
-        exp_services.save_new_exploration('owner_id', exploration)
+        _save_exploration_bypassing_validation(exploration)
 
         original_content_id = state1.content.content_id
 
