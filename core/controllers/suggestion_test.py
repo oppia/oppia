@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import base64
 import os
+from unittest import mock
 
 from core import feature_flag_list, feconf, utils
 from core.constants import constants
@@ -115,6 +116,10 @@ class SuggestionUnitTests(test_utils.GenericTestBase):
         user_services.allow_user_to_review_translation_in_language(
             self.reviewer_id, 'hi'
         )
+        for translator_id in [self.translator_id, self.strings_translator_id]:
+            user_services.allow_user_to_submit_translation_in_language(
+                translator_id, 'hi'
+            )
         user_services.allow_user_to_review_question(self.reviewer_id)
         self.editor = user_services.get_user_actions_info(self.editor_id)
 
@@ -310,6 +315,64 @@ class SuggestionUnitTests(test_utils.GenericTestBase):
             csrf_token=csrf_token,
         )
         self.logout()
+
+    def test_translation_submission_requires_target_language_rights(
+        self,
+    ) -> None:
+        user_services.allow_user_to_submit_translation_in_language(
+            self.author_id, 'es'
+        )
+        for email, language_code, expected_status in [
+            (self.NORMAL_USER_EMAIL, 'hi', 401),
+            (self.REVIEWER_EMAIL, 'hi', 401),
+            (self.AUTHOR_EMAIL, 'hi', 401),
+            (self.TRANSLATOR_EMAIL, None, 400),
+            (self.TRANSLATOR_EMAIL, 123, 400),
+            (self.TRANSLATOR_EMAIL, 'hi', 200),
+        ]:
+            with self.subTest(email=email, language_code=language_code):
+                self.login(email)
+                csrf_token = self.get_new_csrf_token()
+                with mock.patch.object(
+                    suggestion_services,
+                    'create_suggestion',
+                    wraps=suggestion_services.create_suggestion,
+                ) as create_suggestion:
+                    response = self.post_json(
+                        '%s/' % feconf.SUGGESTION_URL_PREFIX,
+                        {
+                            'suggestion_type': (
+                                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT
+                            ),
+                            'target_type': feconf.ENTITY_TYPE_EXPLORATION,
+                            'target_id': self.EXP_ID,
+                            'target_version_at_submission': self.exploration.version,
+                            'change_cmd': {
+                                'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                                'state_name': 'State 1',
+                                'content_id': 'content_0',
+                                'language_code': language_code,
+                                'content_html': self.old_content_html,
+                                'translation_html': '<p>Translation</p>',
+                                'data_format': 'html',
+                            },
+                            'description': 'Translate State 1',
+                        },
+                        csrf_token=csrf_token,
+                        expected_status_int=expected_status,
+                    )
+                    if expected_status == 200:
+                        create_suggestion.assert_called_once()
+                    else:
+                        create_suggestion.assert_not_called()
+                        expected_error = (
+                            'You do not have permission to submit translations '
+                            'for this language.'
+                            if expected_status == 401
+                            else 'The translation language code must be a string.'
+                        )
+                        self.assertEqual(response['error'], expected_error)
+                self.logout()
 
     def test_edit_state_content_suggestion_is_not_allowed(self) -> None:
         self.login(self.AUTHOR_EMAIL)
@@ -2736,6 +2799,9 @@ class QuestionSuggestionTests(test_utils.GenericTestBase):
 
     def test_post_and_accept_skill_translation_suggestion(self) -> None:
         skill_id = skill_services.get_new_skill_id()
+        user_services.allow_user_to_submit_translation_in_language(
+            self.author_id, 'hi'
+        )
         self.save_new_skill(
             skill_id, self.admin_id, description='Skill description'
         )
@@ -2801,6 +2867,9 @@ class QuestionSuggestionTests(test_utils.GenericTestBase):
 
     def test_reject_skill_translation_suggestion(self) -> None:
         skill_id = skill_services.get_new_skill_id()
+        user_services.allow_user_to_submit_translation_in_language(
+            self.author_id, 'hi'
+        )
         self.save_new_skill(
             skill_id, self.admin_id, description='Skill description'
         )
@@ -3538,6 +3607,9 @@ class SkillSuggestionTests(test_utils.GenericTestBase):
         self.logout()
 
     def test_post_and_accept_skill_translation_suggestion(self) -> None:
+        user_services.allow_user_to_submit_translation_in_language(
+            self.author_id, 'hi'
+        )
         self.login(self.AUTHOR_EMAIL)
         csrf_token = self.get_new_csrf_token()
 
@@ -3607,6 +3679,9 @@ class SkillSuggestionTests(test_utils.GenericTestBase):
         self.assertEqual(reviewer_stats.reviewed_translations_count, 1)
 
     def test_reject_skill_translation_suggestion(self) -> None:
+        user_services.allow_user_to_submit_translation_in_language(
+            self.author_id, 'hi'
+        )
         self.login(self.AUTHOR_EMAIL)
         csrf_token = self.get_new_csrf_token()
 
@@ -3758,6 +3833,9 @@ class UserSubmittedSuggestionsHandlerTest(test_utils.GenericTestBase):
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
         self.author_id = self.get_user_id_from_email(self.AUTHOR_EMAIL)
         self.reviewer_id = self.editor_id
+        user_services.allow_user_to_submit_translation_in_language(
+            self.author_id, 'hi'
+        )
 
         self.editor = user_services.get_user_actions_info(self.editor_id)
 
@@ -4628,6 +4706,9 @@ class ReviewableSuggestionsHandlerTest(test_utils.GenericTestBase):
         self.author_id = self.get_user_id_from_email(self.AUTHOR_EMAIL)
         self.reviewer_id = self.get_user_id_from_email(self.REVIEWER_EMAIL)
         self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
+        user_services.allow_user_to_submit_translation_in_language(
+            self.author_id, 'hi'
+        )
         self.editor = user_services.get_user_actions_info(self.editor_id)
 
         self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
