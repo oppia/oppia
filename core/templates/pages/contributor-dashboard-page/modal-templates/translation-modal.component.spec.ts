@@ -2084,31 +2084,40 @@ describe('Translation Modal Component', () => {
       component.loadingData = false;
     });
 
-    for (const rights of [
-      {submit: [], review: [], description: 'no translation rights'},
-      {submit: ['hi'], review: [], description: 'rights in another language'},
-      {submit: [], review: ['es'], description: 'reviewer rights only'},
-    ]) {
-      it(`should hide Auto-translate with ${rights.description}`, fakeAsync(() => {
-        getUserContributionRightsDataAsyncSpy.and.returnValue(
-          Promise.resolve({
-            can_suggest_questions: false,
-            can_submit_translation_for_language_codes: rights.submit,
-            can_review_translation_for_language_codes: rights.review,
-            can_review_voiceover_for_language_codes: [],
-            can_review_questions: false,
-          })
-        );
+    const expectAutoTranslateToBeHidden = (
+      submittableLanguageCodes: string[],
+      reviewableLanguageCodes: string[]
+    ): void => {
+      getUserContributionRightsDataAsyncSpy.and.returnValue(
+        Promise.resolve({
+          can_suggest_questions: false,
+          can_submit_translation_for_language_codes: submittableLanguageCodes,
+          can_review_translation_for_language_codes: reviewableLanguageCodes,
+          can_review_voiceover_for_language_codes: [],
+          can_review_questions: false,
+        })
+      );
 
-        fixture.detectChanges();
-        flushMicrotasks();
-        fixture.detectChanges();
+      fixture.detectChanges();
+      flushMicrotasks();
+      fixture.detectChanges();
 
-        expect(
-          fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
-        ).toBeNull();
-      }));
-    }
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+    };
+
+    it('should hide Auto-translate without translation rights', fakeAsync(() => {
+      expectAutoTranslateToBeHidden([], []);
+    }));
+
+    it('should hide Auto-translate with rights in another language', fakeAsync(() => {
+      expectAutoTranslateToBeHidden(['hi'], []);
+    }));
+
+    it('should hide Auto-translate with reviewer rights only', fakeAsync(() => {
+      expectAutoTranslateToBeHidden([], ['es']);
+    }));
 
     it('should show Auto-translate only after active-language rights load', fakeAsync(() => {
       getUserContributionRightsDataAsyncSpy.and.returnValue(
