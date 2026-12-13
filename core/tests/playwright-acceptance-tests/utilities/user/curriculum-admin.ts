@@ -69,6 +69,15 @@ const toggleRubricsDropdownSelector = '.e2e-test-toggle-rubrics-dropdown';
 const mobileSaveOrPublishSkillSelector = '.e2e-test-mobile-save-skill-changes';
 const mobileSkillNavToggle =
   'div.e2e-test-mobile-toggle-skill-nav-dropdown-icon';
+const skillsDashboardTabSelector = 'a.e2e-test-skills-tab';
+const skillDescriptionField = 'input.e2e-test-new-skill-description-field';
+const skillReviewMaterialHeader = 'div.e2e-test-open-concept-card';
+const richTextAreaField = 'div.e2e-test-rte';
+const confirmSkillCreationButton =
+  'button.e2e-test-confirm-skill-creation-button';
+const addNewSkillButton = '.e2e-test-create-skill-button-circle';
+const createNewSkillMobileButton =
+  '.e2e-test-mobile-create-skill-button-secondary';
 
 export class CurriculumAdmin extends TopicManager {
   /**
@@ -97,6 +106,42 @@ export class CurriculumAdmin extends TopicManager {
     );
     await this.addTopicToClassroom(classroomName, topicToBeAssigned);
     await this.publishClassroom(classroomName);
+  }
+
+  /**
+   * Creates a skill from the Skills dashboard.
+   * @param {string} skillName - The name of the skill.
+   * @param {string} reviewMaterial - The review material of the skill.
+   */
+  async createSkillFromSkillsDashboard(
+    skillName: string,
+    reviewMaterial: string
+  ): Promise<void> {
+    const skillButtonSelector = this.isViewportAtMobileWidth()
+      ? createNewSkillMobileButton
+      : addNewSkillButton;
+
+    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.clickOnElementWithSelector(skillsDashboardTabSelector);
+    await this.expectElementToBeVisible(skillButtonSelector);
+    await this.clickOnElementWithSelector(skillButtonSelector);
+
+    await this.typeInInputField(skillDescriptionField, skillName);
+    await this.page.locator(skillReviewMaterialHeader).waitFor({
+      state: 'visible',
+    });
+    await this.clickOnElementWithSelector(skillReviewMaterialHeader);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.typeInInputField(richTextAreaField, reviewMaterial);
+
+    await this.page
+      .locator(`${confirmSkillCreationButton}:not([disabled])`)
+      .waitFor({state: 'visible'});
+    await this.clickOnElementWithSelector(confirmSkillCreationButton);
+    await this.waitForNetworkIdle();
+    await this.page.locator(confirmSkillCreationButton).waitFor({
+      state: 'hidden',
+    });
   }
 
   /**
