@@ -98,27 +98,11 @@ describe('Select Skill Modal', () => {
 
   it('should close modal on confirm', () => {
     spyOn(ngbActiveModal, 'close');
-    componentInstance.selectedSkillId = '2';
-    let totalSkills: (SkillSummaryBackendDict | ShortSkillSummary)[] = [];
-    if (componentInstance.skillSummaries) {
-      totalSkills = [...componentInstance.skillSummaries];
-    }
-    if (componentInstance.untriagedSkillSummaries) {
-      totalSkills.push(...componentInstance.untriagedSkillSummaries);
-    }
-    for (let topic in componentInstance.categorizedSkills) {
-      for (let subtopic in componentInstance.categorizedSkills[topic]) {
-        totalSkills.push(
-          ...componentInstance.categorizedSkills[topic][subtopic]
-        );
-      }
-    }
-    let summary = totalSkills.find(
-      summary => summary.id === componentInstance.selectedSkillId
-    );
+    componentInstance.selectedSkillId = skillSummaryBackendDict.id;
 
     componentInstance.confirm();
-    expect(ngbActiveModal.close).toHaveBeenCalledWith(summary);
+
+    expect(ngbActiveModal.close).toHaveBeenCalledWith(skillSummaryBackendDict);
   });
 
   it('should set selected skill id', () => {

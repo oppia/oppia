@@ -23,19 +23,22 @@ import {
 } from '@angular/material/bottom-sheet';
 
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
-import {SkillSummaryBackendDict} from 'domain/skill/skill-summary.model';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
 
 import {CategorizedSkills} from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
 
-import {GroupedSkillSummaries} from 'pages/skill-editor-page/services/skill-editor-state.service';
-import {SkillSummary} from 'domain/skill/skill-summary.model';
+import {
+  GroupedSkillSummaries,
+  SkillSummary,
+  SkillSummaryBackendDict,
+  SkillSummaryForSelection,
+} from 'domain/skill/skill-summary.model';
 export {CategorizedSkills};
 
 interface SelectSkillModalData {
   categorizedSkills: CategorizedSkills;
   skillsInSameTopicCount: number;
-  skillSummaries: SkillSummaryBackendDict[];
+  skillSummaries: SkillSummaryForSelection[];
   untriagedSkillSummaries: SkillSummaryBackendDict[];
   allowSkillsFromOtherTopics: boolean;
   associatedSkillSummaries?: ShortSkillSummary[];
@@ -52,7 +55,7 @@ export class SelectSkillModalComponent extends ConfirmOrCancelModal {
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   categorizedSkills!: CategorizedSkills;
   skillsInSameTopicCount!: number;
-  skillSummaries!: SkillSummaryBackendDict[];
+  skillSummaries!: SkillSummaryForSelection[];
   untriagedSkillSummaries!: SkillSummaryBackendDict[];
   selectedSkillId!: string;
   allowSkillsFromOtherTopics: boolean = false;
@@ -108,7 +111,7 @@ export class SelectSkillModalComponent extends ConfirmOrCancelModal {
   }
 
   confirm(): void {
-    let totalSkills: (SkillSummaryBackendDict | ShortSkillSummary)[] = [];
+    let totalSkills: SkillSummaryForSelection[] = [];
     if (this.skillSummaries) {
       totalSkills = [...this.skillSummaries];
     }

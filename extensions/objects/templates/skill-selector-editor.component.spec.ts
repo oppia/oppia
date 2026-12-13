@@ -27,6 +27,7 @@ import {FormsModule} from '@angular/forms';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
+import {Skill, SkillBackendDict} from 'domain/skill/skill.model';
 import {PageContextService} from 'services/page-context.service';
 import {AppConstants} from 'app.constants';
 
@@ -35,9 +36,9 @@ describe('SkillSelectorEditorComponent', () => {
   let fixture: ComponentFixture<SkillSelectorEditorComponent>;
   let skillBackendApiService: SkillBackendApiService;
   let pageContextService: PageContextService;
-  let fetchAllSkillsEmitter = new EventEmitter();
+  let fetchAllSkillsEmitter: EventEmitter<Skill[]>;
 
-  let skills = [
+  const skillDicts: SkillBackendDict[] = [
     {
       next_misconception_id: 0,
       description: 'skill 2',
@@ -113,6 +114,7 @@ describe('SkillSelectorEditorComponent', () => {
       },
     },
   ];
+  const skills = skillDicts.map(dict => Skill.createFromBackendDict(dict));
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -123,6 +125,7 @@ describe('SkillSelectorEditorComponent', () => {
   }));
 
   beforeEach(() => {
+    fetchAllSkillsEmitter = new EventEmitter<Skill[]>();
     pageContextService = TestBed.inject(PageContextService);
     skillBackendApiService = TestBed.inject(SkillBackendApiService);
     fixture = TestBed.createComponent(SkillSelectorEditorComponent);
@@ -160,14 +163,34 @@ describe('SkillSelectorEditorComponent', () => {
     expect(component.skills).toEqual([]);
     expect(component.showLoading).toBeTrue();
 
-    fetchAllSkillsEmitter.emit({
-      skills: skills,
-    });
+    fetchAllSkillsEmitter.emit(skills);
 
     expect(component.skills).toEqual(skills);
     expect(component.skillsToShow).toEqual(skills);
     expect(component.showLoading).toBeFalse();
   }));
+
+  it('should keep the selected skill first when it is present', () => {
+    spyOn(skillBackendApiService, 'fetchAllSkills').and.returnValue(
+      fetchAllSkillsEmitter
+    );
+    component.value = skills[1].getId();
+    fixture.detectChanges();
+
+    fetchAllSkillsEmitter.emit(skills);
+    fixture.detectChanges();
+
+    expect(component.skillsToShow).toEqual([skills[1], skills[0]]);
+    const explanation = fixture.nativeElement.querySelector(
+      '.e2e-test-rte-skill-selected oppia-rte-output-display'
+    );
+    expect(explanation.rteString).toBe(
+      skillDicts[1].skill_contents.explanation.html
+    );
+
+    fetchAllSkillsEmitter.emit([skills[1], skills[0]]);
+    expect(component.skillsToShow).toEqual([skills[1], skills[0]]);
+  });
 
   it('should remove custom entity when the component is destroyed', () => {
     spyOn(pageContextService, 'removeCustomEntityContext');

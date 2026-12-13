@@ -16,13 +16,13 @@
   <div class="skill-selector-item-container">
     <div class="oppia-list-group-item-text list-group-item e2e-test-rte-skill-selector-item"
          *ngFor="let skill of skillsToShow"
-         (click)="selectSkill(skill.id, skill.description)"
-         [ngClass]="{'list-group-item-success e2e-test-rte-skill-selected': (skill.id === value)}">
-      <label class="list-group-item-heading">{{ skill.description }}</label>
-      <div *ngIf="skill.id === value" class="oppia-skill-summary-text">
+         (click)="selectSkill(skill.getId(), skill.getDescription())"
+         [ngClass]="{'list-group-item-success e2e-test-rte-skill-selected': (skill.getId() === value)}">
+      <label class="list-group-item-heading">{{ skill.getDescription() }}</label>
+      <div *ngIf="skill.getId() === value" class="oppia-skill-summary-text">
         <strong> Explanation </strong>
         <div class="skill-explanation-container">
-          <oppia-rte-output-display [rteString]="skill.skill_contents.explanation.html">
+          <oppia-rte-output-display [rteString]="skill.getConceptCard().getExplanation().html">
           </oppia-rte-output-display>
         </div>
       </div>
