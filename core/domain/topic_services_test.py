@@ -5273,3 +5273,104 @@ class StoryReferenceMigrationTests(test_utils.GenericTestBase):
         self.assertEqual(
             topic.canonical_story_references[0].to_dict(), story_reference_dict
         )
+
+
+class TopicCommitLogEntryServicesTests(test_utils.GenericTestBase):
+    """Tests for saving TopicCommitLogEntry domain objects."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.signup('a@example.com', 'A')
+        self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
+        self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
+        self.topic_id = topic_fetchers.get_new_topic_id()
+        # This writes the entries 'topic-[topic_id]-1' and
+        # 'rights-[topic_id]-1'.
+        self.save_new_topic(self.topic_id, self.admin_id)
+        # This writes the entry 'rights-[topic_id]-2'.
+        self.set_topic_managers(['A'], self.topic_id)
+
+    def _assert_round_trip_preserves_model(self, model_id: str) -> None:
+        """Checks that loading a stored entry into the domain object and
+        saving it again stores exactly the same model.
+
+        Args:
+            model_id: str. The ID of the model.
+        """
+        values_before = topic_models.TopicCommitLogEntryModel.get(
+            model_id
+        ).to_dict()
+        commit_log_entry = topic_fetchers.get_topic_commit_log_entry_from_model(
+            topic_models.TopicCommitLogEntryModel.get(model_id)
+        )
+        topic_models.TopicCommitLogEntryModel.get(model_id).delete()
+        self.assertIsNone(
+            topic_models.TopicCommitLogEntryModel.get(model_id, strict=False)
+        )
+
+        topic_services.save_topic_commit_log_entry(commit_log_entry)
+
+        saved_model = topic_models.TopicCommitLogEntryModel.get(model_id)
+        self.assertEqual(saved_model.id, model_id)
+        self.assertEqual(saved_model.to_dict(), values_before)
+
+    def test_round_trip_preserves_topic_commit(self) -> None:
+        model_id = 'topic-%s-1' % self.topic_id
+        self.assertEqual(
+            topic_models.TopicCommitLogEntryModel.get(model_id).version, 1
+        )
+        self._assert_round_trip_preserves_model(model_id)
+
+    def test_round_trip_preserves_rights_create_commit(self) -> None:
+        model_id = 'rights-%s-1' % self.topic_id
+        self.assertIsNone(
+            topic_models.TopicCommitLogEntryModel.get(model_id).version
+        )
+        self._assert_round_trip_preserves_model(model_id)
+
+    def test_round_trip_preserves_rights_change_role_commit(self) -> None:
+        model_id = 'rights-%s-2' % self.topic_id
+        stored_model = topic_models.TopicCommitLogEntryModel.get(model_id)
+        self.assertIsNone(stored_model.version)
+        self.assertEqual(
+            stored_model.commit_cmds[0]['cmd'], topic_domain.CMD_CHANGE_ROLE
+        )
+        commit_log_entry = topic_fetchers.get_topic_commit_log_entry(
+            topic_domain.TopicCommitLogEntry.COMMIT_KIND_RIGHTS,
+            self.topic_id,
+            2,
+        )
+        self.assertEqual(commit_log_entry.version, 2)
+        self._assert_round_trip_preserves_model(model_id)
+
+    def test_entries_written_by_topic_commits_pass_validation(self) -> None:
+        for commit_kind, version in [
+            (topic_domain.TopicCommitLogEntry.COMMIT_KIND_TOPIC, 1),
+            (topic_domain.TopicCommitLogEntry.COMMIT_KIND_RIGHTS, 1),
+            (topic_domain.TopicCommitLogEntry.COMMIT_KIND_RIGHTS, 2),
+        ]:
+            topic_fetchers.get_topic_commit_log_entry(
+                commit_kind, self.topic_id, version
+            ).validate()
+
+    def test_save_invalid_entry_raises_error_and_stores_nothing(self) -> None:
+        commit_log_entry = topic_fetchers.get_topic_commit_log_entry(
+            topic_domain.TopicCommitLogEntry.COMMIT_KIND_TOPIC,
+            self.topic_id,
+            1,
+        )
+        commit_log_entry.version = 5
+        commit_log_entry.commit_type = feconf.COMMIT_TYPE_REVERT
+
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected commit_type to be one of .*, received revert',
+        ):
+            topic_services.save_topic_commit_log_entry(commit_log_entry)
+
+        self.assertIsNone(
+            topic_models.TopicCommitLogEntryModel.get(
+                'topic-%s-5' % self.topic_id, strict=False
+            )
+        )
