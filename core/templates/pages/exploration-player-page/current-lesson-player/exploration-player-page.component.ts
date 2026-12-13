@@ -36,10 +36,14 @@ import {
   KNOWN_CSS,
 } from 'services/lazy-css-loader.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {MatBottomSheet} from '@angular/material/bottom-sheet';
 import {FeedbackModalType} from 'domain/feedback/feedback.model';
 import {FeedbackModalComponent} from 'base-components/feedback-modal.component';
+import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 
 require('interactions/interactionsRequires.ts');
+
+const MOBILE_SCREEN_BREAKPOINT = 768;
 
 @Component({
   selector: 'oppia-exploration-player-page',
@@ -65,7 +69,9 @@ export class ExplorationPlayerPageComponent implements OnDestroy {
     private urlService: UrlService,
     private translateService: TranslateService,
     private lazyCssLoaderService: LazyCssLoaderService,
-    private ngbModal: NgbModal
+    private ngbModal: NgbModal,
+    private bottomSheet: MatBottomSheet,
+    private windowDimensionsService: WindowDimensionsService
   ) {}
 
   ngOnInit(): void {
@@ -156,12 +162,23 @@ export class ExplorationPlayerPageComponent implements OnDestroy {
   }
 
   showSendLessonFeedbackModal(): void {
+    if (this.isMobileScreenSize()) {
+      this.bottomSheet.open(FeedbackModalComponent, {
+        data: {feedbackModalType: FeedbackModalType.LESSON_FEEDBACK},
+      });
+      return;
+    }
+
     const modalRef = this.ngbModal.open(FeedbackModalComponent, {
       backdrop: 'static',
     });
 
     modalRef.componentInstance.feedbackModalType =
       FeedbackModalType.LESSON_FEEDBACK;
+  }
+
+  isMobileScreenSize(): boolean {
+    return this.windowDimensionsService.getWidth() <= MOBILE_SCREEN_BREAKPOINT;
   }
 
   ngOnDestroy(): void {
