@@ -169,6 +169,9 @@ const mobileNavbarPane = '.oppia-exploration-editor-tabs-dropdown';
 const mobileTranslationTabButton = '.e2e-test-mobile-translation-tab';
 const mainTabButton = '.e2e-test-main-tab';
 const mobileMainTabButton = '.e2e-test-mobile-main-tab';
+const improvementsTabButton = '.e2e-test-improvements-tab';
+const mobileImprovementsTabItem =
+  '.oppia-exploration-editor-tabs-dropdown-item:has-text("Improvements")';
 const mainTabContainerSelector = '.e2e-test-exploration-main-tab';
 
 const previewTabButton = '.e2e-test-preview-tab';
@@ -1559,6 +1562,39 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Verifies Improvements tab visibility after the main editor has loaded.
+   * The mobile Options dropdown must initially be closed and is left closed.
+   * @param {boolean} present - Whether the Improvements tab should be visible.
+   */
+  async expectImprovementsTabToBePresent(present: boolean): Promise<void> {
+    await this.expectElementToBeVisible(mainTabContainerSelector);
+    await this.waitForPageToFullyLoad();
+
+    if (this.isViewportAtMobileWidth()) {
+      if (!(await this.isElementVisible(mobileNavbarDropdown))) {
+        await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
+      }
+      await this.expectElementToBeVisible(mobileNavbarDropdown);
+      await this.clickOnElementWithSelector(mobileNavbarDropdown);
+      await this.expectElementToBeVisible(
+        navigationDropdownInMobileVisibleSelector
+      );
+      // A closed or empty menu would make the absence assertion pass without
+      // checking whether Improvements is actually available.
+      await this.expectElementToBeVisible(mobileMainTabButton);
+      await this.expectElementToBeVisible(mobileImprovementsTabItem, present);
+      await this.clickOnElementWithSelector(mobileNavbarDropdown);
+      await this.expectElementToBeVisible(
+        navigationDropdownInMobileVisibleSelector,
+        false
+      );
+    } else {
+      await this.expectElementToBeVisible(mainTabButton);
+      await this.expectElementToBeVisible(improvementsTabButton, present);
+    }
+  }
+
+  /**
    * Function to navigate to exploration editor.
    */
   async navigateToExplorationEditorPage(): Promise<void> {
@@ -2065,13 +2101,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the current card content matches the expected text.
-   */
-  async expectCardContentToBe(expectedContent: string): Promise<void> {
-    await this.expectTextContentToBe(cardContentSelector, expectedContent);
-  }
-
-  /**
    * Verifies that the card content edit pencil is visible.
    */
   async expectEditCardContentPencilButtonToBeVisible(): Promise<void> {
@@ -2090,18 +2119,6 @@ export class ExplorationEditor extends BaseUser {
    */
   async expectRemoveInteractionButtonToBeVisible(): Promise<void> {
     await this.expectElementToBeVisible(deleteInteractionButtonSelector);
-  }
-
-  /**
-   * Verifies the currently selected destination for the active outcome.
-   */
-  async expectCurrentOutcomeDestinationToBe(
-    expectedDestination: string
-  ): Promise<void> {
-    await this.expectTextContentToBe(
-      currentOutcomeDestinationSelector,
-      expectedDestination
-    );
   }
 
   /**
@@ -3561,6 +3578,25 @@ export class ExplorationEditor extends BaseUser {
         false
       );
     }
+  }
+
+  /**
+   * Verifies that the current card content matches the expected text.
+   */
+  async expectCardContentToBe(expectedContent: string): Promise<void> {
+    await this.expectTextContentToBe(cardContentSelector, expectedContent);
+  }
+
+  /**
+   * Verifies the currently selected destination for the active outcome.
+   */
+  async expectCurrentOutcomeDestinationToBe(
+    expectedDestination: string
+  ): Promise<void> {
+    await this.expectTextContentToBe(
+      currentOutcomeDestinationSelector,
+      expectedDestination
+    );
   }
 }
 

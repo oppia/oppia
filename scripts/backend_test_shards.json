@@ -71,7 +71,9 @@
         "core.jobs.io.firebase_io_test",
         "core.jobs.types.firebase_domain_test",
         "core.jobs.batch_jobs.firebase_server_sync_jobs_test",
-        "core.jobs.transforms.firebase_transforms_test"
+        "core.jobs.transforms.firebase_transforms_test",
+        "core.domain.job_domain_test",
+        "core.domain.job_services_test"
     ],
     "2": [
         "core.domain.rights_manager_test",
@@ -172,6 +174,7 @@
         "extensions.interactions.AlgebraicExpressionInput.AlgebraicExpressionInput_test"
     ],
     "3": [
+        "core.domain.role_domain_test",
         "core.controllers.incoming_app_feedback_report_test",
         "core.domain.app_feedback_report_domain_test",
         "core.domain.object_registry_test",
@@ -387,6 +390,9 @@
         "core.jobs.batch_jobs.missing_translation_images_repair_jobs_test",
         "core.jobs.batch_jobs.blog_validation_jobs_test",
         "core.jobs.batch_jobs.datastore_audit.base_validation_jobs_test",
+        "core.jobs.batch_jobs.datastore_audit.config_jobs_test",
+        "core.jobs.types.config_validation_errors_test",
+        "core.domain.feature_flag_domain_errors_test",
         "core.jobs.transforms.validation.blog_validation_test",
         "core.jobs.transforms.validation.skill_validation_test",
         "core.jobs.batch_jobs.user_validation_jobs_test",
