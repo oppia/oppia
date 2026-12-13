@@ -433,3 +433,74 @@ def get_multi_users_skills_mastery(
             ] = skill_mastery_model.degree_of_mastery
 
     return degrees_of_masteries
+
+
+def get_skill_summary_from_model(
+    skill_summary_model: skill_models.SkillSummaryModel,
+) -> skill_domain.SkillSummary:
+    """Returns a domain object for an Oppia skill summary given a
+    skill summary model.
+
+    Args:
+        skill_summary_model: SkillSummaryModel. The skill summary model object
+            to get corresponding domain object.
+
+    Returns:
+        SkillSummary. The domain object corresponding to given skill summary
+        model.
+    """
+    return skill_domain.SkillSummary(
+        skill_summary_model.id,
+        skill_summary_model.description,
+        skill_summary_model.language_code,
+        skill_summary_model.version,
+        skill_summary_model.misconception_count,
+        skill_summary_model.skill_model_created_on,
+        skill_summary_model.skill_model_last_updated,
+    )
+
+
+@overload
+def get_skill_summary_by_id(skill_id: str) -> skill_domain.SkillSummary: ...
+
+
+@overload
+def get_skill_summary_by_id(
+    skill_id: str, *, strict: Literal[True]
+) -> skill_domain.SkillSummary: ...
+
+
+@overload
+def get_skill_summary_by_id(
+    skill_id: str, *, strict: Literal[False]
+) -> Optional[skill_domain.SkillSummary]: ...
+
+
+@overload
+def get_skill_summary_by_id(
+    skill_id: str, *, strict: bool
+) -> Optional[skill_domain.SkillSummary]: ...
+
+
+def get_skill_summary_by_id(
+    skill_id: str, strict: bool = True
+) -> Optional[skill_domain.SkillSummary]:
+    """Returns a domain object representing a skill summary.
+
+    Args:
+        skill_id: str. ID of the skill summary.
+        strict: bool. Whether to fail noisily if no skill summary with the given
+            id exists in the datastore.
+
+    Returns:
+        SkillSummary. The skill summary domain object corresponding to a skill
+        with the given skill_id.
+    """
+    skill_summary_model = skill_models.SkillSummaryModel.get(
+        skill_id, strict=strict
+    )
+    if skill_summary_model:
+        skill_summary = get_skill_summary_from_model(skill_summary_model)
+        return skill_summary
+    else:
+        return None

@@ -569,9 +569,7 @@ def _build_opportunity_for_non_exploration_entity(
     Returns:
         TranslationOpportunity. The constructed opportunity domain object.
     """
-    # Story and Topic do not extend BaseTranslatableObject, so
-    # get_content_count() is not available for them. Content count defaults
-    # to 0 for non-translatable entities.
+    # Entities without translatable content have a zero content count.
     content_count = (
         entity.get_content_count()
         if isinstance(entity, translation_domain.BaseTranslatableObject)
@@ -1400,7 +1398,7 @@ def delete_exp_opportunities_corresponding_to_story(story_id: str) -> None:
 def get_translation_opportunities_with_new_models(
     entity_type: Optional[str],
     language_code: str,
-    topic_name: Optional[str] = None,
+    topic_id: Optional[str] = None,
     cursor: Optional[str] = None,
 ) -> Tuple[
     List[opportunity_domain.TranslationOpportunityCardInfo],
@@ -1408,13 +1406,14 @@ def get_translation_opportunities_with_new_models(
     bool,
 ]:
     """Returns a list of translation opportunity card info objects for the given
-    entity type, filtered by topic name and language code.
+    entity type, filtered by topic ID and language code.
 
     Args:
         entity_type: str or None. The entity type to fetch opportunities for.
             If None, opportunities for all entity types are returned.
         language_code: str. The language code to filter by.
-        topic_name: str or None. The name of the topic to filter by.
+        topic_id: str or None. The ID of the topic to filter by. If None or
+            empty, opportunities from all topics are returned.
         cursor: str or None. The datastore cursor for pagination.
 
     Returns:
@@ -1426,13 +1425,6 @@ def get_translation_opportunities_with_new_models(
             more: bool. If True, there are (probably) more results after this
                 batch.
     """
-    topic_id = None
-    if topic_name:
-        topic = topic_fetchers.get_topic_by_name(topic_name, strict=False)
-        if topic is None:
-            return [], None, False
-        topic_id = topic.id
-
     page_size = constants.OPPORTUNITIES_PAGE_SIZE
     opportunity_models_list, cursor, more = (
         opportunity_models.TranslationOpportunityModel.get_by_entity_type_and_topic(
@@ -1453,27 +1445,21 @@ def get_translation_opportunities_with_new_models(
 def get_translation_opportunities_count_with_new_models(
     entity_type: Optional[str],
     language_code: str,
-    topic_name: Optional[str] = None,
+    topic_id: Optional[str] = None,
 ) -> int:
     """Returns the total count of translation opportunities for the given
-    entity type, filtered by topic name and language code.
+    entity type, filtered by topic ID and language code.
 
     Args:
         entity_type: str or None. The entity type to count opportunities
             for. If None, all entity types are included.
         language_code: str. The language code to filter by.
-        topic_name: str or None. The name of the topic to filter by.
+        topic_id: str or None. The ID of the topic to filter by. If None or
+            empty, opportunities from all topics are counted.
 
     Returns:
         int. The total number of matching translation opportunities.
     """
-    topic_id = None
-    if topic_name:
-        topic = topic_fetchers.get_topic_by_name(topic_name, strict=False)
-        if topic is None:
-            return 0
-        topic_id = topic.id
-
     return opportunity_models.TranslationOpportunityModel.count_by_entity_type_and_topic(
         entity_type, topic_id, language_code
     )
@@ -1558,11 +1544,13 @@ def _get_translation_opportunity_cards_from_models(
             if exp_summary is not None:
                 exp_summary_map[exp_summary.id] = exp_summary
 
-    exp_and_skill_entity_ids = exp_entity_ids + skill_entity_ids
-    if exp_and_skill_entity_ids:
+    translatable_entity_ids = (
+        exp_entity_ids + skill_entity_ids + topic_entity_ids
+    )
+    if translatable_entity_ids:
         in_review_counts = (
             _build_entity_id_to_translation_suggestion_in_review_count(
-                exp_and_skill_entity_ids, language_code
+                translatable_entity_ids, language_code
             )
         )
 
@@ -1716,7 +1704,7 @@ def get_translation_opportunity_cards_by_entity_ids_with_new_models(
 
 
 def get_translation_opportunities(
-    language_code: str, topic_name: Optional[str], cursor: Optional[str]
+    language_code: str, topic_id: Optional[str], cursor: Optional[str]
 ) -> Tuple[
     List[opportunity_domain.ExplorationOpportunitySummary], Optional[str], bool
 ]:
@@ -1724,14 +1712,14 @@ def get_translation_opportunities(
     language.
 
     Args:
+        language_code: str. The language for which translation opportunities
+            should be fetched.
+        topic_id: str or None. The ID of the topic for which translation
+            opportunities should be fetched. If topic_id is None or empty,
+            fetch translation opportunities from all topics.
         cursor: str or None. If provided, the list of returned entities
             starts from this datastore cursor. Otherwise, the returned
             entities start from the beginning of the full list of entities.
-        language_code: str. The language for which translation opportunities
-            should be fetched.
-        topic_name: str or None. The topic for which translation opportunities
-            should be fetched. If topic_name is None or empty, fetch
-            translation opportunities from all topics.
 
     Returns:
         3-tuple(opportunities, cursor, more). where:
@@ -1745,7 +1733,7 @@ def get_translation_opportunities(
     page_size = constants.OPPORTUNITIES_PAGE_SIZE
     exp_opportunity_summary_models, cursor, more = (
         opportunity_models.ExplorationOpportunitySummaryModel.get_all_translation_opportunities(
-            page_size, cursor, language_code, topic_name
+            page_size, cursor, language_code, topic_id
         )
     )
     opportunity_summaries = []
@@ -1779,7 +1767,7 @@ def get_translation_opportunities(
 
 
 def get_translation_opportunities_count(
-    language_code: str, topic_name: Optional[str]
+    language_code: str, topic_id: Optional[str]
 ) -> int:
     """Returns the total count of translation opportunities available
     for translation in a specific language.
@@ -1787,7 +1775,7 @@ def get_translation_opportunities_count(
     Args:
         language_code: str. The language for which translation
             opportunities should be counted.
-        topic_name: str or None. The topic for which translation
+        topic_id: str or None. The ID of the topic for which translation
             opportunities should be counted. If None or empty, count
             from all topics.
 
@@ -1795,7 +1783,7 @@ def get_translation_opportunities_count(
         int. The total number of matching translation opportunities.
     """
     return opportunity_models.ExplorationOpportunitySummaryModel.count_translation_opportunities(
-        language_code, topic_name
+        language_code, topic_id
     )
 
 
@@ -2357,6 +2345,16 @@ def regenerate_opportunities_related_to_topic(
         create_translation_opportunity(
             {feconf.ENTITY_TYPE_EXPLORATION: exp_ids}, topic_ids=[topic_id]
         )
+
+    if feature_flag_services.is_feature_flag_enabled(
+        feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+        None,
+    ):
+        topic_rights = topic_fetchers.get_topic_rights(topic_id, strict=False)
+        if topic_rights is not None and topic_rights.topic_is_published:
+            create_translation_opportunity(
+                {feconf.ENTITY_TYPE_TOPIC: [topic_id]}, topic_ids=[topic_id]
+            )
 
     return len(exploration_opportunity_summary_list)
 
