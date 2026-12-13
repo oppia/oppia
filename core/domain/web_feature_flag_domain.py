@@ -24,7 +24,7 @@ import re
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import feature_flag_domain_errors
+from core.domain import web_feature_flag_domain_errors as web_flag_errors
 
 from typing import Final, List, Optional, TypedDict
 
@@ -349,14 +349,14 @@ class WebFeatureFlagConfig:
     def validate(self, feature_stage: ServerMode) -> None:
         """Validates the WebFeatureFlagConfig object."""
         if self._rollout_percentage < 0 or self._rollout_percentage > 100:
-            raise feature_flag_domain_errors.InvalidRolloutPercentageError(
+            raise web_flag_errors.WebInvalidRolloutPercentageError(
                 'Feature flag rollout-percentage should be between '
                 '0 and 100 inclusive.'
             )
 
         server_mode = get_server_mode()
         if server_mode == ServerMode.TEST and feature_stage == ServerMode.DEV:
-            raise feature_flag_domain_errors.IncompatibleFeatureStageError(
+            raise web_flag_errors.WebIncompatibleFeatureStageError(
                 'Feature flag in %s stage cannot be updated '
                 'in %s environment.' % (feature_stage.value, server_mode.value)
             )
@@ -364,7 +364,7 @@ class WebFeatureFlagConfig:
             ServerMode.DEV,
             ServerMode.TEST,
         ):
-            raise feature_flag_domain_errors.IncompatibleFeatureStageError(
+            raise web_flag_errors.WebIncompatibleFeatureStageError(
                 'Feature flag in %s stage cannot be updated '
                 'in %s environment.' % (feature_stage.value, server_mode.value)
             )
