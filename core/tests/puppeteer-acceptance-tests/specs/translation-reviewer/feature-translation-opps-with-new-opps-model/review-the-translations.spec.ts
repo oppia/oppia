@@ -54,7 +54,7 @@ describe('Translation Reviewer V2', function () {
       'translatorSubmitter',
       'translatorSubmitter@example.com',
       [ROLES.TRANSLATION_SUBMITTER],
-      'hi'
+      ['hi', 'ak']
     );
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',

@@ -85,6 +85,13 @@ export class TranslateTextBackendApiService {
     private platformFeatureService: PlatformFeatureService
   ) {}
 
+  async getAutomaticTranslationLanguagesAsync(): Promise<string[]> {
+    const response = await this.http
+      .get<{language_codes: string[]}>('/generate-translation')
+      .toPromise();
+    return response.language_codes;
+  }
+
   async getTranslatableTextsAsync(
     entityId: string,
     languageCode: string,

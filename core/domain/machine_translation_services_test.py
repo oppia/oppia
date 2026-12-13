@@ -139,7 +139,7 @@ class GenerateAndCacheTranslationTests(test_utils.GenericTestBase):
             lambda src_lang, tgt_lang, text: self.cached_model,
         )
 
-        with cache_swap:
+        with cache_swap, self.mock_provider_id_swap:
             result = (
                 machine_translation_services.generate_and_cache_translation(
                     'en', 'hi', 'Hello'

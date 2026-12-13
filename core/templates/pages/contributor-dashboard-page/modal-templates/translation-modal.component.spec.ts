@@ -292,6 +292,10 @@ describe('Translation Modal Component', () => {
     translateTextBackendApiService = TestBed.inject(
       TranslateTextBackendApiService
     );
+    spyOn(
+      translateTextBackendApiService,
+      'getAutomaticTranslationLanguagesAsync'
+    ).and.returnValue(Promise.resolve(['es']));
     siteAnalyticsService = TestBed.inject(SiteAnalyticsService);
     imageLocalStorageService = TestBed.inject(ImageLocalStorageService);
     translationLanguageService = TestBed.inject(TranslationLanguageService);

@@ -42,12 +42,33 @@ class MachineTranslationGenerateHandler(
     # Here we use type Any because the schema dictionary accepts
     # variable nested types for validation.
     HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, Any]] = {
+        'GET': {},
         'POST': {
             'source_text': {'schema': {'type': 'unicode'}},
             'source_language_code': {'schema': {'type': 'unicode'}},
             'target_language_code': {'schema': {'type': 'unicode'}},
-        }
+        },
     }
+
+    @acl_decorators.can_suggest_changes
+    def get(self) -> None:
+        """Returns configured translation languages for the contributor UI."""
+        enabled = (
+            feature_flag_services.is_feature_flag_enabled(
+                feature_flag_list.FeatureNames.ENABLE_AUTOMATIC_TRANSLATION_SUGGESTIONS.value,
+                self.user_id,
+            )
+            and translation_services.is_automatic_translation_enabled()
+        )
+        self.render_json(
+            {
+                'language_codes': (
+                    machine_translation_services.get_available_translation_language_codes()
+                    if enabled
+                    else []
+                )
+            }
+        )
 
     @acl_decorators.can_suggest_changes
     def post(self) -> None:

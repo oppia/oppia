@@ -201,6 +201,7 @@ export class TranslationModalComponent {
   // clicked, so that it can be restored if the submitter keeps their text.
   private translationEditorSelection: Range | null = null;
   private submittableLanguageCodes: string[] = [];
+  private automaticTranslationLanguageCodes: string[] = [];
 
   HTML_SCHEMA!: {
     type: 'html';
@@ -291,6 +292,14 @@ export class TranslationModalComponent {
   }
 
   ngOnInit(): void {
+    this.translateTextBackendApiService
+      .getAutomaticTranslationLanguagesAsync()
+      .then(languageCodes => {
+        this.automaticTranslationLanguageCodes = languageCodes;
+      })
+      .catch(() => {
+        this.automaticTranslationLanguageCodes = [];
+      });
     this.activeLanguageCode =
       this.translationLanguageService.getActiveLanguageCode();
     this.subheading = this.opportunity
@@ -456,7 +465,8 @@ export class TranslationModalComponent {
     return (
       this.platformFeatureService.status.EnableAutomaticTranslationSuggestions
         .isEnabled &&
-      this.submittableLanguageCodes.includes(this.activeLanguageCode)
+      this.submittableLanguageCodes.includes(this.activeLanguageCode) &&
+      this.automaticTranslationLanguageCodes.includes(this.activeLanguageCode)
     );
   }
 
