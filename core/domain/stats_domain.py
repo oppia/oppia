@@ -31,7 +31,7 @@ from core.constants import constants
 # with 'invalid-import-from'.
 from core.domain import (  # pylint: disable=invalid-import-from
     action_registry,
-customization_args_util,
+    customization_args_util,
     exp_domain,
     interaction_registry,
     playthrough_issue_registry,
