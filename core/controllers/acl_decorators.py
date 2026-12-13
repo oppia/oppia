@@ -928,7 +928,7 @@ def can_access_android_release_coordinator_page(
     page.
 
     Args:
-        **kwargs: *. Keyword arguments.
+        handler: function. The handler to decorate.
 
     Returns:
         *. The return value of the decorated function.
