@@ -124,28 +124,31 @@ test.describe('Logged-out User', function () {
       'learner'
     );
 
-    // Rest of the action is done being logged-in in the same window as the same logged-out user needs to login to check if the progress if moved to permanent mode.
-
-    await loggedOutUser.continueToNextCard();
-    await loggedOutUser.submitAnswer('-50');
-    await loggedOutUser.continueToNextCard();
-    await loggedOutUser.verifyCheckpointModalAppears();
+    // Rest of the action is done being logged-in in the same window as the same logged-out user needs to login to check if the progress is moved to permanent mode.
+    await loggedOutUser.expectProgressReminder(true);
+    await loggedOutUser.chooseActionInProgressRemainder('Resume');
+    await loggedOutUser.expectCardContentToMatch(
+      'Positive numbers are greater than zero.'
+    );
 
     // Reloading from the current progress.
     await loggedOutUser.reloadPage();
 
     await loggedOutUser.expectProgressReminder(true);
-    // Continue the exploration from where they left off.
+    // Restart the exploration to clear the saved progress.
     await loggedOutUser.chooseActionInProgressRemainder('Restart');
 
     await loggedOutUser.continueToNextCard();
     await loggedOutUser.submitAnswer('-99');
     await loggedOutUser.continueToNextCard();
 
-    // Again reload the page to check the 'Resume' exploration in the progress remainder as well.
+    // Again reload the page to check the 'Resume' exploration in the progress reminder as well.
     await loggedOutUser.reloadPage();
     await loggedOutUser.expectProgressReminder(true);
     await loggedOutUser.chooseActionInProgressRemainder('Resume');
+    await loggedOutUser.expectCardContentToMatch(
+      'Positive numbers are greater than zero.'
+    );
 
     await loggedOutUser.continueToNextCard();
     await loggedOutUser.expectCardContentToMatch(

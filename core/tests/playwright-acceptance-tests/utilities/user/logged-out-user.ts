@@ -57,7 +57,6 @@ const saveProgressBtnTooltipSelector = '.save-progress-btn-tooltip';
 const signInBoxInSaveProressModalSelector = '.sign-in-box';
 const signInButton = '.conversation-skin-login-button-text';
 const singInButtonInProgressModal = '.sign-in-link';
-const loginButtonSelector = '.e2e-mobile-test-login';
 const profilePictureSelector = '.e2e-test-profile-dropdown';
 const feedbackSelector = '.e2e-test-conversation-feedback-latest';
 const generateAttributionSelector = '.e2e-test-generate-attribution';
@@ -2219,7 +2218,7 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
-   * Signs up a new user from the lesson player.
+   * Signs up a new user from the lesson player via the save progress modal.
    * @param {string} email - User's email.
    * @param {string} username - User's chosen username.
    */
@@ -2227,8 +2226,10 @@ export class LoggedOutUser extends BaseUser {
     email: string,
     username: string
   ): Promise<void> {
-    await this.expectElementToBeVisible(loginButtonSelector);
-    await this.clickOnElementWithSelector(loginButtonSelector);
+    await this.openLessonInfoModal();
+    await this.saveProgress();
+    await this.clickOnCreateAccountButtonInSaveProgressModal();
+    await this.expectToBeOnLoginPage();
     await this.goThroughSignUpProcess(email, username);
   }
 
