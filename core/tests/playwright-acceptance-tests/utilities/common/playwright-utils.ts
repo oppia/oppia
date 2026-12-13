@@ -470,6 +470,58 @@ export class BaseUser {
   }
 
   /**
+   * Grants the current browser context permission to read from and write to
+   * the clipboard on the Oppia origin.
+   */
+  async grantClipboardPermissions(): Promise<void> {
+    await this.page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write'], {
+        origin: testConstants.URLs.BaseURL,
+      });
+  }
+
+  /**
+   * Selects the element at the given selector with a single click and copies
+   * it. This is meant for elements that become selected when clicked, such as
+   * rich text editor components (widgets). A triple click is not used because
+   * it selects nothing when it lands outside the element's text, which leaves
+   * the clipboard empty. ControlOrMeta resolves to Meta on macOS and Control
+   * elsewhere.
+   * @param {string} selector - The element that is to be copied.
+   */
+  async selectAndCopyElement(selector: string): Promise<void> {
+    await this.waitForElementToBeClickable(selector);
+    await this.page.click(selector);
+    await this.page.keyboard.press('ControlOrMeta+C');
+  }
+
+  /**
+   * Selects all the content of the editable element at the given selector
+   * with Select All and copies it.
+   * @param {string} selector - The element from which the content is to be
+   * copied.
+   */
+  async copyAllTextFrom(selector: string): Promise<void> {
+    await this.waitForElementToBeClickable(selector);
+    await this.page.click(selector);
+    await this.page.keyboard.press('ControlOrMeta+A');
+    await this.page.keyboard.press('ControlOrMeta+C');
+  }
+
+  /**
+   * Pastes the contents of the clipboard into the element at the given
+   * selector.
+   * @param {string} selector - The element to which the content is to be
+   * pasted.
+   */
+  async pasteTextTo(selector: string): Promise<void> {
+    await this.waitForElementToBeClickable(selector);
+    await this.page.click(selector);
+    await this.page.keyboard.press('ControlOrMeta+V');
+  }
+
+  /**
    * Verify text content inside an element, waiting until it matches expected text.
    * @param selector - The selector of the element to get text from.
    * @param expectedText - The expected text content.

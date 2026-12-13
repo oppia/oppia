@@ -70,6 +70,14 @@ const mobileSaveOrPublishSkillSelector = '.e2e-test-mobile-save-skill-changes';
 const mobileSkillNavToggle =
   'div.e2e-test-mobile-toggle-skill-nav-dropdown-icon';
 
+// Skill creation and review material selectors.
+const createNewSkillButton = '.e2e-test-create-skill-button';
+const editConceptCard = '.e2e-test-edit-concept-card';
+const richTextAreaField = 'div.e2e-test-rte';
+// CKEditor adds the widget name to the class of the widget's wrapper.
+const workedExampleWidget = '.cke_widget_oppiaworkedexample';
+const richTextParagraphTag = 'div.e2e-test-rte p';
+
 export class CurriculumAdmin extends TopicManager {
   /**
    * Creates, updates, and publishes a new classroom with a topic.
@@ -395,6 +403,68 @@ export class CurriculumAdmin extends TopicManager {
     await this.expectToastMessage('Changes Saved.');
     await this.expectElementToBeVisible(closeSaveModalButtonSelector, false);
     showMessage('Skill updated successfully.');
+  }
+
+  /**
+   * Creates a skill, with a worked example in its review material, from the
+   * topics and skills dashboard and opens it in the skill editor.
+   * @param {string} description - The description of the skill.
+   * @param {string} reviewMaterial - The review material text content.
+   */
+  async createSkillFromTopicsAndSkillsDashboard(
+    description: string,
+    reviewMaterial: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(createNewSkillButton);
+    await this.clickOnElementWithSelector(createNewSkillButton);
+    await this.fillSkillInfoAndSubmit(description, reviewMaterial, true);
+    await this.openSkillEditor(description);
+  }
+
+  /**
+   * Clicks on the edit button of the review material section of a skill,
+   * which opens the rich text editor.
+   */
+  async clickOnReviewMaterialEditButton(): Promise<void> {
+    await this.expectElementToBeVisible(editConceptCard);
+    await this.clickOnElementWithSelector(editConceptCard);
+    await this.expectElementToBeVisible(richTextAreaField);
+  }
+
+  /**
+   * Copies the worked example from the review material rich text editor.
+   */
+  async copyWorkedExampleFromReviewMaterialRte(): Promise<void> {
+    await this.grantClipboardPermissions();
+    await this.expectElementToBeVisible(workedExampleWidget);
+    await this.selectAndCopyElement(workedExampleWidget);
+  }
+
+  /**
+   * Copies all the content from the review material rich text editor.
+   */
+  async copyContentFromReviewMaterialRte(): Promise<void> {
+    await this.grantClipboardPermissions();
+    await this.copyAllTextFrom(richTextParagraphTag);
+  }
+
+  /**
+   * Clears all the content from the open rich text editor.
+   */
+  async clearRte(): Promise<void> {
+    await this.expectElementToBeVisible(richTextAreaField);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.clearAllTextFrom(richTextAreaField);
+  }
+
+  /**
+   * Types text in the review material rich text editor.
+   * @param {string} text - The text to type.
+   */
+  async typeTextInReviewMaterialEditor(text: string): Promise<void> {
+    await this.expectElementToBeVisible(richTextAreaField);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.typeInInputField(richTextAreaField, text);
   }
 }
 
