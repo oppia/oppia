@@ -40,11 +40,5 @@ import {ClassroomCardComponent} from './classroom-card/classroom-card.component'
     LibraryPageRootComponent,
     ClassroomCardComponent,
   ],
-  entryComponents: [
-    LibraryFooterComponent,
-    LibraryPageComponent,
-    LibraryPageRootComponent,
-    ClassroomCardComponent,
-  ],
 })
 export class LibraryPageModule {}
