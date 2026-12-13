@@ -16,8 +16,6 @@
  * @fileoverview Component for set of unicode string editor.
  */
 
-// @ts-nocheck
-
 import {ChangeDetectorRef} from '@angular/core';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
@@ -43,7 +41,9 @@ describe('SetOfUnicodeStringEditorComponent', () => {
     spyOn(component.valueChanged, 'emit');
     component.ngOnInit();
 
-    expect(component.value).toEqual([]);
+    const isEmptyList =
+      Array.isArray(component.value) && component.value.length === 0;
+    expect(isEmptyList).toBe(true);
     expect(component.valueChanged.emit).toHaveBeenCalled();
   });
 
