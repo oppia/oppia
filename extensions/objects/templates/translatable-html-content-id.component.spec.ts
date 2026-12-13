@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for the translatable html content id editor.
  */
 
-// @ts-nocheck
-
 import {ChangeDetectorRef, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {TranslatableHtmlContentIdEditorComponent} from './translatable-html-content-id.component';
@@ -25,7 +23,7 @@ import {TranslatableHtmlContentIdEditorComponent} from './translatable-html-cont
 describe('TranslatableSetOfUnicodeStringEditor', () => {
   let component: TranslatableHtmlContentIdEditorComponent;
   let fixture: ComponentFixture<TranslatableHtmlContentIdEditorComponent>;
-  let choices = [{val: 'random val'}];
+  let choices = [{val: 'random val', id: 'random id'}];
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({

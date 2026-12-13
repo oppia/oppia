@@ -170,6 +170,7 @@ class SplashRedirectPage(base.BaseHandler[Dict[str, str], Dict[str, str]]):
 
     @acl_decorators.open_access
     def get(self) -> None:
+        """Handles GET requests."""
         self.redirect('/')
 
 
@@ -427,6 +428,10 @@ URLS = [
     get_redirect_route(
         r'/contributionrightsdatahandler',
         contributor_dashboard_admin.ContributionRightsDataHandler,
+    ),
+    get_redirect_route(
+        r'/contributordashboardadminfeaturedtranslationlanguages',
+        contributor_dashboard_admin.FeaturedTranslationLanguagesAdminHandler,
     ),
     get_redirect_route(
         r'%s/<contribution_type>/<contribution_subtype>'
