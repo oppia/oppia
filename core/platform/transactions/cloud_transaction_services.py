@@ -62,7 +62,9 @@ def run_in_transaction_wrapper(
         Returns:
             ReturnType. The return value from the wrapped function.
         """
-        return ndb.transaction(lambda: fn(*args, **kwargs), join=True)
+        result = ndb.transaction(lambda: fn(*args, **kwargs), join=True)
+        ndb.get_context().flush()
+        return result
 
     return wrapper
 
