@@ -211,6 +211,8 @@ const closeModalButton = '.e2e-test-close-modal-btn';
 const profileDropdownToggleSelector = '.oppia-navbar-dropdown-toggle';
 const profileDropdownContainerSelector = '.e2e-test-profile-dropdown-container';
 const profileDropdownAnchorSelector = `${profileDropdownContainerSelector} .nav-link`;
+const languageDropdownToggleSelector = '.e2e-test-language-dropdown';
+const languageDropdownMenuSelector = '.language-dropdown';
 
 // Exploration player selectors.
 const explorationSuccessfullyFlaggedMessage =
@@ -340,6 +342,47 @@ export class LoggedInUser extends BaseUser {
   async clickOnProfileDropdown(): Promise<void> {
     await this.expectElementToBeVisible(profileDropdownToggleSelector);
     await this.clickOnElementWithSelector(profileDropdownToggleSelector);
+  }
+
+  /**
+   * Checks that a navbar dropdown opens on the first click of its toggle and
+   * closes on the second one, while the pointer is still over the toggle. On
+   * desktop it also checks that hovering over the toggle opens the menu.
+   * @param {string} toggleSelector - The selector of the dropdown toggle.
+   * @param {string} menuSelector - The selector of the dropdown menu.
+   */
+  private async expectNavbarDropdownToOpenAndClose(
+    toggleSelector: string,
+    menuSelector: string
+  ): Promise<void> {
+    await this.clickOnElementWithSelector(toggleSelector);
+    await this.expectElementToBeVisible(menuSelector);
+    await this.clickOnElementWithSelector(toggleSelector);
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(menuSelector, false);
+      return;
+    }
+    await this.page.mouse.move(0, 0);
+    await this.expectElementToBeVisible(menuSelector, false);
+    await this.page.hover(toggleSelector);
+    await this.expectElementToBeVisible(menuSelector);
+    await this.page.mouse.move(0, 0);
+    await this.expectElementToBeVisible(menuSelector, false);
+  }
+
+  /**
+   * Checks that the language and profile dropdowns in the navbar open and
+   * close when their toggles are clicked.
+   */
+  async expectNavbarDropdownsToOpenAndClose(): Promise<void> {
+    await this.expectNavbarDropdownToOpenAndClose(
+      languageDropdownToggleSelector,
+      languageDropdownMenuSelector
+    );
+    await this.expectNavbarDropdownToOpenAndClose(
+      profileDropdownToggleSelector,
+      profileDropdownContainerSelector
+    );
   }
 
   /**
