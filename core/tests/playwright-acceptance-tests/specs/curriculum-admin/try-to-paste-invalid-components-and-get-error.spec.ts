@@ -83,7 +83,7 @@ test.describe('Blog Editor and curriculum admin', function () {
     );
     // Copy content from the skill review material rte to be pasted into the
     // Blog editor rte.
-    await curriculumAdmin.copyContentFromReviewMaterialRte();
+    await curriculumAdmin.copyContentFromReviewMaterialRte('Sample Text');
 
     await blogPostEditor.pasteContentInBlogPostContentRte();
     // As we pasted content that had invalid as well as valid components, we see

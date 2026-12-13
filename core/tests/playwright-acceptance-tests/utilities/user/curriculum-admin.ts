@@ -437,15 +437,23 @@ export class CurriculumAdmin extends TopicManager {
   async copyWorkedExampleFromReviewMaterialRte(): Promise<void> {
     await this.grantClipboardPermissions();
     await this.expectElementToBeVisible(workedExampleWidget);
-    await this.selectAndCopyElement(workedExampleWidget);
+    await this.copyUntilClipboardContains(
+      () => this.selectAndCopyElement(workedExampleWidget),
+      'workedexample'
+    );
   }
 
   /**
-   * Copies all the content from the review material rich text editor.
+   * Copies all the content from the review material rich text editor and waits
+   * until the clipboard holds it.
+   * @param {string} expectedText - Text that the copied content contains.
    */
-  async copyContentFromReviewMaterialRte(): Promise<void> {
+  async copyContentFromReviewMaterialRte(expectedText: string): Promise<void> {
     await this.grantClipboardPermissions();
-    await this.copyAllTextFrom(richTextParagraphTag);
+    await this.copyUntilClipboardContains(
+      () => this.copyAllTextFrom(richTextParagraphTag),
+      expectedText
+    );
   }
 
   /**

@@ -522,6 +522,75 @@ export class BaseUser {
   }
 
   /**
+   * Checks whether the clipboard holds text or HTML that contains the given
+   * text, polling until the timeout. Playwright's waitForFunction does not wait
+   * for an async predicate, so the polling is done here. The clipboard
+   * permissions have to be granted before calling this.
+   * @param {string} expectedText - The text that the clipboard should contain.
+   * @param {number} timeoutMs - How long to keep polling, in milliseconds.
+   * @returns {Promise<boolean>} Whether the clipboard contains the text.
+   */
+  async clipboardContains(
+    expectedText: string,
+    timeoutMs: number = 5000
+  ): Promise<boolean> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const found = await this.page
+        .evaluate(async expected => {
+          try {
+            const items = await navigator.clipboard.read();
+            for (const item of items) {
+              for (const type of item.types) {
+                if (type === 'text/html' || type === 'text/plain') {
+                  const blob = await item.getType(type);
+                  if ((await blob.text()).includes(expected)) {
+                    return true;
+                  }
+                }
+              }
+            }
+          } catch (error) {
+            // The clipboard cannot be read yet, so try again.
+          }
+          return false;
+        }, expectedText)
+        .catch(() => false);
+      if (found) {
+        return true;
+      }
+      await this.page.waitForTimeout(200);
+    }
+    return false;
+  }
+
+  /**
+   * Runs a copy action and waits until the clipboard really holds the expected
+   * text, repeating the copy if it does not. On slow machines (such as CI) the
+   * clipboard can lag behind the keypress, and pasting right away would then
+   * paste the previous clipboard content.
+   * @param {() => Promise<void>} copyAction - Performs the copy.
+   * @param {string} expectedText - The text the clipboard should contain.
+   * @param {number} maxAttempts - How many times to try the copy.
+   */
+  async copyUntilClipboardContains(
+    copyAction: () => Promise<void>,
+    expectedText: string,
+    maxAttempts: number = 3
+  ): Promise<void> {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      await copyAction();
+      if (await this.clipboardContains(expectedText, 3000)) {
+        return;
+      }
+    }
+    throw new Error(
+      `The clipboard did not contain "${expectedText}" after ` +
+        `${maxAttempts} copy attempts.`
+    );
+  }
+
+  /**
    * Verify text content inside an element, waiting until it matches expected text.
    * @param selector - The selector of the element to get text from.
    * @param expectedText - The expected text content.
