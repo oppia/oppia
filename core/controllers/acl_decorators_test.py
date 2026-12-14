@@ -4358,7 +4358,11 @@ class DecoratorForAcceptingSuggestionTests(test_utils.GenericTestBase):
         self,
     ) -> None:
         self.login(self.VIEWER_EMAIL)
-        with self.swap(self, 'testapp', self.mock_testapp):
+        testapp_swap = self.swap(self, 'testapp', self.mock_testapp)
+        translation_review_swap = self.swap_to_always_return(
+            user_services, 'can_review_translation_suggestions', value=False
+        )
+        with testapp_swap, translation_review_swap:
             response = self.get_json(
                 '/mock_accept_suggestion/%s/%s'
                 % (self.EXPLORATION_ID, self.suggestion_id_2)
@@ -4371,7 +4375,11 @@ class DecoratorForAcceptingSuggestionTests(test_utils.GenericTestBase):
         self,
     ) -> None:
         self.login(self.VIEWER_EMAIL)
-        with self.swap(self, 'testapp', self.mock_testapp):
+        testapp_swap = self.swap(self, 'testapp', self.mock_testapp)
+        question_review_swap = self.swap_to_always_return(
+            user_services, 'can_review_question_suggestions', value=False
+        )
+        with testapp_swap, question_review_swap:
             response = self.get_json(
                 '/mock_accept_suggestion/%s/%s'
                 % (self.EXPLORATION_ID, self.suggestion_id_3)
