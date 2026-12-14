@@ -391,6 +391,7 @@
         "core.jobs.batch_jobs.blog_validation_jobs_test",
         "core.jobs.batch_jobs.datastore_audit.base_validation_jobs_test",
         "core.jobs.batch_jobs.datastore_audit.config_jobs_test",
+        "core.jobs.batch_jobs.datastore_audit.voiceover_jobs_test",
         "core.jobs.types.config_validation_errors_test",
         "core.domain.feature_flag_domain_errors_test",
         "core.jobs.transforms.validation.blog_validation_test",
