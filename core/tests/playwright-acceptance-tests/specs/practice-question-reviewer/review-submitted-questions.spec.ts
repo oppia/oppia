@@ -188,7 +188,7 @@ test.describe('Practice Question Reviewer', function () {
     await questionReviewer.submitReview('accept', 'Test Review Message');
 
     // Checks if questions are visible in question skill editor.
-    await curriculumAdmin.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
     await curriculumAdmin.openSkillEditor('Addition');
     await curriculumAdmin.navigateToSkillQuestionEditorTab();
     await curriculumAdmin.expectQuestionToBePresent('Updated Question');
