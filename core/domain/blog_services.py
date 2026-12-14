@@ -348,8 +348,7 @@ def get_blog_post_summary_by_title(
     """
     blog_post_summary_model: Sequence[blog_models.BlogPostSummaryModel] = (
         blog_models.BlogPostSummaryModel.query(
-            blog_models.BlogPostSummaryModel.title
-            == title  # pylint: disable=singleton-comparison
+            blog_models.BlogPostSummaryModel.title == title  # pylint: disable=singleton-comparison
         ).fetch()
     )
 
@@ -456,7 +455,7 @@ def get_published_blog_post_summaries_by_user_id(
         )
         .filter(
             blog_models.BlogPostSummaryModel.published_on
-            >= datetime.datetime(2000, 1, 1)
+            >= datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc)
         )
         .order(-blog_models.BlogPostSummaryModel.published_on)
         .fetch(max_limit, offset=offset)
@@ -865,7 +864,7 @@ def get_published_blog_post_summaries(
     blog_post_summary_models: Sequence[blog_models.BlogPostSummaryModel] = (
         blog_models.BlogPostSummaryModel.query(
             blog_models.BlogPostSummaryModel.published_on
-            >= datetime.datetime(2000, 1, 1)
+            >= datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc)
         )
         .order(-blog_models.BlogPostSummaryModel.published_on)
         .fetch(max_limit, offset=offset)

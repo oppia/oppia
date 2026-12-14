@@ -31,6 +31,12 @@ const blogPostThumbnailImage = testConstants.data.blogPostThumbnailImage;
 const blogAuthorBioField = 'textarea.e2e-test-blog-author-bio-field';
 const usernameInputSelector = '.e2e-test-blog-author-name-field';
 const authorBioSaveButton = 'button.e2e-test-save-author-details-button';
+const updateUsernameIconSelector = '.e2e-test-update-blog-editor-username';
+const updateBioIconSelector = '.e2e-test-update-blog-editor-bio';
+const usernameInBlogDashboardSelector = '.e2e-test-username-visible';
+const bioInBlogDashboardSelector = '.e2e-test-bio-visible';
+const authorDetailsModalHeaderSelector =
+  '.e2e-test-blog-author-details-modal .e2e-test-modal-header';
 const newBlogPostButtonSelector = '.e2e-test-create-blog-post-button';
 const firstPostButtonSelector = '.e2e-test-first-post-button';
 const newPostButtonSelector = '.e2e-test-new-post-button';
@@ -60,6 +66,8 @@ const editBlogBodySelector = '.e2e-test-ck-editor';
 const blogTitleHelpSelector = '.e2e-test-blog-title-help';
 const previewBlogPostButtonSelector = '.e2e-test-blog-card-preview-button';
 const closePreviewModalButtonSelector = '.e2e-test-close-preview-button';
+const blogPostFullPreviewSelector = '.e2e-test-blog-post-full-preview';
+const blogCardPreviewSelector = '.e2e-test-blog-card-preview';
 const photoUploadErrorSelector = '.e2e-test-upload-error';
 
 export class BlogPostEditor extends BaseUser {
@@ -279,6 +287,52 @@ export class BlogPostEditor extends BaseUser {
   }
 
   /**
+   * Checks that the author details modal is open, using its heading.
+   */
+  async expectAuthorDetailsModalToBeOpen(): Promise<void> {
+    await this.expectTextContentToBe(
+      authorDetailsModalHeaderSelector,
+      'Add your Author Name and Biography:'
+    );
+  }
+
+  /**
+   * Clicks the edit icon next to the author name in the blog dashboard and
+   * waits for the author details modal to open.
+   */
+  async clickOnUpdateUsernameIcon(): Promise<void> {
+    await this.expectElementToBeVisible(updateUsernameIconSelector);
+    await this.clickOnElementWithSelector(updateUsernameIconSelector);
+    await this.expectAuthorDetailsModalToBeOpen();
+  }
+
+  /**
+   * Clicks the edit icon next to the author bio in the blog dashboard and
+   * waits for the author details modal to open.
+   */
+  async clickOnUpdateBioIcon(): Promise<void> {
+    await this.expectElementToBeVisible(updateBioIconSelector);
+    await this.clickOnElementWithSelector(updateBioIconSelector);
+    await this.expectAuthorDetailsModalToBeOpen();
+  }
+
+  /**
+   * Checks the author name shown in the blog dashboard.
+   * @param {string} username - The expected author name.
+   */
+  async expectUsernameInBlogDashboardToBe(username: string): Promise<void> {
+    await this.expectTextContentToBe(usernameInBlogDashboardSelector, username);
+  }
+
+  /**
+   * Checks the author bio shown in the blog dashboard.
+   * @param {string} bio - The expected author bio.
+   */
+  async expectBioInBlogDashboardToBe(bio: string): Promise<void> {
+    await this.expectTextContentToBe(bioInBlogDashboardSelector, bio);
+  }
+
+  /**
    * Checks whether the "+ Blog Post" (new post) button is visible.
    * @param {boolean} visible - Whether the button should be visible.
    */
@@ -405,6 +459,15 @@ export class BlogPostEditor extends BaseUser {
   async previewBlogPost(): Promise<void> {
     await this.expectElementToBeVisible(previewBlogPostButtonSelector);
     await this.clickOnElementWithSelector(previewBlogPostButtonSelector);
+    await this.expectElementToBeVisible(blogPostFullPreviewSelector);
+  }
+
+  /**
+   * Switches to the blog card preview tab in the preview modal.
+   */
+  async switchToBlogCardPreviewTab(): Promise<void> {
+    await this.clickOnElementWithText('Blog Card Preview');
+    await this.expectElementToBeVisible(blogCardPreviewSelector);
   }
 
   /**
