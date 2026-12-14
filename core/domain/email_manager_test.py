@@ -6726,8 +6726,8 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
         # method by assuming that 'sent_email_models' is an instance of list.
         # So, to avoid error we used assertion here.
         assert isinstance(sent_email_models, list)
-        email_sort_fn: Callable[[email_models.SentEmailModel], str] = (
-            lambda m: (m.html_body if isinstance(m.html_body, str) else '')
+        email_sort_fn: Callable[[email_models.SentEmailModel], str] = lambda m: (
+            m.html_body if isinstance(m.html_body, str) else ''
         )
         sent_email_models.sort(key=email_sort_fn)
         sent_email_model = sent_email_models[0]
@@ -6957,10 +6957,12 @@ class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
 
         self.save_new_valid_exploration(self.target_id, self.author_id)
         self.save_new_skill(self.skill_id, self.author_id)
-        translation_suggestion = self._create_translation_suggestion_in_lang_with_html_and_datetime(  # pylint: disable=line-too-long
-            'en',
-            '<p>What is the meaning of life?</p>',
-            self.mocked_review_submission_datetime,
+        translation_suggestion = (
+            self._create_translation_suggestion_in_lang_with_html_and_datetime(  # pylint: disable=line-too-long
+                'en',
+                '<p>What is the meaning of life?</p>',
+                self.mocked_review_submission_datetime,
+            )
         )
         self.reviewable_suggestion_email_info = suggestion_services.create_reviewable_suggestion_email_info_from_suggestion(
             translation_suggestion
@@ -8076,8 +8078,8 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
         # So, to avoid error we used assertion here.
         assert isinstance(sent_email_models, list)
         self.assertEqual(len(sent_email_models), 2)
-        email_sort_fn: Callable[[email_models.SentEmailModel], str] = (
-            lambda m: (m.html_body if isinstance(m.html_body, str) else '')
+        email_sort_fn: Callable[[email_models.SentEmailModel], str] = lambda m: (
+            m.html_body if isinstance(m.html_body, str) else ''
         )
         sent_email_models.sort(key=email_sort_fn)
         sent_email_model = sent_email_models[1]

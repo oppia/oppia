@@ -5220,18 +5220,20 @@ class QuestionSubmitterTotalContributionStatsUnitTests(
             ),
         }
 
-        actual_stats = contribution_stats_services.QuestionSubmitterTotalContributionStats(  # pylint: disable=line-too-long
-            user_settings.user_id,
-            [topic_id_1, topic_id_2],
-            self.RECENT_REVIEW_OUTCOMES,
-            self.RECENT_PERFORMANCE,
-            self.OVERALL_ACCURACY,
-            self.SUBMITTED_QUESTIONS_COUNT,
-            self.ACCEPTED_QUESTIONS_COUNT,
-            self.ACCEPTED_QUESTIONS_WITHOUT_REVIEWER_EDITS_COUNT,
-            self.REJECTED_QUESTIONS_COUNT,
-            self.FIRST_CONTRIBUTION_DATE,
-            self.LAST_CONTRIBUTION_DATE,
+        actual_stats = (
+            contribution_stats_services.QuestionSubmitterTotalContributionStats(  # pylint: disable=line-too-long
+                user_settings.user_id,
+                [topic_id_1, topic_id_2],
+                self.RECENT_REVIEW_OUTCOMES,
+                self.RECENT_PERFORMANCE,
+                self.OVERALL_ACCURACY,
+                self.SUBMITTED_QUESTIONS_COUNT,
+                self.ACCEPTED_QUESTIONS_COUNT,
+                self.ACCEPTED_QUESTIONS_WITHOUT_REVIEWER_EDITS_COUNT,
+                self.REJECTED_QUESTIONS_COUNT,
+                self.FIRST_CONTRIBUTION_DATE,
+                self.LAST_CONTRIBUTION_DATE,
+            )
         )
 
         self.assertDictEqual(
@@ -5313,15 +5315,17 @@ class QuestionReviewerTotalContributionStatsUnitTests(
             ),
         }
 
-        actual_stats = contribution_stats_services.QuestionReviewerTotalContributionStats(  # pylint: disable=line-too-long
-            user_settings.user_id,
-            [topic_id_1, topic_id_2],
-            self.REVIEWED_QUESTIONS_COUNT,
-            self.ACCEPTED_QUESTIONS_COUNT,
-            self.ACCEPTED_QUESTIONS_WITH_REVIEWER_EDITS_COUNT,
-            self.REJECTED_QUESTIONS_COUNT,
-            self.FIRST_CONTRIBUTION_DATE,
-            self.LAST_CONTRIBUTION_DATE,
+        actual_stats = (
+            contribution_stats_services.QuestionReviewerTotalContributionStats(  # pylint: disable=line-too-long
+                user_settings.user_id,
+                [topic_id_1, topic_id_2],
+                self.REVIEWED_QUESTIONS_COUNT,
+                self.ACCEPTED_QUESTIONS_COUNT,
+                self.ACCEPTED_QUESTIONS_WITH_REVIEWER_EDITS_COUNT,
+                self.REJECTED_QUESTIONS_COUNT,
+                self.FIRST_CONTRIBUTION_DATE,
+                self.LAST_CONTRIBUTION_DATE,
+            )
         )
 
         self.assertDictEqual(

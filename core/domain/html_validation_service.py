@@ -600,9 +600,7 @@ def validate_customization_args_in_tag(tag: bs4.element.Tag) -> Iterator[str]:
         str. Error message if the attributes of tag are invalid.
     """
 
-    component_types_to_component_classes = (
-        rte_component_registry.Registry.get_component_types_to_component_classes()
-    )  # pylint: disable=line-too-long
+    component_types_to_component_classes = rte_component_registry.Registry.get_component_types_to_component_classes()  # pylint: disable=line-too-long
     simple_component_tag_names = (
         rte_component_registry.Registry.get_simple_component_tag_names()
     )

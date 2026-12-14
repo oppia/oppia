@@ -1037,9 +1037,7 @@ class SuggestionAddQuestion(BaseSuggestion):
         self.target_id = target_id
         self.target_version_at_submission = target_version_at_submission
         self.author_id = author_id
-        self.change_cmd: (
-            question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd
-        ) = question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd(  # pylint: disable=line-too-long
+        self.change_cmd: question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd = question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd(  # pylint: disable=line-too-long
             change_cmd
         )
         self.score_category = score_category

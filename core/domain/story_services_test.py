@@ -1627,7 +1627,10 @@ class StoryServicesUnitTests(test_utils.GenericTestBase):
         # test wrong inputs that we can normally catch by typing.
         with logging_swap, assert_raises_regexp_context_manager:
             story_services.update_story(
-                self.USER_ID, self.STORY_ID, [{}], 'Updated story node.'  # type: ignore[list-item]
+                self.USER_ID,
+                self.STORY_ID,
+                [{}],  # type: ignore[list-item]
+                'Updated story node.',
             )
 
         self.assertEqual(
