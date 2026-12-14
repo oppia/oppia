@@ -59,7 +59,8 @@ class TopicsAndSkillsDashboardPageDataHandler(
         # 'FrontendTopicSummaryDict', and this is done because below we
         # are adding new keys that are not defined on the 'TopicSummaryDict'.
         topic_summary_dicts: List[topic_domain.FrontendTopicSummaryDict] = [
-            summary.to_dict() for summary in topic_summaries  # type: ignore[misc]
+            summary.to_dict()  # type: ignore[misc]
+            for summary in topic_summaries
         ]
 
         skill_summaries = skill_services.get_all_skill_summaries()
@@ -624,12 +625,11 @@ class NewSkillHandler(
         image_filenames = skill_services.get_image_filenames_from_skill(skill)
 
         skill_services.save_new_skill(self.user_id, skill)
-        if linked_topic_ids is not None:
-            for topic in topics:
-                assert topic is not None
-                topic_services.add_uncategorized_skill(
-                    self.user_id, topic.id, new_skill_id
-                )
+        for topic in topics:
+            assert topic is not None
+            topic_services.add_uncategorized_skill(
+                self.user_id, topic.id, new_skill_id
+            )
 
         for filename in image_filenames:
             base64_image = files[filename]
