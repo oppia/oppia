@@ -37,14 +37,10 @@ from core.tests import test_utils
 )
 
 
-class BackfillTranslationMissingReasonsJobTests(
+class BackfillTranslationMissingReasonsJobTestBase(
     job_test_utils.JobTestBase, test_utils.GenericTestBase
 ):
-    """Tests for BackfillTranslationMissingReasonsJob."""
-
-    JOB_CLASS = (
-        translation_opportunity_migration_jobs.BackfillTranslationMissingReasonsJob
-    )
+    """Base class for testing translation missing reasons migration jobs."""
 
     EXP_1_ID = 'exp_1'
 
@@ -136,6 +132,16 @@ class BackfillTranslationMissingReasonsJobTests(
         self.summary_model.update_timestamps()
         self.summary_model.put()
 
+
+class BackfillTranslationMissingReasonsJobTests(
+    BackfillTranslationMissingReasonsJobTestBase
+):
+    """Tests for BackfillTranslationMissingReasonsJob."""
+
+    JOB_CLASS = (
+        translation_opportunity_migration_jobs.BackfillTranslationMissingReasonsJob
+    )
+
     def test_empty_storage(self) -> None:
         self.exp_model.delete(
             self.author_id, 'Delete exploration', force_deletion=True
@@ -205,3 +211,60 @@ class BackfillTranslationMissingReasonsJobTests(
             opportunity_models.ExplorationOpportunitySummaryModel.get('exp_1')
         )
         self.assertEqual(migrated_summary.translation_missing_reasons, {})
+
+
+class AuditBackfillTranslationMissingReasonsJobTests(
+    BackfillTranslationMissingReasonsJobTestBase
+):
+    """Tests for AuditBackfillTranslationMissingReasonsJob."""
+
+    JOB_CLASS = (
+        translation_opportunity_migration_jobs.AuditBackfillTranslationMissingReasonsJob
+    )
+
+    def test_empty_storage(self) -> None:
+        self.exp_model.delete(
+            self.author_id, 'Delete exploration', force_deletion=True
+        )
+        self.translation_model.delete()
+        self.opp_model.delete()
+        self.summary_model.delete()
+        self.assert_job_output_is([])
+
+    def test_job_audits_models_without_datastore_updates(self) -> None:
+        translation_model = translation_models.EntityTranslationsModel.get(
+            'exploration.exp_1.1.hi'
+        )
+        translation_model.translations['content_0']['needs_update'] = True
+        translation_model.update_timestamps()
+        translation_model.put()
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='BACKFILL_TRANSLATION_MISSING_REASONS SUCCESS: 1'
+                )
+            ]
+        )
+
+        audited_opp = opportunity_models.TranslationOpportunityModel.get(
+            'exploration.exp_1'
+        )
+        self.assertEqual(audited_opp.translation_missing_reasons, {})
+
+        audited_summary = (
+            opportunity_models.ExplorationOpportunitySummaryModel.get('exp_1')
+        )
+        self.assertEqual(audited_summary.translation_missing_reasons, {})
+
+    def test_missing_exploration_model_yields_err(self) -> None:
+        self.exp_model.delete(
+            self.author_id, 'Delete exploration', force_deletion=True
+        )
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stderr='BACKFILL_TRANSLATION_MISSING_REASONS ERROR: "Missing ExplorationModel": 1'
+                )
+            ]
+        )

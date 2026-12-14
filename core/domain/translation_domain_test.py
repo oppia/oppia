@@ -666,6 +666,18 @@ class TranslatableContentUnitTests(test_utils.GenericTestBase):
         )
         self.assertTrue(translatable_content_rule.is_reviewer_only())
 
+        pending_ordinary = translation_domain.PendingTranslationContent(
+            translatable_content_ordinary,
+            translation_domain.TranslationStatus.NEW,
+        )
+        self.assertFalse(pending_ordinary.is_reviewer_only())
+
+        pending_rule = translation_domain.PendingTranslationContent(
+            translatable_content_rule,
+            translation_domain.TranslationStatus.UPDATE_NEEDED,
+        )
+        self.assertTrue(pending_rule.is_reviewer_only())
+
     def test_to_dict_method_of_translatable_content_class(self) -> None:
         translatable_content_dict = {
             'content_id': 'content_id_1',

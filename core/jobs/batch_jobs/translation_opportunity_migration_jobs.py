@@ -220,32 +220,34 @@ class BackfillTranslationMissingReasonsJob(base_jobs.JobBase):
             >> beam.Map(self._backfill_missing_reasons)
         )
 
-        ok_results = (
-            processed_models
-            | 'Filter OK results' >> beam.Filter(lambda res: res.is_ok())
-            | 'Unwrap results' >> beam.Map(lambda res: res.unwrap())
-        )
+        if self.DATASTORE_UPDATES_ALLOWED:
+            ok_results = (
+                processed_models
+                | 'Filter OK results' >> beam.Filter(lambda res: res.is_ok())
+                | 'Unwrap results' >> beam.Map(lambda res: res.unwrap())
+            )
 
-        # Separate the Trans Opp Models and Exp Opp Summary Models for datastore saving.
-        trans_opp_models_to_save = (
-            ok_results
-            | 'Extract Trans Opp Models' >> beam.FlatMap(lambda res: res[0])
-        )
-        exp_opp_summary_models_to_save = (
-            ok_results
-            | 'Extract Exp Opp Summary Models'
-            >> beam.FlatMap(lambda res: res[1])
-        )
+            # Separate the Trans Opp Models and Exp Opp Summary Models for
+            # datastore saving.
+            trans_opp_models_to_save = (
+                ok_results
+                | 'Extract Trans Opp Models' >> beam.FlatMap(lambda res: res[0])
+            )
+            exp_opp_summary_models_to_save = (
+                ok_results
+                | 'Extract Exp Opp Summary Models'
+                >> beam.FlatMap(lambda res: res[1])
+            )
 
-        unused_trans_opp_put_results = (
-            trans_opp_models_to_save
-            | 'Put Trans Opp Models' >> ndb_io.PutModels()
-        )
+            unused_trans_opp_put_results = (
+                trans_opp_models_to_save
+                | 'Put Trans Opp Models' >> ndb_io.PutModels()
+            )
 
-        unused_exp_opp_put_results = (
-            exp_opp_summary_models_to_save
-            | 'Put Exp Opp Summary Models' >> ndb_io.PutModels()
-        )
+            unused_exp_opp_put_results = (
+                exp_opp_summary_models_to_save
+                | 'Put Exp Opp Summary Models' >> ndb_io.PutModels()
+            )
 
         job_run_results = (
             processed_models
@@ -256,3 +258,11 @@ class BackfillTranslationMissingReasonsJob(base_jobs.JobBase):
         )
 
         return job_run_results
+
+
+class AuditBackfillTranslationMissingReasonsJob(
+    BackfillTranslationMissingReasonsJob
+):
+    """Audit job for BackfillTranslationMissingReasonsJob."""
+
+    DATASTORE_UPDATES_ALLOWED = False
