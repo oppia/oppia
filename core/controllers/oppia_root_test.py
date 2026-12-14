@@ -144,11 +144,15 @@ class OppiaRootPageTests(test_utils.GenericTestBase):
         """Tests that POST, PUT, and DELETE requests to root page routes with
         named URL arguments return 404 instead of raising TypeError.
         """
+        topic_viewer_url = feconf.TOPIC_VIEWER_URL_PREFIX.replace(
+            '<classroom_url_fragment>', 'math'
+        ).replace('<topic_url_fragment>', 'undefined')
+
         get_response = self.get_html_response(
-            '/learn/math/undefined', expected_status_int=200
+            topic_viewer_url, expected_status_int=200
         )
         get_response.mustcontain('<oppia-root></oppia-root>')
 
-        self.testapp.post('/learn/math/undefined', status=404)
-        self.testapp.put('/learn/math/undefined', status=404)
-        self.testapp.delete('/learn/math/undefined', status=404)
+        self.testapp.post(topic_viewer_url, status=404)
+        self.testapp.put(topic_viewer_url, status=404)
+        self.testapp.delete(topic_viewer_url, status=404)
