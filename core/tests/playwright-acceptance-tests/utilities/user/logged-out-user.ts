@@ -36,7 +36,6 @@ const partnershipsFormUrl = testConstants.URLs.PartnershipsForm;
 const partnershipsFormInPortugueseUrl =
   testConstants.URLs.PartnershipsFormInPortuguese;
 const contactUrl = testConstants.URLs.Contact;
-const volunteerUrl = testConstants.URLs.Volunteer;
 
 const emailLinkSelector = '.oppia-contact-mail';
 const privacyPolicyUrl = testConstants.URLs.PrivacyPolicy;
