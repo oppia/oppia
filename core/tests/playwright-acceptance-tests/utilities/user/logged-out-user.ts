@@ -827,6 +827,42 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Function to navigate to the next card in the exploration player.
+   */
+  async continueToNextCard(): Promise<void> {
+    const currentCardContentSelector = `${stateConversationContent} p`;
+    const cardContentLocator = this.page
+      .locator(currentCardContentSelector)
+      .first();
+    await cardContentLocator.waitFor({state: 'visible'});
+    const currentCardContent =
+      (await cardContentLocator.textContent())?.trim() ?? '';
+
+    const continueBtn = this.page.locator(nextCardButton);
+
+    await this.page
+      .locator(`${nextCardButton}, ${nextCardArrowButton}`)
+      .first()
+      .waitFor({state: 'visible'});
+
+    if (await continueBtn.isVisible()) {
+      await this.clickOnElementWithSelector(nextCardButton);
+    } else {
+      await this.clickOnElementWithSelector(nextCardArrowButton);
+    }
+
+    await this.page.waitForFunction(
+      (args: [string, string]) => {
+        const [selector, previousText] = args;
+        const element = document.querySelector(selector);
+        const text = element?.textContent?.trim();
+        return Boolean(text && text !== previousText);
+      },
+      [currentCardContentSelector, currentCardContent]
+    );
+  }
+
+  /**
    * Continue to next practice question
    */
   async continueToNextPracticeQuestion(): Promise<void> {
@@ -2263,6 +2299,22 @@ export class LoggedOutUser extends BaseUser {
     await this.expectElementToBeVisible(generateAttributionSelector);
     await this.clickOnElementWithSelector(generateAttributionSelector);
     await this.expectElementToBeVisible(attributionHtmlSectionSelector);
+  }
+
+  /**
+   * Signs up a new user from the lesson player via the save progress modal.
+   * @param {string} email - User's email.
+   * @param {string} username - User's chosen username.
+   */
+  async signUpFromTheLessonPlayer(
+    email: string,
+    username: string
+  ): Promise<void> {
+    await this.openLessonInfoModal();
+    await this.saveProgress();
+    await this.clickOnCreateAccountButtonInSaveProgressModal();
+    await this.expectToBeOnLoginPage();
+    await this.goThroughSignUpProcess(email, username);
   }
 
   /**
