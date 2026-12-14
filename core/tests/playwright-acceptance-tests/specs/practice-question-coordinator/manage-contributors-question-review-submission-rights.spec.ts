@@ -44,7 +44,9 @@ test.describe('Practice Question Coordinator', function () {
     'Test skipped in mobile viewport'
   );
 
-  let questionCoordinator: QuestionCoordinator & ContributorAdmin;
+  let questionCoordinator: QuestionCoordinator &
+    ContributorAdmin &
+    LoggedInUser;
   let questionReviewer: PracticeQuestionReviewer & LoggedInUser;
   let questionSubmitter: ExplorationEditor &
     CurriculumAdmin &
@@ -102,7 +104,7 @@ test.describe('Practice Question Coordinator', function () {
   });
 
   test('should be able to add question review rights for a user', async function () {
-    await questionCoordinator.navigateToContributorDashboardAdminPage();
+    await questionCoordinator.navigateToContributorAdminDashboardPage();
 
     await questionCoordinator.switchToTabInContributorAdminPage(
       'Question Reviewers'
@@ -193,7 +195,7 @@ test.describe('Practice Question Coordinator', function () {
   });
 
   test('should show the Question Coordinators tab with stats', async function () {
-    await questionCoordinator.navigateToContributorDashboardAdminPage();
+    await questionCoordinator.navigateToContributorAdminDashboardPage();
     await questionCoordinator.switchToTabInContributorAdminPage(
       'Question Coordinators'
     );

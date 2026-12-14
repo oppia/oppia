@@ -18,10 +18,6 @@
 
 import {expect, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
-import testConstants from '../common/test-constants';
-
-const ContributorDashboardAdminUrl =
-  testConstants.URLs.ContributorDashboardAdmin;
 
 const activeTabInContributorAdminPageSelector = '.dashboard-tabs-active';
 const addContributorButtonSelector = '.e2e-test-add-contributor-button';
@@ -34,26 +30,8 @@ const mobileLastDatePickerInputSelector =
 const statsListItemSelector = '.e2e-test-stats-list-item';
 const statsTableSelector = '.e2e-test-stats-table';
 const tabSelectionDropdownMobileSelector = '.e2e-test-tab-selection-dropdown';
-const newContributorAdminDashboardPageSelector =
-  '.e2e-test-new-contributor-admin-dashboard-page';
-const oldContributorAdminDashboardPageSelector =
-  '.oppia-contributor-dashboard-admin-page-tabs-container';
 
 export class ContributorAdmin extends BaseUser {
-  /**
-   * Function for navigating to the contributor dashboard admin page.
-   */
-  async navigateToContributorDashboardAdminPage(): Promise<void> {
-    await this.goto(ContributorDashboardAdminUrl);
-    const newDashVisible = await this.isElementVisible(
-      newContributorAdminDashboardPageSelector
-    );
-    const oldDashVisible = await this.isElementVisible(
-      oldContributorAdminDashboardPageSelector
-    );
-    expect(newDashVisible || oldDashVisible).toBe(true);
-  }
-
   /**
    * Switches to the tab in the contributor dashboard admin page.
    * @param {string} tabName - The name of the tab to switch to.
