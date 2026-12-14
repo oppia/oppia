@@ -290,14 +290,9 @@ class BaseHandler(
                 self.payload = None
                 self.payload_is_malformed = True
             else:
-                handler_class_name = self.__class__.__name__
-                no_schema_handlers = (
-                    handler_schema_constants.HANDLER_CLASS_NAMES_WITH_NO_SCHEMA
-                )
-                if (
-                    not isinstance(self.payload, dict)
-                    and handler_class_name not in no_schema_handlers
-                ):
+                # Handlers without schema validation index self.payload as a
+                # dict too, so the check applies to every handler.
+                if not isinstance(self.payload, dict):
                     self.payload = None
                     self.payload_is_not_dict = True
         else:

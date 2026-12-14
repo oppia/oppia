@@ -481,6 +481,7 @@ class BaseHandlerTests(test_utils.GenericTestBase):
         self.post_json(
             'https://oppiaserver.appspot.com/task/deferredtaskshandler',
             tasks_data,
+            use_payload=False,
             expected_status_int=401,
         )
 
@@ -2565,6 +2566,46 @@ class MalformedPayloadTests(test_utils.GenericTestBase):
                     'Invalid payload: the payload must be a valid JSON object.',
                 )
                 self.assertEqual(response['status_code'], 400)
+
+
+class MalformedPayloadNoSchemaHandlerTests(test_utils.GenericTestBase):
+    """Tests that a non-object payload results in a 400 for handlers that
+    do not have schema validation.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
+
+    def test_non_dict_payload_returns_400(self) -> None:
+        # PreferencesHandler has no schema and reads self.payload as a dict.
+        csrf_token = self.get_new_csrf_token()
+        url = feconf.PREFERENCES_DATA_URL
+
+        for payload in ('[]', '1'):
+            with self.subTest(payload=payload):
+                # put_json only accepts mappings, so send the raw payload.
+                response = self.testapp.put(
+                    url,
+                    params={'payload': payload, 'csrf_token': csrf_token},
+                    expect_errors=True,
+                )
+                self.assertEqual(response.status_int, 400)
+                response_dict = json.loads(
+                    response.body[len(feconf.XSSI_PREFIX) :]
+                )
+                self.assertEqual(
+                    response_dict['error'],
+                    'Invalid payload: the payload must be a valid JSON object.',
+                )
+
+        # A valid object payload to the same handler still succeeds.
+        self.put_json(
+            url,
+            {'updates': [{'update_type': 'subject_interests', 'data': []}]},
+            csrf_token=csrf_token,
+        )
 
 
 class MockUploadHandlerNormalizedPayloadDict(TypedDict):
