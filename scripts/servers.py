@@ -21,6 +21,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -69,7 +70,10 @@ def managed_process(
             [shell injection](https://w.wiki/_Ac2), a serious security flaw
             which can result in arbitrary command execution. For this reason,
             the use of `shell=True` is **strongly discouraged** in cases where
-            the command string is constructed from external input.
+            the command string is constructed from external input. When True,
+            each argument is quoted (via `shlex.join`) so that arguments
+            containing spaces (e.g. file paths) are passed to the shell as
+            single arguments.
         timeout_secs: int. The time allotted for the managed process and its
             descendants to terminate themselves. After the timeout, any
             remaining processes will be killed abruptly.
@@ -94,7 +98,10 @@ def managed_process(
     stripped_args = (('%s' % arg).strip() for arg in command_args)
     non_empty_args = (s for s in stripped_args if s)
 
-    command = ' '.join(non_empty_args) if shell else list(non_empty_args)
+    # Quote the arguments when running in a shell, since otherwise the shell
+    # would split paths that contain spaces (e.g. when the repo is cloned into
+    # a folder with spaces in its name) into multiple arguments.
+    command = shlex.join(non_empty_args) if shell else list(non_empty_args)
     human_readable_command = command if shell else ' '.join(command)
     msg = 'Starting new %s: %s' % (human_readable_name, human_readable_command)
     print(msg)
@@ -449,7 +456,7 @@ def managed_ng_build(
     """
     compiler_args = [common.NG_BIN_PATH, 'build']
     if use_prod_env:
-        compiler_args.append('--configuration production')
+        compiler_args.extend(['--configuration', 'production'])
     if watch_mode:
         compiler_args.append('--watch')
     if source_maps:
