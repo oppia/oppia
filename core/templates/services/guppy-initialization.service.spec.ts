@@ -125,4 +125,62 @@ describe('GuppyInitializationService', () => {
       guppyInitializationService.activate();
     }).not.toThrowError();
   });
+
+  describe('when an element on the page is scrolled', () => {
+    let editorContainer: HTMLElement;
+    let helpPanel: HTMLElement;
+
+    beforeEach(() => {
+      editorContainer = document.createElement('div');
+      const editor = document.createElement('div');
+      editor.classList.add('guppy-div-learner', 'guppy_inactive');
+      editorContainer.appendChild(editor);
+      document.body.appendChild(editorContainer);
+
+      helpPanel = document.createElement('div');
+      helpPanel.classList.add('guppy_help');
+      helpPanel.style.display = 'block';
+      document.body.appendChild(helpPanel);
+
+      guppyInitializationService.init('guppy-div-learner', 'placeholder');
+    });
+
+    afterEach(() => {
+      editorContainer.remove();
+      helpPanel.remove();
+    });
+
+    it('should hide the help panels if the element contains an editor', () => {
+      editorContainer.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('none');
+    });
+
+    it('should keep the help panels open if the element has no editor', () => {
+      helpPanel.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('block');
+    });
+
+    it('should keep the help panels open if the page itself is scrolled', () => {
+      document.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('block');
+    });
+  });
+
+  it('should add the scroll listener only once', () => {
+    const addEventListenerSpy = spyOn(
+      document,
+      'addEventListener'
+    ).and.callThrough();
+
+    guppyInitializationService.init('guppy-div-creator', 'placeholder');
+    guppyInitializationService.init('guppy-div-creator', 'placeholder');
+
+    expect(
+      addEventListenerSpy.calls.allArgs().filter(args => args[0] === 'scroll')
+        .length
+    ).toBe(1);
+  });
 });

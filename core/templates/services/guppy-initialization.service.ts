@@ -42,10 +42,46 @@ export class GuppyObject {
 export class GuppyInitializationService {
   private guppyInstances: GuppyObject[] = [];
   private onScreenKeyboardShown = false;
+  private helpPanelScrollListenerAdded = false;
   static interactionType: string;
   private static allowedVariables: string[] = [];
 
   constructor(private lazyCssLoaderService: LazyCssLoaderService) {}
+
+  // Guppy shows its help panels (opened with the "?" button) at a fixed spot
+  // in document.body, just below the editor. If an element that contains the
+  // editor is scrolled afterwards (for example, a modal or the exploration
+  // editor's preview tab), the editor moves but the panel stays where it was
+  // and ends up covering other content. So the panels are hidden whenever such
+  // an element is scrolled. Scrolling the page itself is ignored, since the
+  // panels move together with the page, and so is scrolling inside a panel.
+  private hideHelpPanelsWhenEditorContainerScrolls(): void {
+    if (this.helpPanelScrollListenerAdded) {
+      return;
+    }
+    document.addEventListener(
+      'scroll',
+      (event: Event) => {
+        const scrolledElement = event.target;
+        if (
+          !(scrolledElement instanceof Element) ||
+          scrolledElement.querySelector('.guppy_active, .guppy_inactive') ===
+            null
+        ) {
+          return;
+        }
+        document
+          .querySelectorAll<HTMLElement>('.guppy_help')
+          .forEach((helpPanel: HTMLElement) => {
+            helpPanel.style.display = 'none';
+          });
+      },
+      // Scroll events do not bubble, so the listener uses the capture phase in
+      // order to receive the scroll events of every element on the page.
+      true
+    );
+    this.helpPanelScrollListenerAdded = true;
+  }
 
   init(
     guppyDivClassName: string,
@@ -62,6 +98,7 @@ export class GuppyInitializationService {
     // Guppy instances are created, keeps those pages styled without having to
     // load the CSS on every page root. The loader deduplicates repeated calls.
     this.lazyCssLoaderService.loadCss(KNOWN_CSS.GUPPY);
+    this.hideHelpPanelsWhenEditorContainerScrolls();
     for (let i = 0; i < guppyDivs.length; i++) {
       divId = 'guppy_' + Math.floor(Math.random() * 100000000);
       // Dynamically assigns a unique id to the guppy div.

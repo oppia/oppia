@@ -1,0 +1,29 @@
+/* Overrides for the help panels (controls, symbols and settings) of the Guppy
+   math editor. Guppy appends these panels directly to document.body, so these
+   styles cannot live in an Angular component stylesheet: component styles are
+   scoped to the component's own template and never reach the panels. This file
+   is loaded together with the Guppy stylesheet by LazyCssLoaderService. */
+
+.guppy_help {
+  /* The controls panel is about 470px tall. Guppy positions it absolutely in
+     document.body, so on short screens the only way to read its bottom part
+     would be to scroll the page, which also moves the panel away from its
+     editor (for example, inside a modal, which stays fixed while the page
+     behind it scrolls). Instead, the panel is capped in height and scrolls
+     internally, without passing the scroll on to the page. */
+  max-height: 35vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Guppy places the close button (.guppy-card-x, about 22px wide) in the
+     top-right corner of the panel, but gives the panel only 10px of padding,
+     so the button covers the end of the first line of text. The extra right
+     padding keeps the text clear of it. Guppy sets that padding as an inline
+     style, so !important is needed to override it. */
+  padding-right: 30px !important;
+  /* Guppy positions each panel just below its editor, but does not give it a
+     z-index, so the panel is drawn behind Bootstrap modals (.modal has a
+     z-index of 1055) and behind the exploration editor's preview tab
+     (.preview-conversation-skin is 1010 and .oppia-preview-state-warning is
+     1060). */
+  z-index: 1061;
+}

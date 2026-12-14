@@ -59,7 +59,10 @@ export class LazyCssLoaderService {
     let cssHrefs: string[] = [];
     switch (css) {
       case KNOWN_CSS.GUPPY:
-        cssHrefs = ['/assets/third_party_static/guppy/guppy-default.min.css'];
+        cssHrefs = [
+          '/assets/third_party_static/guppy/guppy-default.min.css',
+          '/assets/third_party_static/guppy/guppy-overrides.css',
+        ];
         break;
       case KNOWN_CSS.CROPPER:
         cssHrefs = ['/assets/third_party_static/cropper/cropper.min.css'];

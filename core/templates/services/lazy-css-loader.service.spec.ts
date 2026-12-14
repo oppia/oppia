@@ -70,28 +70,26 @@ describe('LazyCssLoaderService', () => {
       });
   });
 
-  it('should load GUPPY css when not loaded', () => {
+  it('should load both GUPPY css and overrides css when not loaded', () => {
     const appendChildSpy = spyOn(document.head, 'appendChild');
     const result = lazyCssLoaderService.loadCss(KNOWN_CSS.GUPPY);
 
     expect(result).toBe(true);
     expect(lazyCssLoaderService.hasCssLoaded(KNOWN_CSS.GUPPY)).toBe(true);
-    expect(appendChildSpy).toHaveBeenCalledTimes(1);
-    expect(
-      (
-        appendChildSpy.calls.mostRecent().args[0] as HTMLLinkElement
-      ).getAttribute('href')
-    ).toBe('/assets/third_party_static/guppy/guppy-default.min.css');
-    expect(
-      (
-        appendChildSpy.calls.mostRecent().args[0] as HTMLLinkElement
-      ).getAttribute('rel')
-    ).toBe('stylesheet');
-    expect(
-      (
-        appendChildSpy.calls.mostRecent().args[0] as HTMLLinkElement
-      ).getAttribute('media')
-    ).toBe('print');
+    expect(appendChildSpy).toHaveBeenCalledTimes(2);
+    const linkElements = appendChildSpy.calls
+      .allArgs()
+      .map(args => args[0] as HTMLLinkElement);
+    expect(linkElements[0].getAttribute('href')).toBe(
+      '/assets/third_party_static/guppy/guppy-default.min.css'
+    );
+    expect(linkElements[1].getAttribute('href')).toBe(
+      '/assets/third_party_static/guppy/guppy-overrides.css'
+    );
+    linkElements.forEach(linkElement => {
+      expect(linkElement.getAttribute('rel')).toBe('stylesheet');
+      expect(linkElement.getAttribute('media')).toBe('print');
+    });
   });
 
   it('should switch the stylesheet from print to all once it loads', () => {
@@ -109,15 +107,15 @@ describe('LazyCssLoaderService', () => {
 
   it('should allow a css group to be retried after it fails to load', () => {
     const appendChildSpy = spyOn(document.head, 'appendChild');
-    lazyCssLoaderService.loadCss(KNOWN_CSS.GUPPY);
+    lazyCssLoaderService.loadCss(KNOWN_CSS.CROPPER);
 
     const linkElement = appendChildSpy.calls.mostRecent()
       .args[0] as HTMLLinkElement;
     linkElement.onerror?.(new Event('error'));
 
-    expect(lazyCssLoaderService.hasCssLoaded(KNOWN_CSS.GUPPY)).toBe(false);
+    expect(lazyCssLoaderService.hasCssLoaded(KNOWN_CSS.CROPPER)).toBe(false);
 
-    const result = lazyCssLoaderService.loadCss(KNOWN_CSS.GUPPY);
+    const result = lazyCssLoaderService.loadCss(KNOWN_CSS.CROPPER);
 
     expect(result).toBe(true);
     expect(appendChildSpy).toHaveBeenCalledTimes(2);
@@ -164,7 +162,7 @@ describe('LazyCssLoaderService', () => {
     const result = lazyCssLoaderService.loadCss(KNOWN_CSS.GUPPY);
 
     expect(result).toBe(false);
-    expect(appendChildSpy).toHaveBeenCalledTimes(1);
+    expect(appendChildSpy).toHaveBeenCalledTimes(2);
   });
 
   it('should load CROPPER css when not loaded', () => {
@@ -260,6 +258,7 @@ describe('LazyCssLoaderService', () => {
     ).map(linkElement => linkElement.getAttribute('href'));
     expect(linkHrefs).toEqual([
       '/assets/third_party_static/guppy/guppy-default.min.css',
+      '/assets/third_party_static/guppy/guppy-overrides.css',
       '/assets/third_party_static/cropper/cropper.min.css',
       '/assets/third_party_static/codemirror/codemirror.css',
       '/assets/third_party_static/codemirror/merge.css',
