@@ -975,6 +975,8 @@ describe('Preview Tab Component', () => {
             expect(notice.querySelector('span').getAttribute('dir')).toBe(
               'auto'
             );
+            const liveRegion: HTMLElement =
+              element.querySelector('[role="status"]');
             const button: HTMLButtonElement = element.querySelector(
               '.e2e-test-dismiss-preview-guidance'
             );
@@ -982,14 +984,32 @@ describe('Preview Tab Component', () => {
             expect(button.getAttribute('aria-label')).toBe(
               'I18N_PREVIEW_TAB_DISMISS_GUIDANCE'
             );
+            // Only the guidance text is announced as a status update.
+            expect(element.querySelectorAll('[role="status"]').length).toBe(1);
+            expect(liveRegion.tagName).toBe('SPAN');
+            expect(liveRegion.getAttribute('aria-atomic')).toBe('true');
+            expect(liveRegion.textContent).toContain(
+              'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
+            );
+            expect(liveRegion.textContent).not.toContain(
+              'Preview started from "Second"'
+            );
+            expect(liveRegion.contains(button)).toBe(false);
+            expect(liveRegion.querySelector('button')).toBeNull();
+            expect(notice.textContent).toContain(
+              'Preview started from "Second"'
+            );
             button.click();
             fixture.detectChanges();
             expect(
               element.querySelector('.e2e-test-preview-empty-state-message')
             ).toBeNull();
-            expect(
-              element.querySelector('[role="status"]').textContent
-            ).toContain('Preview started from "Second"');
+            // The live region stays mounted so later guidance is announced.
+            expect(element.querySelector('[role="status"]')).toBe(liveRegion);
+            expect(liveRegion.textContent).toBe('');
+            expect(notice.textContent).toContain(
+              'Preview started from "Second"'
+            );
             playerPositionService.onActiveCardChanged.emit();
             fixture.detectChanges();
             expect(
@@ -1003,6 +1023,152 @@ describe('Preview Tab Component', () => {
           }
         );
       }
+    }
+
+    it('should keep one live region mounted across guidance updates', () => {
+      fixture.detectChanges();
+      const element: HTMLElement = fixture.nativeElement;
+      const liveRegion: HTMLElement = element.querySelector('[role="status"]');
+
+      // The region must exist before the first message so that the message is
+      // inserted into an already-mounted live region.
+      expect(liveRegion).not.toBeNull();
+      expect(liveRegion.tagName).toBe('SPAN');
+      expect(liveRegion.getAttribute('aria-atomic')).toBe('true');
+      expect(liveRegion.getAttribute('dir')).toBe('auto');
+      expect(liveRegion.textContent).toBe('');
+      expect(element.querySelectorAll('[role="status"]').length).toBe(1);
+
+      component.isExplorationPopulated = true;
+      component.voiceoversAreLoaded = true;
+      playerPositionService.onActiveCardChanged.emit();
+      fixture.detectChanges();
+      expect(element.querySelector('[role="status"]')).toBe(liveRegion);
+      expect(liveRegion.textContent).toContain(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
+      );
+      const notice: HTMLElement = element.querySelector(
+        '.oppia-preview-state-warning'
+      );
+      expect(notice.contains(liveRegion)).toBe(false);
+      expect(notice.querySelectorAll('[role="status"]').length).toBe(0);
+
+      // A new message for the same card reuses the mounted region.
+      setPreviewCard('Introduction', '<p>Preview content</p>', null);
+      playerPositionService.onActiveCardChanged.emit();
+      fixture.detectChanges();
+      expect(element.querySelector('[role="status"]')).toBe(liveRegion);
+      expect(liveRegion.textContent).toContain(
+        'I18N_PREVIEW_TAB_MISSING_INTERACTION'
+      );
+      expect(liveRegion.textContent).not.toContain(
+        'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
+      );
+    });
+
+    it('should provide at least a 24px target for the dismiss button', () => {
+      mockPlatformFeatureService.status.NewLessonPlayer.isEnabled = true;
+      fixture.detectChanges();
+      component.isExplorationPopulated = true;
+      component.voiceoversAreLoaded = true;
+      playerPositionService.onActiveCardChanged.emit();
+      fixture.detectChanges();
+      const element: HTMLElement = fixture.nativeElement;
+      const button: HTMLButtonElement = element.querySelector(
+        '.e2e-test-dismiss-preview-guidance'
+      );
+      const buttonRect = button.getBoundingClientRect();
+      expect(buttonRect.width).toBeGreaterThanOrEqual(24);
+      expect(buttonRect.height).toBeGreaterThanOrEqual(24);
+      expect(window.getComputedStyle(button).backgroundSize).toBe('12px 12px');
+    });
+
+    it('should keep wrapped guidance and its dismiss control in flow', () => {
+      mockPlatformFeatureService.status.NewLessonPlayer.isEnabled = true;
+      fixture.detectChanges();
+      component.isExplorationPopulated = true;
+      component.voiceoversAreLoaded = true;
+      fixture.detectChanges();
+      const element: HTMLElement = fixture.nativeElement;
+      const longGuidance =
+        'This guidance message is intentionally long so that it wraps ' +
+        'across multiple lines inside the preview notice container.';
+      component.previewEmptyStateMessage = longGuidance;
+      fixture.detectChanges();
+      const guidance: HTMLElement = element.querySelector(
+        '.e2e-test-preview-empty-state-message'
+      );
+      const visibleText: HTMLElement = guidance.querySelector('span');
+      const liveRegion: HTMLElement = element.querySelector('[role="status"]');
+      expect(visibleText.textContent).toBe(longGuidance);
+      expect(visibleText.getAttribute('aria-hidden')).toBe('true');
+      expect(window.getComputedStyle(visibleText).overflowWrap).toBe(
+        'anywhere'
+      );
+      expect(liveRegion.textContent).toBe(longGuidance);
+      expect(
+        guidance.querySelector('.e2e-test-dismiss-preview-guidance')
+      ).not.toBeNull();
+    });
+
+    for (const newPlayerIsEnabled of [false, true]) {
+      it(
+        'should keep a stable preview layout with new skin ' +
+          newPlayerIsEnabled,
+        () => {
+          mockPlatformFeatureService.status.NewLessonPlayer.isEnabled =
+            newPlayerIsEnabled;
+          fixture.detectChanges();
+          component.isExplorationPopulated = true;
+          component.voiceoversAreLoaded = true;
+          component.previewWarning = 'Preview started from "Second"';
+          playerPositionService.onActiveCardChanged.emit();
+          fixture.detectChanges();
+          const element: HTMLElement = fixture.nativeElement;
+          const container: HTMLElement = element.querySelector(
+            '.oppia-preview-tab-container'
+          );
+          const content: HTMLElement = element.querySelector(
+            '.oppia-preview-content'
+          );
+          const notice: HTMLElement = element.querySelector(
+            '.oppia-preview-state-warning'
+          );
+          const restart: HTMLElement = element.querySelector(
+            '.oppia-preview-bottom-right-container'
+          );
+          expect(
+            container.classList.contains(
+              'oppia-preview-tab-container-new-player'
+            )
+          ).toBe(newPlayerIsEnabled);
+          expect(
+            element.querySelector('oppia-conversation-skin') !== null
+          ).toBe(!newPlayerIsEnabled);
+          expect(
+            element.querySelector('.preview-conversation-skin') !== null
+          ).toBe(newPlayerIsEnabled);
+          expect(restart.parentElement).toBe(container);
+          expect(content.contains(notice)).toBe(true);
+          expect(content.contains(restart)).toBe(false);
+          if (newPlayerIsEnabled) {
+            const containerStyle = window.getComputedStyle(container);
+            expect(containerStyle.position).toBe('fixed');
+            expect(containerStyle.display).toBe('grid');
+            expect(window.getComputedStyle(content).display).toBe('flex');
+            const skin: HTMLElement = element.querySelector(
+              '.preview-conversation-skin'
+            );
+            expect(window.getComputedStyle(skin).position).not.toBe('fixed');
+            expect(window.getComputedStyle(restart).position).toBe('static');
+            expect(restart.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+              notice.getBoundingClientRect().top
+            );
+          } else {
+            expect(window.getComputedStyle(restart).position).toBe('fixed');
+          }
+        }
+      );
     }
 
     for (const newPlayerIsEnabled of [false, true]) {
@@ -1026,29 +1192,117 @@ describe('Preview Tab Component', () => {
           expect(
             element.querySelector('.oppia-preview-state-warning')
           ).toBeNull();
+          const container: HTMLElement = element.querySelector(
+            '.oppia-preview-tab-container'
+          );
           expect(
-            element.querySelector('.preview-conversation-skin-with-warning') !==
-              null
+            container.classList.contains(
+              'oppia-preview-tab-container-new-player'
+            )
           ).toBe(newPlayerIsEnabled);
-          expect(
-            element.querySelector(
-              '.preview-conversation-skin-with-dismissed-guidance'
-            ) !== null
-          ).toBe(newPlayerIsEnabled);
+          const previewSkin: HTMLElement = element.querySelector(
+            '.preview-conversation-skin'
+          );
+          expect(previewSkin !== null).toBe(newPlayerIsEnabled);
+          if (newPlayerIsEnabled) {
+            expect(window.getComputedStyle(container).position).toBe('fixed');
+            expect(window.getComputedStyle(previewSkin).position).not.toBe(
+              'fixed'
+            );
+            const restart: HTMLElement = element.querySelector(
+              '.oppia-preview-bottom-right-container'
+            );
+            expect(restart.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+              previewSkin.getBoundingClientRect().top
+            );
+          }
           setPreviewCard('Introduction', '<p>Ready</p>', 'Continue');
           playerPositionService.onActiveCardChanged.emit();
           fixture.detectChanges();
           expect(
-            element.querySelector('.preview-conversation-skin-with-warning')
+            element.querySelector('.e2e-test-preview-empty-state-message')
           ).toBeNull();
           expect(
-            element.querySelector(
-              '.preview-conversation-skin-with-dismissed-guidance'
+            container.classList.contains(
+              'oppia-preview-tab-container-new-player'
             )
-          ).toBeNull();
+          ).toBe(newPlayerIsEnabled);
         }
       );
     }
+
+    it(
+      'should bound and scroll a long parameter summary without hiding ' +
+        'the restart control',
+      () => {
+        spyOn(
+          explorationFeaturesService,
+          'areParametersEnabled'
+        ).and.returnValue(true);
+        mockPlatformFeatureService.status.NewLessonPlayer.isEnabled = true;
+        for (let index = 0; index < 80; index++) {
+          component.allParams['parameter' + index] = 'value' + index;
+        }
+        fixture.detectChanges();
+        component.isExplorationPopulated = true;
+        component.voiceoversAreLoaded = true;
+        playerPositionService.onActiveCardChanged.emit();
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+        const container: HTMLElement = element.querySelector(
+          '.oppia-preview-tab-container'
+        );
+        const summary: HTMLElement = element.querySelector(
+          '.oppia-parameter-summary'
+        );
+        const restart: HTMLElement = element.querySelector(
+          '.oppia-preview-bottom-right-container'
+        );
+        const restartButton: HTMLElement = element.querySelector(
+          '.e2e-test-preview-restart-button'
+        );
+        const notice: HTMLElement = element.querySelector(
+          '.oppia-preview-state-warning'
+        );
+
+        expect(summary).not.toBeNull();
+        expect(summary.querySelectorAll('tr').length).toBe(80);
+        expect(window.getComputedStyle(summary).overflowY).toBe('auto');
+        expect(
+          parseFloat(window.getComputedStyle(summary).maxHeight)
+        ).toBeGreaterThan(0);
+        const summaryRect = summary.getBoundingClientRect();
+        // The cap is 30vh, so the visible summary never exceeds that height.
+        expect(summaryRect.height).toBeLessThanOrEqual(
+          window.innerHeight * 0.3 + 1
+        );
+        // Every parameter remains reachable by scrolling inside the summary.
+        expect(summary.scrollHeight).toBeGreaterThan(summary.clientHeight);
+        summary.scrollTop = summary.scrollHeight;
+        expect(summary.scrollTop).toBeGreaterThan(0);
+        // Neither the summary nor the restart control overlaps the guidance.
+        expect(summaryRect.bottom).toBeLessThanOrEqual(
+          notice.getBoundingClientRect().top
+        );
+        expect(restart.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+          notice.getBoundingClientRect().top
+        );
+        // The restart button stays inside the visible preview region.
+        expect(
+          restartButton.getBoundingClientRect().top
+        ).toBeGreaterThanOrEqual(container.getBoundingClientRect().top);
+        expect(
+          restartButton.getBoundingClientRect().bottom
+        ).toBeLessThanOrEqual(container.getBoundingClientRect().bottom);
+
+        // The old lesson player keeps its previous unbounded summary.
+        mockPlatformFeatureService.status.NewLessonPlayer.isEnabled = false;
+        fixture.detectChanges();
+        expect(window.getComputedStyle(summary).maxHeight).toBe('none');
+        expect(window.getComputedStyle(restart).position).toBe('fixed');
+      }
+    );
 
     it('should unsubscribe when the preview is destroyed', () => {
       fixture.detectChanges();
@@ -1070,13 +1324,24 @@ describe('Preview Tab Component', () => {
           playerPositionService.onActiveCardChanged.emit();
           fixture.detectChanges();
           const element: HTMLElement = fixture.nativeElement;
+          const warning: HTMLElement = element.querySelector(
+            '.oppia-preview-state-warning'
+          );
+          const liveRegion: HTMLElement =
+            element.querySelector('[role="status"]');
           expect(
             element.querySelector('.e2e-test-preview-empty-state-message')
               ?.textContent
           ).toContain('I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION');
-          expect(
-            element.querySelector('[role="status"]')?.textContent
-          ).toContain('Preview started from "Second"');
+          expect(warning.textContent).toContain(
+            'Preview started from "Second"'
+          );
+          expect(liveRegion.textContent).toContain(
+            'I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION'
+          );
+          expect(liveRegion.textContent).not.toContain(
+            'Preview started from "Second"'
+          );
           expect(
             element.querySelector('oppia-conversation-skin') !== null
           ).toBe(!newPlayerIsEnabled);
@@ -1084,8 +1349,9 @@ describe('Preview Tab Component', () => {
             element.querySelector('oppia-new-conversation-skin') !== null
           ).toBe(newPlayerIsEnabled);
           expect(
-            element.querySelector('.oppia-preview-state-warning-new-player') !==
-              null
+            element
+              .querySelector('.oppia-preview-tab-container')
+              .classList.contains('oppia-preview-tab-container-new-player')
           ).toBe(newPlayerIsEnabled);
           setPreviewCard('Introduction', '<p>Ready</p>', 'Continue');
           playerPositionService.onActiveCardChanged.emit();
@@ -1094,30 +1360,39 @@ describe('Preview Tab Component', () => {
             element.querySelector('.e2e-test-preview-empty-state-message')
           ).toBeNull();
           expect(
-            element.querySelector('[role="status"]')?.textContent
+            element.querySelector('.oppia-preview-state-warning').textContent
           ).toContain('Preview started from "Second"');
+          expect(element.querySelector('[role="status"]')).toBe(liveRegion);
+          expect(liveRegion.textContent).toBe('');
           expect(
-            element.querySelector('.preview-conversation-skin-with-warning') !==
-              null
+            element
+              .querySelector('.oppia-preview-tab-container')
+              .classList.contains('oppia-preview-tab-container-new-player')
           ).toBe(newPlayerIsEnabled);
           component.previewWarning = '';
           fixture.detectChanges();
           expect(
             element.querySelector('.oppia-preview-state-warning')
           ).toBeNull();
+          expect(element.querySelector('[role="status"]')).toBe(liveRegion);
+          expect(liveRegion.textContent).toBe('');
           expect(
-            element.querySelector('[role="status"]')?.textContent?.trim()
-          ).toBe('');
-          expect(
-            element.querySelector('.preview-conversation-skin-with-warning')
-          ).toBeNull();
+            element
+              .querySelector('.oppia-preview-tab-container')
+              .classList.contains('oppia-preview-tab-container-new-player')
+          ).toBe(newPlayerIsEnabled);
+          // Changing the previewed card re-evaluates and restores guidance.
           setPreviewCard('Introduction', '', null);
           playerPositionService.onActiveCardChanged.emit();
           fixture.detectChanges();
           expect(
-            element.querySelector('.preview-conversation-skin-with-warning') !==
-              null
-          ).toBe(newPlayerIsEnabled);
+            element.querySelector('.e2e-test-preview-empty-state-message')
+              ?.textContent
+          ).toContain('I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION');
+          expect(
+            element.querySelector('[role="status"]')?.textContent
+          ).toContain('I18N_PREVIEW_TAB_MISSING_CONTENT_AND_INTERACTION');
+          expect(element.querySelector('[role="status"] button')).toBeNull();
         }
       );
     }

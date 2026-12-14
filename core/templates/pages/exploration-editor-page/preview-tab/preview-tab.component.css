@@ -46,6 +46,58 @@ html, body {
   display: flow-root;
 }
 
+/*
+  The new lesson player expects to fill the viewport and scroll its own
+  content. Keep it in a single fixed preview region so that notices and the
+  restart controls can reserve their own rows, instead of switching the
+  player itself between fixed and in-flow positioning.
+*/
+.oppia-preview-tab-container-new-player {
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  left: 0;
+  overflow: hidden;
+  position: fixed;
+  right: 0;
+  /* The global navbar is 56px tall and the editor navbar adds another 70px. */
+  top: calc(56px + 70px);
+  z-index: 1010;
+}
+
+.oppia-preview-tab-container-new-player .oppia-preview-content {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+}
+
+.oppia-preview-tab-container-new-player .restart-btn {
+  /* Keep the restart controls in their own row above the notice and player. */
+  bottom: auto;
+  grid-column: 1;
+  grid-row: 1;
+  /* Mirror the 10px margin that the restart button already has above it. */
+  margin-bottom: 10px;
+  margin-left: auto;
+  position: static;
+  top: auto;
+  width: fit-content;
+}
+
+/*
+  Bound the parameter summary so a long parameter list cannot push the
+  restart control out of the viewport or leave the player with no room.
+  The cap includes the summary's padding so 30vh is the real visible height.
+*/
+.oppia-preview-tab-container-new-player .oppia-parameter-summary {
+  box-sizing: border-box;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
 .oppia-preview-state-warning {
   background-color: #fff;
   border: 1px solid #ccc;
@@ -62,6 +114,10 @@ html, body {
   width: fit-content;
 }
 
+.oppia-preview-tab-container-new-player .oppia-preview-state-warning {
+  flex-shrink: 0;
+}
+
 .oppia-preview-guidance {
   align-items: center;
   display: flex;
@@ -73,10 +129,21 @@ html, body {
   overflow-wrap: anywhere;
 }
 
+/* Provide a 24px tap target while keeping the close icon compact. */
 .oppia-preview-guidance-dismiss {
+  background-size: 12px 12px;
+  box-sizing: border-box;
   flex-shrink: 0;
-  height: 16px;
-  width: 16px;
+  height: 24px;
+  min-height: 24px;
+  min-width: 24px;
+  padding: 6px;
+  width: 24px;
+}
+
+/* Reuse Oppia's blue focus indicator for keyboard focus. */
+.oppia-preview-guidance-dismiss:focus-visible {
+  outline: 2px solid rgb(23, 23, 255);
 }
 
 .oppia-param-column {
@@ -94,42 +161,16 @@ html, body {
 }
 
 .preview-conversation-skin {
-  bottom: 0;
-  left: 0;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  position: fixed;
-  right: 0;
-  top: 126px;
+  position: relative;
   z-index: 1010;
 }
 
-/* Keep preview notices and cards in flow so wrapped messages cannot cover cards. */
-.preview-conversation-skin-with-warning {
-  display: block;
-  position: relative;
-  top: 0;
-}
-
-.restart-btn {
-  top: 116px;
-}
-
-/* Reserve the new player's fixed restart-button row at every screen width. */
-.oppia-preview-state-warning-new-player {
-  margin-top: 60px;
-}
-
-/* Keep the restart row clear when dismissed guidance no longer reserves it. */
-.preview-conversation-skin-with-dismissed-guidance {
-  margin-top: 60px;
-}
-
 @media (max-width: 768px) {
-  .restart-btn {
-    top: 46px;
-  }
-
-  .preview-conversation-skin {
-    top: 0;
+  .oppia-preview-tab-container-new-player {
+    /* The editor navbar is hidden at this width, so only the global navbar remains. */
+    top: 56px;
   }
 }
