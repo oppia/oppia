@@ -72,7 +72,6 @@ if MYPY:  # pragma: no cover
 
 
 class BaseEditorControllerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         """Completes the sign-up process for self.EDITOR_EMAIL."""
         super().setUp()
@@ -143,7 +142,6 @@ class BaseEditorControllerTests(test_utils.GenericTestBase):
 
 
 class EditorTests(BaseEditorControllerTests):
-
     def setUp(self) -> None:
         super().setUp()
         exp_services.load_demo('0')
@@ -1077,7 +1075,6 @@ solicit_answer_details: false
 
 
 class ExplorationSnapshotsHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
@@ -1156,7 +1153,6 @@ class ExplorationSnapshotsHandlerTests(test_utils.GenericTestBase):
 
 
 class ExplorationStatisticsHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
@@ -1238,7 +1234,6 @@ class ExplorationStatisticsHandlerTests(test_utils.GenericTestBase):
 
 
 class StartedTutorialEventHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
@@ -1270,7 +1265,6 @@ class StartedTutorialEventHandlerTests(test_utils.GenericTestBase):
 
 
 class TopUnresolvedAnswersHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
@@ -1295,7 +1289,6 @@ class TopUnresolvedAnswersHandlerTests(test_utils.GenericTestBase):
 
 
 class StateInteractionStatsHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
@@ -1364,7 +1357,6 @@ class StateInteractionStatsHandlerTests(test_utils.GenericTestBase):
 
 
 class ExplorationDeletionRightsTests(BaseEditorControllerTests):
-
     def test_deletion_rights_for_unpublished_exploration(self) -> None:
         """Test rights management for deletion of unpublished explorations."""
         # Unpublished exploration id.
@@ -1468,8 +1460,9 @@ class ExplorationDeletionRightsTests(BaseEditorControllerTests):
             if msg != log_from_google_app_engine:
                 observed_log_messages.append(msg)
 
-        with self.swap(logging, 'info', mock_logging_function), self.swap(
-            logging, 'debug', mock_logging_function
+        with (
+            self.swap(logging, 'info', mock_logging_function),
+            self.swap(logging, 'debug', mock_logging_function),
         ):
             # Checking for non-moderator/non-admin.
 
@@ -2127,8 +2120,7 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
             expected_status_int=401,
         )
         error_msg = (
-            'You do not have credentials to change rights '
-            'for this exploration.'
+            'You do not have credentials to change rights for this exploration.'
         )
         self.assertEqual(response['error'], error_msg)
         reader_dict = self.get_json(
@@ -2277,8 +2269,7 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
             expected_status_int=401,
         )
         error_msg = (
-            'You do not have credentials to change rights '
-            'for this exploration.'
+            'You do not have credentials to change rights for this exploration.'
         )
         self.assertEqual(response['error'], error_msg)
         reader_dict = self.get_json(
@@ -2421,8 +2412,7 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
             expected_status_int=401,
         )
         error_msg = (
-            'You do not have credentials to change rights '
-            'for this exploration.'
+            'You do not have credentials to change rights for this exploration.'
         )
         self.assertEqual(response['error'], error_msg)
         reader_dict = self.get_json(
@@ -3606,14 +3596,17 @@ class EditorAutosaveTest(BaseEditorControllerTests):
         user_settings = user_services.get_user_settings(self.owner_id)
         user_settings.preferred_language_codes = ['hi', 'es']
         user_services.save_user_settings(user_settings)
-        with self.swap_to_always_return(
-            exp_services,
-            'get_story_id_linked_to_exploration',
-            value='story_id',
-        ), self.swap_to_always_return(
-            translation_services,
-            'get_displayable_translation_languages',
-            value=['hi'],
+        with (
+            self.swap_to_always_return(
+                exp_services,
+                'get_story_id_linked_to_exploration',
+                value='story_id',
+            ),
+            self.swap_to_always_return(
+                translation_services,
+                'get_displayable_translation_languages',
+                value=['hi'],
+            ),
         ):
             response = self.get_json(
                 '/createhandler/data/%s' % self.EXP_ID2,
@@ -3625,14 +3618,17 @@ class EditorAutosaveTest(BaseEditorControllerTests):
     def test_exploration_loaded_with_translation_languages_fetch_failure(
         self,
     ) -> None:
-        with self.swap_to_always_return(
-            exp_services,
-            'get_story_id_linked_to_exploration',
-            value='story_id',
-        ), self.swap_to_always_raise(
-            translation_services,
-            'get_displayable_translation_languages',
-            error=Exception('Translation fetch failure'),
+        with (
+            self.swap_to_always_return(
+                exp_services,
+                'get_story_id_linked_to_exploration',
+                value='story_id',
+            ),
+            self.swap_to_always_raise(
+                translation_services,
+                'get_displayable_translation_languages',
+                error=Exception('Translation fetch failure'),
+            ),
         ):
             response = self.get_json(
                 '/createhandler/data/%s' % self.EXP_ID2,
@@ -3644,18 +3640,22 @@ class EditorAutosaveTest(BaseEditorControllerTests):
         real_data = exp_services.get_user_exploration_data(
             self.owner_id, self.EXP_ID2, apply_draft=True
         )
-        with self.swap_to_always_return(
-            exp_services,
-            'get_user_exploration_data',
-            value=real_data,
-        ), self.swap_to_always_return(
-            exp_services,
-            'get_story_id_linked_to_exploration',
-            value='story_id',
-        ), self.swap_to_always_return(
-            exp_fetchers,
-            'get_exploration_by_id',
-            value=None,
+        with (
+            self.swap_to_always_return(
+                exp_services,
+                'get_user_exploration_data',
+                value=real_data,
+            ),
+            self.swap_to_always_return(
+                exp_services,
+                'get_story_id_linked_to_exploration',
+                value='story_id',
+            ),
+            self.swap_to_always_return(
+                exp_fetchers,
+                'get_exploration_by_id',
+                value=None,
+            ),
         ):
             response = self.get_json(
                 '/createhandler/data/%s' % self.EXP_ID2,
@@ -3888,7 +3888,6 @@ class EditorAutosaveTest(BaseEditorControllerTests):
 
 
 class HasSeenTutorialTests(BaseEditorControllerTests):
-
     def test_get_user_has_seen_editor_tutorial(self) -> None:
         self.login(self.OWNER_EMAIL)
 
@@ -3933,7 +3932,6 @@ class HasSeenTutorialTests(BaseEditorControllerTests):
 
 
 class StateAnswerStatisticsHandlerTests(BaseEditorControllerTests):
-
     def test_get_invalid_exploration_id(self) -> None:
         with self.login_context(self.OWNER_EMAIL):
             illegal_id = '@#$%^&*'
@@ -3985,7 +3983,6 @@ class StateAnswerStatisticsHandlerTests(BaseEditorControllerTests):
 
 
 class LearnerAnswerInfoHandlerTests(BaseEditorControllerTests):
-
     def setUp(self) -> None:
         super().setUp()
         self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
@@ -4249,7 +4246,6 @@ class LearnerAnswerInfoHandlerTests(BaseEditorControllerTests):
 
 
 class UserExplorationPermissionsHandlerTests(BaseEditorControllerTests):
-
     def test_rights_handler_returns_appropriate_rights(self) -> None:
         """Test that rights handler returns the correct rights of a user
         for an exploration.
@@ -4277,7 +4273,6 @@ class UserExplorationPermissionsHandlerTests(BaseEditorControllerTests):
 
 
 class ImageUploadHandlerTests(BaseEditorControllerTests):
-
     def test_return_error_when_image_not_uploaded(self) -> None:
         """Test that an error is returned when no image is uploaded."""
 
