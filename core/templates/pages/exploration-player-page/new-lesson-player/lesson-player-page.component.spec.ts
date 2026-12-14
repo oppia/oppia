@@ -27,9 +27,12 @@ import {TranslateService} from '@ngx-translate/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 
 import {
+  createDomainResponseFromRawBackendResponse,
   FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendApiService,
 } from 'domain/exploration/read-only-exploration-backend-api.service';
+import {LoggerService} from 'services/contextual/logger.service';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {ExplorationPermissionsBackendApiService} from 'domain/exploration/exploration-permissions-backend-api.service';
 import {PageContextService} from 'services/page-context.service';
 import {MetaTagCustomizationService} from 'services/contextual/meta-tag-customization.service';
@@ -173,14 +176,53 @@ describe('New Lesson Player Page', () => {
 
   it('should initialize component successfully', fakeAsync(() => {
     const expId = 'exp_id';
-    const response = {
-      exploration: {
-        title: 'Test',
-        objective: 'test objective',
-        language_code: 'en',
+    const response = createDomainResponseFromRawBackendResponse(
+      {
+        can_edit: true,
+        exploration: {
+          init_state_name: 'Introduction',
+          param_changes: [],
+          param_specs: {},
+          states: {},
+          title: 'Test',
+          language_code: 'en',
+          objective: 'test objective',
+          next_content_id_index: 0,
+        },
+        exploration_metadata: {
+          title: 'Test',
+          category: 'Algebra',
+          objective: 'test objective',
+          language_code: 'en',
+          tags: [],
+          blurb: '',
+          author_notes: '',
+          states_schema_version: 50,
+          init_state_name: 'Introduction',
+          param_specs: {},
+          param_changes: [],
+          auto_tts_enabled: false,
+          edits_allowed: true,
+        },
+        exploration_id: 'exp_id',
+        is_logged_in: true,
+        session_id: 'session_id',
+        version: 1,
+        preferred_audio_language_code: 'en',
+        preferred_language_codes: [],
+        auto_tts_enabled: false,
+        record_playthrough_probability: 1,
+        draft_change_list_id: 0,
+        has_viewed_lesson_info_modal_once: false,
+        furthest_reached_checkpoint_exp_version: 1,
+        furthest_reached_checkpoint_state_name: 'Introduction',
+        most_recently_reached_checkpoint_state_name: 'Introduction',
+        most_recently_reached_checkpoint_exp_version: 1,
+        displayable_language_codes: ['en'],
       },
-      version: 1,
-    };
+      TestBed.inject(LoggerService),
+      TestBed.inject(UrlInterpolationService)
+    );
     const permissionsResponse = {
       canPublish: false,
     };
@@ -193,9 +235,7 @@ describe('New Lesson Player Page', () => {
     spyOn(
       readOnlyExplorationBackendApiService,
       'fetchExplorationAsync'
-    ).and.returnValue(
-      Promise.resolve(response as FetchExplorationBackendResponse)
-    );
+    ).and.returnValue(Promise.resolve(response));
     spyOn(
       explorationPermissionsBackendApiService,
       'getPermissionsAsync'
@@ -227,7 +267,7 @@ describe('New Lesson Player Page', () => {
       expId,
       'exploration',
       response.version,
-      response.exploration.language_code
+      response.exploration.languageCode
     );
     expect(entityVoiceoversService.fetchEntityVoiceovers).toHaveBeenCalled();
     expect(componentInstance.setPageTitle).toHaveBeenCalled();
@@ -243,7 +283,7 @@ describe('New Lesson Player Page', () => {
       {
         propertyType: 'itemprop',
         propertyValue: 'description',
-        content: response.exploration.objective,
+        content: response.exploration_metadata.getObjective(),
       },
       {
         propertyType: 'property',
@@ -253,7 +293,7 @@ describe('New Lesson Player Page', () => {
       {
         propertyType: 'property',
         propertyValue: 'og:description',
-        content: response.exploration.objective,
+        content: response.exploration_metadata.getObjective(),
       },
     ]);
     expect(urlService.isIframed).toHaveBeenCalled();

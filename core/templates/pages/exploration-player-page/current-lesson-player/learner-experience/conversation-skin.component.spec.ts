@@ -35,13 +35,14 @@ import {Collection} from '../../../../domain/collection/collection.model';
 import {GuestCollectionProgressService} from '../../../../domain/collection/guest-collection-progress.service';
 import {ReadOnlyCollectionBackendApiService} from '../../../../domain/collection/read-only-collection-backend-api.service';
 import {Interaction} from '../../../../domain/exploration/interaction.model';
-import {State} from '../../../../domain/state/state.model';
 import {StateObjectsBackendDict} from '../../../../domain/exploration/states.model';
 import {CheckpointProgressService} from '../../services/checkpoint-progress.service';
 import {
+  createDomainResponseFromRawBackendResponse,
   FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendApiService,
 } from '../../../../domain/exploration/read-only-exploration-backend-api.service';
+import {RawFetchExplorationBackendResponse} from '../../../../domain/exploration/exploration-backend-response.model';
 import {StateCard} from '../../../../domain/state_card/state-card.model';
 import {ReadOnlyStoryNode} from '../../../../domain/story_viewer/read-only-story-node.model';
 import {StoryPlaythrough} from '../../../../domain/story_viewer/story-playthrough.model';
@@ -91,6 +92,7 @@ import {LearnerExplorationSummary} from '../../../../domain/summary/learner-expl
 import {ChapterProgressService} from '../../services/chapter-progress.service';
 import {CardAnimationService} from '../../services/card-animation.service';
 import {PreventPageUnloadEventService} from 'services/prevent-page-unload-event.service';
+import {LoggerService} from 'services/contextual/logger.service';
 import {AuthService} from 'services/auth.service';
 import {InteractionRulesService} from 'pages/exploration-player-page/services/answer-classification.service';
 import {CollectionPlaythrough} from '../../../../domain/collection/collection-playthrough.model';
@@ -362,7 +364,8 @@ describe('Conversation skin component', () => {
     draft_changes: null,
   };
 
-  let explorationResponse: FetchExplorationBackendResponse = {
+  let explorationResponse: FetchExplorationBackendResponse;
+  let rawExplorationResponse: RawFetchExplorationBackendResponse = {
     exploration_id: 'exp_id',
     is_logged_in: true,
     session_id: 'KERH',
@@ -406,7 +409,8 @@ describe('Conversation skin component', () => {
     most_recently_reached_checkpoint_exp_version: 2,
   };
 
-  let sampleExpResponse: FetchExplorationBackendResponse = {
+  let sampleExpResponse: FetchExplorationBackendResponse;
+  let rawSampleExpResponse: RawFetchExplorationBackendResponse = {
     exploration_id: 'exp_id',
     is_logged_in: true,
     session_id: 'KERH',
@@ -537,6 +541,16 @@ describe('Conversation skin component', () => {
     windowRef = TestBed.inject(WindowRef);
     readOnlyExplorationBackendApiService = TestBed.inject(
       ReadOnlyExplorationBackendApiService
+    );
+    explorationResponse = createDomainResponseFromRawBackendResponse(
+      rawExplorationResponse,
+      TestBed.inject(LoggerService),
+      urlInterpolationService
+    );
+    sampleExpResponse = createDomainResponseFromRawBackendResponse(
+      rawSampleExpResponse,
+      TestBed.inject(LoggerService),
+      urlInterpolationService
     );
     conceptCardManagerService = TestBed.inject(ConceptCardManagerService);
     translateService = TestBed.inject(TranslateService);
@@ -1416,7 +1430,7 @@ describe('Conversation skin component', () => {
       let alertMessageElement = document.createElement('div');
       alertMessageElement.className = 'oppia-exploration-checkpoints-message';
       const expResponse = explorationResponse;
-      expResponse.exploration.states.Mid.card_is_checkpoint = true;
+      expResponse.exploration.states.getState('Mid').cardIsCheckpoint = true;
 
       spyOn(userService, 'getUserInfoAsync').and.returnValue(
         Promise.resolve(
@@ -1488,17 +1502,17 @@ describe('Conversation skin component', () => {
           if (stateName === 'Mid') {
             return {
               cardIsCheckpoint: true,
-              ...expResponse.exploration.states.Mid,
+              ...expResponse.exploration.states.getState('Mid'),
             };
           } else if (stateName === 'Start') {
             return {
               cardIsCheckpoint: true,
-              ...expResponse.exploration.states.Start,
+              ...expResponse.exploration.states.getState('Start'),
             };
           } else if (stateName === 'End') {
             return {
               cardIsCheckpoint: false,
-              ...expResponse.exploration.states.End,
+              ...expResponse.exploration.states.getState('End'),
             };
           }
         }
@@ -1506,7 +1520,7 @@ describe('Conversation skin component', () => {
 
       spyOn(playerPositionService, 'getDisplayedCardIndex').and.returnValue(1);
       spyOn(explorationEngineService, 'getState').and.returnValue(
-        State.createFromBackendDict('Mid', expResponse.exploration.states.Mid)
+        expResponse.exploration.states.getState('Mid')
       );
       spyOn(document, 'querySelector')
         .withArgs('.oppia-exploration-checkpoints-message')
