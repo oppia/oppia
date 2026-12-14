@@ -36,3 +36,27 @@ class InvalidEntityTypeError(base_validation_errors.BaseValidationError):
     ) -> None:
         message = 'entity type %s is invalid.' % model.entity_type
         super().__init__(message, model)
+
+
+class FeedbackThreadMessageHistoryError(
+    base_validation_errors.BaseValidationError
+):
+    """Error class for inconsistent feedback thread message histories."""
+
+    def __init__(
+        self,
+        model: feedback_models.GeneralFeedbackThreadModel,
+        message: str,
+    ) -> None:
+        super().__init__(message, model)
+
+
+class FeedbackThreadCachedValueError(base_validation_errors.BaseValidationError):
+    """Error class for stale feedback thread cached values."""
+
+    def __init__(
+        self,
+        model: feedback_models.GeneralFeedbackThreadModel,
+        message: str,
+    ) -> None:
+        super().__init__(message, model)

@@ -52,3 +52,34 @@ class InvalidEntityTypeErrorTests(
             'InvalidEntityTypeError in GeneralFeedbackThreadModel(id="123"):'
             ' entity type %s is invalid.' % model.entity_type,
         )
+
+
+class FeedbackThreadValidationErrorTests(
+    base_validation_errors_test.AuditErrorsTestBase
+):
+    """Tests feedback thread history and cache validation errors."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.model = feedback_models.GeneralFeedbackThreadModel(
+            id='exploration.exp.thread',
+            entity_id='exp',
+            subject='Subject',
+            entity_type='exploration',
+            created_on=self.NOW,
+            last_updated=self.NOW,
+        )
+
+    def test_message_history_error_message(self) -> None:
+        error = (
+            feedback_validation_errors.FeedbackThreadMessageHistoryError(
+                self.model, 'History is invalid.'
+            )
+        )
+        self.assertIn('History is invalid.', error.stderr)
+
+    def test_cached_value_error_message(self) -> None:
+        error = feedback_validation_errors.FeedbackThreadCachedValueError(
+            self.model, 'Cache is stale.'
+        )
+        self.assertIn('Cache is stale.', error.stderr)
