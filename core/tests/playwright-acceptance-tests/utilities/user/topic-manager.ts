@@ -1122,13 +1122,6 @@ export class TopicManager extends BaseUser {
   }
 
   /**
-   * Navigates to the topics and skills dashboard page.
-   */
-  async navigateToTopicAndSkillsDashboardPage(): Promise<void> {
-    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
-  }
-
-  /**
    * Open the topic editor page for a topic.
    * @param {string} topicName - The name of the topic to be opened in the editor.
    */
