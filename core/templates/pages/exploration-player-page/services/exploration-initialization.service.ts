@@ -126,9 +126,7 @@ export class ExplorationInitializationService {
       let explorationData: FetchExplorationBackendResponse = combinedData[0];
       let featuresData = combinedData[1];
       this.explorationFeaturesService.init(
-        {
-          ...explorationData.exploration,
-        },
+        explorationData.exploration,
         featuresData
       );
       if (
@@ -176,21 +174,7 @@ export class ExplorationInitializationService {
       returnDict.record_playthrough_probability
     );
     this.explorationEngineService.init(
-      {
-        auto_tts_enabled: returnDict.auto_tts_enabled,
-        draft_changes: [],
-        is_version_of_draft_valid: true,
-        init_state_name: returnDict.exploration.init_state_name,
-        param_changes: returnDict.exploration.param_changes,
-        param_specs: returnDict.exploration.param_specs,
-        states: returnDict.exploration.states,
-        title: returnDict.exploration.title,
-        draft_change_list_id: returnDict.draft_change_list_id,
-        language_code: returnDict.exploration.language_code,
-        version: returnDict.version,
-        next_content_id_index: returnDict.exploration.next_content_id_index,
-        exploration_metadata: returnDict.exploration_metadata,
-      },
+      returnDict.exploration,
       returnDict.version,
       returnDict.preferred_audio_language_code,
       returnDict.auto_tts_enabled,

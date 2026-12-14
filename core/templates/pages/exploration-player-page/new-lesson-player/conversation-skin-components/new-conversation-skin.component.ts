@@ -390,7 +390,7 @@ export class NewConversationSkinComponent {
           .loadLatestExplorationAsync(this.explorationId, this.pidInUrl)
           .then(response => {
             expVersion = response.version;
-            firstStateName = response.exploration.init_state_name;
+            firstStateName = response.exploration.initStateName;
             let mostRecentlyReachedCheckpoint =
               response.most_recently_reached_checkpoint_state_name;
 

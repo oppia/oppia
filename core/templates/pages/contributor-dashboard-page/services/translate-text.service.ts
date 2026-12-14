@@ -113,8 +113,8 @@ export class TranslateTextService {
           expId,
           Number(translatableTexts.explorationVersion)
         );
-      const initStateName = response.exploration.init_state_name;
-      const states = States.createFromBackendDict(response.exploration.states);
+      const initStateName = response.exploration.initStateName;
+      const states = response.exploration.states;
       const traversal = this.computeGraphService.computeBfsTraversalOfStates(
         initStateName,
         states,

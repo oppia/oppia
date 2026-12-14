@@ -20,11 +20,12 @@
 import {Injectable} from '@angular/core';
 
 import {ExplorationFeatures} from 'services/exploration-features-backend-api.service';
+import {Exploration} from 'domain/exploration/exploration.model';
 import {ParamChangeBackendDict} from 'domain/exploration/param-change.model';
-import {StateObjectsBackendDict} from 'domain/exploration/states.model';
+import {StateObjectsBackendDict, States} from 'domain/exploration/states.model';
 
 export interface ExplorationDataDict {
-  param_changes: ParamChangeBackendDict[] | [];
+  param_changes: ParamChangeBackendDict[];
   states: StateObjectsBackendDict;
 }
 
@@ -48,7 +49,7 @@ export class ExplorationFeaturesService {
    * @param featuresData - An ExplorationFeatures object.
    */
   init(
-    explorationData: ExplorationDataDict,
+    explorationData: Exploration | ExplorationDataDict,
     featuresData: ExplorationFeatures
   ): void {
     if (ExplorationFeaturesService.serviceIsInitialized) {
@@ -56,14 +57,22 @@ export class ExplorationFeaturesService {
     }
     ExplorationFeaturesService.settings.isPlaythroughRecordingEnabled =
       featuresData.explorationIsCurated;
-    if (
-      explorationData.param_changes &&
-      explorationData.param_changes.length > 0
-    ) {
+    const paramChanges =
+      explorationData instanceof Exploration
+        ? explorationData.paramChanges
+        : explorationData.param_changes;
+    if (paramChanges.length > 0) {
       this.enableParameters();
     } else {
-      for (var state in explorationData.states) {
-        if (explorationData.states[state].param_changes.length > 0) {
+      const states =
+        explorationData instanceof Exploration
+          ? explorationData.states.getStateObjects()
+          : States.createFromBackendDict(
+              explorationData.states
+            ).getStateObjects();
+
+      for (const state in states) {
+        if (states[state].paramChanges.length > 0) {
           this.enableParameters();
           break;
         }

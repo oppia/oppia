@@ -43,7 +43,9 @@ import {LoggerService} from '../../../../services/contextual/logger.service';
 import {
   FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendApiService,
+  createDomainResponseFromRawBackendResponse,
 } from '../../../../domain/exploration/read-only-exploration-backend-api.service';
+import {RawFetchExplorationBackendResponse} from '../../../../domain/exploration/exploration-backend-response.model';
 import {ExplorationEngineService} from '../../services/exploration-engine.service';
 import {State, StateBackendDict} from '../../../../domain/state/state.model';
 import {EditableExplorationBackendApiService} from '../../../../domain/exploration/editable-exploration-backend-api.service';
@@ -710,221 +712,226 @@ describe('ExplorationFooterComponent', () => {
     };
     spyOn(ngbModal, 'open').and.returnValue(modalRef);
 
-    let sampleExpResponse: FetchExplorationBackendResponse = {
-      exploration_id: '0',
-      displayable_language_codes: [],
-      is_logged_in: true,
-      session_id: 'KERH',
-      draft_change_list_id: 0,
-      exploration: {
-        init_state_name: 'Introduction',
-        param_changes: [],
-        param_specs: {},
-        title: 'Exploration',
-        next_content_id_index: 5,
-        language_code: 'en',
-        objective: 'To learn',
-        states: {
-          Start: {
-            classifier_model_id: null,
-            inapplicable_skill_misconception_ids: null,
-            solicit_answer_details: false,
-            interaction: {
-              solution: null,
-              confirmed_unclassified_answers: [],
-              id: 'TextInput',
-              hints: [],
-              customization_args: {
-                rows: {
-                  value: 1,
-                },
-                placeholder: {
-                  value: {
-                    unicode_str: '',
-                    content_id: 'ca_placeholder_0',
+    let sampleExpResponse: FetchExplorationBackendResponse =
+      createDomainResponseFromRawBackendResponse(
+        {
+          exploration_id: '0',
+          displayable_language_codes: [],
+          is_logged_in: true,
+          session_id: 'KERH',
+          draft_change_list_id: 0,
+          exploration: {
+            init_state_name: 'Introduction',
+            param_changes: [],
+            param_specs: {},
+            title: 'Exploration',
+            next_content_id_index: 5,
+            language_code: 'en',
+            objective: 'To learn',
+            states: {
+              Start: {
+                classifier_model_id: null,
+                inapplicable_skill_misconception_ids: null,
+                solicit_answer_details: false,
+                interaction: {
+                  solution: null,
+                  confirmed_unclassified_answers: [],
+                  id: 'TextInput',
+                  hints: [],
+                  customization_args: {
+                    rows: {
+                      value: 1,
+                    },
+                    placeholder: {
+                      value: {
+                        unicode_str: '',
+                        content_id: 'ca_placeholder_0',
+                      },
+                    },
+                    catchMisspellings: {
+                      value: false,
+                    },
                   },
-                },
-                catchMisspellings: {
-                  value: false,
-                },
-              },
-              answer_groups: [
-                {
-                  outcome: {
+                  answer_groups: [
+                    {
+                      outcome: {
+                        missing_prerequisite_skill_id: null,
+                        refresher_exploration_id: null,
+                        labelled_as_correct: false,
+                        feedback: {
+                          content_id: 'feedback_1',
+                          html: '<p>Good Job</p>',
+                        },
+                        param_changes: [],
+                        dest_if_really_stuck: null,
+                        dest: 'Mid',
+                      },
+                      training_data: [],
+                      rule_specs: [
+                        {
+                          inputs: {
+                            x: {
+                              normalizedStrSet: ['answer'],
+                              contentId: 'rule_input_2',
+                            },
+                          },
+                          rule_type: 'FuzzyEquals',
+                        },
+                      ],
+                      tagged_skill_misconception_id: null,
+                    },
+                  ],
+                  default_outcome: {
                     missing_prerequisite_skill_id: null,
                     refresher_exploration_id: null,
                     labelled_as_correct: false,
                     feedback: {
-                      content_id: 'feedback_1',
-                      html: '<p>Good Job</p>',
+                      content_id: 'default_outcome',
+                      html: '<p>Try again.</p>',
+                    },
+                    param_changes: [],
+                    dest_if_really_stuck: null,
+                    dest: 'Start',
+                  },
+                },
+                param_changes: [],
+                card_is_checkpoint: true,
+                linked_skill_id: null,
+                content: {
+                  content_id: 'content',
+                  html: '<p>First Question</p>',
+                },
+              },
+              End: {
+                classifier_model_id: null,
+                inapplicable_skill_misconception_ids: null,
+                solicit_answer_details: false,
+                interaction: {
+                  solution: null,
+                  confirmed_unclassified_answers: [],
+                  id: 'EndExploration',
+                  hints: [],
+                  customization_args: {
+                    recommendedExplorationIds: {
+                      value: ['recommnendedExplorationId'],
+                    },
+                  },
+                  answer_groups: [],
+                  default_outcome: null,
+                },
+                param_changes: [],
+                card_is_checkpoint: false,
+                linked_skill_id: null,
+                content: {
+                  content_id: 'content',
+                  html: 'Congratulations, you have finished!',
+                },
+              },
+              Mid: {
+                classifier_model_id: null,
+                inapplicable_skill_misconception_ids: null,
+                solicit_answer_details: false,
+                interaction: {
+                  solution: null,
+                  confirmed_unclassified_answers: [],
+                  id: 'TextInput',
+                  hints: [],
+                  customization_args: {
+                    rows: {
+                      value: 1,
+                    },
+                    placeholder: {
+                      value: {
+                        unicode_str: '',
+                        content_id: 'ca_placeholder_0',
+                      },
+                    },
+                    catchMisspellings: {
+                      value: false,
+                    },
+                  },
+                  answer_groups: [
+                    {
+                      outcome: {
+                        missing_prerequisite_skill_id: null,
+                        refresher_exploration_id: null,
+                        labelled_as_correct: false,
+                        feedback: {
+                          content_id: 'feedback_1',
+                          html: ' <p>Good Job</p>',
+                        },
+                        param_changes: [],
+                        dest_if_really_stuck: null,
+                        dest: 'End',
+                      },
+                      training_data: [],
+                      rule_specs: [
+                        {
+                          inputs: {
+                            x: {
+                              normalizedStrSet: ['answer'],
+                              contentId: 'rule_input_2',
+                            },
+                          },
+                          rule_type: 'FuzzyEquals',
+                        },
+                      ],
+                      tagged_skill_misconception_id: null,
+                    },
+                  ],
+                  default_outcome: {
+                    missing_prerequisite_skill_id: null,
+                    refresher_exploration_id: null,
+                    labelled_as_correct: false,
+                    feedback: {
+                      content_id: 'default_outcome',
+                      html: '<p>try again.</p>',
                     },
                     param_changes: [],
                     dest_if_really_stuck: null,
                     dest: 'Mid',
                   },
-                  training_data: [],
-                  rule_specs: [
-                    {
-                      inputs: {
-                        x: {
-                          normalizedStrSet: ['answer'],
-                          contentId: 'rule_input_2',
-                        },
-                      },
-                      rule_type: 'FuzzyEquals',
-                    },
-                  ],
-                  tagged_skill_misconception_id: null,
-                },
-              ],
-              default_outcome: {
-                missing_prerequisite_skill_id: null,
-                refresher_exploration_id: null,
-                labelled_as_correct: false,
-                feedback: {
-                  content_id: 'default_outcome',
-                  html: '<p>Try again.</p>',
                 },
                 param_changes: [],
-                dest_if_really_stuck: null,
-                dest: 'Start',
+                card_is_checkpoint: true,
+                linked_skill_id: null,
+                content: {
+                  content_id: 'content',
+                  html: '<p>Second Question</p>',
+                },
               },
-            },
-            param_changes: [],
-            card_is_checkpoint: true,
-            linked_skill_id: null,
-            content: {
-              content_id: 'content',
-              html: '<p>First Question</p>',
             },
           },
-          End: {
-            classifier_model_id: null,
-            inapplicable_skill_misconception_ids: null,
-            solicit_answer_details: false,
-            interaction: {
-              solution: null,
-              confirmed_unclassified_answers: [],
-              id: 'EndExploration',
-              hints: [],
-              customization_args: {
-                recommendedExplorationIds: {
-                  value: ['recommnendedExplorationId'],
-                },
-              },
-              answer_groups: [],
-              default_outcome: null,
-            },
+          exploration_metadata: {
+            title: 'Exploration',
+            category: 'Algebra',
+            objective: 'To learn',
+            language_code: 'en',
+            tags: [],
+            blurb: '',
+            author_notes: '',
+            states_schema_version: 50,
+            init_state_name: 'Introduction',
+            param_specs: {},
             param_changes: [],
-            card_is_checkpoint: false,
-            linked_skill_id: null,
-            content: {
-              content_id: 'content',
-              html: 'Congratulations, you have finished!',
-            },
+            auto_tts_enabled: false,
+            edits_allowed: true,
           },
-          Mid: {
-            classifier_model_id: null,
-            inapplicable_skill_misconception_ids: null,
-            solicit_answer_details: false,
-            interaction: {
-              solution: null,
-              confirmed_unclassified_answers: [],
-              id: 'TextInput',
-              hints: [],
-              customization_args: {
-                rows: {
-                  value: 1,
-                },
-                placeholder: {
-                  value: {
-                    unicode_str: '',
-                    content_id: 'ca_placeholder_0',
-                  },
-                },
-                catchMisspellings: {
-                  value: false,
-                },
-              },
-              answer_groups: [
-                {
-                  outcome: {
-                    missing_prerequisite_skill_id: null,
-                    refresher_exploration_id: null,
-                    labelled_as_correct: false,
-                    feedback: {
-                      content_id: 'feedback_1',
-                      html: ' <p>Good Job</p>',
-                    },
-                    param_changes: [],
-                    dest_if_really_stuck: null,
-                    dest: 'End',
-                  },
-                  training_data: [],
-                  rule_specs: [
-                    {
-                      inputs: {
-                        x: {
-                          normalizedStrSet: ['answer'],
-                          contentId: 'rule_input_2',
-                        },
-                      },
-                      rule_type: 'FuzzyEquals',
-                    },
-                  ],
-                  tagged_skill_misconception_id: null,
-                },
-              ],
-              default_outcome: {
-                missing_prerequisite_skill_id: null,
-                refresher_exploration_id: null,
-                labelled_as_correct: false,
-                feedback: {
-                  content_id: 'default_outcome',
-                  html: '<p>try again.</p>',
-                },
-                param_changes: [],
-                dest_if_really_stuck: null,
-                dest: 'Mid',
-              },
-            },
-            param_changes: [],
-            card_is_checkpoint: true,
-            linked_skill_id: null,
-            content: {
-              content_id: 'content',
-              html: '<p>Second Question</p>',
-            },
-          },
+          version: 1,
+          can_edit: true,
+          preferred_audio_language_code: 'en',
+          preferred_language_codes: [],
+          auto_tts_enabled: true,
+          record_playthrough_probability: 1,
+          has_viewed_lesson_info_modal_once: false,
+          furthest_reached_checkpoint_exp_version: 1,
+          furthest_reached_checkpoint_state_name: 'Mid',
+          most_recently_reached_checkpoint_state_name: 'Mid',
+          most_recently_reached_checkpoint_exp_version: 1,
         },
-      },
-      exploration_metadata: {
-        title: 'Exploration',
-        category: 'Algebra',
-        objective: 'To learn',
-        language_code: 'en',
-        tags: [],
-        blurb: '',
-        author_notes: '',
-        states_schema_version: 50,
-        init_state_name: 'Introduction',
-        param_specs: {},
-        param_changes: [],
-        auto_tts_enabled: false,
-        edits_allowed: true,
-      },
-      version: 1,
-      can_edit: true,
-      preferred_audio_language_code: 'en',
-      preferred_language_codes: [],
-      auto_tts_enabled: true,
-      record_playthrough_probability: 1,
-      has_viewed_lesson_info_modal_once: false,
-      furthest_reached_checkpoint_exp_version: 1,
-      furthest_reached_checkpoint_state_name: 'Mid',
-      most_recently_reached_checkpoint_state_name: 'Mid',
-      most_recently_reached_checkpoint_exp_version: 1,
-    };
+        TestBed.inject(LoggerService),
+        TestBed.inject(UrlInterpolationService)
+      );
 
     spyOn(
       readOnlyExplorationBackendApiService,
@@ -937,10 +944,7 @@ describe('ExplorationFooterComponent', () => {
       2
     );
     spyOn(explorationEngineService, 'getState').and.returnValue(
-      State.createFromBackendDict(
-        'End',
-        sampleExpResponse.exploration.states.End
-      )
+      sampleExpResponse.exploration.states.getState('End')
     );
 
     let stateCard = new StateCard(
@@ -1140,82 +1144,87 @@ describe('ExplorationFooterComponent', () => {
   );
 
   it('should fetch number of checkpoints correctly', fakeAsync(() => {
-    let sampleDataResults: FetchExplorationBackendResponse = {
-      exploration_id: 'expId',
-      displayable_language_codes: [],
-      is_logged_in: true,
-      session_id: 'KERH',
-      exploration: {
-        init_state_name: 'Introduction',
-        next_content_id_index: 5,
-        param_changes: [],
-        param_specs: {},
-        title: 'Exploration',
-        language_code: 'en',
-        objective: 'To learn',
-        states: {
-          Introduction: {
+    let sampleDataResults: FetchExplorationBackendResponse =
+      createDomainResponseFromRawBackendResponse(
+        {
+          exploration_id: 'expId',
+          displayable_language_codes: [],
+          is_logged_in: true,
+          session_id: 'KERH',
+          exploration: {
+            init_state_name: 'Introduction',
+            next_content_id_index: 5,
             param_changes: [],
-            classifier_model_id: null,
-            solicit_answer_details: true,
-            card_is_checkpoint: true,
-            linked_skill_id: null,
-            content: {
-              html: '',
-              content_id: 'content',
-            },
-            inapplicable_skill_misconception_ids: null,
-            interaction: {
-              customization_args: {},
-              answer_groups: [],
-              solution: null,
-              hints: [],
-              default_outcome: {
+            param_specs: {},
+            title: 'Exploration',
+            language_code: 'en',
+            objective: 'To learn',
+            states: {
+              Introduction: {
                 param_changes: [],
-                dest_if_really_stuck: null,
-                dest: 'Introduction',
-                feedback: {
+                classifier_model_id: null,
+                solicit_answer_details: true,
+                card_is_checkpoint: true,
+                linked_skill_id: null,
+                content: {
                   html: '',
                   content_id: 'content',
                 },
-                labelled_as_correct: true,
-                refresher_exploration_id: 'exp',
-                missing_prerequisite_skill_id: null,
+                inapplicable_skill_misconception_ids: null,
+                interaction: {
+                  customization_args: {},
+                  answer_groups: [],
+                  solution: null,
+                  hints: [],
+                  default_outcome: {
+                    param_changes: [],
+                    dest_if_really_stuck: null,
+                    dest: 'Introduction',
+                    feedback: {
+                      html: '',
+                      content_id: 'content',
+                    },
+                    labelled_as_correct: true,
+                    refresher_exploration_id: 'exp',
+                    missing_prerequisite_skill_id: null,
+                  },
+                  confirmed_unclassified_answers: [],
+                  id: null,
+                },
               },
-              confirmed_unclassified_answers: [],
-              id: null,
             },
           },
+          exploration_metadata: {
+            title: 'Exploration',
+            category: 'Algebra',
+            objective: 'To learn',
+            language_code: 'en',
+            tags: [],
+            blurb: '',
+            author_notes: '',
+            states_schema_version: 50,
+            init_state_name: 'Introduction',
+            param_specs: {},
+            param_changes: [],
+            auto_tts_enabled: false,
+            edits_allowed: true,
+          },
+          version: 1,
+          can_edit: true,
+          preferred_audio_language_code: 'en',
+          preferred_language_codes: [],
+          auto_tts_enabled: true,
+          record_playthrough_probability: 1,
+          draft_change_list_id: 0,
+          has_viewed_lesson_info_modal_once: false,
+          furthest_reached_checkpoint_exp_version: 1,
+          furthest_reached_checkpoint_state_name: 'State B',
+          most_recently_reached_checkpoint_state_name: 'State A',
+          most_recently_reached_checkpoint_exp_version: 1,
         },
-      },
-      exploration_metadata: {
-        title: 'Exploration',
-        category: 'Algebra',
-        objective: 'To learn',
-        language_code: 'en',
-        tags: [],
-        blurb: '',
-        author_notes: '',
-        states_schema_version: 50,
-        init_state_name: 'Introduction',
-        param_specs: {},
-        param_changes: [],
-        auto_tts_enabled: false,
-        edits_allowed: true,
-      },
-      version: 1,
-      can_edit: true,
-      preferred_audio_language_code: 'en',
-      preferred_language_codes: [],
-      auto_tts_enabled: true,
-      record_playthrough_probability: 1,
-      draft_change_list_id: 0,
-      has_viewed_lesson_info_modal_once: false,
-      furthest_reached_checkpoint_exp_version: 1,
-      furthest_reached_checkpoint_state_name: 'State B',
-      most_recently_reached_checkpoint_state_name: 'State A',
-      most_recently_reached_checkpoint_exp_version: 1,
-    };
+        TestBed.inject(LoggerService),
+        TestBed.inject(UrlInterpolationService)
+      );
 
     component.explorationId = 'expId';
 
@@ -1228,87 +1237,94 @@ describe('ExplorationFooterComponent', () => {
     component.getCheckpointCount();
     tick();
 
-    expect(component.expStates).toEqual(sampleDataResults.exploration.states);
+    expect(component.expStates).toEqual(
+      sampleDataResults.exploration.states.getStateObjects()
+    );
     expect(component.checkpointCount).toEqual(1);
   }));
 
   it('should check if user has viewed lesson info once', fakeAsync(() => {
-    let sampleDataResults: FetchExplorationBackendResponse = {
-      exploration_id: 'expId',
-      displayable_language_codes: [],
-      is_logged_in: true,
-      session_id: 'KERH',
-      exploration: {
-        init_state_name: 'Introduction',
-        param_changes: [],
-        param_specs: {},
-        title: 'Exploration',
-        next_content_id_index: 5,
-        language_code: 'en',
-        objective: 'To learn',
-        states: {
-          Introduction: {
+    let sampleDataResults: FetchExplorationBackendResponse =
+      createDomainResponseFromRawBackendResponse(
+        {
+          exploration_id: 'expId',
+          displayable_language_codes: [],
+          is_logged_in: true,
+          session_id: 'KERH',
+          exploration: {
+            init_state_name: 'Introduction',
             param_changes: [],
-            classifier_model_id: null,
-            solicit_answer_details: true,
-            card_is_checkpoint: true,
-            linked_skill_id: null,
-            content: {
-              html: '',
-              content_id: 'content',
-            },
-            inapplicable_skill_misconception_ids: null,
-            interaction: {
-              customization_args: {},
-              answer_groups: [],
-              solution: null,
-              hints: [],
-              default_outcome: {
+            param_specs: {},
+            title: 'Exploration',
+            next_content_id_index: 5,
+            language_code: 'en',
+            objective: 'To learn',
+            states: {
+              Introduction: {
                 param_changes: [],
-                dest: 'Introduction',
-                dest_if_really_stuck: null,
-                feedback: {
+                classifier_model_id: null,
+                solicit_answer_details: true,
+                card_is_checkpoint: true,
+                linked_skill_id: null,
+                content: {
                   html: '',
                   content_id: 'content',
                 },
-                labelled_as_correct: true,
-                refresher_exploration_id: 'exp',
-                missing_prerequisite_skill_id: null,
+                inapplicable_skill_misconception_ids: null,
+                interaction: {
+                  customization_args: {},
+                  answer_groups: [],
+                  solution: null,
+                  hints: [],
+                  default_outcome: {
+                    param_changes: [],
+                    dest: 'Introduction',
+                    dest_if_really_stuck: null,
+                    feedback: {
+                      html: '',
+                      content_id: 'content',
+                    },
+                    labelled_as_correct: true,
+                    refresher_exploration_id: 'exp',
+                    missing_prerequisite_skill_id: null,
+                  },
+                  confirmed_unclassified_answers: [],
+                  id: null,
+                },
               },
-              confirmed_unclassified_answers: [],
-              id: null,
             },
           },
+          exploration_metadata: {
+            title: 'Exploration',
+            category: 'Algebra',
+            objective: 'To learn',
+            language_code: 'en',
+            tags: [],
+            blurb: '',
+            author_notes: '',
+            states_schema_version: 50,
+            init_state_name: 'Introduction',
+            param_specs: {},
+            param_changes: [],
+            auto_tts_enabled: false,
+            edits_allowed: true,
+          },
+          version: 1,
+          can_edit: true,
+          preferred_audio_language_code: 'en',
+          preferred_language_codes: [],
+          auto_tts_enabled: true,
+          record_playthrough_probability: 1,
+          draft_change_list_id: 0,
+          has_viewed_lesson_info_modal_once: false,
+          furthest_reached_checkpoint_exp_version: 1,
+          furthest_reached_checkpoint_state_name: 'State B',
+          most_recently_reached_checkpoint_state_name: 'State A',
+          most_recently_reached_checkpoint_exp_version: 1,
         },
-      },
-      exploration_metadata: {
-        title: 'Exploration',
-        category: 'Algebra',
-        objective: 'To learn',
-        language_code: 'en',
-        tags: [],
-        blurb: '',
-        author_notes: '',
-        states_schema_version: 50,
-        init_state_name: 'Introduction',
-        param_specs: {},
-        param_changes: [],
-        auto_tts_enabled: false,
-        edits_allowed: true,
-      },
-      version: 1,
-      can_edit: true,
-      preferred_audio_language_code: 'en',
-      preferred_language_codes: [],
-      auto_tts_enabled: true,
-      record_playthrough_probability: 1,
-      draft_change_list_id: 0,
-      has_viewed_lesson_info_modal_once: false,
-      furthest_reached_checkpoint_exp_version: 1,
-      furthest_reached_checkpoint_state_name: 'State B',
-      most_recently_reached_checkpoint_state_name: 'State A',
-      most_recently_reached_checkpoint_exp_version: 1,
-    };
+        TestBed.inject(LoggerService),
+        TestBed.inject(UrlInterpolationService)
+      );
 
     spyOn(
       readOnlyExplorationBackendApiService,

@@ -20,7 +20,7 @@
  */
 
 import {Injectable} from '@angular/core';
-import {FetchExplorationBackendResponse} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {FetchExplorationBackendResponse} from 'domain/exploration/exploration-backend-response.model';
 
 export interface VersionedExplorationData {
   [explorationId: string]: {

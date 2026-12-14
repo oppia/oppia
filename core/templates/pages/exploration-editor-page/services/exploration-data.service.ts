@@ -20,11 +20,11 @@
 import {Injectable} from '@angular/core';
 import {EditableExplorationBackendApiService} from 'domain/exploration/editable-exploration-backend-api.service';
 import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
-import {ExplorationBackendDict} from 'domain/exploration/exploration.model';
 import {
-  ReadOnlyExplorationBackendApiService,
-  ReadOnlyExplorationBackendDict,
-} from 'domain/exploration/read-only-exploration-backend-api.service';
+  Exploration,
+  ExplorationBackendDict,
+} from 'domain/exploration/exploration.model';
+import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
 import {tap} from 'rxjs/operators';
 import {AlertsService} from 'services/alerts.service';
 import {LoggerService} from 'services/contextual/logger.service';
@@ -193,7 +193,7 @@ export class ExplorationDataService {
 
   // Returns a promise supplying the last saved version for the current
   // exploration.
-  async getLastSavedDataAsync(): Promise<ReadOnlyExplorationBackendDict> {
+  async getLastSavedDataAsync(): Promise<Exploration> {
     return this.readOnlyExplorationBackendApiService
       .loadLatestExplorationAsync(this.explorationId)
       .then(response => {
