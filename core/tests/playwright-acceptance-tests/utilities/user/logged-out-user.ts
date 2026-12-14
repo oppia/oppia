@@ -4592,6 +4592,7 @@ export class LoggedOutUser extends BaseUser {
 
     await this.page.waitForSelector(nextLessonButton, {
       state: 'hidden',
+    });
   }
 
   /**
