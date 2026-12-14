@@ -330,8 +330,8 @@ def create_suggestion(
                             'was submitted.'
                         )
         elif target_type == feconf.ENTITY_TYPE_TOPIC:
-            if not feature_flag_services.is_feature_flag_enabled(
-                feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+            if not web_feature_flag_services.is_feature_flag_enabled(
+                web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
                 author_id,
             ):
                 raise Exception(

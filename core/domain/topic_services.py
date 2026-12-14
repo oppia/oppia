@@ -1448,8 +1448,8 @@ def _save_topic(
             topic.id, obsolete_content_ids
         )
 
-    if feature_flag_services.is_feature_flag_enabled(
-        feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+    if web_feature_flag_services.is_feature_flag_enabled(
+        web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
         None,
     ):
         rights = topic_fetchers.get_topic_rights(topic.id, strict=False)
@@ -2275,8 +2275,8 @@ def publish_topic(topic_id: str, committer_id: str) -> None:
     save_topic_rights(
         topic_rights, committer_id, 'Published the topic', commit_cmds
     )
-    if feature_flag_services.is_feature_flag_enabled(
-        feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+    if web_feature_flag_services.is_feature_flag_enabled(
+        web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
         None,
     ):
         opportunity_services.create_translation_opportunity(

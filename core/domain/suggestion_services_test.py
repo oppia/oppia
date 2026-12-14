@@ -969,7 +969,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
         ]
     )
     def test_rejects_topic_translation_with_outdated_source(self) -> None:
@@ -1015,7 +1015,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
         ]
     )
     def test_create_topic_translation_suggestion_with_invalid_topic_id_raises(
@@ -1046,7 +1046,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
         ]
     )
     def test_rejects_topic_name_translation_over_character_limit(self) -> None:
@@ -1092,7 +1092,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
         ]
     )
     def test_cannot_create_topic_translation_suggestion_for_unpublished_topic(
@@ -1130,7 +1130,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+            web_feature_flag_list.WebFeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
         ]
     )
     def test_accepting_skill_translation_updates_translation_counts(

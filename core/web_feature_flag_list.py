@@ -379,11 +379,11 @@ WEB_FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE = {
             web_feature_flag_domain.ServerMode.DEV,
         )
     ),
-    FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value: (
+    WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value: (
         (
             'This flag enables topic name and description translation '
             'opportunities on the contributor dashboard.',
-            feature_flag_domain.ServerMode.DEV,
+            web_feature_flag_domain.ServerMode.DEV,
         )
     ),
 }

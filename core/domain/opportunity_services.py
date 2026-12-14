@@ -2339,8 +2339,8 @@ def regenerate_opportunities_related_to_topic(
             {feconf.ENTITY_TYPE_EXPLORATION: exp_ids}, topic_ids=[topic_id]
         )
 
-    if feature_flag_services.is_feature_flag_enabled(
-        feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+    if web_feature_flag_services.is_feature_flag_enabled(
+        web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
         None,
     ):
         topic_rights = topic_fetchers.get_topic_rights(topic_id, strict=False)

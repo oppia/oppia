@@ -4073,7 +4073,7 @@ class TranslatableContentsHandlerV2Test(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
+            web_feature_flag_list.WebFeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
         ]
     )
     def test_handler_returns_404_for_topic_when_flag_disabled(self) -> None:
@@ -4367,7 +4367,7 @@ class OpportunitiesCountHandlerTest(test_utils.GenericTestBase):
         self.assertEqual(response['total_count'], 0)
 
     @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.ENABLE_DROPDOWN_PAGINATION]
+        [web_feature_flag_list.WebFeatureNames.ENABLE_DROPDOWN_PAGINATION]
     )
     def test_get_translation_opportunities_count_rejects_topic_name_param(
         self,
@@ -4379,7 +4379,7 @@ class OpportunitiesCountHandlerTest(test_utils.GenericTestBase):
         )
 
     @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.ENABLE_DROPDOWN_PAGINATION]
+        [web_feature_flag_list.WebFeatureNames.ENABLE_DROPDOWN_PAGINATION]
     )
     def test_get_translation_count_missing_language_code(self) -> None:
         self.get_json(
