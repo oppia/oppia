@@ -4571,13 +4571,6 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
-   * Function to navigate to the Volunteer page.
-   */
-  async navigateToVolunteerPage(): Promise<void> {
-    await this.goto(volunteerUrl);
-  }
-
-  /**
    * Function to navigate to the Robots.txt page.
    */
   async navigateToRobotsTxt(): Promise<void> {
