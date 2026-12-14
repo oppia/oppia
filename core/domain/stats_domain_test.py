@@ -929,9 +929,7 @@ class LeaveForRefresherExplorationEventLogEntryTests(
         self.assertEqual(event_dict['event_schema_version'], 2)
 
     def test_from_dict(self) -> None:
-        event_dict: (
-            stats_domain.LeaveForRefresherExplorationEventLogEntryDict
-        ) = {
+        event_dict: stats_domain.LeaveForRefresherExplorationEventLogEntryDict = {
             'exp_id': 'exp_id1',
             'refresher_exp_id': 'ref_exp_id1',
             'exp_version': 1,
