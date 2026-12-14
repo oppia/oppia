@@ -36,11 +36,11 @@ export {
 } from 'domain/exploration/exploration-backend-response.model';
 import {VersionedExplorationCachingService} from 'pages/exploration-editor-page/services/versioned-exploration-caching.service';
 
-export function createDomainResponseFromRawBackendResponse(
+export const createDomainResponseFromRawBackendResponse = (
   response: RawFetchExplorationBackendResponse,
   loggerService: LoggerService,
   urlInterpolationService: UrlInterpolationService
-): FetchExplorationBackendResponse {
+): FetchExplorationBackendResponse => {
   return {
     ...response,
     exploration: Exploration.createFromExplorationBackendResponse(
@@ -52,7 +52,7 @@ export function createDomainResponseFromRawBackendResponse(
       response.exploration_metadata
     ),
   };
-}
+};
 
 @Injectable({
   providedIn: 'root',

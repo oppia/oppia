@@ -20,7 +20,7 @@ import {Injectable} from '@angular/core';
 import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
 import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
-import {StateObjectsDict, States} from 'domain/exploration/states.model';
+import {StateObjectsDict} from 'domain/exploration/states.model';
 import {ExplorationDataService} from 'pages/exploration-editor-page/services/exploration-data.service';
 import {
   ExplorationDiffService,

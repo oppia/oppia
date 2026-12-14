@@ -31,7 +31,6 @@ import {
 } from 'domain/exploration/written-translation.model';
 import {AppConstants} from 'app.constants';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
-import {States} from 'domain/exploration/states.model';
 import {ComputeGraphService} from 'services/compute-graph.service';
 
 export interface TranslatableItem {

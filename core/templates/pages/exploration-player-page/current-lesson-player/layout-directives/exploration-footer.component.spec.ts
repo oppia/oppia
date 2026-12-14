@@ -45,7 +45,6 @@ import {
   ReadOnlyExplorationBackendApiService,
   createDomainResponseFromRawBackendResponse,
 } from '../../../../domain/exploration/read-only-exploration-backend-api.service';
-import {RawFetchExplorationBackendResponse} from '../../../../domain/exploration/exploration-backend-response.model';
 import {ExplorationEngineService} from '../../services/exploration-engine.service';
 import {State, StateBackendDict} from '../../../../domain/state/state.model';
 import {EditableExplorationBackendApiService} from '../../../../domain/exploration/editable-exploration-backend-api.service';
