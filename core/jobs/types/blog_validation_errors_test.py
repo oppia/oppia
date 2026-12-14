@@ -197,7 +197,6 @@ class ModelMutatedDuringJobErrorTests(
 class InconsistentBlogPostPublishedStatusErrorTests(
     base_validation_errors_test.AuditErrorsTestBase
 ):
-
     def test_message_when_marked_published(self) -> None:
         blog_post_rights_model = blog_models.BlogPostRightsModel(
             id='validblogid1',
@@ -239,7 +238,6 @@ class InconsistentBlogPostPublishedStatusErrorTests(
 class BlogPostAuthorNotEditorErrorTests(
     base_validation_errors_test.AuditErrorsTestBase
 ):
-
     def test_message(self) -> None:
         blog_post_rights_model = blog_models.BlogPostRightsModel(
             id='validblogid1',
