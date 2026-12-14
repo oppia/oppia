@@ -504,7 +504,8 @@ export class BaseUser {
    */
   async copyAllTextFrom(selector: string): Promise<void> {
     await this.waitForElementToBeClickable(selector);
-    await this.page.click(selector);
+    // Focusing avoids depending on where a click lands inside the editor.
+    await this.page.focus(selector);
     await this.page.keyboard.press('ControlOrMeta+A');
     await this.page.keyboard.press('ControlOrMeta+C');
   }
@@ -538,13 +539,21 @@ export class BaseUser {
     while (Date.now() < deadline) {
       const found = await this.page
         .evaluate(async expected => {
+          // Rich text editors can put non-breaking spaces and zero-width
+          // characters on the clipboard, so compare with those normalized.
+          const normalize = (value: string): string =>
+            value
+              .replace(/&nbsp;|\u00a0/g, ' ')
+              .replace(/[\u200b-\u200d\ufeff]/g, '')
+              .replace(/\s+/g, ' ');
           try {
             const items = await navigator.clipboard.read();
             for (const item of items) {
               for (const type of item.types) {
                 if (type === 'text/html' || type === 'text/plain') {
                   const blob = await item.getType(type);
-                  if ((await blob.text()).includes(expected)) {
+                  const text = await blob.text();
+                  if (normalize(text).includes(normalize(expected))) {
                     return true;
                   }
                 }
@@ -586,8 +595,33 @@ export class BaseUser {
     }
     throw new Error(
       `The clipboard did not contain "${expectedText}" after ` +
-        `${maxAttempts} copy attempts.`
+        `${maxAttempts} copy attempts. Clipboard: ` +
+        (await this.getClipboardSummary())
     );
+  }
+
+  /**
+   * Describes what is currently on the clipboard, for error messages.
+   * @returns {Promise<string>} The start of each text format on the clipboard.
+   */
+  async getClipboardSummary(): Promise<string> {
+    return await this.page.evaluate(async () => {
+      try {
+        const items = await navigator.clipboard.read();
+        const parts: string[] = [];
+        for (const item of items) {
+          for (const type of item.types) {
+            if (type === 'text/html' || type === 'text/plain') {
+              const blob = await item.getType(type);
+              parts.push(`${type}: ${(await blob.text()).slice(0, 300)}`);
+            }
+          }
+        }
+        return parts.length ? JSON.stringify(parts) : 'empty';
+      } catch (error) {
+        return `unreadable (${String(error)})`;
+      }
+    });
   }
 
   /**

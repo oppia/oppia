@@ -76,7 +76,6 @@ const editConceptCard = '.e2e-test-edit-concept-card';
 const richTextAreaField = 'div.e2e-test-rte';
 // CKEditor adds the widget name to the class of the widget's wrapper.
 const workedExampleWidget = '.cke_widget_oppiaworkedexample';
-const richTextParagraphTag = 'div.e2e-test-rte p';
 
 export class CurriculumAdmin extends TopicManager {
   /**
@@ -450,10 +449,21 @@ export class CurriculumAdmin extends TopicManager {
    */
   async copyContentFromReviewMaterialRte(expectedText: string): Promise<void> {
     await this.grantClipboardPermissions();
-    await this.copyUntilClipboardContains(
-      () => this.copyAllTextFrom(richTextParagraphTag),
-      expectedText
-    );
+    try {
+      await this.copyUntilClipboardContains(
+        () => this.copyAllTextFrom(richTextAreaField),
+        expectedText
+      );
+    } catch (error) {
+      const editorHtml = await this.page
+        .locator(richTextAreaField)
+        .first()
+        .evaluate(element => element.outerHTML)
+        .catch(() => 'unavailable');
+      throw new Error(
+        `${(error as Error).message} Editor HTML: ${editorHtml.slice(0, 600)}`
+      );
+    }
   }
 
   /**
@@ -473,6 +483,7 @@ export class CurriculumAdmin extends TopicManager {
     await this.expectElementToBeVisible(richTextAreaField);
     await this.clickOnElementWithSelector(richTextAreaField);
     await this.typeInInputField(richTextAreaField, text);
+    await this.expectTextContentToContain(richTextAreaField, text);
   }
 }
 
