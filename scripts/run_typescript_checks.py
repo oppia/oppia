@@ -68,6 +68,9 @@ def validate_compiled_js_dir() -> None:
         )
 
 
+# TODO(#28561): Remove this temp strict-tsconfig recompile once a full strict
+# compile passes. It is still needed because tsconfig-strict.json has no
+# "types" field, so @types/jest clashes with @types/jasmine in a full compile.
 def compile_temp_strict_tsconfig(
     config_path: str, error_messages: List[str]
 ) -> None:
