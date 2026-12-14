@@ -18,10 +18,16 @@
 
 from __future__ import annotations
 
+import copy
 import logging
 
 from core import feconf
-from core.domain import topic_domain, topic_fetchers, topic_services
+from core.domain import (
+    topic_domain,
+    topic_fetchers,
+    topic_services,
+    translation_services,
+)
 from core.jobs import base_jobs
 from core.jobs.io import ndb_io
 from core.jobs.transforms import job_result_transforms, results_transforms
@@ -119,7 +125,9 @@ class MigrateTopicModels(beam.PTransform):  # type: ignore[misc]
             )
             yield (topic_id, topic_change)
 
-    def expand(self, pipeline: beam.Pipeline) -> Tuple[
+    def expand(
+        self, pipeline: beam.Pipeline
+    ) -> Tuple[
         beam.PCollection[base_models.BaseModel],
         beam.PCollection[job_run_result.JobRunResult],
     ]:
@@ -194,8 +202,7 @@ class MigrateTopicModels(beam.PTransform):  # type: ignore[misc]
                 'topic_changes': topic_changes,
             }
             | 'Merge objects' >> beam.CoGroupByKey()
-            | 'Get rid of ID'
-            >> beam.Values()  # pylint: disable=no-value-for-parameter
+            | 'Get rid of ID' >> beam.Values()  # pylint: disable=no-value-for-parameter
         )
 
         transformed_topic_objects_list = (
@@ -219,7 +226,7 @@ class MigrateTopicModels(beam.PTransform):  # type: ignore[misc]
             topic_objects_list
             | 'Remove migrated jobs'
             >> beam.Filter(
-                lambda x: (len(x['topic_changes']) == 0 and len(x['topic']) > 0)
+                lambda x: len(x['topic_changes']) == 0 and len(x['topic']) > 0
             )
             | 'Transform previously migrated topics into job run results'
             >> (
@@ -268,6 +275,15 @@ class MigrateTopicJob(base_jobs.JobBase):
             sequence(BaseModel). Sequence of models which should be put into
             the datastore.
         """
+        old_topic = topic_fetchers.get_topic_from_model(topic_model)
+        new_version_topic = copy.deepcopy(migrated_topic)
+        new_version_topic.version = topic_model.version + 1
+        with datastore_services.get_ndb_context():
+            translation_models_to_put = (
+                translation_services.compute_carried_forward_topic_translations(
+                    old_topic, new_version_topic
+                )
+            )
         updated_topic_model = topic_services.populate_topic_model_fields(
             topic_model, migrated_topic
         )
@@ -289,6 +305,7 @@ class MigrateTopicJob(base_jobs.JobBase):
             # Here, we are narrowing down the type from object to BaseModel.
             assert isinstance(model, base_models.BaseModel)
             models_to_put_values.append(model)
+        models_to_put_values.extend(translation_models_to_put)
         datastore_services.update_timestamps_multi(list(models_to_put_values))
         return models_to_put_values
 
