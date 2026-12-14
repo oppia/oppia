@@ -35,7 +35,7 @@ test.describe('Interested Partner Organization', function () {
     await partnerOrganizationUser.expectScreenshotToMatch('homePage');
 
     // Go to partnerships page and verify required elements.
-    await partnerOrganizationUser.navigateToPartnershipsPage();
+    await partnerOrganizationUser.clickPartnershipsButtonInGetInvolvedMenuOnNavbar();
     await partnerOrganizationUser.expectScreenshotToMatch('partnershipsPage');
 
     await partnerOrganizationUser.expectPartnershipHeadingToBe(
@@ -91,4 +91,3 @@ test.describe('Interested Partner Organization', function () {
     await UserFactory.closeAllBrowsers();
   });
 });
-
