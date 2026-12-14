@@ -13,7 +13,10 @@
 // limitations under the License.
 
 /**
- * @fileoverview Acceptance test for Interested Partner Organization.
+ * @fileoverview Acceptance test from CUJv3 Doc
+ * https://docs.google.com/document/d/1D7kkFTzg3rxUe3QJ_iPlnxUzBFNElmRkmAWss00nFno/
+ *
+ * IO.PP. Partner submits a partnerships application.
  */
 
 import {test} from '@playwright/test';
