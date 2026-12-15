@@ -30,14 +30,11 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
   styleUrls: ['./lesson-player-navbar-breadcrumb.component.css'],
 })
 export class LessonPlayerNavbarBreadcrumbComponent implements OnInit {
-  // These properties are initialized using Angular lifecycle hooks
-  // and we need to do non-null assertion. For more information, see
-  // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
-  topicName!: string;
-  classroomName!: string;
+  topicName: string = '';
+  classroomName: string = '';
   classroomUrlFragment: string = '';
   topicUrlFragment: string = '';
-  isLinkedToTopic: boolean | null = null;
+  isLinkedToTopic: boolean = false;
 
   constructor(
     private urlService: UrlService,

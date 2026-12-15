@@ -1,6 +1,6 @@
-<nav class="oppia-lesson-player-navbar-breadcrumb"
-     aria-label="Breadcrumb"
-     [class.oppia-lesson-player-navbar-breadcrumb-hidden]="!shouldShowBreadcrumb()">
+<nav *ngIf="shouldShowBreadcrumb()"
+     class="oppia-lesson-player-navbar-breadcrumb"
+     aria-label="Breadcrumb">
   <i class="fa oppia-lesson-player-navbar-breadcrumb-separator"
      [ngClass]="isLanguageRTL() ? 'fa-angle-left' : 'fa-angle-right'"
      aria-hidden="true">

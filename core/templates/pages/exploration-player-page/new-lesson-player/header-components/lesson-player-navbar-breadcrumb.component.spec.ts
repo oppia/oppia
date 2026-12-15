@@ -22,7 +22,7 @@ import {
   ComponentFixture,
   TestBed,
   fakeAsync,
-  flush,
+  flushMicrotasks,
   waitForAsync,
 } from '@angular/core/testing';
 import {
@@ -45,7 +45,7 @@ class MockCapitalizePipe {
 class MockClassroomBackendApiService {
   fetchClassroomDataAsync = jasmine
     .createSpy('fetchClassroomDataAsync')
-    .and.callFake(() =>
+    .and.returnValue(
       Promise.resolve({
         getName: () => 'math classroom',
       })
@@ -139,8 +139,7 @@ describe('Lesson player navbar breadcrumb component', () => {
       ).and.returnValue('classroom1');
 
       componentInstance.ngOnInit();
-      // Flush every pending promise so the whole async chain has completed.
-      flush();
+      flushMicrotasks();
 
       expect(componentInstance.isLinkedToTopic).toBe(true);
       expect(
@@ -164,11 +163,11 @@ describe('Lesson player navbar breadcrumb component', () => {
       ).and.returnValue('classroom1');
       (
         topicViewerBackendApiService.fetchTopicDataAsync as jasmine.Spy
-      ).and.rejectWith(new Error('404'));
+      ).and.returnValue(Promise.reject(new Error('404')));
       spyOn(loggerService, 'error');
 
       componentInstance.ngOnInit();
-      flush();
+      flushMicrotasks();
 
       expect(loggerService.error).toHaveBeenCalledTimes(1);
       expect(componentInstance.topicName).toBe('');
@@ -183,13 +182,13 @@ describe('Lesson player navbar breadcrumb component', () => {
         urlService,
         'getClassroomUrlFragmentFromLearnerUrl'
       ).and.returnValue('classroom1');
-      (
-        classroomBackendApiService.fetchClassroomDataAsync as jasmine.Spy
-      ).and.rejectWith(new Error('404'));
+      classroomBackendApiService.fetchClassroomDataAsync = jasmine
+        .createSpy('fetchClassroomDataAsync')
+        .and.returnValue(Promise.reject(new Error('404')));
       spyOn(loggerService, 'error');
 
       componentInstance.ngOnInit();
-      flush();
+      flushMicrotasks();
 
       expect(loggerService.error).toHaveBeenCalledTimes(1);
       expect(componentInstance.classroomName).toBe('');
@@ -289,6 +288,48 @@ describe('Lesson player navbar breadcrumb component', () => {
       componentInstance.topicUrlFragment = 'topic1';
 
       expect(componentInstance.getTopicUrl()).toBe('/learn/classroom1/topic1');
+    });
+  });
+
+  describe('template', () => {
+    beforeEach(() => {
+      spyOn(urlService, 'getTopicUrlFragmentFromLearnerUrl').and.throwError(
+        'Invalid topic URL fragment'
+      );
+      // The first change detection runs ngOnInit, which leaves the component
+      // unlinked and therefore not ready to be shown.
+      fixture.detectChanges();
+    });
+
+    it('should not render the breadcrumb while it is not ready', () => {
+      expect(fixture.nativeElement.querySelector('nav')).toBeNull();
+    });
+
+    it('should not render the breadcrumb until both names have arrived', () => {
+      componentInstance.isLinkedToTopic = true;
+      componentInstance.classroomName = 'Math Classroom';
+      componentInstance.topicName = '';
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('nav')).toBeNull();
+    });
+
+    it('should render the breadcrumb links once both names have arrived', () => {
+      componentInstance.isLinkedToTopic = true;
+      componentInstance.classroomUrlFragment = 'classroom1';
+      componentInstance.topicUrlFragment = 'topic1';
+      componentInstance.classroomName = 'Math Classroom';
+      componentInstance.topicName = 'Topic Name 1';
+      fixture.detectChanges();
+
+      const nav = fixture.nativeElement.querySelector('nav');
+      expect(nav).not.toBeNull();
+      const links = nav.querySelectorAll('a');
+      expect(links.length).toBe(2);
+      expect(links[0].getAttribute('href')).toBe('/learn/classroom1');
+      expect(links[0].textContent).toContain('Math Classroom');
+      expect(links[1].getAttribute('href')).toBe('/learn/classroom1/topic1');
+      expect(links[1].textContent).toContain('Topic Name 1');
     });
   });
 });
