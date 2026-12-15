@@ -1685,10 +1685,7 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
         )
 
         topic_similarities_data = (
-            'Art,Biology,Chemistry\n'
-            '1.0,0.2,0.1\n'
-            '0.2,1.0,0.8\n'
-            '0.1,0.8,1.0'
+            'Art,Biology,Chemistry\n1.0,0.2,0.1\n0.2,1.0,0.8\n0.1,0.8,1.0'
         )
 
         self.post_json(
@@ -2076,9 +2073,9 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
         # where instance of 'PlatformParameter' is expected, and this is
         # done to Replace the stored instance with None in order to
         # trigger the unexpected exception during update.
-        platform_parameter_registry.Registry.parameter_registry[
-            param.name
-        ] = None  # type: ignore[assignment]
+        platform_parameter_registry.Registry.parameter_registry[param.name] = (
+            None  # type: ignore[assignment]
+        )
         response = self.post_json(
             '/adminhandler',
             {
@@ -2310,6 +2307,94 @@ class GenerateDummyExplorationsTest(test_utils.GenericTestBase):
         self.assertEqual(len(generated_exps), 0)
         self.assertEqual(len(published_exps), 0)
 
+    def test_generate_count_less_than_or_equal_to_zero(self) -> None:
+        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
+        csrf_token = self.get_new_csrf_token()
+        response = self.post_json(
+            '/adminhandler',
+            {
+                'action': 'generate_dummy_explorations',
+                'num_dummy_exps_to_generate': 0,
+                'num_dummy_exps_to_publish': 0,
+            },
+            csrf_token=csrf_token,
+            expected_status_int=400,
+        )
+        self.assertEqual(response['status_code'], 400)
+        error_msg = (
+            'At \'http://localhost/adminhandler\' these errors are happening:\n'
+            'Schema validation for \'num_dummy_exps_to_generate\' failed: '
+            'Validation failed: is_at_least ({\'min_value\': 1}) for object 0'
+        )
+        self.assertEqual(response['error'], error_msg)
+
+        response = self.post_json(
+            '/adminhandler',
+            {
+                'action': 'generate_dummy_explorations',
+                'num_dummy_exps_to_generate': -5,
+                'num_dummy_exps_to_publish': 0,
+            },
+            csrf_token=csrf_token,
+            expected_status_int=400,
+        )
+        self.assertEqual(response['status_code'], 400)
+        error_msg = (
+            'At \'http://localhost/adminhandler\' these errors are happening:\n'
+            'Schema validation for \'num_dummy_exps_to_generate\' failed: '
+            'Validation failed: is_at_least ({\'min_value\': 1}) for object -5'
+        )
+        self.assertEqual(response['error'], error_msg)
+        generated_exps = exp_services.get_all_exploration_summaries()
+        published_exps = exp_services.get_recently_published_exp_summaries(5)
+        self.assertEqual(len(generated_exps), 0)
+        self.assertEqual(len(published_exps), 0)
+        self.logout()
+
+    def test_generate_count_greater_than_max_limit(self) -> None:
+        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
+        csrf_token = self.get_new_csrf_token()
+        response = self.post_json(
+            '/adminhandler',
+            {
+                'action': 'generate_dummy_explorations',
+                'num_dummy_exps_to_generate': 51,
+                'num_dummy_exps_to_publish': 5,
+            },
+            csrf_token=csrf_token,
+            expected_status_int=400,
+        )
+        self.assertEqual(response['status_code'], 400)
+        error_msg = (
+            'At \'http://localhost/adminhandler\' these errors are happening:\n'
+            'Schema validation for \'num_dummy_exps_to_generate\' failed: '
+            'Validation failed: is_at_most ({\'max_value\': 50}) for object 51'
+        )
+        self.assertEqual(response['error'], error_msg)
+        generated_exps = exp_services.get_all_exploration_summaries()
+        published_exps = exp_services.get_recently_published_exp_summaries(5)
+        self.assertEqual(len(generated_exps), 0)
+        self.assertEqual(len(published_exps), 0)
+        self.logout()
+
+    def test_generate_dummy_explorations_up_to_max_limit(self) -> None:
+        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
+        csrf_token = self.get_new_csrf_token()
+        self.post_json(
+            '/adminhandler',
+            {
+                'action': 'generate_dummy_explorations',
+                'num_dummy_exps_to_generate': 25,
+                'num_dummy_exps_to_publish': 10,
+            },
+            csrf_token=csrf_token,
+        )
+        generated_exps = exp_services.get_all_exploration_summaries()
+        published_exps = exp_services.get_recently_published_exp_summaries(15)
+        self.assertEqual(len(generated_exps), 25)
+        self.assertEqual(len(published_exps), 10)
+        self.logout()
+
     def test_handler_raises_error_with_non_int_num_dummy_exps_to_generate(
         self,
     ) -> None:
@@ -2437,9 +2522,11 @@ class GenerateDummyQuestionSuggestionsTest(test_utils.GenericTestBase):
             csrf_token=csrf_token,
         )
 
-        generated_question_suggestions = suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
-            self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
-            feconf.SUGGESTION_TYPE_ADD_QUESTION,
+        generated_question_suggestions = (
+            suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
+                self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
+                feconf.SUGGESTION_TYPE_ADD_QUESTION,
+            )
         )
         self.assertEqual(len(generated_question_suggestions), 12)
         self.logout()
@@ -2473,9 +2560,11 @@ class GenerateDummyQuestionSuggestionsTest(test_utils.GenericTestBase):
                 csrf_token=csrf_token,
             )
 
-        generated_question_suggestions = suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
-            self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
-            feconf.SUGGESTION_TYPE_ADD_QUESTION,
+        generated_question_suggestions = (
+            suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
+                self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
+                feconf.SUGGESTION_TYPE_ADD_QUESTION,
+            )
         )
         self.assertNotEqual(len(generated_question_suggestions), 12)
         self.logout()
@@ -2503,9 +2592,11 @@ class GenerateDummyQuestionSuggestionsTest(test_utils.GenericTestBase):
                 csrf_token=csrf_token,
             )
 
-        generated_question_suggestions = suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
-            self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
-            feconf.SUGGESTION_TYPE_ADD_QUESTION,
+        generated_question_suggestions = (
+            suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
+                self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
+                feconf.SUGGESTION_TYPE_ADD_QUESTION,
+            )
         )
         self.assertNotEqual(len(generated_question_suggestions), 12)
         self.logout()
