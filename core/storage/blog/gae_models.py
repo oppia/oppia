@@ -86,7 +86,7 @@ class BlogPostModel(base_models.BaseModel):
     thumbnail_filename = datastore_services.StringProperty(indexed=True)
     # Time when the blog post model was last published. Value will be None
     # if the blog post is not currently published.
-    published_on = datastore_services.DateTimeProperty(indexed=True)
+    published_on = datastore_services.AwareDateTimeProperty(indexed=True)
 
     @staticmethod
     def get_deletion_policy() -> base_models.DELETION_POLICY:
@@ -272,7 +272,7 @@ class BlogPostSummaryModel(base_models.BaseModel):
     thumbnail_filename = datastore_services.StringProperty(indexed=True)
     # Time when the blog post model was last published. Value will be None
     # if the blog post is currently not published.
-    published_on = datastore_services.DateTimeProperty(indexed=True)
+    published_on = datastore_services.AwareDateTimeProperty(indexed=True)
 
     @staticmethod
     def get_deletion_policy() -> base_models.DELETION_POLICY:
@@ -378,8 +378,7 @@ class BlogPostRightsModel(base_models.BaseModel):
                 # NOTE: Even though `editor_ids` is repeated, we can compare it to a
                 # single value and it will return models where any of the editor IDs
                 # are equal to user_id.
-                cls.editor_ids
-                == user_id
+                cls.editor_ids == user_id
             ).get(keys_only=True)
             is not None
         )
@@ -464,9 +463,7 @@ class BlogPostRightsModel(base_models.BaseModel):
         """Model is exported as one instance shared across users since multiple
         users can edit the blog post.
         """
-        return (
-            base_models.MODEL_ASSOCIATION_TO_USER.ONE_INSTANCE_SHARED_ACROSS_USERS
-        )
+        return base_models.MODEL_ASSOCIATION_TO_USER.ONE_INSTANCE_SHARED_ACROSS_USERS
 
     @classmethod
     def get_export_policy(cls) -> Dict[str, base_models.EXPORT_POLICY]:
@@ -596,7 +593,9 @@ class BlogAuthorDetailsModel(base_models.BaseModel):
             dict. Dictionary of the data from BlogAuthorDetailModel.
         """
 
-        author_model = cls.query(cls.author_id == user_id).get()
+        author_model: Optional[BlogAuthorDetailsModel] = cls.query(
+            cls.author_id == user_id
+        ).get()
         if author_model:
             return {
                 'displayed_author_name': author_model.displayed_author_name,

@@ -38,7 +38,6 @@ if MYPY:  # pragma: no cover
 
 
 class BaseVoiceArtistControllerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         """Completes the sign-up process for self.VOICE_ARTIST_EMAIL."""
         super().setUp()
@@ -123,7 +122,6 @@ class VoiceArtistTest(BaseVoiceArtistControllerTests):
             'Trying to update version 1 of exploration from version'
             ' 3, which is not possible. Please reload the page and try again.',
         ):
-
             self.put_json(
                 '%s/%s' % (feconf.EXPLORATION_DATA_PREFIX, self.EXP_ID),
                 {
@@ -174,7 +172,9 @@ class VoiceArtistAutosaveTest(BaseVoiceArtistControllerTests):
         utils.get_current_utc_datetime() + datetime.timedelta(30)
     )
     # A date in the past.
-    OLDER_DATETIME: Final = datetime.datetime.strptime('2015-03-16', '%Y-%m-%d')
+    OLDER_DATETIME: Final = datetime.datetime(
+        2015, 3, 16, tzinfo=datetime.timezone.utc
+    )
     manual_voiceover_1: state_domain.VoiceoverDict = {
         'filename': 'testFile.mp3',
         'file_size_bytes': 12200,
@@ -371,7 +371,6 @@ class TranslationFirstTimeTutorialTest(BaseVoiceArtistControllerTests):
 
 
 class VoiceArtistManagementTests(test_utils.GenericTestBase):
-
     published_exp_id_1 = 'exp_1'
     published_exp_id_2 = 'exp_2'
     private_exp_id_1 = 'exp_3'

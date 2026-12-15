@@ -449,7 +449,7 @@ def managed_ng_build(
     """
     compiler_args = [common.NG_BIN_PATH, 'build']
     if use_prod_env:
-        compiler_args.append('--prod')
+        compiler_args.append('--configuration production')
     if watch_mode:
         compiler_args.append('--watch')
     if source_maps:
@@ -468,8 +468,8 @@ def managed_ng_build(
             )
         )
 
-        read_line_func: Callable[[], Optional[bytes]] = (
-            lambda: proc.stdout.readline() or None
+        read_line_func: Callable[[], Optional[bytes]] = lambda: (
+            proc.stdout.readline() or None
         )
         if watch_mode:
             for line in iter(read_line_func, None):
