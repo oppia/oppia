@@ -125,9 +125,7 @@ class RemoveAutoTtsEnabledFieldJobTests(RemoveAutoTtsEnabledFieldJobTestsBase):
 
     JOB_CLASS: Type[
         remove_auto_tts_enabled_from_exp_models_jobs.RemoveAutoTtsEnabledFieldJob
-    ] = (
-        remove_auto_tts_enabled_from_exp_models_jobs.RemoveAutoTtsEnabledFieldJob
-    )
+    ] = remove_auto_tts_enabled_from_exp_models_jobs.RemoveAutoTtsEnabledFieldJob
 
     def test_empty_storage(self) -> None:
         self.assert_job_output_is_empty()
@@ -216,9 +214,7 @@ class AuditRemoveAutoTtsEnabledFieldJobTests(
 
     JOB_CLASS: Type[
         remove_auto_tts_enabled_from_exp_models_jobs.AuditRemoveAutoTtsEnabledFieldJob
-    ] = (
-        remove_auto_tts_enabled_from_exp_models_jobs.AuditRemoveAutoTtsEnabledFieldJob
-    )
+    ] = remove_auto_tts_enabled_from_exp_models_jobs.AuditRemoveAutoTtsEnabledFieldJob
 
     def test_empty_storage(self) -> None:
         self.assert_job_output_is_empty()
