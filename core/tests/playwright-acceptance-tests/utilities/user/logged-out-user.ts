@@ -4726,7 +4726,9 @@ export class LoggedOutUser extends BaseUser {
         `Email link has href "${href}" instead of "${expectedHref}"`
       );
     }
+  }
 
+  /**
    * Function to navigate to the Contact Us page.
    */
   async navigateToContactUsPage(): Promise<void> {
@@ -4791,7 +4793,6 @@ export class LoggedOutUser extends BaseUser {
       'press@oppia.org',
       'https://mail.google.com/mail/?view=cm&fs=1&to=press@oppia.org'
     );
-
   }
 
   /**
