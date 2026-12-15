@@ -35,27 +35,17 @@ if MYPY:  # pragma: no cover
 class RemoveAutoTtsEnabledFieldJobTestsBase(job_test_utils.JobTestBase):
     """Base class for remove_auto_tts_enabled_from_exp_models_jobs tests."""
 
-    def setUp(self) -> None:
-        super().setUp()
-        exp_props = (
-            exp_models.ExplorationModel._properties  # pylint: disable=protected-access
-        )
-        original_exp_properties = dict(exp_props)
-        self.addCleanup(
-            setattr,
-            exp_models.ExplorationModel,
-            '_properties',
-            original_exp_properties,
-        )
-
     def save_exp_model_with_auto_tts(
-        self, exp_id: str, auto_tts_enabled: bool = True
+        self,
+        exp_id: str,
+        auto_tts_enabled: bool = True,
+        deleted: bool = False,
     ) -> None:
         """Saves an ExplorationModel with auto_tts_enabled set."""
         exp_model = self.create_model(
             exp_models.ExplorationModel,
             id=exp_id,
-            title='exploration title',
+            title=f'title {exp_id}',
             category='category',
             objective='objective',
             language_code='en',
@@ -64,12 +54,13 @@ class RemoveAutoTtsEnabledFieldJobTestsBase(job_test_utils.JobTestBase):
             author_notes='author notes',
             states_schema_version=48,
             init_state_name='Introduction',
-            states={},
+            states={'Introduction': {'content': {'html': '<p>Hi</p>'}}},
             param_specs={},
             param_changes=[],
             auto_tts_enabled=auto_tts_enabled,
             correctness_feedback_enabled=False,
             edits_allowed=True,
+            deleted=deleted,
         )
         self.put_multi([exp_model])
 
@@ -90,7 +81,7 @@ class RemoveAutoTtsEnabledFieldJobTestsBase(job_test_utils.JobTestBase):
             exp_model = self.create_model(
                 exp_models.ExplorationModel,
                 id=exp_id,
-                title='exploration title',
+                title=f'title {exp_id}',
                 category='category',
                 objective='objective',
                 language_code='en',
@@ -107,12 +98,15 @@ class RemoveAutoTtsEnabledFieldJobTestsBase(job_test_utils.JobTestBase):
             )
             self.put_multi([exp_model])
 
-    def save_snapshot_model_with_auto_tts(self, snapshot_id: str) -> None:
+    def save_snapshot_model_with_auto_tts(
+        self, snapshot_id: str, deleted: bool = False
+    ) -> None:
         """Saves an ExplorationSnapshotContentModel with auto_tts_enabled."""
         snapshot_model = self.create_model(
             exp_models.ExplorationSnapshotContentModel,
             id=snapshot_id,
-            content={'auto_tts_enabled': True, 'title': 'title1'},
+            content={'auto_tts_enabled': True, 'title': f'title {snapshot_id}'},
+            deleted=deleted,
         )
         self.put_multi([snapshot_model])
 
@@ -121,7 +115,7 @@ class RemoveAutoTtsEnabledFieldJobTestsBase(job_test_utils.JobTestBase):
         snapshot_model = self.create_model(
             exp_models.ExplorationSnapshotContentModel,
             id=snapshot_id,
-            content={'title': 'title2'},
+            content={'title': f'title {snapshot_id}'},
         )
         self.put_multi([snapshot_model])
 
@@ -139,60 +133,80 @@ class RemoveAutoTtsEnabledFieldJobTests(RemoveAutoTtsEnabledFieldJobTestsBase):
         self.assert_job_output_is_empty()
 
     def test_skips_models_without_auto_tts_enabled(self) -> None:
-        self.save_exp_model_without_auto_tts('exp_2')
-        self.save_snapshot_model_without_auto_tts('exp_2-1')
+        self.save_exp_model_without_auto_tts('exp_4')
+        self.save_snapshot_model_without_auto_tts('exp_4-1')
 
         self.assert_job_output_is_empty()
 
-        exp_2_model = exp_models.ExplorationModel.get('exp_2')
+        exp_4_model = exp_models.ExplorationModel.get('exp_4')
         self.assertNotIn(
             'auto_tts_enabled',
-            exp_2_model._values,  # pylint: disable=protected-access
+            exp_4_model._values,  # pylint: disable=protected-access
         )
 
-        snapshot_2_model = exp_models.ExplorationSnapshotContentModel.get(
-            'exp_2-1'
+        snapshot_4_model = exp_models.ExplorationSnapshotContentModel.get(
+            'exp_4-1'
         )
-        self.assertNotIn('auto_tts_enabled', snapshot_2_model.content)
+        self.assertNotIn('auto_tts_enabled', snapshot_4_model.content)
 
     def test_job_removes_auto_tts_enabled_field(self) -> None:
-        self.save_exp_model_with_auto_tts('exp_1')
-        self.save_exp_model_without_auto_tts('exp_2')
+        self.save_exp_model_with_auto_tts('exp_1', auto_tts_enabled=True)
+        self.save_exp_model_with_auto_tts('exp_2', auto_tts_enabled=False)
+        self.save_exp_model_with_auto_tts(
+            'exp_3', auto_tts_enabled=True, deleted=True
+        )
+        self.save_exp_model_without_auto_tts('exp_4')
         self.save_snapshot_model_with_auto_tts('exp_1-1')
-        self.save_snapshot_model_without_auto_tts('exp_2-1')
+        self.save_snapshot_model_with_auto_tts('exp_2-1')
+        self.save_snapshot_model_with_auto_tts('exp_3-1', deleted=True)
+        self.save_snapshot_model_without_auto_tts('exp_4-1')
 
         self.assert_job_output_is(
             [
                 job_run_result.JobRunResult(
-                    stdout='UPDATED EXPLORATION MODELS SUCCESS: 1'
+                    stdout='UPDATED EXPLORATION MODELS SUCCESS: 3'
                 ),
                 job_run_result.JobRunResult(
-                    stdout='UPDATED SNAPSHOT MODELS SUCCESS: 1'
+                    stdout='UPDATED SNAPSHOT MODELS SUCCESS: 3'
                 ),
             ]
         )
 
+        # Ensure class-level ExplorationModel._properties was not mutated.
+        self.assertIn(
+            'auto_tts_enabled',
+            exp_models.ExplorationModel._properties,  # pylint: disable=protected-access
+        )
+
+        for exp_id in ('exp_1', 'exp_2', 'exp_3', 'exp_4'):
+            exp_model = exp_models.ExplorationModel.get_by_id(exp_id)
+            assert exp_model is not None
+            self.assertNotIn(
+                'auto_tts_enabled',
+                exp_model._values,  # pylint: disable=protected-access
+            )
+            self.assertEqual(exp_model.title, f'title {exp_id}')
+
         exp_1_model = exp_models.ExplorationModel.get('exp_1')
-        self.assertNotIn(
-            'auto_tts_enabled',
-            exp_1_model._values,  # pylint: disable=protected-access
+        self.assertEqual(
+            exp_1_model.states,
+            {'Introduction': {'content': {'html': '<p>Hi</p>'}}},
         )
+        exp_3_model = exp_models.ExplorationModel.get_by_id('exp_3')
+        assert exp_3_model is not None
+        self.assertTrue(exp_3_model.deleted)
 
-        exp_2_model = exp_models.ExplorationModel.get('exp_2')
-        self.assertNotIn(
-            'auto_tts_enabled',
-            exp_2_model._values,  # pylint: disable=protected-access
-        )
-
-        snapshot_1_model = exp_models.ExplorationSnapshotContentModel.get(
-            'exp_1-1'
-        )
-        self.assertNotIn('auto_tts_enabled', snapshot_1_model.content)
-
-        snapshot_2_model = exp_models.ExplorationSnapshotContentModel.get(
-            'exp_2-1'
-        )
-        self.assertNotIn('auto_tts_enabled', snapshot_2_model.content)
+        for snapshot_id in ('exp_1-1', 'exp_2-1', 'exp_3-1', 'exp_4-1'):
+            snapshot_model = (
+                exp_models.ExplorationSnapshotContentModel.get_by_id(
+                    snapshot_id
+                )
+            )
+            assert snapshot_model is not None
+            self.assertNotIn('auto_tts_enabled', snapshot_model.content)
+            self.assertEqual(
+                snapshot_model.content['title'], f'title {snapshot_id}'
+            )
 
 
 class AuditRemoveAutoTtsEnabledFieldJobTests(
@@ -210,57 +224,69 @@ class AuditRemoveAutoTtsEnabledFieldJobTests(
         self.assert_job_output_is_empty()
 
     def test_skips_models_without_auto_tts_enabled(self) -> None:
-        self.save_exp_model_without_auto_tts('exp_2')
-        self.save_snapshot_model_without_auto_tts('exp_2-1')
+        self.save_exp_model_without_auto_tts('exp_4')
+        self.save_snapshot_model_without_auto_tts('exp_4-1')
 
         self.assert_job_output_is_empty()
 
-        exp_2_model = exp_models.ExplorationModel.get('exp_2')
+        exp_4_model = exp_models.ExplorationModel.get('exp_4')
         self.assertNotIn(
             'auto_tts_enabled',
-            exp_2_model._values,  # pylint: disable=protected-access
+            exp_4_model._values,  # pylint: disable=protected-access
         )
 
-        snapshot_2_model = exp_models.ExplorationSnapshotContentModel.get(
-            'exp_2-1'
+        snapshot_4_model = exp_models.ExplorationSnapshotContentModel.get(
+            'exp_4-1'
         )
-        self.assertNotIn('auto_tts_enabled', snapshot_2_model.content)
+        self.assertNotIn('auto_tts_enabled', snapshot_4_model.content)
 
     def test_audits_models_without_modifying_datastore(self) -> None:
-        self.save_exp_model_with_auto_tts('exp_1')
-        self.save_exp_model_without_auto_tts('exp_2')
+        self.save_exp_model_with_auto_tts('exp_1', auto_tts_enabled=True)
+        self.save_exp_model_with_auto_tts('exp_2', auto_tts_enabled=False)
+        self.save_exp_model_with_auto_tts(
+            'exp_3', auto_tts_enabled=True, deleted=True
+        )
+        self.save_exp_model_without_auto_tts('exp_4')
         self.save_snapshot_model_with_auto_tts('exp_1-1')
-        self.save_snapshot_model_without_auto_tts('exp_2-1')
+        self.save_snapshot_model_with_auto_tts('exp_2-1')
+        self.save_snapshot_model_with_auto_tts('exp_3-1', deleted=True)
+        self.save_snapshot_model_without_auto_tts('exp_4-1')
 
         self.assert_job_output_is(
             [
                 job_run_result.JobRunResult(
-                    stdout='WOULD UPDATE EXPLORATION MODELS SUCCESS: 1'
+                    stdout='WOULD UPDATE EXPLORATION MODELS SUCCESS: 3'
                 ),
                 job_run_result.JobRunResult(
-                    stdout='WOULD UPDATE SNAPSHOT MODELS SUCCESS: 1'
+                    stdout='WOULD UPDATE SNAPSHOT MODELS SUCCESS: 3'
                 ),
             ]
         )
 
-        exp_1_model = exp_models.ExplorationModel.get('exp_1')
-        self.assertIn(
-            'auto_tts_enabled',
-            exp_1_model._values,  # pylint: disable=protected-access
-        )
+        for exp_id in ('exp_1', 'exp_2', 'exp_3'):
+            exp_model = exp_models.ExplorationModel.get_by_id(exp_id)
+            assert exp_model is not None
+            self.assertIn(
+                'auto_tts_enabled',
+                exp_model._values,  # pylint: disable=protected-access
+            )
 
-        exp_2_model = exp_models.ExplorationModel.get('exp_2')
+        exp_4_model = exp_models.ExplorationModel.get('exp_4')
         self.assertNotIn(
             'auto_tts_enabled',
-            exp_2_model._values,  # pylint: disable=protected-access
+            exp_4_model._values,  # pylint: disable=protected-access
         )
 
-        snapshot_1_model = exp_models.ExplorationSnapshotContentModel.get(
-            'exp_1-1'
-        )
-        self.assertIn('auto_tts_enabled', snapshot_1_model.content)
+        for snapshot_id in ('exp_1-1', 'exp_2-1', 'exp_3-1'):
+            snapshot_model = (
+                exp_models.ExplorationSnapshotContentModel.get_by_id(
+                    snapshot_id
+                )
+            )
+            assert snapshot_model is not None
+            self.assertIn('auto_tts_enabled', snapshot_model.content)
 
-        snapshot_2_model = exp_models.ExplorationSnapshotContentModel.get(
-            'exp_2-1'
+        snapshot_4_model = exp_models.ExplorationSnapshotContentModel.get(
+            'exp_4-1'
         )
-        self.assertNotIn('auto_tts_enabled', snapshot_2_model.content)
+        self.assertNotIn('auto_tts_enabled', snapshot_4_model.content)
