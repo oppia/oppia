@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for the ItemSelectionInput interaction.
  */
 
-// @ts-nocheck
-
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {InteractiveItemSelectionInputComponent} from './oppia-interactive-item-selection-input.component';
@@ -185,40 +183,15 @@ describe('oppiaInteractiveItemSelectionInput', function () {
         let dummyMouseEvent = new MouseEvent('Mouse');
         spyOn(currentInteractionService, 'updateCurrentAnswer');
         spyOn(browserCheckerService, 'isMobileDevice').and.returnValue(false);
+        const selectedButton = document.createElement('button');
+        selectedButton.classList.add('selected');
         spyOn(document, 'querySelector')
           .withArgs('button.multiple-choice-option.selected')
-          .and.returnValue({
-            // This throws "Type '{ add: () => void; remove: () => void; }'
-            // is missing the following properties from type 'DOMTokenList':
-            // length, value, contains, item, and 4 more". We need to suppress
-            // this error because typescript expects more
-            // properties than just one add and remove.
-            // We need only add and remove for testing purposes.
-            classList: {
-              add: () => {
-                return;
-              },
-              remove: () => {
-                return;
-              },
-              contains: (text: string) => {
-                return true;
-              },
-            },
-          });
-        spyOnProperty(dummyMouseEvent, 'currentTarget').and.returnValue({
-          classList: {
-            add: () => {
-              return;
-            },
-            remove: () => {
-              return;
-            },
-            contains: (text: string) => {
-              return true;
-            },
-          },
-        } as unknown as EventTarget);
+          .and.returnValue(selectedButton);
+        const currentTargetButton = document.createElement('button');
+        spyOnProperty(dummyMouseEvent, 'currentTarget').and.returnValue(
+          currentTargetButton
+        );
         spyOn(currentInteractionService, 'onSubmit').and.callThrough();
         spyOn(component, 'submitAnswer').and.callThrough();
         component.ngOnInit();
@@ -227,6 +200,8 @@ describe('oppiaInteractiveItemSelectionInput', function () {
         };
 
         component.submitMultipleChoiceAnswer(dummyMouseEvent, 0);
+        expect(currentTargetButton.classList.contains('selected')).toBe(true);
+        expect(selectedButton.classList.contains('selected')).toBe(false);
 
         expect(component.userSelections).toEqual({
           'choice 1': true,
@@ -265,40 +240,15 @@ describe('oppiaInteractiveItemSelectionInput', function () {
         let dummyMouseEvent = new MouseEvent('Mouse');
         spyOn(browserCheckerService, 'isMobileDevice').and.returnValue(true);
         spyOn(currentInteractionService, 'updateCurrentAnswer');
+        const selectedButton = document.createElement('button');
+        selectedButton.classList.add('selected');
         spyOn(document, 'querySelector')
           .withArgs('button.multiple-choice-option.selected')
-          .and.returnValue({
-            // This throws "Type '{ add: () => void; remove: () => void; }'
-            // is missing the following properties from type 'DOMTokenList':
-            // length, value, contains, item, and 4 more". We need to suppress
-            // this error because typescript expects more
-            // properties than just one add and remove.
-            // We need only add and remove for testing purposes.
-            classList: {
-              add: () => {
-                return;
-              },
-              remove: () => {
-                return;
-              },
-              contains: (text: string) => {
-                return true;
-              },
-            },
-          });
-        spyOnProperty(dummyMouseEvent, 'currentTarget').and.returnValue({
-          classList: {
-            add: () => {
-              return;
-            },
-            remove: () => {
-              return;
-            },
-            contains: (text: string) => {
-              return true;
-            },
-          },
-        } as unknown as EventTarget);
+          .and.returnValue(selectedButton);
+        const currentTargetButton = document.createElement('button');
+        spyOnProperty(dummyMouseEvent, 'currentTarget').and.returnValue(
+          currentTargetButton
+        );
         spyOn(currentInteractionService, 'onSubmit').and.callThrough();
         spyOn(component, 'submitAnswer').and.callThrough();
         component.ngOnInit();
@@ -307,6 +257,8 @@ describe('oppiaInteractiveItemSelectionInput', function () {
         };
 
         component.submitMultipleChoiceAnswer(dummyMouseEvent, 0);
+        expect(currentTargetButton.classList.contains('selected')).toBe(true);
+        expect(selectedButton.classList.contains('selected')).toBe(false);
 
         expect(component.userSelections).toEqual({
           'choice 1': true,
@@ -563,5 +515,79 @@ describe('oppiaInteractiveItemSelectionInput', function () {
 
     expect(component.submitAnswer).toHaveBeenCalled();
     expect(currentInteractionService.onSubmit).toHaveBeenCalled();
+  });
+
+  it('should submit the answer when Enter is pressed inside the interaction', () => {
+    spyOn(component, 'submitAnswer');
+    const innerElement = document.createElement('button');
+    fixture.nativeElement.appendChild(innerElement);
+    const event = new KeyboardEvent('keydown', {key: 'Enter'});
+    Object.defineProperty(event, 'target', {value: innerElement});
+    spyOn(event, 'preventDefault');
+
+    component.handleEnterKey(event);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(component.submitAnswer).toHaveBeenCalled();
+  });
+
+  it('should submit the answer when Enter is pressed with focus on the body', () => {
+    spyOn(component, 'submitAnswer');
+    const event = new KeyboardEvent('keydown', {key: 'Enter'});
+    Object.defineProperty(event, 'target', {value: document.body});
+    spyOn(event, 'preventDefault');
+
+    component.handleEnterKey(event);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(component.submitAnswer).toHaveBeenCalled();
+  });
+
+  it('should not handle Enter pressed on an element outside the interaction', () => {
+    spyOn(component, 'submitAnswer');
+    const outsideButton = document.createElement('button');
+    document.body.appendChild(outsideButton);
+    const event = new KeyboardEvent('keydown', {key: 'Enter'});
+    Object.defineProperty(event, 'target', {value: outsideButton});
+    spyOn(event, 'preventDefault');
+
+    component.handleEnterKey(event);
+
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(component.submitAnswer).not.toHaveBeenCalled();
+    outsideButton.remove();
+  });
+
+  it('should handle Enter dispatched inside the interaction via the document listener', () => {
+    spyOn(component, 'submitAnswer');
+    const innerButton = document.createElement('button');
+    fixture.nativeElement.appendChild(innerButton);
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+
+    innerButton.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBeTrue();
+    expect(component.submitAnswer).toHaveBeenCalled();
+  });
+
+  it('should not block Enter on a button outside the interaction via the document listener', () => {
+    spyOn(component, 'submitAnswer');
+    const outsideButton = document.createElement('button');
+    document.body.appendChild(outsideButton);
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+
+    outsideButton.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBeFalse();
+    expect(component.submitAnswer).not.toHaveBeenCalled();
+    outsideButton.remove();
   });
 });

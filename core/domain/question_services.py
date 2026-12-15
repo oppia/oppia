@@ -38,7 +38,7 @@ MYPY = False
 if MYPY:  # pragma: no cover
     from mypy_imports import question_models, skill_models, transaction_services
 
-(question_models, skill_models) = models.Registry.import_models(
+question_models, skill_models = models.Registry.import_models(
     [models.Names.QUESTION, models.Names.SKILL]
 )
 
@@ -348,6 +348,59 @@ def get_questions_by_skill_ids(
     return questions
 
 
+def get_paginated_questions_by_skill_id(
+    question_count: int,
+    skill_id: str,
+    offset: int,
+) -> List[question_domain.Question]:
+    """Returns a deterministic, paginated batch of questions linked to a
+    single skill, ordered by last updated time. Unlike
+    get_questions_by_skill_ids, this does not use random sampling, so
+    repeated calls with increasing offsets will not skip or duplicate
+    questions. This is intended for use cases (like the Skill Editor's
+    Preview tab) that need to reliably page through *all* questions linked
+    to a skill, rather than a random practice sample.
+
+    Args:
+        question_count: int. The number of questions to return for this
+            page.
+        skill_id: str. The id of the skill for which linked questions
+            should be retrieved.
+        offset: int. Number of results to skip (i.e. which page to fetch).
+
+    Returns:
+        list(Question). The list of questions for this page (at most
+        question_count of them).
+
+    Raises:
+        Exception. Question count is higher than the maximum limit.
+    """
+    if question_count > feconf.MAX_QUESTIONS_FETCHABLE_AT_ONE_TIME:
+        raise Exception(
+            'Question count is too high, please limit the question count to '
+            '%d.' % feconf.MAX_QUESTIONS_FETCHABLE_AT_ONE_TIME
+        )
+
+    # Use the offset-aware, stable-order query so that paging through a
+    # skill's questions never skips or repeats results.
+    question_skill_link_models = question_models.QuestionSkillLinkModel.get_question_skill_links_by_skill_ids(
+        question_count,
+        [skill_id],
+        offset,
+    )
+
+    question_ids = [model.question_id for model in question_skill_link_models]
+    questions_with_none = question_fetchers.get_questions_by_ids(question_ids)
+
+    questions: List[question_domain.Question] = []
+    for question in questions_with_none:
+        # Ruling out the possibility of None for mypy type checking.
+        assert question is not None
+        questions.append(question)
+
+    return questions
+
+
 def get_new_question_id() -> str:
     """Returns a new question id.
 
@@ -633,7 +686,15 @@ def replace_skill_id_for_all_questions(
         curr_skill_id: str. ID of the current skill.
         curr_skill_description: str. Description of the current skill.
         new_skill_id: str. ID of the superseding skill.
+
+    Raises:
+        Exception. The current skill ID and new skill ID are the same.
     """
+    if curr_skill_id == new_skill_id:
+        raise Exception(
+            'Current skill ID and new skill ID should not be the same.'
+        )
+
     old_question_skill_link_models = (
         question_models.QuestionSkillLinkModel.get_models_by_skill_id(
             curr_skill_id
@@ -642,34 +703,59 @@ def replace_skill_id_for_all_questions(
     old_question_skill_links = get_question_skill_links_of_skill(
         curr_skill_id, curr_skill_description
     )
-    new_question_skill_link_models = []
-    question_ids = set()
-    for question_skill_link in old_question_skill_links:
-        question_ids.add(question_skill_link.question_id)
-        new_question_skill_link_models.append(
-            question_models.QuestionSkillLinkModel.create(
-                question_skill_link.question_id,
-                new_skill_id,
-                question_skill_link.skill_difficulty,
-            )
-        )
-    question_models.QuestionSkillLinkModel.delete_multi_question_skill_links(
-        list(old_question_skill_link_models)
-    )
-    question_models.QuestionSkillLinkModel.put_multi_question_skill_links(
-        new_question_skill_link_models
-    )
 
-    old_questions = question_models.QuestionModel.get_multi(list(question_ids))
+    question_ids = list({link.question_id for link in old_question_skill_links})
+    dest_link_ids = [
+        question_models.QuestionSkillLinkModel.get_model_id(q_id, new_skill_id)
+        for q_id in question_ids
+    ]
+    existing_dest_models = question_models.QuestionSkillLinkModel.get_multi(
+        dest_link_ids
+    )
+    existing_dest_question_ids = {
+        model.question_id for model in existing_dest_models if model is not None
+    }
+
+    new_question_skill_link_models = []
+    for question_skill_link in old_question_skill_links:
+        if question_skill_link.question_id not in existing_dest_question_ids:
+            existing_dest_question_ids.add(question_skill_link.question_id)
+            new_question_skill_link_models.append(
+                question_models.QuestionSkillLinkModel(
+                    id=question_models.QuestionSkillLinkModel.get_model_id(
+                        question_skill_link.question_id, new_skill_id
+                    ),
+                    question_id=question_skill_link.question_id,
+                    skill_id=new_skill_id,
+                    skill_difficulty=question_skill_link.skill_difficulty,
+                )
+            )
+
+    if old_question_skill_link_models:
+        question_models.QuestionSkillLinkModel.delete_multi_question_skill_links(
+            list(old_question_skill_link_models)
+        )
+    if new_question_skill_link_models:
+        question_models.QuestionSkillLinkModel.put_multi_question_skill_links(
+            new_question_skill_link_models
+        )
+
+    old_questions = question_models.QuestionModel.get_multi(question_ids)
     new_questions = []
     for question in old_questions:
         # Ruling out the possibility of None for mypy type checking.
         assert question is not None
         new_question = copy.deepcopy(question)
-        new_question.linked_skill_ids.remove(curr_skill_id)
-        new_question.linked_skill_ids.append(new_skill_id)
+        new_question.linked_skill_ids = [
+            skill_id
+            for skill_id in new_question.linked_skill_ids
+            if skill_id != curr_skill_id
+        ]
+        if new_skill_id not in new_question.linked_skill_ids:
+            new_question.linked_skill_ids.append(new_skill_id)
         new_questions.append(new_question)
-    question_models.QuestionModel.put_multi_questions(new_questions)
+    if new_questions:
+        question_models.QuestionModel.put_multi_questions(new_questions)
 
 
 def get_displayable_question_skill_link_details(
@@ -1192,14 +1278,14 @@ def populate_question_model_fields(
 
 
 def populate_question_summary_model_fields(
-    question_summary_model: question_models.QuestionSummaryModel,
+    question_summary_model: Optional[question_models.QuestionSummaryModel],
     question_summary: question_domain.QuestionSummary,
 ) -> question_models.QuestionSummaryModel:
     """Populate question summary model with the data from question summary
     object.
 
     Args:
-        question_summary_model: QuestionSummaryModel. The model to populate.
+        question_summary_model: QuestionSummaryModel|None. The model to populate.
         question_summary: QuestionSummary. The question summary domain object
             which should be used to populate the model.
 

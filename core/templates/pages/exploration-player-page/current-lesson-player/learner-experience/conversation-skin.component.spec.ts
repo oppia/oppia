@@ -2179,6 +2179,13 @@ describe('Conversation skin component', () => {
     expect(componentInstance.isProgressClearanceMessageShown()).toBe(true);
   });
 
+  it('should get RTL language status correctly', () => {
+    spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
+      true
+    );
+    expect(componentInstance.isLanguageRTL()).toBe(true);
+  });
+
   it('should check if displayed card was completed in previous session', () => {
     const prevStates = ['State1', 'State2'];
     const displayedCardMock = {
