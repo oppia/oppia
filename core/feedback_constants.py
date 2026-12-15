@@ -14,6 +14,8 @@
 
 """Constants shared by the feedback domain and storage layers."""
 
+from __future__ import annotations
+
 from typing import Final
 
 STATUS_CHOICES_OPEN: Final = 'open'

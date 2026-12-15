@@ -71,10 +71,8 @@ class FeedbackThreadValidationErrorTests(
         )
 
     def test_message_history_error_message(self) -> None:
-        error = (
-            feedback_validation_errors.FeedbackThreadMessageHistoryError(
-                self.model, 'History is invalid.'
-            )
+        error = feedback_validation_errors.FeedbackThreadMessageHistoryError(
+            self.model, 'History is invalid.'
         )
         self.assertIn('History is invalid.', error.stderr)
 

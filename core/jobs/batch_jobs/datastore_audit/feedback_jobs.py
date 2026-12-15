@@ -153,9 +153,7 @@ class GeneralFeedbackThreadModelValidationJob(
     def _validate_user_ids(
         self,
         model: feedback_models.GeneralFeedbackThreadModel,
-        message_models: List[
-            feedback_models.GeneralFeedbackMessageModel
-        ],
+        message_models: List[feedback_models.GeneralFeedbackMessageModel],
     ) -> Iterator[base_validation_errors.ModelRelationshipError]:
         """Validates regular user IDs referenced by the thread and messages.
 
@@ -289,7 +287,8 @@ class GeneralFeedbackThreadModelValidationJob(
             )
         if latest_subject is not None and model.subject != latest_subject:
             yield feedback_validation_errors.FeedbackThreadCachedValueError(
-                model, 'Cached subject does not match the latest message update.'
+                model,
+                'Cached subject does not match the latest message update.',
             )
 
         expected_text = (

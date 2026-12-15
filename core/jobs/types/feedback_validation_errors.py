@@ -51,7 +51,9 @@ class FeedbackThreadMessageHistoryError(
         super().__init__(message, model)
 
 
-class FeedbackThreadCachedValueError(base_validation_errors.BaseValidationError):
+class FeedbackThreadCachedValueError(
+    base_validation_errors.BaseValidationError
+):
     """Error class for stale feedback thread cached values."""
 
     def __init__(

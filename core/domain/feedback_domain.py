@@ -153,8 +153,7 @@ class FeedbackThread:
             or not thread_id_parts[2]
         ):
             raise feedback_domain_errors.InvalidFeedbackThreadIdError(
-                'Thread ID %s is inconsistent with its entity fields.'
-                % self.id
+                'Thread ID %s is inconsistent with its entity fields.' % self.id
             )
 
         for property_name, author_id in (

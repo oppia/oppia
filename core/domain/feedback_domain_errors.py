@@ -14,6 +14,8 @@
 
 """Error classes for feedback domain objects."""
 
+from __future__ import annotations
+
 from core import utils
 
 

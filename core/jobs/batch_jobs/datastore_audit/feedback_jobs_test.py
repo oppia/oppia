@@ -149,9 +149,7 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
         self.assert_error_names_are(['ModelRelationshipError'])
 
     def test_missing_regular_user_produces_relationship_error(self) -> None:
-        thread = self.create_thread(
-            original_author_id='uid_%s' % ('b' * 32)
-        )
+        thread = self.create_thread(original_author_id='uid_%s' % ('b' * 32))
         self.put_multi([thread, self.create_message()])
         self.assert_error_names_are(['ModelRelationshipError'])
 
@@ -175,10 +173,14 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
         self.assert_job_output_is([])
 
     def test_wrong_message_count_produces_cached_value_error(self) -> None:
-        self.put_multi([self.create_thread(message_count=2), self.create_message()])
+        self.put_multi(
+            [self.create_thread(message_count=2), self.create_message()]
+        )
         self.assert_error_names_are(['FeedbackThreadCachedValueError'])
 
-    def test_complete_history_is_not_capped_by_default_query_limit(self) -> None:
+    def test_complete_history_is_not_capped_by_default_query_limit(
+        self,
+    ) -> None:
         self.put_multi(
             [
                 self.create_thread(message_count=2),
@@ -192,9 +194,7 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
     def test_non_contiguous_message_ids_produce_history_error(self) -> None:
         thread = self.create_thread()
         self.put_multi([thread, self.create_message(message_id=1)])
-        self.assert_error_names_are(
-            ['FeedbackThreadMessageHistoryError']
-        )
+        self.assert_error_names_are(['FeedbackThreadMessageHistoryError'])
 
     def test_message_with_inconsistent_full_id_produces_history_error(
         self,
