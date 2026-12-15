@@ -56,6 +56,33 @@ describe('Preferred Languages Component', () => {
     expect(componentInstance).toBeDefined();
   });
 
+  it('should keep chip list accessibility attributes valid', () => {
+    componentInstance.preferredLanguages = [];
+    componentInstance.choices = [{id: 'en', text: 'English'}];
+    fixture.detectChanges();
+    const chipList = fixture.nativeElement.querySelector(
+      'mat-chip-list'
+    ) as HTMLElement;
+
+    expect(chipList.getAttribute('role')).toBe('group');
+    expect(chipList.hasAttribute('aria-multiselectable')).toBeFalse();
+    expect(chipList.hasAttribute('aria-orientation')).toBeFalse();
+    expect(chipList.querySelector('input')).toBeNull();
+
+    componentInstance.preferredLanguages.push('en');
+    fixture.detectChanges();
+
+    expect(chipList.getAttribute('role')).toBe('listbox');
+    expect(chipList.hasAttribute('aria-multiselectable')).toBeTrue();
+    expect(chipList.hasAttribute('aria-orientation')).toBeTrue();
+
+    componentInstance.preferredLanguages.splice(0, 1);
+    fixture.detectChanges();
+
+    expect(chipList.getAttribute('role')).toBe('group');
+    expect(chipList.hasAttribute('aria-multiselectable')).toBeFalse();
+  });
+
   it('should initialize', () => {
     fixture.detectChanges();
     let value = 'en';

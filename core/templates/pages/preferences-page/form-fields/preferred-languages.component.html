@@ -16,16 +16,16 @@
         <mat-icon class="oppia-cancel-button-text">cancel</mat-icon>
       </button>
     </mat-chip>
-    <input placeholder="{{ 'I18N_PREFERENCES_PREFERRED_EXPLORATION_LANGUAGE_SELECT' | translate }}"
-           #languageInput
-           [formControl]="formCtrl"
-           [matAutocomplete]="auto"
-           [matChipInputFor]="chipList"
-           [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-           (matChipInputTokenEnd)="add($event)"
-           [(ngModel)]="searchQuery" (ngModelChange)="onSearchInputChange()" (click)="resetLanguageSearch()"
-           class="e2e-test-preferred-exploration-language-input">
   </mat-chip-list>
+  <input placeholder="{{ 'I18N_PREFERENCES_PREFERRED_EXPLORATION_LANGUAGE_SELECT' | translate }}"
+         #languageInput
+         [formControl]="formCtrl"
+         [matAutocomplete]="auto"
+         [matChipInputFor]="chipList"
+         [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+         (matChipInputTokenEnd)="add($event)"
+         [(ngModel)]="searchQuery" (ngModelChange)="onSearchInputChange()" (click)="resetLanguageSearch()"
+         class="e2e-test-preferred-exploration-language-input">
   <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selected($event)">
     <mat-option *ngFor="let choice of filteredChoices" [value]="choice.id">
       {{ choice.text }}

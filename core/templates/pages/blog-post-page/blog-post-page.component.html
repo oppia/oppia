@@ -65,18 +65,18 @@
     </div>
   </mat-card>
   <div class="d-flex blog-card-tag-container flex-wrap pt-2 mx-auto mb-5 oppia-blog-post-page-card">
-    <h4 class="blog-post-sub-heading-font my-auto me-2">
+    <span class="blog-post-sub-heading-font my-auto me-2">
       {{ 'I18N_BLOG_POST_PAGE_TAGS_HEADING' | translate }}:
-    </h4>
+    </span>
     <div *ngFor="let tag of blogPost.tags"
          class="blog-card-tag px-1 py-1 mx-1 my-1">
       <span>{{ tag }}</span>
     </div>
   </div>
   <div *ngIf="postsToRecommend.length !== 0" class="oppia-blog-post-page-card post-to-recommend-section mx-auto mb-5">
-    <h3 class="post-to-recommend-section-heading">
+    <h2 class="post-to-recommend-section-heading">
       {{ 'I18N_BLOG_POST_PAGE_RECOMMENDATION_SECTON_HEADING' | translate }}
-    </h3>
+    </h2>
     <div class="justify-content-between" [ngClass]="{'d-flex': !isSmallScreenViewActive()}">
       <div *ngFor="let blogPostSummary of postsToRecommend"
            class="blog-post-card mb-4 e2e-test-blog-post-list">

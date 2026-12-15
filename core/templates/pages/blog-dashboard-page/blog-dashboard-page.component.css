@@ -140,6 +140,13 @@
 :host /deep/ .mat-tab-label {
   font-family: 'Roboto', Arial, sans-serif;
   font-size: 1.6rem;
+  /* Material dims inactive labels to 0.6 opacity, which fails the 4.5:1
+     contrast ratio. 0.75 keeps them lighter than the active label. */
+  opacity: 0.75;
+}
+
+:host /deep/ .mat-tab-label.mat-tab-label-active {
+  opacity: 1;
 }
 
 :host /deep/ .mat-tab-labels {

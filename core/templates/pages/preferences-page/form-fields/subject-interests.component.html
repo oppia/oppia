@@ -2,7 +2,7 @@
   <mat-label class="text-capitalize">
     {{ 'I18N_PREFERENCES_SUBJECT_INTERESTS' | translate }}
   </mat-label>
-  <mat-chip-list #chipList role="textbox">
+  <mat-chip-list #chipList>
     <mat-chip *ngFor="let subjectInterest of subjectInterests"
               [selectable]="selectable"
               [removable]="removable"
@@ -13,18 +13,18 @@
         <mat-icon class="oppia-cancel-button-text">cancel</mat-icon>
       </button>
     </mat-chip>
-    <input placeholder="{{ 'I18N_PREFERENCES_SUBJECT_INTERESTS_LABEL' | translate }}"
-           class="e2e-test-subject-interests-input"
-           aria-label="New subject interests"
-           #subjectInterestInput
-           [formControl]="formCtrl"
-           [matAutocomplete]="auto"
-           [matChipInputFor]="chipList"
-           [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-           (matChipInputTokenEnd)="add($event)"
-           (blur)="onBlur()"
-           (input)="onInput($event)">
   </mat-chip-list>
+  <input placeholder="{{ 'I18N_PREFERENCES_SUBJECT_INTERESTS_LABEL' | translate }}"
+         class="e2e-test-subject-interests-input"
+         aria-label="New subject interests"
+         #subjectInterestInput
+         [formControl]="formCtrl"
+         [matAutocomplete]="auto"
+         [matChipInputFor]="chipList"
+         [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+         (matChipInputTokenEnd)="add($event)"
+         (blur)="onBlur()"
+         (input)="onInput($event)">
   <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selected($event)">
     <mat-option *ngFor="let subjectInterest of filteredSubjectInterests | async" [value]="subjectInterest">
       {{ subjectInterest }}

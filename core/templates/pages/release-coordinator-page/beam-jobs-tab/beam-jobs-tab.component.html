@@ -17,8 +17,9 @@
               matSuffix
               color="primary"
               [disabled]="!jobNameControl.value"
-              (click)="jobNameControl.setValue('')">
-        <mat-icon>clear</mat-icon>
+              (click)="jobNameControl.setValue('')"
+              aria-label="Clear job name">
+        <mat-icon aria-hidden="true">clear</mat-icon>
       </button>
     </mat-form-field>
 
@@ -27,8 +28,9 @@
             class="job-start-button"
             color="primary"
             [disabled]="selectedJob === undefined"
-            (click)="onStartNewClick($event)">
-      <mat-icon>play_arrow</mat-icon>
+            (click)="onStartNewClick($event)"
+            aria-label="Start new job">
+      <mat-icon aria-hidden="true">play_arrow</mat-icon>
     </button>
   </div>
 
