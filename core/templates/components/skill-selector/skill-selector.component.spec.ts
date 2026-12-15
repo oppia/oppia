@@ -15,6 +15,7 @@
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api.service';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
 import {SkillSummary} from 'domain/skill/skill-summary.model';
 import {UserService} from 'services/user.service';
@@ -28,12 +29,13 @@ describe('SkillSelectorComponent', () => {
   let component: SkillSelectorComponent;
   let fixture: ComponentFixture<SkillSelectorComponent>;
   let userService: UserService;
+  let classroomBackendApiService: ClassroomBackendApiService;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       declarations: [SkillSelectorComponent],
-      providers: [UserService],
+      providers: [UserService, ClassroomBackendApiService],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
@@ -42,12 +44,21 @@ describe('SkillSelectorComponent', () => {
     fixture = TestBed.createComponent(SkillSelectorComponent);
     component = fixture.componentInstance;
     userService = TestBed.inject(UserService);
+    classroomBackendApiService = TestBed.inject(ClassroomBackendApiService);
   });
 
   beforeEach(() => {
     spyOn(userService, 'canUserAccessTopicsAndSkillsDashboard').and.returnValue(
       Promise.resolve(true)
     );
+    spyOn(
+      classroomBackendApiService,
+      'getAllClassroomsSummaryAsync'
+    ).and.returnValue(Promise.resolve([]));
+    spyOn(
+      classroomBackendApiService,
+      'getAllTopicsToClassroomRelation'
+    ).and.returnValue(Promise.resolve([]));
   });
 
   it('should initialize topic and subtopic filters to unchecked state', () => {
@@ -568,4 +579,144 @@ describe('SkillSelectorComponent', () => {
       ]);
     }
   );
+
+  // Verify default, ascending, and descending sort orders.
+  it('should sort subtopic skills by description according to selectedSortOrder', () => {
+    const skills = [
+      ShortSkillSummary.create('s2', 'Beta skill'),
+      ShortSkillSummary.create('s1', 'Alpha skill'),
+      ShortSkillSummary.create('s3', 'Gamma skill'),
+    ];
+
+    component.selectedSortOrder = 'default';
+    expect(
+      component.searchInSubtopicSkills(skills, '').map(s => s.description)
+    ).toEqual(['Beta skill', 'Alpha skill', 'Gamma skill']);
+
+    component.selectedSortOrder = 'asc';
+    expect(
+      component.searchInSubtopicSkills(skills, '').map(s => s.description)
+    ).toEqual(['Alpha skill', 'Beta skill', 'Gamma skill']);
+
+    component.selectedSortOrder = 'desc';
+    expect(
+      component.searchInSubtopicSkills(skills, '').map(s => s.description)
+    ).toEqual(['Gamma skill', 'Beta skill', 'Alpha skill']);
+  });
+
+  // Verify clearing all filters resets the sort order to default.
+  it('should reset selectedSortOrder to default when clearing all filters', () => {
+    component.selectedSortOrder = 'desc';
+    component.clearAllFilters();
+    expect(component.selectedSortOrder).toBe('default');
+  });
+
+  it('should omit empty topics/subtopics and place Other Skills at bottom in Browse mode', () => {
+    component.currCategorizedSkills = {
+      Quadratics: {
+        uncategorized: [ShortSkillSummary.create('s3', 'Other Quadratic')],
+        Parabolas: [ShortSkillSummary.create('s1', 'Vertex form')],
+        EmptySubtopic: [],
+      },
+      EmptyTopic: {
+        uncategorized: [],
+      },
+    };
+
+    const navItems = component.getBrowseTopicNavItems();
+    expect(navItems.length).toBe(1);
+    expect(navItems[0].topicName).toBe('Quadratics');
+    expect(navItems[0].subtopics.map(s => s.displayName)).toEqual([
+      'Parabolas',
+      'Other Skills',
+    ]);
+
+    component.onTopicClick(navItems[0]);
+    expect(component.expandedTopics.has('Quadratics')).toBeTrue();
+    expect(component.getBrowseHeader()).toBe('Quadratics > Parabolas');
+    expect(component.getBrowseSkills().map(s => s.id)).toEqual(['s1']);
+
+    // Collapsing topic keeps active view dot visible on topic.
+    component.onTopicClick(navItems[0]);
+    expect(component.expandedTopics.has('Quadratics')).toBeFalse();
+    expect(component.shouldShowTopicDot('Quadratics')).toBeTrue();
+  });
+
+  it('should deduplicate search results, prioritize active topic/classroom, and support filter chips', () => {
+    const sharedSkill = ShortSkillSummary.create(
+      's1',
+      'Finding the Y-intercept'
+    );
+    const otherSkill = ShortSkillSummary.create('s2', 'X-Axis Intercepts');
+    component.currCategorizedSkills = {
+      Quadratics: {
+        uncategorized: [],
+        Parabolas: [sharedSkill],
+      },
+      'Linear Functions': {
+        uncategorized: [],
+        Intercepts: [sharedSkill, otherSkill],
+      },
+    };
+    component.topicNameToId.set('Quadratics', 't_quad');
+    component.topicNameToId.set('Linear Functions', 't_lin');
+    component.topicNameToClassroomId.set('Quadratics', 'c_math');
+    component.topicNameToClassroomId.set('Linear Functions', 'c_math');
+    component.activeTopicId = 't_quad';
+    component.activeClassroomId = 'c_math';
+
+    // Start searching from Browse mode with active subtopic auto-creates filter chip.
+    const navItems = component.getBrowseTopicNavItems();
+    component.onSubtopicClick('Quadratics', navItems[0].subtopics[0]);
+    component.skillFilterText = 'intercept';
+    component.onSearchTextChange();
+    expect(component.searchSubtopicFilter?.subtopicDisplayName).toBe(
+      'Parabolas'
+    );
+
+    const filteredResults = component.getSearchResults();
+    expect(filteredResults.length).toBe(1);
+    expect(filteredResults[0].id).toBe('s1');
+    expect(filteredResults[0].paths.length).toBe(2);
+    expect(component.getAdditionalPathsTooltip(filteredResults[0])).toBe(
+      'Linear Functions > Intercepts'
+    );
+
+    // Removing filter chip shows all deduplicated matches with active topic first.
+    component.removeSearchSubtopicFilter();
+    const allResults = component.getSearchResults();
+    expect(allResults.map(r => r.id)).toEqual(['s1', 's2']);
+
+    // Clearing search returns to Browse mode.
+    component.clearSearch();
+    expect(component.isSearchMode).toBeFalse();
+  });
+
+  it('should scope topics by selectedClassroomId and support keyboard activation', () => {
+    component.currCategorizedSkills = {
+      Algebra: {
+        uncategorized: [],
+        Equations: [ShortSkillSummary.create('s1', 'Linear equations')],
+      },
+      Physics: {
+        uncategorized: [],
+        Kinematics: [ShortSkillSummary.create('s2', 'Velocity')],
+      },
+    };
+    component.topicNameToClassroomId.set('Algebra', 'c_math');
+    component.topicNameToClassroomId.set('Physics', 'c_science');
+
+    component.selectedClassroomId = 'c_math';
+    component.onClassroomChange();
+    expect(component.getBrowseTopicNavItems().map(t => t.topicName)).toEqual([
+      'Algebra',
+    ]);
+
+    let activated = false;
+    const enterEvent = new KeyboardEvent('keydown', {key: 'Enter'});
+    component.onKeyActivate(enterEvent, () => {
+      activated = true;
+    });
+    expect(activated).toBeTrue();
+  });
 });
