@@ -902,10 +902,12 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy: jasmine.Spy = spyOn(
-      componentInstance as TopicEditorNavbarComponent,
-      '_navigateToPreview' as never
+    spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+    spyOn(topicEditorStateService, 'getClassroomUrlFragment').and.returnValue(
+      'classroom_url'
     );
+    spyOn(windowRef.nativeWindow, 'open');
+    componentInstance.topic = topic;
 
     const mockModalRef = {
       componentInstance: {},
@@ -919,7 +921,10 @@ describe('Topic Editor Navbar', () => {
 
     expect(ngbModal.open).toHaveBeenCalled();
     expect(questionUndoRedoService.clearChanges).toHaveBeenCalled();
-    expect(navigateSpy).toHaveBeenCalledWith('questions');
+    expect(windowRef.nativeWindow.open).toHaveBeenCalledWith(
+      '/learn/classroom_url/Url%20Fragment%20loading',
+      'blank'
+    );
   }));
 
   it('should not clear changes if modal dismissed when navigating to preview', fakeAsync(() => {
@@ -928,10 +933,12 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy: jasmine.Spy = spyOn(
-      componentInstance as TopicEditorNavbarComponent,
-      '_navigateToPreview' as never
+    spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+    spyOn(topicEditorStateService, 'getClassroomUrlFragment').and.returnValue(
+      'classroom_url'
     );
+    spyOn(windowRef.nativeWindow, 'open');
+    componentInstance.topic = topic;
 
     const mockModalRef = {
       componentInstance: {},
@@ -945,7 +952,7 @@ describe('Topic Editor Navbar', () => {
 
     expect(ngbModal.open).toHaveBeenCalled();
     expect(questionUndoRedoService.clearChanges).not.toHaveBeenCalled();
-    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(windowRef.nativeWindow.open).not.toHaveBeenCalled();
   }));
 
   it('should open modal and clear changes when navigating to main tab from questions tab', fakeAsync(() => {
@@ -954,10 +961,7 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy: jasmine.Spy = spyOn(
-      componentInstance as TopicEditorNavbarComponent,
-      '_navigateToMainTab' as never
-    );
+    spyOn(topicEditorRoutingService, 'navigateToMainTab');
 
     const mockModalRef = {
       componentInstance: {},
@@ -971,7 +975,7 @@ describe('Topic Editor Navbar', () => {
 
     expect(ngbModal.open).toHaveBeenCalled();
     expect(questionUndoRedoService.clearChanges).toHaveBeenCalled();
-    expect(navigateSpy).toHaveBeenCalledWith('questions');
+    expect(topicEditorRoutingService.navigateToMainTab).toHaveBeenCalled();
   }));
 
   it('should not clear changes if modal dismissed when navigating to main tab', fakeAsync(() => {
@@ -980,10 +984,7 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy: jasmine.Spy = spyOn(
-      componentInstance as TopicEditorNavbarComponent,
-      '_navigateToMainTab' as never
-    );
+    spyOn(topicEditorRoutingService, 'navigateToMainTab');
 
     const mockModalRef = {
       componentInstance: {},
@@ -997,7 +998,7 @@ describe('Topic Editor Navbar', () => {
 
     expect(ngbModal.open).toHaveBeenCalled();
     expect(questionUndoRedoService.clearChanges).not.toHaveBeenCalled();
-    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(topicEditorRoutingService.navigateToMainTab).not.toHaveBeenCalled();
   }));
 
   it('should return all the warnings when called', () => {
