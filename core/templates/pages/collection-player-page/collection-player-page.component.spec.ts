@@ -694,6 +694,43 @@ describe('Collection player page component', () => {
     })
   );
 
+  it('should include the start instruction in the first mobile exploration accessible name before starting', fakeAsync(() => {
+    spyOn(
+      readOnlyCollectionBackendApiService,
+      'loadCollectionAsync'
+    ).and.resolveTo(sampleCollection);
+    spyOn(userService, 'getUserInfoAsync').and.returnValue(
+      Promise.resolve(userInfoForCollectionCreator)
+    );
+
+    fixture.detectChanges();
+    tick();
+
+    component.collectionPlaythrough = CollectionPlaythrough.create(
+      'exp_id',
+      []
+    );
+    fixture.detectChanges();
+
+    const nodes: NodeListOf<HTMLAnchorElement> =
+      fixture.nativeElement.querySelectorAll(
+        '.oppia-collection-node-small-screen'
+      );
+
+    expect(nodes.length).toBe(6);
+    expect(nodes[0].getAttribute('aria-label')).toBe(
+      'I18N_START_HERE 1. Test Title'
+    );
+    expect(nodes[1].getAttribute('aria-label')).toBe('2. Test Title');
+
+    component.collectionPlaythrough = CollectionPlaythrough.create('exp_id', [
+      'exp_id',
+    ]);
+    fixture.detectChanges();
+
+    expect(nodes[0].getAttribute('aria-label')).toBe('1. Test Title');
+  }));
+
   it('should throw error if next exploration ID is not available', () => {
     component.collectionPlaythrough = CollectionPlaythrough.create(null, []);
     expect(() => {

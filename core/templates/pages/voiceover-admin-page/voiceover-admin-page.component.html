@@ -101,9 +101,9 @@
   </p>
   <div class="exploration-data-request-container" *ngIf="!isExplorationDataResponseContainerShown">
     <div class="exploration-data-request-input-container">
-      <span class="exploration-id-label">Exploration ID: </span>
+      <label for="voiceover-exploration-id" class="exploration-id-label">Exploration ID: </label>
 
-      <input class="exploration-id-input" [(ngModel)]="explorationIDForVoiceoverRegeneration" type="text">
+      <input id="voiceover-exploration-id" class="exploration-id-input" [(ngModel)]="explorationIDForVoiceoverRegeneration" type="text">
 
       <button class="btn btn-primary exploration-data-request-button"
               *ngIf="!explorationDataResponseForVoiceoverRegeneration"

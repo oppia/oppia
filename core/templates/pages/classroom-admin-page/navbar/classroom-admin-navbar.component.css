@@ -1,7 +1,10 @@
+.oppia-navbar-profile-classroom-admin .open > button,
 .oppia-navbar-profile-classroom-admin .open > a,
 .nav > li > a:focus,
 .oppia-navbar-profile-classroom-admin > li > a:hover,
 .oppia-navbar-profile-classroom-admin > li > a:focus,
+.oppia-navbar-tabs-classroom-admin > li > button:hover,
+.oppia-navbar-tabs-classroom-admin > li > button:focus,
 .oppia-navbar-tabs-classroom-admin > li > a:hover,
 .oppia-navbar-profile-classroom-admin .open > a:hover,
 .oppia-navbar-profile-classroom-admin .open > a:focus,
@@ -43,4 +46,14 @@
   .oppia-classroom-admin-page-dropdown-menu {
     display: none;
   }
+}
+
+.oppia-navbar-tabs-classroom-admin button.oppia-navbar-dropdown-toggle {
+  background-color: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.oppia-navbar-tabs-classroom-admin button.oppia-navbar-dropdown-toggle:hover,
+.oppia-navbar-tabs-classroom-admin button.oppia-navbar-dropdown-toggle:focus {
+  background-color: #fff;
 }

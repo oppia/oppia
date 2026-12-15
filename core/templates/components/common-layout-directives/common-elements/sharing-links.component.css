@@ -24,6 +24,11 @@
 }
 
 .oppia-sharing-links a {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 24px;
+  min-width: 24px;
   text-decoration: none;
 }
 

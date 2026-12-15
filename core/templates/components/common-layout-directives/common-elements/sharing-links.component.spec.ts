@@ -173,6 +173,28 @@ describe('SharingLinksComponent', () => {
     expect(component.getFontAndFlexClass()).toBe('font-small fx-row-center');
   });
 
+  it('should provide sufficiently large sharing link targets', () => {
+    component.shareType = 'exploration';
+    component.explorationId = 'exp1';
+    component.smallFont = true;
+    component.layoutType = 'row';
+    component.layoutAlignType = 'center';
+
+    fixture.detectChanges();
+
+    const links: NodeListOf<HTMLAnchorElement> =
+      fixture.nativeElement.querySelectorAll('.oppia-sharing-links a');
+
+    expect(links.length).toBe(4);
+
+    links.forEach(link => {
+      const bounds = link.getBoundingClientRect();
+
+      expect(bounds.width).toBeGreaterThanOrEqual(24);
+      expect(bounds.height).toBeGreaterThanOrEqual(24);
+    });
+  });
+
   it('should get social media URLs', () => {
     expect(component.getUrl('facebook')).toBe(
       'https://www.facebook.com/sharer/sharer.php?sdk=joey&u=undefined/undefined/undefined&display=popup&ref=plugin&src=share_button'
