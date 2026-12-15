@@ -2831,7 +2831,7 @@ class LeaveForRefresherExpEventHandlerTests(test_utils.GenericTestBase):
                 'exp_version': exp_version,
                 'time_spent_in_state_secs': 2.0,
                 'session_id': 'session_id',
-                'refresher_exp_id': 'refresher_exp_id',
+                'refresher_exp_id': 'refresher_ex',
             },
         )
 
@@ -2845,7 +2845,7 @@ class LeaveForRefresherExpEventHandlerTests(test_utils.GenericTestBase):
         model = exp_event_log_model
 
         self.assertEqual(model.exp_id, exp_id)
-        self.assertEqual(model.refresher_exp_id, 'refresher_exp_id')
+        self.assertEqual(model.refresher_exp_id, 'refresher_ex')
         self.assertEqual(model.state_name, 'state_name')
         self.assertEqual(model.session_id, 'session_id')
         self.assertEqual(model.exp_version, exp_version)
