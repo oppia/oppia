@@ -146,7 +146,7 @@ class UserServicesUnitTests(test_utils.GenericTestBase):
         user_services.set_username(user_ids[0], username)
 
         error_msg = (
-            'Sorry, the username \"%s\" is already taken! Please pick '
+            'Sorry, the username "%s" is already taken! Please pick '
             'a different one.' % username
         )
 
@@ -4450,7 +4450,6 @@ class CommunityContributionStatsUnitTests(test_utils.GenericTestBase):
 
 
 class UserContributionReviewRightsTests(test_utils.GenericTestBase):
-
     TRANSLATOR_EMAIL: Final = 'translator@community.org'
     TRANSLATOR_USERNAME: Final = 'translator'
     QUESTION_SUBMITTER_EMAIL: Final = 'submitter@community.org'

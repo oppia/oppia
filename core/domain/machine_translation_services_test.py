@@ -112,6 +112,43 @@ class TranslationProviderRegistryTests(test_utils.GenericTestBase):
         )
 
 
+class AvailableTranslationLanguageCodesTests(test_utils.GenericTestBase):
+    """Tests availability of configured translation providers."""
+
+    def test_returns_no_languages_without_mappings(self) -> None:
+        with self.swap(
+            translation_services,
+            'get_machine_translation_provider_mapping',
+            lambda: {},
+        ):
+            self.assertEqual(
+                machine_translation_services.get_available_translation_language_codes(),
+                [],
+            )
+
+    def test_returns_only_supported_registered_provider_languages(self) -> None:
+        registry = machine_translation_services.TranslationProviderRegistry()
+        with (
+            self.swap(
+                translation_services,
+                'get_machine_translation_provider_mapping',
+                lambda: {'hi': 'gcp', 'es': 'unsupported', 'fr': 'missing'},
+            ),
+            self.swap(
+                registry,
+                '_provider_whitelist',
+                {'hi': ['gcp'], 'es': ['gcp'], 'fr': ['missing']},
+            ),
+            self.swap(
+                machine_translation_services, '_PROVIDER_REGISTRY', registry
+            ),
+        ):
+            self.assertEqual(
+                machine_translation_services.get_available_translation_language_codes(),
+                ['hi'],
+            )
+
+
 class GenerateAndCacheTranslationTests(test_utils.GenericTestBase):
     """Tests for the generate_and_cache_translation function."""
 

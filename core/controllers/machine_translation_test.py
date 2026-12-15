@@ -67,6 +67,61 @@ class MachineTranslationGenerateHandlerTests(test_utils.GenericTestBase):
             lambda *args, **kwargs: True,
         )
 
+    def test_get_requires_login(self) -> None:
+        self.get_json('/generate-translation', expected_status_int=401)
+
+    def test_get_returns_no_languages_when_flag_is_off(self) -> None:
+        self.login(self.CONTRIBUTOR_EMAIL)
+        with (
+            self.swap(
+                feature_flag_services,
+                'is_feature_flag_enabled',
+                lambda *args, **kwargs: False,
+            ),
+            self.admin_toggle_swap,
+            self.swap_to_always_raise(
+                machine_translation_services,
+                'get_available_translation_language_codes',
+            ),
+        ):
+            self.assertEqual(
+                self.get_json('/generate-translation'), {'language_codes': []}
+            )
+
+    def test_get_returns_no_languages_when_admin_toggle_is_off(self) -> None:
+        self.login(self.CONTRIBUTOR_EMAIL)
+        with (
+            self.feature_flag_swap,
+            self.swap(
+                translation_services,
+                'is_automatic_translation_enabled',
+                lambda: False,
+            ),
+            self.swap_to_always_raise(
+                machine_translation_services,
+                'get_available_translation_language_codes',
+            ),
+        ):
+            self.assertEqual(
+                self.get_json('/generate-translation'), {'language_codes': []}
+            )
+
+    def test_get_returns_available_languages_when_enabled(self) -> None:
+        self.login(self.CONTRIBUTOR_EMAIL)
+        with (
+            self.feature_flag_swap,
+            self.admin_toggle_swap,
+            self.swap(
+                machine_translation_services,
+                'get_available_translation_language_codes',
+                lambda: ['hi', 'es'],
+            ),
+        ):
+            self.assertEqual(
+                self.get_json('/generate-translation'),
+                {'language_codes': ['hi', 'es']},
+            )
+
     def test_post_fails_if_user_is_not_logged_in(self) -> None:
         """Verifies that unauthenticated callers cannot trigger paid API calls."""
         with self.feature_flag_swap, self.admin_toggle_swap, self.role_swap:
@@ -153,8 +208,11 @@ class MachineTranslationGenerateHandlerTests(test_utils.GenericTestBase):
             lambda src, tgt, text: None,
         )
 
-        with self.feature_flag_swap, self.admin_toggle_swap, self.role_swap, (
-            domain_swap
+        with (
+            self.feature_flag_swap,
+            self.admin_toggle_swap,
+            self.role_swap,
+            domain_swap,
         ):
             csrf_token = self.get_new_csrf_token()
             response = self.post_json(
@@ -186,8 +244,11 @@ class MachineTranslationGenerateHandlerTests(test_utils.GenericTestBase):
             mock_generate,
         )
 
-        with self.feature_flag_swap, self.admin_toggle_swap, self.role_swap, (
-            domain_swap
+        with (
+            self.feature_flag_swap,
+            self.admin_toggle_swap,
+            self.role_swap,
+            domain_swap,
         ):
             csrf_token = self.get_new_csrf_token()
             response = self.post_json(
@@ -218,8 +279,11 @@ class MachineTranslationGenerateHandlerTests(test_utils.GenericTestBase):
             mock_generate,
         )
 
-        with self.feature_flag_swap, self.admin_toggle_swap, self.role_swap, (
-            domain_swap
+        with (
+            self.feature_flag_swap,
+            self.admin_toggle_swap,
+            self.role_swap,
+            domain_swap,
         ):
             csrf_token = self.get_new_csrf_token()
             response = self.post_json(
@@ -240,8 +304,11 @@ class MachineTranslationGenerateHandlerTests(test_utils.GenericTestBase):
             lambda src, tgt, text: ('नमस्ते दुनिया', 'azure'),
         )
 
-        with self.feature_flag_swap, self.admin_toggle_swap, self.role_swap, (
-            domain_swap
+        with (
+            self.feature_flag_swap,
+            self.admin_toggle_swap,
+            self.role_swap,
+            domain_swap,
         ):
             csrf_token = self.get_new_csrf_token()
             response = self.post_json(
@@ -293,9 +360,12 @@ class TranslationProviderMappingHandlerTests(test_utils.GenericTestBase):
             lambda: [{'id': 'azure', 'display_name': 'Azure Translator'}],
         )
 
-        with self.feature_flag_swap, (
-            domain_swap
-        ), is_enabled_swap, providers_swap:
+        with (
+            self.feature_flag_swap,
+            domain_swap,
+            is_enabled_swap,
+            providers_swap,
+        ):
             response = self.get_json('/translation-provider-mapping')
 
         self.assertEqual(response['provider_mapping'], {'hi': 'azure'})
@@ -333,8 +403,8 @@ class TranslationProviderMappingHandlerTests(test_utils.GenericTestBase):
         domain_swap = self.swap(
             machine_translation_services,
             'update_machine_translation_policy',
-            lambda language_to_provider_mapping=None, automatic_translation_is_enabled=None: mock_update_mapping(
-                language_to_provider_mapping
+            lambda language_to_provider_mapping=None, automatic_translation_is_enabled=None: (
+                mock_update_mapping(language_to_provider_mapping)
             ),
         )
 
