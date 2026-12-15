@@ -159,6 +159,9 @@ ARABIC_BLOG_POST_CONTENT = """
     </ul>
 """
 
+MAX_DUMMY_EXPLORATIONS_PER_REQ = 50
+
+
 SAMPLE_EXPLORATION_DICT = exp_domain.ExplorationDict(
     {
         'id': '%s',
@@ -351,7 +354,16 @@ class AdminHandler(
                 'default_value': None,
             },
             'num_dummy_exps_to_generate': {
-                'schema': {'type': 'int'},
+                'schema': {
+                    'type': 'int',
+                    'validators': [
+                        {'id': 'is_at_least', 'min_value': 1},
+                        {
+                            'id': 'is_at_most',
+                            'max_value': MAX_DUMMY_EXPLORATIONS_PER_REQ,
+                        },
+                    ],
+                },
                 'default_value': None,
             },
             'skill_id': {
@@ -934,7 +946,7 @@ class AdminHandler(
             state,
             feconf.CURRENT_STATE_SCHEMA_VERSION,
             constants.DEFAULT_LANGUAGE_CODE,
-            0,
+            feconf.INITIAL_ENTITY_VERSION,
             linked_skill_ids,
             [],
             content_id_generator.next_content_id_index,
@@ -2495,7 +2507,7 @@ class AdminHandler(
                     ),
                     'question_dict': {
                         'id': '',
-                        'version': 0,
+                        'version': feconf.INITIAL_ENTITY_VERSION,
                         'question_state_data': state.to_dict(),
                         'language_code': 'en',
                         'question_state_data_schema_version': 1,
@@ -3986,6 +3998,7 @@ class InteractionsByExplorationIdHandler(
 
     @acl_decorators.can_access_admin_page
     def get(self) -> None:
+        """Handles GET requests."""
         assert self.normalized_request is not None
         exploration_id = self.normalized_request['exp_id']
 
