@@ -140,6 +140,9 @@ class UserExplorationDataDict(TypedDict):
     email_preferences: user_domain.UserExplorationPrefsDict
     next_content_id_index: int
     exploration_metadata: exp_domain.ExplorationMetadataDict
+    exploration_is_linked_to_story: bool
+    displayable_language_codes: List[str]
+    preferred_language_codes: List[str]
 
 
 class SnapshotsMetadataDict(TypedDict):
@@ -3311,6 +3314,9 @@ def get_user_exploration_data(
         'next_content_id_index': exploration.next_content_id_index,
         'edits_allowed': exploration.edits_allowed,
         'exploration_metadata': exploration.get_metadata().to_dict(),
+        'exploration_is_linked_to_story': False,
+        'displayable_language_codes': [],
+        'preferred_language_codes': [],
     }
 
     return editor_dict
@@ -4365,9 +4371,9 @@ def to_exploration_dict_for_android(
             state_domain.StateDictForAndroid, state.to_dict()
         )
 
-        voiceovers_mapping: Dict[str, Dict[str, state_domain.VoiceoverDict]] = (
-            {}
-        )
+        voiceovers_mapping: Dict[
+            str, Dict[str, state_domain.VoiceoverDict]
+        ] = {}
 
         for content_id in content_ids:
             if content_id not in voiceovers_mapping:
@@ -4377,13 +4383,12 @@ def to_exploration_dict_for_android(
                 language_code,
                 content_id_to_voiceover,
             ) in language_code_to_content_voiceover_mapping.items():
-
                 voiceover_dict = content_id_to_voiceover.get(content_id)
 
                 if voiceover_dict is not None:
-                    voiceovers_mapping[content_id][
-                        language_code
-                    ] = voiceover_dict
+                    voiceovers_mapping[content_id][language_code] = (
+                        voiceover_dict
+                    )
         state_name_to_state_dict[state_name]['recorded_voiceovers'] = {
             'voiceovers_mapping': voiceovers_mapping
         }
