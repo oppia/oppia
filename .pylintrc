@@ -149,6 +149,8 @@ disable=abstract-method,
         cyclic-import,
 # TODO(#14322): Reinstate this.
         missing-type-doc,
+# TODO(#8423): Enable after cleaning up existing function blank lines.
+        no-blank-lines-in-function-header,
 
 [REPORTS]
 

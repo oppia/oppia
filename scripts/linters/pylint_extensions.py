@@ -15,11 +15,12 @@
 # limitations under the License.
 
 """Implements additional custom Pylint checkers to be used as part of
-presubmit checks. Next message id would be C0052.
+presubmit checks. Next message id would be C0053.
 """
 
 from __future__ import annotations
 
+import bisect
 import copy
 import fnmatch
 import linecache
@@ -3034,6 +3035,77 @@ class QuoteConventionChecker(
                 )
 
 
+class FunctionBlankLineChecker(
+    checkers.BaseTokenChecker, checkers.BaseRawFileChecker
+):
+    """Disallows blank lines after a function signature or its docstring."""
+
+    name = 'function-blank-line'
+    msgs = {
+        'C0052': (
+            'Remove the blank line after the %s.',
+            'no-blank-lines-in-function-header',
+            'Disallow blank lines after a function signature or docstring.',
+        ),
+    }
+
+    def __init__(self, linter: lint.PyLinter) -> None:
+        super().__init__(linter)
+        self._boundaries: list[tuple[int, int, str]] = []
+
+    def process_module(self, node: astroid.nodes.Module) -> None:
+        """Records the start line and following statement for each boundary.
+
+        Args:
+            node: astroid.nodes.Module. The module being linted.
+        """
+        self._boundaries = []
+        for function in node.nodes_of_class(astroid.nodes.FunctionDef):
+            docstring = function.doc_node
+            first_statement = docstring or function.body[0]
+            self._boundaries.append(
+                (
+                    function.fromlineno,
+                    first_statement.fromlineno,
+                    'function signature',
+                )
+            )
+            if docstring is not None and function.body:
+                self._boundaries.append(
+                    (
+                        docstring.fromlineno,
+                        function.body[0].fromlineno,
+                        'function docstring',
+                    )
+                )
+
+    def process_tokens(self, tokens: List[tokenize.TokenInfo]) -> None:
+        """Checks the physical line after each recorded logical line.
+
+        Args:
+            tokens: list(TokenInfo). The tokens of the module being linted.
+        """
+        # Only logical newlines end a signature or docstring. Physical
+        # newlines may occur inside their parentheses.
+        logical_end_lines = [
+            token.start[0] for token in tokens if token.type == tokenize.NEWLINE
+        ]
+        blank_lines = {
+            token.start[0]
+            for token in tokens
+            if token.type == tokenize.NL and not token.line.strip()
+        }
+        for start, following, boundary in self._boundaries:
+            end_index = bisect.bisect_left(logical_end_lines, start)
+            end = logical_end_lines[end_index]
+            if end < following and end + 1 in blank_lines:
+                self.add_message(
+                    'no-blank-lines-in-function-header',
+                    line=end + 1,
+                    args=(boundary,),
+                )
+
+
 def register(linter: lint.PyLinter) -> None:
     """Registers the checker with pylint.
 
@@ -3060,3 +3132,4 @@ def register(linter: lint.PyLinter) -> None:
     linter.register_checker(DisallowedImportsChecker(linter))
     linter.register_checker(PreventStringConcatenationChecker(linter))
     linter.register_checker(QuoteConventionChecker(linter))
+    linter.register_checker(FunctionBlankLineChecker(linter))

@@ -5176,3 +5176,111 @@ class QuoteConventionCheckerTests(CheckerTestBase):
                 msg_id='invalid-triple-quote', line=2, args=('\'\'\'',)
             ),
         )
+
+
+class FunctionBlankLineCheckerTests(CheckerTestBase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.checker_test_object = testutils.CheckerTestCase()
+        self.checker_test_object.CHECKER_CLASS = (
+            pylint_extensions.FunctionBlankLineChecker
+        )
+        self.checker_test_object.setup_method()
+
+    def _assert_messages(
+        self, source: str, *messages: testutils.MessageTest
+    ) -> None:
+        """Checks emitted messages for the supplied Python source.
+
+        Args:
+            source: str. The module source to lint.
+            *messages: MessageTest. The expected messages.
+        """
+        node = astroid.parse(source)
+        self.checker_test_object.checker.process_module(node)
+        with self.checker_test_object.assertAddsMessages(*messages):
+            self.checker_test_object.checker.process_tokens(
+                pylint_utils.tokenize_module(node)
+            )
+
+    def test_blank_before_and_after_docstring_reports_both(self) -> None:
+        self._assert_messages(
+            'def example():\n'
+            '\n'
+            '    """Example with multiple lines.\n'
+            '\n'
+            '    The internal blank is valid.\n'
+            '    """\n'
+            '\n'
+            '    pass\n',
+            testutils.MessageTest(
+                msg_id='no-blank-lines-in-function-header',
+                line=2,
+                args=('function signature',),
+            ),
+            testutils.MessageTest(
+                msg_id='no-blank-lines-in-function-header',
+                line=7,
+                args=('function docstring',),
+            ),
+        )
+
+    def test_blank_without_docstring_reports_signature(self) -> None:
+        self._assert_messages(
+            'def example():\n    \n    # Do something.\n    pass\n',
+            testutils.MessageTest(
+                msg_id='no-blank-lines-in-function-header',
+                line=2,
+                args=('function signature',),
+            ),
+        )
+
+    def test_async_multiline_annotated_signature_reports_blank(self) -> None:
+        self._assert_messages(
+            'class Example:\n'
+            '    @staticmethod\n'
+            '    async def example(\n'
+            '        mapping: dict[str, int] = {"a": 1},\n'
+            '        func=lambda x: x,\n'
+            '    ) -> dict[str, int]:  # Keep the annotation.\n'
+            '\n'
+            '        return mapping\n',
+            testutils.MessageTest(
+                msg_id='no-blank-lines-in-function-header',
+                line=7,
+                args=('function signature',),
+            ),
+        )
+
+    def test_parenthesized_docstring_reports_blank_after_closing_paren(
+        self,
+    ) -> None:
+        self._assert_messages(
+            'def example():\n    (\n        "Example."\n    )\n\n    pass\n',
+            testutils.MessageTest(
+                msg_id='no-blank-lines-in-function-header',
+                line=5,
+                args=('function docstring',),
+            ),
+        )
+
+    def test_valid_functions_report_no_blank_lines(self) -> None:
+        self._assert_messages(
+            'async def example(\n'
+            '    value: str = "a:b",\n'
+            ') -> str:\n'
+            '    """Example."""\n'
+            '    # Keep an intentional body comment.\n'
+            '    return value\n'
+            '\n'
+            'def without_docstring():\n'
+            '    pass\n'
+            '\n'
+            'def docstring_only():\n'
+            '    """Example."""\n'
+            '\n'
+            'def inline(): pass\n'
+            '\n'
+            'def another_example():\n'
+            '    pass\n'
+        )
