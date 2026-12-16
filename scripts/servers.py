@@ -21,6 +21,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -94,7 +95,7 @@ def managed_process(
     stripped_args = (('%s' % arg).strip() for arg in command_args)
     non_empty_args = (s for s in stripped_args if s)
 
-    command = ' '.join(non_empty_args) if shell else list(non_empty_args)
+    command = shlex.join(non_empty_args) if shell else list(non_empty_args)
     human_readable_command = command if shell else ' '.join(command)
     msg = 'Starting new %s: %s' % (human_readable_name, human_readable_command)
     print(msg)
@@ -449,7 +450,7 @@ def managed_ng_build(
     """
     compiler_args = [common.NG_BIN_PATH, 'build']
     if use_prod_env:
-        compiler_args.append('--configuration production')
+        compiler_args.extend(['--configuration', 'production'])
     if watch_mode:
         compiler_args.append('--watch')
     if source_maps:

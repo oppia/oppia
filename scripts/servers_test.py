@@ -24,6 +24,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -224,6 +225,23 @@ class ManagedProcessTests(test_utils.TestBase):
 
         self.assert_proc_was_managed_as_expected(logs, proc.pid)
         self.assertEqual(popen_calls, [self.POPEN_CALL('a 1', {'shell': True})])
+
+    def test_quotes_command_args_with_spaces_when_shell_is_true(self) -> None:
+        popen_calls = self.exit_stack.enter_context(self.swap_popen())
+        logs = self.exit_stack.enter_context(self.capture_logging())
+
+        proc = self.exit_stack.enter_context(
+            servers.managed_process(
+                ['/dir with space/bin', 'a'], timeout_secs=10, shell=True
+            )
+        )
+        self.exit_stack.close()
+
+        self.assert_proc_was_managed_as_expected(logs, proc.pid)
+        self.assertEqual(
+            popen_calls,
+            [self.POPEN_CALL('\'/dir with space/bin\' a', {'shell': True})],
+        )
 
     def test_passes_command_args_as_list_of_strings_when_shell_is_false(
         self,
@@ -579,7 +597,7 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            '%s %s' % (common.REDIS_SERVER_PATH, common.REDIS_CONF_PATH),
+            shlex.join([common.REDIS_SERVER_PATH, common.REDIS_CONF_PATH]),
         )
         self.assertEqual(popen_calls[0].kwargs, {'shell': True})
 
@@ -630,7 +648,7 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            '%s %s' % (common.REDIS_SERVER_PATH, common.REDIS_CONF_PATH),
+            shlex.join([common.REDIS_SERVER_PATH, common.REDIS_CONF_PATH]),
         )
         self.assertEqual(popen_calls[0].kwargs, {'shell': True})
         self.assertEqual(mock_os_remove.times_called, 1)
@@ -714,9 +732,15 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            shlex.join(
+                [
+                    'python',
+                    '-m',
+                    'scripts.run_portserver',
+                    '--portserver_unix_socket_address',
+                    common.PORTSERVER_SOCKET_FILEPATH,
+                ]
+            ),
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(proc.terminate_count, 0)
@@ -756,9 +780,15 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            shlex.join(
+                [
+                    'python',
+                    '-m',
+                    'scripts.run_portserver',
+                    '--portserver_unix_socket_address',
+                    common.PORTSERVER_SOCKET_FILEPATH,
+                ]
+            ),
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(mock_os_remove.times_called, 1)
@@ -773,9 +803,15 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            shlex.join(
+                [
+                    'python',
+                    '-m',
+                    'scripts.run_portserver',
+                    '--portserver_unix_socket_address',
+                    common.PORTSERVER_SOCKET_FILEPATH,
+                ]
+            ),
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(proc.terminate_count, 1)
@@ -795,9 +831,15 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            shlex.join(
+                [
+                    'python',
+                    '-m',
+                    'scripts.run_portserver',
+                    '--portserver_unix_socket_address',
+                    common.PORTSERVER_SOCKET_FILEPATH,
+                ]
+            ),
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(proc.terminate_count, 1)
@@ -857,7 +899,9 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            '%s build --configuration production' % common.NG_BIN_PATH,
+            shlex.join(
+                [common.NG_BIN_PATH, 'build', '--configuration', 'production']
+            ),
         )
 
     def test_managed_acceptance_test_server_with_explicit_args(self) -> None:
@@ -1126,7 +1170,7 @@ class ManagedProcessTests(test_utils.TestBase):
 
         self.assertEqual(len(popen_calls), 1)
         self.assertIn(
-            '%s build --source-map' % common.NG_BIN_PATH,
+            shlex.join([common.NG_BIN_PATH, 'build', '--source-map']),
             popen_calls[0].program_args,
         )
 
