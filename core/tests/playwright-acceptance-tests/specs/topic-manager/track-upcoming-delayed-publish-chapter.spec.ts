@@ -1,0 +1,466 @@
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS-IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+/**
+ * @fileoverview Acceptance test for tracking upcoming and delayed chapter
+ * publications in a serial-chapter curriculum.
+ */
+
+import {expect, test} from '@playwright/test';
+import {UserFactory} from '../../utilities/common/user-factory';
+import testConstants from '../../utilities/common/test-constants';
+import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
+import {ExplorationEditor} from '../../utilities/user/exploration-editor';
+import {TopicManager} from '../../utilities/user/topic-manager';
+import {ReleaseCoordinator} from '../../utilities/user/release-coordinator';
+
+const ROLES = testConstants.Roles;
+const STORY_NAME = "Jamie's Adventures in the Arcade";
+const TOPIC_NAME = 'Place Values';
+const SKILL_NAME = 'Place Values skills';
+const CHAPTER_TITLES = [
+  'What are the Place Values',
+  'Find the Value of a Number',
+  'Comparing Numbers',
+  'Rounding Numbers part 1',
+];
+
+const storyTitleSelector = '.e2e-test-story-title';
+const storyEditorContainerSelector = '.e2e-test-story-editor';
+const chapterTitleSelector = '.e2e-test-chapter-title';
+const chapterEditorContainerSelector = '.e2e-test-chapter-editor';
+const chapterDescriptionField = '.e2e-test-add-chapter-description';
+const plannedPublicationDateInput = '.e2e-test-planned-publication-date-input';
+const outlineEditorInput = '.e2e-test-rte';
+const saveOutlineButton = '.e2e-test-node-outline-save-button';
+const finalizeOutlineCheckbox = '.e2e-test-finalize-outline';
+const markReadyToPublishButton = '.e2e-test-mark-as-ready-to-publish-button';
+const mobileReadyToPublishButton = '.ready-to-publish-mobile-option';
+const mobileSaveStoryChangesDropdown =
+  'div.navbar-mobile-options .e2e-test-mobile-changes-dropdown';
+const mobilePublishStoryButton =
+  'div.navbar-mobile-options .story-nav-dropdown-option.' +
+  'e2e-test-mobile-publish-button > div';
+const mobileOptionsSelector = '.e2e-test-mobile-options-base';
+const mobileCollapsibleCardHeaderSelector =
+  '.oppia-mobile-collapsible-card-header';
+const mobileStoriesCollapsibleCardHeaderSelector =
+  '.e2e-test-mobile-stories-collapsible-card-header';
+const mobileChapterCollapsibleCard = '.e2e-test-mobile-add-chapter';
+const chapterOutlineHeaderSelector =
+  '.e2e-test-add-chapter-outline .story-node-header';
+const acquiredSkillsHeaderSelector = '.e2e-test-section-header-acquired-skills';
+const publishUptoChaptersDropdownSelector =
+  'select.e2e-test-publish-up-to-chapter-dropdown';
+const publishChapterButton = '.e2e-test-publish-chapters-button';
+const cancelUnpublishModalButton = '.e2e-test-cancel-unpublish-modal-button';
+const confirmUnpublishModalButton = '.e2e-test-confirm-unpublish-modal-button';
+const storyNodeSelector = 'tr.story-node';
+const chapterStatusSelector = '.e2e-test-chapter-status';
+const addAcquiredSkillButton = '.e2e-test-add-acquired-skill';
+const skillNameInputSelector = '.e2e-test-skill-name-input';
+const skillSelectionItemSelector = '.e2e-test-skill-selection-item';
+const confirmSkillSelectionButtonSelector =
+  '.e2e-test-confirm-skill-selection-button';
+const dragHandleSelector = 'tr.cdk-drag';
+const dragHandlerSelector = '.drag-handler';
+const publishedChaptersDropErrorSelector =
+  '.e2e-test-published-chapters-drop-error';
+
+test.describe.configure({mode: 'serial'});
+
+test.describe('Topic Manager', function () {
+  let curriculumAdmin: CurriculumAdmin & ExplorationEditor & TopicManager;
+  let releaseCoordinator: ReleaseCoordinator;
+  const chapterIds: string[] = [];
+
+  const openStoryEditor = async function (): Promise<void> {
+    await curriculumAdmin.openTopicEditor(TOPIC_NAME);
+    const storyTitles = curriculumAdmin.page.locator(storyTitleSelector);
+
+    if (
+      curriculumAdmin.isViewportAtMobileWidth() &&
+      !(await storyTitles.first().isVisible())
+    ) {
+      await curriculumAdmin.page
+        .locator(mobileStoriesCollapsibleCardHeaderSelector)
+        .click();
+    }
+
+    const storyTitle = storyTitles.filter({hasText: STORY_NAME});
+    await expect(storyTitle).toHaveCount(1);
+    await storyTitle.click();
+    await expect(
+      curriculumAdmin.page.locator(storyEditorContainerSelector)
+    ).toBeVisible();
+  };
+
+  const openChapterEditor = async function (
+    chapterName: string
+  ): Promise<void> {
+    await openStoryEditor();
+
+    if (
+      curriculumAdmin.isViewportAtMobileWidth() &&
+      !(await curriculumAdmin.page
+        .locator(chapterTitleSelector)
+        .first()
+        .isVisible())
+    ) {
+      await curriculumAdmin.clickOnElementWithSelector(
+        mobileChapterCollapsibleCard
+      );
+    }
+
+    const chapterTitle = curriculumAdmin.page
+      .locator(chapterTitleSelector)
+      .filter({hasText: chapterName});
+    await expect(chapterTitle).toHaveCount(1);
+    await chapterTitle.click();
+    await expect(
+      curriculumAdmin.page.locator(chapterEditorContainerSelector)
+    ).toBeVisible();
+  };
+
+  const setPlannedPublicationDate = async function (): Promise<void> {
+    const publicationDate = new Date();
+    publicationDate.setDate(publicationDate.getDate() + 3);
+    const publicationDateInput = curriculumAdmin.page.locator(
+      plannedPublicationDateInput
+    );
+    await publicationDateInput.fill(publicationDate.toISOString().slice(0, 10));
+    await publicationDateInput.blur();
+  };
+
+  const addAcquiredSkill = async function (skillName: string): Promise<void> {
+    await curriculumAdmin.scrollToBottomOfPage();
+    const addButtons = curriculumAdmin.page.locator(addAcquiredSkillButton);
+    if (
+      curriculumAdmin.isViewportAtMobileWidth() &&
+      !(await addButtons.first().isVisible())
+    ) {
+      await curriculumAdmin.page.locator(acquiredSkillsHeaderSelector).click();
+    }
+    let addButtonIndex = -1;
+    for (let index = 0; index < (await addButtons.count()); index++) {
+      if (await addButtons.nth(index).isVisible()) {
+        addButtonIndex = index;
+        break;
+      }
+    }
+    if (addButtonIndex === -1) {
+      throw new Error('Add acquired skill button not found.');
+    }
+    await addButtons.nth(addButtonIndex).click();
+    await curriculumAdmin.page.locator(skillNameInputSelector).fill(skillName);
+
+    const skillOption = curriculumAdmin.page
+      .locator(skillSelectionItemSelector)
+      .filter({hasText: skillName});
+    await expect(skillOption).toHaveCount(1);
+    await skillOption.locator('.mat-radio-container').click();
+    await curriculumAdmin.page
+      .locator(confirmSkillSelectionButtonSelector)
+      .click();
+    await expect(
+      curriculumAdmin.page.locator(confirmSkillSelectionButtonSelector)
+    ).toBeHidden();
+  };
+
+  const markChapterReadyToPublish = async function (): Promise<void> {
+    if (curriculumAdmin.isViewportAtMobileWidth()) {
+      await curriculumAdmin.page
+        .locator(mobileSaveStoryChangesDropdown)
+        .click();
+      await curriculumAdmin.page.locator(mobileReadyToPublishButton).click();
+      return;
+    }
+
+    await curriculumAdmin.page.locator(markReadyToPublishButton).click();
+    await expect(
+      curriculumAdmin.page.locator(markReadyToPublishButton)
+    ).toBeHidden();
+  };
+
+  const selectChaptersToPublish = async function (
+    dropdownValue: string
+  ): Promise<void> {
+    if (
+      curriculumAdmin.isViewportAtMobileWidth() &&
+      !(await curriculumAdmin.page
+        .locator(publishUptoChaptersDropdownSelector)
+        .isVisible())
+    ) {
+      const collapsibleCards = curriculumAdmin.page.locator(
+        mobileCollapsibleCardHeaderSelector
+      );
+      if ((await collapsibleCards.count()) < 2) {
+        throw new Error('Not enough collapsible cards found for chapter list.');
+      }
+      await collapsibleCards.nth(1).click();
+    }
+    await curriculumAdmin.page
+      .locator(publishUptoChaptersDropdownSelector)
+      .selectOption(dropdownValue);
+  };
+
+  const publishChapterDraft = async function (): Promise<void> {
+    if (curriculumAdmin.isViewportAtMobileWidth()) {
+      const publishButton = curriculumAdmin.page.locator(
+        mobilePublishStoryButton
+      );
+      if (!(await publishButton.isVisible())) {
+        await curriculumAdmin.page.locator(mobileOptionsSelector).click();
+        await curriculumAdmin.page
+          .locator(mobileSaveStoryChangesDropdown)
+          .click();
+      }
+      await publishButton.click();
+      return;
+    }
+    await curriculumAdmin.page.locator(publishChapterButton).click();
+  };
+
+  const expectChapterStatuses = async function (
+    expectedChapterNames: string[],
+    status: string
+  ): Promise<void> {
+    const rows = curriculumAdmin.page.locator(storyNodeSelector);
+    if (
+      curriculumAdmin.isViewportAtMobileWidth() &&
+      !(await rows.first().isVisible())
+    ) {
+      const collapsibleCards = curriculumAdmin.page.locator(
+        mobileCollapsibleCardHeaderSelector
+      );
+      if ((await collapsibleCards.count()) < 2) {
+        throw new Error('Not enough collapsible cards found for chapter list.');
+      }
+      await collapsibleCards.nth(1).click();
+    }
+
+    for (const chapterName of expectedChapterNames) {
+      const chapterRow = rows.filter({hasText: chapterName});
+      await expect(chapterRow).toHaveCount(1);
+      await expect(chapterRow.locator(chapterStatusSelector)).toHaveText(
+        status
+      );
+    }
+  };
+
+  const expectStoryScreenshotToMatch = async function (
+    imageName: string
+  ): Promise<void> {
+    await curriculumAdmin.expectScreenshotToMatch(imageName, undefined, {
+      style: `
+        tr.story-node td:nth-child(4),
+        tr.story-node td:nth-child(5) {
+          color: transparent !important;
+        }
+        tr.story-node td:nth-child(4) *,
+        tr.story-node td:nth-child(5) * {
+          visibility: hidden !important;
+        }
+      `,
+    });
+  };
+
+  const readyToPublishChapter = async function (
+    chapterName: string,
+    includeDetails: boolean
+  ): Promise<void> {
+    await openChapterEditor(chapterName);
+    if (includeDetails) {
+      await curriculumAdmin.page
+        .locator(chapterDescriptionField)
+        .fill('This is a chapter description.');
+    }
+    await setPlannedPublicationDate();
+    if (includeDetails) {
+      const outlineEditor = curriculumAdmin.page.locator(outlineEditorInput);
+      if (
+        curriculumAdmin.isViewportAtMobileWidth() &&
+        !(await outlineEditor.isVisible())
+      ) {
+        await curriculumAdmin.page
+          .locator(chapterOutlineHeaderSelector)
+          .click();
+      }
+      await outlineEditor.click();
+      await curriculumAdmin.typeInInputField(
+        outlineEditorInput,
+        'This is an outline.'
+      );
+      await curriculumAdmin.page.locator(saveOutlineButton).click();
+      await curriculumAdmin.page.locator(finalizeOutlineCheckbox).click();
+      await addAcquiredSkill(SKILL_NAME);
+    }
+    await curriculumAdmin.saveStoryDraft();
+    await markChapterReadyToPublish();
+  };
+
+  const dragChapter = async function (
+    sourceChapterName: string,
+    targetChapterName: string
+  ): Promise<void> {
+    const rows = curriculumAdmin.page.locator(dragHandleSelector);
+    const source = rows
+      .filter({hasText: sourceChapterName})
+      .locator(dragHandlerSelector);
+    const target = rows
+      .filter({hasText: targetChapterName})
+      .locator(dragHandlerSelector);
+    await expect(source).toHaveCount(1);
+    await expect(target).toHaveCount(1);
+
+    const sourceBox = await source.boundingBox();
+    const targetBox = await target.boundingBox();
+    if (!sourceBox || !targetBox) {
+      throw new Error('Could not get drag coordinates.');
+    }
+
+    await curriculumAdmin.page.mouse.move(
+      sourceBox.x + sourceBox.width / 2,
+      sourceBox.y + sourceBox.height / 2
+    );
+    await curriculumAdmin.page.mouse.down();
+    await curriculumAdmin.page.mouse.move(
+      targetBox.x + targetBox.width / 2,
+      targetBox.y + targetBox.height / 2,
+      {steps: 25}
+    );
+    await curriculumAdmin.page.mouse.up();
+  };
+
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(15000000);
+    curriculumAdmin = await UserFactory.createNewUser(
+      'curriculumAdm',
+      'curriculumAdmin@example.com',
+      browser,
+      [ROLES.CURRICULUM_ADMIN]
+    );
+    releaseCoordinator = await UserFactory.createNewUser(
+      'releaseAdm',
+      'releaseAdm@example.com',
+      browser,
+      [ROLES.RELEASE_COORDINATOR]
+    );
+
+    await releaseCoordinator.enableFeatureFlag(
+      'serial_chapter_launch_curriculum_admin_view'
+    );
+    await releaseCoordinator.enableFeatureFlag(
+      'serial_chapter_launch_learner_view'
+    );
+    await UserFactory.closeBrowserForUser(releaseCoordinator);
+
+    await curriculumAdmin.createNewClassroom('Math', 'math');
+    await curriculumAdmin.updateClassroom(
+      'Math',
+      'Welcome to Math classroom!',
+      'This course covers basic operations.',
+      'In this course, you will learn the following topics: Place Values.'
+    );
+    await curriculumAdmin.createAndPublishTopic(
+      TOPIC_NAME,
+      'Place Values subtopics',
+      SKILL_NAME,
+      true
+    );
+    await curriculumAdmin.createQuestionsForSkill(SKILL_NAME, 7);
+    await curriculumAdmin.addTopicToClassroom('Math', TOPIC_NAME);
+    await curriculumAdmin.publishClassroom('Math');
+
+    for (const [index, chapterName] of CHAPTER_TITLES.entries()) {
+      const explorationId =
+        await curriculumAdmin.createAndPublishExplorationWithCards(
+          chapterName,
+          'Algebra',
+          1,
+          index === 0
+        );
+      chapterIds.push(explorationId);
+    }
+
+    await curriculumAdmin.addStoryToTopic(STORY_NAME, 'story', TOPIC_NAME);
+    await openStoryEditor();
+    for (const [index, explorationId] of chapterIds.entries()) {
+      await curriculumAdmin.addChapter(CHAPTER_TITLES[index], explorationId);
+    }
+    await curriculumAdmin.saveStoryDraft();
+  });
+
+  test('should track upcoming or delayed publications and publish chapters', async function () {
+    test.setTimeout(testConstants.DEFAULT_SPEC_TIMEOUT_MSECS);
+    await readyToPublishChapter(CHAPTER_TITLES[0], true);
+    await curriculumAdmin.scrollToTopOfPage();
+    await expectStoryScreenshotToMatch('chapterMarkedAsReadyToPublish');
+
+    await openStoryEditor();
+    await selectChaptersToPublish('0');
+    await publishChapterDraft();
+    await openStoryEditor();
+    await selectChaptersToPublish('-1');
+    await publishChapterDraft();
+    await expect(
+      curriculumAdmin.page.locator(cancelUnpublishModalButton)
+    ).toBeVisible();
+    await expectStoryScreenshotToMatch('unpublishConfirmationPopup');
+    await curriculumAdmin.page.locator(cancelUnpublishModalButton).click();
+    await expect(curriculumAdmin.page.locator('ngb-modal-window')).toBeHidden();
+    await expectChapterStatuses([CHAPTER_TITLES[0]], 'Published');
+
+    await selectChaptersToPublish('-1');
+    await publishChapterDraft();
+    await curriculumAdmin.page.locator(confirmUnpublishModalButton).click();
+    await expect(curriculumAdmin.page.locator('ngb-modal-window')).toBeHidden();
+    await openStoryEditor();
+    await expectChapterStatuses(CHAPTER_TITLES.slice(0, 2), 'Draft');
+
+    await readyToPublishChapter(CHAPTER_TITLES[0], false);
+    if (!curriculumAdmin.isViewportAtMobileWidth()) {
+      await openStoryEditor();
+      await selectChaptersToPublish('0');
+      await publishChapterDraft();
+      await openStoryEditor();
+      await dragChapter(CHAPTER_TITLES[1], CHAPTER_TITLES[0]);
+      await expect(
+        curriculumAdmin.page.locator(publishedChaptersDropErrorSelector)
+      ).toHaveText('The positions of published chapters cannot be changed.');
+    }
+
+    await readyToPublishChapter(CHAPTER_TITLES[1], true);
+    if (!curriculumAdmin.isViewportAtMobileWidth()) {
+      await openStoryEditor();
+      await dragChapter(CHAPTER_TITLES[1], CHAPTER_TITLES[2]);
+      await expectStoryScreenshotToMatch(
+        'Chap3ComparingNumberDraggedWithChap2FindValue'
+      );
+      await curriculumAdmin.saveStoryDraft();
+    }
+    await readyToPublishChapter(CHAPTER_TITLES[2], true);
+    await readyToPublishChapter(CHAPTER_TITLES[3], true);
+
+    await openStoryEditor();
+    await selectChaptersToPublish('3');
+    await publishChapterDraft();
+    await openStoryEditor();
+    await expectStoryScreenshotToMatch('allChaptersInPublishedState');
+  });
+
+  test.afterAll(async function () {
+    await UserFactory.closeAllBrowsers();
+  });
+});
