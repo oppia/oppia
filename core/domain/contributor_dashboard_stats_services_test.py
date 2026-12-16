@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import datetime
+import logging
 
 from core import feconf
 from core.domain import contributor_dashboard_stats_services, topic_domain
@@ -323,4 +324,56 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         es_topic = es_stats['topic_stats'][0]
         self.assertEqual(
             list(es_topic['translation_stats_by_language'].keys()), ['es']
+        )
+
+    def test_excludes_deleted_models_and_logs_missing_last_updated(
+        self,
+    ) -> None:
+        topic_models.TopicRightsModel(
+            id='deleted_topic',
+            creator_ids=[],
+            manager_ids=[],
+            topic_is_published=True,
+            deleted=True,
+        ).put()
+        suggestion_models.GeneralSuggestionModel(
+            id='sug_deleted',
+            suggestion_type=feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            target_type=feconf.ENTITY_TYPE_EXPLORATION,
+            target_id='exp_1',
+            target_version_at_submission=1,
+            status=suggestion_models.STATUS_IN_REVIEW,
+            author_id='author_1',
+            language_code='hi',
+            change_cmd={'language_code': 'hi'},
+            score_category=suggestion_models.SCORE_TYPE_CONTENT,
+            deleted=True,
+        ).put()
+
+        topic_no_ts = topic_models.TopicModel(
+            id=self.topic_id,
+            name='Algebra',
+            abbreviated_name='alg',
+            url_fragment='algebra',
+            description='Algebra desc',
+            canonical_name='algebra',
+            next_subtopic_id=1,
+            language_code='en',
+            subtopic_schema_version=1,
+            story_reference_schema_version=1,
+            page_title_fragment_for_web='algebra',
+            skill_ids_for_diagnostic_test=[],
+        )
+        with self.capture_logging(min_level=logging.WARNING) as logs:
+            with self.swap(
+                topic_models.TopicModel, 'get_multi', lambda _ids: [topic_no_ts]
+            ):
+                stats = (
+                    contributor_dashboard_stats_services.get_contributor_dashboard_stats()
+                )
+
+        topic_ids = [t['topic_id'] for t in stats['topic_stats']]
+        self.assertNotIn('deleted_topic', topic_ids)
+        self.assertTrue(
+            any('Missing last_updated for TopicModel' in log for log in logs)
         )

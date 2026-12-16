@@ -383,6 +383,7 @@
         "core.domain.role_services_test",
         "core.controllers.contributor_dashboard_test",
         "core.controllers.contributor_dashboard_stats_test",
+        "core.domain.contributor_dashboard_stats_domain_test",
         "core.domain.contributor_dashboard_stats_services_test",
         "core.platform.email.dev_mode_email_services_test",
         "core.jobs.types.blog_validation_errors_test",
