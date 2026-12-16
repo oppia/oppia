@@ -1565,7 +1565,9 @@ class SkillSnapshotMetadataTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.created_on = datetime.datetime(2026, 1, 1, 10, 0, 0)
+        self.created_on = datetime.datetime(
+            2026, 1, 1, 10, 0, 0, tzinfo=datetime.timezone.utc
+        )
         self.last_updated = self.created_on + datetime.timedelta(hours=1)
         self.user_id = 'uid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH)
         self.commit_cmds: List[
@@ -1623,11 +1625,27 @@ class SkillSnapshotMetadataTests(test_utils.GenericTestBase):
         )
         self.snapshot_metadata.validate()
 
-    def test_validation_passes_with_edit_and_delete_commit_types(self) -> None:
+    def test_validation_passes_with_edit_commit_type(self) -> None:
+        self.snapshot_metadata.version = 2
         self.snapshot_metadata.commit_type = feconf.COMMIT_TYPE_EDIT
+        self.snapshot_metadata.commit_message = 'Updated the description.'
+        self.snapshot_metadata.commit_cmds = [
+            {
+                'cmd': skill_domain.CMD_UPDATE_SKILL_PROPERTY,
+                'property_name': skill_domain.SKILL_PROPERTY_DESCRIPTION,
+                'old_value': 'Description',
+                'new_value': 'New description',
+            }
+        ]
         self.snapshot_metadata.validate()
 
+    def test_validation_passes_with_delete_commit_type(self) -> None:
+        # VersionedModel.delete() records this command when a skill is
+        # soft-deleted.
+        self.snapshot_metadata.version = 2
         self.snapshot_metadata.commit_type = feconf.COMMIT_TYPE_DELETE
+        self.snapshot_metadata.commit_message = 'Skill deleted.'
+        self.snapshot_metadata.commit_cmds = [{'cmd': feconf.CMD_DELETE_COMMIT}]
         self.snapshot_metadata.validate()
 
     def test_validation_passes_with_none_commit_message(self) -> None:
@@ -1825,6 +1843,30 @@ class SkillSnapshotMetadataTests(test_utils.GenericTestBase):
             self.snapshot_metadata,
             'Expected last_updated .* to not be earlier than created_on',
         )
+
+    def test_validation_fails_with_naive_timestamps(self) -> None:
+        naive_datetime = datetime.datetime(2026, 1, 1, 10, 0, 0)
+
+        self.snapshot_metadata.created_on = naive_datetime
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected created_on to be a timezone-aware datetime, '
+            'received 2026-01-01 10:00:00',
+        )
+
+        self.snapshot_metadata.created_on = self.created_on
+        self.snapshot_metadata.last_updated = naive_datetime
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected last_updated to be a timezone-aware datetime, '
+            'received 2026-01-01 10:00:00',
+        )
+
+    def test_validation_passes_with_non_utc_aware_timestamps(self) -> None:
+        # Aware datetimes in another timezone are compared correctly.
+        ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        self.snapshot_metadata.last_updated = self.created_on.astimezone(ist)
+        self.snapshot_metadata.validate()
 
     # TODO(#13059): Here we use MyPy ignore because after we fully type
     # the codebase we plan to get rid of the tests that intentionally

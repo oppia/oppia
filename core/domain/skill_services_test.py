@@ -2959,3 +2959,91 @@ class SkillSnapshotMetadataServicesTests(test_utils.GenericTestBase):
             % self.skill_id,
         ):
             skill_services.get_skill_snapshots_metadata(self.skill_id)
+
+    def test_get_skill_snapshots_metadata_of_deleted_skill_raises_error(
+        self,
+    ) -> None:
+        skill_services.delete_skill(self.admin_id, self.skill_id)
+
+        with self.assertRaisesRegex(
+            Exception, 'No skill exists with ID: %s' % self.skill_id
+        ):
+            skill_services.get_skill_snapshots_metadata(self.skill_id)
+
+    def test_get_skill_snapshots_metadata_of_deleted_skill_with_allow_deleted(
+        self,
+    ) -> None:
+        skill_services.delete_skill(self.admin_id, self.skill_id)
+
+        snapshots_metadata = skill_services.get_skill_snapshots_metadata(
+            self.skill_id, allow_deleted=True
+        )
+
+        self.assertEqual(
+            [metadata.version for metadata in snapshots_metadata], [1, 2, 3]
+        )
+        self.assertEqual(
+            [metadata.commit_type for metadata in snapshots_metadata],
+            [
+                feconf.COMMIT_TYPE_CREATE,
+                feconf.COMMIT_TYPE_EDIT,
+                feconf.COMMIT_TYPE_DELETE,
+            ],
+        )
+        self.assertEqual(
+            snapshots_metadata[2].commit_cmds,
+            [{'cmd': feconf.CMD_DELETE_COMMIT}],
+        )
+
+    def test_get_skill_snapshots_metadata_of_active_skill_with_allow_deleted(
+        self,
+    ) -> None:
+        snapshots_metadata = skill_services.get_skill_snapshots_metadata(
+            self.skill_id, allow_deleted=True
+        )
+
+        self.assertEqual(
+            [metadata.version for metadata in snapshots_metadata], [1, 2]
+        )
+
+    def test_get_skill_snapshots_metadata_of_missing_skill_raises_error(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(
+            Exception, 'No skill exists with ID: invalid_skill_id'
+        ):
+            skill_services.get_skill_snapshots_metadata(
+                'invalid_skill_id', allow_deleted=True
+            )
+
+    def test_get_skill_snapshot_metadata_from_deletion_snapshot_model(
+        self,
+    ) -> None:
+        skill_services.delete_skill(self.admin_id, self.skill_id)
+        snapshot_metadata_model = skill_models.SkillSnapshotMetadataModel.get(
+            skill_models.SkillModel.get_snapshot_id(self.skill_id, 3)
+        )
+
+        snapshot_metadata = (
+            skill_services.get_skill_snapshot_metadata_from_model(
+                snapshot_metadata_model
+            )
+        )
+
+        self.assertEqual(snapshot_metadata.skill_id, self.skill_id)
+        self.assertEqual(snapshot_metadata.version, 3)
+        self.assertEqual(snapshot_metadata.committer_id, self.admin_id)
+        self.assertEqual(
+            snapshot_metadata.commit_type, feconf.COMMIT_TYPE_DELETE
+        )
+        self.assertEqual(
+            snapshot_metadata.commit_message,
+            snapshot_metadata_model.commit_message,
+        )
+        self.assertEqual(
+            snapshot_metadata.commit_cmds, [{'cmd': feconf.CMD_DELETE_COMMIT}]
+        )
+        self.assertEqual(
+            snapshot_metadata.created_on, snapshot_metadata_model.created_on
+        )
+        self.assertIsNotNone(snapshot_metadata.created_on.tzinfo)

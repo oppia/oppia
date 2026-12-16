@@ -2711,6 +2711,19 @@ class SkillSnapshotMetadata:
                 'Expected last_updated to be a datetime, received %s'
                 % self.last_updated
             )
+        # The created_on and last_updated fields of BaseModel are
+        # AwareDateTimeProperty fields, so they are always read as aware UTC
+        # datetimes. Naive datetimes are rejected here, because comparing a
+        # naive datetime with an aware one raises a TypeError.
+        for field_name, value in (
+            ('created_on', self.created_on),
+            ('last_updated', self.last_updated),
+        ):
+            if value.tzinfo is None or value.utcoffset() is None:
+                raise utils.ValidationError(
+                    'Expected %s to be a timezone-aware datetime, received %s'
+                    % (field_name, value)
+                )
         if self.last_updated < self.created_on:
             raise utils.ValidationError(
                 'Expected last_updated %s to not be earlier than created_on %s'
