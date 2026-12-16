@@ -637,9 +637,7 @@ export class ExplorationEditor extends BaseUser {
     await this.clickOnElementWithSelector(addInteractionButton);
     await this.clickOnElementWithSelector(textInputInteractionButton);
     await this.clickOnElementWithSelector(saveInteractionButton);
-    await this.page
-      .locator(addInteractionModalSelector)
-      .waitFor({state: 'hidden'});
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
     showMessage('Text input interaction has been added successfully.');
   }
 
@@ -804,9 +802,7 @@ export class ExplorationEditor extends BaseUser {
     if (!found) {
       throw new Error(`Option ${option} not found.`);
     }
-    await this.page.waitForLoadState('networkidle', {
-      timeout: 1000,
-    });
+    await this.waitForNetworkIdle();
     await this.clickOnSubmitAnswerButtonInExplorationEditorPage();
   }
 
