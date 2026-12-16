@@ -845,6 +845,67 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * This function creates an exploration with an interaction that is not
+   * supported on the mobile app (e.g. SetInput). This is useful for testing
+   * validation errors when adding mobile-unsupported explorations to stories.
+   * Starts at new Exploration Editor Page.
+   * Ends at same page, after adding the unsupported interaction and saving the
+   * draft.
+   */
+  async createSimpleUnsupportedExploration(): Promise<string> {
+    // Check if element to add interaction is visible (pre-check)
+    await this.expectElementToBeVisible(stateEditSelector);
+
+    await this.createMinimalExploration(
+      'This is a test Math Exploration',
+      INTERACTION_TYPES.SET_INPUT
+    );
+
+    const lastInteraction = 'Last Card';
+    await this.waitForElementToBeClickable(destinationCardSelector);
+    await this.select(destinationCardSelector, '/');
+    await this.expectElementToBeVisible(addStateInput);
+    await this.typeInInputField(addStateInput, lastInteraction);
+    await this.clickOnElementWithSelector(addNewResponseButton);
+    await this.expectElementToBeVisible(correctAnswerInTheGroupSelector);
+    await this.clickOnElementWithSelector(correctAnswerInTheGroupSelector);
+
+    await this.editDefaultResponseFeedbackInExplorationEditorPage(
+      'Wrong Answer. Please try again'
+    );
+    await this.navigateToCard(lastInteraction);
+    await this.createMinimalExploration(
+      'This is last card',
+      INTERACTION_TYPES.END_EXPLORATION
+    );
+
+    await this.saveExplorationDraft();
+    const explorationId = await this.publishExplorationWithMetadata(
+      'Simple Math Exploration',
+      'This is goal here',
+      'Mathematics'
+    );
+
+    // Check if publish button is disabled (post-check)
+    const publishButton = await this.page.$(saveChangesButton);
+    const isDisabled = await this.page.evaluate(
+      el => (el as HTMLButtonElement | null)?.disabled,
+      publishButton
+    );
+
+    if (isDisabled) {
+      showMessage('Publish Button is disabled, as expected');
+    } else {
+      showMessage(
+        'Publish Button is enabled and clickable, expected to be disabled'
+      );
+      throw new Error('Publish Button is enabled and clickable');
+    }
+
+    return explorationId;
+  }
+
+  /**
    * Customizes the number input interaction.
    * @param {boolean} allowOnlyPositiveInputs Whether to allow only positive inputs.
    */
