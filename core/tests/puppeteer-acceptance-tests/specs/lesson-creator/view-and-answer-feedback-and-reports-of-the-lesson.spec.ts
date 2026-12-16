@@ -144,6 +144,7 @@ describe('Lesson Creator', function () {
       'What are the Place Values'
     );
     await lessonCreator.acceptFeedbackPromptModal();
+    await lessonCreator.openExplorationNavigationInMobileView();
     await lessonCreator.expectNewExplorationFeedbackTab();
     await lessonCreator.verifyNewExplorationEditorFeedbacktabFilterRowContents();
     await lessonCreator.verifyDefaultNewExplorationFeedbackTabFilter();

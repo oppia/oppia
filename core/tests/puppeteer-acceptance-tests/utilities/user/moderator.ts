@@ -39,6 +39,7 @@ const explorationEditorContainerSelector = 'oppia-exploration-editor-page-root';
 const moderatorPageContainerSelector = '.e2e-test-moderator-page';
 const toastMessageSelector = '.e2e-test-toast-message';
 const errorModalSelector = '.oppia-error-modal-window';
+const goToFeedbackButtonSelector = '.e2e-test-go-to-feedback-button';
 
 export class Moderator extends BaseUser {
   /**
@@ -416,7 +417,10 @@ export class Moderator extends BaseUser {
       explorationID
     );
     await this.clickAndWaitForNavigation(explorationID as string);
-
+    await this.page.waitForSelector(goToFeedbackButtonSelector, {
+      visible: true,
+    });
+    await this.clickOnElementWithSelector(goToFeedbackButtonSelector);
     await this.expectElementToBeVisible(
       explorationFeedbackTabContainerSelector
     );

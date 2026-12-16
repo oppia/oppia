@@ -182,7 +182,7 @@ describe('Logged-in User', function () {
       'What are the Place Values'
     );
     await explorationEditor.acceptFeedbackPromptModal();
-
+    await explorationEditor.openExplorationNavigationInMobileView();
     await explorationEditor.expectScreenshotToMatch(
       'explorationEditorFeedbackTab',
       __dirname
