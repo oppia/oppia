@@ -1,4 +1,5 @@
 :host {
+  --oppia-review-question-max-height: calc((100vh - 60px) * 0.4);
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 60px);
