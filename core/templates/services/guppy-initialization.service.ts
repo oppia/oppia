@@ -47,10 +47,22 @@ export class GuppyInitializationService {
 
   constructor(private lazyCssLoaderService: LazyCssLoaderService) {}
 
+  /**
+   * Creates a Guppy editor in each div with the given class name.
+   *
+   * @param guppyDivClassName - Class name of the divs to render Guppy into.
+   * @param placeholderText - Text shown while the editor is empty. It is
+   *   rendered by KaTeX, so it may contain LaTeX escaping.
+   * @param initialValue - Expression to prefill the editor with.
+   * @param ariaLabel - Plain-text accessible name read out by screen
+   *   readers. Defaults to placeholderText. Callers whose placeholder may
+   *   contain LaTeX escaping should pass the unescaped text here.
+   */
   init(
     guppyDivClassName: string,
     placeholderText: string,
-    initialValue = ''
+    initialValue = '',
+    ariaLabel = placeholderText
   ): void {
     this.onScreenKeyboardShown = false;
     let guppyDivs = document.querySelectorAll('.' + guppyDivClassName);
@@ -71,7 +83,13 @@ export class GuppyInitializationService {
       // textbox makes them switch to focus mode and pass keys through. We
       // avoid contenteditable since Guppy's Mousetrap ignores keys there.
       guppyDivs[i].setAttribute('role', 'textbox');
-      guppyDivs[i].setAttribute('aria-label', placeholderText);
+      // An empty aria-label gives the textbox no accessible name, so the
+      // attribute is left off in that case instead of being set to ''.
+      if (ariaLabel.trim().length > 0) {
+        guppyDivs[i].setAttribute('aria-label', ariaLabel);
+      } else {
+        guppyDivs[i].removeAttribute('aria-label');
+      }
       // Create a new guppy instance for that div.
       guppyInstance = new Guppy(divId, {});
 
