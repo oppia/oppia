@@ -211,7 +211,7 @@ export class RouterService {
 
   _getCurrentStateFromLocationPath(): string | null {
     let location = this.windowRef.nativeWindow.location.hash;
-    let guiPathIndex = location.indexOf('/gui/');
+    const guiPathIndex = location.indexOf('/gui/');
     if (guiPathIndex !== -1) {
       return decodeURI(location.substring(guiPathIndex + '/gui/'.length));
     } else {

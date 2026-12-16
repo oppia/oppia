@@ -335,7 +335,7 @@ describe('Router Service', () => {
     discardPeriodicTasks();
   }));
 
-  it('should tell current State From Location Path to be null', fakeAsync(() => {
+  it('should get the decoded state name from the location path', fakeAsync(() => {
     spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
       location: {
         hash: '#/gui/First%20card',
