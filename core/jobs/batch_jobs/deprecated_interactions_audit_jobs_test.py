@@ -39,7 +39,6 @@ StateOrMalformedDict = Union[str, Dict[str, str], state_domain.StateDict]
 
 
 class AuditDeprecatedInteractionsJobTests(job_test_utils.JobTestBase):
-
     JOB_CLASS: Type[
         deprecated_interactions_audit_jobs.AuditDeprecatedInteractionsJob
     ] = deprecated_interactions_audit_jobs.AuditDeprecatedInteractionsJob
