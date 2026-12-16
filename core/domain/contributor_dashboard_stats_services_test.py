@@ -213,9 +213,7 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
     def test_get_contributor_dashboard_stats_returns_expected_structure(
         self,
     ) -> None:
-        stats = (
-            contributor_dashboard_stats_services.get_contributor_dashboard_stats()
-        )
+        stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
 
         self.assertIn('topic_stats', stats)
         self.assertIn('summary_stats', stats)
@@ -305,9 +303,7 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         exp_opp.update_timestamps(update_last_updated_time=False)
         exp_opp.put()
 
-        stats = (
-            contributor_dashboard_stats_services.get_contributor_dashboard_stats()
-        )
+        stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
         geom_stat = next(
             t for t in stats['topic_stats'] if t['topic_id'] == stalled_topic_id
         )
@@ -331,8 +327,6 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
     ) -> None:
         topic_models.TopicRightsModel(
             id='deleted_topic',
-            creator_ids=[],
-            manager_ids=[],
             topic_is_published=True,
             deleted=True,
         ).put()
@@ -368,9 +362,7 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             with self.swap(
                 topic_models.TopicModel, 'get_multi', lambda _ids: [topic_no_ts]
             ):
-                stats = (
-                    contributor_dashboard_stats_services.get_contributor_dashboard_stats()
-                )
+                stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
 
         topic_ids = [t['topic_id'] for t in stats['topic_stats']]
         self.assertNotIn('deleted_topic', topic_ids)

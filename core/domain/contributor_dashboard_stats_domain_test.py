@@ -26,9 +26,7 @@ class ContributorDashboardStatsDomainTests(test_utils.GenericTestBase):
     """Tests for contributor dashboard stats domain TypedDict definitions."""
 
     def test_stats_typed_dicts_can_be_constructed(self) -> None:
-        stats: (
-            contributor_dashboard_stats_domain.ContributorDashboardStatsDict
-        ) = {
+        stats: contributor_dashboard_stats_domain.ContributorDashboardStatsDict = {
             'topic_stats': [],
             'summary_stats': {
                 'total_topics_count': 0,
