@@ -24,6 +24,7 @@ import json
 from core import feconf, utils
 from core.constants import constants
 from core.domain import (  # pylint: disable=invalid-import-from
+    html_cleaner,
     translatable_object_registry,
 )
 
@@ -156,6 +157,22 @@ class TranslatableContent:
         return (
             self.is_data_format_list() or self.content_type == ContentType.RULE
         )
+
+    def is_content_empty(self) -> bool:
+        """Checks whether the content value is empty or contains only
+        whitespace / empty HTML markup.
+
+        Returns:
+            bool. Whether the content is empty.
+        """
+        if self.content_format == TranslatableContentFormat.HTML:
+            assert isinstance(self.content_value, str)
+            return html_cleaner.is_html_empty(self.content_value)
+        if self.content_format == TranslatableContentFormat.UNICODE_STRING:
+            assert isinstance(self.content_value, str)
+            return self.content_value.strip() == ''
+        assert isinstance(self.content_value, list)
+        return not any(item.strip() for item in self.content_value)
 
 
 class TranslatedContent:
@@ -365,9 +382,7 @@ class BaseTranslatableObject:
         content_id_to_translatable_content = {}
 
         for translatable_content in translatable_content_list:
-            content_value = translatable_content.content_value
-
-            if content_value == '':
+            if translatable_content.is_content_empty():
                 continue
 
             if (

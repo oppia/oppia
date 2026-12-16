@@ -280,6 +280,90 @@ class BaseTranslatableObjectUnitTest(test_utils.GenericTestBase):
             list_of_contents_which_need_translataion,
         )
 
+    def test_is_content_empty_for_all_formats(self) -> None:
+        empty_html_values = [
+            '',
+            '   ',
+            '<p></p>',
+            '<p>&nbsp;</p>',
+            '<p><br></p>',
+        ]
+        for html_value in empty_html_values:
+            content = translation_domain.TranslatableContent(
+                'content_id',
+                translation_domain.ContentType.CONTENT,
+                translation_domain.TranslatableContentFormat.HTML,
+                html_value,
+            )
+            self.assertTrue(content.is_content_empty())
+
+        non_empty_html_values = [
+            '<p>Hello</p>',
+            '<oppia-noninteractive-image '
+            'filepath-with-value="&amp;quot;a.png&amp;quot;">'
+            '</oppia-noninteractive-image>',
+        ]
+        for html_value in non_empty_html_values:
+            content = translation_domain.TranslatableContent(
+                'content_id',
+                translation_domain.ContentType.CONTENT,
+                translation_domain.TranslatableContentFormat.HTML,
+                html_value,
+            )
+            self.assertFalse(content.is_content_empty())
+
+        for unicode_value in ['', '   ']:
+            content = translation_domain.TranslatableContent(
+                'content_id',
+                translation_domain.ContentType.CONTENT,
+                translation_domain.TranslatableContentFormat.UNICODE_STRING,
+                unicode_value,
+            )
+            self.assertTrue(content.is_content_empty())
+
+        unicode_content = translation_domain.TranslatableContent(
+            'content_id',
+            translation_domain.ContentType.CONTENT,
+            translation_domain.TranslatableContentFormat.UNICODE_STRING,
+            'Hello',
+        )
+        self.assertFalse(unicode_content.is_content_empty())
+
+        for list_format in [
+            translation_domain.TranslatableContentFormat.SET_OF_NORMALIZED_STRING,
+            translation_domain.TranslatableContentFormat.SET_OF_UNICODE_STRING,
+        ]:
+            for empty_list in [[], ['', '  ']]:
+                content = translation_domain.TranslatableContent(
+                    'content_id',
+                    translation_domain.ContentType.RULE,
+                    list_format,
+                    empty_list,
+                )
+                self.assertTrue(content.is_content_empty())
+
+            non_empty_list_content = translation_domain.TranslatableContent(
+                'content_id',
+                translation_domain.ContentType.RULE,
+                list_format,
+                ['answer'],
+            )
+            self.assertFalse(non_empty_list_content.is_content_empty())
+
+    def test_get_all_contents_which_need_translations_excludes_empty_html(
+        self,
+    ) -> None:
+        translatable_object = DummyTranslatableObjectWithFourParams(
+            '<p></p>', '<p>&nbsp;</p>', '   ', '<p>Valid text</p>'
+        )
+        contents_which_need_translation = (
+            translatable_object.get_all_contents_which_need_translations().values()
+        )
+        self.assertEqual(
+            [c.content_value for c in contents_which_need_translation],
+            ['<p>Valid text</p>'],
+        )
+
     def test_get_translatable_content_ids(self) -> None:
         translatable_object = DummyTranslatableObjectWithFourParams(
             'My name is jack.', 'My name is jhon.', 'My name is Nikhil.', ''
