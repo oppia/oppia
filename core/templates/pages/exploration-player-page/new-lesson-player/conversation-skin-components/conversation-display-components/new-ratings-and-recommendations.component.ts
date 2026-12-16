@@ -38,7 +38,6 @@ import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {AppConstants} from 'app.constants';
 import {ExplorationModeService} from 'pages/exploration-player-page/services/exploration-mode.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
-import {ConversationFlowService} from 'pages/exploration-player-page/services/conversation-flow.service';
 
 import {
   MatBottomSheet,
@@ -105,7 +104,6 @@ export class NewRatingsAndRecommendationsComponent
     @Optional() private bottomSheet: MatBottomSheet,
     private windowDimensionsService: WindowDimensionsService,
     private windowRef: WindowRef,
-    private conversationFlowService: ConversationFlowService,
     private urlInterpolationService: UrlInterpolationService,
     private localStorageService: LocalStorageService,
     private storyViewerBackendApiService: StoryViewerBackendApiService,

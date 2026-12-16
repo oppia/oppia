@@ -46,7 +46,6 @@ import {ReadOnlyStoryNode} from '../../../../domain/story_viewer/read-only-story
 import {ReadOnlyTopic} from '../../../../domain/topic_viewer/read-only-topic.model';
 import {LearnerExplorationSummary} from '../../../../domain/summary/learner-exploration-summary.model';
 import {SiteAnalyticsService} from '../../../../services/site-analytics.service';
-import {ConversationFlowService} from '../../services/conversation-flow.service';
 import {PageContextService} from '../../../../services/page-context.service';
 
 describe('Ratings and recommendations component', () => {
@@ -111,7 +110,6 @@ describe('Ratings and recommendations component', () => {
         UserService,
         ExplorationModeService,
         UrlInterpolationService,
-        ConversationFlowService,
         {provide: PageContextService, useClass: MockPageContextService},
         AssetsBackendApiService,
         StoryViewerBackendApiService,

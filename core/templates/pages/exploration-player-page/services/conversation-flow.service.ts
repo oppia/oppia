@@ -1004,7 +1004,8 @@ export class ConversationFlowService {
 
   /**
    * Handles logic to be executed when the displayed card is a terminal card.
-   * Determines recommendation strategy based on parent explorations and story mode.
+   * Displays next-chapter or recommended explorations depending on whether
+   * the player is in story chapter mode.
    *
    * @param displayedCard - The terminal card currently displayed to the user.
    */

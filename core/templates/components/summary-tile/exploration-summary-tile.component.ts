@@ -26,7 +26,6 @@ import {
 } from 'domain/summary/learner-exploration-summary.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {UrlService} from 'services/contextual/url.service';
-import {WindowRef} from 'services/contextual/window-ref.service';
 import {DateTimeFormatService} from 'services/date-time-format.service';
 import {UserService} from 'services/user.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
@@ -120,7 +119,6 @@ export class ExplorationSummaryTileComponent implements OnInit, OnDestroy {
     private urlInterpolationService: UrlInterpolationService,
     private urlService: UrlService,
     private platformFeatureService: PlatformFeatureService,
-    private windowRef: WindowRef,
     private dateTimeFormatService: DateTimeFormatService,
     private userService: UserService,
     private windowDimensionsService: WindowDimensionsService,

@@ -54,7 +54,6 @@ import {ReadOnlyStoryNode} from 'domain/story_viewer/read-only-story-node.model'
 import {ReadOnlyTopic} from 'domain/topic_viewer/read-only-topic.model';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
-import {ConversationFlowService} from '../../../services/conversation-flow.service';
 import {PageContextService} from 'services/page-context.service';
 import {LessonFeedbackModalComponent} from '../../sidebar-components/lesson-feedback-modal.component';
 import {CustomizableThankYouModalComponent} from '../../sidebar-components/customizable-thank-you-modal.component';
@@ -132,7 +131,6 @@ describe('New Ratings and recommendations component', () => {
         UserService,
         ExplorationModeService,
         UrlInterpolationService,
-        ConversationFlowService,
         WindowDimensionsService,
         {provide: PageContextService, useClass: MockPageContextService},
         AssetsBackendApiService,

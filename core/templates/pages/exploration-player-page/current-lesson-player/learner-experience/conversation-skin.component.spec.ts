@@ -2444,7 +2444,7 @@ describe('Conversation skin component', () => {
       );
       spyOn(learnerParamsService, 'getAllParams').and.returnValue({});
 
-      // Case 2: Interacted, Valid state -> should return true (prevent unload).
+      // Case 1: Interacted, Valid state -> should return true (prevent unload).
       getHasInteractedSpy.and.returnValue(true);
       componentInstance.editorPreviewMode = false;
       const mockStateCard = jasmine.createSpyObj('StateCard', ['isTerminal']);
@@ -2455,16 +2455,16 @@ describe('Conversation skin component', () => {
       expect(capturedCallback()).toBe(true);
       expect(recordEventSpy).toHaveBeenCalled();
 
-      // Case 3: Editor preview mode -> should return false.
+      // Case 2: Editor preview mode -> should return false.
       componentInstance.editorPreviewMode = true;
       expect(capturedCallback()).toBe(false);
 
-      // Case 4: Terminal state -> should return false.
+      // Case 3: Terminal state -> should return false.
       componentInstance.editorPreviewMode = false;
       mockStateCard.isTerminal.and.returnValue(true);
       expect(capturedCallback()).toBe(false);
 
-      // Case 5: Question mode -> should return false.
+      // Case 4: Question mode -> should return false.
       mockStateCard.isTerminal.and.returnValue(false);
       isInQuestionModeSpy.and.returnValue(true);
       expect(capturedCallback()).toBe(false);

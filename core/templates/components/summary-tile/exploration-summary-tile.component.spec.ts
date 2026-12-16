@@ -28,7 +28,6 @@ import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 
-import {WindowRef} from 'services/contextual/window-ref.service';
 import {ExplorationSummaryTileComponent} from './exploration-summary-tile.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {DateTimeFormatService} from 'services/date-time-format.service';
@@ -61,43 +60,6 @@ class MockTruncatePipe implements PipeTransform {
 class MockSummarizeNonnegativeNumberPipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
-  }
-}
-
-class MockWindowRef {
-  _window = {
-    location: {
-      _hash: '',
-      _hashChange: null,
-      _href: '',
-      get hash() {
-        return this._hash;
-      },
-      set hash(val) {
-        this._hash = val;
-        if (this._hashChange === null) {
-          return;
-        }
-      },
-      get href() {
-        return this._href;
-      },
-      set href(val) {
-        this._href = val;
-      },
-      reload: (val: string) => val,
-    },
-    get onhashchange() {
-      return this.location._hashChange;
-    },
-
-    set onhashchange(val) {
-      this.location._hashChange = val;
-    },
-  };
-
-  get nativeWindow() {
-    return this._window;
   }
 }
 
@@ -141,7 +103,6 @@ describe('Exploration Summary Tile Component', () => {
   let urlInterpolationService: UrlInterpolationService;
   let windowDimensionsService: WindowDimensionsService;
   let resizeEvent = new Event('resize');
-  let windowRef: MockWindowRef;
   let i18nLanguageCodeService: I18nLanguageCodeService;
 
   let userInfo = new UserInfo(
@@ -158,7 +119,6 @@ describe('Exploration Summary Tile Component', () => {
   );
 
   beforeEach(waitForAsync(() => {
-    windowRef = new MockWindowRef();
     TestBed.configureTestingModule({
       imports: [
         BrowserAnimationsModule,
@@ -188,10 +148,6 @@ describe('Exploration Summary Tile Component', () => {
             getWidth: () => 1000,
             getResizeEvent: () => of(resizeEvent),
           },
-        },
-        {
-          provide: WindowRef,
-          useValue: windowRef,
         },
       ],
       schemas: [NO_ERRORS_SCHEMA],
