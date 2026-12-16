@@ -265,7 +265,7 @@ export class UserFactory {
             );
             superAdminIsTranslationAdmin = true;
           }
-          await superAdminInstance.navigateToContributorAdminPageInTranslationAdmin();
+          await superAdminInstance.navigateToContributorAdminDashboardPage();
           const languages =
             typeof args === 'string' ? [args] : (args as string[]) ?? [];
           for (const language of languages) {

@@ -212,8 +212,7 @@ test.describe('Translation Coordinator', function () {
       'हिन्दी (Hindi)'
     );
     await translationCoordinator.closeLanguageSelectorModal();
-    await translationCoordinator.page.reload();
-    await translationCoordinator.waitForPageToFullyLoad();
+    await translationCoordinator.reloadPage();
     await translationCoordinator.switchToTabInContributorAdminPage(
       'Translation Reviewers'
     );
@@ -250,8 +249,7 @@ test.describe('Translation Coordinator', function () {
       'हिन्दी (Hindi)'
     );
     await translationCoordinator.closeLanguageSelectorModal();
-    await translationCoordinator.page.reload();
-    await translationCoordinator.waitForPageToFullyLoad();
+    await translationCoordinator.reloadPage();
     await translationCoordinator.switchToTabInContributorAdminPage(
       'Translation Reviewers'
     );

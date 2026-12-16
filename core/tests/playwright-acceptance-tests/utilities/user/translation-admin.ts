@@ -18,10 +18,6 @@
 
 import {Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
-import testConstants from '../common/test-constants';
-
-const ContributorDashboardAdminUrl =
-  testConstants.URLs.ContributorDashboardAdmin;
 
 const translationRightValue = 'translation';
 const actionStatusMessageSelector = '.e2e-test-status-message';
@@ -36,13 +32,6 @@ const addContributionRightsSubmitButton =
   'button#add-contribution-rights-submit-button';
 
 export class TranslationAdmin extends BaseUser {
-  /**
-   * Function for navigating to the contributor dashboard admin page.
-   */
-  async navigateToContributorAdminPageInTranslationAdmin(): Promise<void> {
-    await this.goto(ContributorDashboardAdminUrl);
-  }
-
   /**
    * Function for adding a translation right to a user.
    * @param username - The username of the user.
