@@ -197,43 +197,49 @@ describe('State Editor Component', () => {
   });
 
   [280, 700].forEach(width => {
-    it(`should keep expand and collapse aligned on the right at ${width}px`, () => {
-      component.stateContentShouldStayVisibleOnScroll = true;
-      TestBed.inject(StateContentService).savedMemento = new SubtitledHtml(
-        '<p>A short question?</p>',
-        'content'
-      );
-      fixture.detectChanges();
+    it(
+      'should keep expand and collapse aligned on the right at ' + width + 'px',
+      () => {
+        component.stateContentShouldStayVisibleOnScroll = true;
+        TestBed.inject(StateContentService).savedMemento = new SubtitledHtml(
+          '<p>A short question?</p>',
+          'content'
+        );
+        fixture.detectChanges();
 
-      const editor: HTMLElement = fixture.nativeElement;
-      editor.style.display = 'block';
-      editor.style.width = `${width}px`;
-      const header = editor.querySelector(
-        '.oppia-review-question-header'
-      ) as HTMLElement;
-      const toggle = editor.querySelector(
-        '.oppia-review-question-toggle'
-      ) as HTMLButtonElement;
-      const headerRight =
-        header.getBoundingClientRect().right -
-        parseFloat(getComputedStyle(header).paddingRight);
-      const collapsedBounds = toggle.getBoundingClientRect();
+        const editor: HTMLElement = fixture.nativeElement;
+        editor.style.display = 'block';
+        editor.style.width = `${width}px`;
+        const header = editor.querySelector(
+          '.oppia-review-question-header'
+        ) as HTMLElement;
+        const toggle = editor.querySelector(
+          '.oppia-review-question-toggle'
+        ) as HTMLButtonElement;
+        const headerRight =
+          header.getBoundingClientRect().right -
+          parseFloat(getComputedStyle(header).paddingRight);
+        const collapsedBounds = toggle.getBoundingClientRect();
 
-      expect(collapsedBounds.right).toBeCloseTo(headerRight, 0);
+        expect(collapsedBounds.right).toBeCloseTo(headerRight, 0);
 
-      toggle.click();
-      fixture.detectChanges();
+        toggle.click();
+        fixture.detectChanges();
 
-      const expandedBounds = toggle.getBoundingClientRect();
-      expect(expandedBounds.right).toBeCloseTo(headerRight, 0);
-      expect(expandedBounds.left).toBeCloseTo(collapsedBounds.left, 0);
-      expect(getComputedStyle(toggle).textAlign).toBe('right');
+        const expandedBounds = toggle.getBoundingClientRect();
+        expect(expandedBounds.right).toBeCloseTo(headerRight, 0);
+        expect(expandedBounds.left).toBeCloseTo(collapsedBounds.left, 0);
+        expect(getComputedStyle(toggle).textAlign).toBe('right');
 
-      toggle.click();
-      fixture.detectChanges();
+        toggle.click();
+        fixture.detectChanges();
 
-      expect(toggle.getBoundingClientRect().right).toBeCloseTo(headerRight, 0);
-    });
+        expect(toggle.getBoundingClientRect().right).toBeCloseTo(
+          headerRight,
+          0
+        );
+      }
+    );
   });
 
   it('should shade and separate the header only while the question is expanded', () => {
