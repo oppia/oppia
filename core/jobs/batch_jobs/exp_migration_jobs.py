@@ -375,7 +375,9 @@ class MigrateExplorationDraftModels(beam.PTransform):  # type: ignore[misc]
 
         return result.Ok((user_data_model.id, migrated_user_data_model))
 
-    def expand(self, pipeline: beam.Pipeline) -> Tuple[
+    def expand(
+        self, pipeline: beam.Pipeline
+    ) -> Tuple[
         beam.PCollection[user_models.ExplorationUserDataModel],
         beam.PCollection[job_run_result.JobRunResult],
     ]:
@@ -422,8 +424,7 @@ class MigrateExplorationDraftModels(beam.PTransform):  # type: ignore[misc]
         all_migrated_exp_results = (
             (unmigrated_exploration_models, exp_publication_status)
             | 'Merge model and status' >> beam.CoGroupByKey()
-            | 'Get rid of exp ID'
-            >> beam.Values()  # pylint: disable=no-value-for-parameter
+            | 'Get rid of exp ID' >> beam.Values()  # pylint: disable=no-value-for-parameter
             | 'Transform and migrate model'
             >> beam.MapTuple(  # pylint: disable=no-value-for-parameter
                 lambda exploration_models, status: (
@@ -474,8 +475,7 @@ class MigrateExplorationDraftModels(beam.PTransform):  # type: ignore[misc]
                 'user_data_models': unmigrated_exp_user_data_models,
             }
             | 'Merge objects' >> beam.CoGroupByKey()
-            | 'Get rid of ID'
-            >> beam.Values()  # pylint: disable=no-value-for-parameter
+            | 'Get rid of ID' >> beam.Values()  # pylint: disable=no-value-for-parameter
             | 'Remove explorations without drafts or failed migration'
             >> beam.Filter(
                 lambda x: (

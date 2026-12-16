@@ -2265,7 +2265,6 @@ class ExpSnapshotsMigrationJobTests(
 class MigrateExplorationDraftJobTests(
     job_test_utils.JobTestBase, test_utils.GenericTestBase
 ):
-
     JOB_CLASS = exp_migration_jobs.MigrateExplorationDraftJob
 
     NEW_EXP_ID = 'exp_1'
@@ -2540,7 +2539,6 @@ class MigrateExplorationDraftJobTests(
 class AuditExplorationDraftMigrationJobTests(
     job_test_utils.JobTestBase, test_utils.GenericTestBase
 ):
-
     JOB_CLASS = exp_migration_jobs.AuditExplorationDraftMigrationJob
 
     NEW_EXP_ID = 'exp_1'
