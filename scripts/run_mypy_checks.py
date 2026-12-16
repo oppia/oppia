@@ -23,6 +23,8 @@ import os
 import re
 import subprocess
 import sys
+import threading
+import time
 
 from scripts import common
 
@@ -67,6 +69,12 @@ NOT_FULLY_COVERED_FILES_FOR_UNREACHABLE_CODE: Final = [
 ]
 
 CONFIG_FILE_PATH: Final = os.path.join('.', 'mypy.ini')
+# Targeted --files runs use different import-following settings than full
+# runs, so they need a separate MyPy cache directory; sharing one cache
+# makes MyPy invalidate and rebuild it whenever switching between runs.
+TARGETED_RUN_CACHE_DIR: Final = os.path.join('.', '.mypy_cache_files')
+# How often to print an elapsed-time progress message while MyPy runs.
+PROGRESS_INTERVAL_SECONDS: Final = 10
 
 # Matches lines like:
 # core/domain/exp_services.py:672: error: ... [unreachable]
@@ -107,13 +115,15 @@ def get_mypy_cmd(files: Optional[List[str]]) -> List[str]:
             '--config-file',
             CONFIG_FILE_PATH,
             '--warn-unreachable',
-            # Without this, mypy follows the whole import graph and reports
-            # errors from files that were not passed on the command line,
-            # which makes targeted runs slow and noisy (see issue #23034).
-            # 'silent' still follows imports so the specified files are
-            # type-checked accurately, but it suppresses errors originating
-            # from the imported modules, so only the files named on the
-            # command line are reported.
+            '--cache-dir',
+            TARGETED_RUN_CACHE_DIR,
+            # By default, mypy reports errors from all modules it follows
+            # while building the import graph, including files not passed on
+            # the command line, which makes targeted runs slow and noisy.
+            # 'silent' still follows imports so the specified
+            # files are type-checked accurately, but suppresses errors from
+            # the imported modules, so only the files named on the command
+            # line are reported.
             '--follow-imports=silent',
         ] + files
     else:
@@ -145,13 +155,17 @@ _ERROR_LINE_REGEX: Final = re.compile(
 _SUMMARY_LINE_REGEX: Final = re.compile(r'^Found \d+ errors? in \d+ files?')
 
 
-def _filter_and_format_mypy_output(
+def filter_and_format_mypy_output(
     mypy_lines: Iterable[str],
     check_stale_entries: bool,
     on_kept_line: Optional[Callable[[str], None]] = None,
 ) -> Tuple[str, int, bool]:
-    """Filters mypy's output, optionally reporting each surviving line
-    through `on_kept_line` as it is encountered.
+    """Removes '[unreachable]' error lines that originate from files on
+    the allowlist, leaving every other line (including unreachable
+    errors from non-allowlisted files) untouched. Also rewrites mypy's
+    trailing summary line to reflect the filtered error count, since
+    mypy generates that line itself and it would otherwise still show
+    the pre-filter count.
 
     A callback lets the caller stream lines to the user while mypy is
     still running, instead of waiting for the whole (potentially
@@ -236,33 +250,43 @@ def _filter_and_format_mypy_output(
     )
 
 
-def filter_unreachable_errors_for_allowlisted_files(
-    mypy_output: str, check_stale_entries: bool
-) -> Tuple[str, int, bool]:
-    """Removes '[unreachable]' error lines that originate from files on
-    the allowlist, leaving every other line (including unreachable
-    errors from non-allowlisted files) untouched. Also rewrites mypy's
-    trailing summary line to reflect the filtered error count, since
-    mypy generates that line itself and it would otherwise still show
-    the pre-filter count.
+def _start_progress_reporter(
+    get_error_count: Callable[[], int],
+) -> Tuple[threading.Event, threading.Thread]:
+    """Starts a daemon thread that prints elapsed time and the number of
+    errors found so far while MyPy runs.
+
+    MyPy produces no output on a clean run until it finishes, so without
+    this the user sees nothing during a full-repo (or multi-file) run.
 
     Args:
-        mypy_output: str. Raw stdout produced by mypy.
-        check_stale_entries: bool. Whether to flag allowlist entries
-            that produced no unreachable error this run. Only valid
-            when mypy was run against the full repo - a targeted
-            `--files` run doesn't scan most allowlisted files at all,
-            so their absence from the output means nothing.
+        get_error_count: Callable[[], int]. Returns the number of mypy
+            errors streamed so far.
 
     Returns:
-        Tuple[str, int, bool]. The filtered output, the count of
-        remaining (non-suppressed) per-line errors, and whether any
-        allowlisted file's unreachable error was actually suppressed
-        during this run.
+        Tuple[threading.Event, threading.Thread]. The event used to stop
+        the reporter and the reporter thread itself.
     """
-    return _filter_and_format_mypy_output(
-        mypy_output.splitlines(), check_stale_entries
-    )
+    stop_event = threading.Event()
+    start_time = time.monotonic()
+
+    def report_progress() -> None:
+        while not stop_event.wait(PROGRESS_INTERVAL_SECONDS):
+            elapsed_seconds = int(time.monotonic() - start_time)
+            error_count = get_error_count()
+            if error_count:
+                error_status = f'{error_count} error(s) found so far'
+            else:
+                error_status = 'no errors found yet'
+            print(
+                f'MyPy type checks still running '
+                f'({elapsed_seconds}s elapsed, {error_status})...',
+                flush=True,
+            )
+
+    progress_thread = threading.Thread(target=report_progress, daemon=True)
+    progress_thread.start()
+    return stop_event, progress_thread
 
 
 def main(args: Optional[List[str]] = None) -> int:
@@ -293,37 +317,51 @@ def main(args: Optional[List[str]] = None) -> int:
     # ends.
     mypy_env = dict(os.environ)
     mypy_env['PYTHONUNBUFFERED'] = '1'
-    process = subprocess.Popen(
-        mypy_cmd,
-        stdout=subprocess.PIPE,
-        # Merge stderr into stdout so that a single pipe is drained while
-        # mypy runs. Reading stdout to completion and only then reading
-        # stderr could deadlock if mypy filled the stderr pipe first.
-        stderr=subprocess.STDOUT,
-        env=mypy_env,
+    streamed_error_count = 0
+    stop_progress_event, progress_thread = _start_progress_reporter(
+        lambda: streamed_error_count
     )
-    stdout_pipe = process.stdout
-    assert stdout_pipe is not None
-    # MyPy cannot narrow an Optional value captured in a closure, so
-    # bind a non-optional reference for the generator below to use.
-    mypy_stdout = stdout_pipe
+    try:
+        with subprocess.Popen(
+            mypy_cmd,
+            stdout=subprocess.PIPE,
+            # Merge stderr into stdout so that a single pipe is drained while
+            # mypy runs. Reading stdout to completion and only then reading
+            # stderr could deadlock if mypy filled the stderr pipe first.
+            stderr=subprocess.STDOUT,
+            env=mypy_env,
+        ) as process:
+            stdout_pipe = process.stdout
+            assert stdout_pipe is not None
+            # MyPy cannot narrow an Optional value captured in a closure, so
+            # bind a non-optional reference for the generator below to use.
+            mypy_stdout = stdout_pipe
 
-    def decoded_stdout_lines() -> Iterable[str]:
-        for raw_line in mypy_stdout:
-            yield raw_line.decode('utf-8').rstrip('\n')
+            def decoded_stdout_lines() -> Iterable[str]:
+                for raw_line in mypy_stdout:
+                    yield raw_line.decode('utf-8').rstrip('\r\n')
 
-    # Stream mypy's output so that errors are reported as they are found,
-    # rather than only after the whole run completes.
-    _, remaining_error_count, suppressed_something = (
-        _filter_and_format_mypy_output(
-            decoded_stdout_lines(),
-            check_stale_entries=not parsed_args.files,
-            on_kept_line=lambda line: print(line, flush=True),
-        )
-    )
-    process.wait()
+            def on_kept_line(line: str) -> None:
+                nonlocal streamed_error_count
+                if _ERROR_LINE_REGEX.match(line):
+                    streamed_error_count += 1
+                print(line, flush=True)
 
-    mypy_originally_failed = process.returncode != 0
+            # Stream mypy's output so that errors are reported as they are
+            # found, rather than only after the whole run completes.
+            _, remaining_error_count, suppressed_something = (
+                filter_and_format_mypy_output(
+                    decoded_stdout_lines(),
+                    check_stale_entries=not parsed_args.files,
+                    on_kept_line=on_kept_line,
+                )
+            )
+            process.wait()
+            mypy_originally_failed = process.returncode != 0
+    finally:
+        stop_progress_event.set()
+        progress_thread.join()
+
     if mypy_originally_failed and not suppressed_something:
         # Mypy failed for a reason we didn't suppress anything for (a
         # bad invocation, a config error, a non-unreachable error type,

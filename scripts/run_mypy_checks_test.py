@@ -18,12 +18,14 @@
 
 from __future__ import annotations
 
+import io
 import subprocess
+import sys
 
 from core.tests import test_utils
 from scripts import run_mypy_checks
 
-from typing import Final, Iterator, List, Optional, Tuple
+from typing import Dict, Final, Iterator, List, Optional, Tuple
 
 PYTHON_CMD: Final = 'python3'
 MYPY_SCRIPT_MODULE: Final = 'scripts.run_mypy_checks'
@@ -148,6 +150,8 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             '--config-file',
             './mypy.ini',
             '--warn-unreachable',
+            '--cache-dir',
+            './.mypy_cache_files',
             # Targeted runs suppress errors from imported modules so that
             # only the files passed on the command line are reported.
             '--follow-imports=silent',
@@ -201,8 +205,8 @@ class MypyScriptChecks(test_utils.GenericTestBase):
     ) -> None:
         with self.allowlist_swap:
             filtered, remaining_error_count, suppressed_something = (
-                run_mypy_checks.filter_unreachable_errors_for_allowlisted_files(
-                    _MYPY_OUTPUT_WITH_ALLOWLISTED_UNREACHABLE_ERROR,
+                run_mypy_checks.filter_and_format_mypy_output(
+                    _MYPY_OUTPUT_WITH_ALLOWLISTED_UNREACHABLE_ERROR.splitlines(),
                     check_stale_entries=True,
                 )
             )
@@ -213,8 +217,8 @@ class MypyScriptChecks(test_utils.GenericTestBase):
     def test_filter_unreachable_errors_keeps_non_allowlisted_file(self) -> None:
         with self.allowlist_swap:
             filtered, remaining_error_count, suppressed_something = (
-                run_mypy_checks.filter_unreachable_errors_for_allowlisted_files(
-                    _MYPY_OUTPUT_WITH_NON_ALLOWLISTED_UNREACHABLE_ERROR,
+                run_mypy_checks.filter_and_format_mypy_output(
+                    _MYPY_OUTPUT_WITH_NON_ALLOWLISTED_UNREACHABLE_ERROR.splitlines(),
                     check_stale_entries=True,
                 )
             )
@@ -229,8 +233,8 @@ class MypyScriptChecks(test_utils.GenericTestBase):
     ) -> None:
         with self.allowlist_swap:
             filtered, remaining_error_count, suppressed_something = (
-                run_mypy_checks.filter_unreachable_errors_for_allowlisted_files(
-                    _CLEAN_MYPY_OUTPUT, check_stale_entries=True
+                run_mypy_checks.filter_and_format_mypy_output(
+                    _CLEAN_MYPY_OUTPUT.splitlines(), check_stale_entries=True
                 )
             )
         self.assertIn('dir1/foo.py', filtered)
@@ -243,8 +247,8 @@ class MypyScriptChecks(test_utils.GenericTestBase):
     ) -> None:
         with self.allowlist_swap:
             filtered, remaining_error_count, suppressed_something = (
-                run_mypy_checks.filter_unreachable_errors_for_allowlisted_files(
-                    _CLEAN_MYPY_OUTPUT, check_stale_entries=False
+                run_mypy_checks.filter_and_format_mypy_output(
+                    _CLEAN_MYPY_OUTPUT.splitlines(), check_stale_entries=False
                 )
             )
         self.assertNotIn('must be removed from', filtered)
@@ -254,8 +258,9 @@ class MypyScriptChecks(test_utils.GenericTestBase):
     def test_filter_unreachable_errors_keeps_pyi_file_error(self) -> None:
         with self.allowlist_swap:
             filtered, remaining_error_count, suppressed_something = (
-                run_mypy_checks.filter_unreachable_errors_for_allowlisted_files(
-                    _MYPY_OUTPUT_WITH_PYI_ERROR, check_stale_entries=True
+                run_mypy_checks.filter_and_format_mypy_output(
+                    _MYPY_OUTPUT_WITH_PYI_ERROR.splitlines(),
+                    check_stale_entries=True,
                 )
             )
         self.assertIn('dir2/bar.pyi', filtered)
@@ -270,8 +275,8 @@ class MypyScriptChecks(test_utils.GenericTestBase):
     ) -> None:
         with self.allowlist_swap:
             filtered, remaining_error_count, suppressed_something = (
-                run_mypy_checks.filter_unreachable_errors_for_allowlisted_files(
-                    _MYPY_OUTPUT_WITH_ALLOWLISTED_UNREACHABLE_AND_PYI_ERROR,
+                run_mypy_checks.filter_and_format_mypy_output(
+                    _MYPY_OUTPUT_WITH_ALLOWLISTED_UNREACHABLE_AND_PYI_ERROR.splitlines(),
                     check_stale_entries=True,
                 )
             )
@@ -309,7 +314,7 @@ class MypyScriptChecks(test_utils.GenericTestBase):
 
         with self.allowlist_swap:
             filtered, remaining_error_count, suppressed_something = (
-                run_mypy_checks._filter_and_format_mypy_output(  # pylint: disable=protected-access
+                run_mypy_checks.filter_and_format_mypy_output(
                     mypy_output_stream(),
                     check_stale_entries=False,
                     on_kept_line=received_lines.append,
@@ -330,3 +335,113 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         self.assertEqual(filtered, '\n'.join(received_lines))
         self.assertEqual(remaining_error_count, 1)
         self.assertTrue(suppressed_something)
+
+    def test_main_passes_streaming_popen_options_and_prints_start_message(
+        self,
+    ) -> None:
+        process = subprocess.Popen(
+            ['echo', 'Success: no issues found in 5 source files'],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        captured_stdout: List[Optional[int]] = []
+        captured_stderr: List[Optional[int]] = []
+        captured_env: Dict[str, str] = {}
+
+        def mock_popen(
+            unused_cmd: List[str],
+            stdout: Optional[int] = None,
+            stderr: Optional[int] = None,
+            env: Optional[Dict[str, str]] = None,
+        ) -> subprocess.Popen[bytes]:  # pylint: disable=unsubscriptable-object
+            del unused_cmd
+            captured_stdout.append(stdout)
+            captured_stderr.append(stderr)
+            if env is not None:
+                captured_env.update(env)
+            return process
+
+        mock_stdout = io.StringIO()
+        with self.swap(subprocess, 'Popen', mock_popen), self.swap(
+            run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 10
+        ), self.swap(sys, 'stdout', mock_stdout):
+            result = run_mypy_checks.main(args=['--files', 'file1.py'])
+
+        self.assertEqual(result, 0)
+        self.assertEqual(captured_stdout, [subprocess.PIPE])
+        self.assertEqual(captured_stderr, [subprocess.STDOUT])
+        self.assertEqual(captured_env['PYTHONUNBUFFERED'], '1')
+        self.assertIn(
+            'Starting Mypy type checks on the following file(s): file1.py',
+            mock_stdout.getvalue(),
+        )
+
+    def test_main_prints_progress_on_clean_run(self) -> None:
+        process = subprocess.Popen(
+            [
+                'sh',
+                '-c',
+                'sleep 0.1; echo Success: no issues found in 5 source files',
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
+        def mock_popen(
+            unused_cmd: List[str],
+            stdout: Optional[int] = None,
+            stderr: Optional[int] = None,
+            env: Optional[Dict[str, str]] = None,
+        ) -> subprocess.Popen[bytes]:  # pylint: disable=unsubscriptable-object
+            del unused_cmd, stdout, stderr, env
+            return process
+
+        mock_stdout = io.StringIO()
+        with self.swap(subprocess, 'Popen', mock_popen), self.swap(
+            run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 0.01
+        ), self.empty_allowlist_swap, self.swap(sys, 'stdout', mock_stdout):
+            result = run_mypy_checks.main(args=[])
+
+        output = mock_stdout.getvalue()
+        self.assertEqual(result, 0)
+        self.assertIn('Starting Mypy type checks.', output)
+        self.assertIn('MyPy type checks still running (', output)
+        self.assertIn('no errors found yet)...', output)
+        self.assertIn('Success: no issues found in 5 source files', output)
+
+    def test_main_prints_progress_with_errors_found_so_far(self) -> None:
+        process = subprocess.Popen(
+            [
+                'sh',
+                '-c',
+                'sleep 0.05; '
+                'echo "dir2/bar.py:7: error: Bad  [assignment]"; '
+                'sleep 0.1; echo "Found 1 errors in 1 files"',
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
+        def mock_popen(
+            unused_cmd: List[str],
+            stdout: Optional[int] = None,
+            stderr: Optional[int] = None,
+            env: Optional[Dict[str, str]] = None,
+        ) -> subprocess.Popen[bytes]:  # pylint: disable=unsubscriptable-object
+            del unused_cmd, stdout, stderr, env
+            return process
+
+        mock_stdout = io.StringIO()
+        with self.assertRaisesRegex(SystemExit, '1'), self.swap(
+            subprocess, 'Popen', mock_popen
+        ), self.swap(
+            run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 0.01
+        ), self.empty_allowlist_swap, self.swap(
+            sys, 'stdout', mock_stdout
+        ):
+            run_mypy_checks.main(args=[])
+
+        output = mock_stdout.getvalue()
+        self.assertIn('dir2/bar.py:7: error: Bad  [assignment]', output)
+        self.assertIn('MyPy type checks still running (', output)
+        self.assertIn('1 error(s) found so far)...', output)
