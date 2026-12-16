@@ -844,9 +844,9 @@ export class BaseUser {
     );
 
     if (isTextInput) {
-      // Click the field to move the pointer (so hover-paused toasts dismiss)
-      // and to focus it before clearing, matching the keyboard-only behavior.
-      await element.click();
+      // Move the pointer off hover-paused toasts without relying on a mouse
+      // hit test, which can race with mobile layout changes.
+      await this.page.mouse.move(0, 0);
 
       // Clear via the native value setter and an input event to update ngModel
       // deterministically without depending on focus/selection timing. Do not
@@ -854,6 +854,11 @@ export class BaseUser {
       // editor) would commit an empty value to their model before the user
       // types; the native 'change' fires on the next blur with the full value.
       await element.evaluate(el => {
+        if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
+          throw new Error('Expected a text input or textarea.');
+        }
+
+        el.focus();
         const valueSetter = Object.getOwnPropertyDescriptor(
           el instanceof HTMLTextAreaElement
             ? HTMLTextAreaElement.prototype
