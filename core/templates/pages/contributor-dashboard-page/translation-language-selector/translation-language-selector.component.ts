@@ -104,7 +104,6 @@ export class TranslationLanguageSelectorComponent implements OnInit {
       const selectedCode = [
         preferredLanguageCode,
         this.activeLanguageCode,
-        this.options[0]?.id,
       ].find(code => this.options.some(option => option.id === code));
       if (selectedCode) {
         this.populateLanguageSelection(selectedCode);

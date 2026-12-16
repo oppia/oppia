@@ -233,14 +233,13 @@ describe('Translation language selector', () => {
 
       component.ngOnInit();
 
-      fixture.whenStable().then(() => {
-        fixture.detectChanges();
-        expect(component.setActiveLanguageCode.emit).toHaveBeenCalledWith(
-          preferredLanguageCode
-        );
-        expect(component.activeLanguageCode).toBe(preferredLanguageCode);
-        expect(component.languageSelection).toBe(languageDescription);
-      });
+      flush();
+      fixture.detectChanges();
+      expect(component.setActiveLanguageCode.emit).toHaveBeenCalledWith(
+        preferredLanguageCode
+      );
+      expect(component.activeLanguageCode).toBe(preferredLanguageCode);
+      expect(component.languageSelection).toBe(languageDescription);
     })
   );
 
@@ -251,14 +250,47 @@ describe('Translation language selector', () => {
       preferredLanguageCode = '';
       component.activeLanguageCode = null;
       component.languageSelection = '';
+      spyOn(component.setActiveLanguageCode, 'emit');
 
       component.ngOnInit();
+      flush();
 
       fixture.detectChanges();
       expect(component.languageSelection).toBe('Language');
       expect(component.activeLanguageCode).toBe(null);
+      expect(component.setActiveLanguageCode.emit).not.toHaveBeenCalled();
     })
   );
+
+  it('should filter languages and ignore an unauthorized saved selection', fakeAsync(() => {
+    spyOn(
+      TestBed.inject(UserService),
+      'getUserContributionRightsDataAsync'
+    ).and.returnValue(
+      Promise.resolve({
+        can_submit_translation_for_language_codes: ['fr'],
+        can_review_translation_for_language_codes: [],
+        can_review_voiceover_for_language_codes: [],
+        can_review_questions: false,
+        can_suggest_questions: false,
+      })
+    );
+    preferredLanguageCode = 'en';
+    component.activeLanguageCode = null;
+    spyOn(component.setActiveLanguageCode, 'emit');
+
+    component.ngOnInit();
+    flush();
+
+    expect(component.options.map(option => option.id)).toEqual(['fr']);
+    expect(component.featuredLanguages).toEqual([featuredLanguages[0]]);
+    expect(component.languageSelection).toBe('Language');
+    expect(component.setActiveLanguageCode.emit).not.toHaveBeenCalled();
+    component.selectOption('en');
+    expect(component.setActiveLanguageCode.emit).not.toHaveBeenCalled();
+    component.selectOption('fr');
+    expect(component.setActiveLanguageCode.emit).toHaveBeenCalledWith('fr');
+  }));
 
   it('should show the correct language when the language is changed', () => {
     expect(component.languageSelection).toBe('English');

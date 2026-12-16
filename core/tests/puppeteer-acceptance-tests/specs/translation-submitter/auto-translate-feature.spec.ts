@@ -107,10 +107,18 @@ describe('Auto-Translate Feature', function () {
     );
     await translationSubmitter.selectLanguageFilter('हिन्दी (Hindi)');
 
-    // Mock the backend API for generate translation.
+    // Availability and generation use the same URL with different methods.
     await translationSubmitter.page.setRequestInterception(true);
     translationSubmitter.page.on('request', request => {
-      if (request.url().includes('/generate-translation')) {
+      const isTranslationRequest =
+        new URL(request.url()).pathname === '/generate-translation';
+      if (isTranslationRequest && request.method() === 'GET') {
+        request.respond({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({language_codes: ['hi']}),
+        });
+      } else if (isTranslationRequest && request.method() === 'POST') {
         request.respond({
           status: 200,
           contentType: 'application/json',
