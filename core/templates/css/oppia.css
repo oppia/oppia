@@ -12,7 +12,7 @@
 */
 
 /*
-  Animation keyframes. These must be placed at the top of the file.
+  Animation keyframes.
 */
 @-webkit-keyframes dot {
   0% { opacity: 0; }

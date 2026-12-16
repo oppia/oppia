@@ -533,9 +533,6 @@ input.mat-input-element {
   opacity: 0; }
   .cdk-overlay-backdrop.cdk-overlay-backdrop-showing {
     opacity: 1; }
-    @media (forced-colors: active) {
-      .cdk-overlay-backdrop.cdk-overlay-backdrop-showing {
-        opacity: 0.6; } }
 
 .cdk-overlay-dark-backdrop {
   background: rgba(0, 0, 0, 0.32); }
