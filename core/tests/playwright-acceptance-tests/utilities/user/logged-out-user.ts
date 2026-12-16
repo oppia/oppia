@@ -4693,42 +4693,6 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
-   * Checks that the admin email link in contact us page has the expected href.
-   */
-  async verifyAdminEmailLinkInContactUsPage(): Promise<void> {
-    await this.expectElementToBeVisible(emailLinkSelector);
-    const href = await this.page
-      .locator(emailLinkSelector)
-      .first()
-      .getAttribute('href');
-    const expectedHref =
-      'https://mail.google.com/mail/?view=cm&fs=1&to=admin@oppia.org';
-    if (href !== expectedHref) {
-      throw new Error(
-        `Email link has href "${href}" instead of "${expectedHref}"`
-      );
-    }
-  }
-
-  /**
-   * Checks that the press email link in contact us page has the expected href.
-   */
-  async verifyPressEmailLinkInContactUsPage(): Promise<void> {
-    await this.expectElementToBeVisible(emailLinkSelector);
-    const href = await this.page
-      .locator(emailLinkSelector)
-      .nth(1)
-      .getAttribute('href');
-    const expectedHref =
-      'https://mail.google.com/mail/?view=cm&fs=1&to=press@oppia.org';
-    if (href !== expectedHref) {
-      throw new Error(
-        `Email link has href "${href}" instead of "${expectedHref}"`
-      );
-    }
-  }
-
-  /**
    * Function to navigate to the Contact Us page.
    */
   async navigateToContactUsPage(): Promise<void> {
