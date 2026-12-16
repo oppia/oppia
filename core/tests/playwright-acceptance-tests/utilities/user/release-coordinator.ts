@@ -75,21 +75,7 @@ export class ReleaseCoordinator extends BaseUser {
             enableFeatureSelector,
             featureFlags[i]
           );
-          const targetValue = enable ? '0: true' : '1: false';
-          const currentValue = await selectElement.inputValue();
-
-          // The Save button stays disabled when the flag already has the
-          // desired value, since the view model is unchanged. In that case
-          // there is nothing to save, matching the Puppeteer behavior where
-          // clicking the disabled Save button is a no-op.
-          if (currentValue === targetValue) {
-            showMessage(
-              `Feature flag: "${featureName}" is already in the desired state.`
-            );
-            return;
-          }
-
-          await selectElement.selectOption(targetValue);
+          await selectElement.selectOption(enable ? '0: true' : '1: false');
 
           const saveButton = await this.getElementInParent(
             saveButtonSelector,

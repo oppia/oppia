@@ -400,19 +400,6 @@ export class UserFactory {
       TranslationAdminFactory(user.page),
     ]);
 
-    // The translation admin role is assigned eagerly (like in Puppeteer) so
-    // that it has propagated by the time a spec needs to manage translation
-    // review rights on the contributor dashboard admin page.
-    await superAdminInstance.assignRoleToUser(
-      user.username as string,
-      ROLES.TRANSLATION_ADMIN
-    );
-    await superAdminInstance.expectUserToHaveRole(
-      user.username as string,
-      ROLES.TRANSLATION_ADMIN
-    );
-    superAdminIsTranslationAdmin = true;
-
     showMessage('Super admin created successfully.');
     return superAdminInstance;
   };
@@ -475,6 +462,7 @@ export class UserFactory {
     if (superAdminInstance !== null) {
       await superAdminInstance.closeBrowser();
       superAdminInstance = null;
+      superAdminIsTranslationAdmin = false;
       showMessage('Super admin browser closed.');
     }
   };

@@ -54,8 +54,8 @@ test.describe('Translation Coordinator', function () {
   let releaseCoordinator: ReleaseCoordinator;
 
   test.beforeAll(async function ({browser}) {
-    // Setup takes about 20 minutes to complete.
-    test.setTimeout(1200000);
+    // Setup takes about 15 minutes to complete.
+    test.setTimeout(900000);
 
     translationCoordinator = await UserFactory.createNewUser(
       'translationCoordinator',
@@ -70,14 +70,6 @@ test.describe('Translation Coordinator', function () {
       'releaseCoordinator@example.com',
       browser,
       [ROLES.RELEASE_COORDINATOR]
-    );
-
-    // Ensure the legacy contributor admin dashboard is used while setting up
-    // user roles below, since the "Add Contribution Rights" form is only
-    // rendered when the new dashboard feature flag is disabled.
-    await releaseCoordinator.enableFeatureFlag(
-      'cd_admin_dashboard_new_ui',
-      false
     );
 
     await UserFactory.createNewUser(
