@@ -30,11 +30,6 @@
   position: relative;
 }
 
-.oppia-sticky-state-content .state-content-editor-parent-container {
-  padding-left: 52px;
-  padding-top: 16px;
-}
-
 .oppia-sticky-state-content .oppia-editor-card-avatar {
   left: 0;
   top: 16px;
@@ -112,6 +107,11 @@
 .state-content-editor-parent-container {
   padding-bottom: 36px;
   padding-top: 36px;
+}
+
+.oppia-sticky-state-content .state-content-editor-parent-container {
+  padding-left: 52px;
+  padding-top: 16px;
 }
 
 @media screen and (max-width: 768px) {
