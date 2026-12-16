@@ -216,5 +216,28 @@ describe('Keyboard Shortcuts', () => {
     it('should still not fire shortcuts in normal text fields', () => {
       expect(shouldStopShortcut(document.createElement('input'))).toBeTrue();
     });
+
+    it('should handle key events dispatched on the document', () => {
+      let threw = false;
+      let stopped: boolean | undefined;
+      const listener = (e: KeyboardEvent) => {
+        try {
+          // Mousetrap passes the event target, which is the document here.
+          stopped = Mousetrap.prototype.stopCallback(
+            e,
+            e.target as Element,
+            's'
+          );
+        } catch {
+          threw = true;
+        }
+      };
+      document.addEventListener('keypress', listener);
+      document.dispatchEvent(new KeyboardEvent('keypress', {key: 's'}));
+      document.removeEventListener('keypress', listener);
+
+      expect(threw).toBeFalse();
+      expect(stopped).toBeFalsy();
+    });
   });
 });

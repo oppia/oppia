@@ -132,9 +132,10 @@ export class GuppyInitializationService {
       if (event.key !== 'Tab') {
         return;
       }
-      // Keep Guppy's document-level handler from swallowing Tab, so focus
-      // can leave the editor.
-      event.stopPropagation();
+      // Guppy's document-level handler swallows Tab while active_guppy is
+      // set, and deactivate() does not clear it. Clearing it here, before
+      // the event bubbles, lets Tab move focus out of the editor while
+      // still reaching ancestors such as a modal's focus trap.
       Guppy.active_guppy = null;
       guppyInstance.deactivate();
     });

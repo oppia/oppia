@@ -35,7 +35,9 @@ declare module 'mousetrap' {
 // which moves focus out of the editor.
 const defaultStopCallback = Mousetrap.prototype.stopCallback;
 Mousetrap.prototype.stopCallback = function (e, element, combo) {
-  if (element.closest('.guppy_active') !== null) {
+  // The element can be the document (e.g. for key events dispatched on it),
+  // which has no closest() method.
+  if (element instanceof Element && element.closest('.guppy_active') !== null) {
     return true;
   }
   return defaultStopCallback.call(this, e, element, combo);

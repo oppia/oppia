@@ -170,8 +170,18 @@ describe('GuppyInitializationService', () => {
 
     it('should let the tab key move focus out of the editor', () => {
       const deactivateSpy = spyOn(MockGuppy.prototype, 'deactivate');
-      const documentKeydownSpy = jasmine.createSpy('documentKeydown');
-      document.addEventListener('keydown', documentKeydownSpy);
+      // Mimics Guppy's document-level handler, which cancels Tab while an
+      // editor is active.
+      const guppyTabHandler = (e: KeyboardEvent) => {
+        if (Guppy.active_guppy !== null) {
+          e.preventDefault();
+        }
+      };
+      // Stands in for an ancestor that listens for Tab, such as a modal's
+      // focus trap.
+      const ancestorKeydownSpy = jasmine.createSpy('ancestorKeydown');
+      document.addEventListener('keydown', guppyTabHandler);
+      document.body.addEventListener('keydown', ancestorKeydownSpy);
       guppyInitializationService.init('guppy-div-keyboard-test', 'placeholder');
       Guppy.active_guppy = {};
 
@@ -181,12 +191,12 @@ describe('GuppyInitializationService', () => {
         cancelable: true,
       });
       guppyDiv.dispatchEvent(tabEvent);
-      document.removeEventListener('keydown', documentKeydownSpy);
+      document.removeEventListener('keydown', guppyTabHandler);
+      document.body.removeEventListener('keydown', ancestorKeydownSpy);
 
       expect(deactivateSpy).toHaveBeenCalledTimes(1);
       expect(Guppy.active_guppy).toBeNull();
-      // Guppy's key handler listens on the document.
-      expect(documentKeydownSpy).not.toHaveBeenCalled();
+      expect(ancestorKeydownSpy).toHaveBeenCalled();
       expect(tabEvent.defaultPrevented).toBe(false);
     });
 
