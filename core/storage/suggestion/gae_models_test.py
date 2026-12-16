@@ -55,7 +55,9 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
     # Language code that would normally be derived from the question_dict in
     # the change_cmd.
     question_language_code = 'en'
-    mocked_current_time = datetime.datetime(2020, 6, 15, 5)
+    mocked_current_time = datetime.datetime(
+        2020, 6, 15, 5, tzinfo=datetime.timezone.utc
+    )
 
     def setUp(self) -> None:
         super().setUp()
@@ -2032,9 +2034,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
                 'get_current_utc_datetime',
                 lambda: self.mocked_current_time,
             ):
-                results = (
-                    suggestion_models.GeneralSuggestionModel.get_new_suggestions_waiting_for_review()
-                )
+                results = suggestion_models.GeneralSuggestionModel.get_new_suggestions_waiting_for_review()
 
         self.assertEqual(len(results), max_suggestions)
 
@@ -2069,9 +2069,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
                 'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
                 0,
             ):
-                suggestions_waiting_too_long_for_review = (
-                    suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
-                )
+                suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 0)
 
@@ -2098,9 +2096,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
             1,
         ):
-            suggestions_waiting_too_long_for_review = (
-                suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
-            )
+            suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 0)
 
@@ -2138,9 +2134,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
                 'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
                 mocked_threshold_review_wait_time_in_days,
             ):
-                suggestions_waiting_too_long_for_review = (
-                    suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
-                )
+                suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 0)
 
@@ -2179,9 +2173,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
                 'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
                 mocked_threshold_review_wait_time_in_days,
             ):
-                suggestions_waiting_too_long_for_review = (
-                    suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
-                )
+                suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 0)
 
@@ -2207,9 +2199,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
             0,
         ):
-            suggestions_waiting_too_long_for_review = (
-                suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
-            )
+            suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 1)
 
@@ -2265,9 +2255,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
                 'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
                 mocked_threshold_review_wait_time_in_days,
             ):
-                suggestions_waiting_too_long_for_review = (
-                    suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
-                )
+                suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         # The question suggestion was created 2 days after the translation
         # suggestion, so it has only waited 1 day for a review, which is less
@@ -2327,9 +2315,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
             0,
         ):
-            suggestions_waiting_too_long_for_review = (
-                suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
-            )
+            suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 3)
         # Assert that the order of the returned suggestion models represents
@@ -2550,9 +2536,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             self.question_language_code,
         )
 
-        question_suggestion_models = (
-            suggestion_models.GeneralSuggestionModel.get_question_suggestions_waiting_longest_for_review()
-        )
+        question_suggestion_models = suggestion_models.GeneralSuggestionModel.get_question_suggestions_waiting_longest_for_review()
 
         self.assertEqual(len(question_suggestion_models), 3)
         # Assert that the order of the returned suggestion models represents
@@ -2739,9 +2723,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             'MAX_QUESTION_SUGGESTIONS_TO_FETCH_FOR_REVIEWER_EMAILS',
             1,
         ):
-            question_suggestion_models = (
-                suggestion_models.GeneralSuggestionModel.get_question_suggestions_waiting_longest_for_review()
-            )
+            question_suggestion_models = suggestion_models.GeneralSuggestionModel.get_question_suggestions_waiting_longest_for_review()
 
         # There should only be one question suggestion returned since we
         # changed the maximum questions to fetch to 1.

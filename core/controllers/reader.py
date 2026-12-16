@@ -226,9 +226,7 @@ class ExplorationHandler(
             furthest_reached_checkpoint_state_name = (
                 synced_exp_user_data.furthest_reached_checkpoint_state_name
             )
-            most_recently_reached_checkpoint_exp_version = (
-                synced_exp_user_data.most_recently_reached_checkpoint_exp_version
-            )
+            most_recently_reached_checkpoint_exp_version = synced_exp_user_data.most_recently_reached_checkpoint_exp_version
             most_recently_reached_checkpoint_state_name = (
                 synced_exp_user_data.most_recently_reached_checkpoint_state_name
             )
@@ -262,18 +260,10 @@ class ExplorationHandler(
                 else:
                     synced_exp_logged_in_user_data = exp_user_data
 
-                furthest_reached_checkpoint_exp_version = (
-                    synced_exp_logged_in_user_data.furthest_reached_checkpoint_exp_version
-                )  # pylint: disable=line-too-long
-                furthest_reached_checkpoint_state_name = (
-                    synced_exp_logged_in_user_data.furthest_reached_checkpoint_state_name
-                )  # pylint: disable=line-too-long
-                most_recently_reached_checkpoint_exp_version = (
-                    synced_exp_logged_in_user_data.most_recently_reached_checkpoint_exp_version
-                )
-                most_recently_reached_checkpoint_state_name = (
-                    synced_exp_logged_in_user_data.most_recently_reached_checkpoint_state_name
-                )
+                furthest_reached_checkpoint_exp_version = synced_exp_logged_in_user_data.furthest_reached_checkpoint_exp_version  # pylint: disable=line-too-long
+                furthest_reached_checkpoint_state_name = synced_exp_logged_in_user_data.furthest_reached_checkpoint_state_name  # pylint: disable=line-too-long
+                most_recently_reached_checkpoint_exp_version = synced_exp_logged_in_user_data.most_recently_reached_checkpoint_exp_version
+                most_recently_reached_checkpoint_state_name = synced_exp_logged_in_user_data.most_recently_reached_checkpoint_state_name
 
         self.values.update(
             {
@@ -375,6 +365,7 @@ class EntityTranslationHandler(
         entity_version: int,
         language_code: str,
     ) -> None:
+        """Handles GET requests."""
         entity_translation = translation_fetchers.get_entity_translation(
             feconf.TranslatableEntityType(entity_type),
             entity_id,
@@ -511,6 +502,7 @@ class StatsEventsHandler(
 
     @acl_decorators.can_play_exploration
     def post(self, exploration_id: str) -> None:
+        """Handles POST requests."""
         assert self.normalized_payload is not None
         aggregated_stats = self.normalized_payload['aggregated_stats']
         exp_version = self.normalized_payload['exp_version']
@@ -1360,8 +1352,10 @@ class ExplorationCompleteEventHandler(
             collection_services.record_played_exploration_in_collection_context(
                 user_id, collection_id, exploration_id
             )
-            next_exp_id_to_complete = collection_services.get_next_exploration_id_to_complete_by_user(  # pylint: disable=line-too-long
-                user_id, collection_id
+            next_exp_id_to_complete = (
+                collection_services.get_next_exploration_id_to_complete_by_user(  # pylint: disable=line-too-long
+                    user_id, collection_id
+                )
             )
 
             if not next_exp_id_to_complete:
@@ -1496,8 +1490,7 @@ class ExplorationMaybeLeaveHandler(
                     )
             else:
                 logging.error(
-                    'Could not find a story corresponding to %s '
-                    'id.' % story_id
+                    'Could not find a story corresponding to %s id.' % story_id
                 )
                 self.render_json({})
                 return
@@ -1857,6 +1850,7 @@ class QuestionPlayerHandlerNormalizedRequestDict(TypedDict):
     skill_ids: str
     question_count: int
     fetch_by_difficulty: bool
+    page: Optional[int]
 
 
 class QuestionPlayerHandler(
@@ -1887,6 +1881,12 @@ class QuestionPlayerHandler(
                 }
             },
             'fetch_by_difficulty': {'schema': {'type': 'bool'}},
+            'page': {
+                'schema': {
+                    'type': 'int',
+                },
+                'default_value': None,
+            },
         }
     }
 
@@ -1897,7 +1897,15 @@ class QuestionPlayerHandler(
         # a GET request.
         assert self.normalized_request is not None
         skill_ids = self.normalized_request['skill_ids'].split(',')
-        question_count = self.normalized_request['question_count']
+        question_count = int(self.normalized_request['question_count'])
+        page = self.normalized_request.get('page')
+        # Pagination is only used when the caller explicitly requests a
+        # non-negative page. A missing or negative page falls back to the
+        # first page and keeps the default random-sampling behavior.
+        page_is_requested = page is not None and page >= 0
+        if page is None or page < 0:
+            page = 0
+
         fetch_by_difficulty = self.normalized_request['fetch_by_difficulty']
 
         if len(skill_ids) > feconf.MAX_NUMBER_OF_SKILL_IDS:
@@ -1906,16 +1914,47 @@ class QuestionPlayerHandler(
                 if self.user_id
                 else skill_ids
             )
-
-        questions = question_services.get_questions_by_skill_ids(
-            int(question_count), skill_ids, fetch_by_difficulty
-        )
-        random.shuffle(questions)
+        # Paginated fetching is deterministic and offset-based, and is used
+        # only when the caller asks for a specific page. When the page is
+        # omitted, or the request cannot be paged because it samples by
+        # difficulty or spans multiple skills, the existing random-sampling
+        # path is kept so unpaged requests behave as before.
+        if (
+            page_is_requested
+            and len(skill_ids) == 1
+            and not fetch_by_difficulty
+        ):
+            offset = page * question_count
+            # Bound the offset by the number of questions actually linked to
+            # the skill, so a client cannot force the Datastore query to skip
+            # an unbounded number of entities.
+            total_question_count = (
+                question_services.get_total_question_count_for_skill_ids(
+                    skill_ids
+                )
+            )
+            if offset >= total_question_count:
+                questions = []
+            else:
+                questions = (
+                    question_services.get_paginated_questions_by_skill_id(
+                        question_count, skill_ids[0], offset
+                    )
+                )
+        else:
+            questions = question_services.get_questions_by_skill_ids(
+                question_count, skill_ids, fetch_by_difficulty
+            )
+            # get_questions_by_skill_ids already randomizes the order within
+            # each skill, but the results stay grouped by skill id. Shuffle so
+            # a multi-skill sample is mixed. Difficulty-sorted results are
+            # left untouched because their order is part of the sampling
+            # contract.
+            if not fetch_by_difficulty:
+                random.shuffle(questions)
 
         question_dicts = [question.to_dict() for question in questions]
-        self.values.update(
-            {'question_dicts': question_dicts[: feconf.QUESTION_BATCH_SIZE]}
-        )
+        self.values.update({'question_dicts': question_dicts[0:question_count]})
         self.render_json(self.values)
 
 
