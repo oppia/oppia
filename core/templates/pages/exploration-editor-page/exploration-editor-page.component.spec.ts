@@ -152,7 +152,7 @@ describe('Exploration editor page component', () => {
   let mockPlatformFeatureService = new MockPlatformFeatureService();
 
   let explorationId = 'exp1';
-  let explorationData = {
+  const createExplorationData = () => ({
     exploration_is_linked_to_story: true,
     states: {
       Introduction: {
@@ -221,7 +221,9 @@ describe('Exploration editor page component', () => {
     is_version_of_draft_valid: false,
     show_state_editor_tutorial_on_load: true,
     show_state_translation_tutorial_on_load: true,
-  };
+  });
+
+  let explorationData: ReturnType<typeof createExplorationData>;
 
   class MockWindowRef {
     location = {path: '/create/2234'};
@@ -266,6 +268,7 @@ describe('Exploration editor page component', () => {
   }
 
   beforeEach(() => {
+    explorationData = createExplorationData();
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       declarations: [
@@ -565,7 +568,7 @@ describe('Exploration editor page component', () => {
     it('should keep the preview available if improvements fail to load', fakeAsync(() => {
       flushMicrotasks();
       spyOn(as, 'addWarning');
-      (eis.initAsync as jasmine.Spy).and.returnValue(
+      (eis.initAsync as jasmine.Spy).and.callFake(() =>
         Promise.reject(new Error('Improvements unavailable.'))
       );
       spyOn(component, 'getActiveTabName').and.returnValue('preview');
