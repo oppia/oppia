@@ -152,6 +152,7 @@ describe('Lesson Creator', function () {
     'should view exploration statistics and take action based on thems',
     async function () {
       await lessonCreator.navigateToExplorationEditor(explorationId);
+      await lessonCreator.dismissFeedbackPromptModal();
       await lessonCreator.navigateToStatsTab();
       await lessonCreator.expectNumberOfPassersToBe(1);
     },
