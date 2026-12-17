@@ -27,12 +27,22 @@ from types import TracebackType
 from core.tests import test_utils
 from scripts import run_mypy_checks
 
-from typing import Dict, Final, Iterator, List, Optional, Tuple, Union, cast
+from typing import (
+    Dict,
+    Final,
+    Iterator,
+    List,
+    Literal,
+    Optional,
+    Tuple,
+    Union,
+    cast,
+)
 
 PYTHON_CMD: Final = 'python3'
 MYPY_SCRIPT_MODULE: Final = 'scripts.run_mypy_checks'
 
-# Fixtures for filter_unreachable_errors_for_allowlisted_files tests.
+# Fixtures for filter_and_format_mypy_output tests.
 # 'dir1/foo.py' is the file these tests treat as allowlisted; keep it
 # in sync with the ALLOWLISTED_FILES swap set up in setUp().
 _MYPY_OUTPUT_WITH_ALLOWLISTED_UNREACHABLE_ERROR: Final = (
@@ -77,6 +87,7 @@ class FakeMypyProcess:
         self.stdout = self._iter_stdout()
 
     def _iter_stdout(self) -> Iterator[bytes]:
+        """Yields output bytes, waiting on events as configured."""
         for step in self._steps:
             if isinstance(step, threading.Event):
                 if not step.wait(timeout=_EVENT_WAIT_TIMEOUT_SECONDS):
@@ -94,7 +105,7 @@ class FakeMypyProcess:
         exc_type: Optional[type],
         exc_value: Optional[BaseException],
         traceback: Optional[TracebackType],
-    ) -> bool:
+    ) -> Literal[False]:
         del exc_type, exc_value, traceback
         return False
 
@@ -190,9 +201,9 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             run_mypy_checks, 'NOT_FULLY_COVERED_FILES_FOR_UNREACHABLE_CODE', []
         )
 
-        # Shared by the filter_unreachable_errors_for_allowlisted_files
-        # tests below - treats 'dir1/foo.py' as the sole allowlisted
-        # file, matching the _MYPY_OUTPUT_* fixtures above.
+        # Shared by the filter_and_format_mypy_output tests below - treats
+        # 'dir1/foo.py' as the sole allowlisted file, matching the
+        # _MYPY_OUTPUT_* fixtures above.
         self.allowlist_swap = self.swap(
             run_mypy_checks,
             'NOT_FULLY_COVERED_FILES_FOR_UNREACHABLE_CODE',
@@ -466,6 +477,8 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             env: Optional[Dict[str, str]] = None,
         ) -> subprocess.Popen[bytes]:  # pylint: disable=unsubscriptable-object
             del unused_cmd, stdout, stderr, env
+            # Here we use cast because FakeMypyProcess mimics the parts of
+            # subprocess.Popen used by the script but is not a real Popen.
             return cast('subprocess.Popen[bytes]', process)
 
         with (
@@ -504,6 +517,8 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             env: Optional[Dict[str, str]] = None,
         ) -> subprocess.Popen[bytes]:  # pylint: disable=unsubscriptable-object
             del unused_cmd, stdout, stderr, env
+            # Here we use cast because FakeMypyProcess mimics the parts of
+            # subprocess.Popen used by the script but is not a real Popen.
             return cast('subprocess.Popen[bytes]', process)
 
         with (
@@ -539,6 +554,8 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             env: Optional[Dict[str, str]] = None,
         ) -> subprocess.Popen[bytes]:  # pylint: disable=unsubscriptable-object
             del unused_cmd, stdout, stderr, env
+            # Here we use cast because FakeMypyProcess mimics the parts of
+            # subprocess.Popen used by the script but is not a real Popen.
             return cast('subprocess.Popen[bytes]', process)
 
         with (

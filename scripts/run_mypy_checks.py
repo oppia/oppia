@@ -290,11 +290,13 @@ class _ProgressReporter:
             self._clear_line_locked()
 
     def _clear_line_locked(self) -> None:
+        """Clears the in-place progress line while holding the lock."""
         if self._progress_line_shown:
             print('\r\033[K', end='', flush=True)
             self._progress_line_shown = False
 
     def _report_progress(self) -> None:
+        """Periodically prints progress while MyPy is running."""
         while not self._stop_event.wait(PROGRESS_INTERVAL_SECONDS):
             elapsed_seconds = int(time.monotonic() - self._start_time)
             error_count = self._get_error_count()
