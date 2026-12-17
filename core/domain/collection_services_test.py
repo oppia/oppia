@@ -92,7 +92,6 @@ class CollectionServicesUnitTests(test_utils.GenericTestBase):
 
 
 class MockCollectionModel(collection_models.CollectionModel):
-
     nodes = datastore_services.JsonProperty(repeated=True)
 
 
@@ -386,10 +385,13 @@ class CollectionQueriesUnitTests(CollectionServicesUnitTests):
             collection_services, 'apply_change_list', lambda _, __: collection
         )
 
-        with apply_change_list_swap, self.assertRaisesRegex(
-            Exception,
-            'Unexpected error: received an invalid change list when trying to '
-            'save collection',
+        with (
+            apply_change_list_swap,
+            self.assertRaisesRegex(
+                Exception,
+                'Unexpected error: received an invalid change list when trying to '
+                'save collection',
+            ),
         ):
             # Here we use MyPy ignore because the argument `change_list`
             # of update_collection method can only accept values of type
@@ -397,7 +399,10 @@ class CollectionQueriesUnitTests(CollectionServicesUnitTests):
             # None which causes MyPy to throw incompatible argument type
             # error. Thus to avoid the error, we used ignore here.
             collection_services.update_collection(
-                self.owner_id, 'collection_id', None, 'commit message'  # type: ignore[arg-type]
+                self.owner_id,
+                'collection_id',
+                None,  # type: ignore[arg-type]
+                'commit message',
             )
 
     def test_save_collection_with_mismatch_of_versions_raises_error(
@@ -506,44 +511,44 @@ class CollectionQueriesUnitTests(CollectionServicesUnitTests):
 
     def test_get_explorations_completed_in_collections(self) -> None:
         collection = self.save_new_valid_collection(
-            'collection_id', self.owner_id, exploration_id='exp_id'
+            'collectionid', self.owner_id, exploration_id='expid'
         )
 
-        self.save_new_valid_exploration('exp_id_1', self.owner_id)
+        self.save_new_valid_exploration('expid1', self.owner_id)
 
-        collection.add_node('exp_id_1')
+        collection.add_node('expid1')
 
         completed_exp_ids = (
             collection_services.get_explorations_completed_in_collections(
-                self.owner_id, ['collection_id']
+                self.owner_id, ['collectionid']
             )
         )
 
         self.assertEqual(completed_exp_ids, [[]])
 
         collection_services.record_played_exploration_in_collection_context(
-            self.owner_id, 'collection_id', 'exp_id'
+            self.owner_id, 'collectionid', 'expid'
         )
 
         completed_exp_ids = (
             collection_services.get_explorations_completed_in_collections(
-                self.owner_id, ['collection_id']
+                self.owner_id, ['collectionid']
             )
         )
 
-        self.assertEqual(completed_exp_ids, [['exp_id']])
+        self.assertEqual(completed_exp_ids, [['expid']])
 
         collection_services.record_played_exploration_in_collection_context(
-            self.owner_id, 'collection_id', 'exp_id_1'
+            self.owner_id, 'collectionid', 'expid1'
         )
 
         completed_exp_ids = (
             collection_services.get_explorations_completed_in_collections(
-                self.owner_id, ['collection_id']
+                self.owner_id, ['collectionid']
             )
         )
 
-        self.assertEqual(completed_exp_ids, [['exp_id', 'exp_id_1']])
+        self.assertEqual(completed_exp_ids, [['expid', 'expid1']])
 
     def test_update_collection_by_swapping_collection_nodes(self) -> None:
         collection = self.save_new_valid_collection(
@@ -598,9 +603,12 @@ class CollectionQueriesUnitTests(CollectionServicesUnitTests):
 
         self.save_new_valid_collection('collection_id', self.owner_id)
 
-        with self.assertRaisesRegex(
-            Exception, 'Command invalid command is not allowed'
-        ), logging_swap:
+        with (
+            self.assertRaisesRegex(
+                Exception, 'Command invalid command is not allowed'
+            ),
+            logging_swap,
+        ):
             collection_services.update_collection(
                 self.owner_id,
                 'collection_id',
@@ -640,11 +648,11 @@ class CollectionProgressUnitTests(CollectionServicesUnitTests):
     which are played in the context of the collection.
     """
 
-    COL_ID_0: Final = '0_collection_id'
-    COL_ID_1: Final = '1_collection_id'
-    EXP_ID_0: Final = '0_exploration_id'
-    EXP_ID_1: Final = '1_exploration_id'
-    EXP_ID_2: Final = '2_exploration_id'
+    COL_ID_0: Final = '0collectionid'
+    COL_ID_1: Final = '1collectionid'
+    EXP_ID_0: Final = '0explorationid'
+    EXP_ID_1: Final = '1explorationid'
+    EXP_ID_2: Final = '2explorationid'
 
     def _get_progress_model(
         self, user_id: str, collection_id: str
@@ -700,6 +708,41 @@ class CollectionProgressUnitTests(CollectionServicesUnitTests):
             ),
             [self.EXP_ID_0],
         )
+
+    def test_get_and_save_collection_progress_domain_object(self) -> None:
+        self.assertIsNone(
+            collection_services.get_collection_progress(
+                self.owner_id, self.COL_ID_0
+            )
+        )
+        progress = collection_domain.CollectionProgress(
+            self.owner_id, self.COL_ID_0, [self.EXP_ID_0]
+        )
+        collection_services.save_collection_progress(progress)
+
+        stored_progress = collection_services.get_collection_progress(
+            self.owner_id, self.COL_ID_0
+        )
+        assert stored_progress is not None
+        self.assertIsInstance(
+            stored_progress, collection_domain.CollectionProgress
+        )
+        self.assertEqual(stored_progress.to_dict(), progress.to_dict())
+        progress_objects = collection_services.get_collection_progress_multi(
+            self.owner_id, [self.COL_ID_0, self.COL_ID_1]
+        )
+        assert progress_objects[0] is not None
+        self.assertEqual(progress_objects[0].to_dict(), progress.to_dict())
+        self.assertIsNone(progress_objects[1])
+
+    def test_save_collection_progress_rejects_invalid_ids(self) -> None:
+        progress = collection_domain.CollectionProgress(
+            self.owner_id, 'invalid-id', []
+        )
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Invalid collection ID'
+        ):
+            collection_services.save_collection_progress(progress)
 
     def test_get_completed_exploration_ids(self) -> None:
         # There should be no exception if the user or collection do not exist;
@@ -1440,7 +1483,6 @@ class CollectionCreateAndDeleteUnitTests(CollectionServicesUnitTests):
 
 
 class LoadingAndDeletionOfCollectionDemosTests(CollectionServicesUnitTests):
-
     def test_loading_demo_reuses_existing_explorations(self) -> None:
         collection_id = next(iter(feconf.DEMO_COLLECTIONS))
         collection_services.load_demo(collection_id)
@@ -1588,8 +1630,7 @@ class UpdateCollectionNodeTests(CollectionServicesUnitTests):
         self.assertTrue(rights_manager.is_exploration_private(private_exp_id))
         with self.assertRaisesRegex(
             utils.ValidationError,
-            'Cannot reference a private exploration within a public '
-            'collection',
+            'Cannot reference a private exploration within a public collection',
         ):
             collection_services.update_collection(
                 self.owner_id,
@@ -2462,7 +2503,6 @@ class CollectionSummaryTests(CollectionServicesUnitTests):
 
 
 class GetCollectionAndCollectionRightsTests(CollectionServicesUnitTests):
-
     def test_get_collection_and_collection_rights_object(self) -> None:
         collection_id = self.COLLECTION_0_ID
         self.save_new_valid_collection(

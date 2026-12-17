@@ -157,14 +157,11 @@ export class MathExpressionContentEditorComponent implements OnInit {
     MathJax.Hub.Queue(() => {
       if (outputElement.getElementsByTagName('svg')[0] !== undefined) {
         let svgElement = outputElement.getElementsByTagName('svg')[0];
-        // This is required so that DOMParser can correctly set the namespaceURI
-        // for the document when parsing the SVG string in SVGSanitizerService.
-        // Without this change, getting the 'outerHTML' property on the parsed
-        // document will result in xmlns being removed in Firefox browsers and
-        // the image rendered will appear broken. Note that Chrome's
-        // implementation of outerHTML does not remove xmlns.
-        svgElement.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-        this.svgString = svgElement.outerHTML;
+        // Serialize as XML (not HTML outerHTML) so the SVG namespace (xmlns)
+        // is preserved across browsers (including Firefox) and non-breaking
+        // spaces stay UTF-8 instead of &nbsp;, which is undefined in
+        // image/svg+xml XML parsing.
+        this.svgString = new XMLSerializer().serializeToString(svgElement);
       }
       this.numberOfElementsInQueue = Math.max(
         0,
