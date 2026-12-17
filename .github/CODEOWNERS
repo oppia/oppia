@@ -756,7 +756,7 @@
 
 
 # Feature Flags and Platform Parameters
-/core/controllers/feature_flag*.py @oppia/core-reviewers
+/core/controllers/web_feature_flag*.py @oppia/core-reviewers
 /core/domain/platform_parameter*.py @oppia/core-reviewers
 /core/domain/web_feature_flag*.py @oppia/core-reviewers
 /core/web_feature_flag*.py @oppia/core-reviewers
