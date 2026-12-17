@@ -19,12 +19,14 @@
  * Test LO.13 (View collection)
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants from '../../utilities/common/test-constants';
-import {LoggedOutUser} from '../../utilities/user/logged-out-user';
-import {ExplorationEditor} from '../../utilities/user/exploration-editor';
-import {CollectionEditor} from '../../utilities/user/collection-editor';
 import {showMessage} from '../../utilities/common/show-message';
+import {CollectionEditor} from '../../utilities/user/collection-editor';
+import {ExplorationEditor} from '../../utilities/user/exploration-editor';
+import {LoggedInUser} from '../../utilities/user/logged-in-user';
+import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 
 const ROLES = testConstants.Roles;
 const FIRST_EXPLORATION_TITLE = 'Positive Numbers';
@@ -35,12 +37,15 @@ const ALTERNATE_EXPLORATION_COMPLETION_TOAST_MESSAGE =
   'Congratulations for completing this lesson!';
 const LONG_SETUP_TIMEOUT_MSECS = 12 * 60 * 1000;
 
-describe('Logged-Out Learner', function () {
-  let loggedOutLearner: LoggedOutUser;
-  let lessonCreator: ExplorationEditor & CollectionEditor;
+test.describe.configure({mode: 'serial'});
 
-  beforeAll(async function () {
-    loggedOutLearner = await UserFactory.createLoggedOutUser();
+test.describe('Logged-Out Learner', function () {
+  let loggedOutLearner: LoggedOutUser;
+  let lessonCreator: ExplorationEditor & LoggedInUser & CollectionEditor;
+
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(LONG_SETUP_TIMEOUT_MSECS);
+    loggedOutLearner = await UserFactory.createLoggedOutUser(browser);
     // TODO(#26642): On mobile the collection editor's Save Draft button is not
     // visible. Once fixed, allow testing for mobile viewport.
     if (loggedOutLearner.isViewportAtMobileWidth()) {
@@ -50,6 +55,7 @@ describe('Logged-Out Learner', function () {
     lessonCreator = await UserFactory.createNewUser(
       'lessonCreator',
       'lessoncreator@example.com',
+      browser,
       [ROLES.COLLECTION_EDITOR]
     );
     const expId1 = await lessonCreator.createAndPublishExplorationWithCards(
@@ -65,9 +71,9 @@ describe('Logged-Out Learner', function () {
       'Algebra',
       [expId1, expId2]
     );
-  }, LONG_SETUP_TIMEOUT_MSECS);
+  });
 
-  it('should find the collection in the community library', async function () {
+  test('should find the collection in the community library', async function () {
     // TODO(#26642): On mobile the collection editor's Save Draft button is not
     // visible. Once fixed, allow testing for mobile viewport.
     if (loggedOutLearner.isViewportAtMobileWidth()) {
@@ -78,7 +84,7 @@ describe('Logged-Out Learner', function () {
     await loggedOutLearner.expectCollectionToBeVisibleInLibrary('Numbers');
   });
 
-  it('should display both explorations on the collection page', async function () {
+  test('should display both explorations on the collection page', async function () {
     // TODO(#26642): On mobile the collection editor's Save Draft button is not
     // visible. Once fixed, allow testing for mobile viewport.
     if (loggedOutLearner.isViewportAtMobileWidth()) {
@@ -97,7 +103,7 @@ describe('Logged-Out Learner', function () {
     );
   });
 
-  it('should complete an exploration started from the collection', async function () {
+  test('should complete an exploration started from the collection', async function () {
     // TODO(#26642): On mobile the collection editor's Save Draft button is not
     // visible. Once fixed, allow testing for mobile viewport.
     if (loggedOutLearner.isViewportAtMobileWidth()) {
@@ -110,7 +116,7 @@ describe('Logged-Out Learner', function () {
     );
 
     await loggedOutLearner.expectContinueToNextCardButtonToBePresent();
-    await loggedOutLearner.continueToNextCard();
+    await loggedOutLearner.continueToNextCardAsLoggedOutUser();
 
     // Verify the exploration completion toast message.
     await loggedOutLearner.expectExplorationCompletionToastMessageWithFallback(
@@ -119,7 +125,7 @@ describe('Logged-Out Learner', function () {
     );
   });
 
-  it('should return to the collection after completing the exploration', async function () {
+  test('should return to the collection after completing the exploration', async function () {
     // TODO(#26642): On mobile the collection editor's Save Draft button is not
     // visible. Once fixed, allow testing for mobile viewport.
     if (loggedOutLearner.isViewportAtMobileWidth()) {
@@ -129,10 +135,10 @@ describe('Logged-Out Learner', function () {
 
     await loggedOutLearner.clickBackToCollectionButton();
 
-    await loggedOutLearner.expectToBeOnPage('/collection/');
+    await loggedOutLearner.expectToBeOnPageAsLoggedOutUser('/collection/');
   });
 
-  it('should display "COMPARTIR ESTA COLECCIÓN" when language is changed to Spanish', async function () {
+  test('should display "COMPARTIR ESTA COLECCIÓN" when language is changed to Spanish', async function () {
     // TODO(#26642): On mobile the collection editor's Save Draft button is not
     // visible. Once fixed, allow testing for mobile viewport.
     if (loggedOutLearner.isViewportAtMobileWidth()) {
@@ -148,7 +154,7 @@ describe('Logged-Out Learner', function () {
     );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

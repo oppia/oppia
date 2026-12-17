@@ -35,6 +35,8 @@ const baseUrl = testConstants.URLs.BaseURL;
 
 const createExplorationButtonSelector =
   'button.e2e-test-create-new-exploration-button';
+const creationModalSelector = '.e2e-test-creation-modal';
+const createExplorationFromModalSelector = '.e2e-test-create-exploration';
 const saveContentButton = 'button.e2e-test-save-state-content';
 const addInteractionButton = 'button.e2e-test-open-add-interaction-modal';
 const customizeInteractionBodySelector = '.e2e-test-customize-interaction-body';
@@ -1648,6 +1650,22 @@ export class ExplorationEditor extends BaseUser {
   async navigateToExplorationEditorFromCreatorDashboard(): Promise<void> {
     await this.expectElementToBeVisible(createExplorationButtonSelector);
     await this.clickOnElementWithSelector(createExplorationButtonSelector);
+
+    const isCreationModalVisible = await this.page
+      .locator(creationModalSelector)
+      .waitFor({state: 'visible', timeout: 5000})
+      .then(() => true)
+      .catch(error => {
+        if (error instanceof Error && error.name === 'TimeoutError') {
+          return false;
+        }
+        throw error;
+      });
+
+    if (isCreationModalVisible) {
+      await this.page.locator(createExplorationFromModalSelector).click();
+    }
+
     await this.page.waitForURL(url => url.href.includes(`${baseUrl}/create/`), {
       timeout: 10000,
     });
