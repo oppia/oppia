@@ -1356,6 +1356,9 @@ class TakeoutServiceFullUserUnitTests(test_utils.GenericTestBase):
         expected_platform_parameter_sm: Dict[
             str, Dict[str, Dict[str, str]]
         ] = {}
+        expected_web_platform_parameter_config_sm: Dict[
+            str, Dict[str, Dict[str, str]]
+        ] = {}
         expected_certificate_assessment_offering_sm: Dict[
             str, Dict[str, Dict[str, str]]
         ] = {}
