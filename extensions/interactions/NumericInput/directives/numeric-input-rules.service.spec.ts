@@ -227,7 +227,19 @@ describe('Numeric Input service', () => {
     ).toBe(false);
   });
 
-  it('should have a correct within tolerence rule', () => {
+  it('should include both endpoints of a decimal tolerance range', () => {
+    expect(nirs.IsWithinTolerance(0.7, {x: 0.8, tol: 0.1})).toBe(true);
+    expect(nirs.IsWithinTolerance(0.8, {x: 0.7, tol: 0.1})).toBe(true);
+    expect(nirs.IsWithinTolerance(-0.7, {x: -0.8, tol: 0.1})).toBe(true);
+  });
+
+  it('should reject answers just outside a decimal tolerance range', () => {
+    const tol = 0.09999999999999;
+    expect(nirs.IsWithinTolerance(1000, {x: 1000.1, tol})).toBe(false);
+    expect(nirs.IsWithinTolerance(1000, {x: 999.9, tol})).toBe(false);
+  });
+
+  it('should have a correct within tolerance rule', () => {
     expect(
       nirs.IsWithinTolerance(0, {
         x: 0,

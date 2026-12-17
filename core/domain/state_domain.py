@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import copy
+import fractions
 import itertools
 import logging
 import math
@@ -704,8 +705,8 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
 
         ans_group_index: int
         rule_spec_index: int
-        lower_bound: Optional[float]
-        upper_bound: Optional[float]
+        lower_bound: Optional[Union[float, fractions.Fraction]]
+        upper_bound: Optional[Union[float, fractions.Fraction]]
         lb_inclusive: bool
         ub_inclusive: bool
 
@@ -1065,8 +1066,8 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
     def _set_lower_and_upper_bounds(
         self,
         range_var: RangeVariableDict,
-        lower_bound: float,
-        upper_bound: float,
+        lower_bound: Union[float, fractions.Fraction],
+        upper_bound: Union[float, fractions.Fraction],
         *,
         lb_inclusive: bool,
         ub_inclusive: bool,
@@ -1076,8 +1077,8 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
         Args:
             range_var: RangeVariableDict. Variable used to keep track of each
                 range.
-            lower_bound: float. The lower bound.
-            upper_bound: float. The upper bound.
+            lower_bound: float|Fraction. The lower bound.
+            upper_bound: float|Fraction. The upper bound.
             lb_inclusive: bool. If lower bound is inclusive.
             ub_inclusive: bool. If upper bound is inclusive.
         """
@@ -1181,10 +1182,24 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
             ValidationError. Duplicate rules are present.
             ValidationError. Rule having a solution that is subset of previous
                 rules' solution.
-            ValidationError. The 'tol' value in 'IsWithinTolerance' is negetive.
+            ValidationError. A rule input is not finite.
+            ValidationError. The 'tol' value in 'IsWithinTolerance' is not
+                positive.
             ValidationError. The 'a' is greater than or equal to 'b' in
                 'IsInclusivelyBetween' rule.
         """
+
+        def get_rule_value(rule: RuleSpec, key: str) -> fractions.Fraction:
+            value = float(rule.inputs[key])
+            if not math.isfinite(value):
+                raise utils.ValidationError(
+                    f'Input \'{key}\' for NumericInput rule '
+                    f'\'{rule.rule_type}\' must be finite.'
+                )
+            # Use the decimal representation for all bounds so that explicit
+            # endpoints and endpoints calculated from a tolerance compare alike.
+            return fractions.Fraction(str(value))
+
         lower_infinity = float('-inf')
         upper_infinity = float('inf')
         ranges: List[InteractionInstance.RangeVariableDict] = []
@@ -1214,7 +1229,7 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
                 }
 
                 if rule_spec.rule_type == 'IsLessThanOrEqualTo':
-                    rule_value = float(rule_spec.inputs['x'])
+                    rule_value = get_rule_value(rule_spec, 'x')
                     self._set_lower_and_upper_bounds(
                         range_var,
                         lower_infinity,
@@ -1224,7 +1239,7 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
                     )
 
                 elif rule_spec.rule_type == 'IsGreaterThanOrEqualTo':
-                    rule_value = float(rule_spec.inputs['x'])
+                    rule_value = get_rule_value(rule_spec, 'x')
                     self._set_lower_and_upper_bounds(
                         range_var,
                         rule_value,
@@ -1234,7 +1249,7 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
                     )
 
                 elif rule_spec.rule_type == 'Equals':
-                    rule_value = float(rule_spec.inputs['x'])
+                    rule_value = get_rule_value(rule_spec, 'x')
                     self._set_lower_and_upper_bounds(
                         range_var,
                         rule_value,
@@ -1244,7 +1259,7 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
                     )
 
                 elif rule_spec.rule_type == 'IsLessThan':
-                    rule_value = float(rule_spec.inputs['x'])
+                    rule_value = get_rule_value(rule_spec, 'x')
                     self._set_lower_and_upper_bounds(
                         range_var,
                         lower_infinity,
@@ -1254,7 +1269,7 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
                     )
 
                 elif rule_spec.rule_type == 'IsGreaterThan':
-                    rule_value = float(rule_spec.inputs['x'])
+                    rule_value = get_rule_value(rule_spec, 'x')
                     self._set_lower_and_upper_bounds(
                         range_var,
                         rule_value,
@@ -1264,8 +1279,8 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
                     )
 
                 elif rule_spec.rule_type == 'IsWithinTolerance':
-                    rule_value_x = float(rule_spec.inputs['x'])
-                    rule_value_tol = float(rule_spec.inputs['tol'])
+                    rule_value_x = get_rule_value(rule_spec, 'x')
+                    rule_value_tol = get_rule_value(rule_spec, 'tol')
                     if rule_value_tol <= 0.0:
                         raise utils.ValidationError(
                             f'The rule \'{rule_spec_index}\' of answer '
@@ -1283,8 +1298,8 @@ class InteractionInstance(translation_domain.BaseTranslatableObject):
                     )
 
                 elif rule_spec.rule_type == 'IsInclusivelyBetween':
-                    rule_value_a = float(rule_spec.inputs['a'])
-                    rule_value_b = float(rule_spec.inputs['b'])
+                    rule_value_a = get_rule_value(rule_spec, 'a')
+                    rule_value_b = get_rule_value(rule_spec, 'b')
                     if rule_value_a >= rule_value_b and strict:
                         raise utils.ValidationError(
                             f'The rule \'{rule_spec_index}\' of answer '

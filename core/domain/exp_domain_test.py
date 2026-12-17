@@ -2017,6 +2017,13 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
             'rule type \'IsWithinTolerance\' have \'tol\' value less than or '
             'equal to zero in NumericInput interaction.',
         )
+        for tolerance in (float('inf'), float('nan')):
+            rule_specs[1].inputs['tol'] = tolerance
+            self._assert_validation_error(
+                self.new_exploration,
+                'Input \'tol\' for NumericInput rule \'IsWithinTolerance\' '
+                'must be finite.',
+            )
         rule_specs.remove(rule_specs[1])
 
         with self.assertRaisesRegex(
@@ -2042,6 +2049,53 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
             'never be matched because it is made redundant by the above rules',
         ):
             self.new_exploration.validate(strict=True)
+
+    def test_numeric_rule_redundancy_uses_exact_decimal_bounds(self) -> None:
+        self.set_interaction_for_state(
+            self.state, 'NumericInput', self.content_id_generator
+        )
+        interaction = self.state.interaction
+        assert interaction.default_outcome is not None
+        tolerance_rule = state_domain.RuleSpec(
+            'IsWithinTolerance', {'x': 0.19, 'tol': 0.15}
+        )
+        group = state_domain.AnswerGroup(
+            interaction.default_outcome,
+            [
+                tolerance_rule,
+                state_domain.RuleSpec(
+                    'IsInclusivelyBetween', {'a': 0.04, 'b': 0.34}
+                ),
+            ],
+            [],
+            None,
+        )
+        interaction.answer_groups = [group]
+
+        # Both endpoints of the second rule are covered by the first.
+        interaction.validate({}, strict=False)
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Rule \'1\' from answer group \'0\' will never be matched',
+        ):
+            interaction.validate({}, strict=True)
+
+        # A strict inequality leaves one endpoint for the tolerance rule.
+        for rule_type, x in (('IsLessThan', 0.34), ('IsGreaterThan', 0.04)):
+            group.rule_specs = [
+                state_domain.RuleSpec(rule_type, {'x': x}),
+                tolerance_rule,
+            ]
+            interaction.validate({}, strict=True)
+
+        # The lower bound is just above 1000, so the second rule is reachable.
+        group.rule_specs = [
+            state_domain.RuleSpec(
+                'IsWithinTolerance', {'x': 1000.1, 'tol': 0.09999999999999}
+            ),
+            state_domain.RuleSpec('Equals', {'x': 1000}),
+        ]
+        interaction.validate({}, strict=True)
 
     def test_fraction_interaction(self) -> None:
         """Tests Fraction interaction."""

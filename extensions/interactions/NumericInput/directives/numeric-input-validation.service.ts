@@ -17,6 +17,7 @@
  */
 
 import {Injectable} from '@angular/core';
+import {BigNumber, bignumber} from 'mathjs';
 
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {
@@ -24,6 +25,7 @@ import {
   BaseInteractionValidationService,
 } from 'interactions/base-interaction-validation.service';
 import {NumericInputCustomizationArgs} from 'interactions/customization-args-defs';
+import {NumericInputRulesService} from './numeric-input-rules.service';
 import {Outcome} from 'domain/exploration/outcome.model';
 
 import {AppConstants} from 'app.constants';
@@ -31,8 +33,8 @@ import {AppConstants} from 'app.constants';
 interface Range {
   answerGroupIndex: number;
   ruleIndex: number;
-  lb: number;
-  ub: number;
+  lb: BigNumber;
+  ub: BigNumber;
   lbi: boolean;
   ubi: boolean;
 }
@@ -67,30 +69,30 @@ export class NumericInputValidationService {
     Store an answer range for every rule, then check for redundant
     ranges. A range is an object of the form:
     {
-      lb: float, lower bound
-      ub: float, upper bound
+      lb: BigNumber, lower bound
+      ub: BigNumber, upper bound
       lbi: bool, is lower bound inclusive
       ubi: bool, is upper bound inclusive
     }
     */
     var setLowerAndUpperBounds = (
       range: Range,
-      lb: number,
-      ub: number,
+      lb: number | BigNumber,
+      ub: number | BigNumber,
       lbi: boolean,
       ubi: boolean
     ) => {
-      range.lb = lb;
-      range.ub = ub;
+      range.lb = bignumber(lb);
+      range.ub = bignumber(ub);
       range.lbi = lbi;
       range.ubi = ubi;
     };
     var isEnclosedBy = (ra: Range, rb: Range) => {
       // Checks if range ra is enclosed by range rb.
       var lowerBoundConditionIsSatisfied =
-        rb.lb < ra.lb || (rb.lb === ra.lb && (!ra.lbi || rb.lbi));
+        rb.lb.lt(ra.lb) || (rb.lb.eq(ra.lb) && (!ra.lbi || rb.lbi));
       var upperBoundConditionIsSatisfied =
-        rb.ub > ra.ub || (rb.ub === ra.ub && (!ra.ubi || rb.ubi));
+        rb.ub.gt(ra.ub) || (rb.ub.eq(ra.ub) && (!ra.ubi || rb.ubi));
       return lowerBoundConditionIsSatisfied && upperBoundConditionIsSatisfied;
     };
 
@@ -132,8 +134,8 @@ export class NumericInputValidationService {
         var range = {
           answerGroupIndex: i,
           ruleIndex: j,
-          lb: 0,
-          ub: 0,
+          lb: bignumber(0),
+          ub: bignumber(0),
           lbi: false,
           ubi: false,
         };
@@ -188,7 +190,9 @@ export class NumericInputValidationService {
                 message: 'The value of tolerance cannot be negative.',
               });
             } else {
-              setLowerAndUpperBounds(range, x - tol, x + tol, true, true);
+              const [lower, upper] =
+                NumericInputRulesService.getToleranceBounds(x, tol);
+              setLowerAndUpperBounds(range, lower, upper, true, true);
               if (tol === 0) {
                 warningsList.push({
                   type: AppConstants.WARNING_TYPES.ERROR,
@@ -199,7 +203,7 @@ export class NumericInputValidationService {
                 });
               }
               if (
-                x + tol < 0 &&
+                upper.lt(0) &&
                 customizationArgs.requireNonnegativeInput.value
               ) {
                 warningsList.push({

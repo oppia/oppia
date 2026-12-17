@@ -17,6 +17,7 @@
  */
 
 import {Injectable} from '@angular/core';
+import {BigNumber, bignumber} from 'mathjs';
 
 import {NumericInputAnswer} from 'interactions/answer-defs';
 import {
@@ -29,6 +30,13 @@ import {
   providedIn: 'root',
 })
 export class NumericInputRulesService {
+  static getToleranceBounds(x: number, tol: number): [BigNumber, BigNumber] {
+    // Keep both bounds in decimal form so rounding cannot move an endpoint
+    // across a learner's answer or another rule's boundary.
+    const center = bignumber(x);
+    return [center.minus(tol), center.plus(tol)];
+  }
+
   Equals(
     answer: NumericInputAnswer,
     inputs: NumericInputEqualRuleInputs
@@ -77,6 +85,10 @@ export class NumericInputRulesService {
     answer: NumericInputAnswer,
     inputs: NumericInputIsWithinToleranceRuleInputs
   ): boolean {
-    return answer >= inputs.x - inputs.tol && answer <= inputs.x + inputs.tol;
+    const [lower, upper] = NumericInputRulesService.getToleranceBounds(
+      inputs.x,
+      inputs.tol
+    );
+    return lower.lte(answer) && upper.gte(answer);
   }
 }

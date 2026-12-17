@@ -573,6 +573,60 @@ describe('NumericInputValidationService', () => {
     ]);
   });
 
+  it('should flag a range covered by both decimal tolerance endpoints', () => {
+    answerGroups[0].rules = [
+      Rule.createFromBackendDict(
+        {rule_type: 'IsWithinTolerance', inputs: {x: 0.19, tol: 0.15}},
+        'NumericInput'
+      ),
+      Rule.createFromBackendDict(
+        {rule_type: 'IsInclusivelyBetween', inputs: {a: 0.04, b: 0.34}},
+        'NumericInput'
+      ),
+    ];
+
+    const warnings = validatorService.getAllWarnings(
+      currentState,
+      customizationArgs,
+      answerGroups,
+      goodDefaultOutcome
+    );
+
+    expect(warnings).toEqual([
+      {
+        type: WARNING_TYPES.ERROR,
+        message:
+          'Learner answer 2 from Oppia response 1 will never be ' +
+          'matched because it is made redundant by answer 1 from response 1',
+      },
+    ]);
+  });
+
+  it('should allow a rule just outside a decimal tolerance range', () => {
+    answerGroups[0].rules = [
+      Rule.createFromBackendDict(
+        {
+          rule_type: 'IsWithinTolerance',
+          inputs: {x: 1000.1, tol: 0.09999999999999},
+        },
+        'NumericInput'
+      ),
+      Rule.createFromBackendDict(
+        {rule_type: 'Equals', inputs: {x: 1000}},
+        'NumericInput'
+      ),
+    ];
+
+    expect(
+      validatorService.getAllWarnings(
+        currentState,
+        customizationArgs,
+        answerGroups,
+        goodDefaultOutcome
+      )
+    ).toEqual([]);
+  });
+
   it('should generate errors for string representation of the input', () => {
     expect(validatorService.validateNumericString('12.f3', '.')).toEqual(
       'I18N_INTERACTIONS_NUMERIC_INPUT_NO_INVALID_CHARS'
