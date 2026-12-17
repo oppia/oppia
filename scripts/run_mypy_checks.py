@@ -258,9 +258,9 @@ class _ProgressReporter:
     the timer and the error stream can never interleave mid-line.
     """
 
-    def __init__(self, get_error_count: Callable[[], int]) -> None:
-        self._get_error_count = get_error_count
+    def __init__(self) -> None:
         self._lock = threading.Lock()
+        self._error_count = 0
         self._start_time = time.monotonic()
         self._stop_event = threading.Event()
         self._progress_line_shown = False
@@ -278,10 +278,23 @@ class _ProgressReporter:
         self._thread.join()
         self.clear_line()
 
-    def print_line(self, line: str) -> None:
-        """Prints a line after clearing any in-place progress line."""
+    def print_line(self, line: str, is_error: bool = False) -> None:
+        """Prints a line after clearing any in-place progress line.
+
+        The error count is updated under the same lock used to print the
+        progress message, so the reporter can never read a stale count and
+        print "no errors found yet" after an error line has already been
+        printed.
+
+        Args:
+            line: str. The line to print.
+            is_error: bool. Whether the line is a mypy error line that
+                should increment the reported error count.
+        """
         with self._lock:
             self._clear_line_locked()
+            if is_error:
+                self._error_count += 1
             print(line, flush=True)
 
     def clear_line(self) -> None:
@@ -298,17 +311,16 @@ class _ProgressReporter:
     def _report_progress(self) -> None:
         """Periodically prints progress while MyPy is running."""
         while not self._stop_event.wait(PROGRESS_INTERVAL_SECONDS):
-            elapsed_seconds = int(time.monotonic() - self._start_time)
-            error_count = self._get_error_count()
-            if error_count:
-                error_status = f'{error_count} error(s) found so far'
-            else:
-                error_status = 'no errors found yet'
-            message = (
-                f'MyPy type checks still running '
-                f'({elapsed_seconds}s elapsed, {error_status})...'
-            )
             with self._lock:
+                elapsed_seconds = int(time.monotonic() - self._start_time)
+                if self._error_count:
+                    error_status = f'{self._error_count} error(s) found so far'
+                else:
+                    error_status = 'no errors found yet'
+                message = (
+                    f'MyPy type checks still running '
+                    f'({elapsed_seconds}s elapsed, {error_status})...'
+                )
                 # Only terminals support updating a line in place. Piped or
                 # captured output (e.g. CI logs) gets complete lines instead,
                 # so escape sequences never clutter it.
@@ -346,8 +358,7 @@ def main(args: Optional[List[str]] = None) -> int:
     # ends.
     mypy_env = dict(os.environ)
     mypy_env['PYTHONUNBUFFERED'] = '1'
-    streamed_error_count = 0
-    progress_reporter = _ProgressReporter(lambda: streamed_error_count)
+    progress_reporter = _ProgressReporter()
     progress_reporter.start()
     try:
         with subprocess.Popen(
@@ -370,10 +381,8 @@ def main(args: Optional[List[str]] = None) -> int:
                     yield raw_line.decode('utf-8').rstrip('\r\n')
 
             def on_kept_line(line: str) -> None:
-                nonlocal streamed_error_count
-                if _ERROR_LINE_REGEX.match(line):
-                    streamed_error_count += 1
-                progress_reporter.print_line(line)
+                is_error = bool(_ERROR_LINE_REGEX.match(line))
+                progress_reporter.print_line(line, is_error=is_error)
 
             # Stream mypy's output so that errors are reported as they are
             # found, rather than only after the whole run completes.
