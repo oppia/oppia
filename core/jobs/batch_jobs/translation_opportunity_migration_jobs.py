@@ -171,8 +171,10 @@ class BackfillTranslationMissingReasonsJob(base_jobs.JobBase):
             )
             | 'Filter exploration translations'
             >> beam.Filter(
-                lambda model: model.entity_type
-                == feconf.TranslatableEntityType.EXPLORATION.value
+                lambda model: (
+                    model.entity_type
+                    == feconf.TranslatableEntityType.EXPLORATION.value
+                )
             )
             | 'Map translation to exp_id'
             >> beam.Map(lambda model: (model.entity_id, model))
@@ -188,8 +190,10 @@ class BackfillTranslationMissingReasonsJob(base_jobs.JobBase):
             )
             | 'Filter exploration TranslationOpportunityModels'
             >> beam.Filter(
-                lambda model: model.entity_type
-                == feconf.TranslatableEntityType.EXPLORATION.value
+                lambda model: (
+                    model.entity_type
+                    == feconf.TranslatableEntityType.EXPLORATION.value
+                )
             )
             | 'Map trans opp model to exp_id'
             >> beam.Map(lambda model: (model.entity_id, model))

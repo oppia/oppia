@@ -138,9 +138,7 @@ class BackfillTranslationMissingReasonsJobTests(
 ):
     """Tests for BackfillTranslationMissingReasonsJob."""
 
-    JOB_CLASS = (
-        translation_opportunity_migration_jobs.BackfillTranslationMissingReasonsJob
-    )
+    JOB_CLASS = translation_opportunity_migration_jobs.BackfillTranslationMissingReasonsJob
 
     def test_empty_storage(self) -> None:
         self.exp_model.delete(
@@ -218,9 +216,7 @@ class AuditBackfillTranslationMissingReasonsJobTests(
 ):
     """Tests for AuditBackfillTranslationMissingReasonsJob."""
 
-    JOB_CLASS = (
-        translation_opportunity_migration_jobs.AuditBackfillTranslationMissingReasonsJob
-    )
+    JOB_CLASS = translation_opportunity_migration_jobs.AuditBackfillTranslationMissingReasonsJob
 
     def test_empty_storage(self) -> None:
         self.exp_model.delete(
