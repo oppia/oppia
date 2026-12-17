@@ -107,6 +107,9 @@ const filledRatingStarSelector = '.fas.fa-star';
 
 // Learner dashboard selectors.
 const profileDropdown = '.e2e-test-profile-dropdown';
+const creatorDashboardMenuLink = '.e2e-test-creator-dashboard-link';
+const creatorDashboardContainerSelector =
+  '.e2e-test-creator-dashboard-container';
 const contributorDashboardMenuLink =
   '.e2e-test-contributor-dashboard-menu-link';
 const contributorDashboardContainerSelector =
@@ -848,6 +851,19 @@ export class LoggedInUser extends BaseUser {
       newError.stack = (error as Error).stack;
       throw newError;
     }
+  }
+
+  /**
+   * Navigates to the creator dashboard through the profile menu.
+   */
+  async navigateToCreatorDashboardUsingProfileDropdown(): Promise<void> {
+    await this.expectElementToBeVisible(profileDropdown);
+    await this.clickOnElementWithSelector(profileDropdown);
+
+    await this.expectElementToBeVisible(creatorDashboardMenuLink);
+    await this.clickOnElementWithSelector(creatorDashboardMenuLink);
+
+    await this.expectElementToBeVisible(creatorDashboardContainerSelector);
   }
 
   /**
@@ -2064,6 +2080,10 @@ export class LoggedInUser extends BaseUser {
       await this.expectElementToBeVisible(ratingsHeaderSelector);
       const ratingStars = await this.page.$$(ratingStarSelector);
       await this.clickOnElement(ratingStars[rating - 1]);
+      if (!feedback || feedback.trim() === '') {
+        showMessage('No feedback provided; skipping feedback submission.');
+        return;
+      }
 
       await this.typeInInputField(feedbackTextareaSelector, feedback);
       if (stayAnonymous) {
