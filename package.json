@@ -18,7 +18,7 @@
     "**/*": "prettier --write --ignore-unknown",
     "*.py": [
       "ruff check --select I --fix",
-      "black"
+      "ruff format"
     ]
   },
   "homepage": "https://github.com/oppia/oppia#readme",
@@ -123,7 +123,7 @@
     "@angular/compiler": "^12.2.17",
     "@angular/core": "^12.2.17",
     "@angular/elements": "12.2.17",
-    "@angular/fire": "^6.1.5",
+    "@angular/fire": "^7.6.1",
     "@angular/forms": "^12.2.17",
     "@angular/localize": "12.2.17",
     "@angular/material": "^12.2.13",
@@ -158,7 +158,7 @@
     "dequeue": "^1.0.5",
     "diff_match_patch": "^0.1.1",
     "fabric": "^4.1.0",
-    "firebase": "^8.10.0",
+    "firebase": "9.12.0",
     "gif-frames": "^1.0.1",
     "gifshot": "^0.4.5",
     "guppy-dev": "git+https://github.com/oppia/guppy#2e8f7",
@@ -202,6 +202,7 @@
   },
   "resolutions": {
     "@types/babel__traverse": "7.20.6",
+    "firebase": "9.12.0",
     "pretty-format": "27.0.0",
     "expect": "27.0.0",
     "caniuse-lite": "1.0.30001810",
