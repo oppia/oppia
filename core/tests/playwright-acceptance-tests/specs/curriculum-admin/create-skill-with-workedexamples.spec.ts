@@ -16,30 +16,31 @@
  * @fileoverview Acceptance Test for Creating Skills with multiple workedexamples by a Curriculum Admin.
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants from '../../utilities/common/test-constants';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
-import {ConsoleReporter} from '../../utilities/common/console-reporter';
 
 const ROLES = testConstants.Roles;
 
-ConsoleReporter.setConsoleErrorsToIgnore([/[\s\S]*/]);
-
-describe('Curriculum Admin', function () {
+test.describe('Curriculum Admin', function () {
   let curriculumAdmin: CurriculumAdmin;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    // Setup taking longer than 300000 ms.
+    test.setTimeout(480000);
+
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_admin@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
-    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
-    // Setup taking longer than 300000 ms.
-  }, 480000);
+    await curriculumAdmin.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+  });
 
-  it('should create a skill with multiple workedexamples.', async function () {
+  test('should create a skill with multiple workedexamples.', async function () {
     await curriculumAdmin.createSkillFromTopicsAndSkillsDashboard(
       'Skill 1',
       'hello'
@@ -56,10 +57,7 @@ describe('Curriculum Admin', function () {
       '3'
     );
     await curriculumAdmin.scrollToTopOfPage();
-    await curriculumAdmin.expectScreenshotToMatch(
-      'workedExampleLimitError',
-      __dirname
-    );
+    await curriculumAdmin.expectScreenshotToMatch('workedExampleLimitError');
     await curriculumAdmin.clearRteAndCheckIfErrorDisappears();
     await curriculumAdmin.addWorkedExampleRteComponent(
       'Type the number one',
@@ -76,12 +74,11 @@ describe('Curriculum Admin', function () {
       ['Type the number two', '2'],
     ]);
     await curriculumAdmin.expectScreenshotToMatch(
-      'skillWithWorkedExamplePreview',
-      __dirname
+      'skillWithWorkedExamplePreview'
     );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

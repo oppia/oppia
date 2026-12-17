@@ -69,6 +69,29 @@ const toggleRubricsDropdownSelector = '.e2e-test-toggle-rubrics-dropdown';
 const mobileSaveOrPublishSkillSelector = '.e2e-test-mobile-save-skill-changes';
 const mobileSkillNavToggle =
   'div.e2e-test-mobile-toggle-skill-nav-dropdown-icon';
+const createNewSkillButton = '.e2e-test-create-skill-button';
+const createSkillButton = '.e2e-test-confirm-skill-creation-button';
+const skillDescriptionField = 'input.e2e-test-new-skill-description-field';
+const skillReviewMaterialHeader = 'div.e2e-test-open-concept-card';
+const richTextAreaField = 'div.e2e-test-rte';
+const editConceptCard = '.e2e-test-edit-concept-card';
+const insertWorkedExampleButton = '.cke_button__oppiaworkedexample';
+const editWorkedExampleModalQuestionRte =
+  '.e2e-test-arg-editor-inner-0 .e2e-test-rte';
+const editWorkedExampleModalAnswerRte =
+  '.e2e-test-arg-editor-inner-1 .e2e-test-rte';
+const rteComponentSaveButton = '.e2e-test-close-rich-text-component-editor';
+const moreThanTwoWorkedExamplesError = '.e2e-test-more-than-2-workedexamples';
+const saveReviewMaterialButton = '.e2e-test-save-concept-card';
+const toggleSkillEditOptionsButton =
+  'div.e2e-test-mobile-toggle-skill-nav-dropdown-icon';
+const mobileSaveSkillButton = '.e2e-test-mobile-save-skill-changes';
+const publishSkillButton = '.e2e-test-publish-skill-changes-button';
+const saveChangesMessageInput = 'textarea.e2e-test-commit-message-input';
+const closeSaveModalButton = '.e2e-test-close-save-modal-button';
+const navigationDropdown = '.e2e-test-mobile-skill-nav-dropdown-icon';
+const mobilePreviewTab = '.e2e-test-mobile-preview-tab';
+const skillPreviewTabButton = '.e2e-test-question-preview-tab';
 
 export class CurriculumAdmin extends TopicManager {
   /**
@@ -395,6 +418,190 @@ export class CurriculumAdmin extends TopicManager {
     await this.expectToastMessage('Changes Saved.');
     await this.expectElementToBeVisible(closeSaveModalButtonSelector, false);
     showMessage('Skill updated successfully.');
+  }
+
+  /**
+   * Creates a skill from the topics and skills dashboard.
+   * @param {string} description - The description of the skill.
+   * @param {string} reviewMaterial - The content of the skill.
+   */
+  async createSkillFromTopicsAndSkillsDashboard(
+    description: string,
+    reviewMaterial: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(createNewSkillButton);
+    await this.clickOnElementWithSelector(createNewSkillButton);
+    await this.typeInInputField(skillDescriptionField, description);
+    await this.clickOnElementWithSelector(skillReviewMaterialHeader);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.typeInInputField(richTextAreaField, reviewMaterial);
+    await this.addWorkedExampleRteComponent('Type the number one', '1');
+    const newPagePromise = this.page
+      .context()
+      .waitForEvent('page', {timeout: 15000})
+      .catch(() => null);
+    await this.clickOnElementWithSelector(createSkillButton);
+    await this.expectElementToBeVisible(createSkillButton, false);
+    const newPage = await newPagePromise;
+    if (newPage && !newPage.isClosed()) {
+      await newPage.close();
+    }
+    await this.page.bringToFront();
+    await this.waitForNetworkIdle();
+    await this.openSkillEditor(description);
+  }
+
+  /**
+   * Clicks on the edit button of the review material section of
+   * a skill that opens up the rich text editor.
+   */
+  async clickOnReviewMaterialEditButton(): Promise<void> {
+    await this.expectElementToBeVisible(editConceptCard);
+    await this.clickOnElementWithSelector(editConceptCard);
+    await this.expectElementToBeVisible(rteSelector);
+  }
+
+  /**
+   * Adds a WorkedExample rich text editor component to a
+   * supporting rich text editor.
+   * @param {string} question - The question of the WorkedExample.
+   * @param {string} answer - The solution of the WorkedExample.
+   */
+  async addWorkedExampleRteComponent(
+    question: string,
+    answer: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(insertWorkedExampleButton);
+    await this.clickOnElementWithSelector(insertWorkedExampleButton);
+    await this.expectElementToBeVisible(editWorkedExampleModalQuestionRte);
+    await this.clearAllTextFrom(editWorkedExampleModalQuestionRte);
+    await this.typeInInputField(editWorkedExampleModalQuestionRte, question);
+    await this.expectElementToBeVisible(editWorkedExampleModalAnswerRte);
+    await this.clearAllTextFrom(editWorkedExampleModalAnswerRte);
+    await this.waitForElementToStabilize(editWorkedExampleModalAnswerRte);
+    await this.typeInInputField(editWorkedExampleModalAnswerRte, answer);
+    await this.clickOnElementWithSelector(rteComponentSaveButton);
+    await this.expectElementToBeVisible(editWorkedExampleModalAnswerRte, false);
+  }
+
+  /**
+   * Clears all the content from a rich text editor and checks if the
+   * limit of WorkedExamples error disappears.
+   */
+  async clearRteAndCheckIfErrorDisappears(): Promise<void> {
+    await this.expectElementToBeVisible(richTextAreaField);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.clearAllTextFrom(richTextAreaField);
+    await this.expectElementToBeVisible(moreThanTwoWorkedExamplesError, false);
+  }
+
+  /**
+   * Saves the changes made to the review material.
+   */
+  async saveReviewMaterial(): Promise<void> {
+    await this.expectElementToBeVisible(saveReviewMaterialButton);
+    await this.clickOnElementWithSelector(saveReviewMaterialButton);
+  }
+
+  /**
+   * Clicks on the rich text editor and presses enter
+   * to go to the next line.
+   */
+  async clickOnRteAndPressEnter(): Promise<void> {
+    await this.clickOnReviewMaterialEditButton();
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.page.keyboard.press('Enter');
+  }
+
+  /**
+   * Publishes the changes made to the skill.
+   */
+  async publishSkillChanges(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(mobileOptionsSelector);
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+      // The mobile view has 2 instances of the element, from which
+      // the first one is inapplicable here.
+      const elems = await this.page.$$(toggleSkillEditOptionsButton);
+      await elems[1].click();
+      await this.clickOnElementWithSelector(mobileSaveSkillButton);
+    } else {
+      await this.expectElementToBeVisible(publishSkillButton);
+      await this.clickOnElementWithSelector(publishSkillButton);
+    }
+    await this.typeInInputField(
+      saveChangesMessageInput,
+      'Test saving skill as curriculum admin.'
+    );
+    await this.expectElementToBeVisible(
+      `${closeSaveModalButton}:not([disabled])`
+    );
+    await this.clickOnElementWithSelector(closeSaveModalButton);
+    await this.expectElementToBeVisible('oppia-skill-editor-save-modal', false);
+  }
+
+  /**
+   * Navigates to the skill preview tab.
+   */
+  async navigateToSkillPreviewTab(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      if (
+        !(await this.isElementVisible(navigationContainerSelector, true, 5000))
+      ) {
+        await this.clickOnElementWithSelector(mobileOptionsSelector);
+      }
+      const navDropdownElements = await this.page.$$(navigationDropdown);
+      await this.waitForElementToBeClickable(navDropdownElements[1]);
+      await navDropdownElements[1].click();
+
+      await this.expectElementToBeVisible(mobilePreviewTab);
+      await this.clickOnElementWithSelector(mobilePreviewTab);
+    } else {
+      await this.clickOnElementWithSelector(skillPreviewTabButton);
+    }
+    await this.waitForPageToFullyLoad();
+    await this.scrollToBottomOfPage();
+  }
+
+  /**
+   * Checks if the WorkedExamples have been correctly added to the
+   * skill.
+   * @param {string[][]} workedExamples - A list of WorkedExamples.
+   *     Each entry is a list with 2 strings - Question and Answer.
+   */
+  async checkWorkedExamplesExistForSkill(
+    workedExamples: string[][]
+  ): Promise<void> {
+    if (!this.isViewportAtMobileWidth()) {
+      try {
+        for (let i = 0; i < workedExamples.length; i++) {
+          const isQuestionPresent = await this.isTextPresentOnPage(
+            workedExamples[i][0]
+          );
+          if (!isQuestionPresent) {
+            throw new Error(
+              `Expected WorkedExample Question ${workedExamples[i][0]} to be present on the page, but it was not found.`
+            );
+          }
+          const isAnswerPresent = await this.isTextPresentOnPage(
+            workedExamples[i][1]
+          );
+          if (!isAnswerPresent) {
+            throw new Error(
+              `Expected WorkedExample Answer ${workedExamples[i][1]} to be present on the page, but it was not found.`
+            );
+          }
+        }
+      } catch (error) {
+        const newError = new Error(
+          `Failed to verify WorkedExamples of skill: ${error}`
+        );
+        if (error instanceof Error) {
+          newError.stack = error.stack;
+        }
+        throw newError;
+      }
+    }
   }
 }
 
