@@ -24,7 +24,6 @@ from core import feconf, utils
 from core.domain import caching_services, web_platform_parameter_list
 from core.domain import web_platform_parameter_domain as parameter_domain
 from core.domain import web_platform_parameter_registry as registry
-from core.storage.config import gae_models as config_models
 from core.tests import test_utils
 
 from typing import List
@@ -94,9 +93,11 @@ class PlatformParameterRegistryTests(test_utils.GenericTestBase):
         """Creates dummy platform parameter."""
         # Here we use MyPy ignore because we use dummy platform parameter
         # names for our tests and create_web_platform_parameter only accepts
-        # platform parameter name of type web_platform_parameter_list.ParamName.
+        # web platform parameter name of type web_platform_parameter_list.ParamName.
         return registry.Registry.create_web_platform_parameter(
-            ParamName.PARAMETER_A, 'test', data_types  # type: ignore[arg-type]
+            ParamName.PARAMETER_A,  # type: ignore[arg-type]
+            'test',
+            data_types,
         )
 
     def test_create_platform_parameter(self) -> None:
@@ -117,7 +118,9 @@ class PlatformParameterRegistryTests(test_utils.GenericTestBase):
             # the codebase we plan to get rid of the tests that intentionally
             # test wrong inputs that we can normally catch by typing.
             registry.Registry.create_web_platform_parameter(
-                ParamName.PARAMETER_A, 'test', DataType.INVALID  # type: ignore[arg-type]
+                web_platform_parameter_list.ParamName.DUMMY_PARAMETER,
+                'test',
+                DataType.INVALID,  # type: ignore[arg-type]
             )
 
     def test_create_platform_parameter_with_the_same_name_failure(self) -> None:
@@ -370,8 +373,10 @@ class PlatformParameterRegistryTests(test_utils.GenericTestBase):
             updated_param = param.from_dict(param_dict)
             updated_param.validate()
 
-            model_instance = registry.Registry._to_web_platform_parameter_config_model(  # pylint: disable=protected-access
-                param
+            model_instance = (
+                registry.Registry._to_web_platform_parameter_config_model(  # pylint: disable=protected-access
+                    param
+                )
             )
             param.set_rules(new_rules)
             param.set_default_value(default_value)

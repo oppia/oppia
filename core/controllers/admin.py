@@ -159,6 +159,9 @@ ARABIC_BLOG_POST_CONTENT = """
     </ul>
 """
 
+MAX_DUMMY_EXPLORATIONS_PER_REQ = 50
+
+
 SAMPLE_EXPLORATION_DICT = exp_domain.ExplorationDict(
     {
         'id': '%s',
@@ -351,7 +354,16 @@ class AdminHandler(
                 'default_value': None,
             },
             'num_dummy_exps_to_generate': {
-                'schema': {'type': 'int'},
+                'schema': {
+                    'type': 'int',
+                    'validators': [
+                        {'id': 'is_at_least', 'min_value': 1},
+                        {
+                            'id': 'is_at_most',
+                            'max_value': MAX_DUMMY_EXPLORATIONS_PER_REQ,
+                        },
+                    ],
+                },
                 'default_value': None,
             },
             'skill_id': {
