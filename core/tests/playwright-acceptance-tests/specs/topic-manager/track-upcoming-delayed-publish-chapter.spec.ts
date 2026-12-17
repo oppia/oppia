@@ -262,18 +262,27 @@ test.describe('Topic Manager', function () {
   const expectStoryScreenshotToMatch = async function (
     imageName: string
   ): Promise<void> {
-    await curriculumAdmin.expectScreenshotToMatch(imageName, undefined, {
-      style: `
-        tr.story-node td:nth-child(4),
-        tr.story-node td:nth-child(5) {
+    const screenshotStyles = await curriculumAdmin.page.addStyleTag({
+      content: `
+        tr.story-node td.chapter-last-modified,
+        tr.story-node td.chapter-planned-publication-date,
+        tr.arc-chapter-row td.arc-chapter-modified,
+        tr.arc-chapter-row td.arc-chapter-date {
           color: transparent !important;
         }
-        tr.story-node td:nth-child(4) *,
-        tr.story-node td:nth-child(5) * {
+        tr.story-node td.chapter-last-modified *,
+        tr.story-node td.chapter-planned-publication-date *,
+        tr.arc-chapter-row td.arc-chapter-modified *,
+        tr.arc-chapter-row td.arc-chapter-date * {
           visibility: hidden !important;
         }
       `,
     });
+    try {
+      await curriculumAdmin.expectScreenshotToMatch(imageName);
+    } finally {
+      await screenshotStyles.evaluate(styleElement => styleElement.remove());
+    }
   };
 
   const readyToPublishChapter = async function (
@@ -445,6 +454,17 @@ test.describe('Topic Manager', function () {
     if (!curriculumAdmin.isViewportAtMobileWidth()) {
       await openStoryEditor();
       await dragChapter(CHAPTER_TITLES[1], CHAPTER_TITLES[2]);
+      await expect(
+        curriculumAdmin.page.locator(
+          `${storyNodeSelector} ${chapterTitleSelector}`
+        )
+      ).toHaveText([
+        CHAPTER_TITLES[0],
+        CHAPTER_TITLES[2],
+        CHAPTER_TITLES[1],
+        CHAPTER_TITLES[3],
+      ]);
+      await curriculumAdmin.scrollToTopOfPage();
       await expectStoryScreenshotToMatch(
         'Chap3ComparingNumberDraggedWithChap2FindValue'
       );
