@@ -1530,11 +1530,12 @@ describe('Conversation flow service', () => {
 
   it('should resume from the backend checkpoint when the in-memory one is not set yet', fakeAsync(() => {
     const card = createCard('First', 'TextInput');
-    const states = {
+    const states = new States({
       First: createState('First', false),
       Mid: createState('Mid', true),
-    };
+    });
     conversationFlowService.displayedCard = card;
+    playerPositionService.init(() => {});
 
     spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
       false
@@ -1560,13 +1561,15 @@ describe('Conversation flow service', () => {
     spyOn(playerTranscriptService, 'addNewCard');
     spyOn(playerTranscriptService, 'getNumCards').and.returnValue(1);
     spyOn(playerTranscriptService, 'getLastCard').and.returnValue(card);
-    spyOn(playerPositionService, 'setDisplayedCardIndex').and.callFake(
-      () => {}
-    );
     spyOn(playerPositionService, 'getCurrentStateName').and.returnValue(
       'First'
     );
-    const changeCardSpy = spyOn(playerPositionService, 'changeCurrentQuestion');
+    spyOn(cardAnimationService, 'adjustPageHeight');
+    spyOn(windowRef.nativeWindow, 'scrollTo').and.callFake(() => {});
+    const setDisplayedCardIndexSpy = spyOn(
+      playerPositionService,
+      'setDisplayedCardIndex'
+    ).and.callThrough();
     spyOn(explorationEngineService, 'getShortestPathToState').and.returnValue([
       'First',
       'Mid',
@@ -1589,7 +1592,7 @@ describe('Conversation flow service', () => {
     spyOn(playerPositionService.onLoadedMostRecentCheckpoint, 'next');
     const response = createExplorationResponse(1);
     response.exploration.initStateName = 'First';
-    response.exploration.states = new States(states);
+    response.exploration.states = states;
     response.most_recently_reached_checkpoint_state_name = 'Mid';
     spyOn(
       readOnlyExplorationBackendApiService,
@@ -1606,8 +1609,8 @@ describe('Conversation flow service', () => {
 
     expect(
       explorationEngineService.getShortestPathToState
-    ).toHaveBeenCalledWith(states, 'Mid');
-    expect(changeCardSpy).toHaveBeenCalledWith(1);
+    ).toHaveBeenCalledWith(states.getStateObjects(), 'Mid');
+    expect(setDisplayedCardIndexSpy).toHaveBeenCalledWith(1);
     expect(checkpointProgressService.getMostRecentlyReachedCheckpoint()).toBe(
       'Mid'
     );
