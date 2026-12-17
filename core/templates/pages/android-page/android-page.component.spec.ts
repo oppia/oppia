@@ -306,15 +306,20 @@ describe('Android page', () => {
     const formComponent = fixture.componentInstance;
     fixture.detectChanges();
 
-    document.body.appendChild(fixture.nativeElement);
-    const consentLabel = fixture.nativeElement.querySelector(
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(nativeElement);
+    const consentLabel = nativeElement.querySelector<HTMLLabelElement>(
       'label[for=oppia-android-updates-consent]'
-    ) as HTMLLabelElement;
-    const consentInput = fixture.nativeElement.querySelector(
+    );
+    const consentInput = nativeElement.querySelector<HTMLInputElement>(
       '#oppia-android-updates-consent'
-    ) as HTMLInputElement;
-    expect(consentLabel).toBeTruthy();
-    expect(consentInput).toBeTruthy();
+    );
+    if (!consentLabel) {
+      throw new Error('Consent label element not found.');
+    }
+    if (!consentInput) {
+      throw new Error('Consent input element not found.');
+    }
     expect(consentLabel.htmlFor).toBe('oppia-android-updates-consent');
     expect(consentLabel.control).toBe(consentInput);
     expect(formComponent.userCanSubscribe).toBeFalse();
