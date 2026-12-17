@@ -873,33 +873,13 @@ describe('Conversation flow service', () => {
   });
 
   it('should fetch and display recommendations for terminal card when not in story chapter mode', fakeAsync(() => {
-    let terminalCard = new StateCard(
-      'EndState',
-      '',
-      '',
-      createInteraction('EndExploration'),
-      [],
-      ''
-    );
+    let terminalCard = createCard('EndState', 'EndExploration');
     terminalCard.markAsCompleted();
     conversationFlowService.displayedCard = terminalCard;
     conversationFlowService.setNextStateCard(terminalCard);
+    currentEngineService.setExplorationEngineService();
+    playerPositionService.init(() => {});
 
-    spyOn(currentEngineService, 'getCurrentEngineService').and.returnValue(
-      explorationEngineService
-    );
-    spyOn(explorationEngineService, 'recordNewCardAdded');
-    spyOn(explorationEngineService, 'getLanguageCode').and.returnValue('en');
-    spyOn(playerTranscriptService, 'getNumCards').and.returnValue(2);
-    spyOn(playerTranscriptService, 'getCard');
-    spyOn(
-      conversationFlowService,
-      'isSupplementalCardNonempty'
-    ).and.returnValue(false);
-    spyOn(cardAnimationService, 'canWindowShowTwoCards').and.returnValue(false);
-    spyOn(playerPositionService, 'setDisplayedCardIndex');
-    spyOn(cardAnimationService, 'animateToOneCard');
-    spyOn(playerPositionService, 'changeCurrentQuestion');
     spyOn(
       explorationEngineService,
       'getAuthorRecommendedExpIdsByStateName'
