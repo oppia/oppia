@@ -48,6 +48,9 @@ export class HtmlSelectComponent implements OnInit {
     }
   }
 
+  // This is triggered by the mat-select's selectionChange event rather than
+  // by a click on a mat-option, so that selections made via the keyboard
+  // (which do not fire click events) are also propagated to the parent.
   updatedSelection(): void {
     this.onSelectionChange.emit(this.selection.id);
   }

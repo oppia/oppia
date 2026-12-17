@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import logging
+from unittest import mock
 
 from core import feconf
 from core.constants import constants
@@ -310,8 +311,76 @@ class QuestionsUnitTest(test_utils.GenericTestBase):
         )
         json_response = self.get_json(url)
         self.assertEqual(
-            len(json_response['question_dicts']), feconf.QUESTION_BATCH_SIZE
+            len(json_response['question_dicts']),
+            feconf.MAX_QUESTIONS_FETCHABLE_AT_ONE_TIME,
         )
+
+    def test_questions_are_paginated_by_page_number(self) -> None:
+        """Test that distinct page numbers return distinct questions."""
+        url_template = (
+            '%s?question_count=1&skill_ids=%s&fetch_by_difficulty=false&page=%s'
+        )
+        first_page = self.get_json(
+            url_template % (feconf.QUESTIONS_URL_PREFIX, self.skill_id, '0')
+        )
+        second_page = self.get_json(
+            url_template % (feconf.QUESTIONS_URL_PREFIX, self.skill_id, '1')
+        )
+
+        self.assertEqual(len(first_page['question_dicts']), 1)
+        self.assertEqual(len(second_page['question_dicts']), 1)
+        # Distinct pages must return distinct questions.
+        self.assertNotEqual(
+            first_page['question_dicts'][0]['id'],
+            second_page['question_dicts'][0]['id'],
+        )
+
+    def test_negative_page_defaults_to_first_page(self) -> None:
+        """Test that a negative page number falls back to the first page."""
+        url = (
+            '%s?question_count=1&skill_ids=%s&fetch_by_difficulty=false'
+            '&page=-1' % (feconf.QUESTIONS_URL_PREFIX, self.skill_id)
+        )
+        json_response = self.get_json(url)
+        self.assertEqual(len(json_response['question_dicts']), 1)
+
+    def test_page_beyond_available_questions_returns_no_questions(
+        self,
+    ) -> None:
+        """Test that a page past the available questions returns none."""
+        url = (
+            '%s?question_count=1&skill_ids=%s&fetch_by_difficulty=false'
+            '&page=5' % (feconf.QUESTIONS_URL_PREFIX, self.skill_id)
+        )
+        json_response = self.get_json(url)
+        self.assertEqual(json_response['question_dicts'], [])
+
+    def test_questions_sorted_by_difficulty_are_not_shuffled(self) -> None:
+        """Test that the difficulty ordering of the results is preserved."""
+        url = '%s?question_count=%s&skill_ids=%s&fetch_by_difficulty=%s' % (
+            feconf.QUESTIONS_URL_PREFIX,
+            '1',
+            self.skill_id,
+            'true',
+        )
+        # get_questions_by_skill_ids orders difficulty-based results by their
+        # distance from medium difficulty, so the handler must not shuffle
+        # them.
+        with mock.patch('random.shuffle') as shuffle_mock:
+            self.get_json(url)
+        shuffle_mock.assert_not_called()
+
+    def test_random_sampled_questions_are_shuffled(self) -> None:
+        """Test that unpaged random sampling shuffles the results."""
+        url = '%s?question_count=%s&skill_ids=%s&fetch_by_difficulty=%s' % (
+            feconf.QUESTIONS_URL_PREFIX,
+            '1',
+            self.skill_id,
+            'false',
+        )
+        with mock.patch('random.shuffle') as shuffle_mock:
+            self.get_json(url)
+        shuffle_mock.assert_called_once()
 
     def test_invalid_skill_id_returns_no_questions(self) -> None:
         # Call the handler.
@@ -1596,7 +1665,8 @@ class LearnerProgressTest(test_utils.GenericTestBase):
         # If the exploration is played in context of an invalid story, raise
         # an error.
         def _mock_none_function(
-            _: str, strict: bool = True  # pylint: disable=unused-argument
+            _: str,
+            strict: bool = True,  # pylint: disable=unused-argument
         ) -> None:
             """Mocks None."""
             return None
@@ -2557,7 +2627,6 @@ class AnswerSubmittedEventHandlerTest(test_utils.GenericTestBase):
 
 
 class StateHitEventHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
@@ -2667,7 +2736,6 @@ class StateHitEventHandlerTests(test_utils.GenericTestBase):
 
 
 class StateCompleteEventHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
@@ -2741,7 +2809,6 @@ class StateCompleteEventHandlerTests(test_utils.GenericTestBase):
 
 
 class LeaveForRefresherExpEventHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
@@ -2754,9 +2821,7 @@ class LeaveForRefresherExpEventHandlerTests(test_utils.GenericTestBase):
         exp_services.load_demo(exp_id)
         exp_version = 1
 
-        all_models = (
-            stats_models.LeaveForRefresherExplorationEventLogEntryModel.get_all()
-        )
+        all_models = stats_models.LeaveForRefresherExplorationEventLogEntryModel.get_all()
         self.assertEqual(all_models.count(), 0)
 
         self.post_json(
@@ -2770,9 +2835,7 @@ class LeaveForRefresherExpEventHandlerTests(test_utils.GenericTestBase):
             },
         )
 
-        all_models = (
-            stats_models.LeaveForRefresherExplorationEventLogEntryModel.get_all()
-        )
+        all_models = stats_models.LeaveForRefresherExplorationEventLogEntryModel.get_all()
         self.assertEqual(all_models.count(), 1)
 
         exp_event_log_model: Optional[
@@ -2792,7 +2855,6 @@ class LeaveForRefresherExpEventHandlerTests(test_utils.GenericTestBase):
 
 
 class ExplorationStartEventHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
@@ -2971,7 +3033,6 @@ class ExplorationStartEventHandlerTests(test_utils.GenericTestBase):
 
 
 class ExplorationActualStartEventHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
@@ -3047,7 +3108,6 @@ class ExplorationActualStartEventHandlerTests(test_utils.GenericTestBase):
 
 
 class SolutionHitEventHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
@@ -3981,8 +4041,7 @@ class SyncLoggedOutLearnerProgressHandlerTests(test_utils.GenericTestBase):
 
         csrf_token = self.get_new_csrf_token()
         self.post_json(
-            '/sync_logged_out_and_logged_in_progress/%s'
-            % exp_id,  # pylint: disable=line-too-long
+            '/sync_logged_out_and_logged_in_progress/%s' % exp_id,  # pylint: disable=line-too-long
             {
                 'unique_progress_url_id': pid,
             },

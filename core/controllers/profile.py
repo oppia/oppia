@@ -304,8 +304,10 @@ class PreferencesHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
             self.user_id
         )
 
-        creators_subscribed_to = subscription_services.get_all_creators_subscribed_to(  # pylint: disable=line-too-long
-            self.user_id
+        creators_subscribed_to = (
+            subscription_services.get_all_creators_subscribed_to(  # pylint: disable=line-too-long
+                self.user_id
+            )
         )
         creators_settings = user_services.get_users_settings(
             creators_subscribed_to, strict=True
@@ -943,6 +945,7 @@ class UrlHandler(
 
     @acl_decorators.open_access
     def get(self) -> None:
+        """Handles GET requests."""
         assert self.normalized_request is not None
         if self.user_id:
             self.render_json({'login_url': None})

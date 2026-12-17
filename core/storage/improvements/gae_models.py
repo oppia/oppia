@@ -102,7 +102,7 @@ class ExplorationStatsTaskEntryModel(base_models.BaseModel):
         default=None, required=False, indexed=True
     )
     # The date and time at which a task was closed or deprecated.
-    resolved_on = datastore_services.DateTimeProperty(
+    resolved_on = datastore_services.AwareDateTimeProperty(
         default=None, required=False, indexed=True
     )
 
@@ -145,9 +145,7 @@ class ExplorationStatsTaskEntryModel(base_models.BaseModel):
         """Model is exported as one instance shared across users since multiple
         users resolve tasks.
         """
-        return (
-            base_models.MODEL_ASSOCIATION_TO_USER.ONE_INSTANCE_SHARED_ACROSS_USERS
-        )
+        return base_models.MODEL_ASSOCIATION_TO_USER.ONE_INSTANCE_SHARED_ACROSS_USERS
 
     @classmethod
     def get_export_policy(cls) -> Dict[str, base_models.EXPORT_POLICY]:
