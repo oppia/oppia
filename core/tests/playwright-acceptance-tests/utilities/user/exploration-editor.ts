@@ -28,7 +28,6 @@ import {RTEEditor} from '../common/rte-editor';
 import * as fs from 'fs';
 import * as path from 'path';
 import {StateEditorUtils} from '../common/state-editor-utils';
-import {errors} from 'playwright';
 import {ImageAreaSelection} from '../common/interactions/image-area-selection';
 
 const creatorDashboardPage = testConstants.URLs.CreatorDashboard;
@@ -218,8 +217,6 @@ const explorationSummaryTileTitleSelector = '.e2e-test-exp-summary-tile-title';
 const explorationDashboardCardSelector = '.e2e-test-exploration-dashboard-card';
 const averageRatingsCardSelector = '.average-ratings';
 const usersCountInRatingSelector = '.e2e-test-oppia-total-users';
-const nextCardButton = '.e2e-test-next-card-button';
-const nextCardArrowButton = '.e2e-test-next-button';
 const previousCardButton = '.e2e-test-back-button';
 const previewRestartButton = '.e2e-test-preview-restart-button';
 const lessonInfoCardSelector = '.e2e-test-lesson-info-card';
@@ -730,29 +727,6 @@ export class ExplorationEditor extends BaseUser {
   ): Promise<void> {
     const explorationPlayerUtils = new ExplorationEditorUtils(this);
     await explorationPlayerUtils.continueToNextCard(skipVerification);
-  }
-
-  /**
-   * Function to navigate to the next card in the preview tab.
-   * @param skipVerification - Whether to skip verification of the card content.
-   */
-  async continueToNextCard(skipVerification: boolean = false): Promise<void> {
-    try {
-      await this.page.waitForSelector(nextCardButton, {timeout: 7000});
-      await this.clickOnElementWithSelector(nextCardButton);
-    } catch (error) {
-      if (error instanceof errors.TimeoutError) {
-        await this.clickOnElementWithSelector(nextCardArrowButton);
-      } else {
-        throw error;
-      }
-    }
-    if (skipVerification) {
-      return;
-    }
-    await this.page.locator(previousCardButton).waitFor({
-      state: 'visible',
-    });
   }
 
   /**

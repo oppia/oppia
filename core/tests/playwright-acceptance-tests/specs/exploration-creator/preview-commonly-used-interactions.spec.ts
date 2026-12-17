@@ -75,7 +75,7 @@ test.describe('Exploration Editor', function () {
       'Click on the button.'
     );
     // It should display the same card as next card isn't created.
-    await explorationEditor.continueToNextCard(true);
+    await explorationEditor.continueToNextCardAsExplorationEditor(true);
     await explorationEditor.expectPreviewCardContentToBe(
       CARD_NAMES.FIRST,
       'Click on the button.'
@@ -86,7 +86,7 @@ test.describe('Exploration Editor', function () {
 
     // It should change the card content when new card is created.
     await explorationEditor.navigateToPreviewTab();
-    await explorationEditor.continueToNextCard();
+    await explorationEditor.continueToNextCardAsExplorationEditor();
     await explorationEditor.expectPreviewCardContentToBe(
       CARD_NAMES.SECOND,
       'Click on the button.',
