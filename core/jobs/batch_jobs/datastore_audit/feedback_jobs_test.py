@@ -27,6 +27,7 @@ from typing import List, Optional, Type
 MYPY = False
 if MYPY:  # pragma: no cover
     from mypy_imports import (
+        blog_models,
         exp_models,
         feedback_models,
         suggestion_models,
@@ -34,12 +35,14 @@ if MYPY:  # pragma: no cover
     )
 
 (
+    blog_models,
     exp_models,
     feedback_models,
     suggestion_models,
     user_models,
 ) = models.Registry.import_models(
     [
+        models.Names.BLOG,
         models.Names.EXPLORATION,
         models.Names.FEEDBACK,
         models.Names.SUGGESTION,
@@ -135,7 +138,7 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
     def assert_error_names_are(self, expected_error_names: List[str]) -> None:
         """Asserts the names of the error groups produced by the job."""
         error_names = self.run_job() | 'Extract error names' >> beam.Map(
-            lambda group: next(iter(group))
+            lambda result: result.stderr.split("'", 2)[1]
         )
         self.assert_pcoll_equal(error_names, expected_error_names)
 
@@ -172,6 +175,65 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
         self.put_multi([thread])
         self.assert_job_output_is([])
 
+
+
+    def test_changed_thread_skips_stale_history_validation(
+        self,
+    ) -> None:
+        thread = self.create_thread()
+        self.put_multi([thread, self.create_message()])
+
+        stale_thread = self.create_thread(message_count=2)
+        job = self.JOB_CLASS(beam.Pipeline())
+
+        errors = list(job.validate_message_history(stale_thread))
+
+        self.assertEqual(errors, [])
+
+    def test_existing_blog_post_produces_no_errors(self) -> None:
+        blog_id = 'blogpost0001'
+        blog = self.create_model(
+            blog_models.BlogPostModel,
+            id=blog_id,
+            author_id=self.owner_id,
+            title='Test blog',
+            content='Test content',
+            url_fragment='test-blog',
+        )
+        thread = self.create_model(
+            feedback_models.GeneralFeedbackThreadModel,
+            id='blog_post.%s.thread_id' % blog_id,
+            entity_type=feconf.ENTITY_TYPE_BLOG_POST,
+            entity_id=blog_id,
+            original_author_id=self.owner_id,
+            status=feedback_models.STATUS_CHOICES_OPEN,
+            subject='Subject',
+            has_suggestion=False,
+            message_count=1,
+            last_nonempty_message_text='Text',
+            last_nonempty_message_author_id=self.owner_id,
+        )
+        message = self.create_message(thread_id=thread.id)
+        self.put_multi([blog, thread, message])
+        self.assert_job_output_is([])
+
+    def test_missing_blog_post_produces_relationship_error(
+        self,
+    ) -> None:
+        thread = self.create_model(
+            feedback_models.GeneralFeedbackThreadModel,
+            id='blog_post.missing.thread_id',
+            entity_type=feconf.ENTITY_TYPE_BLOG_POST,
+            entity_id='missing',
+            original_author_id=self.owner_id,
+            status=feedback_models.STATUS_CHOICES_OPEN,
+            subject='Subject',
+            has_suggestion=False,
+            message_count=0,
+        )
+        self.put_multi([thread])
+        self.assert_error_names_are(['ModelRelationshipError'])
+
     def test_wrong_message_count_produces_cached_value_error(self) -> None:
         self.put_multi(
             [self.create_thread(message_count=2), self.create_message()]
@@ -205,7 +267,7 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
         self.put_multi([self.create_thread(), message])
         self.assert_error_names_are(['FeedbackThreadMessageHistoryError'])
 
-    def test_message_without_updates_or_text_produces_no_errors(self) -> None:
+    def test_first_message_without_updates_produces_history_error(self) -> None:
         thread = self.create_thread()
         thread.last_nonempty_message_text = None
         thread.last_nonempty_message_author_id = None
@@ -213,7 +275,44 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
             text=None, updated_status=None, updated_subject=None
         )
         self.put_multi([thread, message])
+        self.assert_error_names_are(['FeedbackThreadMessageHistoryError'])
+
+    def test_reply_without_updates_produces_no_errors(self) -> None:
+        self.put_multi(
+            [
+                self.create_thread(message_count=2),
+                self.create_message(message_id=0),
+                self.create_message(
+                    message_id=1,
+                    text=None,
+                    updated_status=None,
+                    updated_subject=None,
+                ),
+            ]
+        )
         self.assert_job_output_is([])
+
+    def test_first_message_without_status_produces_error(self) -> None:
+        self.put_multi(
+            [
+                self.create_thread(),
+                self.create_message(updated_status=None),
+            ]
+        )
+        self.assert_error_names_are(
+            ['FeedbackThreadMessageHistoryError']
+        )
+
+    def test_first_message_without_subject_produces_error(self) -> None:
+        self.put_multi(
+            [
+                self.create_thread(),
+                self.create_message(updated_subject=None),
+            ]
+        )
+        self.assert_error_names_are(
+            ['FeedbackThreadMessageHistoryError']
+        )
 
     def test_stale_message_caches_produce_cached_value_error(self) -> None:
         thread = self.create_thread()

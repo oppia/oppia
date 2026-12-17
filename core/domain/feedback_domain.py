@@ -131,6 +131,7 @@ class FeedbackThread:
                 or value.
         """
         supported_entity_types = {
+            feconf.ENTITY_TYPE_BLOG_POST,
             feconf.ENTITY_TYPE_EXPLORATION,
             feconf.ENTITY_TYPE_QUESTION,
             feconf.ENTITY_TYPE_SKILL,

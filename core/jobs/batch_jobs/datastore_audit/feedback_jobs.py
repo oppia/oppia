@@ -33,6 +33,8 @@ MYPY = False
 if MYPY:  # pragma: no cover
     from mypy_imports import (
         base_models,
+        blog_models,
+        datastore_services,
         exp_models,
         feedback_models,
         question_models,
@@ -44,6 +46,7 @@ if MYPY:  # pragma: no cover
 
 (
     base_models,
+    blog_models,
     exp_models,
     feedback_models,
     question_models,
@@ -54,6 +57,7 @@ if MYPY:  # pragma: no cover
 ) = models.Registry.import_models(
     [
         models.Names.BASE_MODEL,
+        models.Names.BLOG,
         models.Names.EXPLORATION,
         models.Names.FEEDBACK,
         models.Names.QUESTION,
@@ -64,7 +68,10 @@ if MYPY:  # pragma: no cover
     ]
 )
 
+datastore_services = models.Registry.import_datastore_services()
+
 TARGET_TYPE_TO_TARGET_MODEL: Dict[str, Type[base_models.BaseModel]] = {
+    feconf.ENTITY_TYPE_BLOG_POST: blog_models.BlogPostModel,
     feconf.ENTITY_TYPE_EXPLORATION: exp_models.ExplorationModel,
     feconf.ENTITY_TYPE_QUESTION: question_models.QuestionModel,
     feconf.ENTITY_TYPE_SKILL: skill_models.SkillModel,
@@ -136,10 +143,12 @@ class GeneralFeedbackThreadModelValidationJob(
             return
 
         target_model_class = TARGET_TYPE_TO_TARGET_MODEL.get(model.entity_type)
-        if (
-            target_model_class is not None
-            and target_model_class.get_by_id(model.entity_id) is None
-        ):
+        with datastore_services.get_ndb_context():
+            target_is_missing = (
+                target_model_class is not None
+                and target_model_class.get_by_id(model.entity_id) is None
+            )
+        if target_model_class is not None and target_is_missing:
             yield base_validation_errors.ModelRelationshipError(
                 id_property=model_property.ModelProperty(
                     feedback_models.GeneralFeedbackThreadModel,
@@ -177,7 +186,10 @@ class GeneralFeedbackThreadModelValidationJob(
                 and not utils.is_pseudonymous_id(author_id)
             )
         )
-        author_models = user_models.UserSettingsModel.get_multi(author_ids)
+        with datastore_services.get_ndb_context():
+            author_models = user_models.UserSettingsModel.get_multi(
+                author_ids
+            )
         author_model_by_id = dict(zip(author_ids, author_models))
         for author_id, property_obj in (
             (
@@ -223,16 +235,19 @@ class GeneralFeedbackThreadModelValidationJob(
         self, thread_id: str
     ) -> List[feedback_models.GeneralFeedbackMessageModel]:
         """Returns all messages, including deleted ones, without a row cap."""
-        messages: List[feedback_models.GeneralFeedbackMessageModel] = list(
-            feedback_models.GeneralFeedbackMessageModel.get_all(
-                include_deleted=True
+        with datastore_services.get_ndb_context():
+            messages: List[
+                feedback_models.GeneralFeedbackMessageModel
+            ] = list(
+                feedback_models.GeneralFeedbackMessageModel.get_all(
+                    include_deleted=True
+                )
+                .filter(
+                    feedback_models.GeneralFeedbackMessageModel.thread_id
+                    == thread_id
+                )
+                .fetch()
             )
-            .filter(
-                feedback_models.GeneralFeedbackMessageModel.thread_id
-                == thread_id
-            )
-            .fetch()
-        )
         return sorted(messages, key=lambda message: int(message.message_id))
 
     def validate_message_history(
@@ -246,6 +261,26 @@ class GeneralFeedbackThreadModelValidationJob(
             return
 
         messages = self._get_complete_message_history(model.id)
+
+        # Avoid reporting stale validation errors when a thread changes
+        # while its message history is being retrieved.
+        with datastore_services.get_ndb_context():
+            current_model = (
+                feedback_models.GeneralFeedbackThreadModel.get_by_id(
+                    model.id,
+                    use_cache=False,
+                    use_global_cache=False,
+                )
+            )
+
+        if (
+            current_model is None
+            or current_model.deleted
+            or current_model.message_count != model.message_count
+            or current_model.last_updated != model.last_updated
+        ):
+            return
+
         yield from self._validate_user_ids(model, messages)
         if model.message_count != len(messages):
             yield feedback_validation_errors.FeedbackThreadCachedValueError(
@@ -274,6 +309,16 @@ class GeneralFeedbackThreadModelValidationJob(
             feedback_models.GeneralFeedbackMessageModel
         ] = None
         for message in messages:
+            if message.message_id == 0 and (
+                message.updated_status is None
+                or message.updated_subject is None
+            ):
+                yield (
+                    feedback_validation_errors.FeedbackThreadMessageHistoryError(
+                        model,
+                        'First message must specify status and subject.',
+                    )
+                )
             if message.updated_status is not None:
                 latest_status = message.updated_status
             if message.updated_subject is not None:
@@ -321,7 +366,11 @@ class GeneralFeedbackThreadModelValidationJob(
         ):
             return
 
-        if suggestion_models.GeneralSuggestionModel.get_by_id(model.id) is None:
+        with datastore_services.get_ndb_context():
+            suggestion_model = (
+                suggestion_models.GeneralSuggestionModel.get_by_id(model.id)
+            )
+        if suggestion_model is None:
             yield base_validation_errors.ModelRelationshipError(
                 id_property=model_property.ModelProperty(
                     feedback_models.GeneralFeedbackThreadModel,

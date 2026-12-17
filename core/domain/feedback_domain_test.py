@@ -139,6 +139,12 @@ class FeedbackThreadDomainUnitTests(test_utils.GenericTestBase):
     def test_validate_accepts_valid_thread(self) -> None:
         self._create_valid_thread().validate()
 
+    def test_validate_accepts_blog_post_thread(self) -> None:
+        thread = self._create_valid_thread()
+        thread.entity_type = feconf.ENTITY_TYPE_BLOG_POST
+        thread.id = 'blog_post.%s.thread0' % thread.entity_id
+        thread.validate()
+
     def test_validate_rejects_unsupported_entity_type(self) -> None:
         thread = self._create_valid_thread()
         thread.entity_type = 'invalid'
