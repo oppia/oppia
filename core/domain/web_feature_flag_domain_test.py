@@ -89,9 +89,7 @@ class WebFeatureFlagSpecTests(test_utils.GenericTestBase):
             )
 
     def test_to_dict_returns_correct_dict(self) -> None:
-        web_feature_flag_spec_dict: (
-            web_feature_flag_domain.WebFeatureFlagSpecDict
-        ) = {
+        web_feature_flag_spec_dict: web_feature_flag_domain.WebFeatureFlagSpecDict = {
             'description': 'for test',
             'feature_stage': web_feature_flag_domain.FeatureStages.DEV.value,
         }
@@ -132,9 +130,7 @@ class WebFeatureFlagConfigTests(test_utils.GenericTestBase):
 
     def test_to_dict_returns_correct_dict(self) -> None:
         current_time = utils.get_current_utc_datetime()
-        web_feature_flag_config_dict: (
-            web_feature_flag_domain.WebFeatureFlagConfigDict
-        ) = {
+        web_feature_flag_config_dict: web_feature_flag_domain.WebFeatureFlagConfigDict = {
             'force_enable_for_all_users': False,
             'rollout_percentage': 0,
             'user_group_ids': [],

@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Controllers for the feature flags handlers."""
+"""Controllers for the web feature flag handlers."""
 
 from __future__ import annotations
 

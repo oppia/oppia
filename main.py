@@ -42,7 +42,6 @@ from core.controllers import (
     custom_landing_pages,
     diagnostic_test_player,
     editor,
-    feature_flag,
     features,
     feedback,
     firebase,
@@ -78,6 +77,7 @@ from core.controllers import (
     topics_and_skills_dashboard,
     voice_artist,
     voiceover,
+    web_feature_flag,
 )
 from core.platform import models
 from core.platform.auth import firebase_auth_services
@@ -1341,10 +1341,11 @@ URLS = [
     get_redirect_route(r'%s' % feconf.CSRF_HANDLER_URL, base.CsrfTokenHandler),
     get_redirect_route(
         r'/feature_flags_evaluation_handler',
-        feature_flag.FeatureFlagsEvaluationHandler,
+        web_feature_flag.FeatureFlagsEvaluationHandler,
     ),
     get_redirect_route(
-        r'/feature_flag_dummy_handler', feature_flag.FeatureFlagDummyHandler
+        r'/feature_flag_dummy_handler',
+        web_feature_flag.FeatureFlagDummyHandler,
     ),
     get_redirect_route(
         r'%s'

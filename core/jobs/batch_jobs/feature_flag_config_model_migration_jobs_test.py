@@ -33,9 +33,7 @@ class MigrateFeatureFlagConfigModelsJobTests(job_test_utils.JobTestBase):
 
     JOB_CLASS: Type[
         feature_flag_config_model_migration_jobs.MigrateFeatureFlagConfigModelsJob
-    ] = (
-        feature_flag_config_model_migration_jobs.MigrateFeatureFlagConfigModelsJob
-    )
+    ] = feature_flag_config_model_migration_jobs.MigrateFeatureFlagConfigModelsJob
 
     def test_empty_storage(self) -> None:
         self.assert_job_output_is_empty()
@@ -47,8 +45,12 @@ class MigrateFeatureFlagConfigModelsJobTests(job_test_utils.JobTestBase):
             force_enable_for_all_users=True,
             rollout_percentage=25,
             user_group_ids=['group_1', 'group_2'],
-            created_on=datetime.datetime(2020, 1, 2),
-            last_updated=datetime.datetime(2021, 3, 4),
+            created_on=datetime.datetime(
+                2020, 1, 2, tzinfo=datetime.timezone.utc
+            ),
+            last_updated=datetime.datetime(
+                2021, 3, 4, tzinfo=datetime.timezone.utc
+            ),
         )
         legacy_model.update_timestamps(update_last_updated_time=False)
         legacy_model.put()
@@ -76,10 +78,12 @@ class MigrateFeatureFlagConfigModelsJobTests(job_test_utils.JobTestBase):
             ['group_1', 'group_2'],
         )
         self.assertEqual(
-            migrated_model.created_on, datetime.datetime(2020, 1, 2)
+            migrated_model.created_on,
+            datetime.datetime(2020, 1, 2, tzinfo=datetime.timezone.utc),
         )
         self.assertEqual(
-            migrated_model.last_updated, datetime.datetime(2021, 3, 4)
+            migrated_model.last_updated,
+            datetime.datetime(2021, 3, 4, tzinfo=datetime.timezone.utc),
         )
 
         self.assertIsNotNone(
@@ -122,9 +126,7 @@ class AuditFeatureFlagConfigModelsMigrationJobTests(job_test_utils.JobTestBase):
 
     JOB_CLASS: Type[
         feature_flag_config_model_migration_jobs.AuditFeatureFlagConfigModelsMigrationJob
-    ] = (
-        feature_flag_config_model_migration_jobs.AuditFeatureFlagConfigModelsMigrationJob
-    )
+    ] = feature_flag_config_model_migration_jobs.AuditFeatureFlagConfigModelsMigrationJob
 
     def test_empty_storage(self) -> None:
         self.assert_job_output_is_empty()
