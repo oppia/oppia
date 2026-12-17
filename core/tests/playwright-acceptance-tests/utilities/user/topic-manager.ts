@@ -19,6 +19,7 @@ import {Page, ElementHandle, expect} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
+import {NavigationUtils} from '../common/navigation-utils';
 
 const classroomAdminUrl = testConstants.URLs.ClassroomAdmin;
 const curriculumAdminThumbnailImage =
@@ -1051,6 +1052,14 @@ export class TopicManager extends BaseUser {
       await this.clickAndWaitForNavigation(skillQuestionTab, true);
     }
     await this.expectElementToBeVisible(addQuestionButton);
+  }
+
+  /**
+   * Navigate to the topic and skills dashboard page.
+   */
+  async navigateToTopicAndSkillsDashboardPage(): Promise<void> {
+    const navigationUtils = new NavigationUtils(this);
+    await navigationUtils.navigateToTopicsAndSkillsDashboardPage();
   }
 
   /**

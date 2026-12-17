@@ -81,7 +81,7 @@ test.describe('Translation Reviewer', function () {
         'Exploration 3'
       );
 
-    await curriculumAdm.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await curriculumAdm.navigateToTopicAndSkillsDashboardPage();
     await curriculumAdm.createAndPublishTopic(
       'Fractions',
       'Fraction Foundations',
