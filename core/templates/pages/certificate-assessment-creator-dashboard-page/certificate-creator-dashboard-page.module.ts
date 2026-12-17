@@ -34,10 +34,5 @@ import {DeleteCertificateOfferingModalComponent} from 'components/certificate-as
     CertificateCreatorDashboardPageComponent,
     DeleteCertificateOfferingModalComponent,
   ],
-  entryComponents: [
-    CertificateCreatorDashboardPageRootComponent,
-    CertificateCreatorDashboardPageComponent,
-    DeleteCertificateOfferingModalComponent,
-  ],
 })
 export class CertificateCreatorDashboardPageModule {}
