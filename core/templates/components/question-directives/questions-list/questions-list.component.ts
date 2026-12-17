@@ -35,10 +35,7 @@ import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
 import {SkillDifficulty} from 'domain/skill/skill-difficulty.model';
 import {SkillLinkageModificationsArray} from 'domain/question/editable-question-backend-api.service';
-import {
-  SkillSummary,
-  SkillSummaryBackendDict,
-} from 'domain/skill/skill-summary.model';
+import {SkillSummary} from 'domain/skill/skill-summary.model';
 import {
   Misconception,
   MisconceptionSkillMap,
@@ -71,8 +68,8 @@ import {RemoveQuestionSkillLinkModalComponent} from '../modal-templates/remove-q
 import INTERACTION_SPECS from 'interactions/interaction_specs.json';
 
 export interface GroupedSkillSummaries {
-  current: SkillSummaryBackendDict[];
-  others: SkillSummaryBackendDict[];
+  current: Pick<SkillSummary, 'id' | 'description'>[];
+  others: Pick<SkillSummary, 'id' | 'description'>[];
 }
 
 @Component({
