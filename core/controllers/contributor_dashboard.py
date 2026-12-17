@@ -33,6 +33,7 @@ from core.domain import (
     skill_fetchers,
     suggestion_registry,
     suggestion_services,
+    topic_domain,
     topic_fetchers,
     topic_services,
     translation_domain,
@@ -242,9 +243,7 @@ class ContributionOpportunitiesHandler(
                         search_query.lower() in skill_description.lower()
                         or search_query.lower() in topic_name.lower()
                     ):
-                        client_side_skill_opportunity_dict: (
-                            ClientSideSkillOpportunityDict
-                        ) = {
+                        client_side_skill_opportunity_dict: ClientSideSkillOpportunityDict = {
                             'id': skill_opportunity_dict['id'],
                             'skill_description': skill_description,
                             'question_count': skill_opportunity_dict[
@@ -722,7 +721,9 @@ class TranslatableContentsHandlerV2(
         language_code = self.normalized_request['language_code']
 
         domain_object: Optional[
-            Union[exp_domain.Exploration, skill_domain.Skill]
+            Union[
+                exp_domain.Exploration, skill_domain.Skill, topic_domain.Topic
+            ]
         ] = None
         if entity_type == feconf.ENTITY_TYPE_EXPLORATION:
             domain_object = exp_fetchers.get_exploration_by_id(
@@ -730,6 +731,15 @@ class TranslatableContentsHandlerV2(
             )
         elif entity_type == feconf.ENTITY_TYPE_SKILL:
             domain_object = skill_fetchers.get_skill_by_id(
+                entity_id, strict=False
+            )
+        elif entity_type == feconf.ENTITY_TYPE_TOPIC:
+            if not feature_flag_services.is_feature_flag_enabled(
+                feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+                self.user_id,
+            ):
+                raise self.NotFoundException
+            domain_object = topic_fetchers.get_topic_by_id(
                 entity_id, strict=False
             )
         else:
@@ -743,11 +753,9 @@ class TranslatableContentsHandlerV2(
                 'Invalid entity_id: %s' % entity_id
             )
 
-        suggestions = []
-        if entity_type == feconf.ENTITY_TYPE_EXPLORATION:
-            suggestions = suggestion_services.get_translation_suggestions_in_review_by_exploration(
-                entity_id, language_code
-            )
+        suggestions = suggestion_services.get_translation_suggestions_in_review_by_entity_ids(
+            [entity_id], language_code
+        )
 
         entity_translations = translation_fetchers.get_entity_translation(
             feconf.TranslatableEntityType(entity_type),
@@ -778,11 +786,7 @@ class TranslatableContentsHandlerV2(
                 translatable_contents_collection = (
                     state.get_translatable_contents_collection()
                 )
-                for (
-                    content_id
-                ) in (
-                    translatable_contents_collection.content_id_to_translatable_content
-                ):
+                for content_id in translatable_contents_collection.content_id_to_translatable_content:
                     content_id_to_grouping_key[content_id] = state_name
 
         translatable_contents = []
@@ -797,12 +801,13 @@ class TranslatableContentsHandlerV2(
 
             # Skip content that already has a suggestion in review to
             # prevent duplicate translation submissions.
-            if entity_type == feconf.ENTITY_TYPE_EXPLORATION:
-                if any(
-                    s.change_cmd.content_id == content.content_id
-                    for s in suggestions
-                ):
-                    continue
+            if any(
+                isinstance(s, suggestion_registry.SuggestionTranslateContent)
+                and s.target_type == entity_type
+                and s.change_cmd.content_id == content.content_id
+                for s in suggestions
+            ):
+                continue
 
             content_dict = {
                 'content_id': content.content_id,
@@ -1332,11 +1337,9 @@ class UserContributionRightsDataHandler(
                     else False
                 ),
                 'can_suggest_questions': (
-                    (
-                        contribution_rights.can_submit_questions
-                        if contribution_rights
-                        else False
-                    )
+                    contribution_rights.can_submit_questions
+                    if contribution_rights
+                    else False
                 ),
             }
         )
