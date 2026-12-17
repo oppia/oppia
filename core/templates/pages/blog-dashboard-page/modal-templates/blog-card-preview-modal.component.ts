@@ -39,6 +39,7 @@ export class BlogCardPreviewModalComponent
   blogPostSummary!: BlogPostSummary;
   summaryContent!: string;
   blogHomePageLink: string = '';
+  publishedDate: Date | null = null;
   constructor(
     ngbActiveModal: NgbActiveModal,
     private blogDashboardPageService: BlogDashboardPageService,
@@ -53,11 +54,19 @@ export class BlogCardPreviewModalComponent
       .replace(/<strong>(.*?)<\/strong>/g, ' ')
       .replace(/<h1>(.*?)<\/h1>/g, ' ');
     this.summaryContent = this.truncatePipe.transform(rawContent, 300);
-    let dateString;
+    let dateString = '';
     if (this.blogPostData.publishedOn) {
       dateString = this.blogPostData.publishedOn;
-    } else {
+      const [month, day, year] = dateString
+        .split(',')[0]
+        .split(/[-/]/)
+        .map(Number);
+      this.publishedDate = new Date(year, month - 1, day);
+    } else if (this.blogPostData.lastUpdated) {
       dateString = this.blogPostData.lastUpdated;
+      this.publishedDate = null;
+    } else {
+      this.publishedDate = null;
     }
 
     this.blogPostSummary = new BlogPostSummary(
