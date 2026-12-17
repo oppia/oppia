@@ -594,15 +594,25 @@ def start_certificate_assessment_attempt(
         certificate_assessment_domain.CertificateAssessmentAttempt,
         List[CertificateAssessmentQuestionDict],
     ]:
-        if most_recent_attempt is not None:
+        state = gae_models.CertificateAssessmentAttemptStateModel.get_or_create(
+            learner_id, certificate_id
+        )
+        # The query covers attempts predating the state model. A concurrent
+        # start may have committed after that query, so check the key too.
+        last_started_at = state.last_started_at
+        if most_recent_attempt is not None and (
+            last_started_at is None
+            or most_recent_attempt.started_at > last_started_at
+        ):
+            last_started_at = most_recent_attempt.started_at
+        if last_started_at is not None:
             cooldown = datetime.timedelta(
                 minutes=(
                     certificate_assessment_domain.MIN_TIME_BETWEEN_ATTEMPTS_IN_MINUTES
                 )
             )
             remaining_cooldown = cooldown - (
-                utils.get_current_utc_datetime()
-                - most_recent_attempt.started_at
+                utils.get_current_utc_datetime() - last_started_at
             )
             if remaining_cooldown > datetime.timedelta(seconds=0):
                 # Round up so the reported wait never lapses before the actual
@@ -634,15 +644,11 @@ def start_certificate_assessment_attempt(
             finished_at=None,
             is_submitted=False,
         )
+        state.last_started_at = attempt_model.started_at
+        state.update_timestamps()
+        state.put()
         attempt = _attempt_model_to_domain(attempt_model)
         attempt.validate()
-        id_version_pairs = [
-            (question_id, version_data['question_versions'][question_id])
-            for question_id, _ in selected_questions
-        ]
-        questions = question_services.get_questions_by_ids_and_versions(
-            id_version_pairs
-        )
         # Here we use cast because the list comprehension builds plain dicts
         # which mypy infers as List[Dict[str, object]], while the function
         # signature expects List[CertificateAssessmentQuestionDict].
@@ -688,6 +694,16 @@ def start_certificate_assessment_attempt(
         offering.version,
         offering.topic_ids,
         selected_questions,
+    )
+    # Each immutable question snapshot has its own entity group. Load the
+    # selected versions before the transaction so even a 50-question attempt
+    # only needs the attempt and the shared state in the transaction.
+    id_version_pairs = [
+        (question_id, version_data['question_versions'][question_id])
+        for question_id, _ in selected_questions
+    ]
+    questions = question_services.get_questions_by_ids_and_versions(
+        id_version_pairs
     )
     most_recent_attempt = _get_most_recent_attempt_for_learner_and_certificate(
         learner_id, certificate_id
@@ -853,7 +869,7 @@ def submit_certificate_assessment_attempt(
             attempt_data[topic_id]['total_related_questions'] += 1
             if is_correct:
                 attempt_data[topic_id]['total_correct_questions'] += 1
-    next_attempt_index = _get_next_attempt_index_for_certificate(
+    historical_next_index = _get_next_attempt_index_for_certificate(
         attempt_model.learner_id, attempt_model.certificate_id
     )
 
@@ -868,7 +884,17 @@ def submit_certificate_assessment_attempt(
             raise utils.ValidationError(
                 'This assessment has already been submitted.'
             )
-        attempt_model.attempt_index = next_attempt_index
+        # Different attempts have different keys. Serialize index allocation
+        # on the same key, including on retries, and respect existing history.
+        state = gae_models.CertificateAssessmentAttemptStateModel.get_or_create(
+            attempt_model.learner_id, attempt_model.certificate_id
+        )
+        attempt_model.attempt_index = max(
+            historical_next_index, state.last_submitted_index + 1
+        )
+        state.last_submitted_index = attempt_model.attempt_index
+        state.update_timestamps()
+        state.put()
         _create_responses_in_attempt_entity_group(attempt_model.key, responses)
         attempt_model.attempt_data = dict(attempt_data)
         attempt_model.total_score = (

@@ -438,30 +438,39 @@ def delete_question(
 
     @transaction_services.run_in_transaction_wrapper
     def delete_question_model_transactional(
-        question_id: str, committer_id: str, force_deletion: bool
+        question_id: str, committer_id: str
     ) -> None:
         """Inner function that is to be done in a transaction."""
         question_model = question_models.QuestionModel.get_by_id(question_id)
-        if question_model is not None:
-            opportunity_services.increment_question_counts(
-                question_model.linked_skill_ids, -1
-            )
+        if question_model is None or question_model.deleted:
+            return
+        opportunity_services.increment_question_counts(
+            question_model.linked_skill_ids, -1
+        )
         question_models.QuestionModel.delete_multi(
-            [question_id],
-            committer_id,
-            feconf.COMMIT_MESSAGE_QUESTION_DELETED,
-            force_deletion=force_deletion,
+            [question_id], committer_id, feconf.COMMIT_MESSAGE_QUESTION_DELETED
         )
 
-    delete_question_model_transactional(
-        question_id, committer_id, force_deletion
-    )
+    # Mark the question deleted and adjust counts together. Keep the tombstone
+    # until the last batch so an interrupted purge can be retried without
+    # decrementing the counts twice.
+    delete_question_model_transactional(question_id, committer_id)
 
     question_summary_model = question_models.QuestionSummaryModel.get(
         question_id, strict=False
     )
     if question_summary_model is not None:
         question_summary_model.delete()
+
+    if force_deletion:
+        # Each history batch needs its own transaction. Inside the wrapper
+        # they would all join the same transaction and exceed its group limit.
+        question_models.QuestionModel.delete_multi(
+            [question_id],
+            committer_id,
+            feconf.COMMIT_MESSAGE_QUESTION_DELETED,
+            force_deletion=True,
+        )
 
 
 def get_question_skill_link_from_model(
