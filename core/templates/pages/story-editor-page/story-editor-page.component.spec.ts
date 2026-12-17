@@ -38,6 +38,7 @@ import {UrlService} from 'services/contextual/url.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {LocalStorageService} from 'services/local-storage.service';
 import {StoryEditorStalenessDetectionService} from './services/story-editor-staleness-detection.service';
+import {SkillSummary} from 'domain/skill/skill-summary.model';
 import {Story, StoryBackendDict} from 'domain/story/story.model';
 import {EditableStoryBackendApiService} from '../../domain/story/editable-story-backend-api.service';
 import {StoryEditorNavigationService} from './services/story-editor-navigation.service';
@@ -73,19 +74,11 @@ class MockEditableStoryBackendApiService {
     return new Promise((resolve, reject) => {
       if (!this.failure) {
         resolve({
-          story: this.newBackendStoryObject,
+          story: Story.createFromBackendDict(this.newBackendStoryObject),
           topicName: 'Topic Name',
           storyIsPublished: false,
           skillSummaries: [
-            {
-              id: 'Skill 1',
-              description: 'Skill Description',
-              language_code: 'en',
-              version: 1,
-              misconception_count: 0,
-              skill_model_created_on: 0,
-              skill_model_last_updated: 0,
-            },
+            new SkillSummary('Skill 1', 'Skill Description', 'en', 1, 0, 0, 0),
           ],
           classroomUrlFragment: 'classroomUrlFragment',
           topicUrlFragment: 'topicUrlFragment',
@@ -99,7 +92,7 @@ class MockEditableStoryBackendApiService {
   async updateStoryAsync() {
     return new Promise((resolve, reject) => {
       if (!this.failure) {
-        resolve(this.newBackendStoryObject);
+        resolve(Story.createFromBackendDict(this.newBackendStoryObject));
       } else {
         reject();
       }
@@ -395,15 +388,7 @@ describe('Story Editor Page Component', () => {
       'getStoryWithUrlFragmentExists'
     ).and.returnValue(true);
     spyOn(storyEditorStateService, 'getSkillSummaries').and.returnValue([
-      {
-        id: 'skill_id',
-        description: 'Skill description',
-        language_code: 'en',
-        version: 1,
-        misconception_count: 0,
-        skill_model_created_on: 0,
-        skill_model_last_updated: 0,
-      },
+      new SkillSummary('skill_id', 'Skill description', 'en', 1, 0, 0, 0),
     ]);
     storyEditorNavigationService.checkIfPresentInChapterEditor = () => true;
 

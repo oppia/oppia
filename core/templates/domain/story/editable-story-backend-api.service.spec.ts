@@ -25,6 +25,8 @@ import {
   EditableStoryBackendApiService,
   FetchStoryBackendResponse,
 } from 'domain/story/editable-story-backend-api.service';
+import {SkillSummary} from 'domain/skill/skill-summary.model';
+import {Story} from 'domain/story/story.model';
 import {CsrfTokenService} from 'services/csrf-token.service';
 
 describe('Editable story backend API service', () => {
@@ -124,11 +126,20 @@ describe('Editable story backend API service', () => {
 
     flushMicrotasks();
 
+    expect(
+      successHandler.calls.mostRecent().args[0].story instanceof Story
+    ).toBeTrue();
+    expect(
+      successHandler.calls.mostRecent().args[0].skillSummaries[0] instanceof
+        SkillSummary
+    ).toBeTrue();
     expect(successHandler).toHaveBeenCalledWith({
-      story: sampleDataResults.story_dict,
+      story: Story.createFromBackendDict(sampleDataResults.story_dict),
       topicName: sampleDataResults.topic_name,
       storyIsPublished: true,
-      skillSummaries: sampleDataResults.skill_summaries,
+      skillSummaries: [
+        new SkillSummary('skill_1', 'Skill Description', 'en', 1, 1, 1, 1),
+      ],
       topicUrlFragment: sampleDataResults.topic_url_fragment,
       classroomUrlFragment: sampleDataResults.classroom_url_fragment,
     });
@@ -203,47 +214,33 @@ describe('Editable story backend API service', () => {
     expect(successHandler).not.toHaveBeenCalled();
     expect(failHandler).toHaveBeenCalledWith('Error loading story 2.');
   }));
-  it('should update a story after fetching it from the backend', fakeAsync(() => {
-    var successHandler = jasmine.createSpy('success');
-    var failHandler = jasmine.createSpy('fail');
-    var story: {id: string; title: string; version: number} = {
-      id: '',
-      title: '',
-      version: 0,
-    };
+  it('should return an updated Story after saving it', fakeAsync(() => {
+    const successHandler = jasmine.createSpy('success');
+    const failHandler = jasmine.createSpy('fail');
+    const original = sampleDataResults.story_dict;
+    const updatedStoryDict = {...original, title: 'New Title', version: 2};
 
-    // Loading a story the first time should fetch it from the backend.
-    editableStoryBackendApiService.fetchStoryAsync('storyId').then(
-      // eslint-disable-next-line
-      (data: any) => {
-        story = data.story;
-      }
-    );
-    let req = httpTestingController.expectOne(
+    editableStoryBackendApiService
+      .updateStoryAsync(original.id, original.version, 'Title is updated', [])
+      .then(successHandler, failHandler);
+    const req = httpTestingController.expectOne(
       '/story_editor_handler/data/storyId'
     );
-    expect(req.request.method).toEqual('GET');
-    req.flush(sampleDataResults);
-
-    flushMicrotasks();
-
-    story.title = 'New Title';
-    story.version = 2;
-    var storyWrapper = {
-      story_dict: story,
-    };
-
-    // Send a request to update story.
-    editableStoryBackendApiService
-      .updateStoryAsync(story.id, story.version, 'Title is updated', [])
-      .then(successHandler, failHandler);
-    req = httpTestingController.expectOne('/story_editor_handler/data/storyId');
     expect(req.request.method).toEqual('PUT');
-    req.flush(storyWrapper);
-
+    expect(req.request.body).toEqual({
+      version: original.version,
+      commit_message: 'Title is updated',
+      change_dicts: [],
+    });
+    req.flush({story_dict: updatedStoryDict});
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(story);
+    expect(
+      successHandler.calls.mostRecent().args[0] instanceof Story
+    ).toBeTrue();
+    expect(successHandler).toHaveBeenCalledWith(
+      Story.createFromBackendDict(updatedStoryDict)
+    );
     expect(failHandler).not.toHaveBeenCalled();
   }));
   it("should use the rejection handler if the story to update doesn't exist", fakeAsync(() => {

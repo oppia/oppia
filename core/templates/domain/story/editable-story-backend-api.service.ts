@@ -20,8 +20,11 @@ import {Injectable} from '@angular/core';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 
 import {StoryChange} from 'domain/editor/undo_redo/change.model';
-import {SkillSummaryBackendDict} from 'domain/skill/skill-summary.model';
-import {StoryBackendDict} from 'domain/story/story.model';
+import {
+  SkillSummary,
+  SkillSummaryBackendDict,
+} from 'domain/skill/skill-summary.model';
+import {Story, StoryBackendDict} from 'domain/story/story.model';
 import {StoryDomainConstants} from 'domain/story/story-domain.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 
@@ -35,10 +38,10 @@ export interface FetchStoryBackendResponse {
 }
 
 interface FetchStoryResponse {
-  story: StoryBackendDict;
+  story: Story;
   topicName: string;
   storyIsPublished: boolean;
-  skillSummaries: SkillSummaryBackendDict[];
+  skillSummaries: SkillSummary[];
   topicUrlFragment: string;
   classroomUrlFragment: string;
 }
@@ -78,72 +81,6 @@ export class EditableStoryBackendApiService {
     private http: HttpClient,
     private urlInterpolationService: UrlInterpolationService
   ) {}
-
-  private _fetchStory(
-    storyId: string,
-    successCallback: (value: FetchStoryResponse) => void,
-    errorCallback: (reason: string) => void
-  ): void {
-    const editableStoryDataUrl = this.urlInterpolationService.interpolateUrl(
-      StoryDomainConstants.EDITABLE_STORY_DATA_URL_TEMPLATE,
-      {
-        story_id: storyId,
-      }
-    );
-
-    this.http
-      .get<FetchStoryBackendResponse>(editableStoryDataUrl)
-      .toPromise()
-      .then(
-        response => {
-          if (successCallback) {
-            successCallback({
-              story: response.story_dict,
-              topicName: response.topic_name,
-              storyIsPublished: response.story_is_published,
-              skillSummaries: response.skill_summaries,
-              topicUrlFragment: response.topic_url_fragment,
-              classroomUrlFragment: response.classroom_url_fragment,
-            });
-          }
-        },
-        errorResponse => {
-          if (errorCallback) {
-            errorCallback(errorResponse.error.error);
-          }
-        }
-      );
-  }
-
-  private _updateStory(
-    storyId: string,
-    storyVersion: number,
-    commitMessage: string,
-    changeList: StoryChange[],
-    successCallback: (value: StoryBackendDict) => void,
-    errorCallback: (reason: string) => void
-  ): void {
-    const editableStoryDataUrl = this.urlInterpolationService.interpolateUrl(
-      StoryDomainConstants.EDITABLE_STORY_DATA_URL_TEMPLATE,
-      {
-        story_id: storyId,
-      }
-    );
-
-    const putData = {
-      version: storyVersion,
-      commit_message: commitMessage,
-      change_dicts: changeList,
-    };
-
-    this.http
-      .put<UpdateStoryBackendResponse>(editableStoryDataUrl, putData)
-      .toPromise()
-      .then(
-        response => successCallback(response.story_dict),
-        errorResponse => errorCallback(errorResponse.error.error)
-      );
-  }
 
   private _changeStoryPublicationStatus(
     storyId: string,
@@ -253,37 +190,49 @@ export class EditableStoryBackendApiService {
   }
 
   async fetchStoryAsync(storyId: string): Promise<FetchStoryResponse> {
-    return new Promise((resolve, reject) => {
-      this._fetchStory(storyId, resolve, reject);
-    });
+    const url = this.urlInterpolationService.interpolateUrl(
+      StoryDomainConstants.EDITABLE_STORY_DATA_URL_TEMPLATE,
+      {story_id: storyId}
+    );
+    const response = await this.http
+      .get<FetchStoryBackendResponse>(url)
+      .toPromise()
+      .catch((error: HttpErrorResponse) => Promise.reject(error.error.error));
+    return {
+      story: Story.createFromBackendDict(response.story_dict),
+      topicName: response.topic_name,
+      storyIsPublished: response.story_is_published,
+      skillSummaries: response.skill_summaries.map(summary =>
+        SkillSummary.createFromBackendDict(summary)
+      ),
+      topicUrlFragment: response.topic_url_fragment,
+      classroomUrlFragment: response.classroom_url_fragment,
+    };
   }
 
   /**
-   * Updates a story in the backend with the provided story ID.
-   * The changes only apply to the story of the given version and the
-   * request to update the story will fail if the provided story
-   * version is older than the current version stored in the backend. Both
-   * the changes and the message to associate with those changes are used
-   * to commit a change to the story. The new story is passed to
-   * the success callback, if one is provided to the returned promise
-   * object. Errors are passed to the error callback, if one is provided.
+   * Saves changes against the given story version and returns the updated
+   * story. The backend rejects an update if that version is out of date.
    */
   async updateStoryAsync(
     storyId: string,
     storyVersion: number,
     commitMessage: string,
     changeList: StoryChange[]
-  ): Promise<StoryBackendDict> {
-    return new Promise((resolve, reject) => {
-      this._updateStory(
-        storyId,
-        storyVersion,
-        commitMessage,
-        changeList,
-        resolve,
-        reject
-      );
-    });
+  ): Promise<Story> {
+    const url = this.urlInterpolationService.interpolateUrl(
+      StoryDomainConstants.EDITABLE_STORY_DATA_URL_TEMPLATE,
+      {story_id: storyId}
+    );
+    const response = await this.http
+      .put<UpdateStoryBackendResponse>(url, {
+        version: storyVersion,
+        commit_message: commitMessage,
+        change_dicts: changeList,
+      })
+      .toPromise()
+      .catch((error: HttpErrorResponse) => Promise.reject(error.error.error));
+    return Story.createFromBackendDict(response.story_dict);
   }
 
   async changeStoryPublicationStatusAsync(
