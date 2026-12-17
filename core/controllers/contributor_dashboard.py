@@ -476,6 +476,11 @@ class ReviewableOpportunitiesHandler(
         #    of explorations.
         # 4. Move any pinned summaries to the top.
 
+        # An empty topic ID means the same thing as sending no topic at all,
+        # i.e. that opportunities from every topic are wanted.
+        if not topic_id:
+            topic_id = None
+
         pinned_opportunity_summary = None
         if topic_id is None:
             topic_exp_ids = (
@@ -526,6 +531,22 @@ class ReviewableOpportunitiesHandler(
         for item in exp_opp_summaries.values():
             if item is not None:
                 ordered_exp_opp_summaries[item.id] = item
+
+        if language and ordered_exp_opp_summaries:
+            in_review_counts: Dict[str, int] = {}
+            suggestions_in_review = suggestion_services.get_translation_suggestions_in_review_by_entity_ids(  # pylint: disable=line-too-long
+                list(ordered_exp_opp_summaries.keys()), language
+            )
+            for suggestion in suggestions_in_review:
+                if suggestion is not None:
+                    in_review_counts[suggestion.target_id] = (
+                        in_review_counts.get(suggestion.target_id, 0) + 1
+                    )
+            for exp_id, summary in ordered_exp_opp_summaries.items():
+                if exp_id in in_review_counts:
+                    summary.translation_in_review_counts = {
+                        language: in_review_counts[exp_id]
+                    }
 
         return list(ordered_exp_opp_summaries.values())
 

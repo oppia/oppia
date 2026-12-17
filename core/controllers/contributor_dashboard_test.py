@@ -719,7 +719,13 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
         )
         # Should only return opportunities in Spanish.
         self.assertItemsEqual(
-            response['opportunities'], [self.expected_opportunity_dict_2]
+            response['opportunities'],
+            [
+                {
+                    **self.expected_opportunity_dict_2,
+                    'translation_in_review_counts': {'es': 1},
+                }
+            ],
         )
 
         response = self.get_json(
@@ -728,7 +734,13 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
         )
         # Should only return opportunities in Hindi.
         self.assertItemsEqual(
-            response['opportunities'], [self.expected_opportunity_dict_1]
+            response['opportunities'],
+            [
+                {
+                    **self.expected_opportunity_dict_1,
+                    'translation_in_review_counts': {'hi': 1},
+                }
+            ],
         )
 
         response = self.get_json(
@@ -855,7 +867,7 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
                 'chapter_title': 'Node1',
                 'content_count': 2,
                 'translation_counts': {},
-                'translation_in_review_counts': {},
+                'translation_in_review_counts': {'hi': 1},
                 'reviewer_only_content_count': 0,
                 'is_pinned': False,
             }
@@ -961,7 +973,7 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
                 'chapter_title': 'Node1',
                 'content_count': 2,
                 'translation_counts': {},
-                'translation_in_review_counts': {},
+                'translation_in_review_counts': {'hi': 1},
                 'reviewer_only_content_count': 0,
                 'is_pinned': True,
             }
@@ -973,7 +985,7 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
                 'chapter_title': 'Node1',
                 'content_count': 2,
                 'translation_counts': {},
-                'translation_in_review_counts': {},
+                'translation_in_review_counts': {'hi': 1},
                 'reviewer_only_content_count': 0,
                 'is_pinned': False,
             }
@@ -1417,6 +1429,53 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
         # Should return all available reviewable opportunities.
         self.assertItemsEqual(
             response['opportunities'], [self.expected_opportunity_dict_1]
+        )
+
+    def test_get_reviewable_translation_opportunities_with_empty_topic_id(
+        self,
+    ) -> None:
+        # Create two translation suggestions for exploration 0 in Hindi.
+        change_dict = {
+            'cmd': 'add_translation',
+            'content_id': 'content_0',
+            'language_code': 'hi',
+            'content_html': 'Content',
+            'state_name': 'Introduction',
+            'translation_html': '<p>Translation for content.</p>',
+        }
+        suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '0',
+            1,
+            self.owner_id,
+            change_dict,
+            'description 1',
+        )
+        suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '0',
+            1,
+            self.owner_id,
+            {**change_dict, 'content_id': 'content_1'},
+            'description 2',
+        )
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+
+        response = self.get_json(
+            '%s' % feconf.REVIEWABLE_OPPORTUNITIES_URL,
+            params={'topic_id': '', 'language_code': 'hi'},
+        )
+
+        self.assertItemsEqual(
+            response['opportunities'],
+            [
+                {
+                    **self.expected_opportunity_dict_1,
+                    'translation_in_review_counts': {'hi': 2},
+                }
+            ],
         )
 
     def test_get_reviewable_translation_opportunities_with_invalid_topic(
