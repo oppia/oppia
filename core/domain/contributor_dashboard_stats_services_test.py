@@ -329,7 +329,11 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             id='deleted_topic',
             topic_is_published=True,
             deleted=True,
-        ).put()
+        ).commit(
+            'committer_id',
+            'Created deleted topic rights',
+            [{'cmd': topic_domain.CMD_CREATE_NEW}],
+        )
         suggestion_models.GeneralSuggestionModel(
             id='sug_deleted',
             suggestion_type=feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
