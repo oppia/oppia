@@ -68,7 +68,7 @@ CONFIG_FILE_PATH: Final = os.path.join('.', 'mypy.ini')
 # Targeted --files runs use different import-following settings than full
 # runs, so they need a separate MyPy cache directory; sharing one cache
 # makes MyPy invalidate and rebuild it whenever switching between runs.
-TARGETED_RUN_CACHE_DIR: Final = os.path.join('.', '.mypy_cache_files')
+TARGETED_RUN_CACHE_DIR: Final = os.path.join('.', '.mypy_cache', 'files')
 # How often to print an elapsed-time progress message while MyPy runs.
 PROGRESS_INTERVAL_SECONDS: Final = 10
 
@@ -246,43 +246,75 @@ def filter_and_format_mypy_output(
     )
 
 
-def _start_progress_reporter(
-    get_error_count: Callable[[], int],
-) -> Tuple[threading.Event, threading.Thread]:
-    """Starts a daemon thread that prints elapsed time and the number of
-    errors found so far while MyPy runs.
+class _ProgressReporter:
+    """Prints elapsed time and the number of errors found so far while
+    MyPy runs.
 
     MyPy produces no output on a clean run until it finishes, so without
     this the user sees nothing during a full-repo (or multi-file) run.
-
-    Args:
-        get_error_count: Callable[[], int]. Returns the number of mypy
-            errors streamed so far.
-
-    Returns:
-        Tuple[threading.Event, threading.Thread]. The event used to stop
-        the reporter and the reporter thread itself.
+    On interactive terminals the progress message is updated in place on
+    a single line, which is cleared before streamed errors are printed so
+    errors stay cleanly grouped together. A lock serializes all writes so
+    the timer and the error stream can never interleave mid-line.
     """
-    stop_event = threading.Event()
-    start_time = time.monotonic()
 
-    def report_progress() -> None:
-        while not stop_event.wait(PROGRESS_INTERVAL_SECONDS):
-            elapsed_seconds = int(time.monotonic() - start_time)
-            error_count = get_error_count()
+    def __init__(self, get_error_count: Callable[[], int]) -> None:
+        self._get_error_count = get_error_count
+        self._lock = threading.Lock()
+        self._start_time = time.monotonic()
+        self._stop_event = threading.Event()
+        self._progress_line_shown = False
+        self._thread = threading.Thread(
+            target=self._report_progress, daemon=True
+        )
+
+    def start(self) -> None:
+        """Starts the background progress reporting thread."""
+        self._thread.start()
+
+    def stop(self) -> None:
+        """Stops the background thread and clears any progress line."""
+        self._stop_event.set()
+        self._thread.join()
+        self.clear_line()
+
+    def print_line(self, line: str) -> None:
+        """Prints a line after clearing any in-place progress line."""
+        with self._lock:
+            self._clear_line_locked()
+            print(line, flush=True)
+
+    def clear_line(self) -> None:
+        """Clears the in-place progress line, if one is displayed."""
+        with self._lock:
+            self._clear_line_locked()
+
+    def _clear_line_locked(self) -> None:
+        if self._progress_line_shown:
+            print('\r\033[K', end='', flush=True)
+            self._progress_line_shown = False
+
+    def _report_progress(self) -> None:
+        while not self._stop_event.wait(PROGRESS_INTERVAL_SECONDS):
+            elapsed_seconds = int(time.monotonic() - self._start_time)
+            error_count = self._get_error_count()
             if error_count:
                 error_status = f'{error_count} error(s) found so far'
             else:
                 error_status = 'no errors found yet'
-            print(
+            message = (
                 f'MyPy type checks still running '
-                f'({elapsed_seconds}s elapsed, {error_status})...',
-                flush=True,
+                f'({elapsed_seconds}s elapsed, {error_status})...'
             )
-
-    progress_thread = threading.Thread(target=report_progress, daemon=True)
-    progress_thread.start()
-    return stop_event, progress_thread
+            with self._lock:
+                # Only terminals support updating a line in place. Piped or
+                # captured output (e.g. CI logs) gets complete lines instead,
+                # so escape sequences never clutter it.
+                if getattr(sys.stdout, 'isatty', lambda: False)():
+                    print(f'\r{message}', end='', flush=True)
+                    self._progress_line_shown = True
+                else:
+                    print(message, flush=True)
 
 
 def main(args: Optional[List[str]] = None) -> int:
@@ -300,8 +332,7 @@ def main(args: Optional[List[str]] = None) -> int:
     if parsed_args.files:
         files_str = ', '.join(parsed_args.files)
         print(
-            'Starting Mypy type checks on the following file(s): '
-            f'{files_str}',
+            f'Starting Mypy type checks on the following file(s): {files_str}',
             flush=True,
         )
     else:
@@ -314,9 +345,8 @@ def main(args: Optional[List[str]] = None) -> int:
     mypy_env = dict(os.environ)
     mypy_env['PYTHONUNBUFFERED'] = '1'
     streamed_error_count = 0
-    stop_progress_event, progress_thread = _start_progress_reporter(
-        lambda: streamed_error_count
-    )
+    progress_reporter = _ProgressReporter(lambda: streamed_error_count)
+    progress_reporter.start()
     try:
         with subprocess.Popen(
             mypy_cmd,
@@ -341,7 +371,7 @@ def main(args: Optional[List[str]] = None) -> int:
                 nonlocal streamed_error_count
                 if _ERROR_LINE_REGEX.match(line):
                     streamed_error_count += 1
-                print(line, flush=True)
+                progress_reporter.print_line(line)
 
             # Stream mypy's output so that errors are reported as they are
             # found, rather than only after the whole run completes.
@@ -355,8 +385,7 @@ def main(args: Optional[List[str]] = None) -> int:
             process.wait()
             mypy_originally_failed = process.returncode != 0
     finally:
-        stop_progress_event.set()
-        progress_thread.join()
+        progress_reporter.stop()
 
     if mypy_originally_failed and not suppressed_something:
         # Mypy failed for a reason we didn't suppress anything for (a

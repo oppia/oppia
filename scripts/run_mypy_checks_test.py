@@ -21,11 +21,13 @@ from __future__ import annotations
 import io
 import subprocess
 import sys
+import threading
+from types import TracebackType
 
 from core.tests import test_utils
 from scripts import run_mypy_checks
 
-from typing import Dict, Final, Iterator, List, Optional, Tuple
+from typing import Dict, Final, Iterator, List, Optional, Tuple, Union, cast
 
 PYTHON_CMD: Final = 'python3'
 MYPY_SCRIPT_MODULE: Final = 'scripts.run_mypy_checks'
@@ -53,6 +55,73 @@ _MYPY_OUTPUT_WITH_ALLOWLISTED_UNREACHABLE_AND_PYI_ERROR: Final = (
     'Found 2 errors in 2 files (checked 5 source files)\n'
 )
 _CLEAN_MYPY_OUTPUT: Final = 'Success: no issues found in 5 source files\n'
+_EVENT_WAIT_TIMEOUT_SECONDS: Final = 10
+
+
+class FakeMypyProcess:
+    """Fake MyPy subprocess whose output is gated on test events.
+
+    Each step is either a line to yield (encoded as bytes like a real
+    stdout pipe) or a threading.Event to wait on before continuing. This
+    lets progress tests wait for the reporter to print instead of sleeping
+    for a fixed amount of time, which would be flaky on slow CI runners.
+    """
+
+    def __init__(
+        self,
+        steps: List[Union[str, threading.Event]],
+        returncode: int = 0,
+    ) -> None:
+        self._steps = steps
+        self.returncode = returncode
+        self.stdout = self._iter_stdout()
+
+    def _iter_stdout(self) -> Iterator[bytes]:
+        for step in self._steps:
+            if isinstance(step, threading.Event):
+                if not step.wait(timeout=_EVENT_WAIT_TIMEOUT_SECONDS):
+                    raise AssertionError(
+                        'Timed out waiting for expected progress output.'
+                    )
+            else:
+                yield step.encode('utf-8')
+
+    def __enter__(self) -> 'FakeMypyProcess':
+        return self
+
+    def __exit__(
+        self,
+        exc_type: Optional[type],
+        exc_value: Optional[BaseException],
+        traceback: Optional[TracebackType],
+    ) -> bool:
+        del exc_type, exc_value, traceback
+        return False
+
+    def wait(self) -> int:
+        """Returns the configured return code."""
+        return self.returncode
+
+
+class ProgressNotifyingStream(io.StringIO):
+    """Captures stdout and sets an event when a marker is written."""
+
+    def __init__(
+        self, marker: str, event: threading.Event, is_tty: bool = False
+    ) -> None:
+        super().__init__()
+        self._marker = marker
+        self._event = event
+        self._is_tty = is_tty
+
+    def write(self, text: str) -> int:
+        written = super().write(text)
+        if self._marker in text:
+            self._event.set()
+        return written
+
+    def isatty(self) -> bool:
+        return self._is_tty
 
 
 class Ret:
@@ -151,7 +220,7 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             './mypy.ini',
             '--warn-unreachable',
             '--cache-dir',
-            './.mypy_cache_files',
+            './.mypy_cache/files',
             # Targeted runs suppress errors from imported modules so that
             # only the files passed on the command line are reported.
             '--follow-imports=silent',
@@ -362,9 +431,11 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             return process
 
         mock_stdout = io.StringIO()
-        with self.swap(subprocess, 'Popen', mock_popen), self.swap(
-            run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 10
-        ), self.swap(sys, 'stdout', mock_stdout):
+        with (
+            self.swap(subprocess, 'Popen', mock_popen),
+            self.swap(run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 10),
+            self.swap(sys, 'stdout', mock_stdout),
+        ):
             result = run_mypy_checks.main(args=['--files', 'file1.py'])
 
         self.assertEqual(result, 0)
@@ -377,14 +448,15 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         )
 
     def test_main_prints_progress_on_clean_run(self) -> None:
-        process = subprocess.Popen(
+        progress_printed = threading.Event()
+        mock_stdout = ProgressNotifyingStream(
+            'no errors found yet', progress_printed
+        )
+        process = FakeMypyProcess(
             [
-                'sh',
-                '-c',
-                'sleep 0.1; echo Success: no issues found in 5 source files',
-            ],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+                progress_printed,
+                'Success: no issues found in 5 source files\n',
+            ]
         )
 
         def mock_popen(
@@ -394,12 +466,14 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             env: Optional[Dict[str, str]] = None,
         ) -> subprocess.Popen[bytes]:  # pylint: disable=unsubscriptable-object
             del unused_cmd, stdout, stderr, env
-            return process
+            return cast('subprocess.Popen[bytes]', process)
 
-        mock_stdout = io.StringIO()
-        with self.swap(subprocess, 'Popen', mock_popen), self.swap(
-            run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 0.01
-        ), self.empty_allowlist_swap, self.swap(sys, 'stdout', mock_stdout):
+        with (
+            self.swap(subprocess, 'Popen', mock_popen),
+            self.swap(run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 0.01),
+            self.empty_allowlist_swap,
+            self.swap(sys, 'stdout', mock_stdout),
+        ):
             result = run_mypy_checks.main(args=[])
 
         output = mock_stdout.getvalue()
@@ -410,16 +484,17 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         self.assertIn('Success: no issues found in 5 source files', output)
 
     def test_main_prints_progress_with_errors_found_so_far(self) -> None:
-        process = subprocess.Popen(
+        progress_printed = threading.Event()
+        mock_stdout = ProgressNotifyingStream(
+            '1 error(s) found so far', progress_printed
+        )
+        process = FakeMypyProcess(
             [
-                'sh',
-                '-c',
-                'sleep 0.05; '
-                'echo "dir2/bar.py:7: error: Bad  [assignment]"; '
-                'sleep 0.1; echo "Found 1 errors in 1 files"',
+                'dir2/bar.py:7: error: Bad  [assignment]\n',
+                progress_printed,
+                'Found 1 errors in 1 files\n',
             ],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            returncode=1,
         )
 
         def mock_popen(
@@ -429,15 +504,14 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             env: Optional[Dict[str, str]] = None,
         ) -> subprocess.Popen[bytes]:  # pylint: disable=unsubscriptable-object
             del unused_cmd, stdout, stderr, env
-            return process
+            return cast('subprocess.Popen[bytes]', process)
 
-        mock_stdout = io.StringIO()
-        with self.assertRaisesRegex(SystemExit, '1'), self.swap(
-            subprocess, 'Popen', mock_popen
-        ), self.swap(
-            run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 0.01
-        ), self.empty_allowlist_swap, self.swap(
-            sys, 'stdout', mock_stdout
+        with (
+            self.assertRaisesRegex(SystemExit, '1'),
+            self.swap(subprocess, 'Popen', mock_popen),
+            self.swap(run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 0.01),
+            self.empty_allowlist_swap,
+            self.swap(sys, 'stdout', mock_stdout),
         ):
             run_mypy_checks.main(args=[])
 
@@ -445,3 +519,44 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         self.assertIn('dir2/bar.py:7: error: Bad  [assignment]', output)
         self.assertIn('MyPy type checks still running (', output)
         self.assertIn('1 error(s) found so far)...', output)
+
+    def test_main_updates_progress_line_in_place_on_tty(self) -> None:
+        progress_printed = threading.Event()
+        mock_stdout = ProgressNotifyingStream(
+            'no errors found yet', progress_printed, is_tty=True
+        )
+        process = FakeMypyProcess(
+            [
+                progress_printed,
+                'Success: no issues found in 5 source files\n',
+            ]
+        )
+
+        def mock_popen(
+            unused_cmd: List[str],
+            stdout: Optional[int] = None,
+            stderr: Optional[int] = None,
+            env: Optional[Dict[str, str]] = None,
+        ) -> subprocess.Popen[bytes]:  # pylint: disable=unsubscriptable-object
+            del unused_cmd, stdout, stderr, env
+            return cast('subprocess.Popen[bytes]', process)
+
+        with (
+            self.swap(subprocess, 'Popen', mock_popen),
+            self.swap(run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 0.01),
+            self.empty_allowlist_swap,
+            self.swap(sys, 'stdout', mock_stdout),
+        ):
+            result = run_mypy_checks.main(args=[])
+
+        output = mock_stdout.getvalue()
+        self.assertEqual(result, 0)
+        # On a terminal the progress line is rewritten in place with a
+        # leading carriage return instead of being printed on new lines.
+        self.assertIn('\rMyPy type checks still running (', output)
+        # The progress line is cleared before the final line is printed.
+        self.assertIn('\r\033[K', output)
+        self.assertLess(
+            output.index('\r\033[K'),
+            output.index('Success: no issues found in 5 source files'),
+        )
