@@ -27,6 +27,7 @@ from core.jobs.types import (
 )
 from core.platform import models
 
+import apache_beam as beam
 from typing import Callable, Dict, Iterator, List, Optional, Type
 
 MYPY = False
@@ -83,6 +84,27 @@ class GeneralFeedbackThreadModelValidationJob(
     base_validation_jobs.BaseValidationJob
 ):
     """Validates GeneralFeedbackThreadModel instances."""
+
+    def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
+        """Reports grouped validation errors and an aggregate count."""
+        errors = super().run()
+
+        summary = (
+            errors
+            | 'Count feedback validation error groups'
+            >> beam.combiners.Count.Globally()
+            | 'Report feedback validation summary'
+            >> beam.Map(
+                lambda count: job_run_result.JobRunResult.as_stdout(
+                    f'Feedback validation error groups: {count}'
+                )
+            )
+        )
+
+        return (
+            (errors, summary)
+            | 'Combine feedback validation results' >> beam.Flatten()
+        )
 
     def get_validation_fns(
         self,
@@ -367,9 +389,9 @@ class GeneralFeedbackThreadModelValidationJob(
             return
 
         with datastore_services.get_ndb_context():
-            suggestion_model = (
-                suggestion_models.GeneralSuggestionModel.get_by_id(model.id)
-            )
+            suggestion_model: Optional[
+                suggestion_models.GeneralSuggestionModel
+            ] = suggestion_models.GeneralSuggestionModel.get_by_id(model.id)
         if suggestion_model is None:
             yield base_validation_errors.ModelRelationshipError(
                 id_property=model_property.ModelProperty(

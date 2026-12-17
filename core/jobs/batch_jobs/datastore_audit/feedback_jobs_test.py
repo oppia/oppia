@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+from core.jobs.types import job_run_result
+
 from core import feconf
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import feedback_jobs
@@ -135,16 +137,36 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
             received_via_email=False,
         )
 
-    def assert_error_names_are(self, expected_error_names: List[str]) -> None:
-        """Asserts the names of the error groups produced by the job."""
-        error_names = self.run_job() | 'Extract error names' >> beam.Map(
-            lambda result: result.stderr.split("'", 2)[1]
+    def assert_error_names_are(
+        self, expected_error_names: List[str]
+    ) -> None:
+        """Asserts validation error groups and the aggregate summary."""
+        results = (
+            self.run_job()
+            | 'Extract validation results'
+            >> beam.Map(
+                lambda result: (
+                    result.stdout
+                    if result.stdout
+                    else result.stderr.split(chr(39), 2)[1]
+                )
+            )
         )
-        self.assert_pcoll_equal(error_names, expected_error_names)
+
+        expected_results = expected_error_names + [
+            f'Feedback validation error groups: '
+            f'{len(expected_error_names)}'
+        ]
+
+        self.assert_pcoll_equal(results, expected_results)
 
     def test_valid_thread_produces_no_errors(self) -> None:
         self.put_multi([self.create_thread(), self.create_message()])
-        self.assert_job_output_is([])
+        self.assert_job_output_is([
+            job_run_result.JobRunResult.as_stdout(
+                'Feedback validation error groups: 0'
+            )
+        ])
 
     def test_missing_target_produces_relationship_error(self) -> None:
         thread = self.create_thread(message_count=0, entity_id='missing')
@@ -173,7 +195,11 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
             original_author_id='pid_%s' % ('a' * 32),
         )
         self.put_multi([thread])
-        self.assert_job_output_is([])
+        self.assert_job_output_is([
+            job_run_result.JobRunResult.as_stdout(
+                'Feedback validation error groups: 0'
+            )
+        ])
 
 
 
@@ -215,7 +241,11 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
         )
         message = self.create_message(thread_id=thread.id)
         self.put_multi([blog, thread, message])
-        self.assert_job_output_is([])
+        self.assert_job_output_is([
+            job_run_result.JobRunResult.as_stdout(
+                'Feedback validation error groups: 0'
+            )
+        ])
 
     def test_missing_blog_post_produces_relationship_error(
         self,
@@ -251,7 +281,11 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
             ]
         )
         with self.swap(feconf, 'DEFAULT_QUERY_LIMIT', 1):
-            self.assert_job_output_is([])
+            self.assert_job_output_is([
+            job_run_result.JobRunResult.as_stdout(
+                'Feedback validation error groups: 0'
+            )
+        ])
 
     def test_non_contiguous_message_ids_produce_history_error(self) -> None:
         thread = self.create_thread()
@@ -290,7 +324,11 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
                 ),
             ]
         )
-        self.assert_job_output_is([])
+        self.assert_job_output_is([
+            job_run_result.JobRunResult.as_stdout(
+                'Feedback validation error groups: 0'
+            )
+        ])
 
     def test_first_message_without_status_produces_error(self) -> None:
         self.put_multi(
@@ -351,13 +389,21 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
                 suggestion,
             ]
         )
-        self.assert_job_output_is([])
+        self.assert_job_output_is([
+            job_run_result.JobRunResult.as_stdout(
+                'Feedback validation error groups: 0'
+            )
+        ])
 
     def test_deleted_message_is_included_in_history_and_count(self) -> None:
         message = self.create_message()
         message.deleted = True
         self.put_multi([self.create_thread(), message])
-        self.assert_job_output_is([])
+        self.assert_job_output_is([
+            job_run_result.JobRunResult.as_stdout(
+                'Feedback validation error groups: 0'
+            )
+        ])
 
     def test_invalid_domain_object_produces_domain_error(self) -> None:
         thread = self.create_thread(message_count=0)
@@ -370,4 +416,8 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
         thread.deleted = True
         thread.original_author_id = 'uid_%s' % ('b' * 32)
         self.put_multi([thread])
-        self.assert_job_output_is([])
+        self.assert_job_output_is([
+            job_run_result.JobRunResult.as_stdout(
+                'Feedback validation error groups: 0'
+            )
+        ])
