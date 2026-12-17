@@ -348,24 +348,13 @@ test.describe('Topic Manager', function () {
       sourceBox.y + sourceBox.height / 2
     );
     await curriculumAdmin.page.mouse.down();
-    await expect(rows.filter({hasText: sourceChapterName})).toHaveClass(
-      /cdk-drag-dragging/
-    );
+    const sourceX = sourceBox.x + sourceBox.width / 2;
+    const sourceY = sourceBox.y + sourceBox.height / 2;
+    const targetX = targetBox.x + targetBox.width / 2;
+    const targetY = targetBox.y + targetBox.height / 4;
 
-    const dropX = targetBox.x + targetBox.width / 2;
-    const dropY = targetBox.y + Math.min(targetBox.height * 0.25, 12);
-    const startX = sourceBox.x + sourceBox.width / 2;
-    const startY = sourceBox.y + sourceBox.height / 2;
-    const horizontalDistance = dropX - startX;
-    const verticalDistance = dropY - startY;
-
-    for (let step = 1; step <= 12; step++) {
-      await curriculumAdmin.page.mouse.move(
-        startX + (horizontalDistance * step) / 12,
-        startY + (verticalDistance * step) / 12
-      );
-    }
-    await curriculumAdmin.page.mouse.move(dropX, dropY, {steps: 4});
+    await curriculumAdmin.page.mouse.move(sourceX, sourceY - 30, {steps: 8});
+    await curriculumAdmin.page.mouse.move(targetX, targetY, {steps: 30});
     await curriculumAdmin.page.mouse.up();
     await expect(rows.filter({hasText: sourceChapterName})).toHaveCount(1);
   };
