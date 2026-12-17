@@ -754,7 +754,7 @@ class ExportAccountHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
 
         # Render file for download.
         self.render_downloadable_file(
-            temp_file, 'oppia_takeout_data.zip', 'text/plain'
+            temp_file, 'oppia_takeout_data.zip', 'application/zip'
         )
 
 

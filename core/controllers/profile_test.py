@@ -1842,7 +1842,7 @@ class ExportAccountHandlerTests(test_utils.GenericTestBase):
 
         with time_swap:
             data = self.get_custom_response(
-                '/export-account-handler', 'text/plain'
+                '/export-account-handler', 'application/zip'
             )
 
             # Check downloaded zip file.
@@ -1934,7 +1934,7 @@ class ExportAccountHandlerTests(test_utils.GenericTestBase):
 
         with time_swap:
             data = self.get_custom_response(
-                '/export-account-handler', 'text/plain'
+                '/export-account-handler', 'application/zip'
             )
 
             # Check downloaded zip file.
