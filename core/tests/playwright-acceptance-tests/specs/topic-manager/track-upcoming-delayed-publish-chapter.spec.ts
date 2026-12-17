@@ -332,6 +332,10 @@ test.describe('Topic Manager', function () {
       .locator(dragHandlerSelector);
     await expect(source).toHaveCount(1);
     await expect(target).toHaveCount(1);
+    await source.scrollIntoViewIfNeeded();
+    await target.scrollIntoViewIfNeeded();
+    await expect(source).toBeVisible();
+    await expect(target).toBeVisible();
 
     const sourceBox = await source.boundingBox();
     const targetBox = await target.boundingBox();
@@ -344,12 +348,26 @@ test.describe('Topic Manager', function () {
       sourceBox.y + sourceBox.height / 2
     );
     await curriculumAdmin.page.mouse.down();
-    await curriculumAdmin.page.mouse.move(
-      targetBox.x + targetBox.width / 2,
-      targetBox.y + targetBox.height / 2,
-      {steps: 25}
+    await expect(rows.filter({hasText: sourceChapterName})).toHaveClass(
+      /cdk-drag-dragging/
     );
+
+    const dropX = targetBox.x + targetBox.width / 2;
+    const dropY = targetBox.y + Math.min(targetBox.height * 0.25, 12);
+    const startX = sourceBox.x + sourceBox.width / 2;
+    const startY = sourceBox.y + sourceBox.height / 2;
+    const horizontalDistance = dropX - startX;
+    const verticalDistance = dropY - startY;
+
+    for (let step = 1; step <= 12; step++) {
+      await curriculumAdmin.page.mouse.move(
+        startX + (horizontalDistance * step) / 12,
+        startY + (verticalDistance * step) / 12
+      );
+    }
+    await curriculumAdmin.page.mouse.move(dropX, dropY, {steps: 4});
     await curriculumAdmin.page.mouse.up();
+    await expect(rows.filter({hasText: sourceChapterName})).toHaveCount(1);
   };
 
   test.beforeAll(async function ({browser}) {
