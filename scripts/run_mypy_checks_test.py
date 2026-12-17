@@ -82,6 +82,13 @@ class FakeMypyProcess:
         steps: List[Union[str, threading.Event]],
         returncode: int = 0,
     ) -> None:
+        """Initializes the fake process.
+
+        Args:
+            steps: List[Union[str, threading.Event]]. Lines to emit (encoded
+                as UTF-8 bytes) or events to wait on before continuing.
+            returncode: int. The exit code the process should report.
+        """
         self._steps = steps
         self.returncode = returncode
         self.stdout = self._iter_stdout()
@@ -98,6 +105,11 @@ class FakeMypyProcess:
                 yield step.encode('utf-8')
 
     def __enter__(self) -> 'FakeMypyProcess':
+        """Enters the context manager and returns this fake process.
+
+        Returns:
+            FakeMypyProcess. This process instance.
+        """
         return self
 
     def __exit__(
@@ -106,6 +118,16 @@ class FakeMypyProcess:
         exc_value: Optional[BaseException],
         traceback: Optional[TracebackType],
     ) -> Literal[False]:
+        """Exits the context manager without suppressing exceptions.
+
+        Args:
+            exc_type: Optional[type]. Exception type, if any.
+            exc_value: Optional[BaseException]. Exception instance, if any.
+            traceback: Optional[TracebackType]. Exception traceback, if any.
+
+        Returns:
+            Literal[False]. Always False so exceptions propagate.
+        """
         del exc_type, exc_value, traceback
         return False
 
@@ -120,18 +142,38 @@ class ProgressNotifyingStream(io.StringIO):
     def __init__(
         self, marker: str, event: threading.Event, is_tty: bool = False
     ) -> None:
+        """Initializes the stream.
+
+        Args:
+            marker: str. Text whose appearance sets the event.
+            event: threading.Event. Event to set once the marker is written.
+            is_tty: bool. Whether isatty() should report a terminal.
+        """
         super().__init__()
         self._marker = marker
         self._event = event
         self._is_tty = is_tty
 
     def write(self, text: str) -> int:
+        """Writes text and sets the event if the marker is present.
+
+        Args:
+            text: str. Text to write to the stream.
+
+        Returns:
+            int. Number of characters written.
+        """
         written = super().write(text)
         if self._marker in text:
             self._event.set()
         return written
 
     def isatty(self) -> bool:
+        """Returns whether this stream should behave like a terminal.
+
+        Returns:
+            bool. The configured TTY status.
+        """
         return self._is_tty
 
 
@@ -369,6 +411,9 @@ class MypyScriptChecks(test_utils.GenericTestBase):
     def test_filter_and_format_delivers_kept_lines_before_exhaustion(
         self,
     ) -> None:
+        """Tests that kept lines reach the callback as soon as they are read
+        rather than only after the input stream is exhausted.
+        """
         received_lines: List[str] = []
         # Snapshots the callback's contents each time the generator
         # below resumes, so delivery timing can be asserted after the
@@ -419,6 +464,9 @@ class MypyScriptChecks(test_utils.GenericTestBase):
     def test_main_passes_streaming_popen_options_and_prints_start_message(
         self,
     ) -> None:
+        """Tests that main() streams mypy output with the expected Popen
+        options, environment, and start message.
+        """
         process = subprocess.Popen(
             ['echo', 'Success: no issues found in 5 source files'],
             stdout=subprocess.PIPE,
@@ -459,6 +507,7 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         )
 
     def test_main_prints_progress_on_clean_run(self) -> None:
+        """Tests that main() prints elapsed-time progress during a clean run."""
         progress_printed = threading.Event()
         mock_stdout = ProgressNotifyingStream(
             'no errors found yet', progress_printed
@@ -497,6 +546,7 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         self.assertIn('Success: no issues found in 5 source files', output)
 
     def test_main_prints_progress_with_errors_found_so_far(self) -> None:
+        """Tests that progress messages report errors streamed so far."""
         progress_printed = threading.Event()
         mock_stdout = ProgressNotifyingStream(
             '1 error(s) found so far', progress_printed
@@ -536,6 +586,9 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         self.assertIn('1 error(s) found so far)...', output)
 
     def test_main_updates_progress_line_in_place_on_tty(self) -> None:
+        """Tests that progress is rewritten in place and cleared before
+        subsequent output when stdout is a TTY.
+        """
         progress_printed = threading.Event()
         mock_stdout = ProgressNotifyingStream(
             'no errors found yet', progress_printed, is_tty=True
