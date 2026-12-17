@@ -113,6 +113,8 @@ const nextCardButton = '.e2e-test-next-card-button';
 const nextCardArrowButton = '.e2e-test-next-button';
 
 const explorationCompletionToastMessage = '.e2e-test-lesson-completion-message';
+const nextLessonButton = '.e2e-test-next-lesson-button';
+const signUpButton = '.e2e-test-login-button';
 
 const stateConversationContent = '.e2e-test-conversation-content';
 
@@ -2405,7 +2407,7 @@ export class LoggedOutUser extends BaseUser {
   /**
    * Navigates to the revision tab in the topic page.
    */
-  async navigateToRevisionTabInTopic(): Promise<void> {
+  async navigateToStudyTab(): Promise<void> {
     await this.expectElementToBeVisible(revisionTabButtonSelector);
     await this.clickOnElementWithSelector(revisionTabButtonSelector);
 
@@ -4582,13 +4584,6 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
-   * Navigates to the study tab in the topic page.
-   */
-  async navigateToStudyTab(): Promise<void> {
-    await this.navigateToRevisionTabInTopic();
-  }
-
-  /**
    * Checks that the review card has the expected title and description content.
    * @param {string} reviewCardTitle - The expected title of the review card.
    * @param {string} reviewCardDescription - The expected description text.
@@ -4604,6 +4599,41 @@ export class LoggedOutUser extends BaseUser {
       reviewCardDescription
     );
     showMessage(`Review card for ${reviewCardTitle} has expected content.`);
+  }
+
+  /**
+   * Selects and plays a chapter from a story page.
+   * @param {string} chapterName - The name of the chapter to play.
+   */
+  async selectAndPlayChapter(chapterName: string): Promise<void> {
+    await this.playChapterFromStory(chapterName);
+  }
+
+  /**
+   * Checks if the sign-up button is present on the page.
+   */
+  async expectSignUpButtonToBePresent(): Promise<void> {
+    await this.waitForStaticAssetsToLoad();
+    await this.expectElementToBeVisible(signUpButton);
+    showMessage('Sign-up button present.');
+  }
+
+  /**
+   * Loads the next chapter from the exploration completion state.
+   */
+  async loadNextChapterFromLastState(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      return;
+    }
+    await this.page.waitForSelector(explorationCompletionToastMessage, {
+      state: 'hidden',
+    });
+
+    await this.clickAndWaitForNavigation(nextLessonButton, true);
+
+    await this.page.waitForSelector(nextLessonButton, {
+      state: 'hidden',
+    });
   }
 
   /**

@@ -78,7 +78,7 @@ test.describe('Logged-in User', function () {
   test('should be able to view the updated study guides', async function () {
     await loggedInUser1.navigateToClassroomPage('math');
     await loggedInUser1.selectAndOpenTopic('Addition and Subtraction');
-    await loggedInUser1.navigateToRevisionTabInTopic();
+    await loggedInUser1.navigateToStudyTab();
     await loggedInUser1.selectReviewCardToLearn('Adding Numbers');
     await loggedInUser1.expectSubtopicStudyGuideToHaveTitleAndSections(
       'Adding Numbers',
@@ -102,7 +102,7 @@ test.describe('Logged-in User', function () {
     await loggedInUser1.clickOnPracticeButton();
     await loggedInUser1.expectToBeOnPageAsLoggedInUser('practice');
     await loggedInUser1.navigateToPracticeTabUsingURL('addition-and-subtrac');
-    await loggedInUser1.navigateToRevisionTabInTopic();
+    await loggedInUser1.navigateToStudyTab();
     await loggedInUser1.selectReviewCardToLearn('Adding Numbers');
     await loggedInUser1.clickOnBackToTopicButton();
     await loggedInUser1.expectToBeOnPageAsLoggedInUser('story');
