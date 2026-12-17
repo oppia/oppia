@@ -1463,7 +1463,8 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
     def test_state_validation_error_includes_card_name(self) -> None:
         self.new_exploration.add_states(['Second card'])
-        self.new_exploration.states['Second card'].content.html = (
+        second_card = self.new_exploration.states['Second card']
+        second_card.content.html = (
             '<oppia-noninteractive-image></oppia-noninteractive-image>'
         )
 
