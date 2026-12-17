@@ -604,6 +604,62 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
                 'test description',
             )
 
+    def test_reviewable_translation_targets_exclude_up_to_date_translations(
+        self,
+    ) -> None:
+        """Test that up-to-date translations are removed from the review queue."""
+        exp = exp_domain.Exploration.create_default_exploration(
+            self.target_id, title='Title', category='Category'
+        )
+        exp.states['Introduction'].update_content(
+            state_domain.SubtitledHtml('content_0', '<p>The content html</p>')
+        )
+        exp_services.save_new_exploration(self.author_id, exp)
+        caching_services.flush_memory_caches()
+
+        change_dict = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'state_name': 'Introduction',
+            'content_id': 'content_0',
+            'language_code': 'hi',
+            'content_html': exp.states['Introduction'].content.html,
+            'translation_html': '<p>Translation for content.</p>',
+            'data_format': 'html',
+        }
+        suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            self.target_id,
+            exp.version,
+            self.author_id,
+            change_dict,
+            'test description',
+        )
+        translation_services.add_new_translation(
+            feconf.TranslatableEntityType.EXPLORATION,
+            self.target_id,
+            exp.version,
+            'hi',
+            'content_0',
+            translation_domain.TranslatedContent(
+                '<p>Existing translation</p>',
+                translation_domain.TranslatableContentFormat.HTML,
+                False,
+            ),
+        )
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id, 'hi'
+        )
+
+        target_ids = suggestion_services.get_reviewable_translation_suggestion_target_ids(
+            self.reviewer_id, 'hi'
+        )
+
+        self.assertEqual(target_ids, [])
+        self.assert_suggestion_status(
+            suggestion.suggestion_id, suggestion_models.STATUS_REJECTED
+        )
+
     def test_create_suggestion_with_generic_state_name_fails_if_content_id_not_found(
         self,
     ) -> None:
@@ -727,6 +783,13 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
             'test description',
         )
         self.assertEqual(suggestion.status, suggestion_models.STATUS_IN_REVIEW)
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id, 'hi'
+        )
+        reviewable_target_ids = suggestion_services.get_reviewable_translation_suggestion_target_ids(
+            self.reviewer_id, 'hi'
+        )
+        self.assertEqual(reviewable_target_ids, [self.target_id])
 
     def test_accept_suggestion_succeeds_if_translation_needs_update(
         self,

@@ -132,6 +132,12 @@ INVALID_STORY_REJECT_TRANSLATION_SUGGESTIONS_MSG: Final = (
     'translation. Sorry about that!'
 )
 
+# The message to be shown when rejecting a translation suggestion whose
+# content has already been translated and is up-to-date.
+UP_TO_DATE_TRANSLATION_REJECT_MESSAGE: Final = (
+    'This content has already been translated and is up-to-date.'
+)
+
 # The amount to increase the score of the author by after successfuly getting an
 # accepted suggestion.
 INCREMENT_SCORE_OF_AUTHOR_BY: Final = 1

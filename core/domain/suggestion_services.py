@@ -1328,6 +1328,73 @@ def get_all_suggestions_that_can_be_reviewed_by_user(
     ]
 
 
+def _is_translation_suggestion_up_to_date(
+    suggestion: suggestion_registry.SuggestionTranslateContent,
+) -> bool:
+    """Returns whether the suggestion's content has an up-to-date translation.
+
+    Suggestions for entity types that do not have a supported entity fetcher
+    are left available for review.
+    """
+    try:
+        target_entity = opportunity_services.get_entity_by_type_and_id(
+            suggestion.target_type, suggestion.target_id
+        )
+    except ValueError:
+        return False
+
+    entity_translation = translation_fetchers.get_entity_translation(
+        feconf.TranslatableEntityType(suggestion.target_type),
+        suggestion.target_id,
+        target_entity.version,
+        suggestion.language_code,
+    )
+    translated_content = entity_translation.translations.get(
+        suggestion.change_cmd.content_id
+    )
+    return (
+        translated_content is not None and not translated_content.needs_update
+    )
+
+
+def _reject_up_to_date_translation_suggestions(
+    user_id: str,
+    language_codes: List[str],
+    target_type: Optional[str] = None,
+    target_ids: Optional[List[str]] = None,
+) -> None:
+    """Rejects review suggestions whose translations are already up-to-date."""
+    suggestions_to_reject: List[str] = []
+    suggestion_models_in_review = suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestions(
+        user_id, language_codes
+    )
+    for suggestion_model in suggestion_models_in_review:
+        if (
+            target_ids is not None
+            and suggestion_model.target_id not in target_ids
+        ):
+            continue
+        if (
+            target_type is not None
+            and suggestion_model.target_type != target_type
+        ):
+            continue
+
+        suggestion = get_suggestion_from_model(suggestion_model)
+        assert isinstance(
+            suggestion, suggestion_registry.SuggestionTranslateContent
+        )
+        if _is_translation_suggestion_up_to_date(suggestion):
+            suggestions_to_reject.append(suggestion.suggestion_id)
+
+    if suggestions_to_reject:
+        reject_suggestions(
+            suggestions_to_reject,
+            feconf.SUGGESTION_BOT_USER_ID,
+            suggestion_models.UP_TO_DATE_TRANSLATION_REJECT_MESSAGE,
+        )
+
+
 def get_reviewable_translation_suggestions_by_offset(
     user_id: str,
     opportunity_summary_exp_ids: Optional[List[str]],
@@ -1377,6 +1444,14 @@ def get_reviewable_translation_suggestions_by_offset(
     # The user cannot review any translations, so return early.
     if len(language_codes) == 0:
         return [], offset
+
+    if opportunity_summary_exp_ids is None or opportunity_summary_exp_ids:
+        _reject_up_to_date_translation_suggestions(
+            user_id,
+            language_codes,
+            target_type,
+            opportunity_summary_exp_ids,
+        )
 
     in_review_translation_suggestions: Sequence[
         suggestion_models.GeneralSuggestionModel
@@ -1456,6 +1531,10 @@ def get_reviewable_translation_suggestion_target_ids(
     user_can_review_translations = len(language_codes) != 0
     if not user_can_review_translations:
         return []
+
+    _reject_up_to_date_translation_suggestions(
+        user_id, language_codes, target_type
+    )
 
     return suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestion_target_ids(
         user_id, language_codes, target_type=target_type
