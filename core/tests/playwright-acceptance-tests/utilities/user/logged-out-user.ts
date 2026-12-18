@@ -113,6 +113,8 @@ const nextCardButton = '.e2e-test-next-card-button';
 const nextCardArrowButton = '.e2e-test-next-button';
 
 const explorationCompletionToastMessage = '.e2e-test-lesson-completion-message';
+const nextLessonButton = '.e2e-test-next-lesson-button';
+const signUpButton = '.e2e-test-login-button';
 
 const stateConversationContent = '.e2e-test-conversation-content';
 
@@ -150,6 +152,7 @@ const returnToLibraryButtonSelector = '.e2e-test-exploration-return-to-library';
 const backToClassroomBreadcrumbSelectorMobile =
   '.e2e-test-mobile-breadcrumbs-classroom';
 const backToClassroomLinkSelector = '.e2e-test-classroom-name';
+const classroomHeadingSelector = 'h1.e2e-test-classroom-name';
 
 const lessonInfoButton = '.oppia-lesson-info';
 const lessonInfoCardSelector = '.oppia-lesson-info-card';
@@ -211,6 +214,24 @@ const saveProgressCloseButtonSelector = '.e2e-test-save-progress-close-button';
 // Community Library.
 const communityLibraryHeading = '.e2e-test-library-main-header';
 const communityLibraryGroupHeader = '.e2e-test-library-group-header';
+
+// Creator Guidelines page.
+const creatorGuidelinesUrl = testConstants.URLs.CreatorGuidelines;
+// "Create an Exploration" opens /creator-dashboard?mode=create, which creates
+// a new exploration and redirects to its editor at /create/<exploration_id>.
+const newExplorationEditorUrlRegex = new RegExp(`^${baseUrl}/create/[\\w-]+`);
+const explorationDesignTipsUrl = testConstants.URLs.ExplorationDesignTips;
+// The "forum" link points to /forum, which the server redirects to the Oppia
+// Google Group (feconf.GOOGLE_GROUP_URL).
+const forumUrl = `${baseUrl}/forum`;
+const forumRedirectUrlPrefix = 'https://groups.google.com/forum/';
+const forumLinkInCreatorGuidelinesPage = 'a.inline-links:text-is("forum")';
+const designTipsLinkInCreatorGuidelinesPage =
+  'a.inline-links:text-is("Design Tips")';
+const createAnExplorationButtonInCreatorGuidelinesPage =
+  'a.oppia-about-button:text-is("Create an Exploration")';
+const browseOurExplorationsButtonInCreatorGuidelinesPage =
+  'a.oppia-about-button:text-is("Browse our Explorations")';
 
 // Home Page Selectors.
 const homePageHeadingSelector =
@@ -2114,14 +2135,24 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Verifies that the current page URL matches the expected classroom page URL.
+   * @param {string} classroomURLFragment - The expected classroom URL fragment.
+   * @param {string} [expectedClassroomName] - The expected classroom heading.
    */
-  async expectToBeInClassroomPage(classroomURLFragment: string): Promise<void> {
+  async expectToBeInClassroomPage(
+    classroomURLFragment: string,
+    expectedClassroomName?: string
+  ): Promise<void> {
     const expectedUrl = `${testConstants.URLs.ClassroomsPage}/${classroomURLFragment}`;
 
     await this.page.waitForFunction(
       (url: string) => window.location.href === url,
       expectedUrl
     );
+    if (expectedClassroomName !== undefined) {
+      await expect(this.page.locator(classroomHeadingSelector)).toHaveText(
+        expectedClassroomName
+      );
+    }
   }
 
   /**
@@ -2353,6 +2384,71 @@ export class LoggedOutUser extends BaseUser {
     verifyURL: boolean = true
   ): Promise<void> {
     await this.goto(communityLibraryUrl, verifyURL);
+  }
+
+  /**
+   * Navigates to the Creator Guidelines page.
+   */
+  async navigateToCreatorGuidelinesPage(): Promise<void> {
+    await this.goto(creatorGuidelinesUrl);
+  }
+
+  /**
+   * Checks that the "forum" link on the Creator Guidelines page points to
+   * /forum, and that /forum redirects to the Oppia Google Group. The Google
+   * Group is not opened, since it is an external site.
+   */
+  async expectForumLinkOnCreatorGuidelinesPageToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(forumLinkInCreatorGuidelinesPage, '/forum');
+
+    const response = await this.page.request.get(forumUrl, {maxRedirects: 0});
+    expect(response.status()).toBe(302);
+    expect(response.headers().location).toContain(forumRedirectUrlPrefix);
+  }
+
+  /**
+   * Checks that the "Design Tips" link on the Creator Guidelines page points to
+   * the Design Tips page. The link is not opened, since it leads to an
+   * external site.
+   */
+  async expectDesignTipsLinkOnCreatorGuidelinesPageToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      designTipsLinkInCreatorGuidelinesPage,
+      explorationDesignTipsUrl
+    );
+  }
+
+  /**
+   * Clicks the "Create an Exploration" button on the Creator Guidelines page
+   * and checks that a new exploration is created and opened in the editor.
+   * The button opens /creator-dashboard?mode=create, which redirects to the
+   * editor of the new exploration. The editor keeps polling the server, so
+   * this waits for its URL instead of for the network to be idle.
+   */
+  async clickCreateAnExplorationLinkOnCreatorGuidelinesPage(): Promise<void> {
+    await this.expectElementToBeVisible(
+      createAnExplorationButtonInCreatorGuidelinesPage
+    );
+    await Promise.all([
+      this.page.waitForURL(newExplorationEditorUrlRegex),
+      this.clickOnElementWithSelector(
+        createAnExplorationButtonInCreatorGuidelinesPage
+      ),
+    ]);
+  }
+
+  /**
+   * Clicks the "Browse our Explorations" button on the Creator Guidelines page
+   * and checks that it opens the community library.
+   */
+  async clickBrowseOurExplorationsLinkOnCreatorGuidelinesPage(): Promise<void> {
+    await this.expectElementToBeVisible(
+      browseOurExplorationsButtonInCreatorGuidelinesPage
+    );
+    await this.clickButtonToNavigateToNewPage(
+      browseOurExplorationsButtonInCreatorGuidelinesPage,
+      communityLibraryUrl
+    );
   }
 
   /**
@@ -4556,6 +4652,41 @@ export class LoggedOutUser extends BaseUser {
     ) {
       await this.expectElementToBeVisible(blogSuggestedForYouHeadingSelector);
     }
+  }
+
+  /**
+   * Selects and plays a chapter from a story page.
+   * @param {string} chapterName - The name of the chapter to play.
+   */
+  async selectAndPlayChapter(chapterName: string): Promise<void> {
+    await this.playChapterFromStory(chapterName);
+  }
+
+  /**
+   * Checks if the sign-up button is present on the page.
+   */
+  async expectSignUpButtonToBePresent(): Promise<void> {
+    await this.waitForStaticAssetsToLoad();
+    await this.expectElementToBeVisible(signUpButton);
+    showMessage('Sign-up button present.');
+  }
+
+  /**
+   * Loads the next chapter from the exploration completion state.
+   */
+  async loadNextChapterFromLastState(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      return;
+    }
+    await this.page.waitForSelector(explorationCompletionToastMessage, {
+      state: 'hidden',
+    });
+
+    await this.clickAndWaitForNavigation(nextLessonButton, true);
+
+    await this.page.waitForSelector(nextLessonButton, {
+      state: 'hidden',
+    });
   }
 
   /**
