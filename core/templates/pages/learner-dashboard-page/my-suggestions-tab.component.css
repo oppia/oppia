@@ -63,6 +63,17 @@
   cursor: default;
 }
 
+.oppia-my-suggestions-tab-narrow
+.oppia-my-suggestions-back,
+.oppia-my-suggestions-tab-narrow
+.oppia-my-suggestions-follow-up-button {
+  font-size: 14px;
+  min-width: 0;
+  padding: 8px 12px;
+  width: 100%;
+}
+
+
 .oppia-my-suggestions-follow-up-button:hover:not(:disabled) {
   background: #00645c;
 }
@@ -236,14 +247,4 @@
   align-items: stretch;
   flex-direction: column;
   gap: 12px;
-}
-
-.oppia-my-suggestions-tab-narrow
-.oppia-my-suggestions-back,
-.oppia-my-suggestions-tab-narrow
-.oppia-my-suggestions-follow-up-button {
-  font-size: 14px;
-  min-width: 0;
-  padding: 8px 12px;
-  width: 100%;
 }
