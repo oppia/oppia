@@ -22,6 +22,7 @@ var rule = require('./no-direct-dom-manipulation');
 var RuleTester = require('eslint').RuleTester;
 
 var ruleTester = new RuleTester({
+  parser: require.resolve('@typescript-eslint/parser'),
   parserOptions: {
     ecmaVersion: 2022,
     sourceType: 'module',
@@ -41,22 +42,58 @@ var APPEND_CHILD_ERROR_MESSAGE =
 ruleTester.run('no-direct-dom-manipulation', rule, {
   valid: [
     {
-      code: "renderer.setAttribute(element, 'class', 'oppia-class');",
+      code: `class DemoComponent {
+        constructor(private renderer2: Renderer2, service: Service) {}
+        private renderer: Renderer2;
+        private label: string;
+        normalMethod() {}
+        update(element: Element, child: Node, args: Array<string | Node>) {
+          this.renderer.setAttribute(element, 'class', 'oppia-class');
+          this.renderer.appendChild(element, child);
+          this.renderer2.setAttribute(element, 'class', 'oppia-class');
+          this.renderer.setAttribute(...args);
+          const alias = this.renderer;
+          alias.setAttribute(element, 'class', 'oppia-class');
+        }
+      }`,
+      filename: 'core/templates/components/demo.component.ts',
     },
     {
-      code: 'this.renderer.appendChild(element, childElement);',
+      code: `const ExpressionComponent = class {
+        private renderer: Renderer2;
+        update(element: Element) {
+          this.renderer.setAttribute(element, 'class', 'oppia-class');
+        }
+      };`,
+      filename: 'core/templates/components/demo.component.ts',
     },
     {
-      code: "this._renderer.setAttribute(element, 'class', 'oppia-class');",
+      code: `class FactoryComponent {
+        private renderer = rendererFactory.createRenderer(null, null);
+        update(element: Element, child: Node) {
+          this.renderer.appendChild(element, child);
+        }
+      }`,
+      filename: 'core/templates/components/demo.component.ts',
     },
     {
-      code:
-        'this.renderer.setAttribute(' +
-        "element, 'xlink:href', 'icon.svg', " +
-        "'http://www.w3.org/1999/xlink');",
+      code: `const renderer: Renderer2 =
+          rendererFactory.createRenderer(null, null);
+        renderer.setAttribute(element, 'class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
     },
     {
-      code: 'this._renderer.appendChild(element, childElement);',
+      code: `const renderer = rendererFactory.createRenderer(null, null);
+        renderer.setAttribute(element, 'class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+    },
+    {
+      code: `function update(renderer: Renderer2) {
+        return () => {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        };
+      }`,
+      filename: 'core/templates/services/demo.service.ts',
     },
     {
       code: "element.getAttribute('class');",
@@ -81,6 +118,11 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
     {
       code: "element.setAttribute('class', 'oppia-class');",
       filename: 'core/templates/services/svg-sanitizer.service.ts',
+    },
+    {
+      code: "element.setAttribute('class', 'oppia-class');",
+      filename:
+        '/home/user/oppia/core/templates/services/svg-sanitizer.service.ts',
     },
   ],
 
@@ -122,8 +164,28 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       ],
     },
     {
-      // The receiver name matches a renderer, but the argument count is that of
-      // Element.setAttribute(), so this is a direct DOM call.
+      code: "other.renderer.setAttribute(element, 'class', 'oppia-class');",
+      filename: 'core/templates/components/demo.component.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      // An object named renderer that is initialized as a DOM element must not
+      // be mistaken for a Renderer2.
+      code: `const renderer = document.createElement('div');
+        renderer.setAttribute('class', 'oppia-class', 'value');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      // Undefined receivers named renderer are not assumed to be Renderer2.
       code: "renderer.setAttribute('class', 'oppia-class');",
       filename: 'core/templates/services/demo.service.ts',
       errors: [
@@ -133,13 +195,162 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       ],
     },
     {
-      // The receiver name matches a renderer, but the argument count is that of
-      // Node.appendChild(), so this is a direct DOM call.
       code: 'this.renderer.appendChild(childElement);',
       filename: 'core/templates/services/demo.service.ts',
       errors: [
         {
           message: APPEND_CHILD_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `class WrongRendererComponent {
+        private renderer: Element;
+        update() {
+          this.renderer.setAttribute('class', 'oppia-class');
+        }
+      }`,
+      filename: 'core/templates/components/demo.component.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `class ElementParamComponent {
+        constructor(private renderer: Element) {}
+        update() {
+          this.renderer.setAttribute('class', 'oppia-class');
+        }
+      }`,
+      filename: 'core/templates/components/demo.component.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `class NoRendererComponent {
+        private label: string;
+        update() {
+          this.renderer.setAttribute('class', 'oppia-class');
+        }
+      }`,
+      filename: 'core/templates/components/demo.component.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `class UntypedPropertyComponent {
+        private renderer;
+        update() {
+          this.renderer.setAttribute('class', 'oppia-class');
+        }
+      }`,
+      filename: 'core/templates/components/demo.component.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `class UntypedConstructorComponent {
+        constructor(private renderer) {}
+        update() {
+          this.renderer.setAttribute('class', 'oppia-class');
+        }
+      }`,
+      filename: 'core/templates/components/demo.component.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `const renderer: Element = document.createElement('div');
+        renderer.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `const renderer = getRenderer();
+        renderer.appendChild(childElement);`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: APPEND_CHILD_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `let renderer;
+        renderer.appendChild(childElement);`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: APPEND_CHILD_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `const renderer = {};
+        renderer.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `const renderer = renderer;
+        renderer.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `import renderer from './renderer';
+        renderer.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `/* global renderer */
+        renderer.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `function update(renderer) {
+        renderer.setAttribute(element, 'class', 'oppia-class');
+      }`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
         },
       ],
     },
@@ -159,6 +370,18 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       errors: [
         {
           message: APPEND_CHILD_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      // This path merely ends with an allowlisted path as a suffix and must
+      // not be treated as allowlisted.
+      code: "element.setAttribute('class', 'oppia-class');",
+      filename:
+        '/home/user/other-core/templates/services/svg-sanitizer.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
         },
       ],
     },

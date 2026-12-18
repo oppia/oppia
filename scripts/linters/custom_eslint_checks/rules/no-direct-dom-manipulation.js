@@ -25,16 +25,14 @@ var path = require('path');
 // Angular's Renderer2, which schedules changes through the framework.
 var FORBIDDEN_DOM_MANIPULATION_METHODS = ['appendChild', 'setAttribute'];
 
-// Renderer2 methods accept one more argument than their native DOM
-// counterparts: setAttribute() takes 3-4 arguments on Renderer2 (element,
-// name, value and an optional namespace) but only 2 on Element, while
-// appendChild() takes 2 on Renderer2 (parent and new child) but only 1 on
-// Node. ESLint does not have type information here, so the argument count is
-// used alongside the receiver name to tell the two apart.
-var RENDERER_METHOD_ARGUMENT_COUNTS = {
-  appendChild: [2],
-  setAttribute: [3, 4],
-};
+// ESLint does not have full type information here, so we identify Renderer2
+// receivers using their type annotations, RendererFactory2.createRenderer()
+// initializers, and aliases of either. Argument counts are not used because
+// spread arguments would be misclassified and a DOM element with matching
+// arguments could be mistaken for a Renderer2. Any receiver that cannot be
+// identified as a Renderer2 is reported.
+var RENDERER_TYPE_PATTERN = /\bRenderer2\b/;
+var RENDERER_FACTORY_METHOD_NAME = 'createRenderer';
 
 // Files that legitimately need to manipulate the DOM directly. Most of these
 // interact with third-party libraries (such as CKEditor) or build DOM
@@ -48,6 +46,7 @@ var DIRECT_DOM_MANIPULATION_ALLOWLIST = [
   'core/templates/google-analytics.initializer.ts',
   'core/templates/pages/about-page/charts/bar-chart.component.ts',
   'core/templates/pages/contributor-dashboard-page/modal-templates/certificate-download-modal.component.ts',
+  'core/templates/pages/contributor-dashboard-page/modal-templates/translation-modal.component.ts',
   'core/templates/pages/exploration-player-page/services/learner-answer-info.service.ts',
   'core/templates/services/contextual/document-attribute-customization.service.ts',
   'core/templates/services/contextual/meta-tag-customization.service.ts',
@@ -61,22 +60,130 @@ var DIRECT_DOM_MANIPULATION_ALLOWLIST = [
   'extensions/objects/templates/svg-editor.component.ts',
   'extensions/rich_text_components/Video/directives/oppia-noninteractive-video.component.ts',
   'extensions/rich_text_components/rte-output-display.component.ts',
-  'core/templates/pages/contributor-dashboard-page/modal-templates/translation-modal.component.ts',
 ];
 
 var normalizePathSeparators = function (filePath) {
   return filePath.split(path.sep).join('/');
 };
 
-var isRendererMethodCall = function (callee, node, sourceCode) {
-  // Renderer2 is Angular's supported way of manipulating the DOM, so its
-  // setAttribute() and appendChild() methods are allowed.
-  if (!/(?:^|\.)_?renderer$/i.test(sourceCode.getText(callee.object))) {
+// Returns null when there is no type annotation, true when the annotation
+// mentions Renderer2, and false for any other annotation.
+var getTypeStatus = function (node, sourceCode) {
+  if (!node.typeAnnotation) {
+    return null;
+  }
+  return RENDERER_TYPE_PATTERN.test(sourceCode.getText(node.typeAnnotation));
+};
+
+var findVariable = function (scope, name) {
+  while (scope) {
+    var variable = scope.set.get(name);
+    if (variable) {
+      return variable;
+    }
+    scope = scope.upper;
+  }
+  return null;
+};
+
+var findEnclosingClass = function (node) {
+  var current = node.parent;
+  while (current) {
+    if (
+      current.type === 'ClassDeclaration' ||
+      current.type === 'ClassExpression'
+    ) {
+      return current;
+    }
+    current = current.parent;
+  }
+  return null;
+};
+
+var findClassMember = function (classNode, propertyName) {
+  var members = classNode.body.body;
+  for (var i = 0; i < members.length; i++) {
+    var member = members[i];
+    if (
+      member.type === 'PropertyDefinition' &&
+      member.key.name === propertyName
+    ) {
+      return member;
+    }
+    if (member.type === 'MethodDefinition' && member.kind === 'constructor') {
+      var params = member.value.params;
+      for (var j = 0; j < params.length; j++) {
+        var param = params[j];
+        if (
+          param.type === 'TSParameterProperty' &&
+          param.parameter.name === propertyName
+        ) {
+          return param.parameter;
+        }
+      }
+    }
+  }
+  return null;
+};
+
+var isRenderer2Expression = function (node, context, sourceCode, visited) {
+  if (!node || visited.indexOf(node) !== -1) {
     return false;
   }
-  return RENDERER_METHOD_ARGUMENT_COUNTS[callee.property.name].includes(
-    node.arguments.length
-  );
+  visited.push(node);
+
+  if (node.type === 'Identifier') {
+    var variable = findVariable(context.getScope(), node.name);
+    if (!variable) {
+      return false;
+    }
+    var def = variable.defs[0];
+    if (!def) {
+      return false;
+    }
+    if (def.type === 'Variable') {
+      var variableTypeStatus = getTypeStatus(def.node.id, sourceCode);
+      if (variableTypeStatus !== null) {
+        return variableTypeStatus;
+      }
+      return isRenderer2Expression(def.node.init, context, sourceCode, visited);
+    }
+    if (def.type === 'Parameter') {
+      return getTypeStatus(def.name, sourceCode) === true;
+    }
+    return false;
+  }
+
+  if (node.type === 'MemberExpression') {
+    if (node.object.type !== 'ThisExpression') {
+      return false;
+    }
+    var classNode = findEnclosingClass(node);
+    if (!classNode) {
+      return false;
+    }
+    var member = findClassMember(classNode, node.property.name);
+    if (!member) {
+      return false;
+    }
+    var memberTypeStatus = getTypeStatus(member, sourceCode);
+    if (memberTypeStatus !== null) {
+      return memberTypeStatus;
+    }
+    var propertyValue =
+      member.type === 'PropertyDefinition' ? member.value : null;
+    return isRenderer2Expression(propertyValue, context, sourceCode, visited);
+  }
+
+  if (node.type === 'CallExpression') {
+    var callee = node.callee;
+    return (
+      callee.type === 'MemberExpression' &&
+      callee.property.name === RENDERER_FACTORY_METHOD_NAME
+    );
+  }
+
+  return false;
 };
 
 module.exports = {
@@ -113,14 +220,17 @@ module.exports = {
         }
 
         var sourceCode = context.getSourceCode();
-        if (isRendererMethodCall(callee, node, sourceCode)) {
+        if (isRenderer2Expression(callee.object, context, sourceCode, [])) {
           return;
         }
 
         var normalizedPath = normalizePathSeparators(context.getFilename());
         if (
           DIRECT_DOM_MANIPULATION_ALLOWLIST.some(function (allowedPath) {
-            return normalizedPath.endsWith(allowedPath);
+            return (
+              normalizedPath === allowedPath ||
+              normalizedPath.endsWith('/' + allowedPath)
+            );
           })
         ) {
           return;
