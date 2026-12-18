@@ -33,6 +33,7 @@ class SuggestionDomainErrorsTests(test_utils.GenericTestBase):
             suggestion_domain_errors.InvalidSuggestionTypeError,
             suggestion_domain_errors.InvalidSuggestionTargetTypeError,
             suggestion_domain_errors.InvalidSuggestionTargetIdTypeError,
+            suggestion_domain_errors.InvalidSuggestionTargetIdError,
             suggestion_domain_errors.InvalidSuggestionTargetVersionTypeError,
             suggestion_domain_errors.InvalidSuggestionStatusError,
             suggestion_domain_errors.InvalidSuggestionAuthorIdTypeError,

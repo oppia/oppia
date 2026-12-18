@@ -245,6 +245,11 @@ class BaseSuggestion:
                 % type(self.target_id)
             )
 
+        if self.target_id == '':
+            raise suggestion_domain_errors.InvalidSuggestionTargetIdError(
+                'Expected target_id to be non-empty, received empty string'
+            )
+
         if not isinstance(self.target_version_at_submission, int):
             raise (
                 suggestion_domain_errors.InvalidSuggestionTargetVersionTypeError(

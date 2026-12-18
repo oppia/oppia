@@ -794,6 +794,38 @@ class GeneralSuggestionModelValidationJobTests(job_test_utils.JobTestBase):
             [{'ModelDomainObjectValidateError': [expected_error.stderr]}]
         )
 
+    def test_empty_target_id_with_valid_change_cmd_is_reported(self) -> None:
+        self._put_valid_exploration_dependencies()
+        bad_thread_id = 'exploration..thread_empty_target'
+        suggestion = self._create_suggestion_model(
+            suggestion_id=bad_thread_id,
+            target_id='',
+        )
+        self.put_multi(
+            [
+                self._create_feedback_thread_model(
+                    thread_id=bad_thread_id,
+                    entity_id='',
+                ),
+                suggestion,
+            ]
+        )
+        expected_error = base_validation_errors.ModelDomainObjectValidateError(
+            suggestion,
+            'Expected target_id to be non-empty, received empty string',
+        )
+
+        self.assert_job_output_is(
+            [{'ModelDomainObjectValidateError': [expected_error.stderr]}]
+        )
+        # Ensure job is read-only and does not mutate stored suggestion.
+        stored = suggestion_models.GeneralSuggestionModel.get_by_id(
+            suggestion.id
+        )
+        # Ruling out the possibility of None for mypy type checking.
+        assert stored is not None
+        self.assertEqual(stored.target_id, '')
+
     def test_unknown_suggestion_and_target_types_are_handled_safely(
         self,
     ) -> None:

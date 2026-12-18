@@ -45,6 +45,12 @@ class InvalidSuggestionTargetIdTypeError(SuggestionDomainError):
     pass
 
 
+class InvalidSuggestionTargetIdError(SuggestionDomainError):
+    """Raised when a target_id is empty."""
+
+    pass
+
+
 class InvalidSuggestionTargetVersionTypeError(SuggestionDomainError):
     """Raised when a target_version_at_submission is not an int."""
 
