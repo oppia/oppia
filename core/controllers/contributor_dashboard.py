@@ -978,9 +978,9 @@ class TranslatableTextHandler(
     def _remove_reviewer_only_content_from_mapping(
         self,
         state_names_to_content_id_mapping: Dict[
-            str, Dict[str, translation_domain.TranslatableContent]
+            str, Dict[str, translation_domain.PendingTranslationContent]
         ],
-    ) -> Dict[str, Dict[str, translation_domain.TranslatableContent]]:
+    ) -> Dict[str, Dict[str, translation_domain.PendingTranslationContent]]:
         """Returns a copy of the supplied state_names_to_content_id_mapping
         minus any contents that are translatable only by reviewers.
 
@@ -1018,10 +1018,10 @@ class TranslatableTextHandler(
     def _get_state_names_to_not_in_review_content_id_mapping(
         self,
         state_names_to_content_id_mapping: Dict[
-            str, Dict[str, translation_domain.TranslatableContent]
+            str, Dict[str, translation_domain.PendingTranslationContent]
         ],
         suggestions: List[suggestion_registry.BaseSuggestion],
-    ) -> Dict[str, Dict[str, translation_domain.TranslatableContentDict]]:
+    ) -> Dict[str, Dict[str, translation_domain.PendingTranslationDict]]:
         """Returns a copy of the supplied state_names_to_content_id_mapping
         minus any contents found in suggestions.
 
@@ -1261,7 +1261,7 @@ class MachineTranslationStateTextsHandler(
         if exp is None:
             raise self.NotFoundException()
         state_names_to_content_id_mapping: Dict[
-            str, Dict[str, translation_domain.TranslatableContent]
+            str, Dict[str, translation_domain.PendingTranslationContent]
         ] = translation_services.get_translatable_text(
             exp, target_language_code
         )

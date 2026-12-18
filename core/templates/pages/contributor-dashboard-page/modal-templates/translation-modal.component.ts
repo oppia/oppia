@@ -137,6 +137,7 @@ export interface TranslationOpportunity {
   reviewerOnlyContentCount: number;
   userIsReviewer?: boolean;
   entityType: string;
+  translationMissingReasons?: string[];
 }
 export interface ModifyTranslationOpportunity {
   id: string;
@@ -172,6 +173,7 @@ export class TranslationModalComponent {
   activeWrittenTranslation: string | string[] = '';
   mathWarningIsMinimized: boolean = false;
   activeContentType!: string;
+  activeTranslationStatus?: string;
   activeRuleDescription!: string;
   // eslint-disable-next-line @typescript-eslint/ban-types
   originalOpenCustomizationModal!: Function;
@@ -922,6 +924,7 @@ export class TranslationModalComponent {
       more: this.moreAvailable,
       status: this.activeStatus,
       translation: this.activeWrittenTranslation,
+      translationStatus: this.activeTranslationStatus,
     } = translatableItem);
     this.activeDataFormat = translatableItem.dataFormat || '';
     const {contentType, ruleType, interactionId} = translatableItem;

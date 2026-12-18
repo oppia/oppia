@@ -42,6 +42,7 @@ export interface ExplorationOpportunity {
   actionButtonTitle?: string;
   translationWordCount?: number;
   isPinned?: boolean;
+  translationMissingReasons?: string[];
   topicId: string;
   topicName: string;
   reviewerOnlyContentCount?: number;
