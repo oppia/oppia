@@ -353,6 +353,13 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
         ):
             suggestion.validate()
 
+        suggestion.target_id = ''
+        with self.assertRaisesRegex(
+            suggestion_domain_errors.InvalidSuggestionTargetIdError,
+            'Expected target_id to be non-empty, received empty string',
+        ):
+            suggestion.validate()
+
     def test_validate_target_version_at_submission(self) -> None:
         expected_suggestion_dict = self.suggestion_dict
         suggestion = suggestion_registry.SuggestionEditStateContent(
