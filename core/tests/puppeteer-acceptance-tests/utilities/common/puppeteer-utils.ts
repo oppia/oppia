@@ -1574,7 +1574,15 @@ export class BaseUser {
   async scrollToTopOfPage(): Promise<void> {
     await this.page.evaluate(() => {
       window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
     });
+    await this.page.waitForFunction(
+      () =>
+        window.scrollY === 0 &&
+        document.documentElement.scrollTop === 0 &&
+        document.body.scrollTop === 0
+    );
     await this.waitForPageToFullyLoad();
   }
 

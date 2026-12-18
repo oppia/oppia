@@ -63,6 +63,7 @@ describe('Curriculum Admin', function () {
       'Addition and Subtraction',
       false
     );
+    await curriculumAdmin.scrollToTopOfPage();
     await curriculumAdmin.expectScreenshotToMatch(
       'subtopicWithSingleSection',
       __dirname

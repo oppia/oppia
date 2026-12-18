@@ -945,6 +945,10 @@ export class CurriculumAdmin extends TopicManager {
       await this.page.waitForSelector('oppia-topic-editor-save-modal', {
         hidden: true,
       });
+      await this.expectToastMessage('Changes Saved.');
+      await this.page.waitForSelector('.e2e-test-loading-fullpage', {
+        hidden: true,
+      });
       if (topicName) {
         await this.openTopicEditor(topicName);
       }
@@ -962,6 +966,10 @@ export class CurriculumAdmin extends TopicManager {
       );
       await this.clickOnElementWithSelector(closeSaveModalButton);
       await this.page.waitForSelector(modalDiv, {hidden: true});
+      await this.expectToastMessage('Changes Saved.');
+      await this.page.waitForSelector('.e2e-test-loading-fullpage', {
+        hidden: true,
+      });
     }
   }
 
