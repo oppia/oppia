@@ -273,16 +273,39 @@ class MaybeLeaveExplorationEventHandler(BaseEventHandler):
             play_type,
             feconf.CURRENT_EVENT_MODELS_SCHEMA_VERSION,
         )
-        maybe_leave_event.validate()
-        stats_models.MaybeLeaveExplorationEventLogEntryModel.create(
-            exp_id,
-            exp_version,
-            state_name,
-            session_id,
-            time_spent,
-            params,
-            play_type,
-        )
+        save_maybe_leave_exp_event(maybe_leave_event)
+
+
+def save_maybe_leave_exp_event(
+    maybe_leave_event: stats_domain.MaybeLeaveExplorationEventLogEntry,
+) -> str:
+    """Validates a MaybeLeaveExplorationEventLogEntry domain object and
+    saves it to the datastore.
+
+    Args:
+        maybe_leave_event: MaybeLeaveExplorationEventLogEntry. The domain
+            object to save.
+
+    Returns:
+        str. The ID of the new datastore entity.
+
+    Raises:
+        ValidationError. The domain object is invalid.
+    """
+    maybe_leave_event.validate()
+    return stats_models.MaybeLeaveExplorationEventLogEntryModel.create(
+        maybe_leave_event.exploration_id,
+        maybe_leave_event.exploration_version,
+        maybe_leave_event.state_name,
+        maybe_leave_event.session_id,
+        maybe_leave_event.client_time_spent_in_secs,
+        # Here we use MyPy ignore because the reader controller accepts int,
+        # float, dict and list param values as well as strings, so the domain
+        # object's params type is wider than the Dict[str, str] that create()
+        # declares. The params field is a JsonProperty, so it can store them.
+        maybe_leave_event.params,  # type: ignore[arg-type]
+        maybe_leave_event.play_type,
+    )
 
 
 def get_maybe_leave_exp_event_from_model(

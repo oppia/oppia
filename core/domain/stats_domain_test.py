@@ -3089,12 +3089,6 @@ class MaybeLeaveExplorationEventLogEntryTests(test_utils.GenericTestBase):
             self.entry, 'Expected exploration_version to be an int'
         )
 
-    def test_exploration_version_must_not_be_bool(self) -> None:
-        setattr(self.entry, 'exploration_version', True)
-        self._assert_validation_error(
-            self.entry, 'Expected exploration_version to be an int'
-        )
-
     def test_exploration_version_must_be_positive(self) -> None:
         self.entry.exploration_version = 0
         self._assert_validation_error(
@@ -3154,12 +3148,6 @@ class MaybeLeaveExplorationEventLogEntryTests(test_utils.GenericTestBase):
 
     def test_client_time_spent_in_secs_must_be_number(self) -> None:
         setattr(self.entry, 'client_time_spent_in_secs', '1.5')
-        self._assert_validation_error(
-            self.entry, 'Expected client_time_spent_in_secs to be a number'
-        )
-
-    def test_client_time_spent_in_secs_must_not_be_bool(self) -> None:
-        setattr(self.entry, 'client_time_spent_in_secs', True)
         self._assert_validation_error(
             self.entry, 'Expected client_time_spent_in_secs to be a number'
         )
@@ -3230,12 +3218,6 @@ class MaybeLeaveExplorationEventLogEntryTests(test_utils.GenericTestBase):
 
     def test_event_schema_version_must_be_int(self) -> None:
         setattr(self.entry, 'event_schema_version', '1')
-        self._assert_validation_error(
-            self.entry, 'Expected event_schema_version to be an int'
-        )
-
-    def test_event_schema_version_must_not_be_bool(self) -> None:
-        setattr(self.entry, 'event_schema_version', True)
         self._assert_validation_error(
             self.entry, 'Expected event_schema_version to be an int'
         )

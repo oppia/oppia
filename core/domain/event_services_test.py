@@ -29,6 +29,7 @@ from core.domain import (
     exp_domain,
     exp_fetchers,
     feedback_services,
+    stats_domain,
     stats_services,
     taskqueue_services,
     user_services,
@@ -246,6 +247,33 @@ class MaybeLeaveExplorationEventHandlerTests(test_utils.GenericTestBase):
         self.assertEqual(
             domain_entry.event_schema_version,
             feconf.CURRENT_EVENT_MODELS_SCHEMA_VERSION,
+        )
+
+    def test_save_maybe_leave_exp_event(self) -> None:
+        maybe_leave_event = stats_domain.MaybeLeaveExplorationEventLogEntry(
+            feconf.EVENT_TYPE_MAYBE_LEAVE_EXPLORATION,
+            'exp_id',
+            1,
+            'state name',
+            'session_id',
+            2.5,
+            {'param1': 'val1'},
+            feconf.PLAY_TYPE_NORMAL,
+            feconf.CURRENT_EVENT_MODELS_SCHEMA_VERSION,
+        )
+
+        event_id = event_services.save_maybe_leave_exp_event(maybe_leave_event)
+
+        model = stats_models.MaybeLeaveExplorationEventLogEntryModel.get(
+            event_id
+        )
+        # Ruling out the possibility of None for mypy type checking.
+        assert model is not None
+        self.assertEqual(
+            event_services.get_maybe_leave_exp_event_from_model(
+                model
+            ).to_dict(),
+            maybe_leave_event.to_dict(),
         )
 
     def test_recording_leave_event_with_invalid_data_raises_error(

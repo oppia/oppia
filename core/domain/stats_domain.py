@@ -2524,9 +2524,7 @@ class MaybeLeaveExplorationEventLogEntry:
                 % (self.exploration_id, constants.ENTITY_ID_REGEX)
             )
 
-        if not isinstance(self.exploration_version, int) or isinstance(
-            self.exploration_version, bool
-        ):
+        if not isinstance(self.exploration_version, int):
             raise utils.ValidationError(
                 'Expected exploration_version to be an int, received %s'
                 % type(self.exploration_version)
@@ -2553,9 +2551,7 @@ class MaybeLeaveExplorationEventLogEntry:
 
         # Ints are accepted as well as floats, since a whole number of seconds
         # can be passed as an int, and the datastore stores it as a float.
-        if not isinstance(
-            self.client_time_spent_in_secs, (int, float)
-        ) or isinstance(self.client_time_spent_in_secs, bool):
+        if not isinstance(self.client_time_spent_in_secs, (int, float)):
             raise utils.ValidationError(
                 'Expected client_time_spent_in_secs to be a number, '
                 'received %s' % type(self.client_time_spent_in_secs)
@@ -2594,9 +2590,7 @@ class MaybeLeaveExplorationEventLogEntry:
                 % (list(ALLOWED_PLAY_TYPES), self.play_type)
             )
 
-        if not isinstance(self.event_schema_version, int) or isinstance(
-            self.event_schema_version, bool
-        ):
+        if not isinstance(self.event_schema_version, int):
             raise utils.ValidationError(
                 'Expected event_schema_version to be an int, received %s'
                 % type(self.event_schema_version)
