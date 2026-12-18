@@ -200,6 +200,8 @@ export class TranslationModalComponent {
   // The cursor position in the translation editor when Auto-translate was
   // clicked, so that it can be restored if the submitter keeps their text.
   private translationEditorSelection: Range | null = null;
+  private submittableLanguageCodes: string[] = [];
+  private automaticTranslationLanguageCodes: string[] = [];
 
   HTML_SCHEMA!: {
     type: 'html';
@@ -290,6 +292,14 @@ export class TranslationModalComponent {
   }
 
   ngOnInit(): void {
+    this.translateTextBackendApiService
+      .getAutomaticTranslationLanguagesAsync()
+      .then(languageCodes => {
+        this.automaticTranslationLanguageCodes = languageCodes;
+      })
+      .catch(() => {
+        this.automaticTranslationLanguageCodes = [];
+      });
     this.activeLanguageCode =
       this.translationLanguageService.getActiveLanguageCode();
     this.subheading = this.opportunity
@@ -392,6 +402,8 @@ export class TranslationModalComponent {
         if (!userContributionRights) {
           throw new Error('User contribution rights not found.');
         }
+        this.submittableLanguageCodes =
+          userContributionRights.can_submit_translation_for_language_codes;
         const reviewableLanguageCodes =
           userContributionRights.can_review_translation_for_language_codes;
         if (reviewableLanguageCodes.includes(this.activeLanguageCode)) {
@@ -450,8 +462,12 @@ export class TranslationModalComponent {
   }
 
   isAutomaticTranslationSuggestionsEnabled(): boolean {
-    return this.platformFeatureService.status
-      .EnableAutomaticTranslationSuggestions.isEnabled;
+    return (
+      this.platformFeatureService.status.EnableAutomaticTranslationSuggestions
+        .isEnabled &&
+      this.submittableLanguageCodes.includes(this.activeLanguageCode) &&
+      this.automaticTranslationLanguageCodes.includes(this.activeLanguageCode)
+    );
   }
 
   generateTranslation(): void {
@@ -515,9 +531,11 @@ export class TranslationModalComponent {
           );
         }
       })
-      .catch(_error => {
+      .catch(error => {
         this.isGeneratingTranslation = false;
-        this.alertsService.addWarning('Failed to generate translation.');
+        const errorMessage =
+          error?.error?.error || 'Failed to generate translation.';
+        this.alertsService.addWarning(errorMessage);
       });
   }
 
