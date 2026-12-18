@@ -866,6 +866,79 @@ export class BaseUser {
   }
 
   /**
+   * Expects the modal title to match the expected title.
+   * @param {string} expectedTitle - The expected modal title.
+   */
+  async expectModalTitleToBe(expectedTitle: string): Promise<void> {
+    await this.expectElementToBeVisible(commonModalTitleSelector);
+    await this.expectTextContentToBe(commonModalTitleSelector, expectedTitle);
+  }
+
+  /**
+   * Expects the toast notification to match the expected message, have a small
+   * manual "X" dismiss button, and auto-fade after the expected timeout.
+   * @param {string} expectedMessage - The expected message of the toast.
+   * @param {number} timeoutMilliseconds - The expected auto-fade duration.
+   */
+  async expectToastMessageWithDismissButtonToAutoDismiss(
+    expectedMessage: string,
+    timeoutMilliseconds: number
+  ): Promise<void> {
+    const toastMessageElement = await this.page.waitForSelector(
+      toastMessageSelector,
+      {state: 'visible'}
+    );
+    const startTimeInMilliseconds = Date.now();
+
+    const toastMessage = await this.page.evaluate(
+      el => el.textContent?.trim() || '',
+      toastMessageElement
+    );
+    if (toastMessage !== expectedMessage) {
+      throw new Error(
+        `Expected toast message to be "${expectedMessage}", but it was "${toastMessage}".`
+      );
+    }
+
+    const hasDismissButton = await this.page.evaluate(
+      (messageSelector: string) => {
+        const messageElement = document.querySelector(messageSelector);
+        const toastElement = messageElement?.closest('.ngx-toastr, .toast');
+        return Boolean(
+          toastElement?.querySelector('button.toast-close-button')
+        );
+      },
+      toastMessageSelector
+    );
+    if (!hasDismissButton) {
+      throw new Error(
+        'Expected the toast notification to have a small "X" dismiss button, ' +
+          'but it was not found.'
+      );
+    }
+
+    // Move the pointer away so it cannot hover over the toast and pause its
+    // auto-dismiss timer.
+    await this.page.mouse.move(0, 0);
+    await this.page.waitForSelector(toastMessageSelector, {
+      state: 'hidden',
+      timeout: 15000,
+    });
+    const autoDismissTimeInMilliseconds = Date.now() - startTimeInMilliseconds;
+    if (
+      autoDismissTimeInMilliseconds < timeoutMilliseconds - 1000 ||
+      autoDismissTimeInMilliseconds > timeoutMilliseconds + 5000
+    ) {
+      throw new Error(
+        `Expected the toast notification to auto-fade after ${timeoutMilliseconds} ms, but it lasted ${autoDismissTimeInMilliseconds} ms.`
+      );
+    }
+    showMessage(
+      `Verified that the toast notification auto-fades after ${autoDismissTimeInMilliseconds} ms.`
+    );
+  }
+
+  /**
    * Function to expect the page to have no translation ids.
    */
   async expectPageHasNoTranslationIds(): Promise<void> {
