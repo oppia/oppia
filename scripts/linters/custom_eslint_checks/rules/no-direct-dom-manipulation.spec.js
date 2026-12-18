@@ -96,6 +96,17 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       filename: 'core/templates/services/demo.service.ts',
     },
     {
+      // The alias initializer's identifier is resolved at the initializer's
+      // lexical location, not at the call site where a parameter shadows it.
+      code: `function update(renderer: Renderer2, element: Element) {
+        const alias = renderer;
+        return (renderer: Element) => {
+          alias.setAttribute(element, 'class', 'oppia-class');
+        };
+      }`,
+      filename: 'core/templates/services/demo.service.ts',
+    },
+    {
       code: "element.getAttribute('class');",
     },
     {
@@ -370,6 +381,38 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       errors: [
         {
           message: APPEND_CHILD_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      // Reassigning a variable after its initializer must invalidate the
+      // exemption inferred from the initializer.
+      code: `let target = rendererFactory.createRenderer(null, null);
+        target = document.createElement('div');
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      // Reassigning a class property after its initializer must invalidate the
+      // exemption inferred from the initializer.
+      code: `class ReassignedPropertyComponent {
+        private renderer = rendererFactory.createRenderer(null, null);
+        constructor() {
+          this.renderer = document.createElement('div');
+        }
+        update(element: Element) {
+          this.renderer.setAttribute(element, 'class', 'oppia-class');
+        }
+      }`,
+      filename: 'core/templates/components/demo.component.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
         },
       ],
     },

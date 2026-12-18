@@ -86,6 +86,106 @@ var findVariable = function (scope, name) {
   return null;
 };
 
+// Returns the innermost scope that contains the given node. Using this scope
+// instead of context.getScope() ensures that identifiers are resolved at their
+// own lexical location, including when recursively inspecting an initializer.
+var getScopeForNode = function (node, sourceCode) {
+  var scopeManager = sourceCode.scopeManager;
+  var innermostScope = null;
+  var innermostSize = Infinity;
+  if (node && node.range) {
+    scopeManager.scopes.forEach(function (scope) {
+      var block = scope.block;
+      if (!block || !block.range) {
+        return;
+      }
+      if (block.range[0] <= node.range[0] && node.range[1] <= block.range[1]) {
+        var size = block.range[1] - block.range[0];
+        // Later scopes in the list are inner scopes when ranges are equal,
+        // such as the module and global scopes that both wrap the program.
+        if (size <= innermostSize) {
+          innermostScope = scope;
+          innermostSize = size;
+        }
+      }
+    });
+  }
+  return innermostScope || scopeManager.globalScope;
+};
+
+// A variable whose initializer is used for inference must not be reassigned,
+// since subsequent writes could store a non-Renderer2 value.
+var isVariableReassigned = function (variable) {
+  return variable.references.some(function (reference) {
+    return reference.isWrite() && !reference.init;
+  });
+};
+
+var isThisPropertyMember = function (node, propertyName) {
+  if (!node || node.type !== 'MemberExpression') {
+    return false;
+  }
+  if (!node.object || node.object.type !== 'ThisExpression') {
+    return false;
+  }
+  if (!node.computed) {
+    return (
+      node.property.type === 'Identifier' && node.property.name === propertyName
+    );
+  }
+  return (
+    node.property.type === 'Literal' && node.property.value === propertyName
+  );
+};
+
+// Returns true when the class assigns to this.<propertyName> anywhere, which
+// invalidates inferring the property type from its initializer.
+var hasThisPropertyWrite = function (classNode, propertyName) {
+  var found = false;
+  var visit = function (node) {
+    if (!node || typeof node !== 'object' || found) {
+      return;
+    }
+    if (
+      node !== classNode &&
+      (node.type === 'ClassDeclaration' || node.type === 'ClassExpression')
+    ) {
+      return;
+    }
+    if (
+      node.type === 'AssignmentExpression' &&
+      isThisPropertyMember(node.left, propertyName)
+    ) {
+      found = true;
+      return;
+    }
+    if (
+      node.type === 'UpdateExpression' &&
+      isThisPropertyMember(node.argument, propertyName)
+    ) {
+      found = true;
+      return;
+    }
+    Object.keys(node).forEach(function (key) {
+      if (key === 'parent') {
+        return;
+      }
+      var child = node[key];
+      if (Array.isArray(child)) {
+        child.forEach(visit);
+      } else if (
+        child &&
+        typeof child === 'object' &&
+        typeof child.type === 'string'
+      ) {
+        visit(child);
+      }
+    });
+  };
+  visit(classNode);
+  return found;
+};
+
 var findEnclosingClass = function (node) {
   var current = node.parent;
   while (current) {
@@ -133,7 +233,7 @@ var isRenderer2Expression = function (node, context, sourceCode, visited) {
   visited.push(node);
 
   if (node.type === 'Identifier') {
-    var variable = findVariable(context.getScope(), node.name);
+    var variable = findVariable(getScopeForNode(node, sourceCode), node.name);
     if (!variable) {
       return false;
     }
@@ -145,6 +245,9 @@ var isRenderer2Expression = function (node, context, sourceCode, visited) {
       var variableTypeStatus = getTypeStatus(def.node.id, sourceCode);
       if (variableTypeStatus !== null) {
         return variableTypeStatus;
+      }
+      if (isVariableReassigned(variable)) {
+        return false;
       }
       return isRenderer2Expression(def.node.init, context, sourceCode, visited);
     }
@@ -170,9 +273,13 @@ var isRenderer2Expression = function (node, context, sourceCode, visited) {
     if (memberTypeStatus !== null) {
       return memberTypeStatus;
     }
-    var propertyValue =
-      member.type === 'PropertyDefinition' ? member.value : null;
-    return isRenderer2Expression(propertyValue, context, sourceCode, visited);
+    if (member.type !== 'PropertyDefinition' || !member.value) {
+      return false;
+    }
+    if (hasThisPropertyWrite(classNode, node.property.name)) {
+      return false;
+    }
+    return isRenderer2Expression(member.value, context, sourceCode, visited);
   }
 
   if (node.type === 'CallExpression') {
