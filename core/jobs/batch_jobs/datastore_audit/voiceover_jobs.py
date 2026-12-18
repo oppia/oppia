@@ -18,8 +18,8 @@
 
 from __future__ import annotations
 
-from core import utils
-from core.domain import voiceover_services
+from core import feconf, utils
+from core.domain import voiceover_domain_errors, voiceover_services
 from core.jobs.batch_jobs.datastore_audit import base_validation_jobs
 from core.jobs.types import base_validation_errors, job_run_result
 from core.platform import models
@@ -87,6 +87,17 @@ class EntityVoiceoversModelValidationJob(
         """Reports invalid domain objects and malformed stored voiceover data."""
         voiceover_model = cast(voiceover_models.EntityVoiceoversModel, model)
         try:
+            # Conversion only copies known types, so check the stored keys first.
+            allowed_types = {
+                voiceover_type.value for voiceover_type in feconf.VoiceoverType
+            }
+            for voiceovers in voiceover_model.voiceovers_mapping.values():
+                for voiceover_type in voiceovers.keys():
+                    if voiceover_type not in allowed_types:
+                        raise voiceover_domain_errors.InvalidVoiceoverTypeError(
+                            'voiceover type must be VoiceoverType, received %s'
+                            % voiceover_type
+                        )
             domain_object = voiceover_services.get_entity_voiceovers_from_model(
                 voiceover_model
             )

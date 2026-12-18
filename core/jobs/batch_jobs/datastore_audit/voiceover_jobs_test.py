@@ -117,3 +117,22 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
                 }
             ]
         )
+
+    def test_reports_unknown_stored_voiceover_type(self) -> None:
+        model = self.create_voiceover_model()
+        model.voiceovers_mapping['content_0']['unexpected'] = None
+        self.put_multi([model])
+
+        self.assert_job_output_is(
+            [
+                {
+                    'ModelDomainObjectValidateError': [
+                        'ModelDomainObjectValidateError in '
+                        'EntityVoiceoversModel(id="exploration-exp_id-1-en-US"): '
+                        'Entity fails domain validation with the error: '
+                        'InvalidVoiceoverTypeError: voiceover type must be '
+                        'VoiceoverType, received unexpected'
+                    ]
+                }
+            ]
+        )
