@@ -327,8 +327,8 @@
     },
     {
       "name": "topic-manager/create-and-delete-questions-in-skill-editor",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/topic-manager/create-and-delete-questions-in-skill-editor.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/topic-manager/create-and-delete-questions-in-skill-editor.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "topic-manager/cannot-do-curriculum-admin-actions",
