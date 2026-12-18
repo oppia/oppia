@@ -18,8 +18,8 @@
 
 from __future__ import annotations
 
-from core import feature_flag_list, utils
-from core.domain import feature_flag_domain
+from core import utils, web_feature_flag_list
+from core.domain import web_feature_flag_domain
 from core.jobs.batch_jobs.datastore_audit import base_validation_jobs
 from core.jobs.types import (
     base_validation_errors,
@@ -40,11 +40,11 @@ if MYPY:  # pragma: no cover
 )
 
 ACTIVE_FEATURE_NAMES = (
-    feature_flag_list.FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE
+    web_feature_flag_list.WEB_FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE
 )
 DEPRECATED_FEATURE_NAMES = {
     feature_name.value
-    for feature_name in feature_flag_list.DEPRECATED_FEATURE_NAMES
+    for feature_name in web_feature_flag_list.DEPRECATED_FEATURE_NAMES
 }
 
 
@@ -136,9 +136,9 @@ class FeatureFlagConfigModelValidationJob(
         feature_stage = (
             feature_spec[1]
             if feature_spec is not None
-            else feature_flag_domain.ServerMode.PROD
+            else web_feature_flag_domain.ServerMode.PROD
         )
-        domain_object = feature_flag_domain.FeatureFlagConfig(
+        domain_object = web_feature_flag_domain.WebFeatureFlagConfig(
             model.force_enable_for_all_users,
             model.rollout_percentage,
             model.user_group_ids,

@@ -14,20 +14,20 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Error classes for feature flag domain objects."""
+"""Error classes for web feature flag domain objects."""
 
 from __future__ import annotations
 
 from core import utils
 
 
-class InvalidRolloutPercentageError(utils.ValidationError):
-    """Raised when a feature flag rollout percentage is outside its range."""
+class WebInvalidRolloutPercentageError(utils.ValidationError):
+    """Raised when a web feature flag rollout percentage is outside its range."""
 
     pass
 
 
-class IncompatibleFeatureStageError(utils.ValidationError):
-    """Raised when a feature flag cannot be used in the server environment."""
+class WebIncompatibleFeatureStageError(utils.ValidationError):
+    """Raised when a web feature flag cannot be used in the server environment."""
 
     pass
