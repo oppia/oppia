@@ -479,6 +479,7 @@ class BaseHandlerTests(test_utils.GenericTestBase):
         self.post_json(
             'https://oppiaserver.appspot.com/task/deferredtaskshandler',
             tasks_data,
+            use_payload=False,
             expected_status_int=401,
         )
 
@@ -2538,6 +2539,103 @@ class HandlerClassWithBothRequestAndPayloadTest(test_utils.GenericTestBase):
                 csrf_token=self.csrf_token,
                 source='http://localhost:8181/sample_url/',
             )
+
+
+class MalformedPayloadTests(test_utils.GenericTestBase):
+    """Tests that a malformed JSON payload results in a 400, not a 500."""
+
+    class MockHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
+        """Mock handler that accepts POST requests."""
+
+        URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
+        HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'POST': {}}
+
+        def post(self) -> None:
+            """Handles POST requests."""
+            self.render_json({})
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.testapp = webtest.TestApp(
+            webapp2.WSGIApplication(
+                [webapp2.Route('/mock', self.MockHandler, name='MockHandler')],
+                debug=feconf.DEBUG,
+            )
+        )
+
+    def test_malformed_payload_returns_400(self) -> None:
+        # The token is intentionally invalid. Rejection must happen before the
+        # CSRF check, so this request is a 400 rather than a 401.
+        with self.swap(self, 'testapp', self.testapp):
+            response = self.post_json(
+                '/mock',
+                {'payload': '1}', 'csrf_token': 'token'},
+                use_payload=False,
+                expected_status_int=400,
+            )
+
+        self.assertEqual(
+            response['error'],
+            'Invalid payload: the payload must be valid JSON.',
+        )
+        self.assertEqual(response['status_code'], 400)
+
+    def test_non_dict_payload_returns_400(self) -> None:
+        for payload in ('1', '[]', 'true', 'null', '"a string"'):
+            with self.subTest(payload=payload):
+                with self.swap(self, 'testapp', self.testapp):
+                    response = self.post_json(
+                        '/mock',
+                        {'payload': payload, 'csrf_token': 'token'},
+                        use_payload=False,
+                        expected_status_int=400,
+                    )
+
+                self.assertEqual(
+                    response['error'],
+                    'Invalid payload: the payload must be a valid JSON object.',
+                )
+                self.assertEqual(response['status_code'], 400)
+
+
+class MalformedPayloadNoSchemaHandlerTests(test_utils.GenericTestBase):
+    """Tests that a non-object payload results in a 400 for handlers that
+    do not have schema validation.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
+
+    def test_non_dict_payload_returns_400(self) -> None:
+        # PreferencesHandler has no schema and reads self.payload as a dict.
+        csrf_token = self.get_new_csrf_token()
+        url = feconf.PREFERENCES_DATA_URL
+
+        for payload in ('[]', '1'):
+            with self.subTest(payload=payload):
+                # put_json only accepts mappings, so send the raw payload.
+                response = self.testapp.put(
+                    url,
+                    params={'payload': payload, 'csrf_token': csrf_token},
+                    expect_errors=True,
+                )
+                self.assertEqual(response.status_int, 400)
+                response_dict = json.loads(
+                    response.body[len(feconf.XSSI_PREFIX) :]
+                )
+                self.assertEqual(
+                    response_dict['error'],
+                    'Invalid payload: the payload must be a valid JSON object.',
+                )
+
+        # A valid object payload to the same handler still succeeds.
+        self.put_json(
+            url,
+            {'updates': [{'update_type': 'subject_interests', 'data': []}]},
+            csrf_token=csrf_token,
+        )
 
 
 class MockUploadHandlerNormalizedPayloadDict(TypedDict):
