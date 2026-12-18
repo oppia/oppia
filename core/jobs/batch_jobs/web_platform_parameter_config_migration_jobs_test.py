@@ -32,9 +32,7 @@ class MigrateWebPlatformParameterConfigJobTests(job_test_utils.JobTestBase):
 
     JOB_CLASS: Type[
         web_platform_parameter_config_migration_jobs.MigrateWebPlatformParameterConfigJob
-    ] = (
-        web_platform_parameter_config_migration_jobs.MigrateWebPlatformParameterConfigJob
-    )
+    ] = web_platform_parameter_config_migration_jobs.MigrateWebPlatformParameterConfigJob
 
     def test_empty_storage(self) -> None:
         self.assert_job_output_is_empty()
@@ -169,9 +167,7 @@ class AuditMigrateWebPlatformParameterConfigJobTests(
 
     JOB_CLASS: Type[
         web_platform_parameter_config_migration_jobs.AuditMigrateWebPlatformParameterConfigJob
-    ] = (
-        web_platform_parameter_config_migration_jobs.AuditMigrateWebPlatformParameterConfigJob
-    )
+    ] = web_platform_parameter_config_migration_jobs.AuditMigrateWebPlatformParameterConfigJob
 
     def test_audit_job_does_not_mutate_storage(self) -> None:
         legacy_model = config_models.PlatformParameterModel.create(
@@ -212,9 +208,7 @@ class MigrateWebPlatformParameterConfigSnapshotModelsJobTests(
 
     JOB_CLASS: Type[
         web_platform_parameter_config_migration_jobs.MigrateWebPlatformParameterConfigSnapshotModelsJob
-    ] = (
-        web_platform_parameter_config_migration_jobs.MigrateWebPlatformParameterConfigSnapshotModelsJob
-    )
+    ] = web_platform_parameter_config_migration_jobs.MigrateWebPlatformParameterConfigSnapshotModelsJob
 
     def test_migrates_legacy_snapshot_models(self) -> None:
         snapshot_id = 'parameter_name-1'
@@ -286,9 +280,7 @@ class AuditMigrateWebPlatformParameterConfigSnapshotModelsJobTests(
 
     JOB_CLASS: Type[
         web_platform_parameter_config_migration_jobs.AuditMigrateWebPlatformParameterConfigSnapshotModelsJob
-    ] = (
-        web_platform_parameter_config_migration_jobs.AuditMigrateWebPlatformParameterConfigSnapshotModelsJob
-    )
+    ] = web_platform_parameter_config_migration_jobs.AuditMigrateWebPlatformParameterConfigSnapshotModelsJob
 
     def test_audit_job_does_not_mutate_snapshot_storage(self) -> None:
         snapshot_id = 'parameter_name-1'
