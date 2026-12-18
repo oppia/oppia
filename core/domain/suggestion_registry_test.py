@@ -35,6 +35,7 @@ from core.domain import (
     question_services,
     skill_services,
     state_domain,
+    suggestion_domain_errors,
     suggestion_registry,
     suggestion_services,
     topic_fetchers,
@@ -292,7 +293,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.suggestion_type = 'invalid_suggestion_type'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionTypeError,
             'Expected suggestion_type to be among allowed choices',
         ):
             suggestion.validate()
@@ -318,7 +319,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.target_type = 'invalid_target_type'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionTargetTypeError,
             'Expected target_type to be among allowed choices',
         ):
             suggestion.validate()
@@ -347,7 +348,8 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.target_id = 0  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected target_id to be a string'
+            suggestion_domain_errors.InvalidSuggestionTargetIdTypeError,
+            'Expected target_id to be a string',
         ):
             suggestion.validate()
 
@@ -375,7 +377,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.target_version_at_submission = 'invalid_version'  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionTargetVersionTypeError,
             'Expected target_version_at_submission to be an int',
         ):
             suggestion.validate()
@@ -401,7 +403,8 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.status = 'invalid_status'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected status to be among allowed choices'
+            suggestion_domain_errors.InvalidSuggestionStatusError,
+            'Expected status to be among allowed choices',
         ):
             suggestion.validate()
 
@@ -429,7 +432,8 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.author_id = 0  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected author_id to be a string'
+            suggestion_domain_errors.InvalidSuggestionAuthorIdTypeError,
+            'Expected author_id to be a string',
         ):
             suggestion.validate()
 
@@ -457,7 +461,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.author_id = ''
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionAuthorIdError,
             'Expected author_id to be in a valid user ID format',
         ):
             suggestion.validate()
@@ -486,7 +490,8 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.final_reviewer_id = 1  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected final_reviewer_id to be a string'
+            suggestion_domain_errors.InvalidSuggestionFinalReviewerIdTypeError,
+            'Expected final_reviewer_id to be a string',
         ):
             suggestion.validate()
 
@@ -514,7 +519,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.final_reviewer_id = ''
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionFinalReviewerIdError,
             'Expected final_reviewer_id to be in a valid user ID format',
         ):
             suggestion.validate()
@@ -543,7 +548,8 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.score_category = 0  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected score_category to be a string'
+            suggestion_domain_errors.InvalidSuggestionScoreCategoryTypeError,
+            'Expected score_category to be a string',
         ):
             suggestion.validate()
 
@@ -568,7 +574,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.score_category = 'score.score_type.score_sub_type'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionScoreCategoryFormatError,
             'Expected score_category to be of the form'
             ' score_type.score_sub_type',
         ):
@@ -576,7 +582,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.score_category = 'invalid_score_category'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionScoreCategoryFormatError,
             'Expected score_category to be of the form'
             ' score_type.score_sub_type',
         ):
@@ -603,7 +609,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.score_category = 'invalid_score_type.score_sub_type'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionScoreTypeError,
             'Expected the first part of score_category to be among allowed'
             ' choices',
         ):
@@ -633,7 +639,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.change_cmd = {}  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionChangeCmdTypeError,
             'Expected change_cmd to be an ExplorationChange',
         ):
             suggestion.validate()
@@ -659,7 +665,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.score_category = 'question.score_sub_type'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionScoreTypeError,
             'Expected the first part of score_category to be content',
         ):
             suggestion.validate()
@@ -684,7 +690,8 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.change_cmd.cmd = 'invalid_cmd'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected cmd to be edit_state_property'
+            suggestion_domain_errors.InvalidSuggestionChangeCmdError,
+            'Expected cmd to be edit_state_property',
         ):
             suggestion.validate()
 
@@ -713,7 +720,8 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
         # ignore here.
         suggestion.change_cmd.property_name = 'invalid_property'  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected property_name to be content'
+            suggestion_domain_errors.InvalidSuggestionChangeCmdError,
+            'Expected property_name to be content',
         ):
             suggestion.validate()
 
@@ -740,7 +748,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
         suggestion.language_code = 'wrong_language_code'
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionLanguageCodeError,
             'Expected language_code to be None, received wrong_language_code',
         ):
             suggestion.validate()
@@ -769,7 +777,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.change_cmd.state_name = 'invalid_state_name'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreAcceptValidationError,
             'Expected invalid_state_name to be a valid state name',
         ):
             suggestion.pre_accept_validate()
@@ -858,7 +866,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
             'old_value': None,
         }
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
             'The new change_cmd property_name must be equal to content',
         ):
             suggestion.pre_update_validate(
@@ -890,7 +898,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
             'old_value': None,
         }
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
             'The new change_cmd state_name must be equal to state_1',
         ):
             suggestion.pre_update_validate(
@@ -929,7 +937,8 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
             'old_value': None,
         }
         with self.assertRaisesRegex(
-            utils.ValidationError, 'The new html must not match the old html'
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
+            'The new html must not match the old html',
         ):
             suggestion.pre_update_validate(
                 exp_domain.EditExpStatePropertyContentCmd(change_cmd)
@@ -953,7 +962,7 @@ class SuggestionEditStateContentUnitTests(test_utils.GenericTestBase):
         )
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
             'The new change_cmd cmd must be equal to edit_state_property',
         ):
             suggestion.pre_update_validate(
@@ -1225,7 +1234,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
             'state_name': 'Introduction',
         }
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
             'The new change_cmd cmd must be equal to %s'
             % (exp_domain.CMD_ADD_WRITTEN_TRANSLATION),
         ):
@@ -1257,7 +1266,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
             'data_format': 'html',
         }
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
             'The new change_cmd state_name must be equal to Introduction',
         ):
             suggestion.pre_update_validate(exp_domain.ExplorationChange(change))
@@ -1288,7 +1297,8 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
             'data_format': 'html',
         }
         with self.assertRaisesRegex(
-            utils.ValidationError, 'The language code must be equal to hi'
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
+            'The language code must be equal to hi',
         ):
             suggestion.pre_update_validate(exp_domain.ExplorationChange(change))
 
@@ -1318,7 +1328,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
             'data_format': 'html',
         }
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
             'The new change_cmd content_html must be equal to <p>This is a '
             'content.</p>',
         ):
@@ -1393,7 +1403,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         )
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionTranslationLengthError,
             'Translation exceeds the allowed character limit. The translation '
             'for the above content must be 36 characters or fewer.',
         ):
@@ -1427,7 +1437,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         )
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionTranslationLengthError,
             'Translation exceeds the allowed character limit. The translation '
             'for the above content must be %s characters or fewer.'
             % android_validation_constants.MAX_CHARS_IN_TOPIC_NAME,
@@ -1462,7 +1472,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         )
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionTranslationLengthError,
             'Translation exceeds the allowed character limit. The translation '
             'for the above content must be %s characters or fewer.'
             % android_validation_constants.MAX_CHARS_IN_TOPIC_DESCRIPTION,
@@ -1511,7 +1521,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.suggestion_type = 'invalid_suggestion_type'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionTypeError,
             'Expected suggestion_type to be among allowed choices',
         ):
             suggestion.validate()
@@ -1537,7 +1547,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.target_type = 'invalid_target_type'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionTargetTypeError,
             'Expected target_type to be among allowed choices',
         ):
             suggestion.validate()
@@ -1566,7 +1576,8 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.target_id = 0  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected target_id to be a string'
+            suggestion_domain_errors.InvalidSuggestionTargetIdTypeError,
+            'Expected target_id to be a string',
         ):
             suggestion.validate()
 
@@ -1594,7 +1605,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.target_version_at_submission = 'invalid_version'  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionTargetVersionTypeError,
             'Expected target_version_at_submission to be an int',
         ):
             suggestion.validate()
@@ -1620,7 +1631,8 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.status = 'invalid_status'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected status to be among allowed choices'
+            suggestion_domain_errors.InvalidSuggestionStatusError,
+            'Expected status to be among allowed choices',
         ):
             suggestion.validate()
 
@@ -1648,7 +1660,8 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.author_id = 0  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected author_id to be a string'
+            suggestion_domain_errors.InvalidSuggestionAuthorIdTypeError,
+            'Expected author_id to be a string',
         ):
             suggestion.validate()
 
@@ -1673,7 +1686,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.author_id = ''
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionAuthorIdError,
             'Expected author_id to be in a valid user ID format.',
         ):
             suggestion.validate()
@@ -1702,7 +1715,8 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.final_reviewer_id = 1  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected final_reviewer_id to be a string'
+            suggestion_domain_errors.InvalidSuggestionFinalReviewerIdTypeError,
+            'Expected final_reviewer_id to be a string',
         ):
             suggestion.validate()
 
@@ -1727,7 +1741,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.final_reviewer_id = ''
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionFinalReviewerIdError,
             'Expected final_reviewer_id to be in a valid user ID format',
         ):
             suggestion.validate()
@@ -1756,7 +1770,8 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.score_category = 0  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected score_category to be a string'
+            suggestion_domain_errors.InvalidSuggestionScoreCategoryTypeError,
+            'Expected score_category to be a string',
         ):
             suggestion.validate()
 
@@ -1781,7 +1796,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.score_category = 'score.score_type.score_sub_type'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionScoreCategoryFormatError,
             'Expected score_category to be of the form'
             ' score_type.score_sub_type',
         ):
@@ -1789,7 +1804,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.score_category = 'invalid_score_category'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionScoreCategoryFormatError,
             'Expected score_category to be of the form'
             ' score_type.score_sub_type',
         ):
@@ -1816,7 +1831,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.score_category = 'invalid_score_type.score_sub_type'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionScoreTypeError,
             'Expected the first part of score_category to be among allowed'
             ' choices',
         ):
@@ -1846,7 +1861,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.change_cmd = {}  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionChangeCmdTypeError,
             'Expected change_cmd to be an ExplorationChange',
         ):
             suggestion.validate()
@@ -1872,7 +1887,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.score_category = 'question.score_sub_type'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionScoreTypeError,
             'Expected the first part of score_category to be translation',
         ):
             suggestion.validate()
@@ -1898,7 +1913,8 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.change_cmd.cmd = 'invalid_cmd'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected cmd to be add_written_translation'
+            suggestion_domain_errors.InvalidSuggestionChangeCmdError,
+            'Expected cmd to be add_written_translation',
         ):
             suggestion.validate()
 
@@ -1957,7 +1973,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         suggestion.language_code = 'wrong_language_code'
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionLanguageCodeMismatchError,
             'Expected language_code to be %s, '
             'received wrong_language_code' % expected_language_code,
         ):
@@ -1989,7 +2005,8 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         suggestion.language_code = None  # type: ignore[assignment]
 
         with self.assertRaisesRegex(
-            utils.ValidationError, 'language_code cannot be None'
+            suggestion_domain_errors.InvalidSuggestionLanguageCodeError,
+            'language_code cannot be None',
         ):
             suggestion.validate()
 
@@ -2016,7 +2033,8 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.change_cmd.language_code = 'invalid_code'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Invalid language_code: invalid_code'
+            suggestion_domain_errors.InvalidSuggestionLanguageCodeError,
+            'Invalid language_code: invalid_code',
         ):
             suggestion.validate()
 
@@ -2063,7 +2081,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
 
         suggestion.change_cmd.state_name = 'invalid_state_name'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreAcceptValidationError,
             'Expected invalid_state_name to be a valid state name',
         ):
             suggestion.pre_accept_validate()
@@ -2091,7 +2109,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         # to belong to the exploration as well.
         suggestion.change_cmd.content_id = 'invalid_content_id'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreAcceptValidationError,
             'Expected invalid_content_id to be a valid content ID',
         ):
             suggestion.pre_accept_validate()
@@ -2134,7 +2152,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
             feature_flag_services, 'is_feature_flag_enabled', lambda *args: True
         ):
             with self.assertRaisesRegex(
-                utils.ValidationError,
+                suggestion_domain_errors.SuggestionPreAcceptValidationError,
                 'Expected invalid_metadata_content_id to be a valid metadata content ID',
             ):
                 suggestion.pre_accept_validate()
@@ -2177,7 +2195,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
         suggestion.target_id = 'skill1'
         suggestion.change_cmd.content_id = 'invalid_content_id'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreAcceptValidationError,
             'Expected invalid_content_id to be a valid content ID',
         ):
             suggestion.pre_accept_validate()
@@ -2190,7 +2208,7 @@ class SuggestionTranslateContentUnitTests(test_utils.GenericTestBase):
             lambda *args, **kwargs: object(),
         ):
             with self.assertRaisesRegex(
-                utils.ValidationError,
+                suggestion_domain_errors.SuggestionPreAcceptValidationError,
                 'Expected entity to be a translatable object',
             ):
                 suggestion.pre_accept_validate()
@@ -2647,7 +2665,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.score_category = 'content.score_sub_type'
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionScoreTypeError,
             'Expected the first part of score_category to be "question"',
         ):
             suggestion.validate()
@@ -2678,7 +2696,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.change_cmd = 'invalid_change'  # type: ignore[assignment]
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionChangeCmdTypeError,
             'Expected change_cmd to be an instance of QuestionSuggestionChange',
         ):
             suggestion.validate()
@@ -2706,7 +2724,8 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.change_cmd.cmd = None
 
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected change_cmd to contain cmd'
+            suggestion_domain_errors.InvalidSuggestionChangeCmdError,
+            'Expected change_cmd to contain cmd',
         ):
             suggestion.validate()
 
@@ -2733,7 +2752,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.change_cmd.cmd = 'invalid_cmd'
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionChangeCmdError,
             'Expected cmd to be create_new_fully_specified_question',
         ):
             suggestion.validate()
@@ -2764,7 +2783,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.change_cmd.question_dict = None  # type: ignore[assignment]
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionChangeCmdError,
             'Expected change_cmd to contain question_dict',
         ):
             suggestion.validate()
@@ -2801,7 +2820,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.change_cmd.question_dict = question_dict
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionStateSchemaVersionError,
             'Expected question state schema version to be %s, '
             'received 0' % feconf.CURRENT_STATE_SCHEMA_VERSION,
         ):
@@ -2831,7 +2850,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.change_cmd.skill_difficulty = None  # type: ignore[assignment]
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionSkillDifficultyError,
             'Expected change_cmd to contain skill_difficulty',
         ):
             suggestion.validate()
@@ -2857,7 +2876,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.change_cmd.skill_difficulty = 0.4
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionSkillDifficultyError,
             'Expected change_cmd skill_difficulty to be one of ',
         ):
             suggestion.validate()
@@ -2892,7 +2911,8 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.change_cmd.skill_id = None  # type: ignore[assignment]
 
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected change_cmd to contain skill_id'
+            suggestion_domain_errors.InvalidSuggestionChangeCmdError,
+            'Expected change_cmd to contain skill_id',
         ):
             suggestion.pre_accept_validate()
 
@@ -2923,7 +2943,8 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.change_cmd.skill_id = skill_services.get_new_skill_id()
 
         with self.assertRaisesRegex(
-            utils.ValidationError, 'The skill with the given id doesn\'t exist.'
+            suggestion_domain_errors.SuggestionPreAcceptValidationError,
+            'The skill with the given id doesn\'t exist.',
         ):
             suggestion.pre_accept_validate()
 
@@ -2972,7 +2993,8 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.change_cmd.skill_id = skill_services.get_new_skill_id()
 
         with self.assertRaisesRegex(
-            utils.ValidationError, 'The skill with the given id doesn\'t exist.'
+            suggestion_domain_errors.SuggestionPreAcceptValidationError,
+            'The skill with the given id doesn\'t exist.',
         ):
             suggestion.accept('commit message')
 
@@ -3004,7 +3026,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         # codebase we plan to get rid of the tests that intentionally test wrong
         # inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
             'The new change_cmd cmd must be equal to '
             'create_new_fully_specified_question',
         ):
@@ -3049,7 +3071,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         }
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
             'The new change_cmd skill_id must be equal to skill_1',
         ):
             suggestion.pre_update_validate(
@@ -3111,7 +3133,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         }
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionPreUpdateValidationError,
             'At least one of the new skill_difficulty or question_dict '
             'should be changed.',
         ):
@@ -3283,7 +3305,8 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.author_id = 0  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected author_id to be a string'
+            suggestion_domain_errors.InvalidSuggestionAuthorIdTypeError,
+            'Expected author_id to be a string',
         ):
             suggestion.validate()
 
@@ -3308,7 +3331,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
 
         suggestion.author_id = ''
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionAuthorIdError,
             'Expected author_id to be in a valid user ID format.',
         ):
             suggestion.validate()
@@ -3337,7 +3360,8 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         # inputs that we can normally catch by typing.
         suggestion.final_reviewer_id = 1  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected final_reviewer_id to be a string'
+            suggestion_domain_errors.InvalidSuggestionFinalReviewerIdTypeError,
+            'Expected final_reviewer_id to be a string',
         ):
             suggestion.validate()
 
@@ -3362,7 +3386,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
 
         suggestion.final_reviewer_id = ''
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionFinalReviewerIdError,
             'Expected final_reviewer_id to be in a valid user ID format',
         ):
             suggestion.validate()
@@ -3399,7 +3423,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
 
         expected_question_dict['language_code'] = 'wrong_language_code'
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.SuggestionLanguageCodeMismatchError,
             'Expected question language_code.wrong_language_code. to be same '
             'as suggestion language_code.en.',
         ):
@@ -3431,7 +3455,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         suggestion.language_code = None  # type: ignore[assignment]
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionLanguageCodeError,
             'Expected language_code to be en, received None',
         ):
             suggestion.validate()
@@ -3892,7 +3916,7 @@ class SuggestionAddQuestionTest(test_utils.GenericTestBase):
         )
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            suggestion_domain_errors.InvalidSuggestionStateSchemaVersionError,
             'Expected state schema version to be in between 25',
         ):
             suggestion_registry.SuggestionAddQuestion(
