@@ -1558,9 +1558,7 @@ class CollectionSnapshotMetadataTests(test_utils.GenericTestBase):
                 'category': 'A category',
             }
         ]
-        self.snapshot_metadata_dict: (
-            collection_domain.CollectionSnapshotMetadataDict
-        ) = {
+        self.snapshot_metadata_dict: collection_domain.CollectionSnapshotMetadataDict = {
             'collection_id': 'col123',
             'version': 1,
             'committer_id': self.valid_user_id,
@@ -1714,9 +1712,7 @@ class CollectionSnapshotMetadataTests(test_utils.GenericTestBase):
         ):
             self.snapshot_metadata.validate()
 
-        for (
-            commit_type
-        ) in (
+        for commit_type in (
             collection_domain.CollectionSnapshotMetadata.SUPPORTED_COMMIT_TYPES
         ):
             self.snapshot_metadata.commit_type = commit_type
