@@ -90,6 +90,8 @@ export default {
     VoiceoverAdmin: 'http://localhost:8181/voiceover-admin',
     splash: 'http://localhost:8181/splash',
     Teach: 'http://localhost:8181/teach',
+    TechnicalFeedbackDashboard:
+      'http://localhost:8181/technical-feedback-dashboard',
     Terms: 'http://localhost:8181/terms',
     TopicAndSkillsDashboard:
       'http://localhost:8181/topics-and-skills-dashboard',
@@ -145,6 +147,7 @@ export default {
     QUESTION_ADMIN: 'question admin',
     QUESTION_COORDINATOR: 'question coordinator',
     VOICEOVER_ADMIN: 'voiceover admin',
+    TECH_TEAM_LEAD: 'tech team lead',
     TOPIC_MANAGER: 'topic manager',
     MODERATOR: 'moderator',
     RELEASE_COORDINATOR: 'release coordinator',
@@ -170,6 +173,7 @@ export default {
       __dirname,
       '../../data/classroom-banner.png'
     ),
+    oppiaPage: path.resolve(__dirname, '../../data/oppia-page.png'),
     profilePicture: path.resolve(__dirname, '../../data/profile-picture.svg'),
     IntroContentVoiceoverInHindi: path.resolve(
       __dirname,

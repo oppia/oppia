@@ -48,6 +48,7 @@ import {
   PracticeQuestionReviewerFactory,
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
+import {TechTeamLeadFactory} from '../user/tech-team-lead';
 
 const ROLES = testConstants.Roles;
 const cookieBannerAcceptButton =
@@ -66,6 +67,7 @@ const USER_ROLE_MAPPING = {
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
   [ROLES.VOICEOVER_ADMIN]: VoiceoverAdminFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
+  [ROLES.TECH_TEAM_LEAD]: TechTeamLeadFactory,
 } as const;
 
 // Roles that are not reflected on the admin page after assignment.

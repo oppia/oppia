@@ -195,6 +195,22 @@ const removeModalCancelButtonSelector =
 const removeModalConfirmButtonSelector =
   '.e2e-test-remove-activity-modal-container .e2e-test-modal-confirm-delete-button';
 
+// Lesson player and website issue reports.
+const mobileOpenOptionsButton = '.e2e-test-mobile-open-options-button';
+const lessonSidebarToggleButton = '.e2e-test-player-sidebar-toggle';
+const mobileLessonReportButton = '.e2e-test-lesson-mobile-report-button';
+const desktopLessonReportButton = '.e2e-test-lesson-desktop-report-button';
+const brokenLayoutChip = '.e2e-test-report-issue-broken-layout-chip';
+const otherIssueChip = '.e2e-test-report-issue-other-chip';
+const feedbackScreenshotInput =
+  'input[type="file"].e2e-test-photo-upload-input';
+const feedbackScreenshotPreview = '.e2e-test-feedback-screenshot-preview img';
+const feedbackModalTextarea = '.e2e-test-feedback-modal-textarea';
+const technicalLogsCheckbox = '.e2e-test-technical-logs';
+const technicalLogsLabel = '.e2e-test-technical-logs-label';
+const feedbackModal = '.oppia-feedback-modal';
+const reportSiteProblemLink = '.e2e-test-report-site-problem-link';
+
 const reportExplorationButtonSelector = '.e2e-test-report-exploration-button';
 const reportExplorationTextAreaSelector =
   '.e2e-test-report-exploration-text-area';
@@ -221,6 +237,12 @@ const explorationSummaryTileTitleSpanSelector =
   '.e2e-test-exp-summary-tile-title span span';
 const profileMenuLink = '.e2e-test-profile-link';
 const profileContainerSelector = '.e2e-test-profile-container';
+
+interface IssueReport {
+  text: string;
+  includeTechnicalLogs: boolean;
+  screenshotPath?: string;
+}
 
 export class LoggedInUser extends BaseUser {
   /**
@@ -2096,6 +2118,111 @@ export class LoggedInUser extends BaseUser {
       newError.stack = (error as Error).stack;
       throw newError;
     }
+  }
+
+  /**
+   * Opens the new lesson player, which uses a different route from /explore/.
+   */
+  async playLesson(explorationId: string): Promise<void> {
+    await this.goto(`${baseUrl}/lesson/${explorationId}`);
+  }
+
+  /**
+   * Toggles the lesson options menu on mobile or the sidebar on desktop.
+   */
+  async toggleOptionsSidebar(): Promise<void> {
+    await this.clickOnElementWithSelector(
+      this.isViewportAtMobileWidth()
+        ? mobileOpenOptionsButton
+        : lessonSidebarToggleButton
+    );
+  }
+
+  /**
+   * Reports a website issue from the signed-in user's profile menu.
+   */
+  async reportWebsiteIssue(report: IssueReport): Promise<void> {
+    await this.clickOnProfileDropdown();
+    await this.expectProfileDropdownToContainElementWithContent(
+      'Report a Website Issue'
+    );
+    await this.clickOnElementWithSelector(reportSiteProblemLink);
+    await this.submitIssueReport('Report a Website Issue', report);
+  }
+
+  /**
+   * Reports a technical issue from the open lesson options menu.
+   */
+  async reportLessonIssue(
+    category: 'broken layout' | 'other',
+    report: IssueReport
+  ): Promise<void> {
+    await this.clickOnElementWithSelector(
+      this.isViewportAtMobileWidth()
+        ? mobileLessonReportButton
+        : desktopLessonReportButton
+    );
+    const chip = this.page.locator(
+      category === 'broken layout' ? brokenLayoutChip : otherIssueChip
+    );
+    await chip.click();
+    await expect(chip).toHaveClass(/\bselected\b/);
+    await this.submitIssueReport('Report an Issue', report);
+  }
+
+  /**
+   * Waits for the application to stage the file before submitting the report.
+   */
+  private async addFeedbackScreenshot(screenshotPath: string): Promise<void> {
+    const modal = this.page.locator(feedbackModal);
+    await modal.locator(feedbackScreenshotInput).setInputFiles(screenshotPath);
+
+    // The preview is rendered only after the screenshot is in local storage.
+    const preview = modal.locator(feedbackScreenshotPreview);
+    await expect(preview).toBeVisible({timeout: 30000});
+    await expect
+      .poll(
+        () =>
+          preview.evaluate(
+            (image: HTMLImageElement) =>
+              image.complete &&
+              image.naturalWidth > 0 &&
+              image.naturalHeight > 0
+          ),
+        {timeout: 30000}
+      )
+      .toBe(true);
+  }
+
+  /**
+   * Submits the shared issue form and verifies that the server accepted it.
+   */
+  private async submitIssueReport(
+    title: 'Report a Website Issue' | 'Report an Issue',
+    report: IssueReport
+  ): Promise<void> {
+    const modal = this.page.locator(feedbackModal);
+    await modal.locator(feedbackModalTextarea).fill(report.text);
+    if (report.screenshotPath) {
+      await this.addFeedbackScreenshot(report.screenshotPath);
+    }
+    const logs = modal.locator(technicalLogsCheckbox);
+    await expect(logs).toBeVisible();
+    await expect(modal.locator(technicalLogsLabel)).toHaveText(
+      'Include technical error logs to help the team fix this faster (highly recommended).'
+    );
+    await logs.setChecked(report.includeTechnicalLogs);
+    await expect(logs).toBeChecked({checked: report.includeTechnicalLogs});
+
+    const [response] = await Promise.all([
+      this.page.waitForResponse(
+        res =>
+          res.request().method() === 'POST' &&
+          new URL(res.url()).pathname === '/platform-feedback'
+      ),
+      this.clickButtonInModal(title, 'confirm'),
+    ]);
+    expect(response.ok()).toBe(true);
   }
 
   /**
