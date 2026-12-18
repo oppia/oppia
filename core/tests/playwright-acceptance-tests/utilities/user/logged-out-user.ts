@@ -62,12 +62,9 @@ const partneringWithOppiaImageSelector =
   '.e2e-test-partnering-with-oppia-image';
 const learnerStoriesCarouselSelector =
   '.e2e-test-learner-stories-carousel-container';
-const learnerStoriesCarouselNextButtonSelector =
-  `${learnerStoriesCarouselSelector} .carousel-control-next`;
-const learnerStoriesCarouselPrevButtonSelector =
-  `${learnerStoriesCarouselSelector} .carousel-control-prev`;
-const learnerStoriesActiveSlideHeadingSelector =
-  `${learnerStoriesCarouselSelector} .carousel-item.active .oppia-partnerships-h4`;
+const learnerStoriesCarouselNextButtonSelector = `${learnerStoriesCarouselSelector} .carousel-control-next`;
+const learnerStoriesCarouselPrevButtonSelector = `${learnerStoriesCarouselSelector} .carousel-control-prev`;
+const learnerStoriesActiveSlideHeadingSelector = `${learnerStoriesCarouselSelector} .carousel-item.active .oppia-partnerships-h4`;
 const navbarGetInvolvedTabPartnershipsButton =
   'a.e2e-test-navbar-get-involved-menu-school-and-organizations-button';
 const mobileSidebarGetInvolvedMenuPartnershipsButton =
