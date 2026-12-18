@@ -696,21 +696,22 @@ export class TopicManager extends BaseUser {
   }
 
   /**
-   * Inserts a worked example ("Type the number one" / "1") into the rich text
-   * editor that is currently open.
+   * Inserts a worked example into the rich text editor that is currently open.
+   * @param {string} question - The question of the worked example.
+   * @param {string} answer - The solution of the worked example.
    */
-  async insertWorkedExampleInOpenRte(): Promise<void> {
+  async insertWorkedExampleInOpenRte(
+    question: string = 'Type the number one',
+    answer: string = '1'
+  ): Promise<void> {
     await this.clickOnElementWithSelector(insertWorkedExampleButton);
     await this.expectElementToBeVisible(editWorkedExampleModalQuestionRte);
     await this.clearAllTextFrom(editWorkedExampleModalQuestionRte);
-    await this.typeInInputField(
-      editWorkedExampleModalQuestionRte,
-      'Type the number one'
-    );
+    await this.typeInInputField(editWorkedExampleModalQuestionRte, question);
     await this.expectElementToBeVisible(editWorkedExampleModalAnswerRte);
     await this.clearAllTextFrom(editWorkedExampleModalAnswerRte);
     await this.waitForElementToStabilize(editWorkedExampleModalAnswerRte);
-    await this.typeInInputField(editWorkedExampleModalAnswerRte, '1');
+    await this.typeInInputField(editWorkedExampleModalAnswerRte, answer);
     await this.clickOnElementWithSelector(rteComponentSaveButton);
     await this.expectElementToBeVisible(rteComponentSaveButton, false);
   }
