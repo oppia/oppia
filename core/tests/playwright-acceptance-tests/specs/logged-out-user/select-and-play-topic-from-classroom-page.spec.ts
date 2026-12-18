@@ -35,7 +35,7 @@ test.describe('Logged-out User', function () {
   let explorationId: string | null;
 
   test.beforeAll(async function ({browser}) {
-    test.setTimeout(900000);
+    test.setTimeout(600000);
     loggedOutUser = await UserFactory.createLoggedOutUser(browser);
 
     curriculumAdmin = await UserFactory.createNewUser(
