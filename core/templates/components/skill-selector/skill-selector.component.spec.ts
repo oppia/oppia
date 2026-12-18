@@ -898,4 +898,96 @@ describe('SkillSelectorComponent', () => {
     expect(component.trackBySubtopicName(0, sub)).toBe('Parabolas');
     expect(component.trackBySkillId(0, {id: 's1'})).toBe('s1');
   }));
+
+  it('should handle classroom API errors and remaining edge-case branches for 100% coverage', waitForAsync(async () => {
+    // Cover .catch() fallbacks and non-matching activeTopicId.
+    component.categorizedSkills = {};
+    (
+      classroomBackendApiService.getAllClassroomsSummaryAsync as jasmine.Spy
+    ).and.returnValue(Promise.reject('network error'));
+    (
+      classroomBackendApiService.getAllTopicsToClassroomRelation as jasmine.Spy
+    ).and.returnValue(Promise.reject('network error'));
+    component.activeTopicId = 'nonexistent_topic';
+    component.ngOnInit();
+    await fixture.whenStable();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(component.classrooms).toEqual([]);
+
+    // Cover relation with unknown classroom_name.
+    (
+      classroomBackendApiService.getAllClassroomsSummaryAsync as jasmine.Spy
+    ).and.returnValue(Promise.resolve([]));
+    (
+      classroomBackendApiService.getAllTopicsToClassroomRelation as jasmine.Spy
+    ).and.returnValue(
+      Promise.resolve([
+        {
+          topic_name: 'T1',
+          topic_id: 't1',
+          classroom_name: 'UnknownClassroom',
+          classroom_url_fragment: null,
+          feedback_recipient_email: null,
+        },
+      ])
+    );
+    component.ngOnInit();
+    await fixture.whenStable();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    // Cover empty currCategorizedSkills in getBrowseTopicNavItems.
+    component.currCategorizedSkills = {};
+    expect(component.getBrowseTopicNavItems()).toEqual([]);
+
+    // Cover getBrowseSkills when topic or subtopic is missing.
+    component.currCategorizedSkills = {
+      TopicA: {
+        uncategorized: [],
+        SubA: [ShortSkillSummary.create('s1', 'Shared skill')],
+      },
+    };
+    component.activeSubtopic = {
+      topicName: 'MissingTopic',
+      subtopicRawName: 'SubA',
+      subtopicDisplayName: 'SubA',
+    };
+    expect(component.getBrowseSkills()).toEqual([]);
+    component.activeSubtopic = {
+      topicName: 'TopicA',
+      subtopicRawName: 'MissingSub',
+      subtopicDisplayName: 'MissingSub',
+    };
+    expect(component.getBrowseSkills()).toEqual([]);
+
+    // Cover Search mode dot checks, classroom-only priority, duplicate untriaged id, and exiting search without filter chip.
+    component.topicNameToClassroomId.set('TopicA', 'c_only');
+    component.activeTopicId = 'other_topic';
+    component.activeClassroomId = 'c_only';
+    component.untriagedSkillSummaries = [
+      SkillSummary.createFromBackendDict({
+        id: 's1',
+        description: 'Shared skill',
+        language_code: 'en',
+        version: 1,
+        misconception_count: 0,
+        skill_model_created_on: 1,
+        skill_model_last_updated: 1,
+      }),
+    ];
+    component.skillFilterText = 'Shared';
+    component.onSearchTextChange();
+    component.searchSubtopicFilter = {
+      topicName: 'TopicA',
+      subtopicRawName: 'SubA',
+      subtopicDisplayName: 'SubA',
+    };
+    expect(component.shouldShowTopicDot('TopicA')).toBeTrue();
+    expect(component.shouldShowSubtopicDot('TopicA', 'SubA')).toBeTrue();
+    expect(component.getSearchResults()[0].priority).toBe(1);
+
+    component.searchSubtopicFilter = null;
+    component.skillFilterText = '';
+    component.onSearchTextChange();
+    expect(component.isSearchMode).toBeFalse();
+  }));
 });

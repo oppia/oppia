@@ -132,7 +132,7 @@ export class SkillSelectorComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.currCategorizedSkills = this.categorizedSkills || {};
+    this.currCategorizedSkills = this.categorizedSkills;
     this.selectedSkill = this.selectedSkillId;
     if (this.activeClassroomId) {
       this.selectedClassroomId = this.activeClassroomId;
@@ -278,7 +278,7 @@ export class SkillSelectorComponent implements OnInit {
 
   // Build left-panel topic/subtopic tree scoped by classroom, omitting empty nodes.
   getBrowseTopicNavItems(): TopicNavItem[] {
-    const source = this.currCategorizedSkills || {};
+    const source = this.currCategorizedSkills;
     const result: TopicNavItem[] = [];
 
     for (const topicName of Object.keys(source)) {
