@@ -171,6 +171,7 @@ export default {
       '../../data/classroom-banner.png'
     ),
     profilePicture: path.resolve(__dirname, '../../data/profile-picture.svg'),
+    oppiaPage: path.resolve(__dirname, '../../data/oppia-page.png'),
     IntroContentVoiceoverInHindi: path.resolve(
       __dirname,
       '../../data/intro-content-hi.mp3'

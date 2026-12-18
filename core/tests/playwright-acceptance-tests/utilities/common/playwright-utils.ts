@@ -866,6 +866,31 @@ export class BaseUser {
   }
 
   /**
+   * Expects the modal title to match the expected title.
+   * @param {string} expectedTitle - The expected modal title.
+   */
+  async expectModalTitleToBe(expectedTitle: string): Promise<void> {
+    await this.expectElementToBeVisible(commonModalTitleSelector);
+    await this.expectTextContentToBe(commonModalTitleSelector, expectedTitle);
+  }
+
+  /**
+   * Verifies that the tooltip text matches the expected tooltip text.
+   * @param {string} selector - The selector of the element to hover over.
+   * @param {string} expectedToolTip - The expected tooltip text.
+   */
+  async expectToolTipTextToBe(
+    selector: string,
+    expectedToolTip: string
+  ): Promise<void> {
+    await this.page.waitForSelector(selector, {state: 'visible'});
+    await this.page.hover(selector);
+    await this.page.waitForSelector('.tooltip', {state: 'visible'});
+    const tooltipText = await this.page.$eval('.tooltip', el => el.textContent);
+    expect(tooltipText).toBe(expectedToolTip);
+  }
+
+  /**
    * Function to expect the page to have no translation ids.
    */
   async expectPageHasNoTranslationIds(): Promise<void> {
