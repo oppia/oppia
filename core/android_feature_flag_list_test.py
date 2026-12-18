@@ -118,9 +118,12 @@ class AndroidFeatureFlagListTest(test_utils.GenericTestBase):
 
     def test_all_feature_flags_have_descriptions_and_valid_states(self) -> None:
         invalid_feature_names: List[str] = []
-        for feature_name, (
-            description,
-            state,
+        for (
+            feature_name,
+            (
+                description,
+                state,
+            ),
         ) in (
             android_feature_flag_list.FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE.items()
         ):

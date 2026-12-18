@@ -127,8 +127,7 @@ class MigrateWebReleaseCoordinatorRoleJob(base_jobs.JobBase):
                 | 'Report users with release coordinator role count'
                 >> beam.Map(
                     lambda count: job_run_result.JobRunResult.as_stdout(
-                        'users_with_release_coordinator_role_count: '
-                        '%s' % count
+                        'users_with_release_coordinator_role_count: %s' % count
                     )
                 )
             )
