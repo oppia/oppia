@@ -330,6 +330,7 @@ const newMemberRoleSelect = 'mat-select.e2e-test-role-select';
 const collaboratorRoleOption = 'Collaborator (can make changes)';
 const playtesterRoleOption = 'Playtester (can give feedback)';
 const saveRoleButton = 'button.e2e-test-save-role';
+const rolesWarningMessageSelector = '.e2e-test-title-warning';
 const collaboratorRoleNames = '.e2e-test-editor-role-names';
 const playtesterRoleNames = '.e2e-test-viewer-role-names';
 const deleteExplorationButton = '.e2e-test-delete-exploration-button';
@@ -3657,6 +3658,54 @@ export class ExplorationEditor extends BaseUser {
     showMessage(
       `${username} has been added as manager role (after form open).`
     );
+  }
+
+  /**
+   * Enters a username in the roles form and blurs the input field to trigger validation.
+   * @param {string} username - The username to enter.
+   */
+  async enterUsernameAndBlurInRolesForm(username: string): Promise<void> {
+    await this.expectElementToBeVisible(addUsernameInputBox);
+    await this.clickOnElementWithSelector(addUsernameInputBox);
+    await this.typeInInputField(addUsernameInputBox, username);
+    await this.page.keyboard.press('Tab');
+  }
+
+  /**
+   * Checks if the Save role button is enabled or disabled.
+   * @param {boolean} disabled - Whether the button should be disabled.
+   */
+  async expectSaveRoleButtonToBeDisabled(
+    disabled: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(saveRoleButton);
+    await this.page.waitForFunction(
+      ({selector, expectedDisabled}) => {
+        const element = document.querySelector(selector);
+        return (element as HTMLButtonElement)?.disabled === expectedDisabled;
+      },
+      {selector: saveRoleButton, expectedDisabled: disabled}
+    );
+  }
+
+  /**
+   * Verifies that the warning message in the roles form matches the expected text.
+   * @param {string} expectedMessage - The expected error/warning text.
+   */
+  async expectRolesWarningMessageToBe(expectedMessage: string): Promise<void> {
+    await this.expectElementToBeVisible(rolesWarningMessageSelector);
+    await this.expectTextContentToBe(
+      rolesWarningMessageSelector,
+      expectedMessage
+    );
+  }
+
+  /**
+   * Closes the roles form by clicking the Cancel button.
+   */
+  async closeRolesForm(): Promise<void> {
+    await this.clickOnElementWithText('Cancel');
+    await this.expectElementToBeVisible(saveRoleButton, false);
   }
 
   /**
