@@ -2202,7 +2202,9 @@ export class LoggedInUser extends BaseUser {
     report: IssueReport
   ): Promise<void> {
     const modal = this.page.locator(feedbackModal);
-    await modal.locator(feedbackModalTextarea).fill(report.text);
+    const description = modal.locator(feedbackModalTextarea);
+    await description.fill(report.text);
+    await expect(description).toHaveValue(report.text);
     if (report.screenshotPath) {
       await this.addFeedbackScreenshot(report.screenshotPath);
     }

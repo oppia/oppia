@@ -145,6 +145,9 @@ test.describe('Tech Team Lead', function () {
     });
     await learner.playLesson(expId);
     await learner.submitAnswer('1');
+    // Rendering the feedback refocuses the numeric input. Wait before opening
+    // the report modal so the lesson cannot capture the report text.
+    await learner.expectOppiaFeedbackToBe('Wrong, try again!');
     await learner.toggleOptionsSidebar();
     await learner.reportLessonIssue('broken layout', {
       text: layoutReport.description,
