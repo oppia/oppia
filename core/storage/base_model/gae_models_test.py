@@ -26,7 +26,7 @@ from core.constants import constants
 from core.platform import models
 from core.tests import test_utils
 
-from typing import Dict, List, Set, Union, cast
+from typing import Dict, List, Optional, Set, Union, cast
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -137,7 +137,7 @@ class BaseModelUnitTests(test_utils.GenericTestBase):
         model.put()
         all_models = base_models.BaseModel.get_all()
         self.assertEqual(all_models.count(), 1)
-        base_model = all_models.get()
+        base_model: Optional[base_models.BaseModel] = all_models.get()
 
         # Ruling out the possibility of None for mypy type checking.
         assert base_model is not None
@@ -476,7 +476,6 @@ class TestBaseFeedbackModel(base_models.BaseFeedbackModel):
 
 
 class BaseCommitLogEntryModelTests(test_utils.GenericTestBase):
-
     def test_get_deletion_policy_is_locally_pseudonymize(self) -> None:
         self.assertEqual(
             base_models.BaseCommitLogEntryModel.get_deletion_policy(),
@@ -507,7 +506,6 @@ class BaseCommitLogEntryModelTests(test_utils.GenericTestBase):
 
 
 class BaseSnapshotMetadataModelTests(test_utils.GenericTestBase):
-
     def test_has_reference_to_user_id(self) -> None:
         model1 = base_models.BaseSnapshotMetadataModel(
             id='model_id-1',
@@ -643,7 +641,6 @@ class BaseSnapshotMetadataModelTests(test_utils.GenericTestBase):
 
 
 class BaseSnapshotContentModelTests(test_utils.GenericTestBase):
-
     def test_get_version_string(self) -> None:
         model1 = base_models.BaseSnapshotContentModel(id='model_id-1')
         model1.update_timestamps()
@@ -1027,7 +1024,6 @@ class TestBaseModel(base_models.BaseModel):
 
 
 class BaseModelTests(test_utils.GenericTestBase):
-
     def test_create_raises_error_when_many_id_collisions_occur(self) -> None:
 
         # Swap dependent method get_by_id to simulate collision every time.
@@ -1232,8 +1228,7 @@ class BaseFeedbackModelTests(test_utils.GenericTestBase):
     ) -> None:
         with self.assertRaisesRegex(
             Exception,
-            'Subclasses of BaseFeedbackModel must define a non-empty '
-            'ID_PREFIX',
+            'Subclasses of BaseFeedbackModel must define a non-empty ID_PREFIX',
         ):
             base_models.BaseFeedbackModel._generate_new_id()  # pylint: disable=protected-access
 

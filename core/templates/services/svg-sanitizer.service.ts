@@ -31,9 +31,11 @@ export class SvgSanitizerService {
 
   cleanMathExpressionSvgString(svgString: string): string {
     // We need to modify/remove unnecessary attributes added by mathjax
-    // from the svg tag.
+    // from the svg tag. Replace HTML &nbsp; entities with numeric &#160;
+    // because XML parsers (image/svg+xml) do not define &nbsp;.
+    let xmlSafeSvgString = svgString.replace(/&nbsp;/g, '&#160;');
     let domParser = new DOMParser();
-    let doc = domParser.parseFromString(svgString, 'image/svg+xml');
+    let doc = domParser.parseFromString(xmlSafeSvgString, 'image/svg+xml');
     doc.querySelectorAll('*').forEach(node => {
       if (node.tagName.toLowerCase() === 'svg') {
         node.removeAttribute('xmlns:xlink');
@@ -46,7 +48,8 @@ export class SvgSanitizerService {
       // Remove the custom data attributes added by MathJax.
       // These custom attributes don't affect the rendering of the SVGs,
       // and they are not present in the white list for allowed attributes.
-      for (let i = 0; i < node.attributes.length; i++) {
+      // Iterate backwards because removeAttribute mutates the live NamedNodeMap.
+      for (let i = node.attributes.length - 1; i >= 0; i--) {
         if (node.attributes[i].name.toLowerCase().startsWith('data-')) {
           node.removeAttribute(node.attributes[i].name.toLowerCase());
         }
