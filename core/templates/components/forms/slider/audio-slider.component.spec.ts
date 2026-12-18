@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for audio slider component.
  */
 
-import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {NO_ERRORS_SCHEMA, SimpleChange} from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -59,16 +59,30 @@ describe('Audio Slider Component', () => {
   it('should calculate buffered percentage correctly', () => {
     component.max = 0;
     component.buffered = 10;
+    component.ngOnChanges({
+      max: new SimpleChange(undefined, 0, true),
+      buffered: new SimpleChange(0, 10, true),
+    });
     expect(component.bufferedPercentage).toBe(0);
 
     component.max = 100;
     component.buffered = 45;
+    component.ngOnChanges({
+      max: new SimpleChange(0, 100, false),
+      buffered: new SimpleChange(10, 45, false),
+    });
     expect(component.bufferedPercentage).toBe(45);
 
     component.buffered = 150;
+    component.ngOnChanges({
+      buffered: new SimpleChange(45, 150, false),
+    });
     expect(component.bufferedPercentage).toBe(100);
 
     component.buffered = -10;
+    component.ngOnChanges({
+      buffered: new SimpleChange(150, -10, false),
+    });
     expect(component.bufferedPercentage).toBe(0);
   });
 });

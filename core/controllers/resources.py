@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import urllib
 
 from core import feconf
@@ -147,38 +148,59 @@ class AssetDevHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
 
             fs = fs_services.GcsFileSystem(page_context, page_identifier)
             raw = fs.get('%s/%s' % (asset_type, filename))
-
-            self.response.cache_control.no_cache = None
-            self.response.cache_control.public = True
-            self.response.cache_control.max_age = 600
-            self.response.headers['Accept-Ranges'] = 'bytes'
-
-            range_header = self.request.headers.get('Range')
-            if range_header and range_header.startswith('bytes='):
-                byte_range = range_header[6:].split('-')
-                start = int(byte_range[0]) if byte_range[0] else 0
-                max_chunk_bytes = 65536
-                end = (
-                    int(byte_range[1])
-                    if len(byte_range) > 1 and byte_range[1]
-                    else min(start + max_chunk_bytes - 1, len(raw) - 1)
-                )
-                if start < len(raw):
-                    end = min(end, len(raw) - 1)
-                    self.response.status = 206
-                    self.response.headers['Content-Range'] = (
-                        'bytes %d-%d/%d' % (start, end, len(raw))
-                    )
-                    self.response.headers['Content-Length'] = str(
-                        end - start + 1
-                    )
-                    self.response.body_file = io.BytesIO(raw[start : end + 1])
-                    return
-
-            self.response.body_file = io.BytesIO(raw)
         except Exception as e:
             logging.exception('File not found: %s. %s' % (encoded_filename, e))
             raise self.NotFoundException
+
+        self.response.cache_control.no_cache = None
+        self.response.cache_control.public = True
+        self.response.cache_control.max_age = 600
+        self.response.headers['Accept-Ranges'] = 'bytes'
+
+        range_header = self.request.headers.get('Range')
+        if range_header is None:
+            self.response.body_file = io.BytesIO(raw)
+            return
+
+        file_size = len(raw)
+        match = re.fullmatch(r'bytes=(?:(\d+)-(\d*)|-(\d+))', range_header)
+        if not match or file_size == 0:
+            self.response.status = 416
+            self.response.headers['Content-Range'] = 'bytes */%d' % file_size
+            return
+
+        max_chunk_bytes = 65536
+        if match.group(3) is not None:
+            suffix_len = int(match.group(3))
+            if suffix_len == 0:
+                self.response.status = 416
+                self.response.headers['Content-Range'] = (
+                    'bytes */%d' % file_size
+                )
+                return
+            start = max(0, file_size - suffix_len)
+            end = file_size - 1
+        else:
+            start = int(match.group(1))
+            end = (
+                min(int(match.group(2)), file_size - 1)
+                if match.group(2)
+                else min(start + max_chunk_bytes - 1, file_size - 1)
+            )
+
+        if start >= file_size or start > end:
+            self.response.status = 416
+            self.response.headers['Content-Range'] = 'bytes */%d' % file_size
+            return
+
+        self.response.status = 206
+        self.response.headers['Content-Range'] = 'bytes %d-%d/%d' % (
+            start,
+            end,
+            file_size,
+        )
+        self.response.headers['Content-Length'] = str(end - start + 1)
+        self.response.body_file = io.BytesIO(raw[start : end + 1])
 
 
 class PromoBarHandlerNormalizedPayloadDict(TypedDict):

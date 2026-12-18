@@ -550,7 +550,7 @@ describe('Audio Bar Component', () => {
     }));
 
     it(
-      'should play audio track even when audio is not' + 'stored in cache',
+      'should play audio track even when audio is not stored in cache',
       fakeAsync(() => {
         component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
           filename: 'audio-en.mp3',
