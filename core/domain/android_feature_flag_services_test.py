@@ -156,12 +156,16 @@ class AndroidFeatureFlagServicesTests(test_utils.GenericTestBase):
             in_range = android_feature_flag_services.get_evaluated_android_feature_flags(
                 '2.5-abcdef-ga', 'installation'
             )
-            after_range = android_feature_flag_services.get_evaluated_android_feature_flags(
+            at_max_version = android_feature_flag_services.get_evaluated_android_feature_flags(
                 '3.0-abcdef-ga', 'installation'
+            )
+            after_range = android_feature_flag_services.get_evaluated_android_feature_flags(
+                '3.1-abcdef-ga', 'installation'
             )
 
         self.assertEqual(before_range, [])
         self.assertEqual(in_range, [{FEATURE_FLAG_NAME: True}])
+        self.assertEqual(at_max_version, [{FEATURE_FLAG_NAME: True}])
         self.assertEqual(after_range, [])
 
     def test_live_flags_are_omitted_from_non_ga_builds(self) -> None:
@@ -256,6 +260,10 @@ class AndroidFeatureFlagServicesTests(test_utils.GenericTestBase):
             android_feature_flag_registry,
             'ANDROID_FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE',
             feature_flag_metadata,
+        ), self.swap(
+            android_feature_flag_registry.Registry,
+            'get_all_feature_flag_names',
+            staticmethod(lambda: [FEATURE_FLAG_NAME]),
         ):
             flags = (
                 android_feature_flag_services.get_all_android_feature_flags()
@@ -265,14 +273,21 @@ class AndroidFeatureFlagServicesTests(test_utils.GenericTestBase):
             flags[0].state,
             android_feature_flag_domain.AndroidFeatureFlagState.LIVE,
         )
-        self.assertEqual(flags[0].min_app_version, '0.0.0')
+        self.assertEqual(flags[0].min_app_version, '0.0')
         self.assertEqual(flags[0].rollout_percentage, 0)
 
     def test_get_all_flags_returns_stored_configuration(self) -> None:
         config_models.AndroidFeatureFlagConfigModel.create(
             FEATURE_FLAG_NAME, 'live', '1.2.3', '2.0.0', 25
         )
-        flags = android_feature_flag_services.get_all_android_feature_flags()
+        with self.swap(
+            android_feature_flag_registry.Registry,
+            'get_all_feature_flag_names',
+            staticmethod(lambda: [FEATURE_FLAG_NAME]),
+        ):
+            flags = (
+                android_feature_flag_services.get_all_android_feature_flags()
+            )
 
         self.assertEqual(len(flags), 1)
         self.assertEqual(flags[0].min_app_version, '1.2.3')
