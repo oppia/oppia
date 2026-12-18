@@ -345,9 +345,7 @@ export class LoggedInUser extends BaseUser {
   }
 
   /**
-   * Checks that a navbar dropdown opens on the first click of its toggle and
-   * closes on the second one, while the pointer is still over the toggle. On
-   * desktop it also checks that hovering over the toggle opens the menu.
+   * Checks touch dismissal on mobile and click and hover on desktop.
    * @param {string} toggleSelector - The selector of the dropdown toggle.
    * @param {string} menuSelector - The selector of the dropdown menu.
    */
@@ -355,13 +353,28 @@ export class LoggedInUser extends BaseUser {
     toggleSelector: string,
     menuSelector: string
   ): Promise<void> {
-    await this.clickOnElementWithSelector(toggleSelector);
-    await this.expectElementToBeVisible(menuSelector);
-    await this.clickOnElementWithSelector(toggleSelector);
+    await this.expectElementToBeVisible(menuSelector, false);
     if (this.isViewportAtMobileWidth()) {
+      const toggle = this.page.locator(toggleSelector);
+      const openMenu = async (): Promise<void> => {
+        await toggle.tap();
+        await this.expectElementToBeVisible(menuSelector);
+        // NgbAutoClose registers its mobile listener after 100 ms.
+        await this.page.waitForTimeout(100);
+      };
+
+      await openMenu();
+      await toggle.tap();
+      await this.expectElementToBeVisible(menuSelector, false);
+      await openMenu();
+      // Tap the empty margin below the navbar menus on the profile page.
+      await this.page.touchscreen.tap(12, this.viewport.height - 24);
       await this.expectElementToBeVisible(menuSelector, false);
       return;
     }
+    await this.clickOnElementWithSelector(toggleSelector);
+    await this.expectElementToBeVisible(menuSelector);
+    await this.clickOnElementWithSelector(toggleSelector);
     await this.page.mouse.move(0, 0);
     await this.expectElementToBeVisible(menuSelector, false);
     await this.page.hover(toggleSelector);

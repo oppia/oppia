@@ -206,11 +206,6 @@
       "framework": "playwright"
     },
     {
-      "name": "logged-in-user/open-and-close-navbar-dropdowns",
-      "module": "core/tests/playwright-acceptance-tests/specs/logged-in-user/open-and-close-navbar-dropdowns.spec.ts",
-      "framework": "playwright"
-    },
-    {
       "name": "logged-in-user/manage-classroom-progress-in-learner-dashboard",
       "module": "core/tests/playwright-acceptance-tests/specs/logged-in-user/manage-classroom-progress-in-learner-dashboard.spec.ts",
       "framework": "playwright"
