@@ -1170,6 +1170,26 @@ class QuestionServicesUnitTest(test_utils.GenericTestBase):
             question_by_id[question_id_c].linked_skill_ids, ['skill_2']
         )
 
+    def test_replace_skill_id_for_all_questions_with_no_linked_questions(
+        self,
+    ) -> None:
+        question_services.replace_skill_id_for_all_questions(
+            'skill_without_questions', 'Skill Description', 'new_skill_id'
+        )
+
+        self.assertEqual(
+            question_services.get_question_skill_links_of_skill(
+                'skill_without_questions', 'Skill Description'
+            ),
+            [],
+        )
+        self.assertEqual(
+            question_services.get_question_skill_links_of_skill(
+                'new_skill_id', 'New Skill Description'
+            ),
+            [],
+        )
+
     def test_replace_skill_id_for_all_questions_fails_when_skill_ids_are_same(
         self,
     ) -> None:
