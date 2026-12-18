@@ -358,26 +358,74 @@ class Registry:
 
 # Android platform parameters should be defined here.
 Registry.create_platform_parameter(
-    android_platform_parameter_list.ParamName.DUMMY_ANDROID_PARAMETER,
-    'This is a dummy Android platform parameter.',
-    'string',
-    '',
+    android_platform_parameter_list.ParamName.AUTOMATIC_UPDATE_TOPIC_SETTING,
+    'Whether topics are automatically updated.',
+    'boolean',
+    False,
 )
 Registry.create_platform_parameter(
-    android_platform_parameter_list.ParamName.ANDROID_MIN_VERSION_CODE_FOR_RECOMMENDING_APP_UPDATE,
-    'Minimum Android version code for recommending an app update.',
+    android_platform_parameter_list.ParamName.SPLASH_SCREEN_WELCOME_MSG,
+    'Whether to show the splash screen welcome message.',
+    'boolean',
+    False,
+)
+Registry.create_platform_parameter(
+    android_platform_parameter_list.ParamName.SYNC_UP_WORKER_TIME_PERIOD_IN_HOURS,
+    'Time period in hours after which platform parameters are synced.',
+    'number',
+    12,
+)
+Registry.create_platform_parameter(
+    android_platform_parameter_list.ParamName.CACHE_LATEX_RENDERING,
+    'Whether LaTeX rendering is cached using Glide.',
+    'boolean',
+    True,
+)
+Registry.create_platform_parameter(
+    android_platform_parameter_list.ParamName.PERFORMANCE_METRICS_COLLECTION_UPLOAD_TIME_INTERVAL_IN_MINUTES,
+    'Upload interval in minutes for previously recorded performance metrics.',
+    'number',
+    15,
+)
+Registry.create_platform_parameter(
+    android_platform_parameter_list.ParamName.PERFORMANCE_METRICS_COLLECTION_HIGH_FREQUENCY_TIME_INTERVAL_IN_MINUTES,
+    'High-frequency performance metrics recording interval in minutes.',
+    'number',
+    15,
+)
+Registry.create_platform_parameter(
+    android_platform_parameter_list.ParamName.PERFORMANCE_METRICS_COLLECTION_LOW_FREQUENCY_TIME_INTERVAL_IN_MINUTES,
+    'Low-frequency performance metrics recording interval in minutes.',
+    'number',
+    1440,
+)
+Registry.create_platform_parameter(
+    android_platform_parameter_list.ParamName.OPTIONAL_APP_UPDATE_VERSION_CODE,
+    'Version code of the latest optional app update.',
     'number',
     0,
 )
 Registry.create_platform_parameter(
-    android_platform_parameter_list.ParamName.ANDROID_MIN_SUPPORTED_VERSION_CODE,
-    'Minimum supported Android version code.',
+    android_platform_parameter_list.ParamName.FORCED_APP_UPDATE_VERSION_CODE,
+    'Version code of the latest forced app update.',
     'number',
     0,
 )
 Registry.create_platform_parameter(
-    android_platform_parameter_list.ParamName.ANDROID_MIN_SUPPORTED_API_LEVEL,
-    'Minimum supported Android API level.',
+    android_platform_parameter_list.ParamName.LOWEST_SUPPORTED_API_LEVEL,
+    'Lowest supported Android API level.',
     'number',
-    0,
+    19,
+)
+Registry.create_platform_parameter(
+    android_platform_parameter_list.ParamName.NPS_SURVEY_GRACE_PERIOD_IN_DAYS,
+    'Grace period in days between NPS surveys.',
+    'number',
+    30,
+)
+Registry.create_platform_parameter(
+    android_platform_parameter_list.ParamName.NPS_SURVEY_MINIMUM_AGGREGATE_LEARNING_TIME_IN_A_TOPIC_IN_MINUTES,
+    'Minimum aggregate learning time in a topic before an NPS survey.',
+    'number',
+    5,
 )

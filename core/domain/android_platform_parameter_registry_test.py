@@ -58,7 +58,9 @@ class AndroidPlatformParameterRegistryTests(test_utils.GenericTestBase):
         registry.Registry.parameter_registry = self.original_parameter_registry
         super().tearDown()
 
-    def _create_parameter(self, name: str = 'dummy_android_parameter') -> None:
+    def _create_parameter(
+        self, name: str = 'automatically_update_topic'
+    ) -> None:
         """Creates and registers a test parameter."""
         registry.Registry.init_platform_parameter_from_dict(
             {
@@ -86,17 +88,17 @@ class AndroidPlatformParameterRegistryTests(test_utils.GenericTestBase):
         """A missing stored model uses the default and is cached."""
         self._create_parameter()
         parameter = registry.Registry.get_platform_parameter(
-            'dummy_android_parameter'
+            'automatically_update_topic'
         )
 
         self.assertEqual(parameter.default_value, 'default')
         self.assertIsNotNone(
             registry.Registry.load_platform_parameter_from_memcache(
-                'dummy_android_parameter'
+                'automatically_update_topic'
             )
         )
         cached_parameter = registry.Registry.get_platform_parameter(
-            'dummy_android_parameter'
+            'automatically_update_topic'
         )
         self.assertEqual(cached_parameter.to_dict(), parameter.to_dict())
 
@@ -116,7 +118,7 @@ class AndroidPlatformParameterRegistryTests(test_utils.GenericTestBase):
         ]
 
         registry.Registry.update_platform_parameter(
-            'dummy_android_parameter',
+            'automatically_update_topic',
             feconf.SYSTEM_COMMITTER_ID,
             'Update test Android parameter',
             rules,
@@ -125,11 +127,11 @@ class AndroidPlatformParameterRegistryTests(test_utils.GenericTestBase):
 
         self.assertIsNone(
             registry.Registry.load_platform_parameter_from_memcache(
-                'dummy_android_parameter'
+                'automatically_update_topic'
             )
         )
         parameter = registry.Registry.get_platform_parameter(
-            'dummy_android_parameter'
+            'automatically_update_topic'
         )
         self.assertEqual(parameter.default_value, 'updated-default')
         self.assertEqual(
@@ -143,7 +145,7 @@ class AndroidPlatformParameterRegistryTests(test_utils.GenericTestBase):
 
         with self.assertRaisesRegex(utils.ValidationError, 'Expected string'):
             registry.Registry.update_platform_parameter(
-                'dummy_android_parameter',
+                'automatically_update_topic',
                 feconf.SYSTEM_COMMITTER_ID,
                 'Invalid update',
                 [parameter_domain.AndroidPlatformParameterRule([], True)],
