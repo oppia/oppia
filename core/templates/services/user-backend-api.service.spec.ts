@@ -220,4 +220,20 @@ describe('User Backend Api Service', () => {
     expect(successHandler).toHaveBeenCalled();
     expect(failHandler).not.toHaveBeenCalled();
   }));
+
+  it('should fetch account export data as a blob', fakeAsync(() => {
+    const accountExportBlob = new Blob(['test export data'], {
+      type: 'application/zip',
+    });
+    userBackendApiService.exportAccountAsync().then(blob => {
+      expect(blob).toBe(accountExportBlob);
+    });
+
+    const req = httpTestingController.expectOne('/export-account-handler');
+    expect(req.request.method).toEqual('GET');
+    expect(req.request.responseType).toEqual('blob');
+    req.flush(accountExportBlob);
+
+    flushMicrotasks();
+  }));
 });

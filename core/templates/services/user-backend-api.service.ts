@@ -174,4 +174,12 @@ export class UserBackendApiService {
       })
       .toPromise();
   }
+
+  async exportAccountAsync(): Promise<Blob> {
+    return this.http
+      .get('/export-account-handler', {
+        responseType: 'blob',
+      })
+      .toPromise();
+  }
 }

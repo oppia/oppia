@@ -103,6 +103,19 @@ describe('Preferences Page Component', () => {
         location: {
           reload: () => {},
         },
+        document: {
+          createElement: (tagName: string) => ({
+            href: '',
+            download: '',
+            click: () => {},
+          }),
+          body: {
+            appendChild: (element: unknown) => {},
+            removeChild: (element: unknown) => {},
+          },
+        },
+        setTimeout: (callback: () => void, delay: number) =>
+          window.setTimeout(callback, delay),
         sessionStorage: {
           removeItem: (name: string) => {
             this.imageData = {};
@@ -142,6 +155,11 @@ describe('Preferences Page Component', () => {
         return Promise.resolve({
           bulk_email_signup_message_should_be_shown: false,
         });
+      }
+      async exportAccountAsync(): Promise<Blob> {
+        return Promise.resolve(
+          new Blob(['test export data'], {type: 'application/zip'})
+        );
       }
     }
 
@@ -590,11 +608,122 @@ describe('Preferences Page Component', () => {
       expect(componentInstance.showUsernamePopover('user')).toEqual('none');
     });
 
-    it('should handle export data click', () => {
-      componentInstance.exportingData = false;
+    it('should download account data as a zip file', fakeAsync(() => {
+      const blob = new Blob(['test export data'], {
+        type: 'application/zip',
+      });
+      const downloadLink = {
+        href: '',
+        download: '',
+        click: jasmine.createSpy('click'),
+      } as unknown as HTMLAnchorElement;
+      spyOn(mockUserBackendApiService, 'exportAccountAsync').and.returnValue(
+        Promise.resolve(blob)
+      );
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:account-export');
+      spyOn(URL, 'revokeObjectURL');
+      spyOn(
+        mockWindowRef.nativeWindow.document,
+        'createElement'
+      ).and.returnValue(downloadLink);
+      spyOn(mockWindowRef.nativeWindow.document.body, 'appendChild');
+      spyOn(mockWindowRef.nativeWindow.document.body, 'removeChild');
+      spyOn(alertsService, 'addSuccessMessage');
+
       componentInstance.handleExportDataClick();
       expect(componentInstance.exportingData).toBeTrue();
-    });
+      tick();
+
+      expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
+      expect(downloadLink.href).toBe('blob:account-export');
+      expect(downloadLink.download).toBe('oppia_takeout_data.zip');
+      expect(downloadLink.click).toHaveBeenCalled();
+      expect(
+        mockWindowRef.nativeWindow.document.body.appendChild
+      ).toHaveBeenCalledWith(downloadLink);
+      expect(
+        mockWindowRef.nativeWindow.document.body.removeChild
+      ).toHaveBeenCalledWith(downloadLink);
+      tick(1000);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:account-export');
+      expect(alertsService.addSuccessMessage).toHaveBeenCalledWith(
+        'Your account data export has started downloading.'
+      );
+      expect(componentInstance.exportingData).toBeFalse();
+    }));
+
+    it('should restore export state and warn when export fails', fakeAsync(() => {
+      spyOn(mockUserBackendApiService, 'exportAccountAsync').and.returnValue(
+        Promise.reject(new Error('Export failed'))
+      );
+      spyOn(alertsService, 'addWarning');
+
+      componentInstance.handleExportDataClick();
+      expect(componentInstance.exportingData).toBeTrue();
+      tick();
+
+      expect(alertsService.addWarning).toHaveBeenCalledWith(
+        'Account export failed. Please try again.'
+      );
+      expect(componentInstance.exportingData).toBeFalse();
+    }));
+
+    it('should prevent duplicate requests while export is pending', fakeAsync(() => {
+      let resolveExport!: (blob: Blob) => void;
+      const exportPromise = new Promise<Blob>(resolve => {
+        resolveExport = resolve;
+      });
+      const exportSpy = spyOn(
+        mockUserBackendApiService,
+        'exportAccountAsync'
+      ).and.returnValue(exportPromise);
+
+      componentInstance.handleExportDataClick();
+      componentInstance.handleExportDataClick();
+      expect(componentInstance.exportingData).toBeTrue();
+      expect(exportSpy).toHaveBeenCalledTimes(1);
+
+      resolveExport(new Blob(['test export data'], {type: 'application/zip'}));
+      tick();
+      expect(componentInstance.exportingData).toBeFalse();
+      tick(1000);
+    }));
+
+    it('should remove the link and revoke the URL if download throws', fakeAsync(() => {
+      const downloadLink = {
+        href: '',
+        download: '',
+        click: jasmine.createSpy('click').and.throwError('Download failed'),
+      } as unknown as HTMLAnchorElement;
+      spyOn(mockUserBackendApiService, 'exportAccountAsync').and.returnValue(
+        Promise.resolve(
+          new Blob(['test export data'], {
+            type: 'application/zip',
+          })
+        )
+      );
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:account-export');
+      spyOn(URL, 'revokeObjectURL');
+      spyOn(
+        mockWindowRef.nativeWindow.document,
+        'createElement'
+      ).and.returnValue(downloadLink);
+      spyOn(mockWindowRef.nativeWindow.document.body, 'appendChild');
+      spyOn(mockWindowRef.nativeWindow.document.body, 'removeChild');
+      spyOn(alertsService, 'addWarning');
+
+      componentInstance.handleExportDataClick();
+      tick();
+
+      expect(
+        mockWindowRef.nativeWindow.document.body.removeChild
+      ).toHaveBeenCalledWith(downloadLink);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:account-export');
+      expect(alertsService.addWarning).toHaveBeenCalledWith(
+        'Account export failed. Please try again.'
+      );
+      expect(componentInstance.exportingData).toBeFalse();
+    }));
 
     it('should show edit profile picture modal', fakeAsync(() => {
       let profilePictureDataUrl = 'data:image/png;base64,JUMzJTg3JTJD';

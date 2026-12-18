@@ -772,7 +772,8 @@ class BaseHandler(
         self.response.headers['Content-Disposition'] = (
             'attachment; filename=%s' % filename
         )
-        self.response.charset = 'utf-8'
+        if content_type.startswith('text/'):
+            self.response.charset = 'utf-8'
         # Here we use MyPy ignore because according to MyPy super can
         # accept 'super class and self' as arguments but here we are passing
         # 'webapp2.Response, and self.response' which confuses MyPy about the

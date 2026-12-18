@@ -1844,6 +1844,7 @@ class ExportAccountHandlerTests(test_utils.GenericTestBase):
             data = self.get_custom_response(
                 '/export-account-handler', 'application/zip'
             )
+            self.assertEqual(data.headers['Content-Type'], 'application/zip')
 
             # Check downloaded zip file.
             filename = 'oppia_takeout_data.zip'

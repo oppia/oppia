@@ -130,9 +130,52 @@ export class PreferencesPageComponent {
     }
   }
 
-  handleExportDataClick(): void {
-    if (!this.exportingData) {
-      this.exportingData = true;
+  async handleExportDataClick(): Promise<void> {
+    if (this.exportingData) {
+      return;
+    }
+
+    this.exportingData = true;
+
+    try {
+      const blob = await this.userBackendApiService.exportAccountAsync();
+      const nativeWindow = this.windowRef.nativeWindow;
+      const downloadUrl = URL.createObjectURL(blob);
+      let downloadLink: HTMLAnchorElement | null = null;
+      let downloadLinkWasAppended = false;
+      let downloadWasStarted = false;
+      try {
+        downloadLink = nativeWindow.document.createElement('a');
+        downloadLink.href = downloadUrl;
+        downloadLink.download = 'oppia_takeout_data.zip';
+        nativeWindow.document.body.appendChild(downloadLink);
+        downloadLinkWasAppended = true;
+        downloadLink.click();
+        downloadWasStarted = true;
+
+        this.alertsService.addSuccessMessage(
+          'Your account data export has started downloading.'
+        );
+      } finally {
+        try {
+          if (downloadLinkWasAppended && downloadLink !== null) {
+            nativeWindow.document.body.removeChild(downloadLink);
+          }
+        } finally {
+          if (downloadWasStarted) {
+            nativeWindow.setTimeout(
+              () => URL.revokeObjectURL(downloadUrl),
+              1000
+            );
+          } else {
+            URL.revokeObjectURL(downloadUrl);
+          }
+        }
+      }
+    } catch {
+      this.alertsService.addWarning('Account export failed. Please try again.');
+    } finally {
+      this.exportingData = false;
     }
   }
 

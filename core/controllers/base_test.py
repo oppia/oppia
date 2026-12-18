@@ -1005,7 +1005,9 @@ class RenderDownloadableTests(test_utils.GenericTestBase):
             response.content_disposition, 'attachment; filename=example.pdf'
         )
         self.assertEqual(response.body, b'example')
-        self.assertEqual(response.content_type, 'text/plain')
+        self.assertEqual(
+            response.headers['Content-Type'], 'text/plain; charset=utf-8'
+        )
 
 
 class SessionBeginHandlerTests(test_utils.GenericTestBase):

@@ -379,26 +379,25 @@
         <label class="col-lg-4 col-md-4 col-sm-4 text-capitalize form-label" tabindex="0">
           {{ 'I18N_PREFERENCES_EXPORT_ACCOUNT' | translate }}
         </label>
-        <div class="col-lg-8 col-md-8 col-sm-8" *ngIf="!exportingData">
-          <a href="/export-account-handler"
-             tabindex="0"
-             [attr.aria-label]="('I18N_PREFERENCES_EXPORT_ACCOUNT' | translate) + ('I18N_PREFERENCES_EXPORT_ACCOUNT_INFO_TEXT' | translate)"
-             class="preferences-page-tab-focus">
-            <button type="button"
-                    class="btn btn-primary e2e-test-export-account-button"
-                    title="Export account"
-                    tabindex="-1"
-                    (click)="handleExportDataClick()">
-                    {{ 'I18N_PREFERENCES_EXPORT_ACCOUNT' | translate }}
-            </button>
-          </a>
+        <div class="col-lg-8 col-md-8 col-sm-8">
+          <button type="button"
+                  class="btn btn-primary e2e-test-export-account-button"
+                  title="Export account"
+                  [disabled]="exportingData"
+                  [attr.aria-busy]="exportingData"
+                  (click)="handleExportDataClick()">
+            {{ 'I18N_PREFERENCES_EXPORT_ACCOUNT' | translate }}
+          </button>
+
           <span class="form-text d-block oppia-form-text">
             {{ 'I18N_PREFERENCES_EXPORT_ACCOUNT_INFO_TEXT' | translate }}
           </span>
-        </div>
-        <div class="col-lg-8 col-md-8 col-sm-8" *ngIf="exportingData">
-          <span class="form-text d-block oppia-form-text">
-            {{ 'I18N_PREFERENCES_EXPORT_ACCOUNT_WARNING_TEXT' | translate }} <a href="mailto:support@oppia.org">support@oppia.org</a>.
+
+          <span class="form-text d-block oppia-form-text"
+                role="status"
+                aria-live="polite"
+                *ngIf="exportingData">
+            Exporting your account data. Please wait...
           </span>
         </div>
       </div>
