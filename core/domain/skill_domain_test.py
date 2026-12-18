@@ -1439,9 +1439,7 @@ class SkillSummaryTests(test_utils.GenericTestBase):
     # codebase we plan to get rid of the tests that intentionally test wrong
     # inputs that we can normally catch by typing.
     def test_validation_fails_with_invalid_created_on_type(self) -> None:
-        self.skill_summary.skill_model_created_on = (
-            'not_a_datetime'  # type: ignore[assignment]
-        )
+        self.skill_summary.skill_model_created_on = 'not_a_datetime'  # type: ignore[assignment]
         with self.assertRaisesRegex(
             skill_domain_errors.InvalidSkillSummaryTimestampTypeError,
             'Expected skill_model_created_on to be a datetime, '
@@ -1453,9 +1451,7 @@ class SkillSummaryTests(test_utils.GenericTestBase):
     # codebase we plan to get rid of the tests that intentionally test wrong
     # inputs that we can normally catch by typing.
     def test_validation_fails_with_invalid_last_updated_type(self) -> None:
-        self.skill_summary.skill_model_last_updated = (
-            'not_a_datetime'  # type: ignore[assignment]
-        )
+        self.skill_summary.skill_model_last_updated = 'not_a_datetime'  # type: ignore[assignment]
         with self.assertRaisesRegex(
             skill_domain_errors.InvalidSkillSummaryTimestampTypeError,
             'Expected skill_model_last_updated to be a datetime, '

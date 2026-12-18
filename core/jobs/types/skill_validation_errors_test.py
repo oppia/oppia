@@ -31,7 +31,6 @@ if MYPY:  # pragma: no cover
 class SkillSummaryPropertyMismatchErrorTests(
     base_validation_errors_test.AuditErrorsTestBase
 ):
-
     def test_message(self) -> None:
         model = skill_models.SkillSummaryModel(
             id='skill_id_123',
