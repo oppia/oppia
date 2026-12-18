@@ -23,6 +23,7 @@
  * CUJ Link: https://docs.google.com/spreadsheets/d/1IfKAMEZHl0qJTr0OPo6obImMHXgb-8WM5eAHLfgXsfM/edit?gid=659609865#gid=659609865
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../../utilities/common/test-constants';
 import {UserFactory} from '../../../utilities/common/user-factory';
 import {
@@ -67,7 +68,7 @@ const HINDI_SKILL_EXPLANATION = 'इकाई भिन्न की समी�
 // bound only exists so a modal that stops closing fails instead of looping.
 const MAX_SUGGESTIONS_TO_ACCEPT = 6;
 
-describe('Logged-out User', function () {
+test.describe('Logged-out User', function () {
   let loggedOutUser: LoggedOutUser;
   let translationReviewer: TranslationReviewer & Contributor & LoggedInUser;
   let translationSubmitter: TranslationSubmitter & Contributor & LoggedInUser;
@@ -78,25 +79,30 @@ describe('Logged-out User', function () {
   let releaseCoordinator: ReleaseCoordinator;
   let explorationId: string;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(2100000);
     translationReviewer = await UserFactory.createNewUser(
       'translationReviewer',
       'translation_reviewer@example.com',
+      browser,
       [ROLES.TRANSLATION_REVIEWER],
       'hi'
     );
     translationSubmitter = await UserFactory.createNewUser(
       'translationSubmitter',
-      'translation_submitter@example.com'
+      'translation_submitter@example.com',
+      browser
     );
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculumAdm@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
     releaseCoordinator = await UserFactory.createNewUser(
       'releaseCoordinator',
       'releaseCoordinator@example.com',
+      browser,
       [ROLES.RELEASE_COORDINATOR]
     );
 
@@ -171,11 +177,11 @@ describe('Logged-out User', function () {
       MAX_SUGGESTIONS_TO_ACCEPT
     );
 
-    loggedOutUser = await UserFactory.createLoggedOutUser();
+    loggedOutUser = await UserFactory.createLoggedOutUser(browser);
     await loggedOutUser.changeSiteLanguage(HINDI_SITE_LANGUAGE_CODE);
-  }, 2100000);
+  });
 
-  it('should view translated lesson metadata and concept cards in the player', async function () {
+  test('should view translated lesson metadata and concept cards in the player', async function () {
     await loggedOutUser.goto(
       `${testConstants.URLs.ExplorationPlayer}${explorationId}` +
         `?initialContentLanguageCode=${HINDI_SITE_LANGUAGE_CODE}`
@@ -194,7 +200,7 @@ describe('Logged-out User', function () {
     );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

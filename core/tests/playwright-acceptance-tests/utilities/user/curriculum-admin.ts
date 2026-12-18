@@ -20,6 +20,7 @@ import {Page} from '@playwright/test';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {TopicManager} from './topic-manager';
+import {ExplorationEditor, INTERACTION_TYPES} from './exploration-editor';
 import {NavigationUtils} from '../common/navigation-utils';
 
 const curriculumAdminThumbnailImage =
@@ -395,6 +396,158 @@ export class CurriculumAdmin extends TopicManager {
     await this.expectToastMessage('Changes Saved.');
     await this.expectElementToBeVisible(closeSaveModalButtonSelector, false);
     showMessage('Skill updated successfully.');
+  }
+
+  /**
+   * Adds review material and an optional misconception to an existing skill
+   * and publishes the update.
+   * @param {string} skillName - The description of the skill.
+   * @param {string} skillExplanation - Review material for the skill.
+   * @param {object} misconception - Optional misconception details for the skill.
+   * @param {string} commitMessage - The commit message for publishing the skill.
+   */
+  async configureSkill(
+    skillName: string,
+    skillExplanation: string,
+    misconception?: {
+      name: string;
+      notes: string;
+      feedback: string;
+    },
+    commitMessage: string = 'Add translatable skill content.'
+  ): Promise<void> {
+    await this.openSkillEditor(skillName);
+    await this.updateReviewMaterial(skillExplanation);
+    if (misconception) {
+      await this.addMisconception(
+        misconception.name,
+        misconception.notes,
+        misconception.feedback
+      );
+    }
+    await this.publishUpdatedSkill(commitMessage);
+  }
+
+  /**
+   * Creates and publishes a topic with a subtopic and a fully configured skill.
+   * @param {string} topicName - The name of the topic.
+   * @param {string} subtopicName - The title of the subtopic.
+   * @param {string} skillName - The description of the skill.
+   * @param {string} skillExplanation - Optional review material for the skill.
+   * @param {object} misconception - Optional misconception details for the skill.
+   */
+  async createAndPublishTopicWithSkill(
+    topicName: string,
+    subtopicName: string,
+    skillName: string,
+    skillExplanation?: string,
+    misconception?: {
+      name: string;
+      notes: string;
+      feedback: string;
+    }
+  ): Promise<void> {
+    await this.navigateToTopicAndSkillsDashboardPage();
+    await this.createAndPublishTopic(topicName, subtopicName, skillName, true);
+    if (skillExplanation) {
+      await this.configureSkill(skillName, skillExplanation, misconception);
+    }
+  }
+
+  /**
+   * Creates, saves and publishes a minimal exploration for curriculum stories.
+   * @param {string} title - The exploration title.
+   * @param {string} objective - The exploration objective.
+   * @param {string} category - The exploration category.
+   * @param {string} tag - Optional exploration tag.
+   * @param {string} cardContent - Initial card content text.
+   * @param {boolean} linkConceptCard - Whether to link a concept card in the content.
+   * @returns {Promise<string>} The published exploration ID.
+   */
+  async createAndPublishCuratedExploration(
+    title: string,
+    objective: string,
+    category: string = 'Mathematics',
+    tag?: string,
+    cardContent: string = 'A birthday cake is cut into equal pieces.',
+    linkConceptCard: boolean = false
+  ): Promise<string> {
+    const editor = new ExplorationEditor(this.page);
+    await editor.navigateToCreatorDashboardPage();
+    await editor.navigateToExplorationEditorFromCreatorDashboard();
+    await editor.dismissWelcomeModal(false);
+    if (linkConceptCard) {
+      await editor.updateCardContentWithConceptCard(cardContent);
+    } else {
+      await editor.updateCardContent(cardContent);
+    }
+    await editor.addInteraction(INTERACTION_TYPES.END_EXPLORATION);
+    await editor.saveExplorationDraft();
+    const explorationId = await editor.publishExplorationWithMetadata(
+      title,
+      objective,
+      category,
+      tag
+    );
+    if (!explorationId) {
+      throw new Error(`Failed to publish exploration "${title}".`);
+    }
+    return explorationId;
+  }
+
+  /**
+   * Creates a topic with a skill, an exploration with metadata, and a story connecting them.
+   * This handles the standard preamble for multi-entity translation acceptance tests.
+   * @param {object} options - Setup options for the curated lesson and skill.
+   * @returns {Promise<string>} The published exploration ID.
+   */
+  async setUpCuratedLessonWithSkill(options: {
+    topicName: string;
+    subtopicName: string;
+    skillName: string;
+    skillExplanation?: string;
+    misconception?: {
+      name: string;
+      notes: string;
+      feedback: string;
+    };
+    explorationTitle: string;
+    explorationObjective: string;
+    explorationCategory?: string;
+    explorationTag?: string;
+    explorationCardContent?: string;
+    linkConceptCard?: boolean;
+    storyTitle: string;
+    storyUrlFragment: string;
+    chapterTitle: string;
+  }): Promise<string> {
+    await this.createAndPublishTopicWithSkill(
+      options.topicName,
+      options.subtopicName,
+      options.skillName,
+      options.skillExplanation,
+      options.misconception
+    );
+
+    const explorationId = await this.createAndPublishCuratedExploration(
+      options.explorationTitle,
+      options.explorationObjective,
+      options.explorationCategory ?? 'Mathematics',
+      options.explorationTag,
+      options.explorationCardContent ??
+        'A birthday cake is cut into equal pieces.',
+      options.linkConceptCard ?? false
+    );
+
+    await this.createAndPublishStoryWithChapter(
+      options.storyTitle,
+      options.storyUrlFragment,
+      options.chapterTitle,
+      explorationId,
+      options.topicName
+    );
+
+    return explorationId;
   }
 }
 
