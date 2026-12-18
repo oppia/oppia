@@ -46,7 +46,7 @@ test.describe('Practice Question Reviewer', function () {
   let questionAdmin: QuestionAdmin & LoggedInUser;
 
   test.beforeAll(async function ({browser}) {
-    test.setTimeout(900000);
+    test.setTimeout(600000);
 
     // Create users.
     questionSubmitter = await UserFactory.createNewUser(
