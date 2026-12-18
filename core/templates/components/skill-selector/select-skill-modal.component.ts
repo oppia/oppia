@@ -108,12 +108,8 @@ export class SelectSkillModalComponent extends ConfirmOrCancelModal {
       if (data.associatedSkillSummaries) {
         this.associatedSkillSummaries = data.associatedSkillSummaries;
       }
-      if (data.activeTopicId) {
-        this.activeTopicId = data.activeTopicId;
-      }
-      if (data.activeClassroomId) {
-        this.activeClassroomId = data.activeClassroomId;
-      }
+      this.activeTopicId = data.activeTopicId;
+      this.activeClassroomId = data.activeClassroomId;
     }
   }
 

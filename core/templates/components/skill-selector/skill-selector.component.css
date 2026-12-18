@@ -98,8 +98,8 @@
 }
 
 .skill-selector .oppia-active-topic-highlight {
-  border: 1px solid #64b5f6;
   background-color: #f3f9ff;
+  border: 1px solid #64b5f6;
 }
 
 .skill-selector .oppia-topic-nav-item,

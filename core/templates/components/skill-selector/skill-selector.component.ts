@@ -613,6 +613,19 @@ export class SkillSelectorComponent implements OnInit {
       this.expandedTooltipSkillId === skillId ? null : skillId;
   }
 
+  // TrackBy helpers prevent Angular from recreating DOM nodes during change detection.
+  trackByTopicName(_index: number, item: TopicNavItem): string {
+    return item.topicName;
+  }
+
+  trackBySubtopicName(_index: number, item: SubtopicNavItem): string {
+    return item.rawName;
+  }
+
+  trackBySkillId(_index: number, item: {id: string}): string {
+    return item.id;
+  }
+
   selectSkillById(skillId: string): void {
     if (!this.userCanEditSkills) {
       return;

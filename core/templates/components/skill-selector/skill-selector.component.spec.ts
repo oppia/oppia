@@ -719,4 +719,183 @@ describe('SkillSelectorComponent', () => {
     });
     expect(activated).toBeTrue();
   });
+
+  it('should cover classroom context loading, activeTopicId init, untriaged nav, tooltips, and trackBy helpers', waitForAsync(async () => {
+    (
+      classroomBackendApiService.getAllClassroomsSummaryAsync as jasmine.Spy
+    ).and.returnValue(
+      Promise.resolve([
+        {
+          classroom_id: 'c_math',
+          name: 'Math',
+          url_fragment: 'math',
+          teaser_text: '',
+          is_published: true,
+          thumbnail_filename: '',
+          thumbnail_bg_color: '',
+        },
+      ])
+    );
+    (
+      classroomBackendApiService.getAllTopicsToClassroomRelation as jasmine.Spy
+    ).and.returnValue(
+      Promise.resolve([
+        {
+          topic_name: 'Quadratics',
+          topic_id: 't_quad',
+          classroom_name: 'Math',
+          classroom_url_fragment: 'math',
+          feedback_recipient_email: null,
+        },
+        {
+          topic_name: 'UnassignedTopic',
+          topic_id: 't_unassigned',
+          classroom_name: null,
+          classroom_url_fragment: null,
+          feedback_recipient_email: null,
+        },
+      ])
+    );
+
+    component.categorizedSkills = {
+      Quadratics: {
+        uncategorized: [],
+        Parabolas: [ShortSkillSummary.create('s1', 'Parabola vertex')],
+      },
+      UnassignedTopic: {
+        uncategorized: [],
+        Basics: [ShortSkillSummary.create('s2', 'Basic concept')],
+      },
+    };
+    component.untriagedSkillSummaries = [
+      SkillSummary.createFromBackendDict({
+        id: 'u1',
+        description: 'Untriaged vertex skill',
+        language_code: 'en',
+        version: 1,
+        misconception_count: 0,
+        skill_model_created_on: 1,
+        skill_model_last_updated: 1,
+      }),
+    ];
+    component.activeClassroomId = 'c_math';
+    component.activeTopicId = 't_quad';
+
+    component.ngOnInit();
+    await fixture.whenStable();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(component.selectedClassroomId).toBe('c_math');
+    expect(component.expandedTopics.has('Quadratics')).toBeTrue();
+    expect(component.getBrowseHeader()).toBe('Quadratics > Parabolas');
+
+    // Left panel in Browse and Search modes.
+    expect(component.getLeftPanelTopicNavItems().length).toBeGreaterThan(0);
+    component.skillFilterText = 'vertex';
+    component.onSearchTextChange();
+    expect(component.getLeftPanelTopicNavItems().length).toBe(1);
+
+    // Toggle subtopic filter chip off and on in Search mode.
+    const sub = component.getBrowseTopicNavItems()[0].subtopics[0];
+    component.onSubtopicClick('Quadratics', sub);
+    expect(component.searchSubtopicFilter).toBeNull();
+    component.onSubtopicClick('Quadratics', sub);
+    expect(component.searchSubtopicFilter).not.toBeNull();
+    component.viewAllTopicSkillsInSearch();
+    expect(component.searchSubtopicFilter).toBeNull();
+
+    // Untriaged nav in Search mode (toggle on/off) and Browse mode.
+    component.onUntriagedClick();
+    expect(component.searchSubtopicFilter?.topicName).toBe('__untriaged__');
+    expect(component.getSearchResults().map(r => r.id)).toEqual(['u1']);
+    component.onUntriagedClick();
+    expect(component.searchSubtopicFilter).toBeNull();
+
+    // Search results sorting and priority ordering.
+    component.selectedSortOrder = 'asc';
+    expect(component.getSearchResults().length).toBe(2);
+    component.selectedSortOrder = 'default';
+    expect(component.getSearchResults().length).toBe(2);
+
+    // Transition from Search back to Browse with active subtopic filter.
+    component.searchSubtopicFilter = {
+      topicName: 'Quadratics',
+      subtopicRawName: 'Parabolas',
+      subtopicDisplayName: 'Parabolas',
+    };
+    component.skillFilterText = '';
+    component.onSearchTextChange();
+    expect(component.activeSubtopic?.topicName).toBe('Quadratics');
+
+    // Untriaged in Browse mode.
+    component.onUntriagedClick();
+    expect(component.getBrowseHeader()).toBe('Untriaged Skills');
+    expect(component.getBrowseSkills().map(s => s.id)).toEqual(['u1']);
+    expect(component.shouldShowTopicDot('Quadratics')).toBeFalse();
+    expect(
+      component.shouldShowSubtopicDot('Quadratics', 'Parabolas')
+    ).toBeFalse();
+
+    // Selection dots when active subtopic differs from lastClickedNavKey.
+    component.activeSubtopic = {
+      topicName: 'Quadratics',
+      subtopicRawName: 'Parabolas',
+      subtopicDisplayName: 'Parabolas',
+    };
+    component.lastClickedNavKey = 'other';
+    expect(
+      component.shouldShowSubtopicDot('Quadratics', 'Parabolas')
+    ).toBeTrue();
+
+    // Stale classroom change clears selections.
+    component.searchSubtopicFilter = {
+      topicName: 'MissingTopic',
+      subtopicRawName: 'Sub',
+      subtopicDisplayName: 'Sub',
+    };
+    component.activeSubtopic = {
+      topicName: 'MissingTopic',
+      subtopicRawName: 'Sub',
+      subtopicDisplayName: 'Sub',
+    };
+    component.onClassroomChange();
+    expect(component.activeSubtopic).toBeNull();
+    expect(component.searchSubtopicFilter).toBeNull();
+    expect(component.getBrowseHeader()).toBe('');
+    expect(component.getBrowseSkills()).toEqual([]);
+    expect(component.getSearchResults()).toEqual([]);
+
+    // Tooltip toggle, selectSkillById, Space key, and trackBy helpers.
+    const dummyEvent = new Event('click');
+    component.toggleSkillTooltip('s1', dummyEvent);
+    expect(component.expandedTooltipSkillId).toBe('s1');
+    component.toggleSkillTooltip('s1', dummyEvent);
+    expect(component.expandedTooltipSkillId).toBeNull();
+
+    component.userCanEditSkills = false;
+    component.selectSkillById('s1');
+    expect(component.selectedSkill).not.toBe('s1');
+    component.userCanEditSkills = true;
+    component.selectSkillById('s1');
+    expect(component.selectedSkill).toBe('s1');
+
+    let spaceTriggered = false;
+    component.onKeyActivate(new KeyboardEvent('keydown', {key: ' '}), () => {
+      spaceTriggered = true;
+    });
+    expect(spaceTriggered).toBeTrue();
+    component.onKeyActivate(
+      new KeyboardEvent('keydown', {key: 'Escape'}),
+      () => {
+        spaceTriggered = false;
+      }
+    );
+    expect(spaceTriggered).toBeTrue();
+
+    expect(
+      component.trackByTopicName(0, component.getBrowseTopicNavItems()[0])
+    ).toBe('Quadratics');
+    expect(component.trackBySubtopicName(0, sub)).toBe('Parabolas');
+    expect(component.trackBySkillId(0, {id: 's1'})).toBe('s1');
+  }));
 });

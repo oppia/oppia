@@ -51,7 +51,7 @@
   <div class="skill-selector-parent skill-container oppia-skill-container e2e-test-skill-container">
     <!-- Left panel: topic/subtopic navigation (Browse) or match counts (Search). -->
     <div class="oppia-left-nav-panel" role="navigation" aria-label="Topics and subtopics">
-      <div *ngFor="let topic of getLeftPanelTopicNavItems()"
+      <div *ngFor="let topic of getLeftPanelTopicNavItems(); trackBy: trackByTopicName"
            class="oppia-topic-accordion"
            [class.oppia-active-topic-highlight]="topic.isActiveTopic">
         <div class="oppia-topic-nav-item"
@@ -68,7 +68,7 @@
         </div>
 
         <div class="oppia-subtopic-list" *ngIf="expandedTopics.has(topic.topicName) || isSearchMode">
-          <div *ngFor="let subtopic of topic.subtopics"
+          <div *ngFor="let subtopic of topic.subtopics; trackBy: trackBySubtopicName"
                class="oppia-subtopic-nav-item"
                tabindex="0"
                role="button"
@@ -105,7 +105,7 @@
             <div class="oppia-right-panel-header e2e-test-browse-header">
               {{ getBrowseHeader() }}
             </div>
-            <div *ngFor="let skill of getBrowseSkills()"
+            <div *ngFor="let skill of getBrowseSkills(); trackBy: trackBySkillId"
                  class="oppia-skill-row"
                  tabindex="0"
                  (keydown)="onKeyActivate($event, selectSkillById.bind(this, skill.id))">
@@ -127,7 +127,7 @@
         <!-- Search mode view. -->
         <ng-container *ngIf="isSearchMode">
           <ng-container *ngIf="getSearchResults().length > 0; else noSearchResults">
-            <div *ngFor="let result of getSearchResults()"
+            <div *ngFor="let result of getSearchResults(); trackBy: trackBySkillId"
                  class="oppia-search-result-card"
                  tabindex="0"
                  (keydown)="onKeyActivate($event, selectSkillById.bind(this, result.id))">
