@@ -98,14 +98,19 @@ class AndroidFeatureFlagServicesTests(test_utils.GenericTestBase):
             str,
             tuple[str, android_feature_flag_domain.AndroidFeatureFlagState],
         ] = self.feature_flag_metadata
-        with self.swap(
-            android_feature_flag_registry,
-            'ANDROID_FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE',
-            feature_flag_metadata,
-        ), self.swap(
-            android_feature_flag_registry.Registry,
-            'get_all_feature_flag_names',
-            staticmethod(lambda: [FEATURE_FLAG_NAME, SECOND_FEATURE_FLAG_NAME]),
+        with (
+            self.swap(
+                android_feature_flag_registry,
+                'ANDROID_FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE',
+                feature_flag_metadata,
+            ),
+            self.swap(
+                android_feature_flag_registry.Registry,
+                'get_all_feature_flag_names',
+                staticmethod(
+                    lambda: [FEATURE_FLAG_NAME, SECOND_FEATURE_FLAG_NAME]
+                ),
+            ),
         ):
             config_models.AndroidFeatureFlagConfigModel.create(
                 FEATURE_FLAG_NAME,
@@ -256,14 +261,17 @@ class AndroidFeatureFlagServicesTests(test_utils.GenericTestBase):
                 android_feature_flag_domain.AndroidFeatureFlagState.LIVE,
             )
         }
-        with self.swap(
-            android_feature_flag_registry,
-            'ANDROID_FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE',
-            feature_flag_metadata,
-        ), self.swap(
-            android_feature_flag_registry.Registry,
-            'get_all_feature_flag_names',
-            staticmethod(lambda: [FEATURE_FLAG_NAME]),
+        with (
+            self.swap(
+                android_feature_flag_registry,
+                'ANDROID_FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE',
+                feature_flag_metadata,
+            ),
+            self.swap(
+                android_feature_flag_registry.Registry,
+                'get_all_feature_flag_names',
+                staticmethod(lambda: [FEATURE_FLAG_NAME]),
+            ),
         ):
             flags = (
                 android_feature_flag_services.get_all_android_feature_flags()
