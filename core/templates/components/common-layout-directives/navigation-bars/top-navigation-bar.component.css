@@ -443,6 +443,10 @@
   font-size: 22px;
   margin-top: -5px;
 }
+/* Keep closed menus hidden until the deferred Bootstrap styles load. */
+.oppia-top-navigation-bar .oppia-navbar-clickable-dropdown:not(.show) > :where(.dropdown-menu:not(.show)) {
+  display: none;
+}
 @media (hover: hover) {
   .oppia-top-navigation-bar .oppia-navbar-clickable-dropdown:hover ul.dropdown-menu {
     display: block;
