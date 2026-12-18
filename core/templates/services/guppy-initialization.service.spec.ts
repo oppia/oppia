@@ -88,6 +88,52 @@ describe('GuppyInitializationService', () => {
     }
   });
 
+  it('should mark the guppy divs as named textboxes for screen readers', function () {
+    let mockDocument = document.createElement('div');
+    mockDocument.classList.add('guppy-div-creator', 'guppy_active');
+    document.body.insertAdjacentHTML('beforeend', mockDocument.outerHTML);
+
+    guppyInitializationService.init('guppy-div-creator', 'placeholder', 'x');
+
+    let guppyDivs = document.querySelectorAll('.guppy-div-creator');
+    expect(guppyDivs.length).toBeGreaterThan(0);
+    for (let i = 0; i < guppyDivs.length; i++) {
+      expect(guppyDivs[i].getAttribute('role')).toBe('textbox');
+      expect(guppyDivs[i].getAttribute('aria-label')).toBe('placeholder');
+    }
+  });
+
+  it('should use the given aria label instead of the placeholder', function () {
+    let mockDocument = document.createElement('div');
+    mockDocument.classList.add('guppy-div-label-test');
+    document.body.insertAdjacentHTML('beforeend', mockDocument.outerHTML);
+
+    guppyInitializationService.init(
+      'guppy-div-label-test',
+      '\\verb|5% of 20|',
+      '',
+      '5% of 20'
+    );
+
+    let guppyDiv = document.querySelector('.guppy-div-label-test');
+    expect(guppyDiv?.getAttribute('aria-label')).toBe('5% of 20');
+    guppyDiv?.remove();
+  });
+
+  it('should not set an empty aria label', function () {
+    let mockDocument = document.createElement('div');
+    mockDocument.classList.add('guppy-div-empty-label-test');
+    mockDocument.setAttribute('aria-label', 'stale label');
+    document.body.insertAdjacentHTML('beforeend', mockDocument.outerHTML);
+
+    guppyInitializationService.init('guppy-div-empty-label-test', '  ');
+
+    let guppyDiv = document.querySelector('.guppy-div-empty-label-test');
+    expect(guppyDiv?.getAttribute('role')).toBe('textbox');
+    expect(guppyDiv?.hasAttribute('aria-label')).toBeFalse();
+    guppyDiv?.remove();
+  });
+
   it('should find active guppy div', function () {
     let mockDocument = document.createElement('div');
     mockDocument.classList.add('guppy-div-creator', 'guppy_active');
