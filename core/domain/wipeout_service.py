@@ -1061,6 +1061,7 @@ def _pseudonymize_config_models(
     """
     snapshot_model_classes = (
         config_models.PlatformParameterSnapshotMetadataModel,
+        config_models.AndroidPlatformParameterConfigSnapshotMetadataModel,
     )
 
     snapshot_metadata_models, _ = (
@@ -1827,9 +1828,7 @@ def _pseudonymize_blog_post_models(
                 blog_models.BlogPostSummaryModel,
                 blog_models.BlogAuthorDetailsModel,
             ]
-        ] = (
-            blog_post_models_list + blog_post_summary_models_list
-        )
+        ] = blog_post_models_list + blog_post_summary_models_list
 
         for model in blog_posts_related_models:
             if isinstance(model, blog_author_details_model_class):

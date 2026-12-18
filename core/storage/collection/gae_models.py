@@ -533,9 +533,7 @@ class CollectionRightsModel(base_models.VersionedModel):
         """Model is exported as one instance shared across users since multiple
         users contribute to collections and have varying rights.
         """
-        return (
-            base_models.MODEL_ASSOCIATION_TO_USER.ONE_INSTANCE_SHARED_ACROSS_USERS
-        )
+        return base_models.MODEL_ASSOCIATION_TO_USER.ONE_INSTANCE_SHARED_ACROSS_USERS
 
     @classmethod
     def get_field_name_mapping_to_takeout_keys(cls) -> Dict[str, str]:
@@ -853,13 +851,13 @@ class CollectionSummaryModel(base_models.BaseModel):
     # Time when the collection model was last updated (not to be
     # confused with last_updated, which is the time when the
     # collection *summary* model was last updated).
-    collection_model_last_updated = datastore_services.DateTimeProperty(
+    collection_model_last_updated = datastore_services.AwareDateTimeProperty(
         indexed=True
     )
     # Time when the collection model was created (not to be confused
     # with created_on, which is the time when the collection *summary*
     # model was created).
-    collection_model_created_on = datastore_services.DateTimeProperty(
+    collection_model_created_on = datastore_services.AwareDateTimeProperty(
         indexed=True
     )
 
