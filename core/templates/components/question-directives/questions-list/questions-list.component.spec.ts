@@ -510,6 +510,24 @@ describe('Questions List Component', () => {
     });
   }));
 
+  it('should keep editor misconceptions during a late list refresh', fakeAsync(() => {
+    spyOn(skillBackendApiService, 'fetchMultiSkillsAsync').and.resolveTo([
+      skill,
+    ]);
+    fixture.detectChanges();
+    component.createQuestion();
+    const editorMisconceptions = component.misconceptionsBySkill;
+    spyOn(questionsListService, 'getCachedQuestionSummaries').and.callThrough();
+
+    // The previous list request finishes before the new skill data arrives.
+    questionsListService.onQuestionSummariesInitialized.emit();
+    tick();
+
+    expect(questionsListService.getCachedQuestionSummaries).toHaveBeenCalled();
+    expect(component.misconceptionsBySkill).toBe(editorMisconceptions);
+    expect(editorMisconceptions.skillId1).toEqual(skill.getMisconceptions());
+  }));
+
   it('should show warning message if fetching skills fails', () => {
     spyOn(alertsService, 'addWarning');
     spyOn(skillBackendApiService, 'fetchMultiSkillsAsync').and.returnValue(
@@ -683,10 +701,14 @@ describe('Questions List Component', () => {
         editableQuestionBackendApiService,
         'editQuestionSkillLinksAsync'
       ).and.returnValue(Promise.resolve(question));
+      spyOn(questionsListService, 'getQuestionSummariesAsync');
 
       component.saveAndPublishQuestion('Commit');
       tick();
 
+      expect(
+        questionsListService.getQuestionSummariesAsync
+      ).toHaveBeenCalledOnceWith('skillId1', true, true);
       expect(
         editableQuestionBackendApiService.editQuestionSkillLinksAsync
       ).toHaveBeenCalledWith('qId', [

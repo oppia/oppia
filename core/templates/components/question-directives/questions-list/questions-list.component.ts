@@ -550,11 +550,6 @@ export class QuestionsListComponent implements OnInit, OnDestroy {
               );
             }
             this.questionsListService.resetPageNumber();
-            this.questionsListService.getQuestionSummariesAsync(
-              this.selectedSkillId,
-              true,
-              true
-            );
             this.questionUndoRedoService.clearChanges();
             this.editorIsOpen = false;
             this.questionIsBeingSaved = false;
@@ -769,9 +764,14 @@ export class QuestionsListComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.directiveSubscriptions.add(
       this.questionsListService.onQuestionSummariesInitialized.subscribe(() => {
-        this._initTab(false);
-        this.focusManagerService.setFocus('newQuestionBtn');
-        this.getQuestionSummariesForOneSkill();
+        // A list refresh can finish after the next question opens. Reinitializing
+        // the tab would replace the misconception map used by the editor.
+        if (this.editorIsOpen) {
+          this.getQuestionSummariesForOneSkill();
+        } else {
+          this._initTab(false);
+          this.focusManagerService.setFocus('newQuestionBtn');
+        }
         this.changeDetectorRef.detectChanges();
       })
     );

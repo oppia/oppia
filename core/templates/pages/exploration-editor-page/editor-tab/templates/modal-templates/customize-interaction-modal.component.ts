@@ -242,12 +242,12 @@ export class CustomizeInteractionModalComponent
       this.hasCustomizationArgs = false;
     } else {
       this.hasCustomizationArgs = true;
+      setTimeout(() => {
+        this.customizeInteractionHeader.nativeElement.focus();
+      });
     }
 
     this.stateCustomizationArgsService.onSchemaBasedFormsShown.emit();
-    setTimeout(() => {
-      this.customizeInteractionHeader.nativeElement.focus();
-    });
   }
 
   returnToInteractionSelector(): void {

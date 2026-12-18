@@ -268,21 +268,31 @@ describe('Customize Interaction Modal Component', () => {
     expect(component.isSaveInteractionButtonEnabled()).toBe(true);
   });
 
-  it('should open intreaction when user click on it', () => {
+  it('should focus the header when customization is needed', fakeAsync(() => {
     spyOn(interactionDetailsCacheService, 'contains').and.returnValue(true);
     spyOn(interactionDetailsCacheService, 'get').and.returnValue(
       'RatioExpressionInput'
     );
-    const mockCustomizeInteractionHeaderRef = new ElementRef(
-      document.createElement('h3')
-    );
-    component.customizeInteractionHeader = mockCustomizeInteractionHeaderRef;
+    const header = document.createElement('h3');
+    component.customizeInteractionHeader = new ElementRef(header);
+    spyOn(header, 'focus');
 
     component.onChangeInteractionId('RatioExpressionInput');
+    tick();
 
     expect(component.hasCustomizationArgs).toBe(true);
     expect(component.isinteractionOpen).toBe(false);
-  });
+    expect(header.focus).toHaveBeenCalled();
+  }));
+
+  it('should save Number With Units without a header', fakeAsync(() => {
+    spyOn(ngbActiveModal, 'close');
+
+    component.onChangeInteractionId('NumberWithUnits');
+    tick();
+
+    expect(ngbActiveModal.close).toHaveBeenCalled();
+  }));
 
   it('should open save intreaction when user click on it', () => {
     spyOn(interactionDetailsCacheService, 'contains').and.returnValue(true);
