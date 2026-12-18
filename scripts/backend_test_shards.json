@@ -242,6 +242,8 @@
         "core.domain.action_registry_test",
         "core.domain.improvements_domain_test",
         "core.domain.platform_parameter_registry_test",
+        "core.domain.android_platform_parameter_registry_test",
+        "core.domain.android_platform_parameter_list_test",
         "core.domain.topic_services_test",
         "core.android_validation_constants_test",
         "core.domain.skill_fetchers_test",
