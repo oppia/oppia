@@ -18,6 +18,7 @@
 
 import {Component, ViewChild, ElementRef} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {TranslateService} from '@ngx-translate/core';
 
 import {AppConstants} from 'app.constants';
 import {
@@ -104,6 +105,7 @@ export class PreferencesPageComponent {
     private ngbModal: NgbModal,
     private windowRef: WindowRef,
     private alertsService: AlertsService,
+    private translateService: TranslateService,
     private i18nLanguageCodeService: I18nLanguageCodeService,
     private imageLocalStorageService: ImageLocalStorageService,
     private imageUploadHelperService: ImageUploadHelperService,
@@ -154,7 +156,9 @@ export class PreferencesPageComponent {
         downloadWasStarted = true;
 
         this.alertsService.addSuccessMessage(
-          'Your account data export has started downloading.'
+          this.translateService.instant(
+            'I18N_PREFERENCES_EXPORT_ACCOUNT_SUCCESS'
+          )
         );
       } finally {
         try {
@@ -173,7 +177,9 @@ export class PreferencesPageComponent {
         }
       }
     } catch {
-      this.alertsService.addWarning('Account export failed. Please try again.');
+      this.alertsService.addWarning(
+        this.translateService.instant('I18N_PREFERENCES_EXPORT_ACCOUNT_FAILURE')
+      );
     } finally {
       this.exportingData = false;
     }

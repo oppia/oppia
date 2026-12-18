@@ -30,6 +30,7 @@ import {
   NgbModalModule,
   NgbModalRef,
 } from '@ng-bootstrap/ng-bootstrap';
+import {TranslateService} from '@ngx-translate/core';
 import {UserInfo} from 'domain/user/user-info.model';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -45,7 +46,6 @@ import {
   UserBackendApiService,
 } from 'services/user-backend-api.service';
 import {UserService} from 'services/user.service';
-import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {PreferencesPageComponent} from './preferences-page.component';
 import {
   HttpClientTestingModule,
@@ -53,6 +53,30 @@ import {
 } from '@angular/common/http/testing';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {ImageUploadHelperService} from '../../services/image-upload-helper.service';
+
+const ACCOUNT_EXPORT_TRANSLATIONS: Record<string, string> = {
+  I18N_PREFERENCES_EXPORT_ACCOUNT: 'Export Account',
+  I18N_PREFERENCES_EXPORT_ACCOUNT_LOADING_LABEL: 'Exporting account...',
+  I18N_PREFERENCES_EXPORT_ACCOUNT_LOADING_STATUS:
+    'Preparing your account data export. Please wait.',
+  I18N_PREFERENCES_EXPORT_ACCOUNT_SUCCESS:
+    'Your account data export has started downloading.',
+  I18N_PREFERENCES_EXPORT_ACCOUNT_FAILURE:
+    'Account export failed. Please try again.',
+};
+
+@Pipe({name: 'translate'})
+class MockPreferencesTranslatePipe implements PipeTransform {
+  transform(key: string): string {
+    return ACCOUNT_EXPORT_TRANSLATIONS[key] || key;
+  }
+}
+
+class MockTranslateService {
+  instant(key: string): string {
+    return ACCOUNT_EXPORT_TRANSLATIONS[key] || key;
+  }
+}
 
 describe('Preferences Page Component', () => {
   @Pipe({name: 'truncate'})
@@ -168,12 +192,16 @@ describe('Preferences Page Component', () => {
       TestBed.configureTestingModule({
         imports: [NgbModalModule, HttpClientTestingModule],
         declarations: [
-          MockTranslatePipe,
+          MockPreferencesTranslatePipe,
           MockTruncatePipe,
           PreferencesPageComponent,
         ],
         providers: [
           AlertsService,
+          {
+            provide: TranslateService,
+            useClass: MockTranslateService,
+          },
           I18nLanguageCodeService,
           LanguageUtilService,
           LoaderService,
@@ -214,6 +242,38 @@ describe('Preferences Page Component', () => {
         'profile-image-url-webp',
       ]);
     });
+
+    const initializePreferencesPage = (): void => {
+      spyOn(loaderService, 'showLoadingScreen');
+      spyOn(loaderService, 'hideLoadingScreen');
+      spyOn(userService, 'getUserInfoAsync').and.returnValue(
+        Promise.resolve(
+          new UserInfo(
+            ['USER_ROLE'],
+            false,
+            false,
+            false,
+            false,
+            false,
+            'en',
+            'test',
+            'test_email@example.com',
+            true
+          )
+        )
+      );
+      spyOn(languageUtilService, 'getLanguageIdsAndTexts').and.returnValue([
+        {
+          id: 'en',
+          text: 'English',
+          ariaLabelInEnglish: 'English',
+        },
+      ]);
+      fixture.detectChanges();
+      tick();
+      tick();
+      fixture.detectChanges();
+    };
 
     it('should be defined', () => {
       expect(componentInstance).toBeDefined();
@@ -608,6 +668,148 @@ describe('Preferences Page Component', () => {
       expect(componentInstance.showUsernamePopover('user')).toEqual('none');
     });
 
+    it('should render loading and success states for account export', fakeAsync(() => {
+      let resolveExport!: (blob: Blob) => void;
+      const exportPromise = new Promise<Blob>(resolve => {
+        resolveExport = resolve;
+      });
+      const exportSpy = spyOn(
+        mockUserBackendApiService,
+        'exportAccountAsync'
+      ).and.returnValue(exportPromise);
+      const blob = new Blob(['test export data'], {
+        type: 'application/zip',
+      });
+      const downloadLink = {
+        href: '',
+        download: '',
+        click: jasmine.createSpy('click'),
+      } as unknown as HTMLAnchorElement;
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:account-export');
+      spyOn(URL, 'revokeObjectURL');
+      spyOn(
+        mockWindowRef.nativeWindow.document,
+        'createElement'
+      ).and.returnValue(downloadLink);
+      spyOn(mockWindowRef.nativeWindow.document.body, 'appendChild');
+      spyOn(mockWindowRef.nativeWindow.document.body, 'removeChild');
+      spyOn(alertsService, 'addSuccessMessage');
+
+      initializePreferencesPage();
+      const button = fixture.nativeElement.querySelector(
+        '.e2e-test-export-account-button'
+      ) as HTMLButtonElement;
+      expect(button).not.toBeNull();
+      expect(button.disabled).toBeFalse();
+      expect(button.textContent).toContain('Export Account');
+      expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
+
+      button.click();
+      button.click();
+      fixture.detectChanges();
+
+      expect(exportSpy).toHaveBeenCalledTimes(1);
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-export-account-button')
+      ).toBe(button);
+      expect(button.disabled).toBeTrue();
+      expect(button.getAttribute('aria-busy')).toBe('true');
+      expect(button.textContent).toContain('Exporting account...');
+      const status = fixture.nativeElement.querySelector(
+        '[role="status"]'
+      ) as HTMLElement;
+      expect(status.textContent).toContain(
+        'Preparing your account data export. Please wait.'
+      );
+      expect(status.getAttribute('aria-live')).toBe('polite');
+
+      resolveExport(blob);
+      tick();
+      fixture.detectChanges();
+
+      expect(button.disabled).toBeFalse();
+      expect(button.getAttribute('aria-busy')).toBe('false');
+      expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
+      expect(downloadLink.download).toBe('oppia_takeout_data.zip');
+      expect(downloadLink.click).toHaveBeenCalled();
+      expect(alertsService.addSuccessMessage).toHaveBeenCalledWith(
+        'Your account data export has started downloading.'
+      );
+      tick(1000);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:account-export');
+    }));
+
+    it('should restore the export button after failure and allow retry', fakeAsync(() => {
+      const blob = new Blob(['test export data'], {
+        type: 'application/zip',
+      });
+      const downloadLink = {
+        href: '',
+        download: '',
+        click: jasmine.createSpy('click'),
+      } as unknown as HTMLAnchorElement;
+      let rejectExport!: (error: Error) => void;
+      const failedExportPromise = new Promise<Blob>((resolve, reject) => {
+        rejectExport = reject;
+      });
+      let exportRequestCount = 0;
+      const exportSpy = spyOn(
+        mockUserBackendApiService,
+        'exportAccountAsync'
+      ).and.callFake(() => {
+        exportRequestCount += 1;
+        return exportRequestCount === 1
+          ? failedExportPromise
+          : Promise.resolve(blob);
+      });
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:account-export');
+      spyOn(URL, 'revokeObjectURL');
+      spyOn(
+        mockWindowRef.nativeWindow.document,
+        'createElement'
+      ).and.returnValue(downloadLink);
+      spyOn(mockWindowRef.nativeWindow.document.body, 'appendChild');
+      spyOn(mockWindowRef.nativeWindow.document.body, 'removeChild');
+      spyOn(alertsService, 'addWarning');
+      spyOn(alertsService, 'addSuccessMessage');
+
+      initializePreferencesPage();
+      const button = fixture.nativeElement.querySelector(
+        '.e2e-test-export-account-button'
+      ) as HTMLButtonElement;
+      expect(button.disabled).toBeFalse();
+
+      button.click();
+      fixture.detectChanges();
+      expect(button.disabled).toBeTrue();
+      expect(
+        fixture.nativeElement.querySelector('[role="status"]')
+      ).not.toBeNull();
+      rejectExport(new Error('Export failed'));
+      tick();
+      fixture.detectChanges();
+
+      expect(button.disabled).toBeFalse();
+      expect(button.textContent).toContain('Export Account');
+      expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
+      expect(alertsService.addWarning).toHaveBeenCalledWith(
+        'Account export failed. Please try again.'
+      );
+
+      button.click();
+      fixture.detectChanges();
+      expect(button.disabled).toBeTrue();
+      tick();
+      fixture.detectChanges();
+
+      expect(exportSpy).toHaveBeenCalledTimes(2);
+      expect(button.disabled).toBeFalse();
+      expect(alertsService.addSuccessMessage).toHaveBeenCalledWith(
+        'Your account data export has started downloading.'
+      );
+      tick(1000);
+    }));
+
     it('should download account data as a zip file', fakeAsync(() => {
       const blob = new Blob(['test export data'], {
         type: 'application/zip',
@@ -924,11 +1126,15 @@ describe('Preferences Page Component', () => {
         imports: [HttpClientTestingModule, NgbModalModule],
         declarations: [
           PreferencesPageComponent,
-          MockTranslatePipe,
+          MockPreferencesTranslatePipe,
           MockTruncatePipe,
         ],
         providers: [
           AssetsBackendApiService,
+          {
+            provide: TranslateService,
+            useClass: MockTranslateService,
+          },
           UserService,
           {
             provide: WindowRef,

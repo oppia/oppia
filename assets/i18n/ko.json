@@ -1163,7 +1163,6 @@
   "I18N_PREFERENCES_EMAIL_SIGNUP_TEXT": "자동으로 메일링 리스트에 추가되지 않았습니다. 아래 링크를 방문하여 메일링 리스트에 가입해 주세요:",
   "I18N_PREFERENCES_EXPORT_ACCOUNT": "계정 내보내기",
   "I18N_PREFERENCES_EXPORT_ACCOUNT_INFO_TEXT": "이렇게 하면 Oppia 계정 데이터가 JSON 형식의 텍스트 파일로 다운로드됩니다.",
-  "I18N_PREFERENCES_EXPORT_ACCOUNT_WARNING_TEXT": "이 페이지를 나가지 마세요. 현재 데이터가 로드 중이며 완료되면 JSON 형식의 텍스트 파일로 다운로드됩니다. 문제가 발생하면 문의해 주세요.",
   "I18N_PREFERENCES_HEADING": "환경 설정",
   "I18N_PREFERENCES_NO_SUBSCRIPTIONS": "아직 구독한 제작자가 없으시네요. 마음에 드는 제작자가 있다면 제작자 프로필 페이지에서 '구독하기' 버튼을 클릭하여 구독해 보세요. 제작자를 구독하면 해당 제작자가 새로운 수업을 게시할 때 이메일로 알림을 받게 됩니다.",
   "I18N_PREFERENCES_OPPIA_IMPACT_SECTION_HEADING": "영향력",

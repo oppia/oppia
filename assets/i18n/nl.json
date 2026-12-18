@@ -1224,7 +1224,6 @@
   "I18N_PREFERENCES_EMAIL_SIGNUP_TEXT": "We konden je niet automatisch aan onze mailinglijst toevoegen. Ga naar de volgende link om je aan te melden voor onze mailinglijst:",
   "I18N_PREFERENCES_EXPORT_ACCOUNT": "Account exporteren",
   "I18N_PREFERENCES_EXPORT_ACCOUNT_INFO_TEXT": "Hiermee worden uw Oppia-accountgegevens gedownload als een JSON-geformatteerd tekstbestand.",
-  "I18N_PREFERENCES_EXPORT_ACCOUNT_WARNING_TEXT": "Verlaat deze pagina niet. Uw gegevens worden momenteel geladen en na voltooiing gedownload als een JSON-tekstbestand. Mocht er iets misgaan, neem dan contact op met",
   "I18N_PREFERENCES_HEADING": "Voorkeuren",
   "I18N_PREFERENCES_NO_SUBSCRIPTIONS": "Je bent nog niet geabonneerd op makers. Abonneer je gerust op je favoriete auteur door op de knop 'abonneren' te klikken op de auteursprofielpagina. Door je te abonneren op een auteur, ontvang je per e-mail bericht wanneer de auteur een nieuwe les publiceert.",
   "I18N_PREFERENCES_OPPIA_IMPACT_SECTION_HEADING": "Impact",

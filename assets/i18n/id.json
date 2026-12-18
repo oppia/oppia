@@ -1100,7 +1100,6 @@
   "I18N_PREFERENCES_EMAIL_SIGNUP_TEXT": "Kami tidak dapat menambahkan Anda ke daftar surel kami secara otomatis. Silakan kunjungi tautan berikut untuk mendaftar ke daftar surel kami:",
   "I18N_PREFERENCES_EXPORT_ACCOUNT": "Ekspor akun",
   "I18N_PREFERENCES_EXPORT_ACCOUNT_INFO_TEXT": "Ini akan mengunduh data akun Oppia Anda sebagai berkas teks berformat JSON.",
-  "I18N_PREFERENCES_EXPORT_ACCOUNT_WARNING_TEXT": "Harap jangan tinggalkan halaman ini. Data Anda saat ini sedang dimuat dan akan diunduh sebagai berkas teks berformat JSON setelah selesai. Jika terjadi kesalahan, harap hubungi",
   "I18N_PREFERENCES_HEADING": "Preferensi",
   "I18N_PREFERENCES_NO_SUBSCRIPTIONS": "Anda belum berlangganan ke pencipta apa pun. Jangan ragu untuk berlangganan ke penulis favorit Anda dengan mengeklik tombol 'berlangganan' di halaman profil penulis. Dengan berlangganan ke penulis, Anda akan diberi tahu melalui email saat penulis menerbitkan pelajaran baru.",
   "I18N_PREFERENCES_OPPIA_IMPACT_SECTION_HEADING": "Dampak",

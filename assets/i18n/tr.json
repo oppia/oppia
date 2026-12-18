@@ -1224,7 +1224,6 @@
   "I18N_PREFERENCES_EMAIL_SIGNUP_TEXT": "Sizi e-posta listemize otomatik olarak ekleyemedik. E-posta listemize kaydolmak için lütfen aşağıdaki bağlantıyı ziyaret edin:",
   "I18N_PREFERENCES_EXPORT_ACCOUNT": "Hesabı dışa aktar",
   "I18N_PREFERENCES_EXPORT_ACCOUNT_INFO_TEXT": "Bu Oppia hesap verinizi JSON biçimli metin dosyası olarak indirecektir.",
-  "I18N_PREFERENCES_EXPORT_ACCOUNT_WARNING_TEXT": "Lütfen bu sayfadan ayrılmayın. Verileriniz şu anda yükleniyor ve işlem tamamlandığında JSON biçiminde bir metin dosyası olarak indirilecek. Bir sorun oluşursa lütfen iletişime geçin:",
   "I18N_PREFERENCES_HEADING": "Tercihler",
   "I18N_PREFERENCES_NO_SUBSCRIPTIONS": "Henüz hiçbir içerik üreticisine abone olmadınız. Sevdiğiniz bir içerik üreticisinin profil sayfasındaki \"Abone Ol\" düğmesine tıklayarak ona abone olabilirsiniz. Bir içerik üreticisine abone olduğunuzda, yeni bir ders yayımladığında e-posta ile bilgilendirilirsiniz.",
   "I18N_PREFERENCES_OPPIA_IMPACT_SECTION_HEADING": "Etki",

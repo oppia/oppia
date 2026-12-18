@@ -382,11 +382,10 @@
         <div class="col-lg-8 col-md-8 col-sm-8">
           <button type="button"
                   class="btn btn-primary e2e-test-export-account-button"
-                  title="Export account"
                   [disabled]="exportingData"
                   [attr.aria-busy]="exportingData"
                   (click)="handleExportDataClick()">
-            {{ 'I18N_PREFERENCES_EXPORT_ACCOUNT' | translate }}
+            {{ (exportingData ? 'I18N_PREFERENCES_EXPORT_ACCOUNT_LOADING_LABEL' : 'I18N_PREFERENCES_EXPORT_ACCOUNT') | translate }}
           </button>
 
           <span class="form-text d-block oppia-form-text">
@@ -397,7 +396,7 @@
                 role="status"
                 aria-live="polite"
                 *ngIf="exportingData">
-            Exporting your account data. Please wait...
+            {{ 'I18N_PREFERENCES_EXPORT_ACCOUNT_LOADING_STATUS' | translate }}
           </span>
         </div>
       </div>

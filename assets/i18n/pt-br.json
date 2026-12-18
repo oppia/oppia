@@ -1093,7 +1093,6 @@
   "I18N_PREFERENCES_EMAIL_SIGNUP_TEXT": "Não foi possível adicionar você à nossa lista de discussão automaticamente. Favor visitar o link a seguir para se inscrever em nossa lista de discussão: \\",
   "I18N_PREFERENCES_EXPORT_ACCOUNT": "Exportar conta",
   "I18N_PREFERENCES_EXPORT_ACCOUNT_INFO_TEXT": "Isso fará o download dos dados da sua conta Oppia como um arquivo de texto formatado em JSON.",
-  "I18N_PREFERENCES_EXPORT_ACCOUNT_WARNING_TEXT": "Por favor, não saia desta página. Seus dados estão sendo carregados e serão baixados como um arquivo de texto formatado em JSON após a conclusão. Se algo der errado, entre em contato",
   "I18N_PREFERENCES_HEADING": "Preferências",
   "I18N_PREFERENCES_NO_SUBSCRIPTIONS": "Você ainda não se inscreveu em nenhum criador de conteúdo. Clique no botão \"inscrever-se\" do seu autor favorito no perfil dele. Ao inscrever-se você será notificado por e-mail quando o autor postar uma nova lição.",
   "I18N_PREFERENCES_OPPIA_IMPACT_SECTION_HEADING": "Impacto",
