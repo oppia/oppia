@@ -16,9 +16,8 @@
  * @fileoverview Unit tests for the exploration history tab.
  */
 
-// @ts-nocheck
-
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
+import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
 import {EditabilityService} from 'services/editability.service';
 import {
   ComponentFixture,
@@ -39,6 +38,38 @@ import {
 import {ExplorationDataService} from '../services/exploration-data.service';
 import {RouterService} from '../services/router.service';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
+
+const createMockExplorationMetadata = (): ExplorationMetadata => {
+  return ExplorationMetadata.createFromBackendDict({
+    title: 'An exploration',
+    category: '',
+    objective: '',
+    language_code: 'en',
+    tags: [],
+    blurb: '',
+    author_notes: '',
+    states_schema_version: 50,
+    init_state_name: 'Introduction',
+    param_specs: {},
+    param_changes: [],
+    auto_tts_enabled: false,
+    edits_allowed: true,
+  });
+};
+
+const createMockCompareVersionData = (): CompareVersionData => {
+  return {
+    nodes: {},
+    links: [],
+    finalStateIds: [],
+    v1InitStateId: 0,
+    v2InitStateId: 0,
+    v1States: {},
+    v2States: {},
+    v1Metadata: createMockExplorationMetadata(),
+    v2Metadata: createMockExplorationMetadata(),
+  };
+};
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -74,10 +105,10 @@ describe('History tab component', () => {
       commit_cmds: [],
     },
     {
-      commit_messag: '',
-      version_nume: 'This is the commit message 2',
+      commit_message: 'This is the commit message 2',
       committer_id: 'committer_3',
-      commit_typeber: 2,
+      commit_type: '',
+      version_number: 2,
       created_on_ms: 1416563100000,
       commit_cmds: [],
     },
@@ -137,10 +168,7 @@ describe('History tab component', () => {
     );
     fixture.detectChanges();
 
-    component.diffData = {
-      v1Metadata: null,
-      v2Metadata: null,
-    } as CompareVersionData;
+    component.diffData = createMockCompareVersionData();
     component.compareVersionMetadata = {
       earlierVersion: {
         versionNumber: 2,
@@ -213,39 +241,29 @@ describe('History tab component', () => {
       expect(component.currentVersion).toBe(2);
       expect(component.hideHistoryGraph).toBe(true);
       expect(component.comparisonsAreDisabled).toBe(false);
+      expect(component.totalExplorationVersionMetadata.length).toBe(2);
+      expect(
+        component.totalExplorationVersionMetadata.map(
+          metadata => metadata.versionNumber
+        )
+      ).toEqual([2, 1]);
+      expect(
+        component.totalExplorationVersionMetadata.map(
+          metadata => metadata.commitMessage
+        )
+      ).toEqual(['This is the commit message 2', 'This is the commit message']);
+      expect(component.explorationVersionMetadata).toEqual(
+        component.totalExplorationVersionMetadata
+      );
+      expect(component.versionCheckboxArray).toEqual([
+        {vnum: 2, selected: false},
+        {vnum: 1, selected: false},
+      ]);
     })
   );
 
   it('should compare selected versions successfully', fakeAsync(() => {
-    component.selectedVersionsArray = [3, 4, 5, 6];
-    spyOn(component, 'changeCompareVersion').and.stub();
-    component.comparisonsAreDisabled = false;
-    component.explorationSnapshots = [
-      {
-        version_number: 1,
-        committer_id: 'committer_id',
-        created_on_ms: 10,
-        commit_cmds: [],
-        commit_type: '',
-        commit_message: 'message',
-      },
-      {
-        version_number: 1,
-        committer_id: 'committer_id',
-        created_on_ms: 10,
-        commit_cmds: [],
-        commit_type: '',
-        commit_message: 'message',
-      },
-      {
-        version_number: 1,
-        committer_id: 'committer_id',
-        created_on_ms: 10,
-        commit_cmds: [],
-        commit_type: '',
-        commit_message: 'message',
-      },
-    ];
+    const diffData = createMockCompareVersionData();
 
     spyOn(historyTabBackendApiService, 'getData').and.returnValue(
       Promise.resolve({
@@ -254,107 +272,79 @@ describe('History tab component', () => {
       })
     );
 
+    const getDiffGraphDataSpy = spyOn(
+      compareVersionsService,
+      'getDiffGraphData'
+    ).and.returnValue(Promise.resolve(diffData));
+
     component.refreshVersionHistory();
-
-    component.changeSelectedVersions(
-      {
-        versionNumber: 1,
-        committerId: 'committer_3',
-        createdOnMsecsStr: '11/21/2014',
-        commitMessage: 'This is the commit message',
-      },
-      1
-    );
-
-    component.changeSelectedVersions(
-      {
-        versionNumber: 2,
-        committerId: 'committer_3',
-        createdOnMsecsStr: '11/21/2014',
-        commitMessage: 'This is the commit message',
-      },
-      2
-    );
-
-    spyOn(compareVersionsService, 'getDiffGraphData').and.returnValue(
-      Promise.resolve(null)
-    );
-
-    component.compareSelectedVersions();
-    component.changeCompareVersion();
-
     tick();
 
-    expect(component.hideHistoryGraph).toBe(true);
-    expect(component.diffData).toEqual({v1Metadata: null, v2Metadata: null});
+    const laterVersion = component.totalExplorationVersionMetadata[0];
+    const earlierVersion = component.totalExplorationVersionMetadata[1];
 
-    expect(component.earlierVersionHeader).toBe('');
-    expect(component.laterVersionHeader).toBe('');
+    expect(laterVersion.versionNumber).toBe(2);
+    expect(earlierVersion.versionNumber).toBe(1);
+
+    component.changeSelectedVersions(laterVersion, 1);
+
+    expect(getDiffGraphDataSpy).not.toHaveBeenCalled();
+
+    component.changeSelectedVersions(earlierVersion, 2);
+    tick();
+
+    expect(component.selectedVersionsArray).toEqual([2, 1]);
+    expect(getDiffGraphDataSpy).toHaveBeenCalledTimes(1);
+    expect(getDiffGraphDataSpy).toHaveBeenCalledWith(1, 2);
+    expect(component.hideHistoryGraph).toBe(false);
+    expect(component.diffData).toBe(diffData);
+    expect(component.compareVersionMetadata.earlierVersion).toEqual(
+      earlierVersion
+    );
+    expect(component.compareVersionMetadata.laterVersion).toEqual(laterVersion);
+    expect(component.earlierVersionHeader).toBe(
+      'Revision #1 by committer_3 (11/21/2014): This is the commit message'
+    );
+    expect(component.laterVersionHeader).toBe(
+      'Revision #2 by committer_3 (11/21/2014): This is the commit message 2'
+    );
   }));
 
-  it('should show exploration metadata diff modal', () => {
-    spyOn(component, 'changeItemsPerPage').and.stub();
-    spyOn(historyTabBackendApiService, 'getData').and.returnValue(
-      Promise.resolve({
-        summaries: [],
-        snapshots: snapshots,
-      })
-    );
+  it('should show exploration metadata diff modal', fakeAsync(() => {
+    const diffData = createMockCompareVersionData();
 
-    component.VERSIONS_PER_PAGE = 2;
-    component.paginator({
-      previousPageIndex: 0,
-      pageIndex: 0,
-      pageSize: 0,
-      length: 0,
-    });
-    component.refreshVersionHistory();
+    const modalComponentInstance: {
+      oldMetadata: ExplorationMetadata | null;
+      newMetadata: ExplorationMetadata | null;
+      headers: {leftPane: string; rightPane: string} | null;
+    } = {
+      oldMetadata: null,
+      newMetadata: null,
+      headers: null,
+    };
 
-    component.changeSelectedVersions(
-      {
-        committerId: 'committer_3',
-        createdOnMsecsStr: '11/21/2014',
-        commitMessage: 'This is the commit message',
-        versionNumber: 1,
-      },
-      1
-    );
+    const modalRef = {
+      componentInstance: modalComponentInstance,
+      result: Promise.resolve(),
+    } as NgbModalRef;
 
-    component.changeSelectedVersions(
-      {
-        committerId: 'committer_3',
-        createdOnMsecsStr: '11/21/2014',
-        commitMessage: 'This is the commit message',
-        versionNumber: 2,
-      },
-      2
-    );
+    const openModalSpy = spyOn(ngbModal, 'open').and.returnValue(modalRef);
 
-    spyOn(compareVersionsService, 'getDiffGraphData').and.returnValue(
-      Promise.resolve(null)
-    );
-    component.compareSelectedVersions();
-    component.changeCompareVersion();
+    component.diffData = diffData;
+    component.earlierVersionHeader = 'Revision #1';
+    component.laterVersionHeader = 'Revision #2';
 
-    const spyObj = spyOn(ngbModal, 'open').and.callFake(() => {
-      return {
-        componentInstance: {
-          oldMetadata: null,
-          newMetadata: null,
-          headers: null,
-        },
-        result: Promise.resolve(),
-      } as NgbModalRef;
-    });
-
-    component.diffData = {
-      v1Metadata: null,
-      v2Metadata: null,
-    } as CompareVersionData;
     component.showExplorationMetadataDiffModal();
+    tick();
 
-    expect(spyObj).toHaveBeenCalled();
-  });
+    expect(openModalSpy).toHaveBeenCalledTimes(1);
+    expect(modalComponentInstance.oldMetadata).toBe(diffData.v1Metadata);
+    expect(modalComponentInstance.newMetadata).toBe(diffData.v2Metadata);
+    expect(modalComponentInstance.headers).toEqual({
+      leftPane: 'Revision #1',
+      rightPane: 'Revision #2',
+    });
+  }));
 
   it('should dismiss exploration metadata diff modal', fakeAsync(() => {
     spyOn(ngbModal, 'open').and.returnValue({
@@ -366,10 +356,7 @@ describe('History tab component', () => {
       result: Promise.reject(),
     } as NgbModalRef);
 
-    component.diffData = {
-      v1Metadata: null,
-      v2Metadata: null,
-    } as CompareVersionData;
+    component.diffData = createMockCompareVersionData();
 
     component.showExplorationMetadataDiffModal();
     tick();
@@ -378,9 +365,8 @@ describe('History tab component', () => {
   }));
 
   it('should open a new tab for download exploration with version', () => {
-    spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
-      open: jasmine.createSpy('open', () => {}),
-    });
+    const mockWindow = jasmine.createSpyObj<Window>('Window', ['open']);
+    spyOnProperty(windowRef, 'nativeWindow').and.returnValue(mockWindow);
     component.downloadExplorationWithVersion(1);
 
     expect(windowRef.nativeWindow.open).toHaveBeenCalledWith(
@@ -439,11 +425,11 @@ describe('History tab component', () => {
   }));
 
   it('should reload page when closing revert exploration modal', fakeAsync(() => {
-    spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
-      location: {
-        reload: jasmine.createSpy('reload', () => {}),
-      },
+    const mockLocation = jasmine.createSpyObj<Location>('Location', ['reload']);
+    const mockWindow = jasmine.createSpyObj<Window>('Window', ['open'], {
+      location: mockLocation,
     });
+    spyOnProperty(windowRef, 'nativeWindow').and.returnValue(mockWindow);
     spyOn(ngbModal, 'open').and.returnValue({
       componentInstance: new MockNgbModalRef(),
       result: Promise.resolve(1),
@@ -477,11 +463,11 @@ describe('History tab component', () => {
   }));
 
   it('should not reload page when dismissing revert exploration modal', () => {
-    spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
-      location: {
-        reload: jasmine.createSpy('reload', () => {}),
-      },
+    const mockLocation = jasmine.createSpyObj<Location>('Location', ['reload']);
+    const mockWindow = jasmine.createSpyObj<Window>('Window', ['open'], {
+      location: mockLocation,
     });
+    spyOnProperty(windowRef, 'nativeWindow').and.returnValue(mockWindow);
     spyOn(ngbModal, 'open').and.returnValue({
       componentInstance: new MockNgbModalRef(),
       result: Promise.reject(),
@@ -646,10 +632,7 @@ describe('History tab component', () => {
 
   it('should return when earlierIndex or laterIndex is null', fakeAsync(() => {
     spyOn(compareVersionsService, 'getDiffGraphData').and.returnValue(
-      Promise.resolve({
-        v1Metadata: null,
-        v2Metadata: null,
-      } as CompareVersionData)
+      Promise.resolve(createMockCompareVersionData())
     );
 
     component.selectedVersionsArray = [10, 20];
@@ -704,10 +687,7 @@ describe('History tab component', () => {
 
   it('should return when earlierVersion becomes undefined in promise callback', fakeAsync(() => {
     spyOn(compareVersionsService, 'getDiffGraphData').and.returnValue(
-      Promise.resolve({
-        v1Metadata: null,
-        v2Metadata: null,
-      } as CompareVersionData)
+      Promise.resolve(createMockCompareVersionData())
     );
 
     spyOn(component, 'getVersionHeader');
