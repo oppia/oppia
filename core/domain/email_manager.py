@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import html
 import logging
 import pathlib
 import tempfile
@@ -2976,7 +2977,12 @@ def send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
         'unpublished by %s. Please make sure it is republished within '
         '24 hours.<br><br>'
         'Regards,<br> Oppia Foundation'
-    ) % (story_link, story_title, topic_name, unpublisher_username)
+    ) % (
+        story_link,
+        html.escape(story_title),
+        html.escape(topic_name),
+        unpublisher_username,
+    )
 
     noreply_email_address = (
         platform_parameter_services.get_platform_parameter_value(

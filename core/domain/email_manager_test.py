@@ -9293,6 +9293,25 @@ class TemporarilyUnpublishedStoryMailTests(test_utils.EmailTestBase):
             feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED,
         )
 
+    def test_email_escapes_story_title_and_topic_name_in_body(self) -> None:
+        email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+            [self.admin_1_id],
+            'story_1',
+            'Add & Subtract',
+            'Math & Logic',
+            'editor',
+        )
+
+        messages = self._get_sent_email_messages(self.CURRICULUM_ADMIN_1_EMAIL)
+        self.assertEqual(len(messages), 1)
+        self.assertIn(
+            'Add &amp; Subtract</a> in the topic Math &amp; Logic',
+            messages[0].html,
+        )
+        self.assertEqual(
+            messages[0].subject, 'Story temporarily unpublished: Add & Subtract'
+        )
+
     def test_email_not_sent_if_no_admins_to_notify(self) -> None:
         with self.capture_logging(min_level=logging.ERROR) as logs:
             email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
