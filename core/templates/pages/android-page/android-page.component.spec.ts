@@ -306,7 +306,7 @@ describe('Android page', () => {
     const formComponent = fixture.componentInstance;
     fixture.detectChanges();
 
-    const nativeElement = fixture.nativeElement as HTMLElement;
+    const nativeElement: HTMLElement = fixture.nativeElement;
     document.body.appendChild(nativeElement);
     const consentLabel = nativeElement.querySelector<HTMLLabelElement>(
       'label[for=oppia-android-updates-consent]'
