@@ -2123,6 +2123,22 @@ describe('Translation Modal Component', () => {
       expectAutoTranslateToBeHidden([], ['es']);
     }));
 
+    it('should hide Auto-translate when loading available languages fails', fakeAsync(() => {
+      (
+        translateTextBackendApiService.getAutomaticTranslationLanguagesAsync as jasmine.Spy
+      ).and.returnValue(Promise.reject(new Error('Failed to load languages.')));
+
+      expectAutoTranslateToBeHidden(['es'], []);
+    }));
+
+    it('should hide Auto-translate when the active language is unavailable', fakeAsync(() => {
+      (
+        translateTextBackendApiService.getAutomaticTranslationLanguagesAsync as jasmine.Spy
+      ).and.returnValue(Promise.resolve(['hi']));
+
+      expectAutoTranslateToBeHidden(['es'], []);
+    }));
+
     it('should show Auto-translate only after active-language rights load', fakeAsync(() => {
       getUserContributionRightsDataAsyncSpy.and.returnValue(
         Promise.resolve({
