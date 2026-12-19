@@ -16,7 +16,7 @@
   padding-bottom: 18px;
   padding-left: 0;
   padding-top: 20px;
-  text-align: left;
+  text-align: start;
 }
 
 .oppia-learner-view-card-top-content {
@@ -104,7 +104,7 @@ oppia-content-language-selector {
   border-radius: 2px;
   margin-left: 87px;
   padding-top: 20px;
-  text-align: left;
+  text-align: start;
 }
 
 .conversation-skin-tutor-card-middle-section .conversation-skin-learner-answer-content {

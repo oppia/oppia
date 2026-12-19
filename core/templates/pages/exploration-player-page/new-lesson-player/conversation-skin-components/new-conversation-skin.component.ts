@@ -17,6 +17,7 @@
  */
 
 import {Subscription} from 'rxjs';
+import {Direction} from '@angular/cdk/bidi';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {ChangeDetectorRef, Component, Input} from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -24,6 +25,7 @@ import {AlertsService} from 'services/alerts.service';
 import {PageContextService} from 'services/page-context.service';
 import {CurrentInteractionService} from '../../services/current-interaction.service';
 import {ExplorationRecommendationsService} from '../../services/exploration-recommendations.service';
+import {ContentTranslationLanguageService} from '../../services/content-translation-language.service';
 import {HintsAndSolutionManagerService} from '../../services/hints-and-solution-manager.service';
 import {
   I18nLanguageCodeService,
@@ -93,6 +95,7 @@ export class NewConversationSkinComponent {
 
   isLoggedIn!: boolean;
   voiceoversAreLoaded: boolean = false;
+  contentDir: Direction = 'ltr';
   explorationId!: string;
   isIframed!: boolean;
   OPPIA_AVATAR_IMAGE_URL!: string;
@@ -122,6 +125,7 @@ export class NewConversationSkinComponent {
     private hintsAndSolutionManagerService: HintsAndSolutionManagerService,
     private conceptCardManagerService: ConceptCardManagerService,
     private i18nLanguageCodeService: I18nLanguageCodeService,
+    private contentTranslationLanguageService: ContentTranslationLanguageService,
     private imagePreloaderService: ImagePreloaderService,
     private explorationEngineService: ExplorationEngineService,
     private learnerAnswerInfoService: LearnerAnswerInfoService,
@@ -151,6 +155,17 @@ export class NewConversationSkinComponent {
   ngOnInit(): void {
     this._editorPreviewMode =
       this.pageContextService.isInExplorationEditorPage();
+
+    this.updateContentDir(
+      this.contentTranslationLanguageService.getCurrentContentLanguageCode()
+    );
+    this.directiveSubscriptions.add(
+      this.contentTranslationLanguageService.contentLanguageCodeChangeEventEmitter.subscribe(
+        (newLanguageCode: string) => {
+          this.updateContentDir(newLanguageCode);
+        }
+      )
+    );
     this.correctnessFooterIsShown =
       !this.pageContextService.isInDiagnosticTestPlayerPage();
 
@@ -465,6 +480,13 @@ export class NewConversationSkinComponent {
     }
   }
 
+  private updateContentDir(contentLanguageCode: string): void {
+    this.contentDir = this.i18nLanguageCodeService.isLanguageRTL(
+      contentLanguageCode
+    )
+      ? 'rtl'
+      : 'ltr';
+  }
   ngOnDestroy(): void {
     this.directiveSubscriptions.unsubscribe();
     this.preventPageUnloadEventService.removeListener();
