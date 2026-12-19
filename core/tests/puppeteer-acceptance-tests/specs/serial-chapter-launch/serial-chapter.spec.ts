@@ -366,8 +366,12 @@ describe('Logged-In Learner', function () {
       );
       // Chapter 3 is now published, so it should be reachable from the end
       // card of chapter 2.
-      await loggedInLearner1.expectNextChapterAccessibleFromEndCard(
+      await loggedInLearner1.clickNextChapterOnEndCardAndExpectItToLoad(
         nextChapterEndCardSelectors
+      );
+      await loggedInLearner1.expectToBeOnLessonPage(
+        'Comparing Numbers',
+        chapterIds[2]
       );
     },
     DEFAULT_SPEC_TIMEOUT_MSECS

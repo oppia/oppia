@@ -3284,16 +3284,12 @@ export class LoggedInUser extends BaseUser {
   async expectNextChapterNotAccessibleFromEndCard(
     selectors: string[]
   ): Promise<void> {
-    // Wait for the end card to be rendered before asserting absence, so that
-    // the check is not trivially satisfied while the page is still loading.
     await this.page.waitForSelector(
       '.post-chapter-recommendations-container, ' +
         '.new-post-chapter-recommendation-cards-container',
       {visible: true}
     );
-    // The next chapter is resolved asynchronously after the end card is
-    // rendered, so give it time to show up if it is going to.
-    await this.page.waitForTimeout(1000);
+    await this.waitForNetworkIdle();
     for (const selector of selectors) {
       await this.expectElementToBeVisible(selector, false);
     }
@@ -3310,6 +3306,26 @@ export class LoggedInUser extends BaseUser {
   ): Promise<void> {
     await this.page.waitForSelector(selectors.join(','), {visible: true});
     showMessage('Next chapter is accessible from the end card.');
+  }
+
+  /**
+   * Clicks the next chapter control on the end card and verifies that the
+   * chapter's exploration loads (i.e. does not show an error page).
+   * @param {string[]} selectors - Selectors of the next chapter controls.
+   */
+  async clickNextChapterOnEndCardAndExpectItToLoad(
+    selectors: string[]
+  ): Promise<void> {
+    const selector = selectors.join(',');
+    await this.page.waitForSelector(selector, {visible: true});
+    await Promise.all([
+      this.page.waitForNavigation({waitUntil: 'networkidle0'}),
+      this.clickOnElementWithSelector(selector),
+    ]);
+    await this.expectElementToBeVisible(errorContainerSelector, false);
+    await this.expectElementToBeVisible(
+      '.e2e-test-conversation-skin-cards-container'
+    );
   }
 
   /**
