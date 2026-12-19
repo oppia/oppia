@@ -1542,7 +1542,7 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       ],
     },
     {
-      code: `({}).createRenderer(null, null).setAttribute('class', 'oppia-class');`,
+      code: "({}).createRenderer(null, null).setAttribute('class', 'oppia-class');",
       filename: 'core/templates/services/demo.service.ts',
       errors: [
         {

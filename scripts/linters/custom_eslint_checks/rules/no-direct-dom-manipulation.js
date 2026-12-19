@@ -126,7 +126,8 @@ var getTypeStatus = function (node, sourceCode) {
 var getFactoryTypeStatus = function (node, sourceCode) {
   return getTypeStatusForName(node, RENDERER_FACTORY_TYPE_NAME, sourceCode);
 };
-//find the variable defined in the current scope or any of its nearest parent scopes.
+// Finds the variable defined in the current scope or any of its nearest parent
+// scopes.
 // It returns the variable object if found, or null if not found.
 var findVariable = function (scope, name) {
   while (scope) {
@@ -630,7 +631,8 @@ var isRendererFactoryExpression = function (node, sourceCode, visited) {
 };
 
 var isRenderer2Expression = function (node, sourceCode, visited) {
-  // checks if the node is null or has already been visited to avoid infinite recursion.
+  // Checks if the node is null or has already been visited to avoid infinite
+  // recursion.
   // If so, it returns false. Otherwise, it adds the node to the visited list and continues checking the type of the node.
   if (!node || visited.indexOf(node) !== -1) {
     return false;
@@ -697,7 +699,7 @@ var isRenderer2Expression = function (node, sourceCode, visited) {
   }
   // If the node is a call expression, it checks if it is an inject call of type Renderer2.
   // If not, it checks if the callee is a member expression with the property name "createRenderer" and
-  // recursively checks if the object is a RendererFactory expression.
+  // Recursively checks if the object is a RendererFactory expression.
   if (node.type === 'CallExpression') {
     if (isInjectOfType(node, RENDERER_TYPE_NAME, sourceCode)) {
       return true;
@@ -756,17 +758,20 @@ module.exports = {
           methodName =
             callee.property.type === 'Identifier' ? callee.property.name : null;
         }
-        // checks if the method name is one of the forbidden DOM manipulation methods, if not then return and do not report an error.
+        // Checks if the method name is one of the forbidden DOM manipulation
+        // methods. If not, return without reporting an error.
         if (!FORBIDDEN_DOM_MANIPULATION_METHODS.includes(methodName)) {
           return;
         }
-        // checks if it is a Renderer2 expression, if yes then return and do not report an error.
+        // Checks if it is a Renderer2 expression. If yes, return without
+        // reporting an error.
         if (isRenderer2Expression(callee.object, sourceCode, [])) {
           return;
         }
 
         var normalizedPath = normalizePathSeparators(context.getFilename());
-        // checks if the file path is in the allowlist, if yes then return and do not report an error.
+        // Checks if the file path is in the allowlist. If yes, return without
+        // reporting an error.
         if (
           DIRECT_DOM_MANIPULATION_ALLOWLIST.some(function (allowedPath) {
             return (
@@ -778,7 +783,7 @@ module.exports = {
           return;
         }
         // If the method is forbidden, the receiver is not a Renderer2, and the file is not allowlisted,
-        // report an error with the appropriate message.
+        // Report an error with the appropriate message.
         context.report({
           node: callee.property,
           messageId: 'noDirectDomManipulation',
