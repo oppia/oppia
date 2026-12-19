@@ -32,6 +32,14 @@ export interface AutoPlayAudioEvent {
   componentName: string;
 }
 
+const SEEK_GRACE_PERIOD_MS = 1500;
+const SEEK_POSITION_TOLERANCE_SECS = 1.5;
+
+interface HowlSound {
+  _node?: HTMLAudioElement;
+  _seek?: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -90,11 +98,7 @@ export class AudioPlayerService {
       this._currentTrack.on('seek', () => {
         this._seekGraceUntil = 0;
       });
-      const node = (
-        this._currentTrack as unknown as {
-          _sounds?: {_node?: HTMLAudioElement}[];
-        }
-      )._sounds?.[0]?._node;
+      const node = this._getPrimarySound()?._node;
       if (node && typeof node.addEventListener === 'function') {
         node.addEventListener('progress', () => {
           this.ngZone.run(() => {
@@ -104,7 +108,8 @@ export class AudioPlayerService {
         node.addEventListener('seeked', () => {
           if (
             this._lastPauseOrSeekPos !== null &&
-            Math.abs(node.currentTime - this._lastPauseOrSeekPos) < 1.5
+            Math.abs(node.currentTime - this._lastPauseOrSeekPos) <
+              SEEK_POSITION_TOLERANCE_SECS
           ) {
             this._seekGraceUntil = 0;
           }
@@ -142,6 +147,7 @@ export class AudioPlayerService {
           this._currentTrack = null;
           this._currentTrackFilename = null;
           this._lastPauseOrSeekPos = null;
+          this._currentSoundId = null;
         });
       },
       e => errorCallback(e)
@@ -214,19 +220,24 @@ export class AudioPlayerService {
     this._currentSoundId = null;
   }
 
+  private _getPrimarySound(): HowlSound | undefined {
+    if (!this._currentTrack) {
+      return undefined;
+    }
+    return (this._currentTrack as unknown as {_sounds?: HowlSound[]})
+      ._sounds?.[0];
+  }
+
   private _seekTo(targetPos: number): void {
     if (!this._currentTrack) {
       return;
     }
     const roundedPos = Math.floor(targetPos * 10) / 10;
     this._lastPauseOrSeekPos = roundedPos;
-    this._seekGraceUntil = Date.now() + 1500;
+    this._seekGraceUntil = Date.now() + SEEK_GRACE_PERIOD_MS;
 
-    const track = this._currentTrack as unknown as {
-      _webAudio?: boolean;
-      _sounds?: {_node?: HTMLAudioElement; _seek?: number}[];
-    };
-    const sound = track._sounds?.[0];
+    const track = this._currentTrack as unknown as {_webAudio?: boolean};
+    const sound = this._getPrimarySound();
     const node = sound?._node;
     // On HTML5 audio, Howl.seek() pauses and restarts playback via setTimeout,
     // which causes play/pause flicker and race conditions on rapid seeks.
@@ -281,11 +292,7 @@ export class AudioPlayerService {
     if (!this._currentTrack) {
       return 0;
     }
-    const sound = (
-      this._currentTrack as unknown as {
-        _sounds?: {_node?: HTMLAudioElement}[];
-      }
-    )._sounds?.[0];
+    const sound = this._getPrimarySound();
     if (sound?._node?.seeking || Date.now() < this._seekGraceUntil) {
       return this._lastPauseOrSeekPos ?? 0;
     }
@@ -324,12 +331,7 @@ export class AudioPlayerService {
     if (!this._currentTrack) {
       return 0;
     }
-    const sound = (
-      this._currentTrack as unknown as {
-        _sounds?: {_node?: HTMLAudioElement}[];
-      }
-    )._sounds?.[0];
-    const node = sound?._node;
+    const node = this._getPrimarySound()?._node;
     if (node && node.buffered) {
       if (node.buffered.length === 0) {
         return 0;

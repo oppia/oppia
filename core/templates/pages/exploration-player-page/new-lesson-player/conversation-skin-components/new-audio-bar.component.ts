@@ -290,23 +290,20 @@ export class NewAudioBarComponent {
       this.audioPreloaderService.setMostRecentlyRequestedAudioFilename(
         audioTranslation.filename
       );
-      if (this.isCached(audioTranslation)) {
-        this.playCachedAudioTranslation(audioTranslation.filename);
-      } else {
-        this.playCachedAudioTranslation(audioTranslation.filename);
-        if (
-          !this.audioPreloaderService.isLoadingAudioFile(
-            audioTranslation.filename
-          )
-        ) {
-          let contentIdsToVoiceovers =
-            this.entityVoiceoversService.getAllContentIdsToVoiceovers();
-          this.audioPreloaderService.contentIdsToVoiceovers =
-            contentIdsToVoiceovers;
-          this.audioPreloaderService.restartAudioPreloader(
-            this.playerPositionService.getCurrentStateName()
-          );
-        }
+      this.playCachedAudioTranslation(audioTranslation.filename);
+      if (
+        !this.isCached(audioTranslation) &&
+        !this.audioPreloaderService.isLoadingAudioFile(
+          audioTranslation.filename
+        )
+      ) {
+        let contentIdsToVoiceovers =
+          this.entityVoiceoversService.getAllContentIdsToVoiceovers();
+        this.audioPreloaderService.contentIdsToVoiceovers =
+          contentIdsToVoiceovers;
+        this.audioPreloaderService.restartAudioPreloader(
+          this.playerPositionService.getCurrentStateName()
+        );
       }
     }
   }
