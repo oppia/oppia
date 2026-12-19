@@ -219,6 +219,20 @@ const optionalMisconceptionToggle = '.e2e-test-misconception-optional-check';
 const saveMisconceptionButton = '.e2e-test-confirm-add-misconception-button';
 const addMisconceptionModalSelector = '.e2e-test-add-misconception-modal';
 
+const storyTitleSelector = '.e2e-test-story-title';
+const chapterTitleSelector = '.e2e-test-chapter-title';
+const mobileCollapsibleCardHeaderSelector =
+  '.oppia-mobile-collapsible-card-header';
+const storyEditorContainerSelector = '.e2e-test-story-editor';
+const navigationContainerSelector = '.e2e-test-mobile-navigation-bar-container';
+
+// Adventure (Arc) selectors.
+const arcEditButtonSelector = '.arc-edit-button';
+const arcRemoveButtonSelector = '.arc-remove-button';
+const editArcTitleFieldSelector = '.e2e-test-edit-arc-title-field';
+const editArcDescriptionFieldSelector = '.e2e-test-edit-arc-description-field';
+const saveEditArcButtonSelector = '.e2e-test-save-edit-arc-button';
+
 export class TopicManager extends BaseUser {
   /**
    * Create a basic algebra question in the skill editor page.
@@ -1742,6 +1756,404 @@ export class TopicManager extends BaseUser {
       .locator(isMobile ? mobileDeleteSkillButton : desktopDeleteSkillButton);
     await expect(deleteButtonLocator).toHaveCount(0);
     showMessage(`Delete button is not available in the skill "${skillName}".`);
+  }
+
+  /**
+   * Scrolls the story editor into position before capturing a screenshot.
+   * On desktop, scrolls to the top of the page where the story card and
+   * chapters list sit side-by-side. On mobile, ensures the chapters list is
+   * expanded and scrolls the chapters container or a specific chapter or
+   * adventure title into view because the expanded story card fills the
+   * initial mobile viewport.
+   * @param {string} targetText - Optional chapter or adventure title to
+   *     scroll into view on mobile.
+   */
+  async scrollToStoryEditorChaptersForScreenshot(
+    targetText?: string
+  ): Promise<void> {
+    if (!this.isViewportAtMobileWidth()) {
+      await this.scrollToTopOfPage();
+      return;
+    }
+
+    await this.expectChapterListIsVisible();
+    if (targetText) {
+      const escapedTarget = targetText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const targetLocator = this.page
+        .locator('.arc-boundary-title, .e2e-test-chapter-title')
+        .filter({hasText: new RegExp(`^\\s*${escapedTarget}\\s*$`)})
+        .first();
+      await targetLocator.waitFor({state: 'visible'});
+      await targetLocator.evaluate(el => {
+        el.scrollIntoView({behavior: 'auto', block: 'center'});
+      });
+    } else {
+      const chapterListLocator = this.page
+        .locator('.chapter-list-container')
+        .first();
+      await chapterListLocator.waitFor({state: 'visible'});
+      await chapterListLocator.evaluate(el => {
+        el.scrollIntoView({behavior: 'auto', block: 'start'});
+      });
+    }
+    await this.waitForPageToFullyLoad();
+  }
+
+  /**
+   * Opens the story editor for a given story and topic.
+   * @param {string} storyName - The name of the story.
+   * @param {string} topicName - The name of the topic.
+   */
+  async openStoryEditor(storyName: string, topicName?: string): Promise<void> {
+    // If topic name is given, navigate to topic.
+    if (topicName) {
+      await this.openTopicEditor(topicName);
+    }
+
+    try {
+      if (this.isViewportAtMobileWidth()) {
+        const storyListVisible = await this.isElementVisible(
+          storyTitleSelector,
+          true,
+          2000
+        );
+        if (!storyListVisible) {
+          await this.expectElementToBeVisible(
+            mobileCollapsibleCardHeaderSelector
+          );
+          const elements = await this.page.$$(
+            mobileCollapsibleCardHeaderSelector
+          );
+          if (elements.length < 4) {
+            throw new Error('Not enough collapsible cards found');
+          }
+          // 4th collapsible card is for stories.
+          await elements[3].click();
+        }
+      }
+
+      await this.expectElementToBeVisible(storyTitleSelector);
+      const storyTitles = await this.page.$$(storyTitleSelector);
+
+      for (const titleElement of storyTitles) {
+        const title = await this.getTextContent(titleElement);
+
+        if (title === storyName) {
+          await Promise.all([
+            this.clickOnElement(titleElement),
+            this.page.waitForNavigation({waitUntil: 'networkidle'}),
+          ]);
+
+          await this.expectElementToBeVisible(storyEditorContainerSelector);
+          return;
+        }
+      }
+
+      throw new Error(
+        `Story with name ${storyName} not found in topic ${topicName}.`
+      );
+    } catch (error) {
+      const newError = new Error(
+        `Failed to open story editor for story ${storyName} in topic ${topicName}: ${error}`
+      );
+      if (error instanceof Error) {
+        newError.stack = error.stack;
+      }
+      throw newError;
+    }
+  }
+
+  /**
+   * Ensures the chapter list is visible in story editor.
+   */
+  async expectChapterListIsVisible(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      const chapterListVisible = await this.isElementVisible(
+        chapterTitleSelector,
+        true,
+        1000
+      );
+      if (chapterListVisible) {
+        return;
+      }
+      const addChapterButtonElement = await this.page.$(addChapterButton);
+      if (!addChapterButtonElement) {
+        await this.clickOnElementWithSelector(mobileChapterCollapsibleCard);
+      }
+    }
+    await this.expectElementToBeVisible(
+      chapterTitleSelector,
+      true,
+      this.page,
+      60000
+    );
+  }
+
+  /**
+   * Gets chapter titles in their current order.
+   */
+  async getCurrentChapterTitles(): Promise<string[]> {
+    await this.expectElementToBeVisible(chapterTitleSelector);
+    return await this.page.$$eval(chapterTitleSelector, elements =>
+      elements
+        .map(element => element.textContent?.trim() || '')
+        .filter(title => title.length > 0)
+    );
+  }
+
+  /**
+   * Verifies the order of chapters in the story editor.
+   * @param {string[]} expectedOrder - The expected order of chapter titles.
+   */
+  async expectChaptersOrderToBe(expectedOrder: string[]): Promise<void> {
+    await this.expectChapterListIsVisible();
+    const chapterTitles = await this.getCurrentChapterTitles();
+    expect(chapterTitles).toEqual(expectedOrder);
+  }
+
+  /**
+   * Splits into a new adventure (arc) after the specified chapter.
+   * Finds the split button that appears between the target chapter and the
+   * next chapter, and clicks it to create a new adventure boundary.
+   * @param {string} afterChapterName - The name of the chapter after which
+   *     to split.
+   */
+  async splitIntoAdventure(afterChapterName: string): Promise<void> {
+    await this.expectChapterListIsVisible();
+    const chapterTitleElements = await this.page.$$(chapterTitleSelector);
+
+    let foundTarget = false;
+    for (const titleElement of chapterTitleElements) {
+      const title = await this.getTextContent(titleElement);
+
+      if (foundTarget) {
+        const splitButtonHandle = await titleElement.evaluateHandle(
+          (el): Element | null => {
+            const parent =
+              el.closest('[cdkDrag]') ||
+              el.closest('.story-editor-node')?.parentElement;
+            if (!parent) {
+              return null;
+            }
+            return parent.querySelector('.split-into-arc-button');
+          }
+        );
+
+        const splitButtonElement = splitButtonHandle.asElement();
+        if (splitButtonElement) {
+          await this.clickOnElement(splitButtonElement);
+          await this.waitForPageToFullyLoad();
+          showMessage(
+            `Split adventure created after chapter "${afterChapterName}".`
+          );
+          return;
+        }
+
+        throw new Error(
+          `Split button not found between "${afterChapterName}" and "${title}". ` +
+            'They may already be in different adventures.'
+        );
+      }
+
+      if (title === afterChapterName) {
+        foundTarget = true;
+      }
+    }
+
+    if (!foundTarget) {
+      throw new Error(`Chapter "${afterChapterName}" not found.`);
+    }
+    throw new Error(`No chapter found after "${afterChapterName}" to split.`);
+  }
+
+  /**
+   * Opens the edit modal for the first non-default adventure and fills in its
+   * title and description without saving.
+   * @param {string} title - The new title for the adventure.
+   * @param {string} description - The new description for the adventure.
+   */
+  async fillEditAdventureModal(
+    title: string,
+    description?: string
+  ): Promise<void> {
+    const editButtons = await this.page.$$(arcEditButtonSelector);
+    if (editButtons.length < 2) {
+      throw new Error(
+        'No non-default adventure found to edit. ' +
+          `Only ${editButtons.length} adventure(s) present.`
+      );
+    }
+    await this.clickOnElement(editButtons[1]);
+    await this.expectElementToBeVisible(editArcTitleFieldSelector);
+
+    // Wait until the modal form is fully initialized (title populated) before
+    // clearing, otherwise the clear may run before ngModel sets the value.
+    await this.page.waitForFunction(
+      (modalSelector: string) => {
+        const el = document.querySelector(
+          modalSelector
+        ) as HTMLInputElement | null;
+        return el !== null && el.value.length > 0;
+      },
+      editArcTitleFieldSelector,
+      {timeout: 15000}
+    );
+
+    await this.clearAllTextFrom(editArcTitleFieldSelector);
+    await this.typeInInputField(editArcTitleFieldSelector, title);
+    await this.expectElementValueToBe(editArcTitleFieldSelector, title);
+
+    if (description !== undefined) {
+      await this.clearAllTextFrom(editArcDescriptionFieldSelector);
+      await this.typeInInputField(editArcDescriptionFieldSelector, description);
+      await this.expectElementValueToBe(
+        editArcDescriptionFieldSelector,
+        description
+      );
+    }
+  }
+
+  /**
+   * Saves the adventure metadata and closes the edit modal.
+   */
+  async saveEditAdventureModal(): Promise<void> {
+    await this.clickOnElementWithSelector(saveEditArcButtonSelector);
+    await this.expectElementToBeVisible(editArcTitleFieldSelector, false);
+  }
+
+  /**
+   * Closes the mobile navbar options panel if it is open. This is needed
+   * before story editor screenshots so that the capture is deterministic even
+   * when a previous test in the same suite failed before re-navigating to the
+   * story editor (which is what would normally have collapsed the panel).
+   */
+  async closeStoryEditorMobileNavbarOptions(): Promise<void> {
+    if (!this.isViewportAtMobileWidth()) {
+      return;
+    }
+    if (await this.isElementVisible(navigationContainerSelector, true, 1000)) {
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+      await this.expectElementToBeVisible(navigationContainerSelector, false);
+    }
+  }
+
+  /**
+   * Removes the last adventure boundary by clicking the Remove Arc Boundary
+   * button on the last non-default adventure header. The chapters from the
+   * removed adventure are merged into the previous adventure.
+   */
+  async removeAdventureBoundary(): Promise<void> {
+    const removeButtons = await this.page.$$(arcRemoveButtonSelector);
+    if (removeButtons.length < 1) {
+      throw new Error('No removable adventure boundary found.');
+    }
+    await this.clickOnElement(removeButtons[removeButtons.length - 1]);
+    await this.waitForPageToFullyLoad();
+    showMessage('Adventure boundary removed.');
+  }
+
+  /**
+   * Expects an adventure header with the given title to be visible or not.
+   * @param {string} title - The expected adventure title.
+   * @param {boolean} visible - Whether the adventure header should be visible.
+   */
+  async expectAdventureHeaderToBeVisible(
+    title: string,
+    visible: boolean = true
+  ): Promise<void> {
+    await this.expectChapterListIsVisible();
+    await this.page.waitForFunction(
+      ({
+        titleText,
+        shouldBeVisible,
+      }: {
+        titleText: string;
+        shouldBeVisible: boolean;
+      }) => {
+        const headers = document.querySelectorAll('.arc-boundary-title');
+        const found = Array.from(headers).some(
+          el => el.textContent?.trim() === titleText
+        );
+        return found === shouldBeVisible;
+      },
+      {titleText: title, shouldBeVisible: visible},
+      {timeout: 10000}
+    );
+    showMessage(
+      `Adventure header "${title}" is ${visible ? 'visible' : 'not visible'} ` +
+        'as expected.'
+    );
+  }
+
+  /**
+   * Expects the number of adventure (arc) boundaries to match the given count.
+   * @param {number} count - The expected number of adventures.
+   */
+  async expectAdventureCount(count: number): Promise<void> {
+    await this.expectChapterListIsVisible();
+    await expect(this.page.locator('.arc-boundary-header')).toHaveCount(count, {
+      timeout: 10000,
+    });
+    showMessage(`Expected ${count} adventures found.`);
+  }
+
+  /**
+   * Expects an adventure header to have the given title and description.
+   * @param {string} title - The expected adventure title.
+   * @param {string} description - The expected adventure description.
+   */
+  async expectAdventureToHave(
+    title: string,
+    description?: string
+  ): Promise<void> {
+    await this.expectChapterListIsVisible();
+    await this.page.waitForFunction(
+      (titleText: string) => {
+        const headers = document.querySelectorAll('.arc-boundary-header');
+        return Array.from(headers).some(header => {
+          const titleEl = header.querySelector('.arc-boundary-title');
+          return titleEl?.textContent?.trim() === titleText;
+        });
+      },
+      title,
+      {timeout: 10000}
+    );
+
+    if (description !== undefined) {
+      await this.page.waitForFunction(
+        ({titleText, descText}: {titleText: string; descText: string}) => {
+          const headers = document.querySelectorAll('.arc-boundary-header');
+          return Array.from(headers).some(header => {
+            const titleEl = header.querySelector('.arc-boundary-title');
+            const descEl = header.querySelector('.arc-boundary-description');
+            return (
+              titleEl?.textContent?.trim() === titleText &&
+              descEl?.textContent?.trim() === descText
+            );
+          });
+        },
+        {titleText: title, descText: description},
+        {timeout: 10000}
+      );
+    }
+
+    showMessage(`Adventure "${title}" has the expected metadata.`);
+  }
+
+  /**
+   * Expects the given chapters to be in the default "All Chapters" adventure.
+   * This is verified by checking that no other adventure boundaries exist.
+   * @param {string[]} chapterNames - The chapter names expected in the story.
+   */
+  async expectAllChaptersInSingleAdventure(
+    chapterNames: string[]
+  ): Promise<void> {
+    await this.expectAdventureCount(1);
+    await this.expectAdventureHeaderToBeVisible('All Chapters');
+    await this.expectChaptersOrderToBe(chapterNames);
+    showMessage(
+      `All chapters [${chapterNames.join(', ')}] are in a single adventure.`
+    );
   }
 }
 export let TopicManagerFactory = (page: Page): TopicManager => {
