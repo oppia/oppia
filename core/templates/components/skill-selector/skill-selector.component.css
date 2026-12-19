@@ -1,72 +1,235 @@
-.skill-selector .skill-selector-parent,
-.skill-selector .skill-list-box {
-  max-height: 50vh;
-  overflow-y: auto;
-}
-.skill-selector .oppia-skill-container {
-  display: flex;
-  flex-direction: row;
-}
-.skill-selector .oppia-list-group {
-  width: 70%;
-}
-.skill-selector .list-view-item {
+.skill-selector .oppia-skill-selector-top-bar {
   display: flex;
   flex-direction: column;
-  margin: 2px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
-.skill-selector .oppia-topic-name-text,
-.skill-selector .oppia-heading-text,
-.skill-selector .oppia-list-view-item {
-  padding-left: 10px;
+
+.skill-selector .oppia-classroom-dropdown-row {
+  align-items: center;
+  display: flex;
+  gap: 8px;
 }
-.skill-selector .oppia-subtopic-name-text {
-  padding-bottom: 20px;
-  padding-left: 10px;
-  padding-top: 20px;
+
+.skill-selector .oppia-classroom-label {
+  font-weight: 600;
+  margin-bottom: 0;
+  white-space: nowrap;
 }
-.skill-selector .oppia-skills-list-item {
-  margin-left: 10px;
+
+.skill-selector .oppia-classroom-select {
+  max-width: 240px;
 }
-.skill-selector .oppia-filter-list-group {
-  padding-left: 20px;
-  width: 30%;
+
+.skill-selector .oppia-search-and-sort-row {
+  display: flex;
+  gap: 8px;
 }
-.skill-selector .oppia-list-view-item-container {
-  height: 15vh;
+
+.skill-selector .oppia-search-input {
+  flex: 1;
+}
+
+.skill-selector .oppia-sort-select {
+  width: 170px;
+}
+
+.skill-selector .oppia-filter-chip-bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skill-selector .oppia-filter-chip-label {
+  color: #555;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.skill-selector .oppia-filter-chip {
+  align-items: center;
+  background-color: #e3f2fd;
+  border: 1px solid #90caf9;
+  border-radius: 16px;
+  color: #0d47a1;
+  display: inline-flex;
+  font-size: 0.85rem;
+  gap: 6px;
+  padding: 2px 10px;
+}
+
+.skill-selector .oppia-filter-chip-remove {
+  background: none;
+  border: none;
+  color: #0d47a1;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0;
+}
+
+.skill-selector .oppia-skill-container {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: row;
+  height: 48vh;
+  overflow: hidden;
+}
+
+.skill-selector .oppia-left-nav-panel {
+  background-color: #fafafa;
+  border-right: 1px solid #ddd;
   overflow-y: auto;
+  padding: 6px;
+  width: 35%;
+}
+
+.skill-selector .oppia-right-main-panel {
+  overflow-y: auto;
+  padding: 10px 14px;
+  width: 65%;
+}
+
+.skill-selector .oppia-topic-accordion {
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+
+.skill-selector .oppia-active-topic-highlight {
+  background-color: #f3f9ff;
+  border: 1px solid #64b5f6;
+}
+
+.skill-selector .oppia-topic-nav-item,
+.skill-selector .oppia-subtopic-nav-item {
+  align-items: center;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.skill-selector .oppia-topic-nav-item {
+  font-weight: 600;
+}
+
+.skill-selector .oppia-subtopic-nav-item {
+  padding-left: 24px;
+}
+
+.skill-selector .oppia-topic-nav-item:hover,
+.skill-selector .oppia-subtopic-nav-item:hover {
+  background-color: #eceff1;
+}
+
+.skill-selector .oppia-nav-last-clicked {
+  background-color: #bbdefb;
+}
+
+.skill-selector .oppia-topic-nav-name,
+.skill-selector .oppia-subtopic-nav-name {
+  flex: 1;
   word-break: break-word;
 }
+
+.skill-selector .oppia-match-count {
+  color: #666;
+  font-size: 0.85rem;
+}
+
+.skill-selector .oppia-active-dot {
+  background-color: #1976d2;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  height: 8px;
+  width: 8px;
+}
+
+.skill-selector .oppia-right-panel-header {
+  border-bottom: 1px solid #e0e0e0;
+  color: #333;
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+}
+
+.skill-selector .oppia-skill-row,
+.skill-selector .oppia-search-result-card {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 6px 4px;
+}
+
+.skill-selector .oppia-skills-list-item {
+  display: block;
+  margin-left: 4px;
+}
+
 .skill-selector .oppia-mat-radio-button-label {
   white-space: normal;
   word-break: break-word;
 }
-@media screen and (max-width: 768px) {
-  .skill-selector .skill-selector-parent,
-  .skill-selector .skill-list-box {
-    max-height: initial;
-  }
 
-  .skill-selector .oppia-topic-name-text {
-    word-break: break-word;
-  }
+.skill-selector .oppia-search-result-subtext {
+  color: #666;
+  font-size: 0.82rem;
+  margin-left: 28px;
+  margin-top: 2px;
 }
-@media screen and (max-width: 480px) {
+
+.skill-selector .oppia-more-paths-btn {
+  background: none;
+  border: none;
+  color: #1976d2;
+  cursor: pointer;
+  font-size: 0.82rem;
+  margin-left: 4px;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.skill-selector .oppia-more-paths-popover {
+  background-color: #fff;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  color: #333;
+  font-size: 0.8rem;
+  margin-top: 4px;
+  padding: 4px 8px;
+}
+
+.skill-selector .oppia-empty-prompt {
+  color: #666;
+  padding: 20px 10px;
+  text-align: center;
+}
+
+.skill-selector .oppia-empty-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+@media screen and (max-width: 768px) {
   .skill-selector .oppia-skill-container {
     flex-direction: column;
+    height: auto;
+    max-height: 60vh;
   }
-  .skill-selector.oppia-filter-list-group {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    margin-top: 1rem;
+
+  .skill-selector .oppia-left-nav-panel,
+  .skill-selector .oppia-right-main-panel {
     width: 100%;
   }
-  .skill-selector .oppia-list-group {
-    width: 100%;
-  }
-  .skill-selector .oppia-filter-list-group {
-    padding-left: 0;
-    width: 100%;
+
+  .skill-selector .oppia-left-nav-panel {
+    border-bottom: 1px solid #ddd;
+    border-right: none;
+    max-height: 22vh;
   }
 }

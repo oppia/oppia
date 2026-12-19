@@ -39,6 +39,8 @@ interface SelectSkillModalData {
   untriagedSkillSummaries: SkillSummaryBackendDict[];
   allowSkillsFromOtherTopics: boolean;
   associatedSkillSummaries?: ShortSkillSummary[];
+  activeTopicId?: string;
+  activeClassroomId?: string;
 }
 
 @Component({
@@ -57,6 +59,8 @@ export class SelectSkillModalComponent extends ConfirmOrCancelModal {
   selectedSkillId!: string;
   allowSkillsFromOtherTopics: boolean = false;
   associatedSkillSummaries!: ShortSkillSummary[];
+  activeTopicId?: string;
+  activeClassroomId?: string;
   skillIdsToExclude: Set<string> = new Set<string>();
   errorMessage: string =
     'This skill is already linked to the current question.';
@@ -104,6 +108,8 @@ export class SelectSkillModalComponent extends ConfirmOrCancelModal {
       if (data.associatedSkillSummaries) {
         this.associatedSkillSummaries = data.associatedSkillSummaries;
       }
+      this.activeTopicId = data.activeTopicId;
+      this.activeClassroomId = data.activeClassroomId;
     }
   }
 
