@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import enum
 
-from core import feature_flag_list
 from core.domain import feature_flag_domain
 from core.domain import feature_flag_registry as registry
 from core.domain import feature_flag_services as feature_services
@@ -120,20 +119,3 @@ class FeatureFlagsEvaluationHandlerTest(test_utils.GenericTestBase):
                 self.prod_feature_flag.name: True,
             },
         )
-
-
-class FeatureFlagDummyHandlerTest(test_utils.GenericTestBase):
-    """Tests for the FeatureFlagDummyHandler."""
-
-    @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.DUMMY_FEATURE_FLAG_FOR_E2E_TESTS]
-    )
-    def test_get_with_dummy_feature_flag_enabled_returns_true(self) -> None:
-        result = self.get_json(
-            '/feature_flag_dummy_handler',
-        )
-        self.assertEqual(result, {'msg': 'ok', 'is_enabled': True})
-
-    def test_get_with_dummy_feature_flag_disabled_returns_false(self) -> None:
-        result = self.get_json('/feature_flag_dummy_handler')
-        self.assertEqual(result, {'msg': 'ok', 'is_enabled': False})

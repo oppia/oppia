@@ -16,7 +16,7 @@
 
 from __future__ import annotations
 
-from core import feature_flag_list, feconf
+from core import feconf
 from core.controllers import acl_decorators, base
 from core.domain import feature_flag_services
 
@@ -40,27 +40,3 @@ class FeatureFlagsEvaluationHandler(
         )
 
         self.render_json(result_dict)
-
-
-class FeatureFlagDummyHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
-    """Dummy handler for testing e2e feature gating flow."""
-
-    GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
-    URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
-    HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
-
-    @acl_decorators.open_access
-    def get(self) -> None:
-        """Handles GET requests."""
-        # This handler is gated by the dummy_feature_flag_for_e2e_tests flag,
-        # i.e. it's only visible when the dummy_feature_flag_for_e2e_tests
-        # is enabled.
-        dummy_feature_flag_for_e2e_tests = feature_flag_list.FeatureNames.DUMMY_FEATURE_FLAG_FOR_E2E_TESTS.value
-        self.render_json(
-            {
-                'msg': 'ok',
-                'is_enabled': feature_flag_services.is_feature_flag_enabled(
-                    dummy_feature_flag_for_e2e_tests, self.user_id
-                ),
-            }
-        )
