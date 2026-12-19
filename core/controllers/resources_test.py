@@ -1019,6 +1019,11 @@ class AssetDevHandlerAudioTest(test_utils.GenericTestBase):
         full_resp = self.testapp.get(audio_url, status=200)
         self.assertEqual(full_resp.body, raw_audio)
 
+        empty_range_resp = self.testapp.get(
+            audio_url, headers={'Range': ''}, status=200
+        )
+        self.assertEqual(empty_range_resp.body, raw_audio)
+
         open_resp = self.testapp.get(
             audio_url, headers={'Range': 'bytes=0-'}, status=206
         )

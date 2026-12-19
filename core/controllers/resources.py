@@ -33,7 +33,20 @@ from core.domain import (
 )
 from core.domain import platform_parameter_registry as registry
 
-from typing import Dict, Optional, Tuple, TypedDict
+from typing import Dict, Final, Optional, Tuple, TypedDict
+
+_BYTE_RANGE_UNIT_PATTERN: Final = r'bytes='
+_EXPLICIT_BYTE_RANGE_PATTERN: Final = r'(?P<start>[0-9]+)-(?P<end>[0-9]*)'
+_SUFFIX_BYTE_RANGE_PATTERN: Final = r'-(?P<suffix>[0-9]+)'
+_BYTE_RANGE_HEADER_REGEX: Final = re.compile(
+    r'%s(?:%s|%s)'
+    % (
+        _BYTE_RANGE_UNIT_PATTERN,
+        _EXPLICIT_BYTE_RANGE_PATTERN,
+        _SUFFIX_BYTE_RANGE_PATTERN,
+    ),
+    re.IGNORECASE,
+)
 
 
 class ValueGeneratorHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
@@ -158,7 +171,7 @@ class AssetDevHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         self.response.headers['Accept-Ranges'] = 'bytes'
 
         range_header = self.request.headers.get('Range')
-        if range_header is None:
+        if not range_header or not range_header.strip():
             self.response.body_file = io.BytesIO(raw)
             return
 
@@ -184,11 +197,7 @@ class AssetDevHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         range_header: str, file_size: int
     ) -> Optional[Tuple[int, int]]:
         """Parses and validates a single HTTP Range header against file_size."""
-        match = re.fullmatch(
-            r'bytes=(?:(?P<start>\d+)-(?P<end>\d*)|-(?P<suffix>\d+))',
-            range_header.strip(),
-            re.IGNORECASE,
-        )
+        match = _BYTE_RANGE_HEADER_REGEX.fullmatch(range_header.strip())
         if not match or file_size == 0:
             return None
 
