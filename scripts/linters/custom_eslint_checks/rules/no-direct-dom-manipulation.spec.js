@@ -280,6 +280,65 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       filename: 'core/templates/services/demo.service.ts',
     },
     {
+      code: `import {
+          inject as angularInject,
+          RendererFactory2 as AngularRendererFactory2
+        } from '@angular/core';
+        const renderer = angularInject(AngularRendererFactory2).createRenderer(
+          null, null);
+        renderer.setAttribute(element, 'class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+    },
+    {
+      code: `function update(
+          {node: renderer}: {node: Renderer2},
+          element: Element
+        ) {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+    },
+    {
+      code: `const node = 'node' as const;
+        function update(
+          {node: renderer}: {[node]: Renderer2},
+          element: Element
+        ) {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+    },
+    {
+      code: `declare const fallback: Renderer2;
+        function update(
+          {renderer = fallback}: {renderer: Renderer2},
+          element: Element
+        ) {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+    },
+    {
+      code: `declare const fallback: Renderer2;
+        function update(
+          [renderer = fallback]: [Renderer2],
+          element: Element
+        ) {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+    },
+    {
+      code: `function update(
+          {node: rendererFactory}: {node: RendererFactory2},
+          element: Element
+        ) {
+          const renderer = rendererFactory.createRenderer(null, null);
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+    },
+    {
       code: `class LiteralKeyComponent {
         private 'renderer': Renderer2;
         update(element: Element) {
@@ -1029,7 +1088,7 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       ],
     },
     {
-      code: `const target = inject(Other);
+      code: `const target = inject(Renderer2);
         target.setAttribute('class', 'oppia-class');`,
       filename: 'core/templates/services/demo.service.ts',
       errors: [
@@ -1039,7 +1098,8 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       ],
     },
     {
-      code: `const target = inject(...args);
+      code: `import {inject} from '@angular/core';
+        const target = inject(Other);
         target.setAttribute('class', 'oppia-class');`,
       filename: 'core/templates/services/demo.service.ts',
       errors: [
@@ -1049,7 +1109,8 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       ],
     },
     {
-      code: `const target = inject(Renderer2, other);
+      code: `import {inject} from '@angular/core';
+        const target = inject(...args);
         target.setAttribute('class', 'oppia-class');`,
       filename: 'core/templates/services/demo.service.ts',
       errors: [
@@ -1059,9 +1120,270 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       ],
     },
     {
-      code: `const target = inject(Renderer2 as any);
+      code: `import {inject} from '@angular/core';
+        const target = inject(Renderer2, other);
         target.setAttribute('class', 'oppia-class');`,
       filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `import {inject} from '@angular/core';
+        const target = inject(Renderer2 as any);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `const inject = () => document.body;
+        const Renderer2 = {};
+        const target = inject(Renderer2);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `import inject from '@angular/core';
+        import {Renderer2} from '@angular/core';
+        const target = inject(Renderer2);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `import {createRenderer as inject} from '@angular/core';
+        declare const Renderer2: any;
+        const target = inject(Renderer2);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `import {inject} from 'some-library';
+        declare const Renderer2: any;
+        const target = inject(Renderer2);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `import {inject} from '@angular/core';
+        const target = inject(Object);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `import {inject, RendererFactory2} from '@angular/core';
+        const target = inject(RendererFactory2);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `import {inject} from '@angular/core';
+        const Renderer2 = {};
+        const target = inject(Renderer2);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `import {inject} from '@angular/core';
+        const RendererFactory2 = {};
+        const target = inject(RendererFactory2).createRenderer(null, null);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `import {inject} from '@angular/core';
+        import {Renderer2} from 'some-library';
+        const target = inject(Renderer2);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `const target = isNaN(Renderer2);
+        target.setAttribute('class', 'oppia-class');`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `function update(
+          {node: renderer}: {node: Element; renderer: Renderer2},
+          element: Element
+        ) {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `function update(
+          {renderer}: {other: string},
+          element: Element
+        ) {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `function update(
+          {...renderer}: {renderer: Renderer2},
+          element: Element
+        ) {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `function update(
+          {[key]: renderer}: {renderer: Renderer2},
+          element: Element
+        ) {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `function update(
+          {'renderer': renderer}: {renderer: Renderer2},
+          element: Element
+        ) {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `declare const node: unique symbol;
+        function update(
+          {node: target}: {[node]: Renderer2; node: Element},
+          element: Element
+        ) {
+          target.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `function update(
+          [...renderer]: Renderer2[],
+          element: Element
+        ) {
+          renderer.setAttribute(element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `function update(
+          {node: factory}: {node: Element; factory: RendererFactory2},
+          element: Element
+        ) {
+          factory.createRenderer(null, null).setAttribute(
+            element, 'class', 'oppia-class');
+        }`,
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
+      code: `declare const rendererFactory: RendererFactory2;
+        class FunctionFieldWriteComponent {
+          renderer = rendererFactory.createRenderer(null, null);
+          reset = function (this: any) {
+            this.renderer = document.body;
+          };
+          update(element: Element) {
+            this.reset();
+            this.renderer.setAttribute(element, 'class', 'oppia-class');
+          }
+        }`,
+      filename: 'core/templates/components/demo.component.ts',
       errors: [
         {
           message: SET_ATTRIBUTE_ERROR_MESSAGE,

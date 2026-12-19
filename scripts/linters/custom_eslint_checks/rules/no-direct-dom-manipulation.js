@@ -219,7 +219,7 @@ var getMemberPropertyName = function (memberNode, sourceCode) {
   return resolveConstantString(memberNode.property, sourceCode, []);
 };
 
-var getClassMemberKey = function (member, sourceCode) {
+var getMemberKey = function (member, sourceCode) {
   if (!member.computed) {
     if (member.key.type === 'Identifier') {
       return member.key.name;
@@ -313,12 +313,13 @@ var hasThisPropertyWrite = function (classNode, propertyName, sourceCode) {
       return;
     }
     // Regular functions have their own `this`, so writes inside them do not
-    // affect the class property. Methods are FunctionExpressions whose parent
-    // is their MethodDefinition, so they are still traversed.
+    // affect the class property. Methods and function-valued class fields can
+    // run with the instance as `this`, so they are still traversed.
     if (
       node.type === 'FunctionDeclaration' ||
       (node.type === 'FunctionExpression' &&
-        node.parent.type !== 'MethodDefinition')
+        node.parent.type !== 'MethodDefinition' &&
+        node.parent.type !== 'PropertyDefinition')
     ) {
       return;
     }
@@ -383,7 +384,7 @@ var findClassMember = function (classNode, propertyName, sourceCode) {
     var member = members[i];
     if (
       member.type === 'PropertyDefinition' &&
-      getClassMemberKey(member, sourceCode) === propertyName
+      getMemberKey(member, sourceCode) === propertyName
     ) {
       return member;
     }
@@ -424,12 +425,53 @@ var findEnclosingParameter = function (functionNode, identifier) {
   });
 };
 
+// Finds the top-level object property key or tuple index that binds the given
+// identifier. Returns null for nested, rest, computed, or unsupported
+// patterns.
+var getPatternBindingAccess = function (pattern, bindingNode) {
+  if (pattern.type === 'ObjectPattern') {
+    for (var i = 0; i < pattern.properties.length; i++) {
+      var property = pattern.properties[i];
+      if (property.type !== 'Property') {
+        continue;
+      }
+      var value = property.value;
+      if (value.type === 'AssignmentPattern') {
+        value = value.left;
+      }
+      if (value === bindingNode) {
+        if (property.computed || property.key.type !== 'Identifier') {
+          return null;
+        }
+        return {key: property.key.name};
+      }
+    }
+    return null;
+  }
+  if (pattern.type === 'ArrayPattern') {
+    for (var j = 0; j < pattern.elements.length; j++) {
+      var element = pattern.elements[j];
+      if (!element) {
+        continue;
+      }
+      if (element.type === 'AssignmentPattern') {
+        element = element.left;
+      }
+      if (element === bindingNode) {
+        return {index: j};
+      }
+    }
+    return null;
+  }
+  return null;
+};
+
 // Determines whether a destructured parameter binding is typed as the given
 // type. Only simple object type literals and tuple types are handled; other
 // annotations are treated as unknown.
 var getPatternBindingTypeStatus = function (
   parameter,
-  bindingName,
+  bindingNode,
   typeName,
   sourceCode
 ) {
@@ -437,45 +479,34 @@ var getPatternBindingTypeStatus = function (
   if (pattern.type === 'AssignmentPattern') {
     pattern = pattern.left;
   }
+  var access = getPatternBindingAccess(pattern, bindingNode);
+  if (!access) {
+    return null;
+  }
+  var annotation = getTypeAnnotation(pattern);
   if (pattern.type === 'ObjectPattern') {
-    var objectAnnotation = getTypeAnnotation(pattern);
-    if (!objectAnnotation || objectAnnotation.type !== 'TSTypeLiteral') {
+    if (!annotation || annotation.type !== 'TSTypeLiteral') {
       return null;
     }
-    for (var i = 0; i < objectAnnotation.members.length; i++) {
-      var member = objectAnnotation.members[i];
+    for (var i = 0; i < annotation.members.length; i++) {
+      var member = annotation.members[i];
       if (
         member.type === 'TSPropertySignature' &&
-        member.key.type === 'Identifier' &&
-        member.key.name === bindingName
+        getMemberKey(member, sourceCode) === access.key
       ) {
         return getTypeStatusForName(member, typeName, sourceCode);
       }
     }
     return null;
   }
-  if (pattern.type === 'ArrayPattern') {
-    var arrayAnnotation = getTypeAnnotation(pattern);
-    if (!arrayAnnotation || arrayAnnotation.type !== 'TSTupleType') {
-      return null;
-    }
-    for (var j = 0; j < pattern.elements.length; j++) {
-      var element = pattern.elements[j];
-      if (
-        element &&
-        element.type === 'Identifier' &&
-        element.name === bindingName
-      ) {
-        var elementType = arrayAnnotation.elementTypes[j];
-        if (!elementType) {
-          return null;
-        }
-        return isPlainNamedType(elementType, typeName, sourceCode);
-      }
-    }
+  if (!annotation || annotation.type !== 'TSTupleType') {
     return null;
   }
-  return null;
+  var elementType = annotation.elementTypes[access.index];
+  if (!elementType) {
+    return null;
+  }
+  return isPlainNamedType(elementType, typeName, sourceCode);
 };
 
 var getParameterTypeStatus = function (def, typeName, sourceCode) {
@@ -486,23 +517,45 @@ var getParameterTypeStatus = function (def, typeName, sourceCode) {
   var parameter = findEnclosingParameter(def.node, def.name);
   return (
     parameter !== undefined &&
-    getPatternBindingTypeStatus(
-      parameter,
-      def.name.name,
-      typeName,
-      sourceCode
-    ) === true
+    getPatternBindingTypeStatus(parameter, def.name, typeName, sourceCode) ===
+      true
   );
 };
 
-var isInjectOfType = function (callNode, typeName) {
-  return (
-    callNode.callee.type === 'Identifier' &&
-    callNode.callee.name === INJECT_FUNCTION_NAME &&
-    callNode.arguments.length === 1 &&
-    callNode.arguments[0].type === 'Identifier' &&
-    callNode.arguments[0].name === typeName
+var isAngularImportBinding = function (
+  identifierNode,
+  importedName,
+  sourceCode
+) {
+  if (identifierNode.type !== 'Identifier') {
+    return false;
+  }
+  var variable = findVariable(
+    getScopeForNode(identifierNode, sourceCode),
+    identifierNode.name
   );
+  if (!variable || variable.defs.length === 0) {
+    return false;
+  }
+  var def = variable.defs[0];
+  return (
+    def.type === 'ImportBinding' &&
+    def.node.type === 'ImportSpecifier' &&
+    def.node.imported.name === importedName &&
+    def.parent.source.value === '@angular/core'
+  );
+};
+
+var isInjectOfType = function (callNode, typeName, sourceCode) {
+  if (
+    !isAngularImportBinding(callNode.callee, INJECT_FUNCTION_NAME, sourceCode)
+  ) {
+    return false;
+  }
+  if (callNode.arguments.length !== 1) {
+    return false;
+  }
+  return isAngularImportBinding(callNode.arguments[0], typeName, sourceCode);
 };
 
 var isRendererFactoryExpression = function (node, sourceCode, visited) {
@@ -570,7 +623,7 @@ var isRendererFactoryExpression = function (node, sourceCode, visited) {
   }
 
   if (node.type === 'CallExpression') {
-    return isInjectOfType(node, RENDERER_FACTORY_TYPE_NAME);
+    return isInjectOfType(node, RENDERER_FACTORY_TYPE_NAME, sourceCode);
   }
 
   return false;
@@ -646,7 +699,7 @@ var isRenderer2Expression = function (node, sourceCode, visited) {
   // If not, it checks if the callee is a member expression with the property name "createRenderer" and
   // recursively checks if the object is a RendererFactory expression.
   if (node.type === 'CallExpression') {
-    if (isInjectOfType(node, RENDERER_TYPE_NAME)) {
+    if (isInjectOfType(node, RENDERER_TYPE_NAME, sourceCode)) {
       return true;
     }
     var callee = node.callee;
