@@ -993,6 +993,73 @@ class AssetDevHandlerAudioTest(test_utils.GenericTestBase):
         }
         self.assertEqual(response_dict, expected_value)
 
+    def test_audio_range_requests(self) -> None:
+        self.login(self.EDITOR_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+        with open(
+            os.path.join(feconf.TESTS_DATA_DIR, self.TEST_AUDIO_FILE_MP3),
+            'rb',
+            encoding=None,
+        ) as f:
+            raw_audio = f.read()
+        self.post_json(
+            '%s/0' % self.AUDIO_UPLOAD_URL_PREFIX,
+            {'filename': self.TEST_AUDIO_FILE_MP3},
+            csrf_token=csrf_token,
+            expected_status_int=200,
+            upload_files=[('raw_audio_file', 'unused_filename', raw_audio)],
+        )
+        self.logout()
+
+        audio_url = '/assetsdevhandler/exploration/0/audio/%s' % (
+            self.TEST_AUDIO_FILE_MP3
+        )
+        file_size = len(raw_audio)
+
+        full_resp = self.testapp.get(audio_url, status=200)
+        self.assertEqual(full_resp.body, raw_audio)
+
+        empty_range_resp = self.testapp.get(
+            audio_url, headers={'Range': ''}, status=200
+        )
+        self.assertEqual(empty_range_resp.body, raw_audio)
+
+        open_resp = self.testapp.get(
+            audio_url, headers={'Range': 'bytes=0-'}, status=206
+        )
+        expected_open_end = file_size - 1
+        self.assertEqual(
+            open_resp.headers['Content-Range'],
+            'bytes 0-%d/%d' % (expected_open_end, file_size),
+        )
+        self.assertEqual(open_resp.body, raw_audio[: expected_open_end + 1])
+
+        exact_resp = self.testapp.get(
+            audio_url, headers={'Range': '  Bytes=10-20  '}, status=206
+        )
+        self.assertEqual(
+            exact_resp.headers['Content-Range'],
+            'bytes 10-20/%d' % file_size,
+        )
+        self.assertEqual(exact_resp.body, raw_audio[10:21])
+
+        suffix_resp = self.testapp.get(
+            audio_url, headers={'Range': 'bytes=-50'}, status=206
+        )
+        self.assertEqual(
+            suffix_resp.headers['Content-Range'],
+            'bytes %d-%d/%d' % (file_size - 50, file_size - 1, file_size),
+        )
+        self.assertEqual(suffix_resp.body, raw_audio[-50:])
+
+        for bad_range in ['bytes=100', 'bytes=-0', 'bytes=500-100']:
+            bad_resp = self.testapp.get(
+                audio_url, headers={'Range': bad_range}, status=416
+            )
+            self.assertEqual(
+                bad_resp.headers['Content-Range'], 'bytes */%d' % file_size
+            )
+
 
 class PromoBarHandlerTest(test_utils.GenericTestBase):
     """Test for the PromoBarHandler."""

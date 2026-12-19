@@ -63,6 +63,7 @@ describe('AudioPlayerService', () => {
 
   describe('when audio loads successfully', () => {
     beforeEach(() => {
+      spyOn(assetsBackendApiService, 'isCached').and.returnValue(true);
       spyOn(howler, 'Howl').and.returnValue({
         on: (evt: string, func: () => void) => {
           if (evt === 'load') {
@@ -274,6 +275,75 @@ describe('AudioPlayerService', () => {
       expect(audioPlayerService.getAudioDuration()).toBe(30);
     }));
 
+    it('should return buffered time of the track when called', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+
+      expect(audioPlayerService.getBufferedTimeInSecs()).toBe(30);
+    }));
+
+    it('should return buffered time from HTML5 audio element when available', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+
+      const mockAudioNode = {
+        currentTime: 5,
+        buffered: {
+          length: 1,
+          start: () => 0,
+          end: () => 18.5,
+        },
+      };
+      (
+        audioPlayerService as unknown as {
+          _currentTrack: {_sounds: {_node: unknown}[]};
+        }
+      )._currentTrack = {
+        _sounds: [{_node: mockAudioNode}],
+      };
+
+      expect(audioPlayerService.getBufferedTimeInSecs()).toBe(18.5);
+    }));
+
+    it('should return 0 when HTML5 audio element has no buffered ranges yet', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+
+      const mockAudioNode = {
+        currentTime: 0,
+        buffered: {
+          length: 0,
+        },
+      };
+      (
+        audioPlayerService as unknown as {
+          _currentTrack: {_sounds: {_node: unknown}[]};
+        }
+      )._currentTrack = {
+        _sounds: [{_node: mockAudioNode}],
+      };
+
+      expect(audioPlayerService.getBufferedTimeInSecs()).toBe(0);
+    }));
+
+    it('should return last seek pos while HTML5 audio element is seeking', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      audioPlayerService.setCurrentTime(12);
+
+      const mockAudioNode = {seeking: true};
+      (
+        audioPlayerService as unknown as {
+          _currentTrack: {_sounds: {_node: unknown}[]; seek: () => number};
+        }
+      )._currentTrack = {
+        _sounds: [{_node: mockAudioNode}],
+        seek: () => 25,
+      };
+
+      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(12);
+    }));
+
     it('should return false when audio is not being played', fakeAsync(() => {
       audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
@@ -325,6 +395,7 @@ describe('AudioPlayerService', () => {
 
   describe('when track is not loaded', () => {
     beforeEach(() => {
+      spyOn(assetsBackendApiService, 'isCached').and.returnValue(true);
       spyOn(howler, 'Howl').and.returnValue({
         on: (evt: string, func: () => void) => {
           if (evt === 'load') {
@@ -431,6 +502,10 @@ describe('AudioPlayerService', () => {
       expect(audioPlayerService.getAudioDuration()).toBe(0);
     }));
 
+    it('should return 0 buffered time when no audio is loaded', fakeAsync(() => {
+      expect(audioPlayerService.getBufferedTimeInSecs()).toBe(0);
+    }));
+
     it('should return whether audio is playing', fakeAsync(() => {
       audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
@@ -439,9 +514,77 @@ describe('AudioPlayerService', () => {
     }));
   });
 
+  describe('when audio is not cached', () => {
+    beforeEach(() => {
+      spyOn(assetsBackendApiService, 'isCached').and.returnValue(false);
+      spyOn(assetsBackendApiService, 'getAudioDownloadUrl').and.returnValue(
+        'https://audio-url'
+      );
+      spyOn(assetsBackendApiService, 'loadAudio').and.returnValue(
+        Promise.resolve({
+          data: new Blob(),
+          filename: 'test.mp3',
+        })
+      );
+      spyOn(howler, 'Howl').and.returnValue({
+        on: (evt: string, func: () => void) => {
+          if (evt === 'load') {
+            func();
+          }
+        },
+      } as Howl);
+    });
+
+    it('should stream audio directly using html5 mode', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+
+      expect(assetsBackendApiService.loadAudio).not.toHaveBeenCalled();
+      expect(assetsBackendApiService.getAudioDownloadUrl).toHaveBeenCalledWith(
+        'exploration',
+        '1',
+        'test.mp3'
+      );
+      expect(howler.Howl).toHaveBeenCalledWith({
+        src: ['https://audio-url'],
+        format: ['mp3'],
+        html5: true,
+      });
+    }));
+
+    it('should not reload streamed track when already loaded', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+
+      expect(assetsBackendApiService.getAudioDownloadUrl).toHaveBeenCalledTimes(
+        1
+      );
+    }));
+
+    it('should resolve streaming load without waiting for load event', fakeAsync(() => {
+      (howler.Howl as unknown as jasmine.Spy).and.returnValue({
+        on: (_evt: string, _func: () => void) => {
+          // Simulates load event not firing yet.
+        },
+      } as Howl);
+
+      audioPlayerService
+        .loadAsync('test.mp3')
+        .then(successHandler, failHandler);
+      flushMicrotasks();
+
+      expect(successHandler).toHaveBeenCalled();
+      expect(failHandler).not.toHaveBeenCalled();
+    }));
+  });
+
   it(
     'should clear secondary audio translations when audio ' + 'ends',
     fakeAsync(async () => {
+      spyOn(assetsBackendApiService, 'isCached').and.returnValue(true);
       spyOn(howler, 'Howl').and.returnValue({
         on: (evt: string, func: () => void) => {
           if (evt === 'end') {
@@ -462,6 +605,7 @@ describe('AudioPlayerService', () => {
   );
 
   it('should display error when audio fails to load', fakeAsync(() => {
+    spyOn(assetsBackendApiService, 'isCached').and.returnValue(true);
     spyOn(assetsBackendApiService, 'loadAudio').and.returnValue(
       Promise.reject('Error')
     );

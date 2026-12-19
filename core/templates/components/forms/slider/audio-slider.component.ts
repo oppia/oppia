@@ -16,35 +16,59 @@
  * @fileoverview Wrapper over mat-slider for audio-bar.
  */
 
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 
 @Component({
   selector: 'oppia-audio-slider',
-  template: `<mat-slider
-    color="accent"
-    [value]="value"
-    style="width: 100%;"
-    [thumbLabel]="thumbLabel"
-    [max]="max"
-    (change)="setDuration($event)"
-    tick-interval="auto"
-    [step]="1"
-    aria-label="audio-slider"
-  >
-  </mat-slider>`,
+  templateUrl: './audio-slider.component.html',
   styleUrls: ['./audio-slider.component.css'],
 })
-export class AudioSliderComponent {
+export class AudioSliderComponent implements OnChanges {
   // These properties are initialized using component interactions
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @Input() value!: number;
   @Input() max!: number;
+  @Input() buffered: number = 0;
   @Input() thumbLabel = false;
   @Output() valueChange = new EventEmitter<{value: number}>();
+  @Output() slidingStateChange = new EventEmitter<boolean>();
+
+  bufferedPercentage: number = 0;
+
   constructor() {}
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.buffered || changes.max) {
+      if (!this.max || this.max <= 0) {
+        this.bufferedPercentage = 0;
+      } else {
+        this.bufferedPercentage = Math.min(
+          100,
+          Math.max(0, (this.buffered / this.max) * 100)
+        );
+      }
+    }
+  }
+
+  onSlideStart(): void {
+    this.slidingStateChange.emit(true);
+  }
+
+  // Updates value live while dragging before (change) fires on release.
+  onSlideInput(event: {value: number}): void {
+    this.value = event.value;
+  }
+
   setDuration(event: {value: number}): void {
+    this.slidingStateChange.emit(false);
     this.valueChange.emit(event);
   }
 }

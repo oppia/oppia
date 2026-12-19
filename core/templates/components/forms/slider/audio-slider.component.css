@@ -1,11 +1,45 @@
+.oppia-audio-slider-container {
+  position: relative;
+  width: 100%;
+}
+
+.oppia-audio-slider-track {
+  background-color: rgba(255, 255, 255, 0.25);
+  height: 3px;
+  left: 8px;
+  pointer-events: none;
+  position: absolute;
+  right: 8px;
+  top: 0;
+}
+
+.oppia-audio-slider-buffered {
+  background-color: rgba(255, 255, 255, 0.95);
+  height: 100%;
+  transition: width 0.2s linear;
+}
+
 .mat-accent /deep/ .mat-slider-track-fill,
 .mat-accent /deep/ .mat-slider-thumb,
 .mat-accent /deep/ .mat-slider-thumb-label {
   background: #ff4081;
 }
 
+/* stylelint-disable selector-pseudo-element-no-unknown */
+::ng-deep .mat-accent .mat-slider-track-background {
+  background-color: transparent !important;
+}
+
+::ng-deep .mat-accent .mat-slider-track-fill {
+  z-index: 1;
+}
+
+::ng-deep .mat-accent .mat-slider-thumb-container {
+  z-index: 2;
+}
+
 .mat-slider-horizontal {
-  height: 2px;
+  height: 3px;
   min-width: 120px;
 }
 
@@ -21,7 +55,12 @@
    .mat-slider-wrapper styles, which set top: 23px and are not reachable through
    normal Emulated view encapsulation since they live outside this component's
    template boundary */
-/* stylelint-disable selector-pseudo-element-no-unknown */
 ::ng-deep .mat-slider-horizontal .mat-slider-wrapper {
   top: 0 !important;
+}
+
+::ng-deep .mat-slider-horizontal .mat-slider-track-wrapper,
+::ng-deep .mat-slider-horizontal .mat-slider-track-fill,
+::ng-deep .mat-slider-horizontal .mat-slider-track-background {
+  height: 3px !important;
 }

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import urllib
 
 from core import feconf
@@ -32,7 +33,20 @@ from core.domain import (
 )
 from core.domain import platform_parameter_registry as registry
 
-from typing import Dict, TypedDict
+from typing import Dict, Final, Optional, Tuple, TypedDict
+
+_BYTE_RANGE_UNIT_PATTERN: Final = r'bytes='
+_EXPLICIT_BYTE_RANGE_PATTERN: Final = r'(?P<start>[0-9]+)-(?P<end>[0-9]*)'
+_SUFFIX_BYTE_RANGE_PATTERN: Final = r'-(?P<suffix>[0-9]+)'
+_BYTE_RANGE_HEADER_REGEX: Final = re.compile(
+    r'%s(?:%s|%s)'
+    % (
+        _BYTE_RANGE_UNIT_PATTERN,
+        _EXPLICIT_BYTE_RANGE_PATTERN,
+        _SUFFIX_BYTE_RANGE_PATTERN,
+    ),
+    re.IGNORECASE,
+)
 
 
 class ValueGeneratorHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
@@ -147,14 +161,70 @@ class AssetDevHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
 
             fs = fs_services.GcsFileSystem(page_context, page_identifier)
             raw = fs.get('%s/%s' % (asset_type, filename))
-
-            self.response.cache_control.no_cache = None
-            self.response.cache_control.public = True
-            self.response.cache_control.max_age = 600
-            self.response.body_file = io.BytesIO(raw)
         except Exception as e:
             logging.exception('File not found: %s. %s' % (encoded_filename, e))
             raise self.NotFoundException
+
+        self.response.cache_control.no_cache = None
+        self.response.cache_control.public = True
+        self.response.cache_control.max_age = 600
+        self.response.headers['Accept-Ranges'] = 'bytes'
+
+        range_header = self.request.headers.get('Range')
+        if not range_header or not range_header.strip():
+            self.response.body_file = io.BytesIO(raw)
+            return
+
+        file_size = len(raw)
+        byte_range = self._parse_byte_range(range_header, file_size)
+        if byte_range is None:
+            self.response.status = 416
+            self.response.headers['Content-Range'] = 'bytes */%d' % file_size
+            return
+
+        start, end = byte_range
+        self.response.status = 206
+        self.response.headers['Content-Range'] = 'bytes %d-%d/%d' % (
+            start,
+            end,
+            file_size,
+        )
+        self.response.headers['Content-Length'] = str(end - start + 1)
+        self.response.body_file = io.BytesIO(raw[start : end + 1])
+
+    @staticmethod
+    def _parse_byte_range(
+        range_header: str, file_size: int
+    ) -> Optional[Tuple[int, int]]:
+        """Parses and validates a single HTTP Range header against file_size.
+
+        Args:
+            range_header: str. The raw HTTP Range header value.
+            file_size: int. Total size of the asset in bytes.
+
+        Returns:
+            tuple(int, int)|None. Inclusive (start, end) byte indices if valid
+            and satisfiable, or None otherwise.
+        """
+        match = _BYTE_RANGE_HEADER_REGEX.fullmatch(range_header.strip())
+        if not match or file_size == 0:
+            return None
+
+        suffix_str = match.group('suffix')
+        if suffix_str is not None:
+            # Suffix range (bytes=-N): serve the last N bytes.
+            suffix_len = int(suffix_str)
+            if suffix_len == 0:
+                return None
+            return max(0, file_size - suffix_len), file_size - 1
+
+        # Explicit or open-ended range (bytes=start-end or bytes=start-).
+        start = int(match.group('start'))
+        end_str = match.group('end')
+        end = min(int(end_str), file_size - 1) if end_str else file_size - 1
+        if start >= file_size or start > end:
+            return None
+        return start, end
 
 
 class PromoBarHandlerNormalizedPayloadDict(TypedDict):

@@ -28,8 +28,10 @@
         <div class="slider-section" *ngIf="progressBarIsShown">
           <div>
             <oppia-audio-slider [value]="this.currentVoiceoverTime"
+                                [buffered]="this.bufferedVoiceoverTime"
                                 [dir]="isLanguageRTL() ? 'rtl' : 'ltr'"
                                 [max]="this.totalVoiceoverDurationSecs"
+                                (slidingStateChange)="onSlidingStateChange($event)"
                                 (valueChange)="setProgress($event)"
                                 aria-label="audio-slider">
             </oppia-audio-slider>
