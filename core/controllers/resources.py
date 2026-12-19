@@ -33,7 +33,7 @@ from core.domain import (
 )
 from core.domain import platform_parameter_registry as registry
 
-from typing import Dict, TypedDict
+from typing import Dict, Optional, Tuple, TypedDict
 
 
 class ValueGeneratorHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
@@ -163,36 +163,13 @@ class AssetDevHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
             return
 
         file_size = len(raw)
-        match = re.fullmatch(r'bytes=(?:(\d+)-(\d*)|-(\d+))', range_header)
-        if not match or file_size == 0:
+        byte_range = self._parse_byte_range(range_header, file_size)
+        if byte_range is None:
             self.response.status = 416
             self.response.headers['Content-Range'] = 'bytes */%d' % file_size
             return
 
-        max_chunk_bytes = 65536
-        if match.group(3) is not None:
-            suffix_len = int(match.group(3))
-            if suffix_len == 0:
-                self.response.status = 416
-                self.response.headers['Content-Range'] = (
-                    'bytes */%d' % file_size
-                )
-                return
-            start = max(0, file_size - suffix_len)
-            end = file_size - 1
-        else:
-            start = int(match.group(1))
-            end = (
-                min(int(match.group(2)), file_size - 1)
-                if match.group(2)
-                else min(start + max_chunk_bytes - 1, file_size - 1)
-            )
-
-        if start >= file_size or start > end:
-            self.response.status = 416
-            self.response.headers['Content-Range'] = 'bytes */%d' % file_size
-            return
-
+        start, end = byte_range
         self.response.status = 206
         self.response.headers['Content-Range'] = 'bytes %d-%d/%d' % (
             start,
@@ -201,6 +178,35 @@ class AssetDevHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         )
         self.response.headers['Content-Length'] = str(end - start + 1)
         self.response.body_file = io.BytesIO(raw[start : end + 1])
+
+    @staticmethod
+    def _parse_byte_range(
+        range_header: str, file_size: int
+    ) -> Optional[Tuple[int, int]]:
+        """Parses and validates a single HTTP Range header against file_size."""
+        match = re.fullmatch(
+            r'bytes=(?:(?P<start>\d+)-(?P<end>\d*)|-(?P<suffix>\d+))',
+            range_header.strip(),
+            re.IGNORECASE,
+        )
+        if not match or file_size == 0:
+            return None
+
+        suffix_str = match.group('suffix')
+        if suffix_str is not None:
+            # Suffix range (bytes=-N): serve the last N bytes.
+            suffix_len = int(suffix_str)
+            if suffix_len == 0:
+                return None
+            return max(0, file_size - suffix_len), file_size - 1
+
+        # Explicit or open-ended range (bytes=start-end or bytes=start-).
+        start = int(match.group('start'))
+        end_str = match.group('end')
+        end = min(int(end_str), file_size - 1) if end_str else file_size - 1
+        if start >= file_size or start > end:
+            return None
+        return start, end
 
 
 class PromoBarHandlerNormalizedPayloadDict(TypedDict):

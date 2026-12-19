@@ -1022,7 +1022,7 @@ class AssetDevHandlerAudioTest(test_utils.GenericTestBase):
         open_resp = self.testapp.get(
             audio_url, headers={'Range': 'bytes=0-'}, status=206
         )
-        expected_open_end = min(65536 - 1, file_size - 1)
+        expected_open_end = file_size - 1
         self.assertEqual(
             open_resp.headers['Content-Range'],
             'bytes 0-%d/%d' % (expected_open_end, file_size),
@@ -1030,7 +1030,7 @@ class AssetDevHandlerAudioTest(test_utils.GenericTestBase):
         self.assertEqual(open_resp.body, raw_audio[: expected_open_end + 1])
 
         exact_resp = self.testapp.get(
-            audio_url, headers={'Range': 'bytes=10-20'}, status=206
+            audio_url, headers={'Range': '  Bytes=10-20  '}, status=206
         )
         self.assertEqual(
             exact_resp.headers['Content-Range'],
