@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 from core import feconf
-from core.jobs import base_jobs
+from core.jobs import base_jobs, job_utils
 from core.jobs.io import ndb_io
 from core.jobs.transforms import job_result_transforms
 from core.jobs.types import job_run_result
@@ -47,17 +47,13 @@ class BackfillPinnedOpportunityModelJob(base_jobs.JobBase):
             >> ndb_io.GetModels(pinned_opportunity_query)
         )
 
-        # Here we use MyPy ignore because "setattr" does not return a value.
         updated_pinned_opportunities = (
             pinned_opportunities
             | 'Set entity_type'
             >> beam.Map(
-                lambda model: (
-                    setattr(  # type: ignore[func-returns-value]
-                        model, 'entity_type', feconf.ENTITY_TYPE_EXPLORATION
-                    ),
-                    model,
-                )[1]
+                lambda model: job_utils.clone_model(
+                    model, entity_type=feconf.ENTITY_TYPE_EXPLORATION
+                )
             )
         )
 
