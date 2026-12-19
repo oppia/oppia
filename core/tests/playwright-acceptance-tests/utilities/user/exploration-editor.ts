@@ -38,17 +38,12 @@ const createExplorationButtonSelector =
 const saveContentButton = 'button.e2e-test-save-state-content';
 const addInteractionButton = 'button.e2e-test-open-add-interaction-modal';
 const customizeInteractionBodySelector = '.e2e-test-customize-interaction-body';
-const feedBackButtonTab = '.e2e-test-feedback-tab';
-const mobileFeedbackTabButton = '.e2e-test-mobile-feedback-button';
 const feedbackSubjectSelector = '.e2e-test-exploration-feedback-subject';
 const feedbackSelector = '.e2e-test-exploration-feedback';
 const responseTextareaSelector = '.e2e-test-feedback-response-textarea';
 const sendButtonSelector = '.e2e-test-oppia-feedback-response-send-btn';
 const explorationFeedbackCardActiveSelector =
   '.e2e-test-exploration-feedback-card-active';
-const explorationFeedbackTabContentSelector =
-  '.e2e-test-exploration-feedback-card';
-const feedbackTabBackButtonSelector = '.e2e-test-oppia-feedback-back-button';
 const feedbackStatusMenu = '.e2e-test-oppia-feedback-status-menu';
 const MAX_NODE_LABEL_LENGTH = 15;
 const languageUpdateDropdown =
@@ -3831,29 +3826,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Navigate to feedback tab.
-   */
-  async navigateToFeedbackTab(): Promise<void> {
-    if (this.isViewportAtMobileWidth()) {
-      const mobileNavbarElement = await this.page
-        .$(mobileNavbarOptions)
-        .catch(() => null);
-      if (!mobileNavbarElement) {
-        await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
-        await this.expectElementToBeVisible(mobileNavbarDropdown);
-      }
-      await this.clickOnElementWithSelector(mobileNavbarDropdown);
-      await this.expectElementToBeVisible(mobileNavbarPane);
-      await this.clickOnElementWithSelector(mobileFeedbackTabButton);
-    } else {
-      await this.clickOnElementWithSelector(feedBackButtonTab);
-      await this.page.waitForLoadState('networkidle');
-    }
-
-    await this.expectElementToBeVisible(explorationFeedbackTabContentSelector);
-  }
-
-  /**
    * Checks the number of suggestions in the exploration editor.
    * @param {number} expectedNumber - The expected number of suggestions.
    */
@@ -3874,7 +3846,7 @@ export class ExplorationEditor extends BaseUser {
    * Views a feedback thread.
    * @param {number} expectedThread - The 1-indexed position of the expected thread.
    */
-  async viewFeedbackThread(expectedThread: number): Promise<void> {
+  async viewFeedbackThreadByIndex(expectedThread: number): Promise<void> {
     // Reloading to make sure the feedback threads are updated.
     await this.reloadPage();
     await this.page.waitForSelector(feedbackSubjectSelector);
@@ -4128,19 +4100,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Navigates back to the feedback tab.
-   */
-  async goBackToTheFeedbackTab(): Promise<void> {
-    await this.page.waitForSelector(feedbackTabBackButtonSelector, {
-      state: 'visible',
-    });
-    await this.clickOnElementWithSelector(feedbackTabBackButtonSelector);
-    await this.page.waitForSelector(feedbackTabBackButtonSelector, {
-      state: 'hidden',
-    });
-  }
-
-  /**
    * Changes the status of the current feedback thread.
    * @param {string} statusValue - The new status value to set for the feedback.
    */
@@ -4179,35 +4138,6 @@ export class ExplorationEditor extends BaseUser {
         `Expected feedback status to be ${statusValue}, but found ${currentStatus}`
       );
     }
-  }
-
-  /**
-   * Updates the name of the current state/card.
-   * @param {string} newStateName - The new name for the state.
-   */
-  async updateStateName(newStateName: string): Promise<void> {
-    await this.expectElementToBeVisible(currentCardNameContainerSelector);
-    await this.clickOnElementWithSelector(currentCardNameContainerSelector);
-    await this.expectElementToBeVisible(stateNameInputSelector);
-    await this.clearAllTextFrom(stateNameInputSelector);
-    await this.typeInInputField(stateNameInputSelector, newStateName);
-    await this.clickOnElementWithSelector(stateNameSubmitButtonSelector);
-    await this.waitForPageToFullyLoad();
-    await this.expectTextContentToContain(
-      currentCardNameContainerSelector,
-      newStateName
-    );
-  }
-
-  /**
-   * Verifies that the state name matches the expected value.
-   * @param {string} expectedStateName - The expected state name.
-   */
-  async expectStateNameToBe(expectedStateName: string): Promise<void> {
-    await this.expectTextContentToContain(
-      currentCardNameContainerSelector,
-      expectedStateName
-    );
   }
 
   /**

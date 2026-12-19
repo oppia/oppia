@@ -107,7 +107,7 @@ test.describe('Exploration Editor', function () {
 
   test('should verify that each feedback report has the correct details', async function () {
     // Verify first feedback thread (non-anonymous).
-    await explorationEditor.viewFeedbackThread(1);
+    await explorationEditor.viewFeedbackThreadByIndex(1);
     await explorationEditor.expectSuggestionToBeAnonymous(
       'This is helpful non-anonymous feedback',
       false
@@ -117,7 +117,7 @@ test.describe('Exploration Editor', function () {
     );
 
     // Verify second feedback thread (anonymous).
-    await explorationEditor.viewFeedbackThread(1);
+    await explorationEditor.viewFeedbackThreadByIndex(1);
     await explorationEditor.expectSuggestionToBeAnonymous(
       'This is anonymous feedback from the first user',
       true
@@ -127,7 +127,7 @@ test.describe('Exploration Editor', function () {
     );
 
     // Verify third feedback thread (anonymous).
-    await explorationEditor.viewFeedbackThread(1);
+    await explorationEditor.viewFeedbackThreadByIndex(1);
     await explorationEditor.expectSuggestionToBeAnonymous(
       'This is anonymous feedback from the second user',
       true
@@ -149,12 +149,12 @@ test.describe('Exploration Editor', function () {
       await explorationEditor.navigateToFeedbackTab();
 
       // Change status of the second feedback thread to "fixed".
-      await explorationEditor.viewFeedbackThread(2);
+      await explorationEditor.viewFeedbackThreadByIndex(2);
       await explorationEditor.updateFeedbackStatus('fixed');
       await explorationEditor.expectFeedbackStatusToBe('fixed');
 
       // Change status of the third feedback thread to "ignored".
-      await explorationEditor.viewFeedbackThread(2);
+      await explorationEditor.viewFeedbackThreadByIndex(2);
       await explorationEditor.updateFeedbackStatus('ignored');
       await explorationEditor.expectFeedbackStatusToBe('ignored');
     }
