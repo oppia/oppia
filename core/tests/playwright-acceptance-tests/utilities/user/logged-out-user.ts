@@ -479,6 +479,17 @@ const blogShareButtonSelector = '.share-blog-post-button';
 const blogSuggestedForYouSectionSelector = '.post-to-recommend-section';
 const blogSuggestedForYouHeadingSelector = '.post-to-recommend-section-heading';
 
+// Contact Us selectors and URLs.
+const contactUrl = testConstants.URLs.Contact;
+const navbarGetInvolvedTabContactUsButton =
+  'a.e2e-test-navbar-get-involved-menu-contact-us-button';
+const mobileSidebarGetInvolvedMenuContactUsButton =
+  'a.e2e-mobile-test-sidebar-get-involved-menu-contact-us-button';
+const contactUsSubheadingSelector = '.e2e-test-contact-subheading';
+const contactUsContentCard = '.e2e-test-contact-page-content';
+const contactUsContentCardHeadingSelector = `${contactUsContentCard} h2`;
+const emailLinkSelector = '.oppia-contact-mail';
+
 export class LoggedOutUser extends BaseUser {
   /**
    * Changes the language of the lesson.
@@ -4732,6 +4743,84 @@ export class LoggedOutUser extends BaseUser {
     await this.page.evaluate(() => {
       (document.activeElement as HTMLElement)?.blur();
     });
+  }
+
+  /**
+   * Function to click the Contact Us button in the Get Involved Menu
+   * on navbar and check if it opens the Contact page.
+   */
+  async clickContactUsButtonInGetInvolvedMenuOnNavbar(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.openMobileSidebar();
+      await this.clickOnElementWithSelector(
+        mobileSidebarExpandGetInvolvedMenuButton
+      );
+      await this.expectElementToBeVisible(
+        mobileSidebarGetInvolvedMenuContactUsButton
+      );
+      await this.clickButtonToNavigateToNewPage(
+        mobileSidebarGetInvolvedMenuContactUsButton,
+        contactUrl
+      );
+    } else {
+      await this.expectElementToBeVisible(navbarGetInvolvedTab);
+      await this.clickOnElementWithSelector(navbarGetInvolvedTab);
+      await this.clickButtonToNavigateToNewPage(
+        navbarGetInvolvedTabContactUsButton,
+        contactUrl
+      );
+    }
+  }
+
+  /**
+   * Checks if the subheading in the contact us page matches the expected text.
+   * @param {string} subheading - The expected subheading text.
+   */
+  async verifyContactUsSubHeading(subheading: string): Promise<void> {
+    await this.expectElementToBeVisible(contactUsSubheadingSelector);
+    const actualSubheading = await this.page
+      .locator(contactUsSubheadingSelector)
+      .textContent();
+    const trimmedSubheading = actualSubheading ? actualSubheading.trim() : '';
+
+    if (trimmedSubheading !== subheading) {
+      throw new Error(
+        `Expected subheading to be "${subheading}", but found "${trimmedSubheading}"`
+      );
+    }
+  }
+
+  /**
+   * Checks if content card with given heading exists in contact us page.
+   * @param {string} heading - The heading to check for in content cards.
+   */
+  async expectContactUsPageToContainContentCardWithHeading(
+    heading: string
+  ): Promise<void> {
+    const headings = await this.page
+      .locator(contactUsContentCardHeadingSelector)
+      .allTextContents();
+    const trimmedHeadings = headings.map(h => h.trim());
+
+    if (trimmedHeadings.includes(heading)) {
+      showMessage(`Heading "${heading}" is present.`);
+    } else {
+      throw new Error(
+        `Heading "${heading}" is not present. Headings present: ${trimmedHeadings.join(', ')}`
+      );
+    }
+  }
+
+  /**
+   * Checks if content cards with given headings exist in contact us page.
+   * @param {string[]} headings - The headings to check for in content cards.
+   */
+  async expectContactUsPageToContainContentCardsWithHeading(
+    headings: string[]
+  ): Promise<void> {
+    for (const heading of headings) {
+      await this.expectContactUsPageToContainContentCardWithHeading(heading);
+    }
   }
 
   /**
