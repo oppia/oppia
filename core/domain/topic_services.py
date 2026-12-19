@@ -716,9 +716,8 @@ def _apply_study_guide_change(
             # For the subtopic page. (To be deprecated once study guides
             # become standard.)
             heading_html = (
-                '<p><strong>'
-                f'{section_dict['heading']['unicode_str']}'
-                '</strong></p>'
+                '<p><strong>%s</strong></p>'
+                % section_dict['heading']['unicode_str']
             )
             concatenated_html_parts.append(heading_html)
             concatenated_html_parts.append(section_dict['content']['html'])
@@ -1431,12 +1430,8 @@ def _save_topic(
     topic.version += 1
     translation_services.carry_forward_topic_translations(old_topic, topic)
 
-    old_contents = (
-        old_topic.get_translatable_contents_collection().content_id_to_translatable_content
-    )
-    new_contents = (
-        topic.get_translatable_contents_collection().content_id_to_translatable_content
-    )
+    old_contents = old_topic.get_translatable_contents_collection().content_id_to_translatable_content
+    new_contents = topic.get_translatable_contents_collection().content_id_to_translatable_content
     obsolete_content_ids = {
         content_id
         for content_id, content in old_contents.items()
