@@ -16,6 +16,7 @@
  * @fileoverview Unit tests for the story editor navbar component.
  */
 
+import {SkillSummary} from 'domain/skill/skill-summary.model';
 import {Story, StoryBackendDict} from 'domain/story/story.model';
 import {StoryNode} from 'domain/story/story-node.model';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
@@ -161,15 +162,7 @@ describe('Story editor navbar component', () => {
     };
 
     spyOn(storyEditorStateService, 'getSkillSummaries').and.returnValue([
-      {
-        id: 'abc',
-        description: 'description',
-        language_code: 'en',
-        version: 1,
-        misconception_count: 1,
-        skill_model_created_on: 1,
-        skill_model_last_updated: 1,
-      },
+      new SkillSummary('abc', 'description', 'en', 1, 1, 1, 1),
     ]);
 
     spyOn(storyEditorStateService, 'getClassroomUrlFragment').and.returnValue(
