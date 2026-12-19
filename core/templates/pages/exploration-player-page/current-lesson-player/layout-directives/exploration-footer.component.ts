@@ -24,7 +24,7 @@ import {
   FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendApiService,
 } from 'domain/exploration/read-only-exploration-backend-api.service';
-import {StateObjectsBackendDict} from 'domain/exploration/states.model';
+import {StateObjectsDict} from 'domain/exploration/states.model';
 import {ExplorationSummaryBackendApiService} from 'domain/summary/exploration-summary-backend-api.service';
 import {LearnerExplorationSummaryBackendDict} from 'domain/summary/learner-exploration-summary.model';
 import {Subscription} from 'rxjs';
@@ -71,7 +71,7 @@ export class ExplorationFooterComponent {
   // and decide the completed width of the progress bar.
   checkpointArray: number[] = [0];
   expInfo: LearnerExplorationSummaryBackendDict | null = null;
-  expStates!: StateObjectsBackendDict;
+  expStates!: StateObjectsDict;
   completedCheckpointsCount: number = 0;
   lastCheckpointWasCompleted: boolean = false;
   learnerHasViewedLessonInfoTooltip: boolean = false;
@@ -402,10 +402,10 @@ export class ExplorationFooterComponent {
     return this.readOnlyExplorationBackendApiService
       .fetchExplorationAsync(this.explorationId, null)
       .then((response: FetchExplorationBackendResponse) => {
-        this.expStates = response.exploration.states;
+        this.expStates = response.exploration.states.getStateObjects();
         let count = 0;
         for (let [, value] of Object.entries(this.expStates)) {
-          if (value.card_is_checkpoint) {
+          if (value.cardIsCheckpoint) {
             count++;
           }
         }

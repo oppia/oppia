@@ -32,8 +32,12 @@ import {
   ExplorationChange,
   ExplorationDraft,
 } from 'domain/exploration/exploration-draft.model';
-import {ExplorationBackendDict} from 'domain/exploration/exploration.model';
-import {FetchExplorationBackendResponse} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {
+  Exploration,
+  ExplorationBackendDict,
+} from 'domain/exploration/exploration.model';
+import {RawFetchExplorationBackendResponse} from 'domain/exploration/exploration-backend-response.model';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 
 describe('Exploration data service', function () {
   let eds: ExplorationDataService;
@@ -71,36 +75,49 @@ describe('Exploration data service', function () {
       edits_allowed: true,
     },
   };
-  let sampleExploration: FetchExplorationBackendResponse = {
+  let sampleExploration: RawFetchExplorationBackendResponse = {
     can_edit: true,
     exploration: {
       init_state_name: 'Introduction',
-      states: {
-        Introduction: {
-          param_changes: [],
-          content: {
-            html: '',
-            audio_translations: {},
-          },
-          unresolved_answers: {},
-          interaction: {
-            customization_args: {},
-            answer_groups: [],
-            default_outcome: {},
-            confirmed_unclassified_answers: [],
-            id: null,
-          },
-        },
-      },
+      param_changes: [],
+      param_specs: {},
+      states: {},
+      title: 'Test Exploration',
+      language_code: 'en',
+      objective: 'To learn',
+      next_content_id_index: 1,
+    },
+    exploration_metadata: {
+      title: 'Test Exploration',
+      category: 'Algebra',
+      objective: 'To learn',
+      language_code: 'en',
+      tags: [],
+      blurb: '',
+      author_notes: '',
+      states_schema_version: 50,
+      init_state_name: 'Introduction',
+      param_specs: {},
+      param_changes: [],
+      auto_tts_enabled: false,
+      edits_allowed: true,
     },
     exploration_id: '1',
     is_logged_in: true,
     session_id: '1',
     version: 1,
     preferred_audio_language_code: 'en',
+    preferred_language_codes: [],
     auto_tts_enabled: true,
     record_playthrough_probability: 1,
-  } as unknown as FetchExplorationBackendResponse;
+    draft_change_list_id: 0,
+    has_viewed_lesson_info_modal_once: false,
+    furthest_reached_checkpoint_exp_version: 1,
+    furthest_reached_checkpoint_state_name: 'Introduction',
+    most_recently_reached_checkpoint_state_name: 'Introduction',
+    most_recently_reached_checkpoint_exp_version: 1,
+    displayable_language_codes: ['en'],
+  };
   class MockEditableExplorationBackendApiService {
     resolve: boolean = true;
     async fetchApplyDraftExplorationAsync() {
@@ -312,7 +329,16 @@ describe('Exploration data service', function () {
     req.flush(sampleExploration);
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(sampleExploration.exploration);
+    expect(successHandler).toHaveBeenCalledWith(
+      Exploration.createFromExplorationBackendResponse(
+        sampleExploration,
+        ls,
+        TestBed.inject(UrlInterpolationService)
+      )
+    );
+    expect(successHandler.calls.mostRecent().args[0]).toBeInstanceOf(
+      Exploration
+    );
   }));
 
   it('should save an exploration to the backend', fakeAsync(() => {

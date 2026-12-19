@@ -35,7 +35,11 @@ import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendApiService,
+  createDomainResponseFromRawBackendResponse,
 } from 'domain/exploration/read-only-exploration-backend-api.service';
+import {RawFetchExplorationBackendResponse} from 'domain/exploration/exploration-backend-response.model';
+import {LoggerService} from 'services/contextual/logger.service';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {RouterService} from '../services/router.service';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {FormsModule} from '@angular/forms';
@@ -282,7 +286,7 @@ describe('Statistics Tab Component', () => {
       draft_changes: null,
     };
 
-    let explorationResponse: FetchExplorationBackendResponse = {
+    let rawExplorationResponse: RawFetchExplorationBackendResponse = {
       exploration_id: 'exp_id',
       is_logged_in: true,
       session_id: 'KERH',
@@ -325,6 +329,12 @@ describe('Statistics Tab Component', () => {
       most_recently_reached_checkpoint_exp_version: 2,
       displayable_language_codes: [],
     };
+    let explorationResponse: FetchExplorationBackendResponse =
+      createDomainResponseFromRawBackendResponse(
+        rawExplorationResponse,
+        TestBed.inject(LoggerService),
+        TestBed.inject(UrlInterpolationService)
+      );
     spyOn(
       readOnlyExplorationBackendApiService,
       'loadLatestExplorationAsync'

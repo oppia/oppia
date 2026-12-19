@@ -29,7 +29,7 @@ import {LoggerService} from 'services/contextual/logger.service';
 import {UrlInterpolationService} from '../utilities/url-interpolation.service';
 import {SubtitledUnicode} from 'domain/exploration/subtitled-unicode.model';
 import {SubtitledHtmlBackendDict} from 'domain/exploration/subtitled-html.model';
-import {FetchExplorationBackendResponse} from './read-only-exploration-backend-api.service';
+import {RawFetchExplorationBackendResponse} from './exploration-backend-response.model';
 
 describe('Exploration', () => {
   let exploration: Exploration;
@@ -38,7 +38,7 @@ describe('Exploration', () => {
   let loggerErrorSpy: jasmine.Spy<(msg: string) => void>;
   let firstState: StateBackendDict;
   let secondState: StateBackendDict;
-  let mockReadOnlyExplorationData: FetchExplorationBackendResponse;
+  let mockReadOnlyExplorationData: RawFetchExplorationBackendResponse;
 
   beforeEach(() => {
     TestBed.configureTestingModule({

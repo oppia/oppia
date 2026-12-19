@@ -28,10 +28,8 @@ import {Subscription} from 'rxjs';
 import {PageContextService} from 'services/page-context.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
-import {
-  ReadOnlyExplorationBackendApiService,
-  ReadOnlyExplorationBackendDict,
-} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {Exploration} from 'domain/exploration/exploration.model';
 import {CheckpointCelebrationUtilityService} from 'pages/exploration-player-page/services/checkpoint-celebration-utility.service';
 import {PlayerPositionService} from 'pages/exploration-player-page/services/player-position.service';
 import {StateCard} from 'domain/state_card/state-card.model';
@@ -67,7 +65,7 @@ export class CheckpointCelebrationModalComponent implements OnInit, OnDestroy {
   checkpointStatusArrayPlaceholder!: string[];
   checkpointTimer: SVGPolylineElement | null = null;
   directiveSubscriptions = new Subscription();
-  exploration: ReadOnlyExplorationBackendDict | undefined;
+  exploration: Exploration | undefined;
   hasViewedLessonInfoOnce: boolean | undefined;
   currentStateName: string | undefined;
   mostRecentlyReachedCheckpointStateName: string | null = null;
@@ -112,7 +110,7 @@ export class CheckpointCelebrationModalComponent implements OnInit, OnDestroy {
         this.orderedCheckpointList =
           this.checkpointCelebrationUtilityService.getStateListForCheckpointMessages(
             this.exploration.states,
-            this.exploration.init_state_name
+            this.exploration.initStateName
           );
         this.totalNumberOfCheckpoints = this.orderedCheckpointList.length;
         this.checkpointStatusArrayPlaceholder = new Array(
@@ -123,7 +121,7 @@ export class CheckpointCelebrationModalComponent implements OnInit, OnDestroy {
           this.totalNumberOfCheckpoints
         );
         this.setFadeInDelaysForCheckpointNodes();
-        this.currentStateName = this.exploration.init_state_name;
+        this.currentStateName = this.exploration.initStateName;
         this.subscribeToCardChangeEmitter();
       });
     this.shouldDisplayFullScaleMessage =

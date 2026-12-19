@@ -31,7 +31,6 @@ import {
 } from 'domain/exploration/written-translation.model';
 import {AppConstants} from 'app.constants';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
-import {States} from 'domain/exploration/states.model';
 import {ComputeGraphService} from 'services/compute-graph.service';
 
 export interface TranslatableItem {
@@ -113,8 +112,8 @@ export class TranslateTextService {
           expId,
           Number(translatableTexts.explorationVersion)
         );
-      const initStateName = response.exploration.init_state_name;
-      const states = States.createFromBackendDict(response.exploration.states);
+      const initStateName = response.exploration.initStateName;
+      const states = response.exploration.states;
       const traversal = this.computeGraphService.computeBfsTraversalOfStates(
         initStateName,
         states,
