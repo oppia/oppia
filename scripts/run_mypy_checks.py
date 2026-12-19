@@ -175,8 +175,8 @@ def filter_and_format_mypy_output(
             `--files` run doesn't scan most allowlisted files at all,
             so their absence from the output means nothing.
         on_kept_line: Optional[Callable[[str], None]]. If provided, it is
-            called with every line that survives filtering (including the
-            regenerated summary), in order.
+            called with every line that survives filtering (including
+            the regenerated summary), in order.
 
     Returns:
         Tuple[str, int, bool]. The filtered output, the count of
@@ -251,31 +251,46 @@ class _ProgressReporter:
     MyPy runs.
 
     MyPy produces no output on a clean run until it finishes, so without
-    this the user sees nothing during a full-repo (or multi-file) run.
-    On interactive terminals the progress message is updated in place on
-    a single line, which is cleared before streamed errors are printed so
-    errors stay cleanly grouped together. A lock serializes all writes so
-    the timer and the error stream can never interleave mid-line.
+    periodic progress the user sees nothing during a full-repo (or
+    multi-file) run. On interactive terminals the progress message is
+    updated in place on a single line, which is cleared before streamed
+    errors are printed so errors stay cleanly grouped together. A lock
+    serializes all writes so the timer and the error stream can never
+    interleave mid-line.
+
+    Progress is only shown on interactive terminals. Piped or captured
+    output (e.g. CI logs) gets no periodic progress at all: the timer's
+    lines would only clutter the log and push the streamed errors out of
+    view, and CI already shows liveness via the job itself. Streamed
+    lines (errors, summaries) are printed in every mode.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, is_tty: bool) -> None:
         self._lock = threading.Lock()
         self._error_count = 0
         self._start_time = time.monotonic()
         self._stop_event = threading.Event()
         self._progress_line_shown = False
+        self._is_tty = is_tty
+        self._thread: Optional[threading.Thread] = None
+
+    def start(self) -> None:
+        """Starts the background progress thread on TTYs.
+
+        Does nothing when stdout is not a TTY.
+        """
+        if not self._is_tty:
+            return
         self._thread = threading.Thread(
             target=self._report_progress, daemon=True
         )
-
-    def start(self) -> None:
-        """Starts the background progress reporting thread."""
         self._thread.start()
 
     def stop(self) -> None:
         """Stops the background thread and clears any progress line."""
         self._stop_event.set()
-        self._thread.join()
+        if self._thread is not None:
+            self._thread.join()
         self.clear_line()
 
     def print_line(self, line: str, is_error: bool = False) -> None:
@@ -321,14 +336,11 @@ class _ProgressReporter:
                     f'MyPy type checks still running '
                     f'({elapsed_seconds}s elapsed, {error_status})...'
                 )
-                # Only terminals support updating a line in place. Piped or
-                # captured output (e.g. CI logs) gets complete lines instead,
-                # so escape sequences never clutter it.
-                if getattr(sys.stdout, 'isatty', lambda: False)():
-                    print(f'\r{message}', end='', flush=True)
-                    self._progress_line_shown = True
-                else:
-                    print(message, flush=True)
+                # This thread only runs on terminals, which support
+                # updating a line in place, so escape sequences never
+                # end up in piped or captured output.
+                print(f'\r{message}', end='', flush=True)
+                self._progress_line_shown = True
 
 
 def main(args: Optional[List[str]] = None) -> int:
@@ -358,7 +370,9 @@ def main(args: Optional[List[str]] = None) -> int:
     # ends.
     mypy_env = dict(os.environ)
     mypy_env['PYTHONUNBUFFERED'] = '1'
-    progress_reporter = _ProgressReporter()
+    progress_reporter = _ProgressReporter(
+        is_tty=bool(getattr(sys.stdout, 'isatty', lambda: False)())
+    )
     progress_reporter.start()
     try:
         with subprocess.Popen(
@@ -372,8 +386,9 @@ def main(args: Optional[List[str]] = None) -> int:
         ) as process:
             stdout_pipe = process.stdout
             assert stdout_pipe is not None
-            # MyPy cannot narrow an Optional value captured in a closure, so
-            # bind a non-optional reference for the generator below to use.
+            # MyPy cannot narrow an Optional value captured in a
+            # closure, so bind a non-optional reference for the
+            # generator below to use.
             mypy_stdout = stdout_pipe
 
             def decoded_stdout_lines() -> Iterable[str]:
@@ -384,8 +399,8 @@ def main(args: Optional[List[str]] = None) -> int:
                 is_error = bool(_ERROR_LINE_REGEX.match(line))
                 progress_reporter.print_line(line, is_error=is_error)
 
-            # Stream mypy's output so that errors are reported as they are
-            # found, rather than only after the whole run completes.
+            # Stream mypy's output so that errors are reported as they
+            # are found, rather than only after the whole run completes.
             _, remaining_error_count, suppressed_something = (
                 filter_and_format_mypy_output(
                     decoded_stdout_lines(),

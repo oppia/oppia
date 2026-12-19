@@ -22,6 +22,7 @@ import io
 import subprocess
 import sys
 import threading
+import time
 from types import TracebackType
 
 from core.tests import test_utils
@@ -132,7 +133,11 @@ class FakeMypyProcess:
         return False
 
     def wait(self) -> int:
-        """Returns the configured return code."""
+        """Returns the configured process return code.
+
+        Returns:
+            int. The configured integer exit code.
+        """
         return self.returncode
 
 
@@ -423,7 +428,9 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         def mypy_output_stream() -> Iterator[str]:
             # A suppressed allowlisted unreachable error must never
             # reach the callback.
-            yield 'dir1/foo.py:12: error: Statement is unreachable  [unreachable]'
+            yield (
+                'dir1/foo.py:12: error: Statement is unreachable  [unreachable]'
+            )
             snapshots.append(list(received_lines))
             # This retained error must already have reached the
             # callback before the caller asks for the next line.
@@ -507,10 +514,12 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         )
 
     def test_main_prints_progress_on_clean_run(self) -> None:
-        """Tests that main() prints elapsed-time progress during a clean run."""
+        """Tests that main() prints elapsed-time progress during a
+        clean run.
+        """
         progress_printed = threading.Event()
         mock_stdout = ProgressNotifyingStream(
-            'no errors found yet', progress_printed
+            'no errors found yet', progress_printed, is_tty=True
         )
         process = FakeMypyProcess(
             [
@@ -549,7 +558,7 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         """Tests that progress messages report errors streamed so far."""
         progress_printed = threading.Event()
         mock_stdout = ProgressNotifyingStream(
-            '1 error(s) found so far', progress_printed
+            '1 error(s) found so far', progress_printed, is_tty=True
         )
         process = FakeMypyProcess(
             [
@@ -630,3 +639,36 @@ class MypyScriptChecks(test_utils.GenericTestBase):
             output.index('\r\033[K'),
             output.index('Success: no issues found in 5 source files'),
         )
+
+    def test_progress_reporter_prints_nothing_periodically_without_tty(
+        self,
+    ) -> None:
+        """Tests that no periodic progress is printed when stdout is not a
+        TTY (e.g. CI logs), while streamed lines are still printed.
+        """
+        progress_printed = threading.Event()
+        mock_stdout = ProgressNotifyingStream(
+            'MyPy type checks still running', progress_printed
+        )
+        # Constructing the reporter directly lets us verify that no progress
+        # thread is started for non-TTY output without needing a slow
+        # subprocess.
+        # pylint: disable=protected-access
+        reporter = run_mypy_checks._ProgressReporter(is_tty=False)
+
+        with (
+            self.swap(sys, 'stdout', mock_stdout),
+            self.swap(run_mypy_checks, 'PROGRESS_INTERVAL_SECONDS', 0.01),
+        ):
+            reporter.start()
+            # If start() wrongly launched the progress thread, several
+            # interval-long ticks would fit in this window and set the event.
+            time.sleep(0.1)
+            reporter.stop()
+            reporter.print_line('dir2/bar.py:7: error: Bad  [assignment]')
+
+        output = mock_stdout.getvalue()
+        self.assertFalse(progress_printed.is_set())
+        self.assertNotIn('MyPy type checks still running', output)
+        # Streaming is unaffected: error lines are still printed promptly.
+        self.assertIn('dir2/bar.py:7: error: Bad  [assignment]', output)
