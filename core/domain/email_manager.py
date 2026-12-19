@@ -65,14 +65,12 @@ if MYPY:  # pragma: no cover
         email_models,
         secrets_services,
         suggestion_models,
-        transaction_services,
     )
 
 email_models, suggestion_models = models.Registry.import_models(
     [models.Names.EMAIL, models.Names.SUGGESTION]
 )
 app_identity_services = models.Registry.import_app_identity_services()
-transaction_services = models.Registry.import_transaction_services()
 secrets_services = models.Registry.import_secrets_services()
 
 PlatformParameterRegistry = platform_parameter_registry.Registry
@@ -687,8 +685,7 @@ def _send_email(
         )
         return
 
-    @transaction_services.run_in_transaction_wrapper
-    def _send_email_transactional() -> None:
+    def _send_email() -> None:
         """Sends the email to a single recipient."""
         sender_name_email = '%s <%s>' % (sender_name, sender_email)
 
@@ -734,7 +731,7 @@ def _send_email(
             utils.get_current_utc_datetime(),
         )
 
-    _send_email_transactional()
+    _send_email()
 
 
 def send_dummy_mail_to_admin(username: str) -> None:

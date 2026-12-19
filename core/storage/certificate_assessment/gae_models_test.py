@@ -193,6 +193,24 @@ class CertificateAssessmentOfferingCommitLogEntryModelUnitTest(
         self.assertEqual(log_entry.commit_type, 'create')
 
 
+class CertificateAssessmentAttemptStateModelTests(test_utils.GenericTestBase):
+    """Tests the per-learner, per-certificate state used by transactions."""
+
+    def test_state_is_scoped_to_learner_and_certificate(self) -> None:
+        model = gae_models.CertificateAssessmentAttemptStateModel
+        for learner, certificate in [('a', 'x'), ('a', 'y'), ('b', 'x')]:
+            state = model.get_or_create(learner, certificate)
+            self.assertIsNone(state.last_started_at)
+            self.assertEqual(state.last_submitted_index, 0)
+            state.last_submitted_index = 1
+            state.update_timestamps()
+            state.put()
+        self.assertTrue(model.has_reference_to_user_id('a'))
+        model.apply_deletion_policy('a')
+        self.assertFalse(model.has_reference_to_user_id('a'))
+        self.assertEqual(model.get_or_create('b', 'x').last_submitted_index, 1)
+
+
 class CertificateAssessmentAttemptModelUnitTests(test_utils.GenericTestBase):
     """Test the CertificateAssessmentAttemptModel class."""
 

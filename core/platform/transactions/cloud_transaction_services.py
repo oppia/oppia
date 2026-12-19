@@ -20,38 +20,11 @@ from __future__ import annotations
 
 import functools
 
-from core import utils
-
-from google.cloud import datastore
+from google.cloud import ndb
 from typing import Callable, TypeVar
 
 # TypeVar for the decorator to maintain function return type.
 ReturnType = TypeVar('ReturnType')
-
-
-class DatastoreClientSingleton(metaclass=utils.SingletonMeta):
-    """Singleton wrapper for the Datastore client."""
-
-    def __init__(self) -> None:
-        """Initialize the Datastore client."""
-        self._client: datastore.Client = datastore.Client()
-
-    def get_client(self) -> datastore.Client:
-        """Return the Datastore client instance.
-
-        Returns:
-            datastore.Client. The Datastore client instance.
-        """
-        return self._client
-
-
-def get_client() -> datastore.Client:
-    """Get or create the datastore client lazily.
-
-    Returns:
-        datastore.Client. The Datastore client instance.
-    """
-    return DatastoreClientSingleton().get_client()
 
 
 def run_in_transaction_wrapper(
@@ -60,8 +33,10 @@ def run_in_transaction_wrapper(
     """Runs a decorated function in a transaction. Either all of the operations
     in the transaction are applied, or none of them are applied.
 
-    If an exception is raised, the transaction is likely not safe to
-    commit, since TransactionOptions.ALLOWED is used.
+    If the transaction fails because of contention, the function is run
+    again, so it should not do anything outside the datastore, like sending
+    emails or enqueuing tasks. Use call_on_commit() for those. If this is
+    called inside another transaction, it joins that transaction.
 
     Args:
         fn: Callable[..., ReturnType]. The function to wrap in a transaction.
@@ -87,7 +62,19 @@ def run_in_transaction_wrapper(
         Returns:
             ReturnType. The return value from the wrapped function.
         """
-        with get_client().transaction():
-            return fn(*args, **kwargs)
+        result = ndb.transaction(lambda: fn(*args, **kwargs), join=True)
+        ndb.get_context().flush()
+        return result
 
     return wrapper
+
+
+def call_on_commit(callback: Callable[[], None]) -> None:
+    """Runs the callback after the current transaction commits, or right away
+    if there is no transaction. The callback is not run if the transaction
+    fails, and it runs only once even if the transaction is retried.
+
+    Args:
+        callback: Callable[[], None]. The function to run.
+    """
+    ndb.get_context().call_on_commit(callback)

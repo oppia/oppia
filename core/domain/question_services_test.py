@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import logging
 import re
+from unittest import mock
 
 from core import feconf
 from core.domain import (
+    opportunity_services,
     question_domain,
     question_fetchers,
     question_services,
@@ -702,6 +704,70 @@ class QuestionServicesUnitTest(test_utils.GenericTestBase):
             ),
         ):
             question_models.QuestionSummaryModel.get(self.question_id)
+
+    def test_force_delete_question_spans_multiple_transactions(self) -> None:
+        model = question_models.QuestionModel.get(self.question_id)
+        # Each version has a metadata, content and commit log key. The
+        # combined history exceeds the emulator's 25 entity group limit.
+        for _ in range(10):
+            model.commit(self.editor_id, 'Update question', [{'cmd': 'edit'}])
+        snapshot_id = model.get_snapshot_id(model.id, model.version)
+        commit_id = question_models.QuestionCommitLogEntryModel.get_instance_id(
+            model.id, model.version
+        )
+        question_services.delete_question(
+            self.editor_id, self.question_id, force_deletion=True
+        )
+        self.assertIsNone(
+            question_models.QuestionModel.get_by_id(self.question_id)
+        )
+        self.assertIsNone(
+            question_models.QuestionSnapshotMetadataModel.get_by_id(snapshot_id)
+        )
+        self.assertIsNone(
+            question_models.QuestionSnapshotContentModel.get_by_id(snapshot_id)
+        )
+        self.assertIsNone(
+            question_models.QuestionCommitLogEntryModel.get_by_id(commit_id)
+        )
+
+    def test_retry_after_interrupted_purge_decrements_counts_once(self) -> None:
+        datastore_services = models.Registry.import_datastore_services()
+
+        # Both question_id_1 and question_id_2 are linked to skill_2.
+        def get_question_count() -> int:
+            opportunity = opportunity_services.get_skill_opportunities_by_ids(
+                ['skill_2']
+            )['skill_2']
+            assert opportunity is not None
+            return opportunity.question_count
+
+        self.assertEqual(get_question_count(), 2)
+        with (
+            mock.patch.object(
+                datastore_services,
+                'delete_multi_transactional',
+                side_effect=RuntimeError('Interrupted purge'),
+            ),
+            self.assertRaisesRegex(RuntimeError, 'Interrupted purge'),
+        ):
+            question_services.delete_question(
+                self.editor_id, self.question_id_1, force_deletion=True
+            )
+        self.assertTrue(
+            question_models.QuestionModel.get_by_id(self.question_id_1).deleted
+        )
+        self.assertIsNone(
+            question_models.QuestionSummaryModel.get_by_id(self.question_id_1)
+        )
+        self.assertEqual(get_question_count(), 1)
+        question_services.delete_question(
+            self.editor_id, self.question_id_1, force_deletion=True
+        )
+        self.assertEqual(get_question_count(), 1)
+        self.assertIsNone(
+            question_models.QuestionModel.get_by_id(self.question_id_1)
+        )
 
     def test_delete_question_marked_deleted(self) -> None:
         question_models.QuestionModel.delete_multi(

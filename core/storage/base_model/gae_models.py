@@ -450,6 +450,7 @@ class BaseModel(datastore_services.Model):
             entities: list(datastore_services.Model). List of model instances to
                 be stored.
         """
+        datastore_services.update_timestamps_multi(entities)
         datastore_services.put_multi(entities)
 
     @classmethod
@@ -1286,7 +1287,6 @@ class VersionedModel(BaseModel):
                 entities.append(content_model)
             for versioned_model in versioned_models:
                 entities.append(versioned_model)
-            cls.update_timestamps_multi(entities)
             BaseModel.put_multi_transactional(entities)
 
     # Here we use type Any because we need to denote the compatibility with the
@@ -1389,7 +1389,6 @@ class VersionedModel(BaseModel):
         models_to_put = self.get_models_to_put_values(
             committer_id, commit_message, commit_cmds
         )
-        BaseModel.update_timestamps_multi(models_to_put)
         BaseModel.put_multi_transactional(models_to_put)
 
     @classmethod
@@ -1452,7 +1451,6 @@ class VersionedModel(BaseModel):
             # Here, we are narrowing down the type from object to BaseModel.
             assert isinstance(model_to_put, BaseModel)
             models_to_put_values.append(model_to_put)
-        BaseModel.update_timestamps_multi(models_to_put_values)
         BaseModel.put_multi_transactional(models_to_put_values)
 
     @overload

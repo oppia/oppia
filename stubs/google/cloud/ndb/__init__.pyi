@@ -31,6 +31,7 @@ from typing import (
 )
 
 TYPE_MODEL = TypeVar('TYPE_MODEL', bound='Model')
+T = TypeVar('T')
 
 class Client:
     def context(
@@ -69,6 +70,14 @@ def get_multi(
 ) -> List[Optional[TYPE_MODEL]]: ...
 def put_multi(entities: List[TYPE_MODEL], **ctx_options: Any) -> List[str]: ...
 def delete_multi(keys: Sequence[Key], **ctx_options: Any) -> List[None]: ...
+def transaction(
+    callback: Callable[[], T],
+    retries: int = ...,
+    read_only: bool = ...,
+    join: bool = ...,
+    xg: bool = ...,
+    propagation: Optional[int] = ...,
+) -> T: ...
 
 # Property Stubs
 class Property(object):
