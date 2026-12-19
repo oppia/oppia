@@ -31,8 +31,10 @@ var FORBIDDEN_DOM_MANIPULATION_METHODS = ['appendChild', 'setAttribute'];
 // spread arguments would be misclassified and a DOM element with matching
 // arguments could be mistaken for a Renderer2. Any receiver that cannot be
 // identified as a Renderer2 is reported.
-var RENDERER_TYPE_PATTERN = /\bRenderer2\b/;
+var RENDERER_TYPE_NAME = 'Renderer2';
+var RENDERER_FACTORY_TYPE_NAME = 'RendererFactory2';
 var RENDERER_FACTORY_METHOD_NAME = 'createRenderer';
+var INJECT_FUNCTION_NAME = 'inject';
 
 // Files that legitimately need to manipulate the DOM directly. Most of these
 // interact with third-party libraries (such as CKEditor) or build DOM
@@ -66,15 +68,66 @@ var normalizePathSeparators = function (filePath) {
   return filePath.split(path.sep).join('/');
 };
 
-// Returns null when there is no type annotation, true when the annotation
-// mentions Renderer2, and false for any other annotation.
-var getTypeStatus = function (node, sourceCode) {
-  if (!node.typeAnnotation) {
-    return null;
+var isNamespaceImport = function (identifier, sourceCode) {
+  var variable = findVariable(
+    getScopeForNode(identifier, sourceCode),
+    identifier.name
+  );
+  if (!variable || variable.defs.length === 0) {
+    return false;
   }
-  return RENDERER_TYPE_PATTERN.test(sourceCode.getText(node.typeAnnotation));
+  var def = variable.defs[0];
+  return (
+    def.type === 'ImportBinding' && def.node.type === 'ImportNamespaceSpecifier'
+  );
 };
 
+// Returns true only when the type is exactly the named type. Unions and other
+// composite types are not accepted because a branch could store a non-matching
+// value. A qualified name is accepted only when its left side is an imported
+// namespace, so unrelated types such as Foo.Renderer2 are not misclassified.
+var isPlainNamedType = function (typeNode, typeName, sourceCode) {
+  if (typeNode.type !== 'TSTypeReference') {
+    return false;
+  }
+  var typeNameNode = typeNode.typeName;
+  if (typeNameNode.type === 'Identifier') {
+    return typeNameNode.name === typeName;
+  }
+  return (
+    typeNameNode.type === 'TSQualifiedName' &&
+    typeNameNode.right.name === typeName &&
+    typeNameNode.left.type === 'Identifier' &&
+    isNamespaceImport(typeNameNode.left, sourceCode)
+  );
+};
+
+var getTypeAnnotation = function (node) {
+  if (node.typeAnnotation) {
+    return node.typeAnnotation.typeAnnotation;
+  }
+  return null;
+};
+
+// Returns null when there is no type annotation, true when the annotation is
+// the given type, and false for any other annotation.
+var getTypeStatusForName = function (node, typeName, sourceCode) {
+  var annotation = getTypeAnnotation(node);
+  if (!annotation) {
+    return null;
+  }
+  return isPlainNamedType(annotation, typeName, sourceCode);
+};
+
+var getTypeStatus = function (node, sourceCode) {
+  return getTypeStatusForName(node, RENDERER_TYPE_NAME, sourceCode);
+};
+
+var getFactoryTypeStatus = function (node, sourceCode) {
+  return getTypeStatusForName(node, RENDERER_FACTORY_TYPE_NAME, sourceCode);
+};
+//find the variable defined in the current scope or any of its nearest parent scopes.
+// It returns the variable object if found, or null if not found.
 var findVariable = function (scope, name) {
   while (scope) {
     var variable = scope.set.get(name);
@@ -91,26 +144,16 @@ var findVariable = function (scope, name) {
 // own lexical location, including when recursively inspecting an initializer.
 var getScopeForNode = function (node, sourceCode) {
   var scopeManager = sourceCode.scopeManager;
-  var innermostScope = null;
-  var innermostSize = Infinity;
-  if (node && node.range) {
-    scopeManager.scopes.forEach(function (scope) {
-      var block = scope.block;
-      if (!block || !block.range) {
-        return;
-      }
-      if (block.range[0] <= node.range[0] && node.range[1] <= block.range[1]) {
-        var size = block.range[1] - block.range[0];
-        // Later scopes in the list are inner scopes when ranges are equal,
-        // such as the module and global scopes that both wrap the program.
-        if (size <= innermostSize) {
-          innermostScope = scope;
-          innermostSize = size;
-        }
-      }
-    });
-  }
-  return innermostScope || scopeManager.globalScope;
+  var innermostScope = scopeManager.globalScope;
+  // Scopes are ordered from outer to inner, so the last scope whose range
+  // contains the node is the innermost one.
+  scopeManager.scopes.forEach(function (scope) {
+    var block = scope.block;
+    if (block.range[0] <= node.range[0] && node.range[1] <= block.range[1]) {
+      innermostScope = scope;
+    }
+  });
+  return innermostScope;
 };
 
 // A variable whose initializer is used for inference must not be reassigned,
@@ -121,26 +164,143 @@ var isVariableReassigned = function (variable) {
   });
 };
 
-var isThisPropertyMember = function (node, propertyName) {
-  if (!node || node.type !== 'MemberExpression') {
+// Resolves a computed key expression to a static string when it is a literal
+// or a non-reassigned variable initialized with one. Unknown dynamic keys
+// return null.
+var resolveConstantString = function (node, sourceCode, visited) {
+  if (!node || visited.indexOf(node) !== -1) {
+    return null;
+  }
+  visited.push(node);
+  if (node.type === 'Literal') {
+    if (typeof node.value === 'string' || typeof node.value === 'number') {
+      return String(node.value);
+    }
+    return null;
+  }
+  if (node.type === 'TemplateLiteral') {
+    if (node.expressions.length === 0 && node.quasis.length === 1) {
+      return node.quasis[0].value.cooked;
+    }
+    return null;
+  }
+  if (
+    node.type === 'TSAsExpression' ||
+    node.type === 'TSTypeAssertion' ||
+    node.type === 'TSNonNullExpression'
+  ) {
+    return resolveConstantString(node.expression, sourceCode, visited);
+  }
+  if (node.type === 'Identifier') {
+    var variable = findVariable(getScopeForNode(node, sourceCode), node.name);
+    if (!variable) {
+      return null;
+    }
+    var def = variable.defs[0];
+    if (
+      !def ||
+      def.type !== 'Variable' ||
+      def.node.id.type !== 'Identifier' ||
+      isVariableReassigned(variable)
+    ) {
+      return null;
+    }
+    return resolveConstantString(def.node.init, sourceCode, visited);
+  }
+  return null;
+};
+
+var getMemberPropertyName = function (memberNode, sourceCode) {
+  if (!memberNode.computed) {
+    return memberNode.property.type === 'Identifier'
+      ? memberNode.property.name
+      : null;
+  }
+  return resolveConstantString(memberNode.property, sourceCode, []);
+};
+
+var getClassMemberKey = function (member, sourceCode) {
+  if (!member.computed) {
+    if (member.key.type === 'Identifier') {
+      return member.key.name;
+    }
+    if (member.key.type === 'Literal' && typeof member.key.value === 'string') {
+      return member.key.value;
+    }
+    return null;
+  }
+  return resolveConstantString(member.key, sourceCode, []);
+};
+
+var isThisPropertyMember = function (node, propertyName, sourceCode) {
+  if (node.type !== 'MemberExpression') {
     return false;
   }
-  if (!node.object || node.object.type !== 'ThisExpression') {
+  if (node.object.type !== 'ThisExpression') {
     return false;
   }
-  if (!node.computed) {
-    return (
-      node.property.type === 'Identifier' && node.property.name === propertyName
+  // Private fields cannot alias a public class property, and they use a
+  // non-computed member node that getMemberPropertyName does not resolve.
+  if (
+    !node.computed &&
+    node.property &&
+    node.property.type === 'PrivateIdentifier'
+  ) {
+    return false;
+  }
+  var resolvedName = getMemberPropertyName(node, sourceCode);
+  if (resolvedName === null) {
+    // An unresolved dynamic key could refer to this property, so invalidate
+    // the initializer-based exemption conservatively.
+    return true;
+  }
+  return resolvedName === propertyName;
+};
+
+var containsThisPropertyWrite = function (target, propertyName, sourceCode) {
+  if (!target) {
+    return false;
+  }
+  if (
+    target.type === 'TSAsExpression' ||
+    target.type === 'TSTypeAssertion' ||
+    target.type === 'TSNonNullExpression'
+  ) {
+    return containsThisPropertyWrite(
+      target.expression,
+      propertyName,
+      sourceCode
     );
   }
-  return (
-    node.property.type === 'Literal' && node.property.value === propertyName
-  );
+  if (target.type === 'MemberExpression') {
+    return isThisPropertyMember(target, propertyName, sourceCode);
+  }
+  if (target.type === 'ArrayPattern') {
+    return target.elements.some(function (element) {
+      return containsThisPropertyWrite(element, propertyName, sourceCode);
+    });
+  }
+  if (target.type === 'ObjectPattern') {
+    return target.properties.some(function (property) {
+      return containsThisPropertyWrite(
+        property.type === 'RestElement' ? property.argument : property.value,
+        propertyName,
+        sourceCode
+      );
+    });
+  }
+  if (target.type === 'RestElement') {
+    return containsThisPropertyWrite(target.argument, propertyName, sourceCode);
+  }
+  if (target.type === 'AssignmentPattern') {
+    return containsThisPropertyWrite(target.left, propertyName, sourceCode);
+  }
+  return false;
 };
 
 // Returns true when the class assigns to this.<propertyName> anywhere, which
 // invalidates inferring the property type from its initializer.
-var hasThisPropertyWrite = function (classNode, propertyName) {
+var hasThisPropertyWrite = function (classNode, propertyName, sourceCode) {
   var found = false;
   var visit = function (node) {
     if (!node || typeof node !== 'object' || found) {
@@ -152,16 +312,33 @@ var hasThisPropertyWrite = function (classNode, propertyName) {
     ) {
       return;
     }
+    // Regular functions have their own `this`, so writes inside them do not
+    // affect the class property. Methods are FunctionExpressions whose parent
+    // is their MethodDefinition, so they are still traversed.
+    if (
+      node.type === 'FunctionDeclaration' ||
+      (node.type === 'FunctionExpression' &&
+        node.parent.type !== 'MethodDefinition')
+    ) {
+      return;
+    }
     if (
       node.type === 'AssignmentExpression' &&
-      isThisPropertyMember(node.left, propertyName)
+      containsThisPropertyWrite(node.left, propertyName, sourceCode)
+    ) {
+      found = true;
+      return;
+    }
+    if (
+      (node.type === 'ForInStatement' || node.type === 'ForOfStatement') &&
+      containsThisPropertyWrite(node.left, propertyName, sourceCode)
     ) {
       found = true;
       return;
     }
     if (
       node.type === 'UpdateExpression' &&
-      isThisPropertyMember(node.argument, propertyName)
+      isThisPropertyMember(node.argument, propertyName, sourceCode)
     ) {
       found = true;
       return;
@@ -200,13 +377,13 @@ var findEnclosingClass = function (node) {
   return null;
 };
 
-var findClassMember = function (classNode, propertyName) {
+var findClassMember = function (classNode, propertyName, sourceCode) {
   var members = classNode.body.body;
   for (var i = 0; i < members.length; i++) {
     var member = members[i];
     if (
       member.type === 'PropertyDefinition' &&
-      member.key.name === propertyName
+      getClassMemberKey(member, sourceCode) === propertyName
     ) {
       return member;
     }
@@ -214,11 +391,23 @@ var findClassMember = function (classNode, propertyName) {
       var params = member.value.params;
       for (var j = 0; j < params.length; j++) {
         var param = params[j];
+        if (param.type !== 'TSParameterProperty') {
+          continue;
+        }
+        var parameter = param.parameter;
+        // A defaulted parameter property is an AssignmentPattern; its name
+        // and type annotation live on the left identifier.
         if (
-          param.type === 'TSParameterProperty' &&
-          param.parameter.name === propertyName
+          parameter.type === 'AssignmentPattern' &&
+          parameter.left.type === 'Identifier'
         ) {
-          return param.parameter;
+          parameter = parameter.left;
+        }
+        if (
+          parameter.type === 'Identifier' &&
+          parameter.name === propertyName
+        ) {
+          return parameter;
         }
       }
     }
@@ -226,12 +415,177 @@ var findClassMember = function (classNode, propertyName) {
   return null;
 };
 
-var isRenderer2Expression = function (node, context, sourceCode, visited) {
+var findEnclosingParameter = function (functionNode, identifier) {
+  return functionNode.params.find(function (param) {
+    return (
+      param.range[0] <= identifier.range[0] &&
+      identifier.range[1] <= param.range[1]
+    );
+  });
+};
+
+// Determines whether a destructured parameter binding is typed as the given
+// type. Only simple object type literals and tuple types are handled; other
+// annotations are treated as unknown.
+var getPatternBindingTypeStatus = function (
+  parameter,
+  bindingName,
+  typeName,
+  sourceCode
+) {
+  var pattern = parameter;
+  if (pattern.type === 'AssignmentPattern') {
+    pattern = pattern.left;
+  }
+  if (pattern.type === 'ObjectPattern') {
+    var objectAnnotation = getTypeAnnotation(pattern);
+    if (!objectAnnotation || objectAnnotation.type !== 'TSTypeLiteral') {
+      return null;
+    }
+    for (var i = 0; i < objectAnnotation.members.length; i++) {
+      var member = objectAnnotation.members[i];
+      if (
+        member.type === 'TSPropertySignature' &&
+        member.key.type === 'Identifier' &&
+        member.key.name === bindingName
+      ) {
+        return getTypeStatusForName(member, typeName, sourceCode);
+      }
+    }
+    return null;
+  }
+  if (pattern.type === 'ArrayPattern') {
+    var arrayAnnotation = getTypeAnnotation(pattern);
+    if (!arrayAnnotation || arrayAnnotation.type !== 'TSTupleType') {
+      return null;
+    }
+    for (var j = 0; j < pattern.elements.length; j++) {
+      var element = pattern.elements[j];
+      if (
+        element &&
+        element.type === 'Identifier' &&
+        element.name === bindingName
+      ) {
+        var elementType = arrayAnnotation.elementTypes[j];
+        if (!elementType) {
+          return null;
+        }
+        return isPlainNamedType(elementType, typeName, sourceCode);
+      }
+    }
+    return null;
+  }
+  return null;
+};
+
+var getParameterTypeStatus = function (def, typeName, sourceCode) {
+  var directStatus = getTypeStatusForName(def.name, typeName, sourceCode);
+  if (directStatus !== null) {
+    return directStatus;
+  }
+  var parameter = findEnclosingParameter(def.node, def.name);
+  return (
+    parameter !== undefined &&
+    getPatternBindingTypeStatus(
+      parameter,
+      def.name.name,
+      typeName,
+      sourceCode
+    ) === true
+  );
+};
+
+var isInjectOfType = function (callNode, typeName) {
+  return (
+    callNode.callee.type === 'Identifier' &&
+    callNode.callee.name === INJECT_FUNCTION_NAME &&
+    callNode.arguments.length === 1 &&
+    callNode.arguments[0].type === 'Identifier' &&
+    callNode.arguments[0].name === typeName
+  );
+};
+
+var isRendererFactoryExpression = function (node, sourceCode, visited) {
   if (!node || visited.indexOf(node) !== -1) {
     return false;
   }
   visited.push(node);
 
+  if (node.type === 'Identifier') {
+    var variable = findVariable(getScopeForNode(node, sourceCode), node.name);
+    if (!variable) {
+      return false;
+    }
+    var def = variable.defs[0];
+    if (!def) {
+      return false;
+    }
+    if (def.type === 'Variable') {
+      var variableTypeStatus = getFactoryTypeStatus(def.node.id, sourceCode);
+      if (variableTypeStatus !== null) {
+        return variableTypeStatus;
+      }
+      if (isVariableReassigned(variable)) {
+        return false;
+      }
+      return isRendererFactoryExpression(def.node.init, sourceCode, visited);
+    }
+    if (def.type === 'Parameter') {
+      return getParameterTypeStatus(
+        def,
+        RENDERER_FACTORY_TYPE_NAME,
+        sourceCode
+      );
+    }
+    return false;
+  }
+
+  if (node.type === 'MemberExpression') {
+    if (node.object.type !== 'ThisExpression') {
+      return false;
+    }
+    var classNode = findEnclosingClass(node);
+    if (!classNode) {
+      return false;
+    }
+    var propertyName = getMemberPropertyName(node, sourceCode);
+    if (propertyName === null) {
+      return false;
+    }
+    var member = findClassMember(classNode, propertyName, sourceCode);
+    if (!member) {
+      return false;
+    }
+    var memberTypeStatus = getFactoryTypeStatus(member, sourceCode);
+    if (memberTypeStatus !== null) {
+      return memberTypeStatus;
+    }
+    if (member.type !== 'PropertyDefinition' || !member.value) {
+      return false;
+    }
+    if (hasThisPropertyWrite(classNode, propertyName, sourceCode)) {
+      return false;
+    }
+    return isRendererFactoryExpression(member.value, sourceCode, visited);
+  }
+
+  if (node.type === 'CallExpression') {
+    return isInjectOfType(node, RENDERER_FACTORY_TYPE_NAME);
+  }
+
+  return false;
+};
+
+var isRenderer2Expression = function (node, sourceCode, visited) {
+  // checks if the node is null or has already been visited to avoid infinite recursion.
+  // If so, it returns false. Otherwise, it adds the node to the visited list and continues checking the type of the node.
+  if (!node || visited.indexOf(node) !== -1) {
+    return false;
+  }
+  visited.push(node);
+  // If the node is an identifier, it looks up the variable in the current scope and checks its definition.
+  // If the definition is a variable, it checks its type status and whether it has been reassigned.
+  // If the definition is a parameter, it checks its type status as well.
   if (node.type === 'Identifier') {
     var variable = findVariable(getScopeForNode(node, sourceCode), node.name);
     if (!variable) {
@@ -249,14 +603,17 @@ var isRenderer2Expression = function (node, context, sourceCode, visited) {
       if (isVariableReassigned(variable)) {
         return false;
       }
-      return isRenderer2Expression(def.node.init, context, sourceCode, visited);
+      return isRenderer2Expression(def.node.init, sourceCode, visited);
     }
     if (def.type === 'Parameter') {
-      return getTypeStatus(def.name, sourceCode) === true;
+      return getParameterTypeStatus(def, RENDERER_TYPE_NAME, sourceCode);
     }
     return false;
   }
-
+  // If the node is a member expression, it checks if the object is a "this" expression and finds the enclosing class.
+  // It then retrieves the property name and finds the corresponding class member. If the member has a type status, it returns that status.
+  // If the member is a property definition with a value, it checks if there are any writes to "this.<propertyName>" in the class.
+  // If not, it recursively checks if the member's value is a Renderer2 expression.
   if (node.type === 'MemberExpression') {
     if (node.object.type !== 'ThisExpression') {
       return false;
@@ -265,7 +622,11 @@ var isRenderer2Expression = function (node, context, sourceCode, visited) {
     if (!classNode) {
       return false;
     }
-    var member = findClassMember(classNode, node.property.name);
+    var propertyName = getMemberPropertyName(node, sourceCode);
+    if (propertyName === null) {
+      return false;
+    }
+    var member = findClassMember(classNode, propertyName, sourceCode);
     if (!member) {
       return false;
     }
@@ -276,18 +637,28 @@ var isRenderer2Expression = function (node, context, sourceCode, visited) {
     if (member.type !== 'PropertyDefinition' || !member.value) {
       return false;
     }
-    if (hasThisPropertyWrite(classNode, node.property.name)) {
+    if (hasThisPropertyWrite(classNode, propertyName, sourceCode)) {
       return false;
     }
-    return isRenderer2Expression(member.value, context, sourceCode, visited);
+    return isRenderer2Expression(member.value, sourceCode, visited);
   }
-
+  // If the node is a call expression, it checks if it is an inject call of type Renderer2.
+  // If not, it checks if the callee is a member expression with the property name "createRenderer" and
+  // recursively checks if the object is a RendererFactory expression.
   if (node.type === 'CallExpression') {
+    if (isInjectOfType(node, RENDERER_TYPE_NAME)) {
+      return true;
+    }
     var callee = node.callee;
-    return (
-      callee.type === 'MemberExpression' &&
-      callee.property.name === RENDERER_FACTORY_METHOD_NAME
-    );
+    if (
+      callee.type !== 'MemberExpression' ||
+      callee.computed ||
+      callee.property.type !== 'Identifier' ||
+      callee.property.name !== RENDERER_FACTORY_METHOD_NAME
+    ) {
+      return false;
+    }
+    return isRendererFactoryExpression(callee.object, sourceCode, []);
   }
 
   return false;
@@ -317,21 +688,32 @@ module.exports = {
     return {
       CallExpression: function (node) {
         var callee = node.callee;
-        if (
-          callee.type !== 'MemberExpression' ||
-          callee.computed ||
-          callee.property.type !== 'Identifier' ||
-          !FORBIDDEN_DOM_MANIPULATION_METHODS.includes(callee.property.name)
-        ) {
+        // Only report calls to methods on objects, not free functions.
+        if (callee.type !== 'MemberExpression') {
           return;
         }
 
         var sourceCode = context.getSourceCode();
-        if (isRenderer2Expression(callee.object, context, sourceCode, [])) {
+        var methodName;
+        // Resolve the method name, even if it is a computed property with a constant string key.
+        // If the key is dynamic, methodName will be null and the call will not be reported.
+        if (callee.computed) {
+          methodName = resolveConstantString(callee.property, sourceCode, []);
+        } else {
+          methodName =
+            callee.property.type === 'Identifier' ? callee.property.name : null;
+        }
+        // checks if the method name is one of the forbidden DOM manipulation methods, if not then return and do not report an error.
+        if (!FORBIDDEN_DOM_MANIPULATION_METHODS.includes(methodName)) {
+          return;
+        }
+        // checks if it is a Renderer2 expression, if yes then return and do not report an error.
+        if (isRenderer2Expression(callee.object, sourceCode, [])) {
           return;
         }
 
         var normalizedPath = normalizePathSeparators(context.getFilename());
+        // checks if the file path is in the allowlist, if yes then return and do not report an error.
         if (
           DIRECT_DOM_MANIPULATION_ALLOWLIST.some(function (allowedPath) {
             return (
@@ -342,12 +724,13 @@ module.exports = {
         ) {
           return;
         }
-
+        // If the method is forbidden, the receiver is not a Renderer2, and the file is not allowlisted,
+        // report an error with the appropriate message.
         context.report({
           node: callee.property,
           messageId: 'noDirectDomManipulation',
           data: {
-            method: callee.property.name,
+            method: methodName,
           },
         });
       },
