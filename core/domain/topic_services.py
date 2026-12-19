@@ -1555,6 +1555,15 @@ def update_topic_and_subtopic_pages(
             )
     generate_topic_summary(topic_id)
 
+    old_skill_ids = set(old_topic.get_all_skill_ids())
+    new_skill_ids = set(updated_topic.get_all_skill_ids())
+    if old_skill_ids != new_skill_ids:
+        suggestion_services.move_question_contribution_stats_for_skills(
+            topic_id,
+            sorted(old_skill_ids - new_skill_ids),
+            sorted(new_skill_ids - old_skill_ids),
+        )
+
     if old_topic.name != updated_topic.name:
         opportunity_services.update_opportunities_with_new_topic_name(
             updated_topic.id, updated_topic.name

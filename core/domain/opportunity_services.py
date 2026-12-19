@@ -1304,6 +1304,11 @@ def delete_exploration_opportunities(exp_ids: List[str]) -> None:
     exp_opportunity_models_to_be_deleted = [
         model for model in exp_opportunity_models if model is not None
     ]
+    # Stats must be updated before the opportunities are deleted, since the
+    # topic of each translation is looked up from its opportunity.
+    suggestion_services.remove_translation_contribution_stats_for_exp_ids(
+        [model.id for model in exp_opportunity_models_to_be_deleted]
+    )
     opportunity_models.ExplorationOpportunitySummaryModel.delete_multi(
         exp_opportunity_models_to_be_deleted
     )

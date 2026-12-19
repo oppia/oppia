@@ -4792,6 +4792,53 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
         ):
             suggestion_services.get_question_review_stats_models(['invalid_id'])
 
+    def test_remove_translation_contribution_stats_for_exp_ids(
+        self,
+    ) -> None:
+        change_dict = self._set_up_topics_and_stories_for_translations()
+        first_suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '0',
+            1,
+            self.author_id,
+            change_dict,
+            'description',
+        )
+        second_suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '1',
+            1,
+            self.author_id,
+            self._get_change_with_normalized_string(),
+            'description',
+        )
+        suggestion_services.update_translation_contribution_stats_at_submission(
+            first_suggestion
+        )
+        suggestion_services.update_translation_contribution_stats_at_submission(
+            second_suggestion
+        )
+
+        opportunity_services.delete_exploration_opportunities(['0'])
+        # Deleting an already-removed opportunity must not subtract again.
+        opportunity_services.delete_exploration_opportunities(['0'])
+
+        stats_model = suggestion_models.TranslationContributionStatsModel.get(
+            'hi', self.author_id, '0'
+        )
+        assert stats_model is not None
+        self.assertEqual(stats_model.submitted_translations_count, 1)
+
+        opportunity_services.delete_exploration_opportunities(['1'])
+
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                'hi', self.author_id, '0'
+            )
+        )
+
     def test_update_translation_contribution_stats_when_submitting(
         self,
     ) -> None:
@@ -5729,6 +5776,33 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
             next_subtopic_id=1,
         )
         return topic_id
+
+    def test_move_question_contribution_stats_for_skills(self) -> None:
+        skill_id = self._create_skill()
+        old_topic_id = self._create_topic(skill_id, self._create_skill())
+        new_topic_id = topic_fetchers.get_new_topic_id()
+        suggestion = self._create_question_suggestion(skill_id)
+        suggestion_services.update_question_contribution_stats_at_submission(
+            suggestion
+        )
+
+        suggestion_services.move_question_contribution_stats_for_skills(
+            old_topic_id, [skill_id], []
+        )
+        suggestion_services.move_question_contribution_stats_for_skills(
+            new_topic_id, [], [skill_id]
+        )
+
+        self.assertIsNone(
+            suggestion_models.QuestionContributionStatsModel.get(
+                self.author_id, old_topic_id
+            )
+        )
+        new_stats_model = suggestion_models.QuestionContributionStatsModel.get(
+            self.author_id, new_topic_id
+        )
+        assert new_stats_model is not None
+        self.assertEqual(new_stats_model.submitted_questions_count, 1)
 
     def test_update_question_contribution_stats_when_submitting(self) -> None:
         # Steps required in the setup phase before testing.
