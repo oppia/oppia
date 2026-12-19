@@ -28,7 +28,6 @@ import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 
-import {WindowRef} from 'services/contextual/window-ref.service';
 import {ExplorationSummaryTileComponent} from './exploration-summary-tile.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {DateTimeFormatService} from 'services/date-time-format.service';
@@ -61,43 +60,6 @@ class MockTruncatePipe implements PipeTransform {
 class MockSummarizeNonnegativeNumberPipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
     return value;
-  }
-}
-
-class MockWindowRef {
-  _window = {
-    location: {
-      _hash: '',
-      _hashChange: null,
-      _href: '',
-      get hash() {
-        return this._hash;
-      },
-      set hash(val) {
-        this._hash = val;
-        if (this._hashChange === null) {
-          return;
-        }
-      },
-      get href() {
-        return this._href;
-      },
-      set href(val) {
-        this._href = val;
-      },
-      reload: (val: string) => val,
-    },
-    get onhashchange() {
-      return this.location._hashChange;
-    },
-
-    set onhashchange(val) {
-      this.location._hashChange = val;
-    },
-  };
-
-  get nativeWindow() {
-    return this._window;
   }
 }
 
@@ -141,7 +103,6 @@ describe('Exploration Summary Tile Component', () => {
   let urlInterpolationService: UrlInterpolationService;
   let windowDimensionsService: WindowDimensionsService;
   let resizeEvent = new Event('resize');
-  let windowRef: MockWindowRef;
   let i18nLanguageCodeService: I18nLanguageCodeService;
 
   let userInfo = new UserInfo(
@@ -158,7 +119,6 @@ describe('Exploration Summary Tile Component', () => {
   );
 
   beforeEach(waitForAsync(() => {
-    windowRef = new MockWindowRef();
     TestBed.configureTestingModule({
       imports: [
         BrowserAnimationsModule,
@@ -188,10 +148,6 @@ describe('Exploration Summary Tile Component', () => {
             getWidth: () => 1000,
             getResizeEvent: () => of(resizeEvent),
           },
-        },
-        {
-          provide: WindowRef,
-          useValue: windowRef,
         },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -229,7 +185,6 @@ describe('Exploration Summary Tile Component', () => {
     component.isCommunityOwned = true;
     component.isCollectionPreviewTile = true;
     component.isPlaylistTile = true;
-    component.parentExplorationIds = ['1', '2', '3'];
     component.isContainerNarrow = true;
     component.isOwnedByCurrentUser = true;
     fixture.detectChanges();
@@ -262,7 +217,6 @@ describe('Exploration Summary Tile Component', () => {
     fixture.detectChanges();
 
     expect(component.activityType).toBe('exploration');
-    expect(component.isRefresherExploration).toBe(true);
     expect(component.isWindowLarge).toBe(true);
     expect(component.expTitleTranslationKey).toBe(
       'I18N_EXPLORATION_123ab_TITLE'
@@ -289,12 +243,10 @@ describe('Exploration Summary Tile Component', () => {
       windowDimensionsService,
       'getWidth'
     ).and.callThrough();
-    spyOn(
-      i18nLanguageCodeService,
-      'isHackyTranslationAvailable'
-    ).and.returnValues(false, true);
-    spyOn(i18nLanguageCodeService, 'isCurrentLanguageEnglish').and.returnValues(
-      false,
+    spyOn(i18nLanguageCodeService, 'isHackyTranslationAvailable').and.callFake(
+      key => key === component.expObjectiveTranslationKey
+    );
+    spyOn(i18nLanguageCodeService, 'isCurrentLanguageEnglish').and.returnValue(
       false
     );
 
@@ -415,34 +367,6 @@ describe('Exploration Summary Tile Component', () => {
 
     expect(component.explorationIsCurrentlyHoveredOver).toBe(false);
   });
-
-  it('should navigate to parent exploration', fakeAsync(() => {
-    const explorationLinkSpy = spyOn(
-      component,
-      'getExplorationLink'
-    ).and.returnValue('/parent/id/1');
-
-    spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
-      location: {
-        _hash: '',
-        _hashChange: null,
-        _href: '',
-        hash: '',
-        href: '/parent/id/1',
-        reload: (val: string) => '',
-      },
-      onhashchange: null,
-    });
-
-    component.loadParentExploration();
-    let location = component.getExplorationLink();
-
-    tick();
-    fixture.detectChanges();
-
-    expect(explorationLinkSpy).toHaveBeenCalled();
-    expect(windowRef.nativeWindow.location.href).toBe(location);
-  }));
 
   it('should get the average ratings of the exploration', fakeAsync(() => {
     component.ratings = {
@@ -572,7 +496,7 @@ describe('Exploration Summary Tile Component', () => {
       tick();
       fixture.detectChanges();
 
-      expect(result).toBe('/explore/1?collection_id=1&parent=1&parent=2');
+      expect(result).toBe('/explore/1?collection_id=1');
       expect(urlParamsSpy).toHaveBeenCalled();
       expect(addFieldSpy).toHaveBeenCalled();
     })

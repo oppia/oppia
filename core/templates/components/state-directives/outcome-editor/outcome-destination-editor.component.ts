@@ -23,7 +23,6 @@ import {StateGraphLayoutService} from 'components/graph-services/graph-layout.se
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {EditorFirstTimeEventsService} from 'pages/exploration-editor-page/services/editor-first-time-events.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
-import {UserService} from 'services/user.service';
 import {AppConstants} from 'app.constants';
 import {Outcome} from 'domain/exploration/outcome.model';
 
@@ -57,7 +56,6 @@ export class OutcomeDestinationEditorComponent implements OnInit {
   currentStateName!: string;
   directiveSubscriptions: Subscription = new Subscription();
   canAddPrerequisiteSkill: boolean = false;
-  canEditRefresherExplorationId: boolean = false;
   ENABLE_PREREQUISITE_SKILLS: boolean = AppConstants.ENABLE_PREREQUISITE_SKILLS;
 
   EXPLORATION_AND_SKILL_ID_PATTERN: RegExp =
@@ -71,8 +69,7 @@ export class OutcomeDestinationEditorComponent implements OnInit {
     private editorFirstTimeEventsService: EditorFirstTimeEventsService,
     private focusManagerService: FocusManagerService,
     private stateEditorService: StateEditorService,
-    private stateGraphLayoutService: StateGraphLayoutService,
-    private userService: UserService
+    private stateGraphLayoutService: StateGraphLayoutService
   ) {}
 
   isSelfLoop(): boolean {
@@ -214,14 +211,6 @@ export class OutcomeDestinationEditorComponent implements OnInit {
     this.canAddPrerequisiteSkill =
       this.ENABLE_PREREQUISITE_SKILLS &&
       this.stateEditorService.isExplorationCurated();
-    this.canEditRefresherExplorationId = false;
-    this.userService.getUserInfoAsync().then(userInfo => {
-      // We restrict editing of refresher exploration IDs to
-      // admins/moderators for now, since the feature is still in
-      // development.
-      this.canEditRefresherExplorationId =
-        userInfo.isCurriculumAdmin() || userInfo.isModerator();
-    });
 
     this.explorationAndSkillIdPattern = this.EXPLORATION_AND_SKILL_ID_PATTERN;
     this.newStateNamePattern = /^[a-zA-Z0-9.\s\-]+$/;
