@@ -325,15 +325,16 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
     def test_excludes_deleted_models_and_logs_missing_last_updated(
         self,
     ) -> None:
-        topic_models.TopicRightsModel(
+        deleted_rights = topic_models.TopicRightsModel(
             id='deleted_topic',
             topic_is_published=True,
-            deleted=True,
-        ).commit(
+        )
+        deleted_rights.commit(
             'committer_id',
             'Created deleted topic rights',
             [{'cmd': topic_domain.CMD_CREATE_NEW}],
         )
+        deleted_rights.delete('committer_id', 'Deleted topic rights')
         suggestion_models.GeneralSuggestionModel(
             id='sug_deleted',
             suggestion_type=feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
