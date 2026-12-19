@@ -413,6 +413,33 @@ class TopicSummaryModelValidationJobTests(job_test_utils.JobTestBase):
             [{'TopicSummaryStoryDataMismatchError': [expected_error.stderr]}]
         )
 
+    def test_reverse_flag_state_mix_produces_error(self) -> None:
+        # The node count comes from the flag-off state and the mapping from
+        # the flag-on state, the reverse of the test above.
+        summary_model = self._create_topic_summary_model(
+            canonical_story_count=1,
+            additional_story_count=1,
+            total_published_node_count=2,
+            published_story_exploration_mapping={
+                'story_1': ['exp_1'],
+                'story_3': ['exp_3'],
+            },
+        )
+        self.put_multi(self._create_models_with_stories() + [summary_model])
+
+        expected_error = (
+            topic_validation_errors.TopicSummaryStoryDataMismatchError(
+                summary_model,
+                1,
+                {'story_1': ['exp_1'], 'story_3': ['exp_3']},
+                2,
+                {'story_1': ['exp_1', 'exp_2'], 'story_3': ['exp_3']},
+            )
+        )
+        self.assert_job_output_is(
+            [{'TopicSummaryStoryDataMismatchError': [expected_error.stderr]}]
+        )
+
     def test_missing_story_model_is_skipped(self) -> None:
         topic_model = self._create_topic_model(
             canonical_story_ids=[('missing_story', True)]
