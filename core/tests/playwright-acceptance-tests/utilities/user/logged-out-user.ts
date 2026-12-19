@@ -429,6 +429,9 @@ const newsletterSubscriptionThanksMessage =
 const watchAVideoButtonInThanksForSubscribe =
   '.e2e-test-thanks-for-subscribe-watch-video-btn';
 const watchAVideoUrl = 'https://youtu.be/OConyxG7HaM';
+const readOurBlogButtonInThanksForSubscribe =
+  '.e2e-test-thanks-for-subscribe-read-blog-btn';
+const readBlogUrl = testConstants.URLs.ReadBlogLink;
 
 // Selectors for the blog page.
 const blogWelcomeHeadingSelector = '.e2e-test-blog-welcome-heading';
@@ -3302,13 +3305,6 @@ export class LoggedOutUser extends BaseUser {
     }
   }
 
-  async clickOnTermsOfServiceLinkFooter(): Promise<void> {
-    const termsLink = this.page
-      .locator('footer')
-      .getByRole('link', {name: /Terms of Service/i});
-    await termsLink.scrollIntoViewIfNeeded();
-    await termsLink.click();
-  }
   /**
    * Verifies that the footer version info matches the expected pattern.
    * @param {RegExp} pattern - The regular expression pattern to match against the version text.
@@ -4213,12 +4209,16 @@ export class LoggedOutUser extends BaseUser {
     showMessage('The Watch a Video button has the right link.');
   }
 
-  async clickOnPrivacyPolicyLinkInFooter(): Promise<void> {
-    const privacyLink = this.page
-      .locator('footer')
-      .getByRole('link', {name: /Privacy Policy/i});
-    await privacyLink.scrollIntoViewIfNeeded();
-    await privacyLink.click();
+  /**
+   * Checks that the "Read our blog" button shown after subscribing to the
+   * newsletter has the correct link.
+   */
+  async expectReadBlogButtonToHaveCorrectLink(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      readOurBlogButtonInThanksForSubscribe,
+      readBlogUrl
+    );
+    showMessage('The Read our blog button has the right link.');
   }
 
   /**

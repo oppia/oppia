@@ -33,7 +33,7 @@ test.describe('Interested Parent', function () {
 
   test('should be able to check the terms of service ', async function () {
     await interestedParent.navigateToSplashPageAsLoggedOutUser();
-    await interestedParent.clickOnTermsOfServiceLinkFooter();
+    await interestedParent.clickOnTermsOfServiceLinkInFooter();
     await interestedParent.expectScreenshotToMatch('termsOfServicePage');
   });
 
