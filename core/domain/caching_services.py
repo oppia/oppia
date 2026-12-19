@@ -32,6 +32,7 @@ from core.domain import (
 from core.platform import models
 
 from typing import (
+    TYPE_CHECKING,
     Callable,
     Dict,
     Final,
@@ -44,8 +45,7 @@ from typing import (
     overload,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import memory_cache_services
 
     AllowedDefaultTypes = Union[

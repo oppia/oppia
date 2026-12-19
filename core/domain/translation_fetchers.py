@@ -22,10 +22,9 @@ from core import feconf
 from core.domain import translation_domain
 from core.platform import models
 
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import translation_models
 
 

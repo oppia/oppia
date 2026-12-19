@@ -23,10 +23,18 @@ import hashlib
 from core import feconf
 from core.platform import models
 
-from typing import Dict, Final, List, Literal, Optional, Sequence, Union
+from typing import (
+    TYPE_CHECKING,
+    Dict,
+    Final,
+    List,
+    Literal,
+    Optional,
+    Sequence,
+    Union,
+)
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     # Here, 'state_domain' and 'voiceover_domain' are imported only for type checking.
     from core.domain import (  # pylint: disable=invalid-import
         state_domain,

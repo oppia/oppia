@@ -24,6 +24,7 @@ from core.constants import constants
 from core.platform import models
 
 from typing import (
+    TYPE_CHECKING,
     Dict,
     Final,
     List,
@@ -36,8 +37,7 @@ from typing import (
     Union,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     # Here, 'change_domain' is imported only for type checking.
     from core.domain import change_domain  # pylint: disable=invalid-import
     from mypy_imports import base_models, datastore_services

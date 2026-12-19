@@ -24,10 +24,9 @@ from core import feconf
 from core.constants import constants
 from core.platform import models
 
-from typing import Dict, Final, List, Optional
+from typing import TYPE_CHECKING, Dict, Final, List, Optional
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import base_models, datastore_services
 
 (base_models,) = models.Registry.import_models([models.Names.BASE_MODEL])

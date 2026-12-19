@@ -23,13 +23,12 @@ import os
 import re
 import subprocess
 
-from typing import Dict, Final, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, Final, List, Optional, Tuple
 
 from .. import common, concurrent_task_utils
 from . import linter_utils
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from scripts.linters import run_lint_checks
 
 

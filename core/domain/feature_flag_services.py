@@ -25,10 +25,9 @@ from core.domain import feature_flag_domain
 from core.domain import feature_flag_registry as registry
 from core.platform import models
 
-from typing import Dict, List, Mapping, Optional, Set
+from typing import TYPE_CHECKING, Dict, List, Mapping, Optional, Set
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import config_models, user_models
 
 (config_models, user_models) = models.Registry.import_models(

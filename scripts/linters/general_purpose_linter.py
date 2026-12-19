@@ -22,13 +22,21 @@ import json
 import os
 import re
 
-from typing import Dict, Final, List, Pattern, Set, Tuple, TypedDict
+from typing import (
+    TYPE_CHECKING,
+    Dict,
+    Final,
+    List,
+    Pattern,
+    Set,
+    Tuple,
+    TypedDict,
+)
 
 from .. import build, common, concurrent_task_utils
 from . import js_ts_linter, linter_utils, warranted_angular_security_bypasses
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from scripts.linters import run_lint_checks
 
 

@@ -26,10 +26,9 @@ from core import feconf, utils
 from core.domain import exp_domain, rights_domain
 from core.platform import models
 
-from typing import Dict, Final, List, Sequence, cast
+from typing import TYPE_CHECKING, Dict, Final, List, Sequence, cast
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import recommendations_models
 
 (recommendations_models,) = models.Registry.import_models(

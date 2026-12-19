@@ -24,7 +24,6 @@ storage model to be changed without affecting this module and others above it.
 
 from __future__ import annotations
 
-import collections
 import copy
 import logging
 import os
@@ -33,6 +32,7 @@ from core import feconf, utils
 from core.constants import constants
 from core.domain import (
     activity_services,
+    activity_summary_services,
     caching_services,
     change_domain,
     collection_domain,
@@ -47,6 +47,7 @@ from core.domain import (
 from core.platform import models
 
 from typing import (
+    TYPE_CHECKING,
     Dict,
     Final,
     Iterable,
@@ -61,8 +62,7 @@ from typing import (
     overload,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import collection_models, datastore_services, user_models
 
 (collection_models, user_models) = models.Registry.import_models(
@@ -1331,11 +1331,9 @@ def regenerate_collection_and_contributors_summaries(
         collection_id: str. ID of the collection.
     """
     collection = get_collection_by_id(collection_id)
-    collection_summary = _compute_summary_of_collection(collection)
-    collection_summary.contributors_summary = (
-        compute_collection_contributors_summary(collection_summary.id)
+    activity_summary_services.regenerate_collection_summary_from_collection(
+        collection
     )
-    save_collection_summary(collection_summary)
 
 
 def _compute_summary_of_collection(
@@ -1354,55 +1352,7 @@ def _compute_summary_of_collection(
         Exception. No data available for when the collection was last_updated.
         Exception. No data available for when the collection was created.
     """
-    collection_rights = collection_models.CollectionRightsModel.get_by_id(
-        collection.id
-    )
-    collection_summary_model = (
-        collection_models.CollectionSummaryModel.get_by_id(collection.id)
-    )
-
-    contributors_summary = (
-        collection_summary_model.contributors_summary
-        if collection_summary_model
-        else {}
-    )
-    contributor_ids = list(contributors_summary.keys())
-
-    collection_model_last_updated = collection.last_updated
-    collection_model_created_on = collection.created_on
-    collection_model_node_count = len(collection.nodes)
-
-    if collection_model_last_updated is None:
-        raise Exception(
-            'No data available for when the collection was last_updated.'
-        )
-
-    if collection_model_created_on is None:
-        raise Exception(
-            'No data available for when the collection was created.'
-        )
-
-    collection_summary = collection_domain.CollectionSummary(
-        collection.id,
-        collection.title,
-        collection.category,
-        collection.objective,
-        collection.language_code,
-        collection.tags,
-        collection_rights.status,
-        collection_rights.community_owned,
-        collection_rights.owner_ids,
-        collection_rights.editor_ids,
-        collection_rights.viewer_ids,
-        contributor_ids,
-        contributors_summary,
-        collection.version,
-        collection_model_node_count,
-        collection_model_created_on,
-        collection_model_last_updated,
-    )
-
-    return collection_summary
+    return activity_summary_services.compute_summary_of_collection(collection)
 
 
 def compute_collection_contributors_summary(
@@ -1418,28 +1368,9 @@ def compute_collection_contributors_summary(
         (non-revert) commits made to the given collection by that user_id.
         This does not count commits which have since been reverted.
     """
-    snapshots_metadata = get_collection_snapshots_metadata(collection_id)
-    current_version = len(snapshots_metadata)
-    contributors_summary: Dict[str, int] = collections.defaultdict(int)
-    while True:
-        snapshot_metadata = snapshots_metadata[current_version - 1]
-        committer_id = snapshot_metadata['committer_id']
-        if committer_id not in constants.SYSTEM_USER_IDS:
-            contributors_summary[committer_id] += 1
-
-        if current_version == 1:
-            break
-
-        current_version -= 1
-
-    contributor_ids = list(contributors_summary)
-    # Remove IDs that are deleted or do not exist.
-    users_settings = user_services.get_users_settings(contributor_ids)
-    for contributor_id, user_settings in zip(contributor_ids, users_settings):
-        if user_settings is None:
-            del contributors_summary[contributor_id]
-
-    return contributors_summary
+    return activity_summary_services.compute_collection_contributors_summary(
+        collection_id
+    )
 
 
 def save_collection_summary(
@@ -1452,45 +1383,7 @@ def save_collection_summary(
         collection_summary: CollectionSummary. The collection summary
             object to be saved in the datastore.
     """
-    collection_summary_dict = {
-        'title': collection_summary.title,
-        'category': collection_summary.category,
-        'objective': collection_summary.objective,
-        'language_code': collection_summary.language_code,
-        'tags': collection_summary.tags,
-        'status': collection_summary.status,
-        'community_owned': collection_summary.community_owned,
-        'owner_ids': collection_summary.owner_ids,
-        'editor_ids': collection_summary.editor_ids,
-        'viewer_ids': collection_summary.viewer_ids,
-        'contributor_ids': list(collection_summary.contributors_summary.keys()),
-        'contributors_summary': collection_summary.contributors_summary,
-        'version': collection_summary.version,
-        'node_count': collection_summary.node_count,
-        'collection_model_last_updated': (
-            collection_summary.collection_model_last_updated
-        ),
-        'collection_model_created_on': (
-            collection_summary.collection_model_created_on
-        ),
-    }
-
-    collection_summary_model: Optional[
-        collection_models.CollectionSummaryModel
-    ] = collection_models.CollectionSummaryModel.get_by_id(
-        collection_summary.id
-    )
-    if collection_summary_model is not None:
-        collection_summary_model.populate(**collection_summary_dict)
-        collection_summary_model.update_timestamps()
-        collection_summary_model.put()
-    else:
-        collection_summary_dict['id'] = collection_summary.id
-        model = collection_models.CollectionSummaryModel(
-            **collection_summary_dict
-        )
-        model.update_timestamps()
-        model.put()
+    activity_summary_services.save_collection_summary(collection_summary)
 
 
 def delete_collection_summaries(collection_ids: List[str]) -> None:

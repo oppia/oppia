@@ -21,6 +21,7 @@ from __future__ import annotations
 from core import feconf, utils
 from core.domain import (
     email_manager,
+    event_services,
     feedback_domain,
     rights_manager,
     subscription_services,
@@ -29,10 +30,9 @@ from core.domain import (
 )
 from core.platform import models
 
-from typing import Dict, Final, List, Optional, Tuple, Type
+from typing import TYPE_CHECKING, Dict, Final, List, Optional, Tuple, Type
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import (
         base_models,
         datastore_services,
@@ -263,8 +263,6 @@ def create_messages(
         Exception. Thread_ids must be distinct.
         Exception. One or more GeneralFeedbackThreadModel entities not found.
     """
-    from core.domain import event_services
-
     # Check that the thread_ids are distinct.
     if len(set(thread_ids)) != len(thread_ids):
         raise Exception(
@@ -1356,8 +1354,7 @@ def handle_new_thread_created(exp_id: str) -> None:
     Args:
         exp_id: str. The exploration ID associated with the thread.
     """
-    _increment_total_threads_count_transactional(exp_id)
-    _increment_open_threads_count_transactional(exp_id)
+    event_services.handle_new_thread_created(exp_id)
 
 
 def handle_thread_status_changed(
@@ -1370,48 +1367,4 @@ def handle_thread_status_changed(
         old_status: str. The old status of the thread.
         new_status: str. The updated status of the thread.
     """
-    # Status changed from closed to open.
-    if (
-        old_status != feedback_models.STATUS_CHOICES_OPEN
-        and new_status == feedback_models.STATUS_CHOICES_OPEN
-    ):
-        _increment_open_threads_count_transactional(exp_id)
-    # Status changed from open to closed.
-    elif (
-        old_status == feedback_models.STATUS_CHOICES_OPEN
-        and new_status != feedback_models.STATUS_CHOICES_OPEN
-    ):
-        _decrement_open_threads_count_transactional(exp_id)
-
-
-@transaction_services.run_in_transaction_wrapper
-def _increment_open_threads_count_transactional(exp_id: str) -> None:
-    """Increments count of open threads by one."""
-    model = feedback_models.FeedbackAnalyticsModel.get(
-        exp_id, strict=False
-    ) or feedback_models.FeedbackAnalyticsModel(id=exp_id, num_open_threads=0)
-    model.num_open_threads = (model.num_open_threads or 0) + 1
-    model.update_timestamps()
-    model.put()
-
-
-@transaction_services.run_in_transaction_wrapper
-def _increment_total_threads_count_transactional(exp_id: str) -> None:
-    """Increments count of total threads by one."""
-    model = feedback_models.FeedbackAnalyticsModel.get(
-        exp_id, strict=False
-    ) or feedback_models.FeedbackAnalyticsModel(id=exp_id, num_total_threads=0)
-    model.num_total_threads = (model.num_total_threads or 0) + 1
-    model.update_timestamps()
-    model.put()
-
-
-@transaction_services.run_in_transaction_wrapper
-def _decrement_open_threads_count_transactional(exp_id: str) -> None:
-    """Decrements count of open threads by one."""
-    model = feedback_models.FeedbackAnalyticsModel.get(
-        exp_id, strict=False
-    ) or feedback_models.FeedbackAnalyticsModel(id=exp_id, num_open_threads=0)
-    model.num_open_threads = (model.num_open_threads or 1) - 1
-    model.update_timestamps()
-    model.put()
+    event_services.handle_thread_status_changed(exp_id, old_status, new_status)

@@ -25,10 +25,9 @@ from core.constants import constants
 from core.domain import exp_domain, translation_domain, translation_fetchers
 from core.platform import models
 
-from typing import Dict, List, Optional, Tuple, Union, cast
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple, Union, cast
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from core.domain import skill_domain, story_domain, topic_domain
     from mypy_imports import translate_services, translation_models
 

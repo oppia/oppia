@@ -45,6 +45,7 @@ from extensions import domain
 from extensions.objects.models import objects
 
 from typing import (
+    TYPE_CHECKING,
     Any,
     Callable,
     Dict,
@@ -62,8 +63,7 @@ from typing import (
     overload,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from extensions.interactions import base
 
 _GenericCustomizationArgType = TypeVar('_GenericCustomizationArgType')

@@ -36,10 +36,19 @@ from core.domain import (  # pylint: disable=invalid-import-from
     playthrough_issue_registry,
 )
 
-from typing import Any, Dict, Final, List, Literal, Optional, TypedDict, Union
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Dict,
+    Final,
+    List,
+    Literal,
+    Optional,
+    TypedDict,
+    Union,
+)
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from core.domain import state_domain
 
 # These are special sentinel values attributed to answers migrated from the old

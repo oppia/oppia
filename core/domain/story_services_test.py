@@ -2366,7 +2366,7 @@ class StoryServicesUnitTests(test_utils.GenericTestBase):
 
         logging_swap = self.swap(logging, 'exception', _mock_logging_function)
         validate_fn_swap = self.swap(
-            exp_services,
+            exp_domain,
             'validate_exploration_for_story',
             _mock_validate_function,
         )

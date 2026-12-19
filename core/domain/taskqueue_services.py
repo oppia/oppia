@@ -25,10 +25,9 @@ from core import feconf, utils
 from core.domain import cloud_task_domain
 from core.platform import models
 
-from typing import Any, Dict, Final, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, Final, List, Optional
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import cloud_task_models, platform_taskqueue_services
 
 platform_taskqueue_services = models.Registry.import_taskqueue_services()

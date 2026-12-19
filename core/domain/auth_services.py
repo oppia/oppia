@@ -26,10 +26,9 @@ from core.platform import models
 from core.platform.auth import firebase_auth_services
 
 import webapp2
-from typing import Final, List, Optional
+from typing import TYPE_CHECKING, Final, List, Optional
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import auth_models, platform_auth_services
 
 (auth_models,) = models.Registry.import_models([models.Names.AUTH])
