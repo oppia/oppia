@@ -43,7 +43,7 @@ test.describe('Practice Question Reviewer Stats & Badges', function () {
   let questionAdmin: QuestionAdmin;
 
   test.beforeAll(async function ({browser}) {
-    test.setTimeout(900000);
+    test.setTimeout(600000);
 
     // Create users.
     questionSubmitter = await UserFactory.createNewUser(
