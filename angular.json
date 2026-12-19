@@ -60,6 +60,11 @@
                 "output": "/assets/third_party_static/guppy/"
               },
               {
+                "glob": "guppy-overrides.css",
+                "input": "core/templates/css/",
+                "output": "/assets/third_party_static/guppy/"
+              },
+              {
                 "glob": "fonts/*",
                 "input": "node_modules/guppy-dev/build/",
                 "output": "/assets/third_party_static/guppy/"

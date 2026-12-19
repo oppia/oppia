@@ -125,4 +125,91 @@ describe('GuppyInitializationService', () => {
       guppyInitializationService.activate();
     }).not.toThrowError();
   });
+
+  describe('when the editor may have moved', () => {
+    let editorContainer: HTMLElement;
+    let helpPanel: HTMLElement;
+
+    beforeEach(() => {
+      editorContainer = document.createElement('div');
+      const editor = document.createElement('div');
+      editor.classList.add('guppy-div-learner', 'guppy_inactive');
+      editorContainer.appendChild(editor);
+      document.body.appendChild(editorContainer);
+
+      helpPanel = document.createElement('div');
+      helpPanel.classList.add('guppy_help');
+      helpPanel.style.display = 'block';
+      document.body.appendChild(helpPanel);
+
+      guppyInitializationService.init('guppy-div-learner', 'placeholder');
+    });
+
+    afterEach(() => {
+      editorContainer.remove();
+      helpPanel.remove();
+    });
+
+    it('should hide the help panels if the element contains an editor', () => {
+      editorContainer.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('none');
+    });
+
+    it('should keep the help panels open if the element has no editor', () => {
+      helpPanel.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('block');
+    });
+
+    it('should keep the help panels open if the page itself is scrolled', () => {
+      document.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('block');
+    });
+
+    it('should hide the help panels if the window is resized', () => {
+      window.dispatchEvent(new Event('resize'));
+
+      expect(helpPanel.style.display).toBe('none');
+    });
+
+    it('should scroll a hidden help panel back to its top', () => {
+      helpPanel.style.height = '20px';
+      helpPanel.style.overflowY = 'auto';
+      const tallContent = document.createElement('div');
+      tallContent.style.height = '100px';
+      helpPanel.appendChild(tallContent);
+      helpPanel.scrollTop = 50;
+      expect(helpPanel.scrollTop).toBe(50);
+
+      window.dispatchEvent(new Event('resize'));
+
+      expect(helpPanel.scrollTop).toBe(0);
+    });
+  });
+
+  it('should add the scroll and resize listeners only once', () => {
+    const documentListenerSpy = spyOn(
+      document,
+      'addEventListener'
+    ).and.callThrough();
+    const windowListenerSpy = spyOn(
+      window,
+      'addEventListener'
+    ).and.callThrough();
+
+    guppyInitializationService.init('guppy-div-creator', 'placeholder');
+    guppyInitializationService.init('guppy-div-creator', 'placeholder');
+
+    expect(
+      documentListenerSpy.calls.allArgs().filter(args => args[0] === 'scroll')
+        .length
+    ).toBe(1);
+    expect(
+      windowListenerSpy.calls
+        .allArgs()
+        .filter(args => String(args[0]) === 'resize').length
+    ).toBe(1);
+  });
 });
