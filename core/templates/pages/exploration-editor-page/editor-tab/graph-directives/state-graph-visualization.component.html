@@ -5,8 +5,9 @@ with the same id on the page. -->
 <div [ngStyle]="{'height': getGraphHeightInPixels()}">
   <button *ngIf="maximize"
           (click)="sendOnMaximizeFunction()"
-          class="btn btn-secondary btn-sm oppia-graph-resize-button">
-    <i title="Expand Map" class="fas fa-expand-arrows-alt oppia-material-icons"></i>
+          class="btn btn-secondary btn-sm oppia-graph-resize-button"
+          aria-label="Expand exploration overview">
+    <i title="Expand Map" class="fas fa-expand-arrows-alt oppia-material-icons" aria-hidden="true"></i>
   </button>
 
   <svg class="oppia-graph-viz" width="100%" height="100%">

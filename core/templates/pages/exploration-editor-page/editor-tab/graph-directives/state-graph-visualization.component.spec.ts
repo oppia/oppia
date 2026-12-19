@@ -312,6 +312,25 @@ describe('State Graph Visualization Component when graph is redrawn', () => {
     flush();
   }));
 
+  it('should show an accessible button that expands the graph', () => {
+    spyOn(component.onMaximizeFunction, 'emit');
+    component.maximize = true;
+    fixture.detectChanges();
+
+    const button = fixture.nativeElement.querySelector(
+      '.oppia-graph-resize-button'
+    );
+
+    expect(button.getAttribute('aria-label')).toBe(
+      'Expand exploration overview'
+    );
+    expect(button.querySelector('i').getAttribute('aria-hidden')).toBe('true');
+
+    button.click();
+
+    expect(component.onMaximizeFunction.emit).toHaveBeenCalledTimes(1);
+  });
+
   it('should initialize component properties after component is initialized', fakeAsync(() => {
     component.versionGraphData = graphData;
     component.ngOnInit();
