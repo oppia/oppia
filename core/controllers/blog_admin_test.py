@@ -66,10 +66,43 @@ class BlogAdminRolesHandlerTest(test_utils.GenericTestBase):
         csrf_token = self.get_new_csrf_token()
         self.post_json(
             feconf.BLOG_ADMIN_ROLE_HANDLER_URL,
-            {'role': feconf.ROLE_ID_BLOG_ADMIN, 'username': username},
+            {'role': feconf.ROLE_ID_BLOG_POST_EDITOR, 'username': username},
             csrf_token=csrf_token,
             expected_status_int=400,
         )
+
+    def test_non_super_admin_cannot_assign_blog_admin_role(self) -> None:
+        user_email = 'user2@example.com'
+        username = 'user2'
+
+        self.signup(user_email, username)
+        self.login(self.BLOG_ADMIN_EMAIL)
+
+        csrf_token = self.get_new_csrf_token()
+        self.post_json(
+            feconf.BLOG_ADMIN_ROLE_HANDLER_URL,
+            {'role': feconf.ROLE_ID_BLOG_ADMIN, 'username': username},
+            csrf_token=csrf_token,
+            expected_status_int=401,
+        )
+        self.logout()
+
+    def test_super_admin_can_assign_blog_admin_role(self) -> None:
+        user_email = 'user3@example.com'
+        username = 'user3'
+
+        self.signup(user_email, username)
+        self.login(self.BLOG_ADMIN_EMAIL, is_super_admin=True)
+
+        csrf_token = self.get_new_csrf_token()
+        response_dict = self.post_json(
+            feconf.BLOG_ADMIN_ROLE_HANDLER_URL,
+            {'role': feconf.ROLE_ID_BLOG_ADMIN, 'username': username},
+            csrf_token=csrf_token,
+            expected_status_int=200,
+        )
+        self.assertEqual(response_dict, {})
+        self.logout()
 
     def test_removing_blog_editor_role_for_invalid_user(self) -> None:
         username = 'invaliduser'
@@ -113,6 +146,10 @@ class BlogAdminHandlerTest(test_utils.GenericTestBase):
         new_platform_parameter_value = 20
 
         response_dict = self.get_json('/blogadminhandler')
+        self.assertEqual(
+            response_dict['updatable_roles'],
+            {feconf.ROLE_ID_BLOG_POST_EDITOR: 'blog post editor'},
+        )
         response_platform_parameters = response_dict['platform_parameters']
         self.assertDictContainsSubset(
             {
@@ -134,6 +171,10 @@ class BlogAdminHandlerTest(test_utils.GenericTestBase):
         self.post_json('/blogadminhandler', payload, csrf_token=csrf_token)
 
         response_dict = self.get_json('/blogadminhandler')
+        self.assertEqual(
+            response_dict['updatable_roles'],
+            {feconf.ROLE_ID_BLOG_POST_EDITOR: 'blog post editor'},
+        )
         response_platform_parameters = response_dict['platform_parameters']
         self.assertDictContainsSubset(
             {
@@ -146,12 +187,28 @@ class BlogAdminHandlerTest(test_utils.GenericTestBase):
 
         self.logout()
 
+    def test_super_admin_sees_blog_admin_in_updatable_roles(self) -> None:
+        self.login(self.BLOG_ADMIN_EMAIL, is_super_admin=True)
+        response_dict = self.get_json('/blogadminhandler')
+        self.assertEqual(
+            response_dict['updatable_roles'],
+            {
+                feconf.ROLE_ID_BLOG_POST_EDITOR: 'blog post editor',
+                feconf.ROLE_ID_BLOG_ADMIN: 'blog admin',
+            },
+        )
+        self.logout()
+
     def test_invalid_value_type_for_updating_platform_parameters(self) -> None:
         self.login(self.BLOG_ADMIN_EMAIL)
         csrf_token = self.get_new_csrf_token()
         new_platform_parameter_value = [20]
 
         response_dict = self.get_json('/blogadminhandler')
+        self.assertEqual(
+            response_dict['updatable_roles'],
+            {feconf.ROLE_ID_BLOG_POST_EDITOR: 'blog post editor'},
+        )
         response_platform_parameters = response_dict['platform_parameters']
         self.assertDictContainsSubset(
             {
@@ -216,6 +273,10 @@ class BlogAdminHandlerTest(test_utils.GenericTestBase):
         new_platform_parameter_value = -2
 
         response_dict = self.get_json('/blogadminhandler')
+        self.assertEqual(
+            response_dict['updatable_roles'],
+            {feconf.ROLE_ID_BLOG_POST_EDITOR: 'blog post editor'},
+        )
         response_platform_parameters = response_dict['platform_parameters']
         self.assertDictContainsSubset(
             {
@@ -255,6 +316,10 @@ class BlogAdminHandlerTest(test_utils.GenericTestBase):
         new_platform_parameter_value = 'string'
 
         response_dict = self.get_json('/blogadminhandler')
+        self.assertEqual(
+            response_dict['updatable_roles'],
+            {feconf.ROLE_ID_BLOG_POST_EDITOR: 'blog post editor'},
+        )
         response_platform_parameters = response_dict['platform_parameters']
         self.assertDictContainsSubset(
             {
