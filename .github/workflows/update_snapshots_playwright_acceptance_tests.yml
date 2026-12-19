@@ -175,6 +175,7 @@ jobs:
           name: updated-snapshots_${{ steps.generate_suite_name_for_artifacts.outputs.MODIFIED_SUITE_NAME }}
           path: ${{ steps.stage_changed_snapshots.outputs.STAGING_DIR }}
           if-no-files-found: warn
+          retention-days: 1
 
   consolidate_snapshots:
     name: Consolidate all snapshots into a single artifact
@@ -194,3 +195,4 @@ jobs:
           name: updated-snapshots-all-${{ github.event.inputs.env-mode }}
           path: merged-snapshots
           if-no-files-found: warn
+          retention-days: 3

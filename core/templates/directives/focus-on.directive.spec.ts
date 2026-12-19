@@ -86,4 +86,32 @@ describe('Focus on component', () => {
 
     expect(focusSpy).toHaveBeenCalled();
   }));
+
+  it('should focus the element when its label is broadcast', fakeAsync(() => {
+    const element: HTMLElement =
+      fixture.debugElement.nativeElement.getElementsByClassName(
+        'focus-label'
+      )[0];
+    const elementFocusSpy = spyOn(element, 'focus');
+    directiveInstance.focusOn = 'label';
+
+    mockEventEmitter.emit('label');
+    tick();
+
+    expect(elementFocusSpy).toHaveBeenCalled();
+  }));
+
+  it('should not focus an unlabelled element when an empty label is broadcast', fakeAsync(() => {
+    const element: HTMLElement =
+      fixture.debugElement.nativeElement.getElementsByClassName(
+        'focus-label'
+      )[0];
+    const elementFocusSpy = spyOn(element, 'focus');
+    directiveInstance.focusOn = '';
+
+    mockEventEmitter.emit('');
+    tick();
+
+    expect(elementFocusSpy).not.toHaveBeenCalled();
+  }));
 });
