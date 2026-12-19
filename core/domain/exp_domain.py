@@ -2042,6 +2042,18 @@ class Exploration(translation_domain.BaseTranslatableObject):
         # Validates translatable contents in the exploration.
         self.validate_translatable_contents(self.next_content_id_index)
 
+        # Validates that content IDs are unique across all states in the
+        # exploration.
+        seen_content_ids: Set[str] = set()
+        for state_name, state in self.states.items():
+            for content_id in state.get_translatable_content_ids():
+                if content_id in seen_content_ids:
+                    raise utils.ValidationError(
+                        'Duplicate content_id %s found in state %s.'
+                        % (content_id, state_name)
+                    )
+                seen_content_ids.add(content_id)
+
         if not isinstance(self.edits_allowed, bool):
             raise utils.ValidationError(
                 'Expected edits_allowed to be a bool, received '
