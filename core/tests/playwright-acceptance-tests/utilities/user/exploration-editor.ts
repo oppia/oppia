@@ -992,7 +992,10 @@ export class ExplorationEditor extends BaseUser {
         responseModalHeaderSelector,
         false
       ).catch(async () => {
-        await this.clickOnElementWithSelector(addNewResponseButton);
+        if (await this.isElementVisible(addNewResponseButton, true, 1000)) {
+          await this.clickOnElementWithSelector(addNewResponseButton);
+        }
+        await this.expectElementToBeVisible(responseModalHeaderSelector, false);
       });
     } else {
       // Capture BEFORE clicking — at this point exactly one modal exists.

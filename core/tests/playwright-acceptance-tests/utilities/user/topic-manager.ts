@@ -85,6 +85,10 @@ const addDiagnosticTestSkillButton =
 const diagnosticTestSkillSelector =
   'select.e2e-test-diagnostic-test-skill-selector';
 const addQuestionButton = 'button.e2e-test-create-question-button';
+const skillSelectInQuestionTabSelector =
+  '.e2e-test-select-skill-dropdown mat-select';
+const mobileNavbarDropdown =
+  'div.navbar-mobile-options .e2e-test-mobile-navbar-dropdown';
 const desktopSkillQuestionTab = '.e2e-test-questions-tab';
 const mobileSkillQuestionTab = '.e2e-test-mobile-questions-tab';
 const mobileStoryDropdown = '.e2e-test-story-dropdown';
@@ -1742,6 +1746,64 @@ export class TopicManager extends BaseUser {
       .locator(isMobile ? mobileDeleteSkillButton : desktopDeleteSkillButton);
     await expect(deleteButtonLocator).toHaveCount(0);
     showMessage(`Delete button is not available in the skill "${skillName}".`);
+  }
+
+  /**
+   * Clicks on "Save" button in the question editor.
+   */
+  async saveQuestion(): Promise<void> {
+    await this.clickOnElementWithSelector(saveQuestionButton);
+    await this.expectElementToBeVisible(saveQuestionButton, false);
+  }
+
+  /**
+   * Navigates to the specified tab in the topic editor page.
+   * @param {'Preview Tab' | 'Questions Tab'} tabName - The name of the tab.
+   */
+  async navigateToTabInTopicEditorPage(
+    tabName: 'Preview Tab' | 'Questions Tab'
+  ): Promise<void> {
+    const lowerCaseTabName = tabName.toLowerCase().replace(' ', '-');
+    if (this.isViewportAtMobileWidth()) {
+      if (!(await this.isElementVisible(mobileNavbarDropdown))) {
+        await this.clickOnElementWithSelector(mobileOptionsSelector);
+      }
+      await this.clickOnElementWithSelector(mobileNavbarDropdown);
+      await this.clickOnElementWithSelector(
+        `.e2e-test-mobile-${lowerCaseTabName}`
+      );
+    } else {
+      const tabSelector = `.e2e-test-${lowerCaseTabName}-button`;
+      await this.expectElementToBeVisible(tabSelector);
+      await this.clickOnElementWithSelector(tabSelector);
+    }
+
+    const tabContainerSelector = `.e2e-test-topic-${lowerCaseTabName}-container`;
+    await this.expectElementToBeVisible(tabContainerSelector);
+  }
+
+  /**
+   * Selects a skill in the questions tab.
+   * @param {string} skillName - The name of the skill to select.
+   */
+  async selectSkillInQuestionsTab(skillName: string): Promise<void> {
+    await this.expectElementToBeVisible(skillSelectInQuestionTabSelector);
+    await this.clickOnElementWithSelector(skillSelectInQuestionTabSelector);
+
+    await this.selectMatOption(skillName);
+    await this.expectTextContentToBe(
+      skillSelectInQuestionTabSelector,
+      skillName
+    );
+  }
+
+  /**
+   * Clicks on the add question button in the questions tab.
+   */
+  async clickOnAddQuestionButton(): Promise<void> {
+    await this.expectElementToBeVisible(addQuestionButton);
+    await this.clickOnElementWithSelector(addQuestionButton);
+    await this.expectElementToBeVisible(addQuestionButton, false);
   }
 }
 export let TopicManagerFactory = (page: Page): TopicManager => {
