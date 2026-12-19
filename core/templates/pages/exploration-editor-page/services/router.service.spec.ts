@@ -335,20 +335,18 @@ describe('Router Service', () => {
     discardPeriodicTasks();
   }));
 
-  it('should tell current State From Location Path to be null', fakeAsync(() => {
+  it('should get the decoded state name from the location path', fakeAsync(() => {
     spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
       location: {
-        hash: '#/gui/Introduction',
+        hash: '#/gui/First%20card',
       },
       scrollTo: () => {},
     });
 
     routerService.savePendingChanges();
-    expect(routerService.getCurrentStateFromLocationPath()).toBe(
-      '/Introduction'
-    );
+    expect(routerService.getCurrentStateFromLocationPath()).toBe('First card');
 
-    routerService.navigateToMainTab('/Introduction');
+    routerService.navigateToMainTab('First card');
     flush();
     discardPeriodicTasks();
   }));
@@ -366,7 +364,7 @@ describe('Router Service', () => {
 
     spyOn(service, '_savePendingChanges');
     spyOn(service, '_getCurrentStateFromLocationPath').and.returnValue(
-      '/oldState'
+      'oldState'
     );
     const navigateSpy = spyOn(service, '_actuallyNavigate');
 
@@ -415,7 +413,7 @@ describe('Router Service', () => {
 
   it('should not navigate to main tab', () => {
     spyOn(routerService, '_getCurrentStateFromLocationPath').and.returnValue(
-      '/main'
+      'main'
     );
 
     routerService.navigateToMainTab('main');
