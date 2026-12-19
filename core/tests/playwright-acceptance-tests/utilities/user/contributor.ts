@@ -23,6 +23,10 @@ import {ExplorationEditor} from './exploration-editor';
 
 const contributionTabSelector = '.e2e-test-contribution-tab';
 const activeTabNameSelector = '.e2e-test-active-tab-name';
+const languageSelector = '.e2e-test-language-selector';
+const selectedLanguageSelector = '.e2e-test-language-selector-selected';
+const featuredLanguageOptionSelector = '.e2e-test-featured-language';
+const languageOptionSelector = '.e2e-test-language-selector-option';
 const opportunityItemSelector = '.e2e-test-opportunity-list-item';
 const opportunityItemHeadingSelector =
   '.e2e-test-opportunity-list-item-heading';
@@ -382,6 +386,46 @@ export class Contributor extends ExplorationEditor {
     } else {
       await this.expectElementToBeVisible(activeTabNameSelector, false);
     }
+  }
+
+  /**
+   * Clicks on the language filter dropdown.
+   */
+  async clickOnLanguageFilterDropdown(): Promise<void> {
+    // Open the language selector dropdown.
+    await this.clickOnElementWithSelector(languageSelector);
+    await this.waitForPageToFullyLoad();
+
+    await this.expectElementToBeVisible(languageOptionSelector);
+  }
+
+  /**
+   * Clicks on language selection dropdown and selects the given language.
+   * @param {string} language - The language to select.
+   */
+  async selectLanguageFilter(language: string): Promise<void> {
+    await this.clickOnLanguageFilterDropdown();
+    // Find the language option in the dropdown.
+    const languageOptions = this.page.locator(
+      `${featuredLanguageOptionSelector}, ${languageOptionSelector}`
+    );
+    const optionCount = await languageOptions.count();
+    let languageOptionFound = false;
+    for (let i = 0; i < optionCount; i++) {
+      const optionText = await languageOptions.nth(i).textContent();
+      if (optionText?.includes(language)) {
+        await languageOptions.nth(i).click();
+        languageOptionFound = true;
+        break;
+      }
+    }
+
+    if (!languageOptionFound) {
+      throw new Error(`Language ${language} not found.`);
+    }
+
+    // Verify language is selected.
+    await this.expectTextContentToContain(selectedLanguageSelector, language);
   }
 
   /**
