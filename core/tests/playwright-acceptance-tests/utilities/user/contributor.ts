@@ -17,7 +17,7 @@
  * common to all the users of the contributor dashboard.
  */
 
-import {Page, ElementHandle} from '@playwright/test';
+import {Page, ElementHandle, expect} from '@playwright/test';
 import {showMessage} from '../common/show-message';
 import {ExplorationEditor} from './exploration-editor';
 
@@ -49,6 +49,59 @@ const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
 
 export class Contributor extends ExplorationEditor {
+  /**
+   * Filters translation opportunities by topic.
+   * @param topicName - The topic to select.
+   */
+  async filterContentByTopic(topicName: string): Promise<void> {
+    await this.page.locator(topicSelector).click();
+    await this.page
+      .locator(topicOptionSelector)
+      .filter({has: this.page.getByText(topicName, {exact: true})})
+      .click();
+    await expect(this.page.locator(selectedTopicSelector)).toHaveText(
+      topicName
+    );
+    await this.waitForNetworkIdle();
+  }
+
+  /**
+   * Filters translation opportunities by entity type.
+   * @param contentType - The type of content to show.
+   */
+  async selectContentTypeFilter(
+    contentType: 'All' | 'Lessons' | 'Skills'
+  ): Promise<void> {
+    await this.page.locator('.e2e-test-entity-type-selector-selected').click();
+    await this.page
+      .locator('.e2e-test-entity-type-selector-option')
+      .filter({hasText: contentType})
+      .click();
+    await expect(
+      this.page.locator('.e2e-test-entity-type-selector-selected')
+    ).toHaveText(contentType);
+    await this.waitForNetworkIdle();
+  }
+
+  /**
+   * Selects the target language for translation opportunities.
+   * @param language - The displayed language name.
+   */
+  async selectLanguageFilter(language: string): Promise<void> {
+    await this.page.locator('.e2e-test-language-selector').click();
+    await this.page
+      .locator(
+        '.e2e-test-featured-language, ' + '.e2e-test-language-selector-option'
+      )
+      .filter({hasText: language})
+      .first()
+      .click();
+    await expect(
+      this.page.locator('.e2e-test-language-selector-selected')
+    ).toContainText(language);
+    await this.waitForNetworkIdle();
+  }
+
   /**
    * Checks if the opportunity is visible and matches the expected values.
    * @param {string} heading - The expected heading of the opportunity.

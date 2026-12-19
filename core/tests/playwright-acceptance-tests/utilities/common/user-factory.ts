@@ -48,6 +48,11 @@ import {
   PracticeQuestionReviewerFactory,
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
+import {TranslationAdminFactory} from '../user/translation-admin';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 const cookieBannerAcceptButton =
@@ -66,6 +71,7 @@ const USER_ROLE_MAPPING = {
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
   [ROLES.VOICEOVER_ADMIN]: VoiceoverAdminFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
+  [ROLES.TRANSLATION_ADMIN]: TranslationAdminFactory,
 } as const;
 
 // Roles that are not reflected on the admin page after assignment.
@@ -97,6 +103,7 @@ type BasicRolesUser = LoggedOutUser &
   CurriculumAdmin &
   TopicManager &
   Contributor &
+  TranslationSubmitter &
   PracticeQuestionSubmitter &
   PracticeQuestionReviewer;
 
@@ -269,6 +276,7 @@ export class UserFactory {
       CurriculumAdminFactory(page),
       TopicManagerFactory(page),
       ContributorFactory(page),
+      TranslationSubmitterFactory(page),
       PracticeQuestionSubmitterFactory(page),
       PracticeQuestionReviewerFactory(page),
     ]);
