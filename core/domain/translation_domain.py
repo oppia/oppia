@@ -27,6 +27,7 @@ from core.domain import (  # pylint: disable=invalid-import-from
     translatable_object_registry,
 )
 
+import bs4
 from typing import Any, Dict, Final, List, Optional, Set, TypedDict, Union
 
 
@@ -156,6 +157,34 @@ class TranslatableContent:
         return (
             self.is_data_format_list() or self.content_type == ContentType.RULE
         )
+
+    def is_content_empty(self) -> bool:
+        """Checks whether the translatable content has no visible text or
+        embedded RTE components to translate.
+
+        Returns:
+            bool. Whether the content is effectively empty.
+        """
+        if self.is_data_format_list():
+            assert isinstance(self.content_value, list)
+            return all(
+                item.replace('\u200b', '').strip() == ''
+                for item in self.content_value
+            )
+
+        assert isinstance(self.content_value, str)
+        if self.content_value.replace('\u200b', '').strip() == '':
+            return True
+
+        if self.content_format != TranslatableContentFormat.HTML:
+            return False
+
+        soup = bs4.BeautifulSoup(self.content_value, 'html.parser')
+        for tag in soup.find_all():
+            if tag.name.startswith('oppia-noninteractive-'):
+                return False
+        plain_text: str = soup.get_text()
+        return plain_text.replace('\u200b', '').strip() == ''
 
 
 class TranslatedContent:
@@ -365,9 +394,7 @@ class BaseTranslatableObject:
         content_id_to_translatable_content = {}
 
         for translatable_content in translatable_content_list:
-            content_value = translatable_content.content_value
-
-            if content_value == '':
+            if translatable_content.is_content_empty():
                 continue
 
             if (
