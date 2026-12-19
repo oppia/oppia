@@ -19,7 +19,7 @@ from __future__ import annotations
 import datetime
 
 from core import feconf, utils
-from core.domain import feedback_domain
+from core.domain import feedback_domain, feedback_domain_errors
 from core.tests import test_utils
 
 
@@ -117,6 +117,121 @@ class FeedbackThreadDomainUnitTests(test_utils.GenericTestBase):
         self.assertEqual(
             thread.get_last_two_message_ids(), ['exp0.thread0.0', None]
         )
+
+    def _create_valid_thread(self) -> feedback_domain.FeedbackThread:
+        """Returns a valid feedback thread for validation tests."""
+        fake_date = datetime.datetime(2016, 4, 10)
+        return feedback_domain.FeedbackThread(
+            'exploration.exp0.thread0',
+            feconf.ENTITY_TYPE_EXPLORATION,
+            self.EXP_ID,
+            None,
+            self.viewer_id,
+            'open',
+            'A subject',
+            None,
+            False,
+            0,
+            fake_date,
+            fake_date,
+        )
+
+    def test_validate_accepts_valid_thread(self) -> None:
+        self._create_valid_thread().validate()
+
+    def test_validate_accepts_blog_post_thread(self) -> None:
+        thread = self._create_valid_thread()
+        thread.entity_type = feconf.ENTITY_TYPE_BLOG_POST
+        thread.id = 'blog_post.%s.thread0' % thread.entity_id
+        thread.validate()
+
+    def test_validate_rejects_unsupported_entity_type(self) -> None:
+        thread = self._create_valid_thread()
+        thread.entity_type = 'invalid'
+        with self.assertRaisesRegex(
+            feedback_domain_errors.InvalidFeedbackThreadEntityError,
+            'Entity type invalid is not supported',
+        ):
+            thread.validate()
+
+    def test_validate_rejects_empty_entity_id(self) -> None:
+        thread = self._create_valid_thread()
+        thread.entity_id = ''
+        with self.assertRaisesRegex(
+            feedback_domain_errors.InvalidFeedbackThreadEntityError,
+            'Entity ID must be a non-empty string',
+        ):
+            thread.validate()
+
+    def test_validate_rejects_inconsistent_thread_id(self) -> None:
+        invalid_thread_ids = [
+            'invalid',
+            'question.exp0.thread0',
+            'exploration.other.thread0',
+            'exploration.exp0.',
+        ]
+        for thread_id in invalid_thread_ids:
+            thread = self._create_valid_thread()
+            thread.id = thread_id
+            with self.assertRaisesRegex(
+                feedback_domain_errors.InvalidFeedbackThreadIdError,
+                'is inconsistent with its entity fields',
+            ):
+                thread.validate()
+
+    def test_validate_rejects_invalid_author_id(self) -> None:
+        thread = self._create_valid_thread()
+        thread.original_author_id = 'invalid id'
+        with self.assertRaisesRegex(
+            feedback_domain_errors.InvalidFeedbackThreadAuthorError,
+            'must be a valid user or pseudonymous ID',
+        ):
+            thread.validate()
+
+        thread = self._create_valid_thread()
+        thread.last_nonempty_message_text = 'Text'
+        thread.last_nonempty_message_author_id = 'invalid id'
+        with self.assertRaisesRegex(
+            feedback_domain_errors.InvalidFeedbackThreadAuthorError,
+            'must be a valid user or pseudonymous ID',
+        ):
+            thread.validate()
+
+    def test_validate_rejects_invalid_status(self) -> None:
+        thread = self._create_valid_thread()
+        thread.status = 'invalid'
+        with self.assertRaisesRegex(
+            feedback_domain_errors.InvalidFeedbackThreadStatusError,
+            'Status invalid is not supported',
+        ):
+            thread.validate()
+
+    def test_validate_rejects_invalid_property_types(self) -> None:
+        invalid_values = [
+            ('subject', None, 'Subject'),
+            ('summary', 1, 'Summary'),
+            ('has_suggestion', 1, 'has_suggestion'),
+            ('message_count', True, 'message_count'),
+            ('message_count', -1, 'message_count'),
+            ('last_nonempty_message_text', 1, 'last_nonempty_message_text'),
+        ]
+        for property_name, value, expected_message in invalid_values:
+            thread = self._create_valid_thread()
+            setattr(thread, property_name, value)
+            with self.assertRaisesRegex(
+                feedback_domain_errors.InvalidFeedbackThreadPropertyError,
+                expected_message,
+            ):
+                thread.validate()
+
+    def test_validate_rejects_cached_author_without_text(self) -> None:
+        thread = self._create_valid_thread()
+        thread.last_nonempty_message_author_id = self.viewer_id
+        with self.assertRaisesRegex(
+            feedback_domain_errors.InvalidFeedbackThreadPropertyError,
+            'cached message author cannot exist without cached text',
+        ):
+            thread.validate()
 
 
 class FeedbackMessageDomainUnitTests(test_utils.GenericTestBase):

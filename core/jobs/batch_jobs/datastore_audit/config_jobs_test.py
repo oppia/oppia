@@ -26,6 +26,7 @@ from core.jobs.batch_jobs.datastore_audit import config_jobs
 from core.jobs.types import (
     base_validation_errors,
     config_validation_errors,
+    job_run_result,
     model_property,
 )
 from core.platform import models
@@ -96,13 +97,13 @@ class FeatureFlagConfigModelValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                {
+                job_run_result.JobRunResult.as_stderr({
                     'InvalidFeatureFlagIdError': [
                         config_validation_errors.InvalidFeatureFlagIdError(
                             model
                         ).stderr
                     ]
-                }
+                })
             ]
         )
 
@@ -123,7 +124,7 @@ class FeatureFlagConfigModelValidationJobTests(job_test_utils.JobTestBase):
         )
 
         self.assert_job_output_is(
-            [{'ModelRelationshipError': [expected_error.stderr]}]
+            [job_run_result.JobRunResult.as_stderr({'ModelRelationshipError': [expected_error.stderr]})]
         )
 
     def test_existing_user_group_produces_no_errors(self) -> None:
@@ -154,7 +155,7 @@ class FeatureFlagConfigModelValidationJobTests(job_test_utils.JobTestBase):
         )
 
         self.assert_job_output_is(
-            [{'ModelDomainObjectValidateError': [expected_error.stderr]}]
+            [job_run_result.JobRunResult.as_stderr({'ModelDomainObjectValidateError': [expected_error.stderr]})]
         )
 
     def test_inconsistent_timestamps_produces_error(self) -> None:
@@ -166,12 +167,12 @@ class FeatureFlagConfigModelValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                {
+                job_run_result.JobRunResult.as_stderr({
                     'InconsistentTimestampsError': [
                         base_validation_errors.InconsistentTimestampsError(
                             model
                         ).stderr
                     ]
-                }
+                })
             ]
         )
