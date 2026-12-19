@@ -152,3 +152,54 @@ class LearnerGroupFetchersUnitTests(test_utils.GenericTestBase):
         )
         self.assertEqual(len(learner_groups), 1)
         self.assertEqual(learner_groups[0].group_id, self.LEARNER_GROUP_ID)
+
+    def test_get_learner_group_models_by_ids_without_strict_returns_none(
+        self,
+    ) -> None:
+        learner_group_user_models = (
+            learner_group_fetchers.get_learner_group_models_by_ids(
+                [self.LEARNER_ID_1, 'invalid_id']
+            )
+        )
+
+        self.assertEqual(len(learner_group_user_models), 2)
+        # Ruling out the possibility of None for mypy type checking.
+        assert learner_group_user_models[0] is not None
+        self.assertEqual(learner_group_user_models[0].id, self.LEARNER_ID_1)
+        self.assertIsNone(learner_group_user_models[1])
+
+    def test_can_multi_learners_share_progress_skips_details_of_other_groups(
+        self,
+    ) -> None:
+        other_learner_group_id = (
+            learner_group_fetchers.get_new_learner_group_id()
+        )
+        learner_group_services.create_learner_group(
+            other_learner_group_id,
+            'Other Learner Group Name',
+            'Description',
+            [self.FACILITATOR_ID],
+            [self.LEARNER_ID_1, self.LEARNER_ID_2],
+            ['subtopic_id_1'],
+            ['story_id_1'],
+        )
+        # Learner 1 joins the other group first, so the details of that group
+        # come before the details of the group being checked.
+        learner_group_services.add_learner_to_learner_group(
+            other_learner_group_id, self.LEARNER_ID_1, False
+        )
+        learner_group_services.add_learner_to_learner_group(
+            self.LEARNER_GROUP_ID, self.LEARNER_ID_1, True
+        )
+        # Learner 2 only joins the other group, so it has no details for the
+        # group being checked.
+        learner_group_services.add_learner_to_learner_group(
+            other_learner_group_id, self.LEARNER_ID_2, True
+        )
+
+        self.assertEqual(
+            learner_group_fetchers.can_multi_learners_share_progress(
+                [self.LEARNER_ID_1, self.LEARNER_ID_2], self.LEARNER_GROUP_ID
+            ),
+            [True],
+        )

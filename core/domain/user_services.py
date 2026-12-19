@@ -2609,8 +2609,7 @@ def allow_user_to_review_translation_in_language(
     allowed_language_codes = set(
         user_contribution_rights.can_review_translation_for_language_codes
     )
-    if language_code is not None:
-        allowed_language_codes.add(language_code)
+    allowed_language_codes.add(language_code)
     user_contribution_rights.can_review_translation_for_language_codes = sorted(
         list(allowed_language_codes)
     )

@@ -192,6 +192,39 @@ class UserServicesUnitTests(test_utils.GenericTestBase):
             user_services.get_usernames([feconf.SYSTEM_COMMITTER_ID]),
         )
 
+    def test_get_usernames_returns_none_for_nonexistent_user(self) -> None:
+        self.assertEqual(
+            [None], user_services.get_usernames(['nonexistent_user_id'])
+        )
+
+    def test_get_user_roles_from_id_for_nonexistent_user_returns_guest(
+        self,
+    ) -> None:
+        self.assertEqual(
+            user_services.get_user_roles_from_id('nonexistent_user_id'),
+            [feconf.ROLE_ID_GUEST],
+        )
+
+    def test_record_user_created_an_exploration_for_nonexistent_user(
+        self,
+    ) -> None:
+        user_services.record_user_created_an_exploration('nonexistent_user_id')
+
+        self.assertIsNone(
+            user_services.get_user_settings('nonexistent_user_id', strict=False)
+        )
+
+    def test_remove_contribution_reviewer_for_user_without_rights(
+        self,
+    ) -> None:
+        user_services.remove_contribution_reviewer('nonexistent_user_id')
+
+        self.assertIsNone(
+            user_models.UserContributionRightsModel.get_by_id(
+                'nonexistent_user_id'
+            )
+        )
+
     def test_get_username_for_nonexistent_user(self) -> None:
         with self.assertRaisesRegex(
             Exception, 'User with ID \'fakeUser\' not found.'
@@ -918,6 +951,35 @@ class UserServicesUnitTests(test_utils.GenericTestBase):
             ),
         ]
     )
+    def test_update_email_preferences_when_bulk_email_db_already_updated(
+        self,
+    ) -> None:
+        user_id = user_services.create_new_user(
+            'someUser', 'user@example.com'
+        ).user_id
+        user_services.set_username(user_id, 'username')
+
+        # The bulk email provider should not be called, since its database
+        # was already updated.
+        with self.swap_to_always_raise(
+            bulk_email_services,
+            'add_or_update_user_status',
+            AssertionError('The bulk email database should not be updated.'),
+        ):
+            update_failed = user_services.update_email_preferences(
+                user_id,
+                True,
+                feconf.DEFAULT_EDITOR_ROLE_EMAIL_PREFERENCE,
+                feconf.DEFAULT_FEEDBACK_MESSAGE_EMAIL_PREFERENCE,
+                feconf.DEFAULT_SUBSCRIPTION_EMAIL_PREFERENCE,
+                feconf.DEFAULT_CONTRIBUTOR_DASHBOARD_EMAIL_PREFERENCE,
+                bulk_email_db_already_updated=True,
+            )
+
+        self.assertFalse(update_failed)
+        email_preferences = user_services.get_email_preferences(user_id)
+        self.assertTrue(email_preferences.can_receive_email_updates)
+
     def test_get_and_set_user_email_preferences_with_error(self) -> None:
         auth_id = 'someUser'
         username = 'username'
@@ -2841,6 +2903,19 @@ title: Title
         )
         self.exploration = exp_fetchers.get_exploration_by_id(self.EXP_ID)
 
+    def test_clear_learner_checkpoint_progress_without_user_data(
+        self,
+    ) -> None:
+        user_services.clear_learner_checkpoint_progress(
+            self.viewer_id, 'nonexistent_exp_id'
+        )
+
+        self.assertIsNone(
+            user_models.ExplorationUserDataModel.get(
+                self.viewer_id, 'nonexistent_exp_id'
+            )
+        )
+
     def test_user_checkpoint_progress_is_updated_correctly(self) -> None:
         self.login(self.VIEWER_EMAIL)
         exp_user_data = exp_fetchers.get_exploration_user_data(
@@ -3075,6 +3150,153 @@ title: Title
         )
         self.assertIsNone(
             exp_user_data.most_recently_reached_checkpoint_state_name
+        )
+
+    def test_get_checkpoints_in_order_skips_states_without_default_outcome(
+        self,
+    ) -> None:
+        exploration = self.save_new_valid_exploration(
+            'exp_with_end_state', self.owner_id, end_state_name='End'
+        )
+
+        # The 'End' state has no default outcome, since its interaction ends
+        # the exploration.
+        self.assertIsNone(exploration.states['End'].interaction.default_outcome)
+        self.assertEqual(
+            user_services.get_checkpoints_in_order(
+                exploration.init_state_name, exploration.states
+            ),
+            [exploration.init_state_name],
+        )
+
+    def test_reaching_earlier_checkpoint_in_same_version_keeps_furthest(
+        self,
+    ) -> None:
+        # Make 'New state' a checkpoint.
+        # Now version of the exploration becomes 2.
+        exp_services.update_exploration(
+            self.owner_id,
+            self.EXP_ID,
+            _get_change_list(
+                'New state', exp_domain.STATE_PROPERTY_CARD_IS_CHECKPOINT, True
+            ),
+            '',
+        )
+        user_services.update_learner_checkpoint_progress(
+            self.viewer_id, self.EXP_ID, 'New state', 2
+        )
+
+        # Going back to an earlier checkpoint of the same version only updates
+        # the most recently reached checkpoint.
+        user_services.update_learner_checkpoint_progress(
+            self.viewer_id, self.EXP_ID, 'Introduction', 2
+        )
+
+        exp_user_data = exp_fetchers.get_exploration_user_data(
+            self.viewer_id, self.EXP_ID
+        )
+        # Ruling out the possibility of None for mypy type checking.
+        assert exp_user_data is not None
+        self.assertEqual(
+            exp_user_data.furthest_reached_checkpoint_exp_version, 2
+        )
+        self.assertEqual(
+            exp_user_data.furthest_reached_checkpoint_state_name, 'New state'
+        )
+        self.assertEqual(
+            exp_user_data.most_recently_reached_checkpoint_exp_version, 2
+        )
+        self.assertEqual(
+            exp_user_data.most_recently_reached_checkpoint_state_name,
+            'Introduction',
+        )
+
+    def test_reaching_earlier_checkpoint_in_newer_version_keeps_furthest(
+        self,
+    ) -> None:
+        # Make 'New state' a checkpoint.
+        # Now version of the exploration becomes 2.
+        exp_services.update_exploration(
+            self.owner_id,
+            self.EXP_ID,
+            _get_change_list(
+                'New state', exp_domain.STATE_PROPERTY_CARD_IS_CHECKPOINT, True
+            ),
+            '',
+        )
+        user_services.update_learner_checkpoint_progress(
+            self.viewer_id, self.EXP_ID, 'New state', 2
+        )
+
+        # Change the title, which keeps the checkpoints the same.
+        # Now version of the exploration becomes 3.
+        exp_services.update_exploration(
+            self.owner_id,
+            self.EXP_ID,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': exp_domain.CMD_EDIT_EXPLORATION_PROPERTY,
+                        'property_name': 'title',
+                        'new_value': 'New title',
+                    }
+                )
+            ],
+            'Change title',
+        )
+
+        # 'New state' still exists in version 3 and comes after
+        # 'Introduction', so it stays the furthest reached checkpoint.
+        user_services.update_learner_checkpoint_progress(
+            self.viewer_id, self.EXP_ID, 'Introduction', 3
+        )
+
+        exp_user_data = exp_fetchers.get_exploration_user_data(
+            self.viewer_id, self.EXP_ID
+        )
+        # Ruling out the possibility of None for mypy type checking.
+        assert exp_user_data is not None
+        self.assertEqual(
+            exp_user_data.furthest_reached_checkpoint_exp_version, 2
+        )
+        self.assertEqual(
+            exp_user_data.furthest_reached_checkpoint_state_name, 'New state'
+        )
+        self.assertEqual(
+            exp_user_data.most_recently_reached_checkpoint_exp_version, 3
+        )
+        self.assertEqual(
+            exp_user_data.most_recently_reached_checkpoint_state_name,
+            'Introduction',
+        )
+
+    def test_sync_checkpoint_progress_when_checkpoints_are_unchanged(
+        self,
+    ) -> None:
+        user_services.update_learner_checkpoint_progress(
+            self.viewer_id, self.EXP_ID, 'Introduction', 1
+        )
+
+        # Both checkpoints still exist in the latest version, so nothing
+        # changes.
+        exp_user_data = user_services.sync_logged_in_learner_checkpoint_progress_with_current_exp_version(  # pylint: disable=line-too-long
+            self.viewer_id, self.EXP_ID
+        )
+
+        # Ruling out the possibility of None for mypy type checking.
+        assert exp_user_data is not None
+        self.assertEqual(
+            exp_user_data.furthest_reached_checkpoint_exp_version, 1
+        )
+        self.assertEqual(
+            exp_user_data.furthest_reached_checkpoint_state_name, 'Introduction'
+        )
+        self.assertEqual(
+            exp_user_data.most_recently_reached_checkpoint_exp_version, 1
+        )
+        self.assertEqual(
+            exp_user_data.most_recently_reached_checkpoint_state_name,
+            'Introduction',
         )
 
 
@@ -3667,6 +3889,21 @@ class UserDashboardStatsTests(test_utils.GenericTestBase):
                 user_stats_model
             )
 
+    def test_migrate_dashboard_stats_to_latest_schema_with_latest_version(
+        self,
+    ) -> None:
+        user_stats_model = user_models.UserStatsModel.get_or_create('id_x')
+        user_stats_model.schema_version = (
+            feconf.CURRENT_DASHBOARD_STATS_SCHEMA_VERSION
+        )
+
+        user_services.migrate_dashboard_stats_to_latest_schema(user_stats_model)
+
+        self.assertEqual(
+            user_stats_model.schema_version,
+            feconf.CURRENT_DASHBOARD_STATS_SCHEMA_VERSION,
+        )
+
     def test_get_user_impact_score_with_no_user_stats_model_returns_zero(
         self,
     ) -> None:
@@ -4173,6 +4410,31 @@ class CommunityContributionStatsUnitTests(test_utils.GenericTestBase):
         )
         self.assertDictEqual(
             stats.translation_suggestion_counts_by_lang_code, {}
+        )
+
+    def test_remove_translation_rights_from_one_of_two_reviewers_keeps_lang(
+        self,
+    ) -> None:
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_1_id, 'hi'
+        )
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_2_id, 'hi'
+        )
+        stats = suggestion_services.get_community_contribution_stats()
+        self.assertDictEqual(
+            stats.translation_reviewer_counts_by_lang_code, {'hi': 2}
+        )
+
+        user_services.remove_translation_review_rights_in_language(
+            self.reviewer_1_id, 'hi'
+        )
+
+        # The language stays in the dict, since another reviewer can still
+        # review it.
+        stats = suggestion_services.get_community_contribution_stats()
+        self.assertDictEqual(
+            stats.translation_reviewer_counts_by_lang_code, {'hi': 1}
         )
 
     def test_remove_translation_contribution_reviewer_decreases_count(
