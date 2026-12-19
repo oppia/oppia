@@ -653,8 +653,9 @@ class MypyScriptChecks(test_utils.GenericTestBase):
         # Constructing the reporter directly lets us verify that no progress
         # thread is started for non-TTY output without needing a slow
         # subprocess.
-        # pylint: disable=protected-access
-        reporter = run_mypy_checks._ProgressReporter(is_tty=False)
+        reporter = run_mypy_checks._ProgressReporter(  # pylint: disable=protected-access
+            is_tty=False
+        )
 
         with (
             self.swap(sys, 'stdout', mock_stdout),
