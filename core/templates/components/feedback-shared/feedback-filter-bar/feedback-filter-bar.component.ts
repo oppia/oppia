@@ -36,6 +36,7 @@ import type {
 })
 export class FeedbackFilterBarComponent implements OnInit {
   @Input() config!: FeedbackFilterConfig;
+  @Input() windowIsNarrow = false;
   @Output() filterChange = new EventEmitter<FeedbackFilterState>();
 
   readonly statusLabels = FEEDBACK_STATUS_LABELS;
