@@ -110,7 +110,8 @@ export class ContributionAndReviewBackendApiService {
     sortKey: string,
     entityId: string | null,
     topicId: string | null,
-    targetType?: string
+    targetType?: string,
+    languageCode?: string | null
   ): Promise<FetchSuggestionsResponse> {
     if (fetchType === this.SUBMITTED_QUESTION_SUGGESTIONS) {
       return this.fetchSubmittedSuggestionsAsync(
@@ -127,7 +128,9 @@ export class ContributionAndReviewBackendApiService {
         'translate_content',
         limit || 0,
         offset,
-        sortKey
+        sortKey,
+        topicId,
+        languageCode ?? null
       );
     }
     if (fetchType === this.REVIEWABLE_QUESTION_SUGGESTIONS) {
@@ -170,7 +173,9 @@ export class ContributionAndReviewBackendApiService {
     suggestionType: string,
     limit: number,
     offset: number,
-    sortKey: string
+    sortKey: string,
+    topicId: string | null = null,
+    languageCode: string | null = null
   ): Promise<FetchSuggestionsResponse> {
     const url = this.urlInterpolationService.interpolateUrl(
       this.SUBMITTED_SUGGESTION_LIST_HANDLER_URL,
@@ -179,12 +184,31 @@ export class ContributionAndReviewBackendApiService {
         suggestion_type: suggestionType,
       }
     );
-    const params = {
+    const params: {
+      limit: string;
+      offset: string;
+      sort_key: string;
+      topic_id?: string;
+      language_code?: string;
+    } = {
       limit: limit.toString(),
       offset: offset.toString(),
       sort_key: sortKey,
     };
-    return this.http.get<FetchSuggestionsResponse>(url, {params}).toPromise();
+    // The "all" sentinel means that suggestions from every topic are wanted,
+    // which the handler expresses by the topic_id parameter being omitted.
+    if (
+      topicId &&
+      topicId !== ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
+    ) {
+      params.topic_id = topicId;
+    }
+    if (languageCode) {
+      params.language_code = languageCode;
+    }
+    return this.http
+      .get<FetchSuggestionsResponse>(url, {params} as Object)
+      .toPromise();
   }
 
   async fetchReviewableSuggestionsAsync(
