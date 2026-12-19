@@ -76,7 +76,7 @@ class BaseValidationJob(base_jobs.JobBase):
             types and values are lists of truncated model IDs.
         """
         all_models = self.pipeline | 'Get all models' >> (
-            ndb_io.GetModels(datastore_services.query_everything())
+            ndb_io.GetModels(self.get_models_query())
         )
 
         default_validation_fns = [
@@ -114,6 +114,10 @@ class BaseValidationJob(base_jobs.JobBase):
                 }
             )
         )
+
+    def get_models_query(self) -> datastore_services.Query:
+        """Returns the query for the models this job validates."""
+        return datastore_services.query_everything()
 
     def get_validation_fns(
         self,
