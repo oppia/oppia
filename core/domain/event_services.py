@@ -190,9 +190,14 @@ class ExplorationActualStartEventHandler(BaseEventHandler):
         """Perform in-request processing of recording exploration actual start
         events.
         """
-        stats_models.ExplorationActualStartEventLogEntryModel.create(
-            exp_id, exp_version, state_name, session_id
+        event = stats_domain.ExplorationActualStartEventLogEntry(
+            exp_id,
+            exp_version,
+            state_name,
+            session_id,
+            feconf.CURRENT_EVENT_MODELS_SCHEMA_VERSION,
         )
+        save_exploration_actual_start_event(event)
 
 
 class SolutionHitEventHandler(BaseEventHandler):
@@ -511,3 +516,51 @@ def _increment_total_plays_count_transactional(user_id: str) -> None:
         user_stats_model.total_plays += 1
         user_stats_model.update_timestamps()
         user_stats_model.put()
+
+
+def get_exploration_actual_start_event_from_model(
+    event_model: stats_models.ExplorationActualStartEventLogEntryModel,
+) -> stats_domain.ExplorationActualStartEventLogEntry:
+    """Converts an actual-start storage model to a domain object.
+
+    Args:
+        event_model: ExplorationActualStartEventLogEntryModel. The stored event.
+
+    Returns:
+        ExplorationActualStartEventLogEntry. The corresponding domain object.
+    """
+    return stats_domain.ExplorationActualStartEventLogEntry(
+        event_model.exp_id,
+        event_model.exp_version,
+        event_model.state_name,
+        event_model.session_id,
+        event_model.event_schema_version,
+    )
+
+
+def save_exploration_actual_start_event(
+    event: stats_domain.ExplorationActualStartEventLogEntry,
+) -> str:
+    """Validates and saves an actual-start event.
+
+    Args:
+        event: ExplorationActualStartEventLogEntry. The event to save.
+
+    Returns:
+        str. The generated event ID.
+    """
+    event.validate()
+    entity_id = stats_models.ExplorationActualStartEventLogEntryModel.get_new_event_entity_id(
+        event.exp_id, event.session_id
+    )
+    event_model = stats_models.ExplorationActualStartEventLogEntryModel(
+        id=entity_id,
+        exp_id=event.exp_id,
+        exp_version=event.exp_version,
+        state_name=event.state_name,
+        session_id=event.session_id,
+        event_schema_version=event.event_schema_version,
+    )
+    event_model.update_timestamps()
+    event_model.put()
+    return entity_id

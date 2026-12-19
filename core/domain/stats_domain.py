@@ -21,6 +21,7 @@ from __future__ import annotations
 import datetime
 import json
 import numbers
+import re
 import sys
 
 from core import feconf, utils
@@ -2388,3 +2389,87 @@ class LearnerAnswerInfo:
         """
         learner_answer_info_dict = self.to_dict()
         return sys.getsizeof(json.dumps(learner_answer_info_dict, default=str))
+
+
+class ExplorationActualStartEventLogEntryDict(TypedDict):
+    """Dictionary representation of an exploration actual-start event."""
+
+    exp_id: str
+    exp_version: int
+    state_name: str
+    session_id: str
+    event_schema_version: int
+
+
+class ExplorationActualStartEventLogEntry:
+    """An event recorded when a learner completes an exploration's first state."""
+
+    def __init__(
+        self,
+        exp_id: str,
+        exp_version: int,
+        state_name: str,
+        session_id: str,
+        event_schema_version: int,
+    ) -> None:
+        """Initializes an actual-start event.
+
+        Args:
+            exp_id: str. The exploration ID.
+            exp_version: int. The exploration version.
+            state_name: str. The current state name.
+            session_id: str. The learner's session ID.
+            event_schema_version: int. The event schema version.
+        """
+        self.exp_id = exp_id
+        self.exp_version = exp_version
+        self.state_name = state_name
+        self.session_id = session_id
+        self.event_schema_version = event_schema_version
+
+    def to_dict(self) -> ExplorationActualStartEventLogEntryDict:
+        """Returns a dictionary representation of this event.
+
+        Returns:
+            dict. The event's properties.
+        """
+        return {
+            'exp_id': self.exp_id,
+            'exp_version': self.exp_version,
+            'state_name': self.state_name,
+            'session_id': self.session_id,
+            'event_schema_version': self.event_schema_version,
+        }
+
+    def validate(self) -> None:
+        """Validates the event's properties.
+
+        Raises:
+            ValidationError. One or more properties are invalid.
+        """
+        if not isinstance(self.exp_id, str) or not re.fullmatch(
+            constants.ENTITY_ID_REGEX, self.exp_id
+        ):
+            raise utils.ValidationError(
+                'Invalid exploration ID: %s' % self.exp_id
+            )
+        if (
+            not isinstance(self.exp_version, int)
+            or isinstance(self.exp_version, bool)
+            or self.exp_version < 1
+        ):
+            raise utils.ValidationError(
+                'Expected exploration version to be a positive integer.'
+            )
+        utils.require_valid_name(self.state_name, 'a state name')
+        # Legacy records and tests can contain short or non-URL-safe IDs.
+        if not isinstance(self.session_id, str) or not self.session_id:
+            raise utils.ValidationError('Expected a non-empty session ID.')
+        if (
+            not isinstance(self.event_schema_version, int)
+            or isinstance(self.event_schema_version, bool)
+            or not 1
+            <= self.event_schema_version
+            <= feconf.CURRENT_EVENT_MODELS_SCHEMA_VERSION
+        ):
+            raise utils.ValidationError('Invalid event schema version.')
