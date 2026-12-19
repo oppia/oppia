@@ -303,7 +303,7 @@ def compute_voiceover_related_change(
             if language_code == constants.constants.DEFAULT_LANGUAGE_CODE:
                 language_accent_codes = []
             else:
-                language_accent_codes = (
+                language_accent_codes = list(
                     language_code_to_language_accent_mapping.get(
                         language_code, {}
                     ).keys()
@@ -336,7 +336,7 @@ def compute_voiceover_related_change(
             if language_code == constants.constants.DEFAULT_LANGUAGE_CODE:
                 language_accent_codes = []
             else:
-                language_accent_codes = (
+                language_accent_codes = list(
                     language_code_to_language_accent_mapping.get(
                         language_code, {}
                     ).keys()
