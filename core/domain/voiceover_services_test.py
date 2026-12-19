@@ -485,7 +485,6 @@ class EntityVoiceoversServicesTests(test_utils.GenericTestBase):
         ).put()
 
         language_codes_mapping: Dict[str, Dict[str, bool]] = {
-            'en': {'en-US': True},
             'hi': {'hi-IN': False},
         }
 
@@ -580,7 +579,6 @@ class EntityVoiceoversServicesTests(test_utils.GenericTestBase):
         ).put()
 
         language_codes_mapping: Dict[str, Dict[str, bool]] = {
-            'en': {'en-US': True},
             'hi': {'hi-IN': False},
         }
 
