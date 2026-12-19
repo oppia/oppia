@@ -238,6 +238,67 @@ describe('TranslateTextService', () => {
       expect(translateTextService.stateNamesList).toEqual(['first', 'second']);
     }));
 
+    it('should skip empty or whitespace-only HTML and keep RTE-only HTML and non-empty formats', fakeAsync(() => {
+      const rteOnlyHtml =
+        '<p><oppia-noninteractive-image ' +
+        'filepath-with-value="&quot;img.png&quot;">' +
+        '</oppia-noninteractive-image></p>';
+      const sampleStateWiseContentMapping = {
+        emptyState: {
+          emptyParagraph: getTranslatableItem('<p></p>'),
+          nbspParagraph: getTranslatableItem('<p>&nbsp;</p>'),
+          brParagraph: getTranslatableItem('<p><br></p>'),
+          zwspParagraph: getTranslatableItem('<p>\u200B</p>'),
+          whitespaceUnicode: {
+            content_format: 'unicode',
+            content_value: '   ',
+            content_type: 'ca',
+            interaction_id: null,
+            rule_type: null,
+          },
+          emptySet: {
+            content_format: TRANSLATION_DATA_FORMAT_SET_OF_UNICODE_STRING,
+            content_value: ['', '  '],
+            content_type: 'rule',
+            interaction_id: null,
+            rule_type: null,
+          },
+        },
+        validState: {
+          rteOnly: getTranslatableItem(rteOnlyHtml),
+          literalHtmlInUnicode: {
+            content_format: 'unicode',
+            content_value: '<p></p>',
+            content_type: 'ca',
+            interaction_id: null,
+            rule_type: null,
+          },
+          validSet: {
+            content_format: TRANSLATION_DATA_FORMAT_SET_OF_UNICODE_STRING,
+            content_value: ['answer'],
+            content_type: 'rule',
+            interaction_id: null,
+            rule_type: null,
+          },
+        },
+      };
+
+      translateTextService.init('1', 'es', () => {});
+      const req = httpTestingController.expectOne(
+        '/gettranslatabletexthandler?exp_id=1&language_code=es'
+      );
+      req.flush({
+        state_names_to_content_id_mapping: sampleStateWiseContentMapping,
+        version: 1,
+      });
+      flushMicrotasks();
+
+      expect(translateTextService.stateNamesList).toEqual(['validState']);
+      expect(
+        translateTextService.stateAndContent.map(item => item.contentID)
+      ).toEqual(['rteOnly', 'literalHtmlInUnicode', 'validSet']);
+    }));
+
     it('should return all texts per state', fakeAsync(() => {
       let textAndAvailability;
       const sampleStateWiseContentMapping = {
