@@ -27,7 +27,11 @@
 }
 
 .oppia-exp-hints-card-header {
+  color: #222;
   font-size: 18px;
+  font-weight: bold;
+  line-height: 1.1;
+  margin: 0;
 }
 
 .oppia-hint-sort-handle {

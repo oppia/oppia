@@ -832,6 +832,7 @@ textarea {
   position: relative;
 }
 .nav-tabs .nav-link {
+  --bs-nav-link-color: #0a58ca;
   background-color: #e9ecef;
   border: 1px solid #dee2e6;
   border-bottom-color: transparent;
