@@ -25,13 +25,13 @@ import {
   ViewChild,
 } from '@angular/core';
 
+import {ContributionAndReviewStatsService} from '../services/contribution-and-review-stats.service';
 import {
-  ContributionAndReviewStatsService,
   QuestionContributionBackendDict,
   QuestionReviewBackendDict,
   TranslationContributionBackendDict,
   TranslationReviewBackendDict,
-} from '../services/contribution-and-review-stats.service';
+} from '../services/contribution-and-review-stats-backend-api.service';
 import {UserService} from 'services/user.service';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {AppConstants} from 'app.constants';

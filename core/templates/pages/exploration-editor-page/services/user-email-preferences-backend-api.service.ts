@@ -21,10 +21,18 @@ import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {ExplorationDataService} from './exploration-data.service';
-import {
-  EmailPreferencesData,
-  RequestParams,
-} from './user-email-preferences.service';
+
+export interface EmailPreferencesData {
+  email_preferences_dict: {
+    mute_feedback_notifications: boolean;
+    mute_suggestion_notifications: boolean;
+  };
+}
+
+export interface RequestParams {
+  message_type: string;
+  mute: boolean;
+}
 
 @Injectable({
   providedIn: 'root',
