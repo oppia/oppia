@@ -2209,3 +2209,186 @@ class TopicChapterCountsTests(test_utils.GenericTestBase):
         self.assertEqual(
             topic_chapter_counts.published_chapter_counts_for_each_story, [2, 2]
         )
+
+
+class TopicSnapshotMetadataTests(test_utils.GenericTestBase):
+    """Tests for the TopicSnapshotMetadata domain object."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.created_on = datetime.datetime(2026, 12, 1, 10, 0, 0)
+        self.last_updated = datetime.datetime(2026, 12, 1, 10, 0, 5)
+        self.snapshot_metadata = topic_domain.TopicSnapshotMetadata(
+            'abcdefghijkl',
+            2,
+            'uid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH),
+            feconf.COMMIT_TYPE_EDIT,
+            'Published a story.',
+            [{'cmd': topic_domain.CMD_PUBLISH_STORY, 'story_id': 'story_id'}],
+            [],
+            [],
+            self.created_on,
+            self.last_updated,
+            False,
+        )
+
+    def test_valid_snapshot_metadata_passes_validation(self) -> None:
+        self.snapshot_metadata.validate()
+
+    def test_system_and_pseudonymous_committer_ids_are_valid(self) -> None:
+        self.snapshot_metadata.committer_id = feconf.SYSTEM_COMMITTER_ID
+        self.snapshot_metadata.validate()
+        self.snapshot_metadata.committer_id = 'pid_%s' % (
+            'b' * feconf.USER_ID_RANDOM_PART_LENGTH
+        )
+        self.snapshot_metadata.validate()
+
+    def test_to_dict_and_from_dict_round_trip(self) -> None:
+        snapshot_metadata_dict = self.snapshot_metadata.to_dict()
+        self.assertEqual(snapshot_metadata_dict['topic_id'], 'abcdefghijkl')
+        self.assertEqual(snapshot_metadata_dict['version'], 2)
+        self.assertEqual(snapshot_metadata_dict['created_on'], self.created_on)
+        self.assertEqual(
+            topic_domain.TopicSnapshotMetadata.from_dict(
+                snapshot_metadata_dict
+            ).to_dict(),
+            snapshot_metadata_dict,
+        )
+
+    def test_invalid_topic_id_fails_validation(self) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.topic_id = 12  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Expected topic_id to be a string'
+        )
+
+        self.snapshot_metadata.topic_id = 'short'
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Topic id short is invalid'
+        )
+
+    def test_invalid_version_fails_validation(self) -> None:
+        self.snapshot_metadata.version = True
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Expected version to be an int'
+        )
+
+        self.snapshot_metadata.version = 0
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Expected version to be greater than 0'
+        )
+
+    def test_invalid_committer_id_fails_validation(self) -> None:
+        self.snapshot_metadata.committer_id = 'invalid_user_id'
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected committer_id to be a valid user ID',
+        )
+
+    def test_revert_commit_type_fails_validation(self) -> None:
+        self.snapshot_metadata.commit_type = feconf.COMMIT_TYPE_REVERT
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected commit_type to be one of .*, received revert',
+        )
+
+    def test_invalid_commit_message_fails_validation(self) -> None:
+        self.snapshot_metadata.commit_message = None
+        self.snapshot_metadata.validate()
+
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.commit_message = 5  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected commit_message to be a string or None',
+        )
+
+    def test_invalid_commit_cmds_fail_validation(self) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.commit_cmds = {}  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Expected commit_cmds to be a list'
+        )
+
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.commit_cmds = ['cmd']  # type: ignore[list-item]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Expected each commit command to be a dict'
+        )
+
+        self.snapshot_metadata.commit_cmds = [{'cmd': 'invalid_cmd'}]
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Commit command .*invalid_cmd.* is not valid',
+        )
+
+        # publish_story requires a story_id.
+        self.snapshot_metadata.commit_cmds = [
+            {'cmd': topic_domain.CMD_PUBLISH_STORY}
+        ]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Commit command .* is not valid'
+        )
+
+    def test_invalid_user_id_lists_fail_validation(self) -> None:
+        for field_name in ['commit_cmds_user_ids', 'content_user_ids']:
+            setattr(self.snapshot_metadata, field_name, 'uid_abc')
+            self._assert_validation_error(
+                self.snapshot_metadata, 'Expected %s to be a list' % field_name
+            )
+
+            setattr(self.snapshot_metadata, field_name, ['invalid_user_id'])
+            self._assert_validation_error(
+                self.snapshot_metadata,
+                'Expected %s to contain valid user IDs' % field_name,
+            )
+
+            setattr(
+                self.snapshot_metadata,
+                field_name,
+                ['pid_%s' % ('c' * feconf.USER_ID_RANDOM_PART_LENGTH)],
+            )
+            self.snapshot_metadata.validate()
+
+    def test_invalid_timestamps_fail_validation(self) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.created_on = 'today'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Expected created_on to be a datetime'
+        )
+
+        self.snapshot_metadata.created_on = self.created_on
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.last_updated = None  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Expected last_updated to be a datetime'
+        )
+
+        self.snapshot_metadata.last_updated = (
+            self.created_on - datetime.timedelta(seconds=1)
+        )
+        self._assert_validation_error(
+            self.snapshot_metadata,
+            'Expected last_updated .* to not be earlier than created_on',
+        )
+
+    def test_invalid_deleted_fails_validation(self) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.deleted = 'no'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Expected deleted to be a bool'
+        )

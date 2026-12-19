@@ -119,6 +119,81 @@ class TopicFetchersUnitTests(test_utils.GenericTestBase):
             self.user_id_admin
         )
 
+    def test_get_topic_snapshot_metadata(self) -> None:
+        # Version 1 is the creation by save_new_topic(), version 2 the
+        # subtopic added in setUp().
+        create_metadata = topic_fetchers.get_topic_snapshot_metadata(
+            self.TOPIC_ID, 1
+        )
+        self.assertEqual(create_metadata.topic_id, self.TOPIC_ID)
+        self.assertEqual(create_metadata.version, 1)
+        self.assertEqual(create_metadata.committer_id, self.user_id)
+        self.assertEqual(create_metadata.commit_type, feconf.COMMIT_TYPE_CREATE)
+        self.assertEqual(
+            create_metadata.commit_cmds[0]['cmd'], topic_domain.CMD_CREATE_NEW
+        )
+
+        edit_metadata = topic_fetchers.get_topic_snapshot_metadata(
+            self.TOPIC_ID, 2
+        )
+        self.assertEqual(edit_metadata.version, 2)
+        self.assertEqual(edit_metadata.committer_id, self.user_id_admin)
+        self.assertEqual(edit_metadata.commit_type, feconf.COMMIT_TYPE_EDIT)
+        self.assertEqual(edit_metadata.commit_message, 'Added a subtopic')
+        self.assertEqual(
+            edit_metadata.commit_cmds,
+            [
+                {
+                    'cmd': topic_domain.CMD_ADD_SUBTOPIC,
+                    'title': 'Title',
+                    'subtopic_id': 1,
+                    'url_fragment': 'sample-fragment',
+                }
+            ],
+        )
+        self.assertEqual(edit_metadata.commit_cmds_user_ids, [])
+        self.assertEqual(edit_metadata.content_user_ids, [])
+        self.assertFalse(edit_metadata.deleted)
+        self.assertLessEqual(
+            create_metadata.created_on, edit_metadata.created_on
+        )
+        # Metadata written by a real commit passes validation.
+        edit_metadata.validate()
+
+    def test_get_topic_snapshot_metadata_from_model(self) -> None:
+        snapshot_metadata_model = topic_models.TopicSnapshotMetadataModel.get(
+            topic_models.TopicModel.get_snapshot_id(self.TOPIC_ID, 2)
+        )
+        snapshot_metadata = (
+            topic_fetchers.get_topic_snapshot_metadata_from_model(
+                snapshot_metadata_model
+            )
+        )
+        self.assertEqual(snapshot_metadata.topic_id, self.TOPIC_ID)
+        self.assertEqual(snapshot_metadata.version, 2)
+        self.assertEqual(
+            snapshot_metadata.committer_id,
+            snapshot_metadata_model.committer_id,
+        )
+        self.assertEqual(
+            snapshot_metadata.commit_cmds, snapshot_metadata_model.commit_cmds
+        )
+        self.assertEqual(
+            snapshot_metadata.created_on, snapshot_metadata_model.created_on
+        )
+        self.assertEqual(
+            snapshot_metadata.last_updated,
+            snapshot_metadata_model.last_updated,
+        )
+
+    def test_get_topic_snapshot_metadata_for_missing_version_raises(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(
+            Exception, 'Entity for class TopicSnapshotMetadataModel'
+        ):
+            topic_fetchers.get_topic_snapshot_metadata(self.TOPIC_ID, 3)
+
     def test_get_topic_from_model(self) -> None:
         topic_model: Optional[topic_models.TopicModel] = (
             topic_models.TopicModel.get(self.TOPIC_ID)
