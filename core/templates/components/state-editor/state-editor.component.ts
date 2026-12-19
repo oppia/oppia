@@ -47,6 +47,7 @@ import {InteractionData} from 'interactions/customization-args-defs';
 import {Hint} from 'domain/exploration/hint-object.model';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
+import {ConvertHtmlToUnicodePipe} from 'filters/convert-html-to-unicode.pipe';
 
 @Component({
   selector: 'oppia-state-editor',
@@ -81,6 +82,7 @@ export class StateEditorComponent implements OnInit, OnDestroy {
   @Input() interactionIsShown!: boolean;
   @Input() stateContentSaveButtonPlaceholder!: string;
   @Input() stateContentPlaceholder!: string;
+  @Input() stateContentShouldStayVisibleOnScroll = false;
 
   oppiaBlackImgUrl!: string;
   // State name is null if their is no state selected or have no active state.
@@ -94,6 +96,8 @@ export class StateEditorComponent implements OnInit, OnDestroy {
   servicesInitialized: boolean = false;
   currentInteractionCanHaveSolution: boolean = false;
   conceptCardIsShown: boolean = true;
+  reviewQuestionIsExpanded: boolean = false;
+  private convertHtmlToUnicodePipe = new ConvertHtmlToUnicodePipe();
 
   constructor(
     private stateCardIsCheckpointService: StateCardIsCheckpointService,
@@ -110,6 +114,14 @@ export class StateEditorComponent implements OnInit, OnDestroy {
     private urlInterpolationService: UrlInterpolationService,
     private windowDimensionsService: WindowDimensionsService
   ) {}
+
+  get reviewQuestionPreview(): string {
+    return (
+      this.convertHtmlToUnicodePipe.transform(
+        this.stateContentService.savedMemento.html
+      ) || 'Question'
+    );
+  }
 
   sendRecomputeGraph(): void {
     this.recomputeGraph.emit();
