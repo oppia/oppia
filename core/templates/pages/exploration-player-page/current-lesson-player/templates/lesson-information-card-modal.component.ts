@@ -18,7 +18,7 @@
 
 import {Clipboard} from '@angular/cdk/clipboard';
 import {Component} from '@angular/core';
-import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
+import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {
@@ -43,11 +43,18 @@ import {ExplorationEngineService} from '../../services/exploration-engine.servic
 import {CheckpointCelebrationUtilityService} from 'pages/exploration-player-page/services/checkpoint-celebration-utility.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {SignInEventService} from 'services/sign-in-event.service';
+import {PlatformFeatureService} from 'services/platform-feature.service';
+import {FeedbackModalType} from 'domain/feedback/feedback.model';
+import {FeedbackModalComponent} from 'base-components/feedback-modal.component';
+import {MatBottomSheet} from '@angular/material/bottom-sheet';
+import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 
 interface ExplorationTagSummary {
   tagsToShow: string[];
   tagsInTooltip: string[];
 }
+
+const MOBILE_SCREEN_BREAKPOINT = 768;
 
 const CHECKPOINT_STATUS_INCOMPLETE = 'incomplete';
 const CHECKPOINT_STATUS_COMPLETED = 'completed';
@@ -94,6 +101,9 @@ export class LessonInformationCardModalComponent extends ConfirmOrCancelModal {
   saveProgressMenuIsShown: boolean = false;
 
   constructor(
+    private ngbModal: NgbModal,
+    private bottomSheet: MatBottomSheet,
+    private windowDimensionsService: WindowDimensionsService,
     private ngbActiveModal: NgbActiveModal,
     private i18nLanguageCodeService: I18nLanguageCodeService,
     private urlInterpolationService: UrlInterpolationService,
@@ -109,6 +119,7 @@ export class LessonInformationCardModalComponent extends ConfirmOrCancelModal {
     private progressUrlService: ProgressUrlService,
     private checkpointCelebrationUtilityService: CheckpointCelebrationUtilityService,
     private playerPositionService: PlayerPositionService,
+    private platformFeatureService: PlatformFeatureService,
     private siteAnalyticsService: SiteAnalyticsService,
     private signInEventService: SignInEventService
   ) {
@@ -344,6 +355,45 @@ export class LessonInformationCardModalComponent extends ConfirmOrCancelModal {
       this.playerPositionService.onActiveCardChanged.emit();
       this.ngbActiveModal.close();
     }
+  }
+
+  isWebFeedbackModalFeatureFlagEnabled(): boolean {
+    return this.platformFeatureService.status.WebFeedbackModalEnabled.isEnabled;
+  }
+
+  showReportAnIssueModal(): void {
+    if (this.isMobileScreenSize()) {
+      this.bottomSheet.open(FeedbackModalComponent, {
+        data: {feedbackModalType: FeedbackModalType.LESSON_ISSUE},
+      });
+      return;
+    }
+    const modalRef = this.ngbModal.open(FeedbackModalComponent, {
+      backdrop: 'static',
+    });
+
+    modalRef.componentInstance.feedbackModalType =
+      FeedbackModalType.LESSON_ISSUE;
+  }
+
+  showSendLessonFeedbackModal(): void {
+    if (this.isMobileScreenSize()) {
+      this.bottomSheet.open(FeedbackModalComponent, {
+        data: {feedbackModalType: FeedbackModalType.LESSON_FEEDBACK},
+      });
+      return;
+    }
+
+    const modalRef = this.ngbModal.open(FeedbackModalComponent, {
+      backdrop: 'static',
+    });
+
+    modalRef.componentInstance.feedbackModalType =
+      FeedbackModalType.LESSON_FEEDBACK;
+  }
+
+  isMobileScreenSize(): boolean {
+    return this.windowDimensionsService.getWidth() <= MOBILE_SCREEN_BREAKPOINT;
   }
 
   closeSaveProgressMenu(): void {
