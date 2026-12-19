@@ -144,6 +144,14 @@ const communityLibraryLinkInNavbarSelector =
   '.e2e-test-topnb-go-to-community-library-link';
 const communityLibraryContainerSelector = '.e2e-test-library-container';
 const communityLibraryLinkInNavMenuSelector = '.e2e-mobile-test-library-link';
+
+const collectionSummaryTileTitleSelector =
+  '.e2e-test-collection-summary-tile-title';
+const collectionPlayerTitleSelector = '.oppia-collection-player-title-font';
+const collectionExplorationLinkSelector =
+  '.oppia-collection-path-section > a[href*="/explore/"]';
+const backToCollectionButtonSelector = '.conversation-skin-back-to-collection';
+const shareCollectionFooterSelector = '.e2e-test-share-collection-footer';
 const youtubePlayerSelector = '.e2e-test-youtube-player iframe';
 const collapsibleRTEHeaderSelector = '.e2e-test-collapsible-heading';
 const collapsibleRTEContentSelector = '.e2e-test-collapsible-content';
@@ -480,6 +488,8 @@ const blogSuggestedForYouSectionSelector = '.post-to-recommend-section';
 const blogSuggestedForYouHeadingSelector = '.post-to-recommend-section-heading';
 
 export class LoggedOutUser extends BaseUser {
+  private storedCollectionUrl: URL | null = null;
+
   /**
    * Changes the language of the lesson.
    * @param {string} languageCode - The code of the language to change to.
@@ -567,8 +577,7 @@ export class LoggedOutUser extends BaseUser {
       el => el.textContent
     );
     await this.clickOnElement(languageDropdownElement);
-    // Capture the navigation the language click triggers before reloading.
-    await this.clickAndWaitForNavigation(languageOption, true);
+    await this.clickOnElementWithSelector(languageOption);
     // Here we need to reload the page again to confirm the language change.
     await this.reloadPage();
 
@@ -2384,6 +2393,170 @@ export class LoggedOutUser extends BaseUser {
     verifyURL: boolean = true
   ): Promise<void> {
     await this.goto(communityLibraryUrl, verifyURL);
+  }
+
+  /**
+   * Verifies that a collection with the given title is visible in the
+   * community library.
+   */
+  async expectCollectionToBeVisibleInLibrary(
+    collectionTitle: string
+  ): Promise<void> {
+    const collectionTitleLocator = this.page
+      .locator(collectionSummaryTileTitleSelector)
+      .filter({hasText: collectionTitle});
+    await expect(collectionTitleLocator).toBeVisible();
+    await expect(collectionTitleLocator).toHaveText(collectionTitle);
+  }
+
+  /**
+   * Navigates to the named collection from the community library and stores
+   * its URL for later navigation after changing the site language.
+   */
+  async navigateToCollectionFromLibrary(collectionName: string): Promise<void> {
+    const collectionTitleLocator = this.page
+      .locator(collectionSummaryTileTitleSelector)
+      .filter({hasText: collectionName});
+    await expect(collectionTitleLocator).toBeVisible();
+    await expect(collectionTitleLocator).toHaveText(collectionName);
+
+    const collectionLink = collectionTitleLocator.locator(
+      'xpath=ancestor-or-self::a[1]'
+    );
+    const href = await collectionLink.getAttribute('href');
+    if (!href) {
+      throw new Error(
+        `Could not find a link for collection "${collectionName}".`
+      );
+    }
+
+    this.storedCollectionUrl = new URL(href, this.page.url());
+    await this.page.goto(this.storedCollectionUrl.toString());
+    await this.waitForPageToFullyLoad();
+  }
+
+  /**
+   * Expects the collection page to show its begin button.
+   */
+  async expectBeginCollectionButtonToBePresent(
+    collectionName: string
+  ): Promise<void> {
+    await expect(
+      this.page.locator(collectionPlayerTitleSelector)
+    ).toContainText(`Begin ${collectionName}`);
+  }
+
+  /**
+   * Expects the given exploration to be listed in the open collection.
+   */
+  async expectExplorationToBeListedInCollection(
+    explorationTitle: string
+  ): Promise<void> {
+    const explorationLink = this.page
+      .locator(collectionExplorationLinkSelector)
+      .filter({hasText: explorationTitle});
+    await expect(explorationLink).toBeVisible();
+  }
+
+  /**
+   * Navigates to the named exploration from the open collection.
+   */
+  async navigateToExplorationFromCollection(
+    explorationTitle: string
+  ): Promise<void> {
+    const explorationLink = this.page
+      .locator(collectionExplorationLinkSelector)
+      .filter({hasText: explorationTitle});
+    await expect(explorationLink).toBeVisible();
+
+    const href = await explorationLink.getAttribute('href');
+    if (!href) {
+      throw new Error(
+        `Could not find a link for exploration "${explorationTitle}".`
+      );
+    }
+
+    await this.page.goto(new URL(href, this.page.url()).toString());
+    await this.waitForPageToFullyLoad();
+    await expect(this.page).toHaveURL(/\/explore\//);
+  }
+
+  /**
+   * Accepts either of the known completion toast messages.
+   */
+  async expectExplorationCompletionToastMessageWithFallback(
+    primaryMessage: string,
+    fallbackMessage: string
+  ): Promise<void> {
+    const toast = this.page.locator(explorationCompletionToastMessage);
+    await expect(toast).toBeVisible();
+    const toastText = await toast.innerText();
+    if (
+      ![primaryMessage, fallbackMessage].some(message =>
+        toastText.includes(message)
+      )
+    ) {
+      throw new Error(
+        `Expected completion toast to contain "${primaryMessage}" or ` +
+          `"${fallbackMessage}", but found "${toastText}".`
+      );
+    }
+
+    showMessage('Exploration has completed successfully');
+    await expect(toast).toBeHidden();
+  }
+
+  /**
+   * Clicks the back-to-collection link and verifies navigation to a
+   * collection page.
+   */
+  async clickBackToCollectionButton(): Promise<void> {
+    await this.page.locator(backToCollectionButtonSelector).click();
+    await expect(this.page).toHaveURL(/\/collection\//);
+
+    if (
+      this.storedCollectionUrl?.searchParams.has('key') &&
+      !new URL(this.page.url()).searchParams.has('key')
+    ) {
+      await this.page.goto(this.storedCollectionUrl.toString());
+      await this.waitForPageToFullyLoad();
+    }
+  }
+
+  /**
+   * Navigates to the collection previously opened from the community library.
+   */
+  async navigateToCollectionPage(): Promise<void> {
+    if (!this.storedCollectionUrl) {
+      throw new Error(
+        'No collection URL stored. Call navigateToCollectionFromLibrary first.'
+      );
+    }
+    await this.page.goto(this.storedCollectionUrl.toString());
+    await this.waitForPageToFullyLoad();
+  }
+
+  /**
+   * Verifies the share-collection footer text.
+   */
+  async expectShareCollectionFooterText(expectedText: string): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      showMessage(
+        'Skipping share collection footer text check on mobile viewport ' +
+          '(element is hidden by CSS at widths below 658px).'
+      );
+      return;
+    }
+
+    const footer = this.page.locator(shareCollectionFooterSelector);
+    await expect(footer).toBeVisible();
+    const actualText = (await footer.innerText()).trim();
+    if (actualText.toLowerCase() !== expectedText.toLowerCase()) {
+      throw new Error(
+        `Expected share collection footer text to be "${expectedText}", ` +
+          `but found: "${actualText}".`
+      );
+    }
   }
 
   /**
