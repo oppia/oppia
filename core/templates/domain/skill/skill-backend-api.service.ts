@@ -22,9 +22,13 @@ import {HttpClient} from '@angular/common/http';
 import {BackendChangeObject} from 'domain/editor/undo_redo/change.model';
 import {SkillDomainConstants} from 'domain/skill/skill-domain.constants';
 import {Skill, SkillBackendDict} from 'domain/skill/skill.model';
-import {SkillSummaryBackendDict} from 'domain/skill/skill-summary.model';
+import {
+  SkillSummary,
+  SkillSummaryBackendDict,
+} from 'domain/skill/skill-summary.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {Observable} from 'rxjs';
+import {map} from 'rxjs/operators';
 
 interface FetchSkillBackendResponse {
   skill_dict: SkillBackendDict;
@@ -41,9 +45,7 @@ export interface FetchSkillResponse {
   assignedSkillTopicData: {
     [topicName: string]: string;
   };
-  groupedSkillSummaries: {
-    [topicName: string]: SkillSummaryBackendDict[];
-  };
+  groupedSkillSummaries: Record<string, SkillSummary[]>;
 }
 
 interface FetchMultiSkillsBackendResponse {
@@ -72,38 +74,46 @@ export class SkillBackendApiService {
   ) {}
 
   async fetchSkillAsync(skillId: string): Promise<FetchSkillResponse> {
-    return new Promise((resolve, reject) => {
-      const skillDataUrl = this.urlInterpolationService.interpolateUrl(
-        SkillDomainConstants.EDITABLE_SKILL_DATA_URL_TEMPLATE,
-        {
-          skill_id: skillId,
-        }
-      );
+    const skillDataUrl = this.urlInterpolationService.interpolateUrl(
+      SkillDomainConstants.EDITABLE_SKILL_DATA_URL_TEMPLATE,
+      {skill_id: skillId}
+    );
 
-      this.http
-        .get<FetchSkillBackendResponse>(skillDataUrl)
-        .toPromise()
-        .then(
-          response => {
-            resolve({
-              skill: Skill.createFromBackendDict(response.skill_dict),
-              assignedSkillTopicData: response.assigned_skill_topic_data_dict,
-              // TODO(nishantwrp): Refactor this property to return SkillSummary
-              // domain objects instead of backend dicts.
-              groupedSkillSummaries: response.grouped_skill_summaries,
-            });
-          },
-          errorResponse => {
-            reject(errorResponse.error.error);
-          }
-        );
-    });
+    return this.http
+      .get<FetchSkillBackendResponse>(skillDataUrl)
+      .toPromise()
+      .then(
+        response => {
+          const groupedSkillSummaries = Object.fromEntries(
+            Object.entries(response.grouped_skill_summaries).map(
+              ([topicName, summaries]) => [
+                topicName,
+                summaries.map(summary =>
+                  SkillSummary.createFromBackendDict(summary)
+                ),
+              ]
+            )
+          );
+          return {
+            skill: Skill.createFromBackendDict(response.skill_dict),
+            assignedSkillTopicData: response.assigned_skill_topic_data_dict,
+            groupedSkillSummaries,
+          };
+        },
+        errorResponse => Promise.reject(errorResponse.error.error)
+      );
   }
 
-  fetchAllSkills(): Observable<{skills: SkillBackendDict[]}> {
-    return this.http.get<{skills: SkillBackendDict[]}>(
-      SkillDomainConstants.FETCH_SKILLS_URL_TEMPLATE
-    );
+  fetchAllSkills(): Observable<Skill[]> {
+    return this.http
+      .get<FetchMultiSkillsBackendResponse>(
+        SkillDomainConstants.FETCH_SKILLS_URL_TEMPLATE
+      )
+      .pipe(
+        map(response =>
+          response.skills.map(skill => Skill.createFromBackendDict(skill))
+        )
+      );
   }
 
   async fetchMultiSkillsAsync(skillIds: string[]): Promise<Skill[]> {

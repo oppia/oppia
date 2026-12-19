@@ -24,6 +24,7 @@ import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {AppConstants} from 'app.constants';
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
+import {SkillSummary} from 'domain/skill/skill-summary.model';
 import {Skill, SkillBackendDict} from 'domain/skill/skill.model';
 
 describe('Skill backend API service', () => {
@@ -85,16 +86,13 @@ describe('Skill backend API service', () => {
   });
 
   it('should fetch all skills', fakeAsync(() => {
-    const skills: SkillBackendDict[] = [];
-    skills.push(Skill.createFromBackendDict(skillBackendDict).toBackendDict());
-    const skillsResponse = {
-      skills: skills,
-    };
+    const skillsResponse = {skills: [skillBackendDict]};
     skillBackendApiService
       .fetchAllSkills()
       .toPromise()
       .then(res => {
-        expect(res).toEqual(skillsResponse);
+        expect(res).toEqual([Skill.createFromBackendDict(skillBackendDict)]);
+        expect(res[0] instanceof Skill).toBeTrue();
       });
     let req = httpTestingController.expectOne('/fetch_skills');
     expect(req.request.method).toEqual('GET');
@@ -119,6 +117,7 @@ describe('Skill backend API service', () => {
     };
     const groupedSkillSummaries = {
       topic: [skillSummaryBackendDict],
+      emptyTopic: [],
     };
 
     const backendResponse = {
@@ -130,11 +129,17 @@ describe('Skill backend API service', () => {
     const expectedResponse = {
       skill: skill,
       assignedSkillTopicData: assignedSkillTopicData,
-      groupedSkillSummaries: groupedSkillSummaries,
+      groupedSkillSummaries: {
+        topic: [SkillSummary.createFromBackendDict(skillSummaryBackendDict)],
+        emptyTopic: [],
+      },
     };
 
     skillBackendApiService.fetchSkillAsync('1').then(response => {
       expect(response).toEqual(expectedResponse);
+      expect(
+        response.groupedSkillSummaries.topic[0] instanceof SkillSummary
+      ).toBeTrue();
     });
 
     let req = httpTestingController.expectOne('/skill_editor_handler/data/1');
