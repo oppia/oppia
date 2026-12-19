@@ -1,4 +1,5 @@
 <div aria-label="audio menu" class="audio-header" *ngIf="isAudioBarAvailable()"
+     [attr.dir]="isLanguageRTL() ? 'rtl' : 'ltr'"
      [ngClass]="{'audio-header-margin': explorationPlayerModeIsActive}" headroom>
 
   <div *ngIf="audioBarIsExpanded" class="audio-bar-expanded e2e-test-lp-audio-bar" headroom>

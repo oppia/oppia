@@ -223,6 +223,25 @@ describe('Content translation language service', () => {
     expect(ctls.getCurrentContentLanguageCode()).toBe(initialLanguageCode);
   });
 
+  it('should emit contentLanguageCodeChangeEventEmitter when the language code changes', () => {
+    ctls.init(availableLanguageCodes, [], 'en');
+    const emittedCodes: string[] = [];
+    ctls.contentLanguageCodeChangeEventEmitter.subscribe(code =>
+      emittedCodes.push(code)
+    );
+
+    ctls.setCurrentContentLanguageCode('fr');
+    expect(emittedCodes).toEqual(['fr']);
+  });
+
+  it('should not emit contentLanguageCodeChangeEventEmitter when the language code is unchanged', () => {
+    ctls.init(availableLanguageCodes, [], 'en');
+    const emitSpy = spyOn(ctls.contentLanguageCodeChangeEventEmitter, 'emit');
+
+    ctls.setCurrentContentLanguageCode('en');
+    expect(emitSpy).not.toHaveBeenCalled();
+  });
+
   it('should check new lesson player feature flag when enabled', () => {
     mockPlatformFeatureService.status.NewLessonPlayer.isEnabled = true;
     expect(ctls.isNewLessonPlayerEnabled()).toBe(true);

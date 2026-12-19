@@ -17,6 +17,7 @@
  */
 
 import {Subscription} from 'rxjs';
+import {Direction} from '@angular/cdk/bidi';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {ChangeDetectorRef, Component, Input} from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -27,6 +28,7 @@ import {
   OnSubmitFn,
 } from '../../services/current-interaction.service';
 import {ExplorationRecommendationsService} from '../../services/exploration-recommendations.service';
+import {ContentTranslationLanguageService} from '../../services/content-translation-language.service';
 import {HintsAndSolutionManagerService} from '../../services/hints-and-solution-manager.service';
 import {
   I18nLanguageCodeService,
@@ -81,6 +83,7 @@ export class ConversationSkinComponent {
 
   isLoggedIn: boolean = false;
   voiceoversAreLoaded: boolean = false;
+  contentDir: Direction = 'ltr';
   collectionTitle: string | null = null;
   explorationId!: string;
   isIframed!: boolean;
@@ -112,6 +115,7 @@ export class ConversationSkinComponent {
     private hintsAndSolutionManagerService: HintsAndSolutionManagerService,
     private conceptCardManagerService: ConceptCardManagerService,
     private i18nLanguageCodeService: I18nLanguageCodeService,
+    private contentTranslationLanguageService: ContentTranslationLanguageService,
     private imagePreloaderService: ImagePreloaderService,
     private learnerAnswerInfoService: LearnerAnswerInfoService,
     private learnerParamsService: LearnerParamsService,
@@ -139,6 +143,17 @@ export class ConversationSkinComponent {
   ngOnInit(): void {
     this.editorPreviewMode =
       this.pageContextService.isInExplorationEditorPage();
+
+    this.updateContentDir(
+      this.contentTranslationLanguageService.getCurrentContentLanguageCode()
+    );
+    this.directiveSubscriptions.add(
+      this.contentTranslationLanguageService.contentLanguageCodeChangeEventEmitter.subscribe(
+        (newLanguageCode: string) => {
+          this.updateContentDir(newLanguageCode);
+        }
+      )
+    );
     this.correctnessFooterIsShown =
       !this.pageContextService.isInDiagnosticTestPlayerPage();
 
@@ -409,6 +424,14 @@ export class ConversationSkinComponent {
       this.submitButtonIsDisabled = submitButtonIsDisabled;
       this.changeDetectorRef.detectChanges();
     }
+  }
+
+  private updateContentDir(contentLanguageCode: string): void {
+    this.contentDir = this.i18nLanguageCodeService.isLanguageRTL(
+      contentLanguageCode
+    )
+      ? 'rtl'
+      : 'ltr';
   }
 
   ngOnDestroy(): void {
