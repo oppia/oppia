@@ -84,7 +84,7 @@ test.describe('Community Library Browser', function () {
       'Story 1',
       'Chapter 1'
     );
-    await communityLibraryBrowser.continueToNextCardAsLoggedOutUser();
+    await communityLibraryBrowser.continueToNextCard();
 
     // Subscribe to creator.
     await communityLibraryBrowser.openLessonInfoModal();

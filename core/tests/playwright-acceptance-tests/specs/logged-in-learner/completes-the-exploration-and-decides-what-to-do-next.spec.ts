@@ -53,7 +53,7 @@ test.describe('Logged-In Learner', function () {
 
   test('should be able to rate the lesson', async function () {
     await loggedInUser.playExplorationAsLoggedInUser(explorationId);
-    await loggedInUser.continueToNextCardAsLoggedOutUser();
+    await loggedInUser.continueToNextCard();
 
     // Rate exploration and give feedback.
     await loggedInUser.expectRatingStarsToBeVisible();

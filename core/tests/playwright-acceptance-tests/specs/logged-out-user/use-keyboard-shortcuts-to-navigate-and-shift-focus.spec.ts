@@ -122,7 +122,7 @@ test.describe('Logged-out User', function () {
     // Skips to the main content.
     await loggedOutUser.verifyFocusAfterShortcut('s');
 
-    await loggedOutUser.continueToNextCardAsLoggedOutUser();
+    await loggedOutUser.continueToNextCard();
 
     // Expects the focus to be on the back button in lesson player.
     await loggedOutUser.verifyFocusAfterShortcut('k');
