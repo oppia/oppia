@@ -196,7 +196,16 @@ class AssetDevHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
     def _parse_byte_range(
         range_header: str, file_size: int
     ) -> Optional[Tuple[int, int]]:
-        """Parses and validates a single HTTP Range header against file_size."""
+        """Parses and validates a single HTTP Range header against file_size.
+
+        Args:
+            range_header: str. The raw HTTP Range header value.
+            file_size: int. Total size of the asset in bytes.
+
+        Returns:
+            tuple(int, int)|None. Inclusive (start, end) byte indices if valid
+            and satisfiable, or None otherwise.
+        """
         match = _BYTE_RANGE_HEADER_REGEX.fullmatch(range_header.strip())
         if not match or file_size == 0:
             return None

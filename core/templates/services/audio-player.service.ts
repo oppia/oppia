@@ -224,8 +224,8 @@ export class AudioPlayerService {
     if (!this._currentTrack) {
       return undefined;
     }
-    return (this._currentTrack as unknown as {_sounds?: HowlSound[]})
-      ._sounds?.[0];
+    const track = this._currentTrack as unknown as {_sounds?: HowlSound[]};
+    return track._sounds?.[0];
   }
 
   private _seekTo(targetPos: number): void {
