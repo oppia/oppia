@@ -36,13 +36,18 @@ if MYPY:  # pragma: no cover
 class DeleteLearnerPlaylistModelsJob(base_jobs.JobBase):
     """Job that deletes LearnerPlaylistModel entities."""
 
-    def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
-        """Deletes LearnerPlaylistModel entities from the datastore.
+    DATASTORE_UPDATES_ALLOWED = True
+
+    def _get_learner_playlist_models(
+        self,
+    ) -> beam.PCollection[user_models.LearnerPlaylistModel]:
+        """Returns all LearnerPlaylistModel entities.
 
         Returns:
-            PCollection. A PCollection containing the count of deleted models.
+            PCollection. A PCollection containing all LearnerPlaylistModel
+            entities, including soft-deleted ones.
         """
-        learner_playlist_models = (
+        return (
             self.pipeline
             | 'Get all LearnerPlaylistModels'
             >> ndb_io.GetModels(
@@ -50,16 +55,42 @@ class DeleteLearnerPlaylistModelsJob(base_jobs.JobBase):
             )
         )
 
-        unused_delete_result = (
-            learner_playlist_models
-            | 'Extract keys' >> beam.Map(lambda model: model.key)
-            | 'Delete all models' >> ndb_io.DeleteModels()
-        )
+    def _get_count_result_prefix(self) -> str:
+        """Returns the prefix used for the count job run result.
+
+        Returns:
+            str. The prefix describing whether models were deleted or would be
+            deleted.
+        """
+        if self.DATASTORE_UPDATES_ALLOWED:
+            return 'LEARNER PLAYLIST MODELS DELETED'
+        return 'LEARNER PLAYLIST MODELS TO DELETE'
+
+    def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
+        """Deletes LearnerPlaylistModel entities from the datastore.
+
+        Returns:
+            PCollection. A PCollection containing the count of deleted models.
+        """
+        learner_playlist_models = self._get_learner_playlist_models()
+
+        if self.DATASTORE_UPDATES_ALLOWED:
+            unused_delete_result = (
+                learner_playlist_models
+                | 'Extract keys' >> beam.Map(lambda model: model.key)
+                | 'Delete all models' >> ndb_io.DeleteModels()
+            )
 
         return (
             learner_playlist_models
-            | 'Count deleted models'
+            | 'Count learner playlist models'
             >> job_result_transforms.CountObjectsToJobRunResult(
-                'LEARNER PLAYLIST MODELS DELETED'
+                self._get_count_result_prefix()
             )
         )
+
+
+class AuditDeleteLearnerPlaylistModelsJob(DeleteLearnerPlaylistModelsJob):
+    """Job that audits LearnerPlaylistModel entities pending deletion."""
+
+    DATASTORE_UPDATES_ALLOWED = False

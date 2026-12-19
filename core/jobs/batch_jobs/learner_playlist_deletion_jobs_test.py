@@ -65,3 +65,46 @@ class DeleteLearnerPlaylistModelsJobTests(job_test_utils.JobTestBase):
 
         self.assertIsNone(user_models.LearnerPlaylistModel.get_by_id('user_1'))
         self.assertIsNone(user_models.LearnerPlaylistModel.get_by_id('user_2'))
+
+
+class AuditDeleteLearnerPlaylistModelsJobTests(job_test_utils.JobTestBase):
+    """Tests for AuditDeleteLearnerPlaylistModelsJob."""
+
+    JOB_CLASS = (
+        learner_playlist_deletion_jobs.AuditDeleteLearnerPlaylistModelsJob
+    )
+
+    def test_job_with_no_models(self) -> None:
+        self.assert_job_output_is_empty()
+
+    def test_job_reports_learner_playlist_models_without_deleting(self) -> None:
+        model_1 = self.create_model(
+            user_models.LearnerPlaylistModel,
+            id='user_1',
+            exploration_ids=['exp_1'],
+            collection_ids=['col_1'],
+        )
+        model_2 = self.create_model(
+            user_models.LearnerPlaylistModel,
+            id='user_2',
+            exploration_ids=['exp_2'],
+            collection_ids=[],
+        )
+        model_1.update_timestamps()
+        model_2.update_timestamps()
+        self.put_multi([model_1, model_2])
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'LEARNER PLAYLIST MODELS TO DELETE SUCCESS: 2'
+                )
+            ]
+        )
+
+        self.assertIsNotNone(
+            user_models.LearnerPlaylistModel.get_by_id('user_1')
+        )
+        self.assertIsNotNone(
+            user_models.LearnerPlaylistModel.get_by_id('user_2')
+        )
