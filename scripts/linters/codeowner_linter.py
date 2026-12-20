@@ -20,9 +20,10 @@ from __future__ import annotations
 
 import glob
 import os
+import re
 import subprocess
 
-from typing import Final, Iterator, List, Tuple
+from typing import Dict, Final, Iterator, List, Tuple
 
 from .. import concurrent_task_utils
 from . import linter_utils
@@ -32,6 +33,7 @@ if MYPY:  # pragma: no cover
     from scripts.linters import run_lint_checks
 
 CODEOWNER_FILEPATH: Final = '.github/CODEOWNERS'
+TEAM_OWNER_REGEX: Final = re.compile(r'^@[A-Za-z0-9-]+/[A-Za-z0-9_-]+$')
 
 # This list needs to be in sync with the important patterns in the CODEOWNERS
 # file.
@@ -231,6 +233,7 @@ class CodeownerLintChecksManager(linter_utils.BaseLinter):
         critical_file_section_found = False
         inside_blanket_codeowners_section = False
         important_rules_in_critical_section = []
+        seen_patterns: Dict[str, int] = {}
         file_patterns = []
         ignored_dir_patterns = []
         for line_num, line in enumerate(
@@ -254,7 +257,10 @@ class CodeownerLintChecksManager(linter_utils.BaseLinter):
                     self.error_messages.append(error_message)
                     self.failed = True
 
-                if '@' not in line:
+                rule_without_comment = line.split('#', 1)[0].strip()
+                tokens = re.split(r'(?<!\\)\s+', rule_without_comment)
+                owners = tokens[1:]
+                if not owners:
                     error_message = (
                         '%s --> Pattern on line %s doesn\'t have '
                         'codeowner' % (CODEOWNER_FILEPATH, line_num + 1)
@@ -263,7 +269,35 @@ class CodeownerLintChecksManager(linter_utils.BaseLinter):
                     self.failed = True
                 else:
                     # Extract the file pattern from the line.
-                    line_in_concern = line.split('@')[0].strip()
+                    line_in_concern = tokens[0]
+                    for owner in owners:
+                        if not TEAM_OWNER_REGEX.match(owner):
+                            error_message = (
+                                '%s --> Codeowner \'%s\' on line %s is not a '
+                                'team. Only GitHub teams (e.g. '
+                                '@oppia/<team-name>) are allowed.'
+                                % (CODEOWNER_FILEPATH, owner, line_num + 1)
+                            )
+                            self.error_messages.append(error_message)
+                            self.failed = True
+
+                    normalized_pattern = line_in_concern.rstrip('/') or '/'
+                    if normalized_pattern in seen_patterns:
+                        error_message = (
+                            '%s --> Duplicate pattern \'%s\' found on line %s '
+                            '(first defined on line %s).'
+                            % (
+                                CODEOWNER_FILEPATH,
+                                line_in_concern,
+                                line_num + 1,
+                                seen_patterns[normalized_pattern],
+                            )
+                        )
+                        self.error_messages.append(error_message)
+                        self.failed = True
+                    else:
+                        seen_patterns[normalized_pattern] = line_num + 1
+
                     # This is being populated for the important rules
                     # check.
                     if critical_file_section_found:

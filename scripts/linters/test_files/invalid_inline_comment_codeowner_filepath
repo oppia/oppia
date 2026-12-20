@@ -10,8 +10,8 @@
 #
 # On modifying this list make sure to keep the CODEOWNER_IMPORTANT_PATHS list
 # in scripts/linters/run_lint_checks.py in sync with the modifications.
-/requirements.txt @vojtechjelinek
-/package.json @vojtechjelinek
-/yarn.lock @vojtechjelinek
-/scripts/install_third_party_libs.py @vojtechjelinek
-/.github/CODEOWNERS @DubeySandeep # Invalid inline comment
+/requirements.txt @oppia/dev-workflow-reviewers
+/package.json @oppia/dev-workflow-reviewers
+/yarn.lock @oppia/dev-workflow-reviewers
+/scripts/install_third_party_libs.py @oppia/dev-workflow-reviewers
+/.github/CODEOWNERS @oppia/dev-workflow-reviewers # Invalid inline comment
