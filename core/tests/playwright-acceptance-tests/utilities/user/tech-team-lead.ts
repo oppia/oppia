@@ -53,6 +53,22 @@ interface ReportDetail extends ReportEntry {
 }
 
 export class TechTeamLead extends BaseUser {
+  private async expectVisibleText(
+    locator: Locator,
+    text: string
+  ): Promise<void> {
+    await expect(locator).toBeVisible();
+    await expect(locator).toHaveText(text);
+  }
+
+  private async expectVisibleTextContaining(
+    locator: Locator,
+    text: string
+  ): Promise<void> {
+    await expect(locator).toBeVisible();
+    await expect(locator).toContainText(text);
+  }
+
   /**
    * Opens the dashboard from the signed-in user's open profile dropdown.
    */
@@ -60,7 +76,7 @@ export class TechTeamLead extends BaseUser {
     const link = this.page.locator(
       '.e2e-test-technical-feedback-dashboard-link'
     );
-    await expect(link).toHaveText('Technical Feedback Dashboard');
+    await this.expectVisibleText(link, 'Technical Feedback Dashboard');
     await link.click();
     await this.expectTechnicalFeedbackDashboard();
   }
@@ -73,9 +89,10 @@ export class TechTeamLead extends BaseUser {
     await expect(
       this.page.locator('.e2e-test-technical-feedback-dashboard-page-content')
     ).toBeVisible();
-    await expect(
-      this.page.locator('.e2e-test-technical-feedback-dashboard-page-header')
-    ).toHaveText('Technical Feedback Dashboard');
+    await this.expectVisibleText(
+      this.page.locator('.e2e-test-technical-feedback-dashboard-page-header'),
+      'Technical Feedback Dashboard'
+    );
     const filters = this.page.locator(filterBar);
     await expect(filters).toBeVisible();
     await expect(filters.locator(teamSelect)).toBeVisible();
@@ -174,8 +191,8 @@ export class TechTeamLead extends BaseUser {
     label: string,
     value: string
   ): Promise<void> {
-    await expect(this.detail(`${field}-label`)).toHaveText(label);
-    await expect(this.detail(`${field}-value`)).toHaveText(value);
+    await this.expectVisibleText(this.detail(`${field}-label`), label);
+    await this.expectVisibleText(this.detail(`${field}-value`), value);
   }
 
   /**
@@ -189,23 +206,34 @@ export class TechTeamLead extends BaseUser {
 
   private async expectReportDetail(report: ReportDetail): Promise<void> {
     await expect(this.detail('card')).toBeVisible();
-    await expect(this.detail('title')).toHaveText('Feedback Detail');
+    await this.expectVisibleText(this.detail('title'), 'Feedback Detail');
     await expect(this.detail('back-btn')).toBeVisible();
-    await expect(this.detail('user-feedback-section')).toContainText(
+    await this.expectVisibleTextContaining(
+      this.detail('user-feedback-section'),
       "User's Feedback Message"
     );
-    await expect(this.detail('user-message')).toHaveText(report.description);
-    await expect(
-      this.page.locator('.e2e-test-feedback-details-section')
-    ).toContainText('Details');
-    await expect(this.detail('submitted-label')).toHaveText('Submitted');
+    await this.expectVisibleText(
+      this.detail('user-message'),
+      report.description
+    );
+    await this.expectVisibleTextContaining(
+      this.page.locator('.e2e-test-feedback-details-section'),
+      'Details'
+    );
+    await this.expectVisibleText(this.detail('submitted-label'), 'Submitted');
     await this.expectReportStatus(report.status);
     await this.expectDetailField('source', 'Source', report.source);
     await this.expectDetailField('platform', 'Platform', 'Web');
-    await expect(this.detail('page-url-label')).toHaveText('Page URL');
-    await expect(this.detail('page-url-value')).toContainText(report.pageUrl);
+    await this.expectVisibleText(this.detail('page-url-label'), 'Page URL');
+    await this.expectVisibleTextContaining(
+      this.detail('page-url-value'),
+      report.pageUrl
+    );
     if (report.category) {
-      await expect(this.detail('category-chip')).toHaveText(report.category);
+      await this.expectVisibleText(
+        this.detail('category-chip'),
+        report.category
+      );
       await this.expectDetailField('category', 'Category', report.category);
     } else {
       await expect(this.detail('category-label')).toBeHidden();
@@ -245,11 +273,13 @@ export class TechTeamLead extends BaseUser {
   }
 
   private async expectSessionInformation(present: boolean): Promise<void> {
-    await expect(this.detail('session-info-section')).toContainText(
+    await this.expectVisibleTextContaining(
+      this.detail('session-info-section'),
       'Session Information'
     );
     if (!present) {
-      await expect(this.detail('no-sessionLogs')).toHaveText(
+      await this.expectVisibleText(
+        this.detail('no-sessionLogs'),
         'No session information was attached to this report.'
       );
       return;
@@ -260,7 +290,7 @@ export class TechTeamLead extends BaseUser {
       'failed-requests': 'Failed requests',
       'navigation-history': 'Navigation history',
     })) {
-      await expect(this.detail(`${field}-label`)).toHaveText(label);
+      await this.expectVisibleText(this.detail(`${field}-label`), label);
       await expect(this.detail(`${field}-value`)).toBeVisible();
     }
   }
@@ -275,9 +305,10 @@ export class TechTeamLead extends BaseUser {
     stateIndex: string,
     answer: string
   ): Promise<void> {
-    await expect(
-      this.page.locator('.e2e-feedback-detail-lesson-context-section')
-    ).toContainText('Lesson Context');
+    await this.expectVisibleTextContaining(
+      this.page.locator('.e2e-feedback-detail-lesson-context-section'),
+      'Lesson Context'
+    );
     await this.expectDetailField('exploration', 'Exploration', explorationId);
     await this.expectDetailField('version', 'Version', version);
     await this.expectDetailField('state-name', 'State', stateName);
@@ -304,7 +335,7 @@ export class TechTeamLead extends BaseUser {
     href: string,
     destination: string = href
   ): Promise<void> {
-    await expect(link).toHaveText(label);
+    await this.expectVisibleText(link, label);
     await expect(link).toHaveAttribute('href', href);
     const [popup] = await Promise.all([
       this.page.waitForEvent('popup', {timeout: 30000}),
@@ -321,10 +352,14 @@ export class TechTeamLead extends BaseUser {
 
   private async expectReportStatus(status: ReportStatus): Promise<void> {
     const label = FEEDBACK_STATUS_LABELS[status];
-    await expect(this.detail('status-chip')).toHaveText(label);
+    await this.expectVisibleText(this.detail('status-chip'), label);
     await this.expectDetailField('status', 'Status', label);
-    await expect(this.detail('actions-section')).toContainText('Actions');
-    await expect(this.detail('action-status-label')).toHaveText(
+    await this.expectVisibleTextContaining(
+      this.detail('actions-section'),
+      'Actions'
+    );
+    await this.expectVisibleText(
+      this.detail('action-status-label'),
       'Change status:'
     );
     for (const option of [

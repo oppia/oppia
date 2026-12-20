@@ -2175,7 +2175,9 @@ export class LoggedInUser extends BaseUser {
    */
   private async addFeedbackScreenshot(screenshotPath: string): Promise<void> {
     const modal = this.page.locator(feedbackModal);
-    await modal.locator(feedbackScreenshotInput).setInputFiles(screenshotPath);
+    const input = modal.locator(feedbackScreenshotInput);
+    await expect(input).toBeVisible();
+    await input.setInputFiles(screenshotPath);
 
     // The preview is rendered only after the screenshot is in local storage.
     const preview = modal.locator(feedbackScreenshotPreview);
@@ -2194,6 +2196,20 @@ export class LoggedInUser extends BaseUser {
       .toBe(true);
   }
 
+  // Check the response independently because a failed submission leaves the
+  // modal open and would otherwise time out waiting for it to close.
+  private async expectIssueReportSubmitted(): Promise<void> {
+    const response = await this.page.waitForResponse(
+      res =>
+        res.request().method() === 'POST' &&
+        new URL(res.url()).pathname === '/platform-feedback'
+    );
+    expect(
+      response.ok(),
+      `POST ${response.url()} returned HTTP ${response.status()} ${response.statusText()}`
+    ).toBe(true);
+  }
+
   /**
    * Submits the shared issue form and verifies that the server accepted it.
    */
@@ -2203,28 +2219,30 @@ export class LoggedInUser extends BaseUser {
   ): Promise<void> {
     const modal = this.page.locator(feedbackModal);
     const description = modal.locator(feedbackModalTextarea);
+    await expect(modal.locator('.e2e-test-modal-body')).toBeVisible();
+    await expect(description).toBeVisible();
     await description.fill(report.text);
     await expect(description).toHaveValue(report.text);
     if (report.screenshotPath) {
       await this.addFeedbackScreenshot(report.screenshotPath);
     }
     const logs = modal.locator(technicalLogsCheckbox);
+    const logsLabel = modal.locator(technicalLogsLabel);
     await expect(logs).toBeVisible();
-    await expect(modal.locator(technicalLogsLabel)).toHaveText(
+    await expect(logs).toBeChecked();
+    await expect(logsLabel).toBeVisible();
+    await expect(logsLabel).toHaveText(
       'Include technical error logs to help the team fix this faster (highly recommended).'
     );
-    await logs.setChecked(report.includeTechnicalLogs);
-    await expect(logs).toBeChecked({checked: report.includeTechnicalLogs});
+    if (!report.includeTechnicalLogs) {
+      await logs.uncheck();
+      await expect(logs).not.toBeChecked();
+    }
 
-    const [response] = await Promise.all([
-      this.page.waitForResponse(
-        res =>
-          res.request().method() === 'POST' &&
-          new URL(res.url()).pathname === '/platform-feedback'
-      ),
+    await Promise.all([
+      this.expectIssueReportSubmitted(),
       this.clickButtonInModal(title, 'confirm'),
     ]);
-    expect(response.ok()).toBe(true);
   }
 
   /**
