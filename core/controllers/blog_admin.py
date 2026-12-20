@@ -96,6 +96,15 @@ class BlogAdminHandler(
             }
         }
         role_to_action = role_services.get_role_actions()
+        updatable_roles = {
+            BLOG_POST_EDITOR: (
+                role_services.HUMAN_READABLE_ROLES[BLOG_POST_EDITOR]
+            ),
+        }
+        if self.current_user_is_super_admin:
+            updatable_roles[BLOG_ADMIN] = role_services.HUMAN_READABLE_ROLES[
+                BLOG_ADMIN
+            ]
         self.render_json(
             {
                 'platform_parameters': platform_params_for_blog_admin,
@@ -103,12 +112,7 @@ class BlogAdminHandler(
                     BLOG_POST_EDITOR: role_to_action[BLOG_POST_EDITOR],
                     BLOG_ADMIN: role_to_action[BLOG_ADMIN],
                 },
-                'updatable_roles': {
-                    BLOG_POST_EDITOR: (
-                        role_services.HUMAN_READABLE_ROLES[BLOG_POST_EDITOR]
-                    ),
-                    BLOG_ADMIN: role_services.HUMAN_READABLE_ROLES[BLOG_ADMIN],
-                },
+                'updatable_roles': updatable_roles,
             }
         )
 
@@ -199,6 +203,10 @@ class BlogAdminRolesHandler(
         assert self.normalized_payload is not None
         username = self.normalized_payload['username']
         role = self.normalized_payload['role']
+        if role == BLOG_ADMIN and not self.current_user_is_super_admin:
+            raise self.UnauthorizedUserException(
+                'Only super admins can assign the blog admin role.'
+            )
         user_id = user_services.get_user_id_from_username(username)
         if user_id is None:
             raise self.InvalidInputException(
