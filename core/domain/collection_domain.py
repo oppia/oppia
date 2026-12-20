@@ -30,7 +30,7 @@ import string
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import change_domain
+from core.domain import change_domain, collection_domain_errors
 
 from typing import Dict, Final, List, Literal, Optional, TypedDict, cast
 
@@ -1668,28 +1668,65 @@ class CollectionSummary:
         """Validates various properties of the CollectionSummary.
 
         Raises:
-            ValidationError. One or more attributes of the CollectionSummary
-                are invalid.
+            CollectionSummaryDomainError. One or more attributes of the
+                CollectionSummary are invalid.
         """
-        utils.require_valid_title(
-            self.title, 'the collection title', allow_empty=True
-        )
+        if not isinstance(self.title, str):
+            raise collection_domain_errors.InvalidCollectionTitleError(
+                'Expected the collection title to be a string, received %s'
+                % self.title
+            )
+        try:
+            utils.require_valid_title(
+                self.title, 'the collection title', allow_empty=True
+            )
+        except utils.ValidationError as e:
+            raise collection_domain_errors.InvalidCollectionTitleError(
+                str(e)
+            ) from e
 
-        utils.require_valid_name(
-            self.category, 'the collection category', allow_empty=True
-        )
+        if not isinstance(self.category, str):
+            raise collection_domain_errors.InvalidCollectionCategoryError(
+                '%s must be a string.' % self.category
+            )
+        try:
+            utils.require_valid_name(
+                self.category, 'the collection category', allow_empty=True
+            )
+        except utils.ValidationError as e:
+            raise collection_domain_errors.InvalidCollectionCategoryError(
+                str(e)
+            ) from e
+
+        if not isinstance(self.objective, str):
+            raise collection_domain_errors.InvalidCollectionObjectiveError(
+                self.objective
+            )
 
         if not utils.is_valid_language_code(self.language_code):
-            raise utils.ValidationError(
-                'Invalid language code: %s' % self.language_code
+            raise collection_domain_errors.InvalidCollectionLanguageCodeError(
+                self.language_code
+            )
+
+        if not isinstance(self.tags, list):
+            raise collection_domain_errors.InvalidCollectionTagError(
+                'Expected \'tags\' to be a list, received %s' % self.tags
             )
 
         for tag in self.tags:
+            if not isinstance(tag, str):
+                raise collection_domain_errors.InvalidCollectionTagError(
+                    'Expected each tag in \'tags\' to be a string, received '
+                    '\'%s\'' % tag
+                )
+
             if not tag:
-                raise utils.ValidationError('Tags should be non-empty.')
+                raise collection_domain_errors.InvalidCollectionTagError(
+                    'Tags should be non-empty.'
+                )
 
             if not re.match(constants.TAG_REGEX, tag):
-                raise utils.ValidationError(
+                raise collection_domain_errors.InvalidCollectionTagError(
                     'Tags should only contain lowercase letters and spaces, '
                     'received \'%s\'' % tag
                 )
@@ -1698,20 +1735,87 @@ class CollectionSummary:
                 tag[0] not in string.ascii_lowercase
                 or tag[-1] not in string.ascii_lowercase
             ):
-                raise utils.ValidationError(
+                raise collection_domain_errors.InvalidCollectionTagError(
                     'Tags should not start or end with whitespace, received '
                     '\'%s\'' % tag
                 )
 
             if re.search(r'\s\s+', tag):
-                raise utils.ValidationError(
+                raise collection_domain_errors.InvalidCollectionTagError(
                     'Adjacent whitespace in tags should be collapsed, '
                     'received \'%s\'' % tag
                 )
 
         if len(set(self.tags)) < len(self.tags):
-            raise utils.ValidationError(
-                'Expected tags to be unique, but found duplicates'
+            raise collection_domain_errors.DuplicateCollectionTagError()
+
+        if self.status not in (
+            constants.ACTIVITY_STATUS_PRIVATE,
+            constants.ACTIVITY_STATUS_PUBLIC,
+        ):
+            raise collection_domain_errors.InvalidCollectionStatusError(
+                self.status
+            )
+
+        if not isinstance(self.community_owned, bool):
+            raise collection_domain_errors.InvalidCollectionCommunityOwnedError(
+                self.community_owned
+            )
+
+        for field_name, user_ids in (
+            ('owner_ids', self.owner_ids),
+            ('editor_ids', self.editor_ids),
+            ('viewer_ids', self.viewer_ids),
+        ):
+            if not isinstance(user_ids, list) or not all(
+                isinstance(user_id, str) for user_id in user_ids
+            ):
+                raise collection_domain_errors.InvalidCollectionUserIdsError(
+                    field_name, user_ids
+                )
+
+        if (
+            isinstance(self.version, bool)
+            or not isinstance(self.version, int)
+            or self.version < 1
+        ):
+            raise collection_domain_errors.InvalidCollectionVersionError(
+                self.version
+            )
+
+        if (
+            isinstance(self.node_count, bool)
+            or not isinstance(self.node_count, int)
+            or self.node_count < 0
+        ):
+            raise collection_domain_errors.InvalidCollectionNodeCountError(
+                self.node_count
+            )
+
+        for field_name, timestamp in (
+            (
+                'collection_model_created_on',
+                self.collection_model_created_on,
+            ),
+            (
+                'collection_model_last_updated',
+                self.collection_model_last_updated,
+            ),
+        ):
+            if not isinstance(timestamp, datetime.datetime):
+                raise collection_domain_errors.InvalidCollectionTimestampError(
+                    field_name, timestamp
+                )
+
+        if (
+            self.collection_model_created_on
+            > self.collection_model_last_updated
+        ):
+            raise (
+                collection_domain_errors.InconsistentCollectionSummaryTimestampsError(
+                    self.collection_model_created_on,
+                    self.collection_model_last_updated,
+                )
             )
 
     def is_editable_by(self, user_id: str) -> bool:

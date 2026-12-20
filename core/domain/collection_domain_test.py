@@ -18,9 +18,15 @@
 
 from __future__ import annotations
 
+import datetime
+
 from core import feconf, utils
 from core.constants import constants
-from core.domain import collection_domain, collection_services
+from core.domain import (
+    collection_domain,
+    collection_domain_errors,
+    collection_services,
+)
 from core.tests import test_utils
 
 from typing import List, cast
@@ -1293,7 +1299,7 @@ class CollectionSummaryTests(test_utils.GenericTestBase):
     def test_title_validation(self) -> None:
         self.collection_summary.title = 0  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            collection_domain_errors.InvalidCollectionTitleError,
             'Expected the collection title to be a string',
         ):
             self.collection_summary.validate()
@@ -1303,30 +1309,46 @@ class CollectionSummaryTests(test_utils.GenericTestBase):
 
         self.collection_summary.title = 'A' * 51
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            collection_domain_errors.InvalidCollectionTitleError,
             'The length of the collection title should be between 1 and 50 '
             'characters',
         ):
             self.collection_summary.validate()
 
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_category_validation(self) -> None:
+        self.collection_summary.category = 0  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionCategoryError,
+            '0 must be a string',
+        ):
+            self.collection_summary.validate()
+
+        self.collection_summary.category = 'category'
+        self.collection_summary.validate()
+
     def test_validation_fails_with_unallowed_language_code(self) -> None:
         self.collection_summary.language_code = 'invalid'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Invalid language code: invalid'
+            collection_domain_errors.InvalidCollectionLanguageCodeError,
+            'Invalid language code: invalid',
         ):
             self.collection_summary.validate()
 
     def test_validation_fails_with_empty_tag_in_tags(self) -> None:
         self.collection_summary.tags = ['', 'abc']
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Tags should be non-empty'
+            collection_domain_errors.InvalidCollectionTagError,
+            'Tags should be non-empty',
         ):
             self.collection_summary.validate()
 
     def test_validation_fails_with_unallowed_characters_in_tag(self) -> None:
         self.collection_summary.tags = ['123', 'abc']
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            collection_domain_errors.InvalidCollectionTagError,
             (
                 'Tags should only contain lowercase '
                 'letters and spaces, received \'123\''
@@ -1337,7 +1359,7 @@ class CollectionSummaryTests(test_utils.GenericTestBase):
     def test_validation_fails_with_whitespace_in_tag_start(self) -> None:
         self.collection_summary.tags = [' ab', 'abc']
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            collection_domain_errors.InvalidCollectionTagError,
             'Tags should not start or end with whitespace, received \' ab\'',
         ):
             self.collection_summary.validate()
@@ -1345,7 +1367,7 @@ class CollectionSummaryTests(test_utils.GenericTestBase):
     def test_validation_fails_with_whitespace_in_tag_end(self) -> None:
         self.collection_summary.tags = ['ab ', 'abc']
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            collection_domain_errors.InvalidCollectionTagError,
             'Tags should not start or end with whitespace, received \'ab \'',
         ):
             self.collection_summary.validate()
@@ -1353,7 +1375,7 @@ class CollectionSummaryTests(test_utils.GenericTestBase):
     def test_validation_fails_with_adjacent_whitespace_in_tag(self) -> None:
         self.collection_summary.tags = ['a   b', 'abc']
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            collection_domain_errors.InvalidCollectionTagError,
             (
                 'Adjacent whitespace in tags should '
                 'be collapsed, received \'a   b\''
@@ -1364,8 +1386,153 @@ class CollectionSummaryTests(test_utils.GenericTestBase):
     def test_validation_fails_with_duplicate_tags(self) -> None:
         self.collection_summary.tags = ['abc', 'abc', 'ab']
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            collection_domain_errors.DuplicateCollectionTagError,
             'Expected tags to be unique, but found duplicates',
+        ):
+            self.collection_summary.validate()
+
+    def test_validation_fails_with_invalid_category_name(self) -> None:
+        self.collection_summary.category = 'a  b'
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionCategoryError,
+            'Adjacent whitespace in the collection category should be '
+            'collapsed.',
+        ):
+            self.collection_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_non_string_objective(self) -> None:
+        self.collection_summary.objective = 0  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionObjectiveError,
+            'Expected objective to be a string, received 0',
+        ):
+            self.collection_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_non_list_tags(self) -> None:
+        self.collection_summary.tags = 'abc'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionTagError,
+            'Expected \'tags\' to be a list, received abc',
+        ):
+            self.collection_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_non_string_tag(self) -> None:
+        self.collection_summary.tags = [2, 3]  # type: ignore[list-item]
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionTagError,
+            'Expected each tag in \'tags\' to be a string, received \'2\'',
+        ):
+            self.collection_summary.validate()
+
+    def test_validation_fails_with_invalid_status(self) -> None:
+        self.collection_summary.status = 'invalid'
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionStatusError,
+            'Expected status to be one of private or public, received invalid',
+        ):
+            self.collection_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_non_bool_community_owned(self) -> None:
+        self.collection_summary.community_owned = 1  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionCommunityOwnedError,
+            'Expected community_owned to be a bool, received 1',
+        ):
+            self.collection_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_user_ids(self) -> None:
+        self.collection_summary.owner_ids = ['owner_id', 1]  # type: ignore[list-item]
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionUserIdsError,
+            'Expected owner_ids to be a list of strings, received '
+            '\\[\'owner_id\', 1\\]',
+        ):
+            self.collection_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_non_list_editor_ids(self) -> None:
+        self.collection_summary.editor_ids = 'editor_id'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionUserIdsError,
+            'Expected editor_ids to be a list of strings, received editor_id',
+        ):
+            self.collection_summary.validate()
+
+    def test_validation_fails_with_invalid_version(self) -> None:
+        self.collection_summary.version = True
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionVersionError,
+            'Expected version to be an int greater than or equal to 1, '
+            'received True',
+        ):
+            self.collection_summary.validate()
+
+        self.collection_summary.version = 0
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionVersionError,
+            'Expected version to be an int greater than or equal to 1, '
+            'received 0',
+        ):
+            self.collection_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_node_count(self) -> None:
+        self.collection_summary.node_count = -1
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionNodeCountError,
+            'Expected node_count to be a non-negative int, received -1',
+        ):
+            self.collection_summary.validate()
+
+        self.collection_summary.node_count = '1'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionNodeCountError,
+            'Expected node_count to be a non-negative int, received 1',
+        ):
+            self.collection_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_timestamp_type(self) -> None:
+        self.collection_summary.collection_model_created_on = 'not a datetime'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            collection_domain_errors.InvalidCollectionTimestampError,
+            'Expected collection_model_created_on to be a datetime, received '
+            'not a datetime',
+        ):
+            self.collection_summary.validate()
+
+    def test_validation_fails_when_created_on_is_after_last_updated(
+        self,
+    ) -> None:
+        now = utils.get_current_utc_datetime()
+        self.collection_summary.collection_model_created_on = now
+        self.collection_summary.collection_model_last_updated = (
+            now - datetime.timedelta(days=1)
+        )
+        with self.assertRaisesRegex(
+            collection_domain_errors.InconsistentCollectionSummaryTimestampsError,
+            'Expected collection_model_created_on',
         ):
             self.collection_summary.validate()
 
