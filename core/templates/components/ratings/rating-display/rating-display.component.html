@@ -6,6 +6,7 @@
           class="{{ star.cssClass }} oppia-rating-star e2e-test-rating-star"
           (click)="clickStar(star.value)"
           (keydown.enter)="clickStar(star.value)"
+          (keydown.space)="clickStar(star.value); $event.preventDefault()"
           (focus)="enterStar(star.value)"
           (mouseenter)="enterStar(star.value)">
       <span class="oppia-icon-accessibility-label">
