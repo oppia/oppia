@@ -47,6 +47,10 @@ const desktopElementSelector = '.e2e-test-desktop-element';
 const opportunityStatusLabelSelector = '.e2e-test-opportunity-list-item-label';
 const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
+const languageSelector = '.e2e-test-language-selector';
+const selectedLanguageSelector = '.e2e-test-language-selector-selected';
+const featuredLanguageOptionSelector = '.e2e-test-featured-language';
+const languageOptionSelector = '.e2e-test-language-selector-option';
 
 export class Contributor extends ExplorationEditor {
   /**
@@ -482,6 +486,58 @@ export class Contributor extends ExplorationEditor {
    */
   async expectQuestionInReviewModalToBe(question: string): Promise<void> {
     await this.expectTextContentToBe(rteDisplaySelector, question);
+  }
+
+  /**
+   * Clicks on the language filter dropdown.
+   */
+  async clickOnLanguageFilterDropdown(): Promise<void> {
+    // Open the language selector dropdown.
+    await this.clickOnElementWithSelector(languageSelector);
+    await this.waitForPageToFullyLoad();
+
+    await this.expectElementToBeVisible(languageOptionSelector);
+  }
+
+  /**
+   * Clicks on language selection dropdown and selects the given language.
+   * @param {string} language - The language to select.
+   */
+  async selectLanguageFilter(language: string): Promise<void> {
+    await this.clickOnLanguageFilterDropdown();
+    // Find the language option in the dropdown.
+    let languageOption: ElementHandle<Element> | null = null;
+    for (const optionSelector of [
+      featuredLanguageOptionSelector,
+      languageOptionSelector,
+    ]) {
+      if (!(await this.isElementVisible(optionSelector))) {
+        continue;
+      }
+      // Get the language option element.
+      for (const option of await this.page.$$(optionSelector)) {
+        const optionText = await option.evaluate(el => el.textContent?.trim());
+        if (optionText?.includes(language)) {
+          languageOption = option;
+          break;
+        }
+      }
+
+      // If the language option is found, break the loop.
+      if (languageOption) {
+        break;
+      }
+    }
+
+    if (!languageOption) {
+      throw new Error(`Language ${language} not found.`);
+    }
+
+    // Click on the language option.
+    await languageOption.click();
+
+    // Verify language is selected.
+    await this.expectTextContentToContain(selectedLanguageSelector, language);
   }
 }
 

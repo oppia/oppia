@@ -48,6 +48,10 @@ import {
   PracticeQuestionReviewerFactory,
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 const cookieBannerAcceptButton =
@@ -98,7 +102,8 @@ type BasicRolesUser = LoggedOutUser &
   TopicManager &
   Contributor &
   PracticeQuestionSubmitter &
-  PracticeQuestionReviewer;
+  PracticeQuestionReviewer &
+  TranslationSubmitter;
 
 /**
  * Global user instances that are created and can be reused again.
@@ -271,6 +276,7 @@ export class UserFactory {
       ContributorFactory(page),
       PracticeQuestionSubmitterFactory(page),
       PracticeQuestionReviewerFactory(page),
+      TranslationSubmitterFactory(page),
     ]);
 
     user.username = username;
