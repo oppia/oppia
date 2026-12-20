@@ -403,7 +403,10 @@ export class ContributorAdminDashboardPageComponent
     // On mobile devices, content wider than the screen can expand the layout
     // viewport and make innerWidth exceed the screen width. Without the cap,
     // this check oscillates and repeatedly re-creates the stats table.
-    return Math.min(nativeWindow.innerWidth, nativeWindow.screen.width) < 800;
+    return (
+      Math.min(nativeWindow.innerWidth, nativeWindow.screen.width) <
+      AppConstants.CONTRIBUTOR_ADMIN_DASHBOARD_MOBILE_BREAKPOINT
+    );
   }
 
   updateSelectedContributionType(selectedContributionType: string): void {

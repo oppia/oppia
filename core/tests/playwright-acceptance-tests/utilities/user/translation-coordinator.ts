@@ -96,6 +96,11 @@ export class TranslationCoordinator extends ContributorAdmin {
 
   /**
    * Selects a language in the contributor admin page.
+   *
+   * Must be called while on the contributor admin dashboard page with the
+   * language dropdown available. `language` must exactly match (after
+   * trimming) the text of one of the dropdown options. Throws an error
+   * listing the available options if no match is found.
    * @param {string} language - The language to select.
    */
   async selectLanguageInAdminPage(language: string): Promise<void> {

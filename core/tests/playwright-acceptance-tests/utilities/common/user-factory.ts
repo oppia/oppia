@@ -183,6 +183,11 @@ export class UserFactory {
   /**
    * This function assigns roles to a user and returns the instance of
    * that user.
+   *
+   * Some roles (e.g. Blog Post Editor, Translation Reviewer) are granted via
+   * the shared super admin instance. For those, `superAdminInstance.username`
+   * must be non-null; this function throws 'Super admin username is null.'
+   * if it is null.
    * @param {TUser} user - The user to assign roles to.
    * @param {TRoles} roles - The roles to assign to the user.
    * @param {Browser} browser - The Playwright browser instance.

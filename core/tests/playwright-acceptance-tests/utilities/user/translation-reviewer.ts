@@ -81,6 +81,12 @@ export class TranslationReviewer extends BaseUser {
 
   /**
    * Returns the opportunity card for the given chapter and story.
+   *
+   * Must be called while the opportunities list is rendered on the
+   * contributor dashboard. `heading` must exactly match the card heading
+   * (via its title attribute or text), and `subheading` must be contained
+   * in the card subheading. The search is retried a few times while the
+   * list loads, then throws if no matching card is found.
    * @param {string} heading - The name of the chapter.
    * @param {string} subheading - The name of the story.
    * @returns {Promise<Locator>} A promise that resolves to the opportunity card locator.
@@ -185,28 +191,6 @@ export class TranslationReviewer extends BaseUser {
     reviewType: 'accept' | 'reject',
     reviewMessage?: string
   ): Promise<void> {
-    await this.reviewActiveSuggestion(reviewType, reviewMessage);
-  }
-
-  /**
-   * Checks if the review modal is present or not.
-   * @param {boolean} present - Whether the modal should be present.
-   */
-  async expectReviewModalToBePresent(present: boolean = true): Promise<void> {
-    await this.expectElementToBeVisible(reviewModalContainerSelector, present);
-  }
-
-  /**
-   * Reviews the suggestion the modal is showing, then waits for the modal to
-   * either move on to the next suggestion or close.
-   * @param reviewType - The type of the review to submit.
-   * @param reviewMessage - The message to add to the review, if any.
-   * @returns Whether the modal is still open on a following suggestion.
-   */
-  private async reviewActiveSuggestion(
-    reviewType: 'accept' | 'reject',
-    reviewMessage?: string
-  ): Promise<boolean> {
     const buttonSelector =
       reviewType === 'accept'
         ? acceptTranslationButtonSelector
@@ -229,7 +213,7 @@ export class TranslationReviewer extends BaseUser {
       reviewModalProbeTimeoutMsecs
     );
     if (!modalIsStillOpen) {
-      return false;
+      return;
     }
 
     // The modal stays on the suggestion just reviewed until the next one has
@@ -252,7 +236,14 @@ export class TranslationReviewer extends BaseUser {
       },
       {timeout: reviewWaitTimeoutMsecs}
     );
-    return true;
+  }
+
+  /**
+   * Checks if the review modal is present or not.
+   * @param {boolean} present - Whether the modal should be present.
+   */
+  async expectReviewModalToBePresent(present: boolean = true): Promise<void> {
+    await this.expectElementToBeVisible(reviewModalContainerSelector, present);
   }
 
   /**
