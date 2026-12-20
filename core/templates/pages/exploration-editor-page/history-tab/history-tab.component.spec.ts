@@ -262,6 +262,68 @@ describe('History tab component', () => {
     })
   );
 
+  it('should update displayed versions when the page size changes', () => {
+    const versions = Array.from({length: 17}, (_, index) => ({
+      versionNumber: 17 - index,
+      committerId: 'committer_3',
+      createdOnMsecsStr: '11/21/2014',
+      commitMessage: 'Commit ' + (17 - index),
+    }));
+
+    component.filteredVersionMetadata = versions;
+    component.versionNumbersToDisplay = versions.length;
+    component.VERSIONS_PER_PAGE = 10;
+    component.displayedCurrentPageNumber = 1;
+    component.changeItemsPerPage();
+
+    expect(component.explorationVersionMetadata).toEqual(versions.slice(0, 10));
+
+    component.paginator({
+      previousPageIndex: 0,
+      pageIndex: 0,
+      pageSize: 15,
+      length: versions.length,
+    });
+
+    expect(component.displayedCurrentPageNumber).toBe(1);
+    expect(component.VERSIONS_PER_PAGE).toBe(15);
+    expect(component.explorationVersionMetadata).toEqual(versions.slice(0, 15));
+    expect(component.startingIndex).toBe(1);
+    expect(component.endIndex).toBe(15);
+  });
+
+  it('should display the next page when the page size is unchanged', () => {
+    const versions = Array.from({length: 17}, (_, index) => ({
+      versionNumber: 17 - index,
+      committerId: 'committer_3',
+      createdOnMsecsStr: '11/21/2014',
+      commitMessage: 'Commit ' + (17 - index),
+    }));
+
+    component.filteredVersionMetadata = versions;
+    component.versionNumbersToDisplay = versions.length;
+    component.VERSIONS_PER_PAGE = 10;
+    component.displayedCurrentPageNumber = 1;
+    component.changeItemsPerPage();
+
+    expect(component.explorationVersionMetadata).toEqual(versions.slice(0, 10));
+
+    component.paginator({
+      previousPageIndex: 0,
+      pageIndex: 1,
+      pageSize: 10,
+      length: versions.length,
+    });
+
+    expect(component.displayedCurrentPageNumber).toBe(2);
+    expect(component.VERSIONS_PER_PAGE).toBe(10);
+    expect(component.explorationVersionMetadata).toEqual(
+      versions.slice(10, 17)
+    );
+    expect(component.startingIndex).toBe(11);
+    expect(component.endIndex).toBe(17);
+  });
+
   it('should compare selected versions successfully', fakeAsync(() => {
     const diffData = createMockCompareVersionData();
 
