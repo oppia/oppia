@@ -22,7 +22,6 @@ import {showMessage} from '../common/show-message';
 import {NavigationUtils} from '../common/navigation-utils';
 
 const classroomAdminUrl = testConstants.URLs.ClassroomAdmin;
-const topicAndSkillsDashboardUrl = testConstants.URLs.TopicAndSkillsDashboard;
 const curriculumAdminThumbnailImage =
   testConstants.data.curriculumAdminThumbnailImage;
 
@@ -225,16 +224,6 @@ const saveMisconceptionButton = '.e2e-test-confirm-add-misconception-button';
 const addMisconceptionModalSelector = '.e2e-test-add-misconception-modal';
 
 export class TopicManager extends BaseUser {
-  /**
-   * Navigates to the topics and skills dashboard.
-   */
-  async navigateToTopicAndSkillsDashboardPage(): Promise<void> {
-    await this.goto(topicAndSkillsDashboardUrl);
-    await this.expectElementToBeVisible(
-      '.e2e-test-topics-and-skills-dashboard'
-    );
-  }
-
   /**
    * Create a basic algebra question in the skill editor page.
    * @param {string} skillName The name of the skill to which the question will be added.
