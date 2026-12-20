@@ -1816,7 +1816,10 @@ def _build_entity_id_to_translation_suggestion_in_review_count(
     )
     for suggestion in suggestions_in_review:
         if suggestion is not None:
-            entity_id_to_in_review_count[suggestion.target_id] += 1
+            if not suggestion_services.is_translation_suggestion_up_to_date(
+                suggestion
+            ):
+                entity_id_to_in_review_count[suggestion.target_id] += 1
     return entity_id_to_in_review_count
 
 

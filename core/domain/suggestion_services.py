@@ -534,6 +534,26 @@ def get_suggestion_by_id(
     return get_suggestion_from_model(model) if model else None
 
 
+def is_translation_suggestion_up_to_date(
+    suggestion: suggestion_registry.SuggestionTranslateContent,
+) -> bool:
+    """Checks whether a translation suggestion has already been applied."""
+    target_entity = opportunity_services.get_entity_by_type_and_id(
+        suggestion.target_type, suggestion.target_id
+    )
+    entity_translation = translation_fetchers.get_entity_translation(
+        feconf.TranslatableEntityType(suggestion.target_type),
+        suggestion.target_id,
+        target_entity.version,
+        suggestion.language_code,
+    )
+    if suggestion.change_cmd.content_id not in entity_translation.translations:
+        return False
+    return not entity_translation.translations[
+        suggestion.change_cmd.content_id
+    ].needs_update
+
+
 @overload
 def get_translation_contribution_stats_models(
     stats_ids: List[str], *, strict: Literal[True]
@@ -956,27 +976,18 @@ def accept_suggestion(
     # (not the version at submission) to match the version used when saving
     # the translation in suggestion_registry.py.
     if suggestion.suggestion_type == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT:
-        target_entity = opportunity_services.get_entity_by_type_and_id(
-            suggestion.target_type, suggestion.target_id
+        assert isinstance(
+            suggestion, suggestion_registry.SuggestionTranslateContent
         )
-        entity_translation = translation_fetchers.get_entity_translation(
-            feconf.TranslatableEntityType(suggestion.target_type),
-            suggestion.target_id,
-            target_entity.version,
-            suggestion.language_code,
-        )
-        if suggestion.change_cmd.content_id in entity_translation.translations:
-            if not entity_translation.translations[
-                suggestion.change_cmd.content_id
-            ].needs_update:
-                raise Exception(
-                    'The content with content_id %s has already been '
-                    'translated to %s and is up-to-date.'
-                    % (
-                        suggestion.change_cmd.content_id,
-                        suggestion.language_code,
-                    )
+        if is_translation_suggestion_up_to_date(suggestion):
+            raise Exception(
+                'The content with content_id %s has already been '
+                'translated to %s and is up-to-date.'
+                % (
+                    suggestion.change_cmd.content_id,
+                    suggestion.language_code,
                 )
+            )
 
     suggestion.pre_accept_validate()
     html_string = ''.join(suggestion.get_all_html_content_strings())
@@ -1414,7 +1425,8 @@ def get_reviewable_translation_suggestions_by_offset(
         assert isinstance(
             suggestion, suggestion_registry.SuggestionTranslateContent
         )
-        translation_suggestions.append(suggestion)
+        if not is_translation_suggestion_up_to_date(suggestion):
+            translation_suggestions.append(suggestion)
 
     return translation_suggestions, next_offset
 
@@ -1457,9 +1469,28 @@ def get_reviewable_translation_suggestion_target_ids(
     if not user_can_review_translations:
         return []
 
-    return suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestion_target_ids(
-        user_id, language_codes, target_type=target_type
+    target_ids = (
+        suggestion_models.GeneralSuggestionModel
+        .get_in_review_translation_suggestion_target_ids(
+            user_id, language_codes, target_type=target_type
+        )
     )
+    reviewable_target_ids = []
+    for target_id in target_ids:
+        for allowed_language_code in language_codes:
+            suggestions = get_translation_suggestions_in_review_by_entity_ids(
+                [target_id], allowed_language_code
+            )
+            for suggestion in suggestions:
+                if (
+                    suggestion is not None
+                    and not is_translation_suggestion_up_to_date(suggestion)
+                ):
+                    reviewable_target_ids.append(target_id)
+                    break
+            if target_id in reviewable_target_ids:
+                break
+    return reviewable_target_ids
 
 
 def get_reviewable_translation_suggestions_for_single_entity(
@@ -1506,7 +1537,8 @@ def get_reviewable_translation_suggestions_for_single_entity(
         assert isinstance(
             suggestion, suggestion_registry.SuggestionTranslateContent
         )
-        translation_suggestions.append(suggestion)
+        if not is_translation_suggestion_up_to_date(suggestion):
+            translation_suggestions.append(suggestion)
 
     return translation_suggestions, next_offset
 

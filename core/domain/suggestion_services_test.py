@@ -3314,6 +3314,35 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
         )
         self.assertEqual(len(suggestions), 2)
 
+    def test_up_to_date_suggestion_is_excluded_for_single_entity(
+        self,
+    ) -> None:
+        self._create_translation_suggestion_with_language_code('hi')
+        self._create_translation_suggestion_with_language_code(
+            'hi', content_id='content_1'
+        )
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id_1, 'hi'
+        )
+
+        up_to_date_swap = self.swap(
+            suggestion_services,
+            'is_translation_suggestion_up_to_date',
+            lambda suggestion: suggestion.change_cmd.content_id == 'content_1',
+        )
+        with up_to_date_swap:
+            suggestions, _ = (
+                suggestion_services
+                .get_reviewable_translation_suggestions_for_single_entity(
+                    self.reviewer_id_1,
+                    self.opportunity_summary_ids[0],
+                    'hi',
+                )
+            )
+
+        self.assertEqual(len(suggestions), 1)
+        self.assertEqual(suggestions[0].change_cmd.content_id, 'content_0')
+
     def test_get_reviewable_translation_suggestions_for_single_exploration__with_no_reviewable_languages(  # pylint: disable=line-too-long
         self,
     ) -> None:
@@ -3532,6 +3561,31 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
         self.assertCountEqual(
             target_ids, [fetched_target_id_1, fetched_target_id_2]
         )
+
+    def test_up_to_date_suggestion_is_excluded_from_reviewable_target_ids(
+        self,
+    ) -> None:
+        language_code = 'hi'
+        self._create_translation_suggestion(language_code, 'exp1')
+        self._create_translation_suggestion(language_code, 'exp2')
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id_1, language_code
+        )
+
+        up_to_date_swap = self.swap(
+            suggestion_services,
+            'is_translation_suggestion_up_to_date',
+            lambda suggestion: suggestion.target_id == 'exp2',
+        )
+        with up_to_date_swap:
+            target_ids = (
+                suggestion_services
+                .get_reviewable_translation_suggestion_target_ids(
+                    self.reviewer_id_1, language_code
+                )
+            )
+
+        self.assertCountEqual(target_ids, ['exp1'])
 
     def test_get_target_ids_of_translations_in_user_reviewable_languages_when_not_filtering_by_language(  # pylint: disable=line-too-long
         self,

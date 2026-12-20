@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import logging
+import types
 import unittest.mock
 
 from core import feature_flag_list, feconf
@@ -2188,6 +2189,28 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
         with suggestions_swap:
             counts = count_function(['exp_1'], 'hi')
         self.assertEqual(dict(counts), {})
+
+    def test_in_review_count_excludes_up_to_date_suggestions(self) -> None:
+        suggestions = [
+            types.SimpleNamespace(target_id='exp_1'),
+            types.SimpleNamespace(target_id='exp_2'),
+        ]
+        suggestions_swap = self.swap(
+            suggestion_services,
+            'get_translation_suggestions_in_review_by_entity_ids',
+            lambda *_: suggestions,
+        )
+        up_to_date_swap = self.swap(
+            suggestion_services,
+            'is_translation_suggestion_up_to_date',
+            lambda suggestion: suggestion.target_id == 'exp_2',
+        )
+        count_function = (
+            opportunity_services._build_entity_id_to_translation_suggestion_in_review_count  # pylint: disable=protected-access
+        )
+        with suggestions_swap, up_to_date_swap:
+            counts = count_function(['exp_1', 'exp_2'], 'hi')
+        self.assertEqual(dict(counts), {'exp_1': 1})
 
     @test_utils.enable_feature_flags(
         [
