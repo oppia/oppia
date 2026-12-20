@@ -408,12 +408,6 @@ THIRD_PARTY_LIBS: List[ThirdPartyLibDict] = [
         'dependency_source': _DEPENDENCY_SOURCE_PACKAGE,
         'type_defs_filename_prefix': 'midi-defs-',
     },
-    {
-        'name': 'Nerdamer',
-        'dependency_key': 'nerdamer',
-        'dependency_source': _DEPENDENCY_SOURCE_PACKAGE,
-        'type_defs_filename_prefix': 'nerdamer-defs-',
-    },
 ]
 
 

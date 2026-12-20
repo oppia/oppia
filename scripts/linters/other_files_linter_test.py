@@ -47,7 +47,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         super().setUp()
         self.verbose_mode_enabled = False
         self.package_file = io.StringIO(
-            '{"dependencies":{"nerdamer":"^0.6","skulpt-dist":"0.2",'
+            '{"dependencies":{"skulpt-dist":"0.2",'
             '"guppy-dev":"git+https://github.com/oppia/guppy#f509e",'
             '"midi": "git+https://github.com/oppia/miDI.js#c26eb"}}'
         )
@@ -56,7 +56,6 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
             'guppy-defs-f509e.d.ts',
             'skulpt-defs-0.2.d.ts',
             'midi-defs-c26eb.d.ts',
-            'nerdamer-defs-0.6.d.ts',
         ]
 
         def mock_open(
@@ -294,7 +293,6 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
             'skulpt-defs-0.2.d.ts',
             'math-expressions-defs-0.3.d.ts',
             'midi-defs-c26eb.d.ts',
-            'nerdamer-defs-0.6.d.ts',
         ]
         expected_error_messages = 'FAILED  Third party type defs check failed'
         with self.open_swap, self.listdir_swap:
@@ -317,7 +315,6 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
             'skulpt-defs-0.2.d.ts',
             'math-expressions-defs-0.3.d.ts',
             'midi-defs-c26eb.d.ts',
-            'nerdamer-defs-0.6.d.ts',
         ]
         expected_error_messages = 'FAILED  Third party type defs check failed'
         with self.open_swap, self.listdir_swap, self.print_swap:
