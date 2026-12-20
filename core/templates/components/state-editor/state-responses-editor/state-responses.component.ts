@@ -188,9 +188,7 @@ export class StateResponsesComponent implements OnInit, OnDestroy {
       return false;
     }
     let currentStateName = this.getActiveStateName();
-    return Boolean(
-      currentStateName && outcome.isConfusing(currentStateName)
-    );
+    return Boolean(currentStateName && outcome.isConfusing(currentStateName));
   }
 
   isSelfLoopThatIsMarkedCorrect(outcome: Outcome | null): boolean {
