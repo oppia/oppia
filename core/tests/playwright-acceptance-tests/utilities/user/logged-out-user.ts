@@ -461,7 +461,6 @@ const blogSuggestedForYouSectionSelector = '.post-to-recommend-section';
 const blogSuggestedForYouHeadingSelector = '.post-to-recommend-section-heading';
 
 // Contact Us selectors and URLs.
-const contactUrl = testConstants.URLs.Contact;
 const navbarGetInvolvedTabContactUsButton =
   'a.e2e-test-navbar-get-involved-menu-contact-us-button';
 const mobileSidebarGetInvolvedMenuContactUsButton =
@@ -469,7 +468,6 @@ const mobileSidebarGetInvolvedMenuContactUsButton =
 const contactUsSubheadingSelector = '.e2e-test-contact-subheading';
 const contactUsContentCard = '.e2e-test-contact-page-content';
 const contactUsContentCardHeadingSelector = `${contactUsContentCard} h2`;
-const emailLinkSelector = '.oppia-contact-mail';
 
 export class LoggedOutUser extends BaseUser {
   /**
