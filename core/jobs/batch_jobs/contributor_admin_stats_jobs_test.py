@@ -2857,6 +2857,34 @@ class ValidateTotalContributionStatsJobTests(ContributorDashboardTest):
             ]
         )
 
+    def test_translation_review_stats_with_only_invalid_topics_is_skipped(
+        self,
+    ) -> None:
+        invalid_topic_stat = self.create_model(
+            suggestion_models.TranslationReviewStatsModel,
+            id=101,
+            language_code='en',
+            reviewer_user_id='user101',
+            topic_id='invalid_topic',
+            reviewed_translations_count=1,
+            reviewed_translation_word_count=10,
+            accepted_translations_count=1,
+            accepted_translations_with_reviewer_edits_count=0,
+            accepted_translation_word_count=10,
+            first_contribution_date=datetime.date(2022, 5, 2),
+            last_contribution_date=datetime.date(2023, 4, 2),
+        )
+        invalid_topic_stat.update_timestamps()
+        self.put_multi([invalid_topic_stat])
+
+        self.assert_job_output_is([])
+
+        self.assertIsNone(
+            suggestion_models.TranslationReviewerTotalContributionStatsModel.get(
+                'en.user101'
+            )
+        )
+
     def test_translation_skip_recent_and_accuracy_when_zero_submissions(
         self,
     ) -> None:
