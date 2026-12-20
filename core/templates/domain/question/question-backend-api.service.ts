@@ -135,7 +135,7 @@ export class QuestionBackendApiService {
     var questionsCountUrl = this.urlInterpolationService.interpolateUrl(
       QuestionDomainConstants.QUESTION_COUNT_URL_TEMPLATE,
       {
-        comma_separated_skill_ids: skillIds.join(','),
+        comma_separated_skill_ids: JSON.stringify(skillIds),
       }
     );
     this.http
@@ -164,7 +164,7 @@ export class QuestionBackendApiService {
     var questionsDataUrl = this.urlInterpolationService.interpolateUrl(
       QuestionDomainConstants.QUESTIONS_LIST_URL_TEMPLATE,
       {
-        comma_separated_skill_ids: skillIds.join(','),
+        comma_separated_skill_ids: JSON.stringify(skillIds),
         offset: offset.toString(),
       }
     );

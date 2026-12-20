@@ -21,7 +21,7 @@ from core.constants import constants
 from core.controllers import acl_decorators, base, domain_objects_validator
 from core.domain import question_services, skill_fetchers
 
-from typing import Dict, TypedDict
+from typing import Dict, List, TypedDict
 
 
 class QuestionsListHandlerNormalizedRequestDict(TypedDict):
@@ -40,25 +40,29 @@ class QuestionsListHandler(
     """
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
-    # TODO(#16538): Change the type of `comma_separated_skill_ids` url_path
-    # argument to `JsonEncodedInString`.
     URL_PATH_ARGS_SCHEMAS = {
         'comma_separated_skill_ids': {
             'schema': {
-                'type': 'object_dict',
-                'validation_method': domain_objects_validator.validate_skill_ids,
+                'type': 'custom',
+                'obj_type': 'JsonEncodedInString',
             }
         }
     }
     HANDLER_ARGS_SCHEMAS = {'GET': {'offset': {'schema': {'type': 'int'}}}}
 
     @acl_decorators.open_access
-    def get(self, comma_separated_skill_ids: str) -> None:
+    def get(self, comma_separated_skill_ids: List[str]) -> None:
         """Handles GET requests."""
         assert self.normalized_request is not None
         offset = self.normalized_request['offset']
 
-        skill_ids = list(set(comma_separated_skill_ids.split(',')))
+        skill_ids = list(
+            set(
+                domain_objects_validator.validate_skill_id_list(
+                    comma_separated_skill_ids
+                )
+            )
+        )
 
         try:
             skill_fetchers.get_multi_skills(skill_ids)
@@ -134,22 +138,26 @@ class QuestionCountDataHandler(
     """
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
-    # TODO(#16538): Change the type of `comma_separated_skill_ids` url_path
-    # argument to `JsonEncodedInString`.
     URL_PATH_ARGS_SCHEMAS = {
         'comma_separated_skill_ids': {
             'schema': {
-                'type': 'object_dict',
-                'validation_method': domain_objects_validator.validate_skill_ids,
+                'type': 'custom',
+                'obj_type': 'JsonEncodedInString',
             }
         }
     }
     HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
 
     @acl_decorators.open_access
-    def get(self, comma_separated_skill_ids: str) -> None:
+    def get(self, comma_separated_skill_ids: List[str]) -> None:
         """Handles GET requests."""
-        skill_ids = list(set(comma_separated_skill_ids.split(',')))
+        skill_ids = list(
+            set(
+                domain_objects_validator.validate_skill_id_list(
+                    comma_separated_skill_ids
+                )
+            )
+        )
 
         total_question_count = (
             question_services.get_total_question_count_for_skill_ids(skill_ids)

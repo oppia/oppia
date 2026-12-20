@@ -403,6 +403,24 @@ def validate_suggestion_images(files: Dict[str, bytes]) -> Dict[str, bytes]:
     return files
 
 
+def validate_skill_id_list(skill_ids: List[str]) -> List[str]:
+    """Checks whether each skill id in the given list is valid.
+
+    Args:
+        skill_ids: list(str). List of skill IDs.
+
+    Returns:
+        list(str). The validated skill ids.
+    """
+    try:
+        for skill_id in skill_ids:
+            skill_domain.Skill.require_valid_skill_id(skill_id)
+    except utils.ValidationError as e:
+        raise base.BaseHandler.InvalidInputException('Invalid skill id') from e
+
+    return skill_ids
+
+
 def validate_skill_ids(comma_separated_skill_ids: str) -> str:
     """Checks whether the given skill ids are valid.
 
@@ -412,13 +430,8 @@ def validate_skill_ids(comma_separated_skill_ids: str) -> str:
     Returns:
         str. The comma separated skill ids after validation.
     """
-    skill_ids = comma_separated_skill_ids.split(',')
-    skill_ids = list(set(skill_ids))
-    try:
-        for skill_id in skill_ids:
-            skill_domain.Skill.require_valid_skill_id(skill_id)
-    except utils.ValidationError as e:
-        raise base.BaseHandler.InvalidInputException('Invalid skill id') from e
+    skill_ids = list(set(comma_separated_skill_ids.split(',')))
+    validate_skill_id_list(skill_ids)
 
     return comma_separated_skill_ids
 

@@ -16,6 +16,9 @@
 
 from __future__ import annotations
 
+import json
+import urllib.parse
+
 from core import feconf
 from core.constants import constants
 from core.domain import (
@@ -98,11 +101,12 @@ class QuestionsListHandlerTests(BaseQuestionsListControllerTests):
         self.login(self.CURRICULUM_ADMIN_EMAIL)
         with self.swap(constants, 'NUM_QUESTIONS_PER_PAGE', 2):
             json_response = self.get_json(
-                '%s/%s,%s?offset=0'
+                '%s/%s?offset=0'
                 % (
                     feconf.QUESTIONS_LIST_URL_PREFIX,
-                    self.skill_id,
-                    self.skill_id_2,
+                    urllib.parse.quote(
+                        json.dumps([self.skill_id, self.skill_id_2])
+                    ),
                 )
             )
             question_summary_dicts = json_response['question_summary_dicts']
@@ -110,11 +114,12 @@ class QuestionsListHandlerTests(BaseQuestionsListControllerTests):
             more = json_response['more']
             self.assertTrue(more)
             json_response = self.get_json(
-                '%s/%s,%s?offset=4'
+                '%s/%s?offset=4'
                 % (
                     feconf.QUESTIONS_LIST_URL_PREFIX,
-                    self.skill_id,
-                    self.skill_id_2,
+                    urllib.parse.quote(
+                        json.dumps([self.skill_id, self.skill_id_2])
+                    ),
                 )
             )
             question_summary_dicts_2 = json_response['question_summary_dicts']
@@ -145,7 +150,10 @@ class QuestionsListHandlerTests(BaseQuestionsListControllerTests):
                 )
             json_response = self.get_json(
                 '%s/%s?offset=0'
-                % (feconf.QUESTIONS_LIST_URL_PREFIX, self.skill_id)
+                % (
+                    feconf.QUESTIONS_LIST_URL_PREFIX,
+                    urllib.parse.quote(json.dumps([self.skill_id])),
+                )
             )
             question_summary_dicts_3 = json_response['question_summary_dicts']
             self.assertEqual(len(question_summary_dicts_3), 2)
@@ -167,7 +175,10 @@ class QuestionsListHandlerTests(BaseQuestionsListControllerTests):
 
             json_response = self.get_json(
                 '%s/%s?offset=3'
-                % (feconf.QUESTIONS_LIST_URL_PREFIX, self.skill_id)
+                % (
+                    feconf.QUESTIONS_LIST_URL_PREFIX,
+                    urllib.parse.quote(json.dumps([self.skill_id])),
+                )
             )
             question_summary_dicts_4 = json_response['question_summary_dicts']
             more = json_response['more']
@@ -178,20 +189,30 @@ class QuestionsListHandlerTests(BaseQuestionsListControllerTests):
     def test_get_fails_when_offset_not_valid(self) -> None:
         self.get_json(
             '%s/%s?offset=a'
-            % (feconf.QUESTIONS_LIST_URL_PREFIX, self.skill_id),
+            % (
+                feconf.QUESTIONS_LIST_URL_PREFIX,
+                urllib.parse.quote(json.dumps([self.skill_id])),
+            ),
             expected_status_int=400,
         )
 
     def test_get_fails_when_skill_id_not_valid(self) -> None:
         self.get_json(
-            '%s/%s?offset=0' % (feconf.QUESTIONS_LIST_URL_PREFIX, '1,2'),
+            '%s/%s?offset=0'
+            % (
+                feconf.QUESTIONS_LIST_URL_PREFIX,
+                urllib.parse.quote(json.dumps(['1', '2'])),
+            ),
             expected_status_int=400,
         )
 
     def test_get_fails_when_skill_does_not_exist(self) -> None:
         self.get_json(
             '%s/%s?offset=0'
-            % (feconf.QUESTIONS_LIST_URL_PREFIX, self.skill_id_3),
+            % (
+                feconf.QUESTIONS_LIST_URL_PREFIX,
+                urllib.parse.quote(json.dumps([self.skill_id_3])),
+            ),
             expected_status_int=404,
         )
 
@@ -212,7 +233,10 @@ class QuestionsListHandlerTests(BaseQuestionsListControllerTests):
         ):
             json_response = self.get_json(
                 '%s/%s?offset=0'
-                % (feconf.QUESTIONS_LIST_URL_PREFIX, self.skill_id)
+                % (
+                    feconf.QUESTIONS_LIST_URL_PREFIX,
+                    urllib.parse.quote(json.dumps([self.skill_id])),
+                )
             )
 
         self.assertEqual(json_response['question_summary_dicts'], [])
@@ -251,18 +275,31 @@ class QuestionCountDataHandlerTests(BaseQuestionsListControllerTests):
         )
 
         json_response = self.get_json(
-            '%s/%s,%s'
-            % (feconf.QUESTION_COUNT_URL_PREFIX, self.skill_id, self.skill_id_2)
+            '%s/%s'
+            % (
+                feconf.QUESTION_COUNT_URL_PREFIX,
+                urllib.parse.quote(
+                    json.dumps([self.skill_id, self.skill_id_2])
+                ),
+            )
         )
         self.assertEqual(json_response['total_question_count'], 2)
 
         json_response = self.get_json(
-            '%s/%s' % (feconf.QUESTION_COUNT_URL_PREFIX, self.skill_id)
+            '%s/%s'
+            % (
+                feconf.QUESTION_COUNT_URL_PREFIX,
+                urllib.parse.quote(json.dumps([self.skill_id])),
+            )
         )
         self.assertEqual(json_response['total_question_count'], 1)
 
         json_response = self.get_json(
-            '%s/%s' % (feconf.QUESTION_COUNT_URL_PREFIX, self.skill_id_2)
+            '%s/%s'
+            % (
+                feconf.QUESTION_COUNT_URL_PREFIX,
+                urllib.parse.quote(json.dumps([self.skill_id_2])),
+            )
         )
         self.assertEqual(json_response['total_question_count'], 1)
 
@@ -271,12 +308,20 @@ class QuestionCountDataHandlerTests(BaseQuestionsListControllerTests):
     ) -> None:
         self.login(self.CURRICULUM_ADMIN_EMAIL)
         json_response = self.get_json(
-            '%s/%s' % (feconf.QUESTION_COUNT_URL_PREFIX, self.skill_id)
+            '%s/%s'
+            % (
+                feconf.QUESTION_COUNT_URL_PREFIX,
+                urllib.parse.quote(json.dumps([self.skill_id])),
+            )
         )
         self.assertEqual(json_response['total_question_count'], 0)
 
     def test_get_question_count_fails_with_invalid_skill_ids(self) -> None:
         self.get_json(
-            '%s/%s' % (feconf.QUESTION_COUNT_URL_PREFIX, 'id1'),
+            '%s/%s'
+            % (
+                feconf.QUESTION_COUNT_URL_PREFIX,
+                urllib.parse.quote(json.dumps(['id1'])),
+            ),
             expected_status_int=400,
         )

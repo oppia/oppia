@@ -246,7 +246,7 @@ describe('Question backend Api service', () => {
     let failHandler = jasmine.createSpy('fail');
 
     let questionCountHandlerUrl =
-      '/question_count_handler/' + encodeURIComponent(1);
+      '/question_count_handler/' + encodeURIComponent(JSON.stringify(['1']));
 
     questionBackendApiService
       .fetchTotalQuestionCountForSkillIdsAsync(['1'])
@@ -269,7 +269,7 @@ describe('Question backend Api service', () => {
     let failHandler = jasmine.createSpy('fail');
 
     let questionCountHandlerUrl =
-      '/question_count_handler/' + encodeURIComponent(1);
+      '/question_count_handler/' + encodeURIComponent(JSON.stringify(['1']));
 
     questionBackendApiService
       .fetchTotalQuestionCountForSkillIdsAsync(['1'])
@@ -485,7 +485,9 @@ describe('Question backend Api service', () => {
       .fetchQuestionSummariesAsync('1')
       .then(successHandler, failHandler);
     let req = httpTestingController.expectOne(
-      '/questions_list_handler/1?offset=0'
+      '/questions_list_handler/' +
+      encodeURIComponent(JSON.stringify(['1'])) +
+      '?offset=0'
     );
     expect(req.request.method).toEqual('GET');
     req.flush(sampleResponse);
@@ -510,7 +512,9 @@ describe('Question backend Api service', () => {
       .fetchQuestionSummariesAsync('1')
       .then(successHandler, failHandler);
     let req = httpTestingController.expectOne(
-      '/questions_list_handler/1?offset=0'
+      '/questions_list_handler/' +
+      encodeURIComponent(JSON.stringify(['1'])) +
+      '?offset=0'
     );
     req.flush(sampleResponse);
     flushMicrotasks();
@@ -529,7 +533,9 @@ describe('Question backend Api service', () => {
       .fetchQuestionSummariesAsync('1')
       .then(successHandler, failHandler);
     let req = httpTestingController.expectOne(
-      '/questions_list_handler/1?offset=0'
+      '/questions_list_handler/' +
+      encodeURIComponent(JSON.stringify(['1'])) +
+      '?offset=0'
     );
     expect(req.request.method).toEqual('GET');
     req.flush(
@@ -556,7 +562,9 @@ describe('Question backend Api service', () => {
       .fetchQuestionSummariesAsync('1', 1)
       .then(successHandler, failHandler);
     let req = httpTestingController.expectOne(
-      '/questions_list_handler/1?offset=1'
+      '/questions_list_handler/' +
+      encodeURIComponent(JSON.stringify(['1'])) +
+      '?offset=1'
     );
     expect(req.request.method).toEqual('GET');
     req.flush(sampleResponse);

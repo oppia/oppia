@@ -301,29 +301,29 @@ class SkillDataHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
     """A handler for accessing skills data."""
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
-    # TODO(#16538): Change the type of `comma_separated_skill_ids` url_path
-    # argument to `JsonEncodedInString`.
     URL_PATH_ARGS_SCHEMAS = {
         'comma_separated_skill_ids': {
             'schema': {
-                'type': 'object_dict',
-                'validation_method': domain_objects_validator.validate_skill_ids,
+                'type': 'custom',
+                'obj_type': 'JsonEncodedInString',
             }
         }
     }
     HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
 
     @acl_decorators.open_access
-    def get(self, comma_separated_skill_ids: str) -> None:
+    def get(self, comma_separated_skill_ids: List[str]) -> None:
         """Populates the data on skill pages of the skill ids.
 
         Args:
-            comma_separated_skill_ids: str. Comma separated skill IDs.
+            comma_separated_skill_ids: list(str). List of skill IDs.
 
         Raises:
             Exception. The skill with the given id doesn't exist.
         """
-        skill_ids = comma_separated_skill_ids.split(',')
+        skill_ids = domain_objects_validator.validate_skill_id_list(
+            comma_separated_skill_ids
+        )
 
         try:
             skills = skill_fetchers.get_multi_skills(skill_ids)
