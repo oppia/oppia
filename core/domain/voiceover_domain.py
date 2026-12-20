@@ -239,7 +239,17 @@ class EntityVoiceovers:
                     'content_id must be a string, received %s' % content_id
                 )
 
+            if not isinstance(audio_offset_list, list):
+                raise voiceover_domain_errors.InvalidVoiceoverAudioOffsetError(
+                    'Audio offsets must be a list.'
+                )
+
             for token_audio_offset_dict in audio_offset_list:
+
+                if not isinstance(token_audio_offset_dict, dict):
+                    raise voiceover_domain_errors.InvalidVoiceoverAudioOffsetError(
+                        'Each audio offset must be a dictionary.'
+                    )
                 if 'token' not in token_audio_offset_dict:
                     raise voiceover_domain_errors.InvalidVoiceoverAudioOffsetError(
                         'Missing key `token` in word audio offset data.'

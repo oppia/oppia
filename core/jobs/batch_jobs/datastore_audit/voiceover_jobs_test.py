@@ -1,6 +1,6 @@
 # coding: utf-8
 #
-# Copyright 2024 The Oppia Authors. All Rights Reserved.
+# Copyright 2026 The Oppia Authors. All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -18,18 +18,23 @@
 
 from __future__ import annotations
 
+import datetime
+
 from core import feconf
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import voiceover_jobs
+from core.jobs.types import base_validation_errors
 from core.platform import models
 
 from typing import Optional, Type
 
 MYPY = False
 if MYPY:  # pragma: no cover
-    from mypy_imports import voiceover_models
+    from mypy_imports import config_models, voiceover_models
 
-(voiceover_models,) = models.Registry.import_models([models.Names.VOICEOVER])
+(config_models, voiceover_models) = models.Registry.import_models(
+    [models.Names.CONFIG, models.Names.VOICEOVER]
+)
 
 
 class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
@@ -44,7 +49,15 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
         language_accent_code: str = 'en-US',
         model_id: Optional[str] = None,
     ) -> voiceover_models.EntityVoiceoversModel:
-        """Creates a model for an older exploration version."""
+        """Creates an entity voiceovers model for audit tests.
+
+        Args:
+            language_accent_code: str. The accent code to store.
+            model_id: str|None. The ID to use, or None to generate one.
+
+        Returns:
+            EntityVoiceoversModel. The unsaved model.
+        """
         model_class = voiceover_models.EntityVoiceoversModel
         return self.create_model(
             model_class,
@@ -64,6 +77,104 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
 
     def test_valid_model_produces_no_errors(self) -> None:
         self.put_multi([self.create_voiceover_model()])
+
+        self.assert_job_output_is([])
+
+    def test_valid_manual_voiceover_produces_no_errors(self) -> None:
+        model = self.create_voiceover_model()
+        model.voiceovers_mapping['content_0']['manual'] = {
+            'filename': 'voiceover.mp3',
+            'file_size_bytes': 128,
+            'needs_update': False,
+            'duration_secs': 1.0,
+        }
+        self.put_multi([model])
+
+        self.assert_job_output_is([])
+
+    def test_reports_invalid_manual_voiceover(self) -> None:
+        model = self.create_voiceover_model()
+        model.voiceovers_mapping['content_0']['manual'] = {
+            'filename': 'voiceover.mp3',
+            'file_size_bytes': 0,
+            'needs_update': False,
+            'duration_secs': 1.0,
+        }
+        self.put_multi([model])
+
+        error = base_validation_errors.ModelDomainObjectValidateError(
+            model, 'ValidationError: Invalid file size: 0'
+        )
+        self.assert_job_output_is(
+            [{'ModelDomainObjectValidateError': [error.stderr]}]
+        )
+
+    def test_reports_non_list_audio_offsets(self) -> None:
+        empty_dict_offsets = self.create_voiceover_model()
+        empty_dict_offsets.automated_voiceovers_audio_offsets_msecs = {
+            'content_0': {}
+        }
+        empty_string_offsets = self.create_voiceover_model('en-GB')
+        empty_string_offsets.automated_voiceovers_audio_offsets_msecs = {
+            'content_0': ''
+        }
+        valid_model = self.create_voiceover_model('en-IN')
+        valid_model.automated_voiceovers_audio_offsets_msecs = {'content_0': []}
+        self.put_multi([empty_dict_offsets, empty_string_offsets, valid_model])
+
+        errors = [
+            base_validation_errors.ModelDomainObjectValidateError(
+                model,
+                'InvalidVoiceoverAudioOffsetError: Audio offsets must be a list.',
+            ).stderr
+            for model in [empty_dict_offsets, empty_string_offsets]
+        ]
+        self.assert_job_output_is(
+            [{'ModelDomainObjectValidateError': sorted(errors)}]
+        )
+
+    def test_excludes_soft_deleted_voiceovers(self) -> None:
+        model = self.create_voiceover_model(model_id='incorrect-id')
+        model.deleted = True
+        self.put_multi([model])
+
+        self.assert_job_output_is([])
+
+    def test_reports_non_dictionary_audio_offset_entry(self) -> None:
+        model = self.create_voiceover_model()
+        model.automated_voiceovers_audio_offsets_msecs = {'content_0': [None]}
+        self.put_multi([model])
+
+        error = base_validation_errors.ModelDomainObjectValidateError(
+            model,
+            'InvalidVoiceoverAudioOffsetError: Each audio offset must be '
+            'a dictionary.',
+        )
+        self.assert_job_output_is(
+            [{'ModelDomainObjectValidateError': [error.stderr]}]
+        )
+
+    def test_reports_inconsistent_timestamps(self) -> None:
+        model = self.create_voiceover_model()
+        model.created_on = self.YEAR_AGO + datetime.timedelta(days=1)
+        self.put_multi([model])
+
+        error = base_validation_errors.InconsistentTimestampsError(model)
+        self.assert_job_output_is(
+            [{'InconsistentTimestampsError': [error.stderr]}]
+        )
+
+    def test_excludes_unrelated_models(self) -> None:
+        unrelated_model = self.create_model(
+            config_models.FeatureFlagConfigModel,
+            id='unrelated-flag',
+            force_enable_for_all_users=False,
+            rollout_percentage=0,
+            user_group_ids=[],
+        )
+        # The base timestamp check would flag this record if the query read it.
+        unrelated_model.created_on = self.YEAR_AGO + datetime.timedelta(days=1)
+        self.put_multi([self.create_voiceover_model(), unrelated_model])
 
         self.assert_job_output_is([])
 
@@ -112,7 +223,7 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
                         'ModelDomainObjectValidateError in '
                         'EntityVoiceoversModel(id="exploration-exp_id-1-en-US"): '
                         'Entity fails domain validation with the error: '
-                        "Malformed stored voiceover data: 'auto'"
+                        'Malformed stored voiceover data: %r' % 'auto'
                     ]
                 }
             ]

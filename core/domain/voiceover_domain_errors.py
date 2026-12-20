@@ -1,6 +1,6 @@
 # coding: utf-8
 #
-# Copyright 2024 The Oppia Authors. All Rights Reserved.
+# Copyright 2026 The Oppia Authors. All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -24,30 +24,46 @@ from core import utils
 class EntityVoiceoversDomainError(utils.ValidationError):
     """Base class for entity voiceover validation errors."""
 
+    pass
+
 
 class InvalidEntityTypeError(EntityVoiceoversDomainError):
     """Raised when the entity type is invalid."""
+
+    pass
 
 
 class InvalidEntityIdError(EntityVoiceoversDomainError):
     """Raised when the entity ID is invalid."""
 
+    pass
+
 
 class InvalidEntityVersionError(EntityVoiceoversDomainError):
     """Raised when the entity version is invalid."""
+
+    pass
 
 
 class InvalidLanguageAccentCodeError(EntityVoiceoversDomainError):
     """Raised when the language-accent code is invalid."""
 
+    pass
+
 
 class InvalidVoiceoverContentIdError(EntityVoiceoversDomainError):
     """Raised when a voiceover content ID is invalid."""
+
+    pass
 
 
 class InvalidVoiceoverTypeError(EntityVoiceoversDomainError):
     """Raised when the voiceover type is invalid."""
 
+    pass
+
 
 class InvalidVoiceoverAudioOffsetError(EntityVoiceoversDomainError):
     """Raised when automated voiceover offset data is invalid."""
+
+    pass
