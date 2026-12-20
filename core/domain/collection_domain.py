@@ -725,15 +725,19 @@ class Collection:
         collection_dict = json.loads(json_string)
 
         created_on = (
-            utils.convert_string_to_naive_datetime_object(
-                collection_dict['created_on']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    collection_dict['created_on']
+                )
             )
             if 'created_on' in collection_dict
             else None
         )
         last_updated = (
-            utils.convert_string_to_naive_datetime_object(
-                collection_dict['last_updated']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    collection_dict['last_updated']
+                )
             )
             if 'last_updated' in collection_dict
             else None
@@ -865,7 +869,7 @@ class Collection:
         # Here we use MyPy ignore because 'next_skill_id' key is
         # deprecated from the latest domain object and while accessing
         # this key MyPy throws an error.
-        collection_dict['next_skill_id'] = (  # type: ignore[typeddict-item]
+        collection_dict['next_skill_id'] = (  # type: ignore[typeddict-unknown-key]
             # Here we use MyPy ignore because 'next_skill_id' key is
             # deprecated from the latest domain object and while accessing
             # this key MyPy throws an error.
@@ -1057,7 +1061,7 @@ class Collection:
         # of CollectionNodeDict, which causes MyPy to throw an error. Thus to
         # avoid the error, we used ignore here.
         collection_contents['nodes'] = [
-            {  # type: ignore[typeddict-item]
+            {  # type: ignore[typeddict-unknown-key]
                 'exploration_id': node['exploration_id'],
                 'prerequisite_skill_ids': [
                     skill_names_to_ids[prerequisite_skill_name]
@@ -1075,7 +1079,7 @@ class Collection:
         # the current version of Collection domain object and here in _convert_*
         # functions, we can ignore some MyPy errors as we work with the previous
         # versions of the domain objects.
-        collection_contents['skills'] = {  # type: ignore[typeddict-item]
+        collection_contents['skills'] = {  # type: ignore[typeddict-unknown-key]
             skill_id: {'name': skill_name, 'question_ids': []}
             for skill_name, skill_id in skill_names_to_ids.items()
         }
@@ -1083,7 +1087,7 @@ class Collection:
         # Here we use MyPy ignore because 'next_skill_id' key is
         # deprecated from the latest domain object and while accessing
         # this key MyPy throw an error.
-        collection_contents['next_skill_id'] = len(skill_names)  # type: ignore[typeddict-item]
+        collection_contents['next_skill_id'] = len(skill_names)  # type: ignore[typeddict-unknown-key]
 
         return collection_contents
 
@@ -1106,7 +1110,7 @@ class Collection:
         # Here we use MyPy ignore because 'next_skill_index' key is
         # deprecated from the latest domain object and while accessing
         # this key MyPy throw an error.
-        collection_contents['next_skill_index'] = collection_contents[  # type: ignore[typeddict-item]
+        collection_contents['next_skill_index'] = collection_contents[  # type: ignore[typeddict-unknown-key]
             # Here we use MyPy ignore because 'next_skill_id' key is
             # deprecated from the latest domain object and while accessing
             # this key MyPy throw an error.
@@ -1541,8 +1545,7 @@ class Collection:
 
             if not self.nodes:
                 raise utils.ValidationError(
-                    'Expected to have at least 1 exploration in the '
-                    'collection.'
+                    'Expected to have at least 1 exploration in the collection.'
                 )
 
 
@@ -1682,7 +1685,6 @@ class CollectionSummary:
             )
 
         for tag in self.tags:
-
             if not tag:
                 raise utils.ValidationError('Tags should be non-empty.')
 

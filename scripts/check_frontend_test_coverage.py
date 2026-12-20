@@ -28,7 +28,7 @@ from typing import List, Optional
 _PARSER = argparse.ArgumentParser(
     description="""
 Checks the frontend test coverage.
-"""
+""",
 )
 
 _PARSER.add_argument(
@@ -56,8 +56,6 @@ NOT_FULLY_COVERED_FILENAMES = [
     'ck-editor-4-widgets.initializer.ts',
     'core/templates/components/forms/custom-forms-directives/'
     'object-editor.directive.ts',
-    'core/templates/components/state-directives/rule-editor/'
-    'rule-type-selector.directive.ts',
     'core/templates/domain/question/question-update.service.ts',
     'core/templates/domain/question/question.model.ts',
     'core/templates/expressions/expression-interpolation.service.ts',
@@ -238,7 +236,7 @@ def check_coverage_changes(files_to_check: Optional[List[str]] = None) -> None:
                     ' make sure you\'ve followed the unit tests rules'
                     ' correctly on:'
                     ' https://github.com/oppia/oppia/wiki/Frontend'
-                    '-unit-tests-guide#rules\n'.format(file_path)
+                    '-tests#good-practices\n'.format(file_path)
                 )
 
             remaining_denylisted_files.remove(file_path)
