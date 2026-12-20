@@ -26,9 +26,6 @@ from core.constants import constants
 
 from typing import Final, Optional, TypedDict
 
-# The values a TaskEntry may take for each of its enumerated fields. These
-# mirror the `choices` declared on ExplorationStatsTaskEntryModel, and are
-# built from constants here so that the domain layer does not import storage.
 ALLOWED_ENTITY_TYPES: Final = (constants.TASK_ENTITY_TYPE_EXPLORATION,)
 ALLOWED_TARGET_TYPES: Final = (constants.TASK_TARGET_TYPE_STATE,)
 ALLOWED_TASK_TYPES: Final = (
@@ -168,10 +165,6 @@ class TaskEntry:
 
     def validate(self) -> None:
         """Validates the properties of the TaskEntry.
-
-        composite_entity_id and task_id are not checked here: both are derived
-        from the fields below, so they cannot drift from them within the
-        domain object. Their stored copies are checked by the Beam audit jobs.
 
         Raises:
             ValidationError. One or more attributes of the TaskEntry are
