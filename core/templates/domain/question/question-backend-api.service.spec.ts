@@ -486,8 +486,8 @@ describe('Question backend Api service', () => {
       .then(successHandler, failHandler);
     let req = httpTestingController.expectOne(
       '/questions_list_handler/' +
-      encodeURIComponent(JSON.stringify(['1'])) +
-      '?offset=0'
+        encodeURIComponent(JSON.stringify(['1'])) +
+        '?offset=0'
     );
     expect(req.request.method).toEqual('GET');
     req.flush(sampleResponse);
@@ -513,8 +513,8 @@ describe('Question backend Api service', () => {
       .then(successHandler, failHandler);
     let req = httpTestingController.expectOne(
       '/questions_list_handler/' +
-      encodeURIComponent(JSON.stringify(['1'])) +
-      '?offset=0'
+        encodeURIComponent(JSON.stringify(['1'])) +
+        '?offset=0'
     );
     req.flush(sampleResponse);
     flushMicrotasks();
@@ -534,8 +534,8 @@ describe('Question backend Api service', () => {
       .then(successHandler, failHandler);
     let req = httpTestingController.expectOne(
       '/questions_list_handler/' +
-      encodeURIComponent(JSON.stringify(['1'])) +
-      '?offset=0'
+        encodeURIComponent(JSON.stringify(['1'])) +
+        '?offset=0'
     );
     expect(req.request.method).toEqual('GET');
     req.flush(
@@ -563,8 +563,8 @@ describe('Question backend Api service', () => {
       .then(successHandler, failHandler);
     let req = httpTestingController.expectOne(
       '/questions_list_handler/' +
-      encodeURIComponent(JSON.stringify(['1'])) +
-      '?offset=1'
+        encodeURIComponent(JSON.stringify(['1'])) +
+        '?offset=1'
     );
     expect(req.request.method).toEqual('GET');
     req.flush(sampleResponse);
