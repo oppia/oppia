@@ -224,10 +224,40 @@ describe('NewAudioBarComponent', () => {
   it('should reset current voiceover time when track is not loaded', () => {
     spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
     component.currentVoiceoverTime = 10;
+    component.bufferedVoiceoverTime = 20;
 
     component.ngAfterContentChecked();
 
     expect(component.currentVoiceoverTime).toBe(0);
+    expect(component.bufferedVoiceoverTime).toBe(0);
+  });
+
+  it('should skip time update while sliding and use fallback duration', () => {
+    spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(true);
+    spyOn(audioPlayerService, 'isPlaying').and.returnValue(true);
+    spyOn(audioPlayerService, 'getCurrentTimeInSecs').and.returnValue(15);
+    spyOn(audioPlayerService, 'getAudioDuration').and.returnValue(0);
+    component.currentVoiceoverTime = 4;
+    component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
+      filename: 'test.mp3',
+      file_size_bytes: 1000,
+      needs_update: false,
+      duration_secs: 18,
+    });
+
+    component.onSlidingStateChange(true);
+    component.ngAfterContentChecked();
+
+    expect(component.isUserSliding).toBeTrue();
+    expect(component.currentVoiceoverTime).toBe(4);
+    expect(component.totalVoiceoverDurationSecs).toBe(18);
+
+    component.voiceoverToBePlayed = undefined;
+    component.onSlidingStateChange(false);
+    component.ngAfterContentChecked();
+
+    expect(component.isUserSliding).toBeFalse();
+    expect(component.totalVoiceoverDurationSecs).toBe(0);
   });
 
   it('should set progress by calling audioPlayerService.setCurrentTime', () => {
@@ -578,6 +608,28 @@ describe('NewAudioBarComponent', () => {
 
     component.onFinishedLoadingAudio('test.mp3');
 
+    expect(component.playCachedAudioTranslation).not.toHaveBeenCalled();
+  });
+
+  it('should not interrupt active playback on finished loading', () => {
+    component.audioLoadingIndicatorIsShown = true;
+    spyOn(
+      audioPreloaderService,
+      'getMostRecentlyRequestedAudioFilename'
+    ).and.returnValue('test.mp3');
+    const isPlayingSpy = spyOn(audioPlayerService, 'isPlaying');
+    isPlayingSpy.and.returnValue(true);
+    const isLoadedSpy = spyOn(audioPlayerService, 'isTrackLoaded');
+    isLoadedSpy.and.returnValue(false);
+    spyOn(component, 'playCachedAudioTranslation');
+
+    component.onFinishedLoadingAudio('test.mp3');
+    expect(component.playCachedAudioTranslation).not.toHaveBeenCalled();
+
+    isPlayingSpy.and.returnValue(false);
+    isLoadedSpy.and.returnValue(true);
+
+    component.onFinishedLoadingAudio('test.mp3');
     expect(component.playCachedAudioTranslation).not.toHaveBeenCalled();
   });
 

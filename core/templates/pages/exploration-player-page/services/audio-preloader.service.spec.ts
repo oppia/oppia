@@ -421,4 +421,14 @@ describe('Audio preloader service', () => {
       'State 1'
     );
   });
+
+  it('should check whether an audio file is currently loading', () => {
+    expect(audioPreloaderService.isLoadingAudioFile('test.mp3')).toBeFalse();
+
+    audioPreloaderService
+      .getFilenamesOfAudioCurrentlyDownloading()
+      .push('test.mp3');
+
+    expect(audioPreloaderService.isLoadingAudioFile('test.mp3')).toBeTrue();
+  });
 });

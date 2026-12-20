@@ -579,7 +579,143 @@ describe('AudioPlayerService', () => {
       expect(successHandler).toHaveBeenCalled();
       expect(failHandler).not.toHaveBeenCalled();
     }));
+
+    it('should stop previous track when loading a new track', fakeAsync(() => {
+      const stopSpy = jasmine.createSpy('stop');
+      const unloadSpy = jasmine.createSpy('unload');
+      (howler.Howl as unknown as jasmine.Spy).and.returnValue({
+        on: () => {},
+        stop: stopSpy,
+        unload: unloadSpy,
+      } as unknown as Howl);
+
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      audioPlayerService.loadAsync('other.mp3');
+      flushMicrotasks();
+
+      expect(stopSpy).toHaveBeenCalled();
+      expect(unloadSpy).toHaveBeenCalled();
+    }));
+
+    it('should handle html5 node events and callbacks', fakeAsync(() => {
+      const listeners: Record<string, () => void> = {};
+      const howlHandlers: Record<string, () => void> = {};
+      const mockNode = {
+        currentTime: 10,
+        seeking: false,
+        pause: () => {},
+        addEventListener: (evt: string, fn: () => void) => {
+          listeners[evt] = fn;
+        },
+      };
+      (howler.Howl as unknown as jasmine.Spy).and.returnValue({
+        on: (evt: string, fn: () => void) => {
+          howlHandlers[evt] = fn;
+        },
+        seek: () => 10,
+        duration: () => 30,
+        _sounds: [{_node: mockNode}],
+      } as unknown as Howl);
+
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+
+      const viewSpy = jasmine.createSpy('viewUpdate');
+      audioPlayerService.viewUpdate.subscribe(viewSpy);
+      listeners.progress();
+      expect(viewSpy).toHaveBeenCalled();
+
+      audioPlayerService.setCurrentTime(10);
+      mockNode.currentTime = 20;
+      listeners.seeked();
+      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(10);
+
+      mockNode.currentTime = 10.2;
+      listeners.seeked();
+      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(10);
+
+      audioPlayerService.setCurrentTime(15);
+      howlHandlers.seek();
+      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(10);
+
+      howlHandlers.end();
+      expect(audioPlayerService.isTrackLoaded()).toBeFalse();
+    }));
   });
+
+  it('should handle seek grace and buffered fallback', fakeAsync(() => {
+    const howlHandlers: Record<string, () => void> = {};
+    let currentSeek: unknown = 10;
+    const seekSpy = jasmine.createSpy('seek').and.callFake(() => currentSeek);
+    const playSpy = jasmine.createSpy('play').and.returnValue(1);
+    const pauseSpy = jasmine.createSpy('pause');
+    const mockNode = {
+      currentTime: 25,
+      buffered: {
+        length: 1,
+        start: () => 0,
+        end: () => 12.34,
+      },
+    };
+    spyOn(assetsBackendApiService, 'isCached').and.returnValue(true);
+    spyOn(assetsBackendApiService, 'loadAudio').and.returnValue(
+      Promise.resolve({
+        data: new Blob(),
+        filename: 'test.mp3',
+      })
+    );
+    spyOn(howler, 'Howl').and.returnValue({
+      on: (evt: string, fn: () => void) => {
+        howlHandlers[evt] = fn;
+        if (evt === 'load') {
+          fn();
+        }
+      },
+      seek: seekSpy,
+      play: playSpy,
+      pause: pauseSpy,
+      duration: () => 30,
+      _sounds: [{_node: mockNode}],
+    } as unknown as Howl);
+
+    audioPlayerService.loadAsync('test.mp3');
+    flushMicrotasks();
+
+    expect(audioPlayerService.getBufferedTimeInSecs()).toBe(12.3);
+
+    audioPlayerService.setCurrentTime(12);
+    expect(seekSpy).toHaveBeenCalledWith(12);
+
+    audioPlayerService.rewind(2);
+    expect(seekSpy).toHaveBeenCalledWith(10);
+
+    audioPlayerService.forward(5);
+    expect(seekSpy).toHaveBeenCalledWith(15);
+
+    audioPlayerService.play();
+    expect(seekSpy).toHaveBeenCalledWith(15);
+    expect(playSpy).toHaveBeenCalled();
+
+    audioPlayerService.pause();
+    audioPlayerService.play();
+    expect(seekSpy).toHaveBeenCalledWith(15, 1);
+    expect(playSpy).toHaveBeenCalledWith(1);
+
+    audioPlayerService.setCurrentTime(8);
+    expect(seekSpy).toHaveBeenCalledWith(8, 1);
+
+    howlHandlers.seek();
+    currentSeek = {};
+    expect(audioPlayerService.getCurrentTimeInSecs()).toBe(8);
+
+    (
+      audioPlayerService as unknown as {_lastPauseOrSeekPos: number | null}
+    )._lastPauseOrSeekPos = null;
+    expect(audioPlayerService.getCurrentTimeInSecs()).toBe(0);
+
+    discardPeriodicTasks();
+  }));
 
   it(
     'should clear secondary audio translations when audio ' + 'ends',

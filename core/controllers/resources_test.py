@@ -1011,7 +1011,7 @@ class AssetDevHandlerAudioTest(test_utils.GenericTestBase):
         )
         self.logout()
 
-        audio_url = '/assetsdevhandler/exploration/0/audio/%s' % (
+        audio_url = '/assetsdevhandler/exploration/0/assets/audio/%s' % (
             self.TEST_AUDIO_FILE_MP3
         )
         file_size = len(raw_audio)

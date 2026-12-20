@@ -221,36 +221,28 @@ export class AudioPlayerService {
   }
 
   private _getPrimarySound(): HowlSound | undefined {
-    if (!this._currentTrack) {
-      return undefined;
-    }
     const track = this._currentTrack as unknown as {_sounds?: HowlSound[]};
     return track._sounds?.[0];
   }
 
-  private _seekTo(targetPos: number): void {
-    if (!this._currentTrack) {
-      return;
-    }
+  private _seekTo(currentTrack: Howl, targetPos: number): void {
     const roundedPos = Math.floor(targetPos * 10) / 10;
     this._lastPauseOrSeekPos = roundedPos;
     this._seekGraceUntil = Date.now() + SEEK_GRACE_PERIOD_MS;
 
-    const track = this._currentTrack as unknown as {_webAudio?: boolean};
+    const track = currentTrack as unknown as {_webAudio?: boolean};
     const sound = this._getPrimarySound();
     const node = sound?._node;
     // On HTML5 audio, Howl.seek() pauses and restarts playback via setTimeout,
     // which causes play/pause flicker and race conditions on rapid seeks.
     // Updating node.currentTime directly seeks natively without pausing.
     if (!track._webAudio && node && typeof node.pause === 'function') {
-      if (sound) {
-        sound._seek = targetPos;
-      }
+      (sound as HowlSound)._seek = targetPos;
       node.currentTime = targetPos;
     } else if (this._currentSoundId !== null) {
-      this._currentTrack.seek(targetPos, this._currentSoundId);
+      currentTrack.seek(targetPos, this._currentSoundId);
     } else {
-      this._currentTrack.seek(targetPos);
+      currentTrack.seek(targetPos);
     }
   }
 
@@ -268,7 +260,7 @@ export class AudioPlayerService {
         : currentSeconds;
     const rewindTo = basePos - seconds;
     const targetPos = rewindTo > 0 ? rewindTo : 0;
-    this._seekTo(targetPos);
+    this._seekTo(this._currentTrack, targetPos);
   }
 
   forward(seconds: number): void {
@@ -284,7 +276,7 @@ export class AudioPlayerService {
         ? this._lastPauseOrSeekPos
         : currentSeconds;
     if (basePos + seconds < this._currentTrack.duration()) {
-      this._seekTo(basePos + seconds);
+      this._seekTo(this._currentTrack, basePos + seconds);
     }
   }
 
@@ -308,15 +300,15 @@ export class AudioPlayerService {
       return;
     }
     if (val < 0) {
-      this._seekTo(0);
+      this._seekTo(this._currentTrack, 0);
       return;
     }
     const trackDuration = this._currentTrack.duration();
     if (trackDuration > 0 && val > trackDuration) {
-      this._seekTo(trackDuration);
+      this._seekTo(this._currentTrack, trackDuration);
       return;
     }
-    this._seekTo(Math.floor(val));
+    this._seekTo(this._currentTrack, Math.floor(val));
   }
 
   getAudioDuration(): number {

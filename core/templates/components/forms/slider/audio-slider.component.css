@@ -45,6 +45,7 @@
 
 .mat-slider {
   padding: 0;
+  width: 100%;
 }
 
 /deep/ .mat-slider-wrapper {
