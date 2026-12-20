@@ -67,7 +67,10 @@ class DeletedContributorCleanupJobTestBase(job_test_utils.JobTestBase):
             language_code='en',
             community_owned=False,
             contributor_ids=[self.live_user_id, self.missing_user_id],
-            contributors_summary={self.live_user_id: 1},
+            contributors_summary={
+                self.live_user_id: 1,
+                self.missing_user_id: 1,
+            },
         )
         self.clean_summary = exp_models.ExpSummaryModel(
             id='clean-exp-id',
@@ -96,9 +99,7 @@ class RemoveDeletedContributorsFromSummaryModelsJobTests(
 
     JOB_CLASS: Type[
         deleted_contributor_cleanup_jobs.RemoveDeletedContributorsFromSummaryModelsJob
-    ] = (
-        deleted_contributor_cleanup_jobs.RemoveDeletedContributorsFromSummaryModelsJob
-    )
+    ] = deleted_contributor_cleanup_jobs.RemoveDeletedContributorsFromSummaryModelsJob
 
     def test_removes_deleted_contributors_from_both_summary_types(self) -> None:
         self.assert_job_output_is(
@@ -135,9 +136,7 @@ class AuditRemoveDeletedContributorsFromSummaryModelsJobTests(
 
     JOB_CLASS: Type[
         deleted_contributor_cleanup_jobs.AuditRemoveDeletedContributorsFromSummaryModelsJob
-    ] = (
-        deleted_contributor_cleanup_jobs.AuditRemoveDeletedContributorsFromSummaryModelsJob
-    )
+    ] = deleted_contributor_cleanup_jobs.AuditRemoveDeletedContributorsFromSummaryModelsJob
 
     def test_reports_models_without_updating_them(self) -> None:
         self.assert_job_output_is(
