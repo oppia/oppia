@@ -359,7 +359,6 @@ export class LoggedInUser extends BaseUser {
       const openMenu = async (): Promise<void> => {
         await toggle.tap();
         await this.expectElementToBeVisible(menuSelector);
-        // NgbAutoClose registers its mobile listener after 100 ms.
         await this.page.waitForTimeout(100);
       };
 
@@ -367,7 +366,6 @@ export class LoggedInUser extends BaseUser {
       await toggle.tap();
       await this.expectElementToBeVisible(menuSelector, false);
       await openMenu();
-      // Tap the empty margin below the navbar menus on the profile page.
       await this.page.touchscreen.tap(12, this.viewport.height - 24);
       await this.expectElementToBeVisible(menuSelector, false);
       return;
