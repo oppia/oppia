@@ -1745,22 +1745,6 @@ class AppEngineTestBase(TestBase):
     SERVER_PORT: Final = '8080'
     DEFAULT_VERSION_HOSTNAME: Final = '%s:%s' % (HTTP_HOST, SERVER_PORT)
 
-    # Here we use type Any because in subclasses derived from this class we
-    # can provide an arbitrary number of arguments with different types. So,
-    # to allow every type of argument we used Any here.
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        # Defined outside of setUp() because we access it from methods, but can
-        # only install it during the run() method. Defining it in __init__
-        # satisfies pylint's attribute-defined-outside-init warning.
-        # TODO(#15922): Here we use cast because TaskqueueServicesStub can only
-        # accept 'GenericTestBase' class but here we are providing super class
-        # (AppEngineTestBase) which causes MyPy to throw `incompatible argument
-        # type` error. Thus, to avoid the error, we used cast here.
-        self._platform_taskqueue_services_stub = TaskqueueServicesStub(
-            cast(GenericTestBase, self)
-        )
-
     def setUp(self) -> None:
         super().setUp()
         # Initialize namespace for the storage emulator.
@@ -1786,78 +1770,6 @@ class AppEngineTestBase(TestBase):
             self.contextManager.__exit__(None, None, None)
         super().tearDown()
 
-    def run(self, result: Optional[unittest.TestResult] = None) -> None:
-        """Run the test, collecting the result into the specified TestResult.
-
-        Reference URL:
-        https://docs.python.org/3/library/unittest.html#unittest.TestCase.run
-
-        AppEngineTestBase's override of run() wraps super().run() in "swap"
-        contexts which stub out the platform taskqueue services.
-
-        Args:
-            result: TestResult | None. Holds onto the results of each test. If
-                None, a temporary result object is created (by calling the
-                defaultTestResult() method) and used instead.
-        """
-        platform_taskqueue_services_swap = self.swap(
-            platform_taskqueue_services,
-            'create_http_task',
-            self._platform_taskqueue_services_stub.create_http_task,
-        )
-        with platform_taskqueue_services_swap:
-            super().run(result=result)
-
-    def count_jobs_in_taskqueue(self, queue_name: Optional[str]) -> int:
-        """Returns the total number of tasks in a single queue if a queue name
-        is specified or the entire taskqueue if no queue name is specified.
-
-        Args:
-            queue_name: str|None. Name of the queue. Pass in None if no specific
-                queue is designated.
-
-        Returns:
-            int. The total number of tasks in a single queue or in the entire
-            taskqueue.
-        """
-        return self._platform_taskqueue_services_stub.count_jobs_in_taskqueue(
-            queue_name=queue_name
-        )
-
-    def process_and_flush_pending_tasks(
-        self, queue_name: Optional[str] = None
-    ) -> None:
-        """Executes all of the tasks in a single queue if a queue name is
-        specified or all of the tasks in the taskqueue if no queue name is
-        specified.
-
-        Args:
-            queue_name: str|None. Name of the queue. Pass in None if no specific
-                queue is designated.
-        """
-        self._platform_taskqueue_services_stub.process_and_flush_tasks(
-            queue_name=queue_name
-        )
-
-    def get_pending_tasks(
-        self, queue_name: Optional[str] = None
-    ) -> List[cloud_tasks_emulator.Task]:
-        """Returns a list of the tasks in a single queue if a queue name is
-        specified or a list of all of the tasks in the taskqueue if no queue
-        name is specified.
-
-        Args:
-            queue_name: str|None. Name of the queue. Pass in None if no specific
-                queue is designated.
-
-        Returns:
-            list(Task). List of tasks in a single queue or in the entire
-            taskqueue.
-        """
-        return self._platform_taskqueue_services_stub.get_pending_tasks(
-            queue_name=queue_name
-        )
-
     def mock_set_constants_to_default(self) -> None:
         """Mock implementation of set_constants_to_default for tests.
 
@@ -1881,6 +1793,16 @@ class GenericTestBase(AppEngineTestBase):
 
     TODO(#12135): Split this enormous test base into smaller, focused pieces.
     """
+
+    # Here we use type Any because in subclasses derived from this class we
+    # can provide an arbitrary number of arguments with different types. So,
+    # to allow every type of argument we used Any here.
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # Defined outside of setUp() because we access it from methods, but can
+        # only install it during the run() method. Defining it in __init__
+        # satisfies pylint's attribute-defined-outside-init warning.
+        self._platform_taskqueue_services_stub = TaskqueueServicesStub(self)
 
     # NOTE: For tests that do not/can not use the default super admin, authors
     # can override the following class-level constant.
@@ -2265,6 +2187,13 @@ version: 1
             stack.callback(AuthServicesStub.install_stub(self))
             stack.enter_context(
                 self.swap(
+                    platform_taskqueue_services,
+                    'create_http_task',
+                    self._platform_taskqueue_services_stub.create_http_task,
+                )
+            )
+            stack.enter_context(
+                self.swap(
                     memory_cache_services,
                     'flush_caches',
                     memory_cache_services_stub.flush_caches,
@@ -2300,6 +2229,56 @@ version: 1
             )
 
             super().run(result=result)
+
+    def count_jobs_in_taskqueue(self, queue_name: Optional[str]) -> int:
+        """Returns the total number of tasks in a single queue if a queue name
+        is specified or the entire taskqueue if no queue name is specified.
+
+        Args:
+            queue_name: str|None. Name of the queue. Pass in None if no specific
+                queue is designated.
+
+        Returns:
+            int. The total number of tasks in a single queue or in the entire
+            taskqueue.
+        """
+        return self._platform_taskqueue_services_stub.count_jobs_in_taskqueue(
+            queue_name=queue_name
+        )
+
+    def process_and_flush_pending_tasks(
+        self, queue_name: Optional[str] = None
+    ) -> None:
+        """Executes all of the tasks in a single queue if a queue name is
+        specified or all of the tasks in the taskqueue if no queue name is
+        specified.
+
+        Args:
+            queue_name: str|None. Name of the queue. Pass in None if no specific
+                queue is designated.
+        """
+        self._platform_taskqueue_services_stub.process_and_flush_tasks(
+            queue_name=queue_name
+        )
+
+    def get_pending_tasks(
+        self, queue_name: Optional[str] = None
+    ) -> List[cloud_tasks_emulator.Task]:
+        """Returns a list of the tasks in a single queue if a queue name is
+        specified or a list of all of the tasks in the taskqueue if no queue
+        name is specified.
+
+        Args:
+            queue_name: str|None. Name of the queue. Pass in None if no specific
+                queue is designated.
+
+        Returns:
+            list(Task). List of tasks in a single queue or in the entire
+            taskqueue.
+        """
+        return self._platform_taskqueue_services_stub.get_pending_tasks(
+            queue_name=queue_name
+        )
 
     def setUp(self) -> None:
         super().setUp()
