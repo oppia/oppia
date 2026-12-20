@@ -417,6 +417,11 @@
   margin-inline-start: 10px;
   text-align: end;
 }
+/* The ngbDropdownToggle directive adds .dropdown-toggle to the avatar link,
+   but the caret is already drawn by the picture container inside it. */
+.oppia-top-navigation-bar .profile-dropdown > .oppia-navbar-dropdown-toggle::after {
+  display: none;
+}
  
 .oppia-top-navigation-bar .oppia-navbar-dropdown .nav-link {
   color: #00645c;
