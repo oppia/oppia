@@ -1307,8 +1307,8 @@ const acceptLearnerGroupInvitation = async function (
               csrf_token: csrfToken,
               payload: JSON.stringify({
                 learner_username: learnerUsername,
-                is_invitation_accepted: 'true',
-                progress_sharing_permission: 'false',
+                is_invitation_accepted: true,
+                progress_sharing_permission: false,
               }),
             }).toString(),
           }

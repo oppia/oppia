@@ -1165,6 +1165,31 @@ class LearnerGroupLearnerInvitationHandlerTests(test_utils.GenericTestBase):
         self.assertEqual(response['learner_usernames'], [])
         self.assertEqual(response['invited_learner_usernames'], [])
 
+    def test_invitation_flags_must_be_booleans(self) -> None:
+        self.login(self.NEW_USER_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        for field in (
+            'is_invitation_accepted',
+            'progress_sharing_permission',
+        ):
+            with self.subTest(field=field):
+                payload = {
+                    'learner_username': self.NEW_USER_USERNAME,
+                    'is_invitation_accepted': True,
+                    'progress_sharing_permission': True,
+                }
+                payload[field] = 'true'
+                self.put_json(
+                    '/learner_group_learner_invitation_handler/%s'
+                    % (self.learner_group_id),
+                    payload,
+                    csrf_token=csrf_token,
+                    expected_status_int=400,
+                )
+
+        self.logout()
+
 
 class LearnerGroupLearnersInfoHandlerTests(test_utils.GenericTestBase):
     """Checks fetching info of joined and invited to join learners of a
@@ -1743,5 +1768,23 @@ class LearnerGroupProgressSharingPermissionHandlerTests(
         )
 
         self.assertEqual(response['progress_sharing_permission'], True)
+
+        self.logout()
+
+    def test_update_progress_sharing_permission_rejects_string(self) -> None:
+        self.login(self.NEW_USER_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        learner_group_services.add_learner_to_learner_group(
+            self.learner_group_id, self.learner_id, False
+        )
+
+        self.put_json(
+            '/learner_group_progress_sharing_permission_handler/%s'
+            % (self.learner_group_id),
+            {'progress_sharing_permission': 'true'},
+            csrf_token=csrf_token,
+            expected_status_int=400,
+        )
 
         self.logout()
