@@ -48,6 +48,15 @@ import {
   PracticeQuestionReviewerFactory,
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
+import {
+  TranslationAdmin,
+  TranslationAdminFactory,
+} from '../user/translation-admin';
+import {TranslationReviewerFactory} from '../user/translation-reviewer';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 const cookieBannerAcceptButton =
@@ -66,6 +75,7 @@ const USER_ROLE_MAPPING = {
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
   [ROLES.VOICEOVER_ADMIN]: VoiceoverAdminFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
+  [ROLES.TRANSLATION_REVIEWER]: TranslationReviewerFactory,
 } as const;
 
 // Roles that are not reflected on the admin page after assignment.
@@ -98,15 +108,22 @@ type BasicRolesUser = LoggedOutUser &
   TopicManager &
   Contributor &
   PracticeQuestionSubmitter &
-  PracticeQuestionReviewer;
+  PracticeQuestionReviewer &
+  TranslationSubmitter;
 
 /**
  * Global user instances that are created and can be reused again.
  */
-let superAdminInstance: (SuperAdmin & VoiceoverAdmin & BlogAdmin) | null = null;
+let superAdminInstance:
+  | (SuperAdmin & VoiceoverAdmin & BlogAdmin & TranslationAdmin)
+  | null = null;
 // The blog admin role is only given to the super admin when a spec needs a
 // blog post editor, so that other specs don't pay for the extra setup.
 let superAdminIsBlogAdmin = false;
+// The translation admin role is only given to the super admin when a spec
+// needs a translation reviewer, so that other specs don't pay for the extra
+// setup.
+let superAdminIsTranslationAdmin = false;
 let activeUsers: BaseUser[] = [];
 
 export class UserFactory {
@@ -219,6 +236,35 @@ export class UserFactory {
             args as string
           );
           break;
+        case ROLES.TRANSLATION_REVIEWER:
+          // The translation reviewer role cannot be assigned from the admin
+          // page, so it is assigned from the contributor dashboard admin page
+          // instead.
+          if (!superAdminIsTranslationAdmin) {
+            if (!superAdminInstance.username) {
+              throw new Error('Super admin username is null.');
+            }
+            await superAdminInstance.assignRoleToUser(
+              superAdminInstance.username,
+              ROLES.TRANSLATION_ADMIN
+            );
+            await superAdminInstance.expectUserToHaveRole(
+              superAdminInstance.username,
+              ROLES.TRANSLATION_ADMIN
+            );
+            superAdminIsTranslationAdmin = true;
+          }
+          await superAdminInstance.navigateToContributorDashboardAdminPageAsTranslationAdmin();
+          if (typeof args === 'string') {
+            args = [args];
+          }
+          for (const language of args as string[]) {
+            await superAdminInstance.addTranslationLanguageReviewRights(
+              user.username,
+              language
+            );
+          }
+          break;
         default:
           await superAdminInstance.assignRoleToUser(user.username, role);
           break;
@@ -271,6 +317,7 @@ export class UserFactory {
       ContributorFactory(page),
       PracticeQuestionSubmitterFactory(page),
       PracticeQuestionReviewerFactory(page),
+      TranslationSubmitterFactory(page),
     ]);
 
     user.username = username;
@@ -323,7 +370,7 @@ export class UserFactory {
    */
   static createNewSuperAdmin = async function (
     browser: Browser
-  ): Promise<SuperAdmin & VoiceoverAdmin & BlogAdmin> {
+  ): Promise<SuperAdmin & VoiceoverAdmin & BlogAdmin & TranslationAdmin> {
     if (superAdminInstance !== null) {
       return superAdminInstance;
     }
@@ -338,6 +385,7 @@ export class UserFactory {
       SuperAdminFactory(user.page),
       VoiceoverAdminFactory(user.page),
       BlogAdminFactory(user.page),
+      TranslationAdminFactory(user.page),
     ]);
 
     showMessage('Super admin created successfully.');

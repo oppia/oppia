@@ -47,6 +47,10 @@ const desktopElementSelector = '.e2e-test-desktop-element';
 const opportunityStatusLabelSelector = '.e2e-test-opportunity-list-item-label';
 const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
+const languageSelector = '.e2e-test-language-selector';
+const selectedLanguageSelector = '.e2e-test-language-selector-selected';
+const featuredLanguageOptionSelector = '.e2e-test-featured-language';
+const languageOptionSelector = '.e2e-test-language-selector-option';
 
 export class Contributor extends ExplorationEditor {
   /**
@@ -474,6 +478,80 @@ export class Contributor extends ExplorationEditor {
     await this.typeInInputField(reviewCommentTextareaSelector, comment);
 
     await this.expectElementValueToBe(reviewCommentTextareaSelector, comment);
+  }
+
+  /**
+   * Filters content by topic.
+   * @param {string} topicName - The name of the topic to filter by.
+   */
+  async filterContentByTopic(topicName: string): Promise<void> {
+    await this.clickOnElementWithSelector(topicSelector);
+
+    await this.expectElementToBeVisible(topicOptionSelector);
+    const optionElements = await this.page.$$(topicOptionSelector);
+    let optionElement: ElementHandle<Element> | null = null;
+
+    for (const option of optionElements) {
+      const optionText = await option.evaluate(el =>
+        el.querySelector('.e2e-test-topic-name')?.textContent?.trim()
+      );
+      if (optionText === topicName) {
+        optionElement = option;
+        break;
+      }
+    }
+
+    if (!optionElement) {
+      throw new Error(`Option ${topicName} not found.`);
+    }
+
+    await optionElement.click();
+
+    await this.expectTextContentToBe(selectedTopicSelector, topicName);
+  }
+
+  /**
+   * Clicks on the language filter dropdown.
+   */
+  async clickOnLanguageFilterDropdown(): Promise<void> {
+    await this.clickOnElementWithSelector(languageSelector);
+    await this.waitForPageToFullyLoad();
+
+    await this.expectElementToBeVisible(languageOptionSelector);
+  }
+
+  /**
+   * Clicks on the language selection dropdown and selects the given language.
+   * @param {string} language - The language to select.
+   */
+  async selectLanguageFilter(language: string): Promise<void> {
+    await this.clickOnLanguageFilterDropdown();
+
+    let languageOption: ElementHandle<Element> | null = null;
+    for (const optionSelector of [
+      featuredLanguageOptionSelector,
+      languageOptionSelector,
+    ]) {
+      for (const option of await this.page.$$(optionSelector)) {
+        const optionText = await option.evaluate(el => el.textContent?.trim());
+        if (optionText?.includes(language)) {
+          languageOption = option;
+          break;
+        }
+      }
+
+      if (languageOption) {
+        break;
+      }
+    }
+
+    if (!languageOption) {
+      throw new Error(`Language ${language} not found.`);
+    }
+
+    await languageOption.click();
+
+    await this.expectTextContentToContain(selectedLanguageSelector, language);
   }
 
   /**

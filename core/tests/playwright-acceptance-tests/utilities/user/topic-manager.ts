@@ -154,6 +154,8 @@ const mobileChapterCollapsibleCard = '.e2e-test-mobile-add-chapter';
 const createChapterButton = 'button.e2e-test-confirm-chapter-creation-button';
 const publishStoryButton = 'button.e2e-test-publish-story-button';
 const unpublishStoryButton = 'button.e2e-test-unpublish-story-button';
+const storyTitleSelector = '.e2e-test-story-title';
+const storyEditorContainerSelector = '.e2e-test-story-editor';
 const skillDescriptionField = 'input.e2e-test-new-skill-description-field';
 const skillReviewMaterialHeader = 'div.e2e-test-open-concept-card';
 const addSkillButton = 'button.e2e-test-add-skill-button';
@@ -1098,6 +1100,49 @@ export class TopicManager extends BaseUser {
     await this.expectElementToBeVisible(skillEditorCollapsibleCard);
 
     expect(this.page.url()).toContain('/skill_editor/');
+  }
+
+  /**
+   * Opens the story editor for a given story and topic.
+   * @param {string} storyName - The name of the story.
+   * @param {string} topicName - The name of the topic.
+   */
+  async openStoryEditor(storyName: string, topicName?: string): Promise<void> {
+    await this.waitForNetworkIdle();
+    if (topicName) {
+      await this.openTopicEditor(topicName);
+    }
+
+    if (this.isViewportAtMobileWidth()) {
+      const storyListVisible = await this.isElementVisible(
+        storyTitleSelector,
+        true,
+        2000
+      );
+      if (!storyListVisible) {
+        await this.clickOnElementWithSelector(mobileStoryDropdown);
+      }
+    }
+
+    await this.expectElementToBeVisible(storyTitleSelector);
+    const storyTitles = await this.page.$$(storyTitleSelector);
+
+    for (const titleElement of storyTitles) {
+      const title = await titleElement.evaluate(el => el.textContent?.trim());
+      if (title === storyName) {
+        await Promise.all([
+          this.clickOnElement(titleElement),
+          this.page.waitForNavigation(),
+        ]);
+        await this.waitForNetworkIdle();
+        await this.expectElementToBeVisible(storyEditorContainerSelector);
+        return;
+      }
+    }
+
+    throw new Error(
+      `Story with name ${storyName} not found in topic ${topicName}.`
+    );
   }
 
   /**
