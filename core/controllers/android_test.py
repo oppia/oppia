@@ -945,9 +945,10 @@ class AndroidActivityHandlerTests(test_utils.GenericTestBase):
         study_guide_model.update_timestamps()
         datastore_services.put_multi([study_guide_model])
 
-        with self.secrets_swap, self.capture_logging(
-            min_level=logging.ERROR
-        ) as logs:
+        with (
+            self.secrets_swap,
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
             # The latest version must not be reported as version 2, since
             # requesting version 2 explicitly would fail.
             self.assertEqual(
@@ -985,9 +986,10 @@ class AndroidActivityHandlerTests(test_utils.GenericTestBase):
 
     def test_missing_pinned_version_logs_error(self) -> None:
         self.save_new_skill('skill_id', 'user_id')
-        with self.secrets_swap, self.capture_logging(
-            min_level=logging.ERROR
-        ) as logs:
+        with (
+            self.secrets_swap,
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
             self.assertEqual(
                 self.get_json(
                     '/android_data?activity_type=skill&'
@@ -1008,9 +1010,10 @@ class AndroidActivityHandlerTests(test_utils.GenericTestBase):
 
     def test_available_versions_do_not_log_errors(self) -> None:
         self.save_new_skill('skill_id', 'user_id')
-        with self.secrets_swap, self.capture_logging(
-            min_level=logging.ERROR
-        ) as logs:
+        with (
+            self.secrets_swap,
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
             self.get_json(
                 '/android_data?activity_type=skill&'
                 'activities_data=[{"id": "skill_id", "version": 1}]',
