@@ -257,8 +257,8 @@
     },
     {
       "name": "logged-out-user/generate-and-play-automated-voiceovers",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/generate-and-play-automated-voiceovers.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/generate-and-play-automated-voiceovers.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/visit-classroom-index-page",
