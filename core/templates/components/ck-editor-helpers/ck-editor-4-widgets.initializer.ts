@@ -339,15 +339,16 @@ export class CkEditorInitializerService {
                    * then set the default value or highlighted value as the
                    * component's data.
                    */
-                  const selection = that.editor
-                    .getSelection()
-                    .getSelectedText();
+                  const selection = that.editor.getSelection();
+                  const selectedText = selection
+                    ? selection.getSelectedText()
+                    : '';
                   if (!that.data[spec.name]) {
                     if (
                       spec.default_value_obtainable_from_highlight &&
-                      selection
+                      selectedText
                     ) {
-                      that.setData(spec.name, selection);
+                      that.setData(spec.name, selectedText);
                     }
                   }
 
