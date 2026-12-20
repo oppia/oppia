@@ -27,7 +27,7 @@ from core.domain import (
     user_services,
 )
 
-from typing import Dict, List, Set, TypedDict, Union
+from typing import Dict, List, Set, TypedDict
 
 LEARNER_GROUP_SCHEMA = {
     'group_title': {
@@ -824,17 +824,14 @@ class LearnerGroupLearnersInfoHandler(
         )
 
 
-# TODO(#16566): Restrict the type of 'progress_sharing_permission' and
-# 'is_invitation_accepted' field to only one type, currently they are
-# accepting two types of values str and bool.
 class LearnerGroupLearnerInvitationHandlerNormalizedPayloadDict(TypedDict):
     """Dict representation of LearnerGroupLearnerInvitationHandler's
     normalized_payload dictionary.
     """
 
     learner_username: str
-    is_invitation_accepted: Union[str, bool]
-    progress_sharing_permission: Union[str, bool]
+    is_invitation_accepted: bool
+    progress_sharing_permission: bool
 
 
 class LearnerGroupLearnerInvitationHandler(
@@ -875,12 +872,12 @@ class LearnerGroupLearnerInvitationHandler(
                 }
             },
             'is_invitation_accepted': {
-                'schema': {'type': 'basestring'},
-                'default_value': 'false',
+                'schema': {'type': 'bool'},
+                'default_value': False,
             },
             'progress_sharing_permission': {
-                'schema': {'type': 'basestring'},
-                'default_value': 'false',
+                'schema': {'type': 'bool'},
+                'default_value': False,
             },
         }
     }
@@ -890,12 +887,12 @@ class LearnerGroupLearnerInvitationHandler(
         """Handles PUT requests."""
         assert self.normalized_payload is not None
         learner_username = self.normalized_payload['learner_username']
-        is_invitation_accepted = (
-            self.normalized_payload['is_invitation_accepted'] == 'true'
-        )
-        progress_sharing_permission = (
-            self.normalized_payload['progress_sharing_permission'] == 'true'
-        )
+        is_invitation_accepted = self.normalized_payload[
+            'is_invitation_accepted'
+        ]
+        progress_sharing_permission = self.normalized_payload[
+            'progress_sharing_permission'
+        ]
 
         learner_user_id = user_services.get_user_id_from_username(
             learner_username
@@ -1202,8 +1199,6 @@ class LearnerDashboardLearnerGroupsHandler(
         )
 
 
-# TODO(#16566): Restrict the type of `progress_sharing_permission` field to
-# only one type, currently it is accepting two types of values str and bool.
 class LearnerGroupProgressSharingPermissionHandlerNormalizedPayloadDict(
     TypedDict
 ):
@@ -1211,7 +1206,7 @@ class LearnerGroupProgressSharingPermissionHandlerNormalizedPayloadDict(
     normalized_payload dictionary.
     """
 
-    progress_sharing_permission: Union[str, bool]
+    progress_sharing_permission: bool
 
 
 class LearnerGroupProgressSharingPermissionHandler(
@@ -1243,8 +1238,8 @@ class LearnerGroupProgressSharingPermissionHandler(
         'GET': {},
         'PUT': {
             'progress_sharing_permission': {
-                'schema': {'type': 'basestring'},
-                'default_value': 'false',
+                'schema': {'type': 'bool'},
+                'default_value': False,
             }
         },
     }
@@ -1267,9 +1262,9 @@ class LearnerGroupProgressSharingPermissionHandler(
         """Handles PUT requests."""
         assert self.user_id is not None
         assert self.normalized_payload is not None
-        progress_sharing_permission = (
-            self.normalized_payload['progress_sharing_permission'] == 'true'
-        )
+        progress_sharing_permission = self.normalized_payload[
+            'progress_sharing_permission'
+        ]
 
         learner_group_services.update_progress_sharing_permission(
             self.user_id, learner_group_id, progress_sharing_permission

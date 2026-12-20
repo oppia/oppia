@@ -1107,8 +1107,8 @@ class LearnerGroupLearnerInvitationHandlerTests(test_utils.GenericTestBase):
 
         payload = {
             'learner_username': self.NEW_USER_USERNAME,
-            'is_invitation_accepted': 'true',
-            'progress_sharing_permission': 'true',
+            'is_invitation_accepted': True,
+            'progress_sharing_permission': True,
         }
         response = self.put_json(
             '/learner_group_learner_invitation_handler/%s'
@@ -1129,8 +1129,8 @@ class LearnerGroupLearnerInvitationHandlerTests(test_utils.GenericTestBase):
 
         payload = {
             'learner_username': 'Invalid_user_name',
-            'is_invitation_accepted': 'true',
-            'progress_sharing_permission': 'true',
+            'is_invitation_accepted': True,
+            'progress_sharing_permission': True,
         }
         response = self.put_json(
             '/learner_group_learner_invitation_handler/%s'
@@ -1151,8 +1151,8 @@ class LearnerGroupLearnerInvitationHandlerTests(test_utils.GenericTestBase):
 
         payload = {
             'learner_username': self.NEW_USER_USERNAME,
-            'is_invitation_accepted': 'false',
-            'progress_sharing_permission': 'false',
+            'is_invitation_accepted': False,
+            'progress_sharing_permission': False,
         }
         response = self.put_json(
             '/learner_group_learner_invitation_handler/%s'
@@ -1734,7 +1734,7 @@ class LearnerGroupProgressSharingPermissionHandlerTests(
             self.learner_group_id, self.learner_id, False
         )
 
-        payload = {'progress_sharing_permission': 'true'}
+        payload = {'progress_sharing_permission': True}
         response = self.put_json(
             '/learner_group_progress_sharing_permission_handler/%s'
             % (self.learner_group_id),
