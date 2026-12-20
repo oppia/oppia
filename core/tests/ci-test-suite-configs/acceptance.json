@@ -777,8 +777,8 @@
     },
     {
       "name": "contributor-dashboard-admin/manage-auto-translation-configuration",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/contributor-dashboard-admin/manage-auto-translation-configuration.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/contributor-dashboard-admin/manage-auto-translation-configuration.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "collection-creator/create-a-collection",
