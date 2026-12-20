@@ -4597,9 +4597,9 @@ def enqueue_contributor_ranking_notification_email_task(
             Dashboard.
         Exception. The contribution subtype must be offered on the Contributor
             Dashboard.
+        Exception. The rank name must be a non-empty string.
     """
     # contributor_user_id is alrerady validated in the controller layer.
-    # TODO(#16062): Rank name should be valid to send notification emails.
     if language_code not in [
         language['id'] for language in (constants.SUPPORTED_AUDIO_LANGUAGES)
     ]:
@@ -4617,6 +4617,8 @@ def enqueue_contributor_ranking_notification_email_task(
         raise Exception(
             'Invalid contribution subtype: %s' % contribution_sub_type
         )
+    if not isinstance(rank_name, str) or not rank_name.strip():
+        raise Exception('Invalid rank name: %s' % rank_name)
 
     payload = {
         'contributor_user_id': contributor_user_id,

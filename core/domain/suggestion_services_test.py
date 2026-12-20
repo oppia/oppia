@@ -9915,6 +9915,26 @@ class EmailsTaskqueueTests(test_utils.GenericTestBase):
                 'Initial Contributor',
             )
 
+    def test_create_email_task_raises_exception_for_invalid_rank_name(
+        self,
+    ) -> None:
+        user_id = 'user'
+        for invalid_rank_name in ('', '   '):
+            with self.subTest(rank_name=invalid_rank_name):
+                with self.assertRaisesRegex(
+                    Exception,
+                    'Invalid rank name: %s' % invalid_rank_name,
+                ):
+                    (
+                        suggestion_services.enqueue_contributor_ranking_notification_email_task
+                    )(
+                        user_id,
+                        feconf.CONTRIBUTION_TYPE_TRANSLATION,
+                        feconf.CONTRIBUTION_SUBTYPE_ACCEPTANCE,
+                        'hi',
+                        invalid_rank_name,
+                    )
+
     def test_create_email_task_raises_exception_for_wrong_contribution_subtype(
         self,
     ) -> None:
