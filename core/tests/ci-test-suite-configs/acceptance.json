@@ -112,8 +112,8 @@
     },
     {
       "name": "curriculum-admin/try-to-paste-invalid-components-and-get-error",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/curriculum-admin/try-to-paste-invalid-components-and-get-error.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/curriculum-admin/try-to-paste-invalid-components-and-get-error.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "exploration-editor/load-complete-and-restart-exploration-preview",
@@ -167,8 +167,8 @@
     },
     {
       "name": "lesson-creator/modify-an-existing-exploration",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/lesson-creator/modify-an-existing-exploration.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/lesson-creator/modify-an-existing-exploration.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "lesson-creator/save-and-publish-the-exploration",
@@ -177,8 +177,8 @@
     },
     {
       "name": "lesson-creator/view-feedback-and-statistics-of-the-lesson",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/lesson-creator/view-feedback-and-statistics-of-the-lesson.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/lesson-creator/view-feedback-and-statistics-of-the-lesson.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "lesson-creator/create-a-collection",
@@ -272,8 +272,8 @@
     },
     {
       "name": "logged-out-user/click-all-links-on-creator-guidelines-page",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/click-all-links-on-creator-guidelines-page.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/click-all-links-on-creator-guidelines-page.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/click-all-links-on-privacy-policy-page",
@@ -292,8 +292,8 @@
     },
     {
       "name": "logged-out-user/choose-what-to-do-from-the-last-card-of-an-exploration",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/choose-what-to-do-from-the-last-card-of-an-exploration.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/choose-what-to-do-from-the-last-card-of-an-exploration.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/change-site-language-and-engage-with-original-exploration",
@@ -327,8 +327,8 @@
     },
     {
       "name": "topic-manager/create-and-delete-questions-in-skill-editor",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/topic-manager/create-and-delete-questions-in-skill-editor.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/topic-manager/create-and-delete-questions-in-skill-editor.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "topic-manager/cannot-do-curriculum-admin-actions",
@@ -697,8 +697,8 @@
     },
     {
       "name": "curriculum-admin/create-edit-and-delete-a-classroom",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/curriculum-admin/create-edit-and-delete-a-classroom.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/curriculum-admin/create-edit-and-delete-a-classroom.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "translation-coordinator/manage-contributors-translation-review-rights",
