@@ -37,6 +37,7 @@ test.describe('Topic Manager', function () {
   let explorationId: string;
   let simpleExplorationId: string;
   let unsupportedExplorationId: string;
+  let storyId: string;
 
   test.beforeAll(async function ({browser}) {
     test.setTimeout(600000);
@@ -112,12 +113,12 @@ test.describe('Topic Manager', function () {
 
     // Delete the story.
     await topicManager.deleteStory('The Broken Calculator');
-    await topicManager.saveTopicDraft('Arithmetic Operations', 'Updated topic');
+    await topicManager.saveTopicDraft('Arithmetic Operations');
     await topicManager.expectStoriesListToBeEmpty();
   });
 
   test('should be able to edit and preview the story', async function () {
-    await topicManager.addStoryToTopic(
+    storyId = await topicManager.addStoryToTopic(
       'The Broken Calculator',
       'the-broken-calculator',
       'Arithmetic Operations'
@@ -148,10 +149,7 @@ test.describe('Topic Manager', function () {
     await topicManager.saveStoryDraft();
 
     // Add simple chapter.
-    await topicManager.openStoryEditor(
-      'The Broken Calculator',
-      'Arithmetic Operations'
-    );
+    await topicManager.openStoryEditorWithId(storyId);
     await topicManager.addChapter('Simple Exploration', simpleExplorationId);
     await topicManager.saveStoryDraft();
 
@@ -161,15 +159,11 @@ test.describe('Topic Manager', function () {
 
     // Try to add a chapter using a Programming Exploration (Code Editor
     // interaction is not mobile-supported) and expect an error.
-    await topicManager.openStoryEditor(
-      'The Broken Calculator',
-      'Arithmetic Operations'
-    );
-    await topicManager.addChapterWithoutSaving(
+    await topicManager.openStoryEditorWithId(storyId);
+    await topicManager.addChapter(
       'Programming Exploration',
       unsupportedExplorationId,
-      'The Broken Calculator',
-      'Arithmetic Operations'
+      false
     );
     await topicManager.clickOnElementWithText('Create Chapter');
     await topicManager.expectNewChapterErrorSpan(
@@ -178,11 +172,10 @@ test.describe('Topic Manager', function () {
     await topicManager.clickOnElementWithText('Cancel');
 
     // Try to add a chapter with an existing exploration ID and expect warning.
-    await topicManager.addChapterWithoutSaving(
+    await topicManager.addChapter(
       'Duplicate Exploration Chapter',
       simpleExplorationId,
-      'The Broken Calculator',
-      'Arithmetic Operations'
+      false
     );
     await topicManager.clickOnElementWithText('Create Chapter');
     await topicManager.expectExplorationIdAlreadyExistWarning();
@@ -208,25 +201,11 @@ test.describe('Topic Manager', function () {
 
   test('should be able to edit and preview the chapter', async function () {
     test.setTimeout(DEFAULT_SPEC_TIMEOUT_MSECS);
-    await topicManager.openStoryEditor(
-      'The Broken Calculator',
-      'Arithmetic Operations'
-    );
-    await topicManager.ensureChapterIsInitial('Solve Problems');
-
-    await topicManager.openChapterEditor(
-      'Solve Problems',
-      'The Broken Calculator',
-      'Arithmetic Operations'
-    );
-    await topicManager.addAcquiredSkill('Addition');
+    await topicManager.openChapterEditor('Solve Problems', storyId);
+    await topicManager.addSkillToChapter('acquired', 'Addition');
     await topicManager.saveStoryDraft();
 
-    await topicManager.openChapterEditor(
-      'Simple Exploration',
-      'The Broken Calculator',
-      'Arithmetic Operations'
-    );
+    await topicManager.openChapterEditor('Simple Exploration', storyId);
     await topicManager.editChapterDetails(
       'New Title',
       'New Description',
@@ -241,11 +220,14 @@ test.describe('Topic Manager', function () {
     );
 
     // Add prerequisite skill.
-    await topicManager.addPrerequisiteSkill('Addition');
-    await topicManager.expectPrerequisiteSkillToBeVisible('Addition');
+    await topicManager.addSkillToChapter('prerequisite', 'Addition');
+    await topicManager.expectChapterSkillToBeVisible(
+      'prerequisite',
+      'Addition'
+    );
 
     // Add a prerequisite skill that is already a prerequisite skill and expect warning.
-    await topicManager.addPrerequisiteSkill('Addition');
+    await topicManager.addSkillToChapter('prerequisite', 'Addition');
     await topicManager.expectErrorModalToBeVisible();
     await topicManager.expectErrorModalMessageToBe(
       'The given skill id is already a prerequisite skill.'
@@ -253,16 +235,20 @@ test.describe('Topic Manager', function () {
     await topicManager.closeErrorModal();
 
     // Remove the duplicate prerequisite skill and verify it is gone.
-    await topicManager.removePrerequisiteSkillFromChapter('Addition');
-    await topicManager.expectPrerequisiteSkillToBeVisible('Addition', false);
+    await topicManager.removeSkillFromChapter('prerequisite', 'Addition');
+    await topicManager.expectChapterSkillToBeVisible(
+      'prerequisite',
+      'Addition',
+      false
+    );
 
     // Add acquired skill.
-    await topicManager.addAcquiredSkill('Subtraction');
-    await topicManager.expectAquiredSkillToBeVisible('Subtraction');
+    await topicManager.addSkillToChapter('acquired', 'Subtraction');
+    await topicManager.expectChapterSkillToBeVisible('acquired', 'Subtraction');
     await topicManager.saveStoryDraft();
 
     // Add a prerequisite skill that is already an acquired skill and expect warning.
-    await topicManager.addPrerequisiteSkill('Subtraction');
+    await topicManager.addSkillToChapter('prerequisite', 'Subtraction');
     await topicManager.expectWarningInIndicator(
       new RegExp(
         'The skill with id [a-zA-Z0-9]+ is common to both the acquired and ' +
@@ -270,35 +256,35 @@ test.describe('Topic Manager', function () {
           'list in .*'
       )
     );
-    await topicManager.removePrerequisiteSkillFromChapter('Subtraction');
+    await topicManager.removeSkillFromChapter('prerequisite', 'Subtraction');
     await topicManager.saveStoryDraft();
 
     // Delete the acquired skill from the current chapter before removing
     // the dependent skill from the earlier chapter.
-    await topicManager.removeAcquiredSkill('Subtraction');
+    await topicManager.removeSkillFromChapter('acquired', 'Subtraction');
     await topicManager.saveStoryDraft();
 
-    await topicManager.openChapterEditor(
-      'Solve Problems',
-      'The Broken Calculator',
-      'Arithmetic Operations'
-    );
-    await topicManager.removeAcquiredSkill('Addition');
+    await topicManager.openChapterEditor('Solve Problems', storyId);
+    await topicManager.removeSkillFromChapter('acquired', 'Addition');
     await topicManager.saveStoryDraft();
 
-    await topicManager.openChapterEditor(
-      'Solve Problems',
-      'The Broken Calculator',
-      'Arithmetic Operations'
+    await topicManager.openChapterEditor('Solve Problems', storyId);
+    await topicManager.expectChapterSkillToBeVisible(
+      'acquired',
+      'Addition',
+      false
     );
-    await topicManager.expectAquiredSkillToBeVisible('Addition', false);
-    await topicManager.openChapterEditor(
-      'New Title',
-      'The Broken Calculator',
-      'Arithmetic Operations'
+    await topicManager.openChapterEditor('New Title', storyId);
+    await topicManager.expectChapterSkillToBeVisible(
+      'prerequisite',
+      'Addition',
+      false
     );
-    await topicManager.expectPrerequisiteSkillToBeVisible('Addition', false);
-    await topicManager.expectAquiredSkillToBeVisible('Subtraction', false);
+    await topicManager.expectChapterSkillToBeVisible(
+      'acquired',
+      'Subtraction',
+      false
+    );
   });
 
   test.afterAll(async function () {
