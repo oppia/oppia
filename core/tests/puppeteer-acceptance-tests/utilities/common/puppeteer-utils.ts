@@ -406,6 +406,11 @@ export class BaseUser {
   async signUpNewUser(username: string, email: string): Promise<void> {
     await this.signInWithEmail(email);
     await this.typeInInputField(usernameSelector, username);
+    // Trigger the username availability check by blurring the input before
+    // the signup form actions are clicked.
+    await this.page.$eval(usernameSelector, element =>
+      (element as HTMLInputElement).blur()
+    );
     await this.clickOnElementWithSelector(
       '.e2e-test-email-preferences-radio-no'
     );
