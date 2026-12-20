@@ -1024,6 +1024,28 @@ class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
         story.story_contents.initial_node_id = self.node_id
         story.story_contents.next_node_id = 'node_2'
         story_services.save_new_story(self.admin_id, story)
+        subtopic_1 = topic_domain.Subtopic.create_default_subtopic(
+            1, 'Subtopic Title 1', 'url-frag-one'
+        )
+        subtopic_1.skill_ids = ['skill_id_1']
+        subtopic_1.url_fragment = 'sub-one-frag'
+        self.topic_id = 'topic_id'
+        self.save_new_topic(
+            self.topic_id,
+            self.admin_id,
+            name='Topic',
+            abbreviated_name='topic',
+            url_fragment='topic',
+            canonical_story_ids=[self.story_id],
+            additional_story_ids=[],
+            uncategorized_skill_ids=[],
+            subtopics=[subtopic_1],
+            next_subtopic_id=2,
+        )
+        topic_services.publish_topic(self.topic_id, self.admin_id)
+        topic_services.publish_story(
+            self.topic_id, self.story_id, self.admin_id
+        )
 
     def _set_node_status(self, new_status: str) -> None:
         """Updates the status of the only node of the story."""
