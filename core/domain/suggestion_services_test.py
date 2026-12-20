@@ -19,6 +19,7 @@ from __future__ import annotations
 import datetime
 import random
 import string
+import unittest.mock
 
 from core import feature_flag_list, feconf, utils
 from core.constants import constants
@@ -2803,6 +2804,13 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
+        up_to_date_patcher = unittest.mock.patch.object(
+            suggestion_services,
+            'is_translation_suggestion_up_to_date',
+            return_value=False,
+        )
+        up_to_date_patcher.start()
+        self.addCleanup(up_to_date_patcher.stop)
 
         self.signup(self.AUTHOR_EMAIL_1, 'author1')
         self.author_id_1 = self.get_user_id_from_email(self.AUTHOR_EMAIL_1)
@@ -3283,6 +3291,77 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
         ]
         expected_language_code_list = ['hi', 'hi', 'pt']
         self.assertEqual(actual_language_code_list, expected_language_code_list)
+
+    def test_reviewable_suggestions_fill_page_after_up_to_date_suggestion(
+        self,
+    ) -> None:
+        stale_suggestion = (
+            self._create_translation_suggestion_with_language_code('hi')
+        )
+        reviewable_suggestion = (
+            self._create_translation_suggestion_with_language_code(
+                'hi', content_id='content_1'
+            )
+        )
+        stale_suggestion_model = (
+            suggestion_models.GeneralSuggestionModel.get_by_id(
+                stale_suggestion.suggestion_id
+            )
+        )
+        reviewable_suggestion_model = (
+            suggestion_models.GeneralSuggestionModel.get_by_id(
+                reviewable_suggestion.suggestion_id
+            )
+        )
+        assert stale_suggestion_model is not None
+        assert reviewable_suggestion_model is not None
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id_1, 'hi'
+        )
+
+        def mock_fetch_suggestions(
+            _cls: type,
+            _limit: int,
+            offset: int,
+            *_args: object,
+            **_kwargs: object,
+        ) -> tuple[List[suggestion_models.GeneralSuggestionModel], int]:
+            if offset == 0:
+                return [stale_suggestion_model], 1
+            if offset == 1:
+                return [reviewable_suggestion_model], 2
+            return [], offset
+
+        fetch_suggestions_swap = self.swap(
+            suggestion_models.GeneralSuggestionModel,
+            'get_in_review_translation_suggestions_with_exp_ids_by_offset',
+            classmethod(mock_fetch_suggestions),
+        )
+        up_to_date_swap = self.swap(
+            suggestion_services,
+            'is_translation_suggestion_up_to_date',
+            lambda suggestion: (
+                suggestion.change_cmd.content_id == 'content_0'
+            ),
+        )
+        with fetch_suggestions_swap, up_to_date_swap:
+            suggestions, next_offset = (
+                suggestion_services
+                .get_reviewable_translation_suggestions_by_offset(
+                    self.reviewer_id_1,
+                    self.opportunity_summary_ids,
+                    1,
+                    0,
+                    None,
+                    'hi',
+                )
+            )
+
+        self.assertEqual(len(suggestions), 1)
+        self.assertEqual(
+            suggestions[0].change_cmd.content_id, 'content_1'
+        )
+        self.assertEqual(next_offset, 2)
 
     def test_get_reviewable_translation_suggestions_for_single_exploration(  # pylint: disable=line-too-long
         self,

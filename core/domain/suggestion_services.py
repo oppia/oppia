@@ -1373,8 +1373,8 @@ def get_reviewable_translation_suggestions_by_offset(
         Tuple of (results, next_offset). Where:
             results: list(Suggestion). A list of translation suggestions
             which the supplied user is permitted to review.
-            next_offset: int. The input offset + the number of results returned
-                by the current query.
+            next_offset: int. The offset after the suggestions scanned to
+                produce the current results.
     """
     contribution_rights = user_services.get_user_contribution_rights(user_id)
     language_codes = (
@@ -1389,44 +1389,60 @@ def get_reviewable_translation_suggestions_by_offset(
     if len(language_codes) == 0:
         return [], offset
 
-    in_review_translation_suggestions: Sequence[
-        suggestion_models.GeneralSuggestionModel
-    ] = []
-    next_offset = offset
-    if opportunity_summary_exp_ids is None:
-        in_review_translation_suggestions, next_offset = (
-            suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestions_by_offset(
-                limit,
-                offset,
-                user_id,
-                sort_key,
-                language_codes,
-                target_type=target_type,
-            )
-        )
-    elif len(opportunity_summary_exp_ids) > 0:
-        in_review_translation_suggestions, next_offset = (
-            suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestions_with_exp_ids_by_offset(
-                limit,
-                offset,
-                user_id,
-                sort_key,
-                language_codes,
-                opportunity_summary_exp_ids,
-                target_type=target_type,
-            )
-        )
-
     translation_suggestions = []
-    for suggestion_model in in_review_translation_suggestions:
-        suggestion = get_suggestion_from_model(suggestion_model)
-        # Here, we are narrowing down the type from BaseSuggestion to
-        # SuggestionTranslateContent.
-        assert isinstance(
-            suggestion, suggestion_registry.SuggestionTranslateContent
+    next_offset = offset
+    while limit is None or len(translation_suggestions) < limit:
+        previous_offset = next_offset
+        batch_limit = (
+            None
+            if limit is None
+            else max(limit - len(translation_suggestions), 1)
         )
-        if not is_translation_suggestion_up_to_date(suggestion):
-            translation_suggestions.append(suggestion)
+        if opportunity_summary_exp_ids is None:
+            suggestion_models_in_review, next_offset = (
+                suggestion_models.GeneralSuggestionModel
+                .get_in_review_translation_suggestions_by_offset(
+                    batch_limit,
+                    next_offset,
+                    user_id,
+                    sort_key,
+                    language_codes,
+                    target_type=target_type,
+                )
+            )
+        elif opportunity_summary_exp_ids:
+            suggestion_models_in_review, next_offset = (
+                suggestion_models.GeneralSuggestionModel
+                .get_in_review_translation_suggestions_with_exp_ids_by_offset(
+                    batch_limit,
+                    next_offset,
+                    user_id,
+                    sort_key,
+                    language_codes,
+                    opportunity_summary_exp_ids,
+                    target_type=target_type,
+                )
+            )
+        else:
+            break
+
+        if not suggestion_models_in_review:
+            break
+
+        for suggestion_model in suggestion_models_in_review:
+            suggestion = get_suggestion_from_model(suggestion_model)
+            # Here, we are narrowing down the type from BaseSuggestion to
+            # SuggestionTranslateContent.
+            assert isinstance(
+                suggestion, suggestion_registry.SuggestionTranslateContent
+            )
+            if not is_translation_suggestion_up_to_date(suggestion):
+                translation_suggestions.append(suggestion)
+
+        if limit is None or len(translation_suggestions) >= limit:
+            break
+        if next_offset <= previous_offset:
+            break
 
     return translation_suggestions, next_offset
 
@@ -1469,28 +1485,20 @@ def get_reviewable_translation_suggestion_target_ids(
     if not user_can_review_translations:
         return []
 
-    target_ids = (
-        suggestion_models.GeneralSuggestionModel
-        .get_in_review_translation_suggestion_target_ids(
-            user_id, language_codes, target_type=target_type
+    reviewable_suggestions, _ = (
+        get_reviewable_translation_suggestions_by_offset(
+            user_id,
+            None,
+            None,
+            0,
+            None,
+            language_code=language_code,
+            target_type=target_type,
         )
     )
-    reviewable_target_ids = []
-    for target_id in target_ids:
-        for allowed_language_code in language_codes:
-            suggestions = get_translation_suggestions_in_review_by_entity_ids(
-                [target_id], allowed_language_code
-            )
-            for suggestion in suggestions:
-                if (
-                    suggestion is not None
-                    and not is_translation_suggestion_up_to_date(suggestion)
-                ):
-                    reviewable_target_ids.append(target_id)
-                    break
-            if target_id in reviewable_target_ids:
-                break
-    return reviewable_target_ids
+    return list(
+        {suggestion.target_id for suggestion in reviewable_suggestions}
+    )
 
 
 def get_reviewable_translation_suggestions_for_single_entity(
