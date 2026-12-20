@@ -304,6 +304,27 @@ class InstallThirdPartyLibsTests(test_utils.GenericTestBase):
             install_third_party_libs.clean_pyc_files()
         self.assertEqual(check_file_removals, expected_check_file_removals)
 
+    def test_clean_pyc_files_ignores_files_removed_after_scan(self) -> None:
+        removed_files = []
+
+        def mock_walk(
+            unused_path: str,
+        ) -> List[Tuple[str, List[str], List[str]]]:
+            return [
+                ('root', [], ['removed.pyc', 'remaining.pyc']),
+            ]
+
+        def mock_remove(path: str) -> None:
+            if path.endswith('removed.pyc'):
+                raise FileNotFoundError(path)
+            removed_files.append(path)
+
+        walk_swap = self.swap(os, 'walk', mock_walk)
+        remove_swap = self.swap(os, 'remove', mock_remove)
+        with walk_swap, remove_swap:
+            install_third_party_libs.clean_pyc_files()
+        self.assertEqual(removed_files, ['root/remaining.pyc'])
+
 
 class InstallRedisTests(test_utils.GenericTestBase):
     """Test the methods for installing Redis."""

@@ -84,7 +84,12 @@ def clean_pyc_files() -> None:
         for file_name in files:
             if file_name.endswith('.pyc'):
                 filepath = os.path.join(directory, file_name)
-                os.remove(filepath)
+                try:
+                    os.remove(filepath)
+                except FileNotFoundError:
+                    # The file can be removed by another process after the
+                    # directory scan, so it is safe to ignore missing files.
+                    pass
 
 
 def test_python_version() -> None:
