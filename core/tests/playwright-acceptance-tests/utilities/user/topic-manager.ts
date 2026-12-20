@@ -219,6 +219,15 @@ const optionalMisconceptionToggle = '.e2e-test-misconception-optional-check';
 const saveMisconceptionButton = '.e2e-test-confirm-add-misconception-button';
 const addMisconceptionModalSelector = '.e2e-test-add-misconception-modal';
 
+const saveOrPublishSkillSelector = '.e2e-test-save-or-publish-skill';
+const discardChangesInMobileNavSelector =
+  '.e2e-test-mobile-discard-changes-direct';
+const togglePrerequisiteSkillsDropdown =
+  '.e2e-test-toggle-prereq-skills-dropdown';
+const addPrerequisiteSkillInSkillEditorButton =
+  '.e2e-test-add-prerequisite-skill-in-skill-editor-button';
+const radioInnerCircleSelector = '.mat-radio-inner-circle';
+
 export class TopicManager extends BaseUser {
   /**
    * Create a basic algebra question in the skill editor page.
@@ -1742,6 +1751,65 @@ export class TopicManager extends BaseUser {
       .locator(isMobile ? mobileDeleteSkillButton : desktopDeleteSkillButton);
     await expect(deleteButtonLocator).toHaveCount(0);
     showMessage(`Delete button is not available in the skill "${skillName}".`);
+  }
+
+  /**
+   * Checks whether "Save Changes" in the skill editor is enabled or disabled.
+   * @param {'enabled' | 'disabled'} status - The expected status.
+   */
+  async expectSaveChangesInSkillEditorToBe(
+    status: 'enabled' | 'disabled'
+  ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      // On mobile, the button text is read directly from the DOM, so the
+      // navigation menu does not need to be opened for this check.
+      await this.page.waitForFunction(
+        ({selector, enabled}) => {
+          const element = document.querySelector(selector);
+          // If the button reads 'Discard Changes', there are no changes to
+          // save, so we treat it as disabled.
+          return (
+            (element?.textContent?.trim() !== 'Discard Changes') === enabled
+          );
+        },
+        {
+          selector: discardChangesInMobileNavSelector,
+          enabled: status === 'enabled',
+        }
+      );
+    } else {
+      await this.expectElementToBeClickable(
+        saveOrPublishSkillSelector,
+        status === 'enabled'
+      );
+    }
+  }
+
+  /**
+   * Adds a prerequisite skill to the skill open in the skill editor.
+   * @param {string} skillName - The name of the prerequisite skill.
+   */
+  async addPrerequisiteSkillInSkillEditor(skillName: string): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(togglePrerequisiteSkillsDropdown);
+    }
+    await this.clickOnElementWithSelector(
+      addPrerequisiteSkillInSkillEditorButton
+    );
+    await this.typeInInputField(skillNameInputSelector, skillName);
+
+    await this.waitForStaticAssetsToLoad();
+    await this.page
+      .locator(radioInnerCircleSelector)
+      .first()
+      .dispatchEvent('click');
+
+    await this.clickOnElementWithSelector(confirmSkillSelectionButtonSelector);
+    await this.expectElementToBeVisible(
+      confirmSkillSelectionButtonSelector,
+      false
+    );
+    showMessage(`Added prerequisite skill: ${skillName}`);
   }
 }
 export let TopicManagerFactory = (page: Page): TopicManager => {

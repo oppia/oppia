@@ -100,6 +100,10 @@ const richTextAreaField = 'div.e2e-test-rte';
 // CKEditor adds the widget name to the class of the widget's wrapper.
 const workedExampleWidget = '.cke_widget_oppiaworkedexample';
 
+const addNewSkillButton = '.e2e-test-create-skill-button-circle';
+const createNewSkillMobileButton =
+  '.e2e-test-mobile-create-skill-button-secondary';
+
 export class CurriculumAdmin extends TopicManager {
   /**
    * Finds the administration tile for the named classroom.
@@ -545,11 +549,22 @@ export class CurriculumAdmin extends TopicManager {
       ) {
         await this.clickOnElementWithSelector(mobileOptionsSelector);
       }
-      // The mobile view has 2 instances of the element, from which
-      // the first one is inapplicable here (and may be hidden).
-      await this.expectElementToBeAttachedInDOM(mobileSkillNavToggle);
-      const skillNavToggles = await this.page.$$(mobileSkillNavToggle);
-      await this.clickOnElement(skillNavToggles[1]);
+      // The skill nav section stays expanded after a previous publish, and
+      // clicking the toggle again would collapse it and hide the save
+      // button. So only expand it if the save button is not visible yet.
+      if (
+        !(await this.isElementVisible(
+          mobileSaveOrPublishSkillSelector,
+          true,
+          2000
+        ))
+      ) {
+        // The mobile view has 2 instances of the element, from which
+        // the first one is inapplicable here (and may be hidden).
+        await this.expectElementToBeAttachedInDOM(mobileSkillNavToggle);
+        const skillNavToggles = await this.page.$$(mobileSkillNavToggle);
+        await this.clickOnElement(skillNavToggles[1]);
+      }
       await this.clickOnElementWithSelector(mobileSaveOrPublishSkillSelector);
     } else {
       await this.waitForStaticAssetsToLoad();
@@ -644,6 +659,28 @@ export class CurriculumAdmin extends TopicManager {
     await this.clickOnElementWithSelector(richTextAreaField);
     await this.typeInInputField(richTextAreaField, text);
     await this.expectTextContentToContain(richTextAreaField, text);
+  }
+
+  /**
+   * Creates a skill from the Skills tab of the topics and skills dashboard.
+   * Unlike createSkillFromTopicsAndSkillsDashboard, this works when other
+   * skills already exist, since the dashboard then shows the "+" button in
+   * the Skills tab instead of the "Create Skill" button.
+   * @param {string} skillName - The name of the skill.
+   * @param {string} reviewMaterial - The review material for the skill.
+   */
+  async createSkillFromSkillsDashboard(
+    skillName: string,
+    reviewMaterial: string
+  ): Promise<void> {
+    const skillButtonSelector = this.isViewportAtMobileWidth()
+      ? createNewSkillMobileButton
+      : addNewSkillButton;
+    await this.navigateToTopicAndSkillsDashboardPage();
+    await this.navigateToSkillsTab();
+    await this.expectElementToBeVisible(skillButtonSelector);
+    await this.clickOnElementWithSelector(skillButtonSelector);
+    await this.fillSkillInfoAndSubmit(skillName, reviewMaterial);
   }
 }
 
