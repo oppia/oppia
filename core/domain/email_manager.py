@@ -2116,7 +2116,9 @@ def _create_html_for_reviewable_suggestion_email_info(
     )
     # Calculate how long the suggestion has been waiting for review.
     suggestion_review_wait_time = utils.get_current_utc_datetime() - (
-        reviewable_suggestion_email_info.submission_datetime
+        utils.normalize_datetime_to_utc(
+            reviewable_suggestion_email_info.submission_datetime
+        )
     )
     # Get a string composed of the largest time unit that has a
     # value, followed by that time unit. For example, if the
@@ -3128,12 +3130,14 @@ def send_email_to_removed_cd_user(
 
     category_data = REMOVED_CD_USER_EMAIL_DATA[category]
     if category == constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION:
-        email_subject = 'You have been unassigned as a %s submitter' % (
-            category_data['category']
+        email_subject = (
+            'You have been unassigned as a %s submitter'
+            % (category_data['category'])
         )
     else:
-        email_subject = 'You have been unassigned as a %s reviewer' % (
-            category_data['category']
+        email_subject = (
+            'You have been unassigned as a %s reviewer'
+            % (category_data['category'])
         )
 
     if category == constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION:
