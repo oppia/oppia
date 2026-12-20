@@ -191,9 +191,9 @@ test.describe('Practice Question Reviewer', function () {
     await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
     await curriculumAdmin.openSkillEditor('Addition');
     await curriculumAdmin.navigateToSkillQuestionEditorTab();
-    await curriculumAdmin.expectQuestionToBePresent('Updated Question');
-    await curriculumAdmin.expectQuestionToBePresent('What is 231 + 12?');
-    await curriculumAdmin.expectQuestionToBePresent('What is 2 + 3?', false);
+    await curriculumAdmin.expectQuestionToBeVisible('Updated Question');
+    await curriculumAdmin.expectQuestionToBeVisible('What is 231 + 12?');
+    await curriculumAdmin.expectQuestionToNotBeVisible('What is 2 + 3?');
   });
 
   test.afterAll(async () => {
