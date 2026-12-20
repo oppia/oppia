@@ -625,8 +625,9 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
 
         Returns:
             suggestion_models
-            .TranslationReviewerTotalContributionStatsModel.
-            New TranslationReviewerTotalContributionStatsModel model.
+            .TranslationReviewerTotalContributionStatsModel|None.
+            New TranslationReviewerTotalContributionStatsModel model, or None
+            if there are no stats with valid topics.
         """
 
         translation_reviewer_stats = [
