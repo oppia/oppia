@@ -851,12 +851,18 @@ describe('State Responses Component', () => {
     expect(component.isSelfLoopWithNoFeedback(outcome2)).toBe(false);
   });
 
-  it('should reject self-loop with undefined outcome', () => {
-    // This throws "TS2322". We need to suppress this error because
-    // the isSelfLoopThatIsMarkedCorrect function accepts an argument
-    // of type Outcome.
-    // @ts-ignore
-    expect(component.isSelfLoopThatIsMarkedCorrect(undefined)).toBe(false);
+  it('should handle null outcomes when checking self-loop warnings', () => {
+    expect(component.isSelfLoopWithNoFeedback(null)).toBe(false);
+    expect(component.isSelfLoopThatIsMarkedCorrect(null)).toBe(false);
+  });
+
+  it('should handle null outcomes when checking linear interactions', () => {
+    stateInteractionIdService.savedMemento = 'Continue';
+    expect(component.isLinearWithNoFeedback(null)).toBe(false);
+    expect(component.getOutcomeTooltip(null)).toBe(
+      'Please give Oppia something useful to say,' +
+        ' or direct the learner to a different card.'
+    );
   });
 
   it('should check if outcome marked as correct has self loop', () => {

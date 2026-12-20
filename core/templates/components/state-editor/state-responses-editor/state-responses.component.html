@@ -93,7 +93,7 @@
           </div>
           <!-- CkDrop End -->
         </div>
-        <div *ngIf="!shouldHideDefaultAnswerGroup()">
+        <div *ngIf="defaultOutcome && !shouldHideDefaultAnswerGroup()">
           <div class="oppia-option-list nav-stacked nav-pills" role="tablist">
             <div class="option-list-default"
                  [ngClass]="{'active': activeAnswerGroupIndex === answerGroups.length}"

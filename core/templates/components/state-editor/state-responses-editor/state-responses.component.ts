@@ -183,25 +183,22 @@ export class StateResponsesComponent implements OnInit, OnDestroy {
     return this.stateEditorService.getActiveStateName();
   }
 
-  isSelfLoopWithNoFeedback(outcome: Outcome): boolean | void {
-    let currentStateName = this.getActiveStateName();
-    if (
-      outcome &&
-      typeof outcome === 'object' &&
-      currentStateName &&
-      outcome.constructor.name === 'Outcome'
-    ) {
-      return outcome.isConfusing(currentStateName);
-    }
-  }
-
-  isSelfLoopThatIsMarkedCorrect(outcome: Outcome): boolean {
+  isSelfLoopWithNoFeedback(outcome: Outcome | null): boolean {
     if (!outcome) {
       return false;
-    } else {
-      const currentStateName = this.getActiveStateName();
-      return outcome.dest === currentStateName && outcome.labelledAsCorrect;
     }
+    let currentStateName = this.getActiveStateName();
+    return Boolean(
+      currentStateName && outcome.isConfusing(currentStateName)
+    );
+  }
+
+  isSelfLoopThatIsMarkedCorrect(outcome: Outcome | null): boolean {
+    if (!outcome) {
+      return false;
+    }
+    const currentStateName = this.getActiveStateName();
+    return outcome.dest === currentStateName && outcome.labelledAsCorrect;
   }
 
   changeActiveAnswerGroupIndex(newIndex: number): void {
@@ -215,8 +212,10 @@ export class StateResponsesComponent implements OnInit, OnDestroy {
     return this.stateInteractionIdService.savedMemento;
   }
 
-  isCreatingNewState(outcome: Outcome): boolean {
-    return outcome && outcome.dest === AppConstants.PLACEHOLDER_OUTCOME_DEST;
+  isCreatingNewState(outcome: Outcome | null): boolean {
+    return Boolean(
+      outcome && outcome.dest === AppConstants.PLACEHOLDER_OUTCOME_DEST
+    );
   }
 
   // This returns false if the current interaction ID is null.
@@ -236,21 +235,16 @@ export class StateResponsesComponent implements OnInit, OnDestroy {
     return array.indexOf(interactionId) !== -1;
   }
 
-  isLinearWithNoFeedback(outcome: Outcome): boolean | void {
+  isLinearWithNoFeedback(outcome: Outcome | null): boolean {
     // Returns false if current interaction is linear and has no
     // feedback.
-    if (
-      outcome &&
-      typeof outcome === 'object' &&
-      outcome.constructor.name === 'Outcome'
-    ) {
-      return (
-        this.isCurrentInteractionLinear() && !outcome.hasNonemptyFeedback()
-      );
+    if (!outcome) {
+      return false;
     }
+    return this.isCurrentInteractionLinear() && !outcome.hasNonemptyFeedback();
   }
 
-  getOutcomeTooltip(outcome: Outcome): string {
+  getOutcomeTooltip(outcome: Outcome | null): string {
     if (this.isSelfLoopThatIsMarkedCorrect(outcome)) {
       return 'Self-loops should not be labelled as correct.';
     }
