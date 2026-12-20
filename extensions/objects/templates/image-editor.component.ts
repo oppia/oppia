@@ -67,6 +67,13 @@ import {ImageUploadHelperService} from 'services/image-upload-helper.service';
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
 
 import {GifFramesService} from 'third-party-imports/gif-frames.import';
+
+interface GifFrameData {
+  getImage: () => HTMLCanvasElement;
+  frameInfo: {
+    disposal: number;
+  };
+}
 import {WindowRef} from 'services/contextual/window-ref.service';
 
 const gifshot = require('gifshot');
@@ -1231,7 +1238,7 @@ export class ImageEditorComponent implements OnInit, OnChanges {
         frames: 'all',
         outputType: 'canvas',
       })
-      .then(async frameData => {
+      .then(async (frameData: GifFrameData[]) => {
         let frames: string[] = [];
         for (let i = 0; i < frameData.length; i += 1) {
           let sourceCanvas = frameData[i].getImage();
