@@ -193,12 +193,12 @@ describe('Audio Bar Component', () => {
     component.onSlidingStateChange(true);
     component.ngAfterContentChecked();
 
-    expect(component.isUserSliding).toBeTrue();
+    expect(component.isUserSliding).toBe(true);
     expect(component.currentVoiceoverTime).toEqual(3);
     expect(component.totalVoiceoverDurationSecs).toEqual(12);
 
     component.onSlidingStateChange(false);
-    expect(component.isUserSliding).toBeFalse();
+    expect(component.isUserSliding).toBe(false);
   });
 
   it('should call focusOnAudioControls when expanding the audio bar', () => {
@@ -598,10 +598,7 @@ describe('Audio Bar Component', () => {
       getVoiceoversSpy.and.returnValue({});
       const getStateSpy = spyOn(playerPositionService, 'getCurrentStateName');
       getStateSpy.and.returnValue('Start');
-      const restartAudioSpy = spyOn(
-        audioPreloaderService,
-        'restartAudioPreloader'
-      );
+      const restartAudioSpy = spyOn(audioPreloaderService, 'restartAudioPreloader');
       const playCacheAudioSpy = spyOn(
         component,
         'playCachedAudioTranslation'
@@ -619,7 +616,7 @@ describe('Audio Bar Component', () => {
       expect(restartAudioSpy).toHaveBeenCalledWith('Start');
     }));
 
-    it('should not restart preloader when uncached audio is loading', fakeAsync(() => {
+    it('should not restart preloader while loading', fakeAsync(() => {
       component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
         filename: 'audio-en.mp3',
         file_size_bytes: 0.5,
@@ -629,14 +626,8 @@ describe('Audio Bar Component', () => {
       spyOn(assetsBackendApiService, 'isCached').and.returnValue(false);
       const isLoadingSpy = spyOn(audioPreloaderService, 'isLoadingAudioFile');
       isLoadingSpy.and.returnValue(true);
-      const restartAudioSpy = spyOn(
-        audioPreloaderService,
-        'restartAudioPreloader'
-      );
-      const playCacheAudioSpy = spyOn(
-        component,
-        'playCachedAudioTranslation'
-      );
+      const restartAudioSpy = spyOn(audioPreloaderService, 'restartAudioPreloader');
+      const playCacheAudioSpy = spyOn(component, 'playCachedAudioTranslation');
 
       component.loadAndPlayAudioTranslation();
       tick();

@@ -248,7 +248,7 @@ describe('NewAudioBarComponent', () => {
     component.onSlidingStateChange(true);
     component.ngAfterContentChecked();
 
-    expect(component.isUserSliding).toBeTrue();
+    expect(component.isUserSliding).toBe(true);
     expect(component.currentVoiceoverTime).toBe(4);
     expect(component.totalVoiceoverDurationSecs).toBe(18);
 
@@ -256,7 +256,7 @@ describe('NewAudioBarComponent', () => {
     component.onSlidingStateChange(false);
     component.ngAfterContentChecked();
 
-    expect(component.isUserSliding).toBeFalse();
+    expect(component.isUserSliding).toBe(false);
     expect(component.totalVoiceoverDurationSecs).toBe(0);
   });
 

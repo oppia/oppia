@@ -640,7 +640,7 @@ describe('AudioPlayerService', () => {
       expect(audioPlayerService.getCurrentTimeInSecs()).toBe(10);
 
       howlHandlers.end();
-      expect(audioPlayerService.isTrackLoaded()).toBeFalse();
+      expect(audioPlayerService.isTrackLoaded()).toBe(false);
     }));
   });
 
