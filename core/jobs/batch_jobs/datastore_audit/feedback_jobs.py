@@ -87,7 +87,29 @@ class GeneralFeedbackThreadModelValidationJob(
 
     def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
         """Reports grouped validation errors and an aggregate count."""
-        errors = super().run()
+        results = super().run()
+
+        errors = results | 'Select feedback errors' >> beam.Filter(
+            lambda result: bool(result.stderr)
+        )
+
+        skipped = results | 'Select skipped feedback histories' >> beam.Filter(
+            lambda result: bool(result.stdout)
+        )
+
+        skipped_summary = (
+            skipped
+            | 'Count skipped feedback histories'
+            >> beam.combiners.Count.Globally()
+            | 'Report nonzero skipped counts'
+            >> beam.Filter(lambda count: count > 0)
+            | 'Format skipped feedback summary'
+            >> beam.Map(
+                lambda count: job_run_result.JobRunResult.as_stdout(
+                    f'Feedback histories skipped: {count}'
+                )
+            )
+        )
 
         summary = (
             errors
@@ -102,8 +124,15 @@ class GeneralFeedbackThreadModelValidationJob(
         )
 
         return (
-            (errors, summary)
-            | 'Combine feedback validation results' >> beam.Flatten()
+            errors,
+            summary,
+            skipped_summary,
+        ) | 'Combine feedback validation results' >> beam.Flatten()
+
+    def get_model_query(self) -> datastore_services.Query:
+        """Returns only feedback thread models for validation."""
+        return feedback_models.GeneralFeedbackThreadModel.get_all(
+            include_deleted=True
         )
 
     def get_validation_fns(
@@ -164,6 +193,10 @@ class GeneralFeedbackThreadModelValidationJob(
         ):
             return
 
+        # Invalid entity IDs are reported by domain validation.
+        if not isinstance(model.entity_id, str) or not model.entity_id:
+            return
+
         target_model_class = TARGET_TYPE_TO_TARGET_MODEL.get(model.entity_type)
         with datastore_services.get_ndb_context():
             target_is_missing = (
@@ -206,12 +239,14 @@ class GeneralFeedbackThreadModelValidationJob(
                 + [message.author_id for message in message_models]
                 if author_id is not None
                 and not utils.is_pseudonymous_id(author_id)
+                and (
+                    author_id not in feconf.SYSTEM_USERS
+                    or author_id == model.original_author_id
+                )
             )
         )
         with datastore_services.get_ndb_context():
-            author_models = user_models.UserSettingsModel.get_multi(
-                author_ids
-            )
+            author_models = user_models.UserSettingsModel.get_multi(author_ids)
         author_model_by_id = dict(zip(author_ids, author_models))
         for author_id, property_obj in (
             (
@@ -226,6 +261,11 @@ class GeneralFeedbackThreadModelValidationJob(
             if (
                 author_id is not None
                 and not utils.is_pseudonymous_id(author_id)
+                and (
+                    author_id not in feconf.SYSTEM_USERS
+                    or property_obj
+                    is feedback_models.GeneralFeedbackThreadModel.original_author_id
+                )
                 and author_model_by_id[author_id] is None
             ):
                 yield base_validation_errors.ModelRelationshipError(
@@ -241,6 +281,7 @@ class GeneralFeedbackThreadModelValidationJob(
             if (
                 author_id is not None
                 and not utils.is_pseudonymous_id(author_id)
+                and author_id not in feconf.SYSTEM_USERS
                 and author_model_by_id[author_id] is None
             ):
                 yield base_validation_errors.ModelRelationshipError(
@@ -258,9 +299,7 @@ class GeneralFeedbackThreadModelValidationJob(
     ) -> List[feedback_models.GeneralFeedbackMessageModel]:
         """Returns all messages, including deleted ones, without a row cap."""
         with datastore_services.get_ndb_context():
-            messages: List[
-                feedback_models.GeneralFeedbackMessageModel
-            ] = list(
+            messages: List[feedback_models.GeneralFeedbackMessageModel] = list(
                 feedback_models.GeneralFeedbackMessageModel.get_all(
                     include_deleted=True
                 )
@@ -274,7 +313,7 @@ class GeneralFeedbackThreadModelValidationJob(
 
     def validate_message_history(
         self, model: base_models.BaseModel
-    ) -> Iterator[base_validation_errors.BaseValidationError]:
+    ) -> Iterator[job_run_result.JobRunResult]:
         """Validates message identity, sequence, and thread cache fields."""
         if (
             not isinstance(model, feedback_models.GeneralFeedbackThreadModel)
@@ -301,9 +340,18 @@ class GeneralFeedbackThreadModelValidationJob(
             or current_model.message_count != model.message_count
             or current_model.last_updated != model.last_updated
         ):
+            yield job_run_result.JobRunResult.as_stdout(
+                'Feedback history validation skipped due to concurrent changes.'
+            )
             return
 
         yield from self._validate_user_ids(model, messages)
+
+        if not messages:
+            yield feedback_validation_errors.FeedbackThreadMessageHistoryError(
+                model, 'Active feedback thread has no initial message.'
+            )
+
         if model.message_count != len(messages):
             yield feedback_validation_errors.FeedbackThreadCachedValueError(
                 model,

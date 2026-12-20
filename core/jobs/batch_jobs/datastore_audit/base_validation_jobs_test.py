@@ -106,7 +106,19 @@ class MockChildValidationJob(base_validation_jobs.BaseValidationJob):
     ) -> List[
         Callable[[base_models.BaseModel], Iterator[job_run_result.JobRunResult]]
     ]:
-        return [self.validate_mock_error]
+        return [
+            self.validate_mock_error,
+            self.report_mock_information,
+        ]
+
+    def report_mock_information(
+        self, model: base_models.BaseModel
+    ) -> Iterator[job_run_result.JobRunResult]:
+        """Produces an informational result for the selected model."""
+        if 'mock_information' in model.id:
+            yield job_run_result.JobRunResult.as_stdout(
+                'Mock informational result'
+            )
 
     def validate_mock_error(
         self, model: base_models.BaseModel
@@ -159,13 +171,15 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                job_run_result.JobRunResult.as_stderr({
-                    'InconsistentTimestampsError': [
-                        base_validation_errors.InconsistentTimestampsError(
-                            model
-                        ).stderr
-                    ],
-                })
+                job_run_result.JobRunResult.as_stderr(
+                    {
+                        'InconsistentTimestampsError': [
+                            base_validation_errors.InconsistentTimestampsError(
+                                model
+                            ).stderr
+                        ],
+                    }
+                )
             ]
         )
 
@@ -178,13 +192,39 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                job_run_result.JobRunResult.as_stderr({
-                    'BaseValidationError': [
-                        base_validation_errors.BaseValidationError(
-                            'Mock validation error message', model
-                        ).stderr
-                    ]
-                })
+                job_run_result.JobRunResult.as_stderr(
+                    {
+                        'BaseValidationError': [
+                            base_validation_errors.BaseValidationError(
+                                'Mock validation error message', model
+                            ).stderr
+                        ]
+                    }
+                )
+            ]
+        )
+
+    def test_run_preserves_information_and_errors(self) -> None:
+        model = self.create_model(
+            base_models.BaseModel,
+            id='model_with_mock_error_and_mock_information',
+        )
+        self.put_multi([model])
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'Mock informational result'
+                ),
+                job_run_result.JobRunResult.as_stderr(
+                    {
+                        'BaseValidationError': [
+                            base_validation_errors.BaseValidationError(
+                                'Mock validation error message', model
+                            ).stderr
+                        ]
+                    }
+                ),
             ]
         )
 
@@ -211,16 +251,18 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
         with self.swap(base_validation_jobs, 'ERROR_TRUNCATION_LIMIT', 2):
             self.assert_job_output_is(
                 [
-                    job_run_result.JobRunResult.as_stderr({
-                        'BaseValidationError': [
-                            base_validation_errors.BaseValidationError(
-                                'Mock validation error message', model1
-                            ).stderr,
-                            base_validation_errors.BaseValidationError(
-                                'Mock validation error message', model2
-                            ).stderr,
-                        ]
-                    })
+                    job_run_result.JobRunResult.as_stderr(
+                        {
+                            'BaseValidationError': [
+                                base_validation_errors.BaseValidationError(
+                                    'Mock validation error message', model1
+                                ).stderr,
+                                base_validation_errors.BaseValidationError(
+                                    'Mock validation error message', model2
+                                ).stderr,
+                            ]
+                        }
+                    )
                 ]
             )
 

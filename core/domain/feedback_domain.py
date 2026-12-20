@@ -165,7 +165,11 @@ class FeedbackThread:
             ),
         ):
             if author_id is not None and not utils.is_user_id_valid(
-                author_id, allow_pseudonymous_id=True
+                author_id,
+                allow_system_user_id=(
+                    property_name == 'last_nonempty_message_author_id'
+                ),
+                allow_pseudonymous_id=True,
             ):
                 raise feedback_domain_errors.InvalidFeedbackThreadAuthorError(
                     '%s must be a valid user or pseudonymous ID.'

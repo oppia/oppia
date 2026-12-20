@@ -75,7 +75,7 @@ class BaseValidationJob(base_jobs.JobBase):
             PCollection. Grouped validation errors formatted as job results.
         """
         all_models = self.pipeline | 'Get all models' >> (
-            ndb_io.GetModels(datastore_services.query_everything())
+            ndb_io.GetModels(self.get_model_query())
         )
 
         default_validation_fns = [
@@ -100,8 +100,16 @@ class BaseValidationJob(base_jobs.JobBase):
         # representative sample of each error type is visible in the initial
         # set of logs, even if the total number of errors for a particular
         # type exceeds the truncation limit.
-        return (
+        informational_results = (
             results
+            | 'Select Informational Results'
+            >> beam.Filter(lambda result: bool(result.stdout))
+        )
+
+        grouped_errors = (
+            results
+            | 'Select Validation Errors'
+            >> beam.Filter(lambda result: bool(result.stderr))
             | 'Group Errors by Type'
             >> beam.GroupBy(lambda error: type(error).__name__)
             | 'Extract Error Messages'
@@ -115,6 +123,15 @@ class BaseValidationJob(base_jobs.JobBase):
             | 'Format Validation Results'
             >> beam.Map(job_run_result.JobRunResult.as_stderr)
         )
+
+        return (
+            grouped_errors,
+            informational_results,
+        ) | 'Combine Validation Results' >> beam.Flatten()
+
+    def get_model_query(self) -> datastore_services.Query:
+        """Returns the datastore query for models to validate."""
+        return datastore_services.query_everything()
 
     def get_validation_fns(
         self,

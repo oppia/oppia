@@ -197,6 +197,22 @@ class FeedbackThreadDomainUnitTests(test_utils.GenericTestBase):
         ):
             thread.validate()
 
+    def test_validate_accepts_system_cached_author(self) -> None:
+        for author_id in feconf.SYSTEM_USERS:
+            thread = self._create_valid_thread()
+            thread.last_nonempty_message_text = 'Text'
+            thread.last_nonempty_message_author_id = author_id
+            thread.validate()
+
+    def test_validate_rejects_system_original_author(self) -> None:
+        thread = self._create_valid_thread()
+        thread.original_author_id = feconf.SUGGESTION_BOT_USER_ID
+        with self.assertRaisesRegex(
+            feedback_domain_errors.InvalidFeedbackThreadAuthorError,
+            'must be a valid user or pseudonymous ID',
+        ):
+            thread.validate()
+
     def test_validate_rejects_invalid_status(self) -> None:
         thread = self._create_valid_thread()
         thread.status = 'invalid'
