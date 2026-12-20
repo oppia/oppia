@@ -771,3 +771,46 @@ def get_all_arcs_with_stories_for_topic(
         if story is not None:
             return [(story, arc) for arc in story.story_contents.arcs]
     return []
+
+
+def get_story_commit_log_entry_from_model(
+    commit_log_entry_model: story_models.StoryCommitLogEntryModel,
+) -> story_domain.StoryCommitLogEntry:
+    """Constructs a StoryCommitLogEntry domain object from the given commit
+    log entry model.
+
+    Args:
+        commit_log_entry_model: StoryCommitLogEntryModel. The commit log
+            entry model loaded from the datastore.
+
+    Returns:
+        StoryCommitLogEntry. The corresponding domain object.
+
+    Raises:
+        Exception. The model ID does not match the story_id or version stored
+            in the model.
+    """
+    commit_log_entry = story_domain.StoryCommitLogEntry(
+        commit_log_entry_model.story_id,
+        commit_log_entry_model.user_id,
+        commit_log_entry_model.commit_type,
+        commit_log_entry_model.commit_message,
+        commit_log_entry_model.commit_cmds,
+        commit_log_entry_model.version,
+        commit_log_entry_model.post_commit_status,
+        commit_log_entry_model.post_commit_community_owned,
+        commit_log_entry_model.post_commit_is_private,
+        commit_log_entry_model.created_on,
+        commit_log_entry_model.last_updated,
+    )
+    if commit_log_entry.get_storage_id() != commit_log_entry_model.id:
+        raise Exception(
+            'StoryCommitLogEntryModel %s has story_id %s and version %s, '
+            'which do not match its id.'
+            % (
+                commit_log_entry_model.id,
+                commit_log_entry_model.story_id,
+                commit_log_entry_model.version,
+            )
+        )
+    return commit_log_entry

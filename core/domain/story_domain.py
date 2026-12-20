@@ -31,7 +31,7 @@ from core.domain import (  # pylint: disable=invalid-import-from
     html_validation_service,
 )
 
-from typing import Final, List, Literal, Optional, TypedDict, overload
+from typing import Dict, Final, List, Literal, Optional, TypedDict, overload
 
 # TODO(#14537): Refactor this file and remove imports marked
 # with 'invalid-import-from'.
@@ -3173,3 +3173,268 @@ class StoryPublicationTimeliness:
         self.topic_name = topic_name
         self.overdue_chapters = overdue_chapters
         self.upcoming_chapters = upcoming_chapters
+
+
+class StoryCommitLogEntryDict(TypedDict):
+    """Dictionary representing the StoryCommitLogEntry object."""
+
+    story_id: str
+    user_id: str
+    commit_type: str
+    commit_message: Optional[str]
+    commit_cmds: List[Dict[str, change_domain.AcceptableChangeDictTypes]]
+    version: int
+    post_commit_status: str
+    post_commit_community_owned: bool
+    post_commit_is_private: bool
+    created_on: datetime.datetime
+    last_updated: datetime.datetime
+
+
+class StoryCommitLogEntry:
+    """Domain object for one entry in the commit log of a story."""
+
+    # StoryModel sets ALLOW_REVERT = False, so a story commit log entry is
+    # never a revert commit.
+    SUPPORTED_COMMIT_TYPES: Final[List[str]] = [
+        feconf.COMMIT_TYPE_CREATE,
+        feconf.COMMIT_TYPE_EDIT,
+        feconf.COMMIT_TYPE_DELETE,
+    ]
+
+    SUPPORTED_POST_COMMIT_STATUSES: Final[List[str]] = [
+        constants.ACTIVITY_STATUS_PUBLIC,
+        constants.ACTIVITY_STATUS_PRIVATE,
+    ]
+
+    def __init__(
+        self,
+        story_id: str,
+        user_id: str,
+        commit_type: str,
+        commit_message: Optional[str],
+        commit_cmds: List[Dict[str, change_domain.AcceptableChangeDictTypes]],
+        version: int,
+        post_commit_status: str,
+        post_commit_community_owned: bool,
+        post_commit_is_private: bool,
+        created_on: datetime.datetime,
+        last_updated: datetime.datetime,
+    ) -> None:
+        """Constructs a StoryCommitLogEntry domain object.
+
+        Args:
+            story_id: str. The id of the story.
+            user_id: str. The user ID of the committer. This can be a system
+                user ID, or a pseudonymous ID after wipeout.
+            commit_type: str. The type of the commit: create, edit or delete.
+            commit_message: str|None. The commit message, or None.
+            commit_cmds: list(dict). The commands describing the changes
+                made in this commit.
+            version: int. The version of the story after the commit.
+            post_commit_status: str. The status of the story after the
+                commit: public or private.
+            post_commit_community_owned: bool. Whether the story is
+                community-owned after the commit. Stories are never
+                community-owned.
+            post_commit_is_private: bool. Whether the story is private after
+                the commit.
+            created_on: datetime.datetime. Timezone-aware datetime when the
+                entry was created.
+            last_updated: datetime.datetime. Timezone-aware datetime when the
+                entry was last updated.
+        """
+        self.story_id = story_id
+        self.user_id = user_id
+        self.commit_type = commit_type
+        self.commit_message = commit_message
+        self.commit_cmds = commit_cmds
+        self.version = version
+        self.post_commit_status = post_commit_status
+        self.post_commit_community_owned = post_commit_community_owned
+        self.post_commit_is_private = post_commit_is_private
+        self.created_on = created_on
+        self.last_updated = last_updated
+
+    def to_dict(self) -> StoryCommitLogEntryDict:
+        """Returns a dict representing this StoryCommitLogEntry domain
+        object.
+
+        Returns:
+            StoryCommitLogEntryDict. A dict mapping all fields of the
+            StoryCommitLogEntry instance.
+        """
+        return {
+            'story_id': self.story_id,
+            'user_id': self.user_id,
+            'commit_type': self.commit_type,
+            'commit_message': self.commit_message,
+            'commit_cmds': self.commit_cmds,
+            'version': self.version,
+            'post_commit_status': self.post_commit_status,
+            'post_commit_community_owned': self.post_commit_community_owned,
+            'post_commit_is_private': self.post_commit_is_private,
+            'created_on': self.created_on,
+            'last_updated': self.last_updated,
+        }
+
+    @classmethod
+    def from_dict(
+        cls, commit_log_entry_dict: StoryCommitLogEntryDict
+    ) -> StoryCommitLogEntry:
+        """Returns a StoryCommitLogEntry domain object from a dict.
+
+        Args:
+            commit_log_entry_dict: StoryCommitLogEntryDict. The dict
+                representation of a StoryCommitLogEntry object.
+
+        Returns:
+            StoryCommitLogEntry. The corresponding domain object.
+        """
+        return cls(
+            commit_log_entry_dict['story_id'],
+            commit_log_entry_dict['user_id'],
+            commit_log_entry_dict['commit_type'],
+            commit_log_entry_dict['commit_message'],
+            commit_log_entry_dict['commit_cmds'],
+            commit_log_entry_dict['version'],
+            commit_log_entry_dict['post_commit_status'],
+            commit_log_entry_dict['post_commit_community_owned'],
+            commit_log_entry_dict['post_commit_is_private'],
+            commit_log_entry_dict['created_on'],
+            commit_log_entry_dict['last_updated'],
+        )
+
+    def get_storage_id(self) -> str:
+        """Returns the ID of the storage model for this entry.
+
+        Returns:
+            str. The ID, of the form 'story-[story_id]-[version]'.
+        """
+        return 'story-%s-%s' % (self.story_id, self.version)
+
+    def validate(self) -> None:
+        """Validates the properties of the StoryCommitLogEntry.
+
+        Raises:
+            ValidationError. One or more attributes of the
+                StoryCommitLogEntry are invalid.
+        """
+        if not isinstance(self.story_id, str):
+            raise utils.ValidationError(
+                'Expected story_id to be a string, received %s' % self.story_id
+            )
+        Story.require_valid_story_id(self.story_id)
+
+        if not isinstance(self.user_id, str) or not utils.is_user_id_valid(
+            self.user_id,
+            allow_system_user_id=True,
+            allow_pseudonymous_id=True,
+        ):
+            raise utils.ValidationError(
+                'Expected user_id to be a valid user ID, received %s'
+                % self.user_id
+            )
+
+        if self.commit_type not in self.SUPPORTED_COMMIT_TYPES:
+            raise utils.ValidationError(
+                'Expected commit_type to be one of %s, received %s'
+                % (self.SUPPORTED_COMMIT_TYPES, self.commit_type)
+            )
+
+        if self.commit_message is not None and not isinstance(
+            self.commit_message, str
+        ):
+            raise utils.ValidationError(
+                'Expected commit_message to be a string or None, received %s'
+                % self.commit_message
+            )
+
+        if not isinstance(self.commit_cmds, list):
+            raise utils.ValidationError(
+                'Expected commit_cmds to be a list, received %s'
+                % self.commit_cmds
+            )
+        for commit_cmd in self.commit_cmds:
+            if not isinstance(commit_cmd, dict):
+                raise utils.ValidationError(
+                    'Expected each commit command to be a dict, received %s'
+                    % commit_cmd
+                )
+            try:
+                StoryChange(commit_cmd)
+            except Exception as e:
+                raise utils.ValidationError(
+                    'Commit command %s is not valid: %s' % (commit_cmd, e)
+                ) from e
+
+        # bool is a subclass of int in Python, so booleans are rejected
+        # explicitly.
+        if not isinstance(self.version, int) or isinstance(self.version, bool):
+            raise utils.ValidationError(
+                'Expected version to be an int, received %s' % self.version
+            )
+        if self.version <= 0:
+            raise utils.ValidationError(
+                'Expected version to be greater than 0, received %s'
+                % self.version
+            )
+
+        if self.post_commit_status not in self.SUPPORTED_POST_COMMIT_STATUSES:
+            raise utils.ValidationError(
+                'Expected post_commit_status to be one of %s, received %s'
+                % (
+                    self.SUPPORTED_POST_COMMIT_STATUSES,
+                    self.post_commit_status,
+                )
+            )
+
+        if not isinstance(self.post_commit_is_private, bool):
+            raise utils.ValidationError(
+                'Expected post_commit_is_private to be a bool, received %s'
+                % self.post_commit_is_private
+            )
+        expected_is_private = (
+            self.post_commit_status == constants.ACTIVITY_STATUS_PRIVATE
+        )
+        if self.post_commit_is_private != expected_is_private:
+            raise utils.ValidationError(
+                'Expected post_commit_is_private to be %s when '
+                'post_commit_status is %s, received %s'
+                % (
+                    expected_is_private,
+                    self.post_commit_status,
+                    self.post_commit_is_private,
+                )
+            )
+
+        # Stories are never community-owned.
+        if self.post_commit_community_owned is not False:
+            raise utils.ValidationError(
+                'Expected post_commit_community_owned to be False, '
+                'received %s' % self.post_commit_community_owned
+            )
+
+        if (
+            not isinstance(self.created_on, datetime.datetime)
+            or self.created_on.tzinfo is None
+            or self.created_on.utcoffset() is None
+        ):
+            raise utils.ValidationError(
+                'Expected created_on to be a timezone-aware datetime, '
+                'received %s' % self.created_on
+            )
+        if (
+            not isinstance(self.last_updated, datetime.datetime)
+            or self.last_updated.tzinfo is None
+            or self.last_updated.utcoffset() is None
+        ):
+            raise utils.ValidationError(
+                'Expected last_updated to be a timezone-aware datetime, '
+                'received %s' % self.last_updated
+            )
+        if self.last_updated < self.created_on:
+            raise utils.ValidationError(
+                'Expected last_updated %s to not be earlier than created_on %s'
+                % (self.last_updated, self.created_on)
+            )
