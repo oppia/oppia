@@ -49,19 +49,30 @@ export class ApplyValidationDirective implements Validator {
     }
     let errorsPresent = false;
     let allValidationErrors: ValidationErrors = {};
+    type ValidatorKeyType = keyof Omit<typeof SchemaValidators, 'prototype'>;
+    type ValidatorFunctionType = (typeof SchemaValidators)[ValidatorKeyType];
+    type FilterArgsType = Parameters<ValidatorFunctionType>[0];
     for (const validatorSpec of this.validators) {
       const validatorName = this.underscoresToCamelCasePipe.transform(
         validatorSpec.id
-      );
-      const filterArgs: Record<string, string | number> = {};
-      for (let key in validatorSpec) {
-        if (key !== 'id') {
-          filterArgs[this.underscoresToCamelCasePipe.transform(key)] =
-            cloneDeep(validatorSpec[key as keyof OppiaValidator]);
-        }
-      }
-      if (SchemaValidators[validatorName as keyof typeof SchemaValidators]) {
-        const error = SchemaValidators[validatorName](
+      ) as ValidatorKeyType;
+      const filterArgs = Object.fromEntries(
+        Object.entries(validatorSpec)
+          .filter(([key]) => key !== 'id')
+          .map(([key, value]) => {
+            return [
+              this.underscoresToCamelCasePipe.transform(key),
+              cloneDeep(value),
+            ];
+          })
+      ) as FilterArgsType;
+      if (SchemaValidators[validatorName]) {
+        const error = (
+          SchemaValidators[validatorName] as (
+            arg: FilterArgsType,
+            numberConversionService: NumberConversionService
+          ) => ReturnType<ValidatorFunctionType>
+        )(
           filterArgs,
           this.numberConversionService
         )(control);
