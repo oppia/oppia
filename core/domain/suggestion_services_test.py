@@ -3823,6 +3823,248 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
 
         self.assertCountEqual(target_ids, [])
 
+    def test_get_reviewable_translation_suggestions_and_target_ids_exclude_already_translated(  # pylint: disable=line-too-long
+        self,
+    ) -> None:
+        exp_id = 'exp_already_translated'
+        exp = self.save_new_valid_exploration(
+            exp_id, self.author_id_1, end_state_name='End'
+        )
+        caching_services.flush_memory_caches()
+
+        content_item = exp.states['Introduction'].content
+        default_outcome = exp.states['Introduction'].interaction.default_outcome
+        assert default_outcome is not None
+        feedback_item = default_outcome.feedback
+        assert feedback_item is not None
+
+        for content_id, content_html in [
+            (content_item.content_id, content_item.html),
+            (feedback_item.content_id, feedback_item.html),
+        ]:
+            suggestion_services.create_suggestion(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_EXPLORATION,
+                exp_id,
+                exp.version,
+                self.author_id_1,
+                {
+                    'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                    'state_name': 'Introduction',
+                    'content_id': content_id,
+                    'language_code': 'hi',
+                    'content_html': content_html,
+                    'translation_html': '<p>Translated %s</p>' % content_id,
+                    'data_format': 'html',
+                },
+                'test description',
+            )
+
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id_1, 'hi'
+        )
+
+        # Mark content_item as already translated and up-to-date, while
+        # feedback_item has a stale translation (needs_update=True).
+        translation_services.add_new_translation(
+            feconf.TranslatableEntityType.EXPLORATION,
+            exp_id,
+            exp.version,
+            'hi',
+            content_item.content_id,
+            translation_domain.TranslatedContent(
+                '<p>Existing translation</p>',
+                translation_domain.TranslatableContentFormat.HTML,
+                False,
+            ),
+        )
+        translation_services.add_new_translation(
+            feconf.TranslatableEntityType.EXPLORATION,
+            exp_id,
+            exp.version,
+            'hi',
+            feedback_item.content_id,
+            translation_domain.TranslatedContent(
+                '<p>Stale translation</p>',
+                translation_domain.TranslatableContentFormat.HTML,
+                True,
+            ),
+        )
+
+        suggestions_single, _ = (
+            suggestion_services.get_reviewable_translation_suggestions_for_single_entity(
+                self.reviewer_id_1, exp_id, 'hi'
+            )
+        )
+        self.assertEqual(
+            [s.change_cmd.content_id for s in suggestions_single],
+            [feedback_item.content_id],
+        )
+
+        suggestions_offset, _ = (
+            suggestion_services.get_reviewable_translation_suggestions_by_offset(
+                self.reviewer_id_1, [exp_id], 10, 0, None, language='hi'
+            )
+        )
+        self.assertEqual(
+            [s.change_cmd.content_id for s in suggestions_offset],
+            [feedback_item.content_id],
+        )
+
+        target_ids = suggestion_services.get_reviewable_translation_suggestion_target_ids(
+            self.reviewer_id_1, 'hi'
+        )
+        self.assertEqual(target_ids, [exp_id])
+
+        # Once feedback_item is also up-to-date, no reviewable suggestions or
+        # target IDs should remain.
+        translation_services.add_new_translation(
+            feconf.TranslatableEntityType.EXPLORATION,
+            exp_id,
+            exp.version,
+            'hi',
+            feedback_item.content_id,
+            translation_domain.TranslatedContent(
+                '<p>Up-to-date translation</p>',
+                translation_domain.TranslatableContentFormat.HTML,
+                False,
+            ),
+        )
+
+        suggestions_single, _ = (
+            suggestion_services.get_reviewable_translation_suggestions_for_single_entity(
+                self.reviewer_id_1, exp_id, 'hi'
+            )
+        )
+        self.assertEqual(suggestions_single, [])
+
+        suggestions_offset, _ = (
+            suggestion_services.get_reviewable_translation_suggestions_by_offset(
+                self.reviewer_id_1, [exp_id], 10, 0, None, language='hi'
+            )
+        )
+        self.assertEqual(suggestions_offset, [])
+
+        target_ids = suggestion_services.get_reviewable_translation_suggestion_target_ids(
+            self.reviewer_id_1, 'hi'
+        )
+        self.assertEqual(target_ids, [])
+
+    def test_filter_already_translated_suggestions_empty_and_non_translatable(
+        self,
+    ) -> None:
+        self.assertEqual(
+            suggestion_services.filter_already_translated_suggestions([]), []
+        )
+        suggestion = self._create_translation_suggestion('hi', 'exp1')
+        suggestion.target_type = 'question'
+        self.assertEqual(
+            suggestion_services.filter_already_translated_suggestions(
+                [suggestion]
+            ),
+            [suggestion],
+        )
+
+    def test_get_reviewable_translation_suggestions_by_offset_pagination_with_already_translated(  # pylint: disable=line-too-long
+        self,
+    ) -> None:
+        exp_id = 'exp_pagination_filter'
+        exp = self.save_new_valid_exploration(
+            exp_id, self.author_id_1, end_state_name='End'
+        )
+        caching_services.flush_memory_caches()
+
+        content_item = exp.states['Introduction'].content
+        default_outcome = exp.states['Introduction'].interaction.default_outcome
+        assert default_outcome is not None
+        feedback_item = default_outcome.feedback
+        assert feedback_item is not None
+
+        for content_id, content_html in [
+            (content_item.content_id, content_item.html),
+            (feedback_item.content_id, feedback_item.html),
+        ]:
+            suggestion_services.create_suggestion(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_EXPLORATION,
+                exp_id,
+                exp.version,
+                self.author_id_1,
+                {
+                    'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                    'state_name': 'Introduction',
+                    'content_id': content_id,
+                    'language_code': 'hi',
+                    'content_html': content_html,
+                    'translation_html': '<p>Translated %s</p>' % content_id,
+                    'data_format': 'html',
+                },
+                'test description',
+            )
+
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id_1, 'hi'
+        )
+
+        # Before any EntityTranslation exists, both suggestions are kept.
+        page_all, _ = (
+            suggestion_services.get_reviewable_translation_suggestions_by_offset(
+                self.reviewer_id_1,
+                [exp_id],
+                10,
+                0,
+                constants.SUGGESTIONS_SORT_KEY_DATE,
+                language='hi',
+            )
+        )
+        self.assertEqual(len(page_all), 2)
+
+        # Mark the most recent suggestion (feedback_item) as already translated
+        # and up-to-date, while content_item has no EntityTranslation yet.
+        translation_services.add_new_translation(
+            feconf.TranslatableEntityType.EXPLORATION,
+            exp_id,
+            exp.version,
+            'hi',
+            feedback_item.content_id,
+            translation_domain.TranslatedContent(
+                '<p>Existing translation</p>',
+                translation_domain.TranslatableContentFormat.HTML,
+                False,
+            ),
+        )
+
+        # With limit=1 and offset=0, pagination should skip feedback_item and
+        # return content_item rather than a short/empty page.
+        page_1, next_offset = (
+            suggestion_services.get_reviewable_translation_suggestions_by_offset(
+                self.reviewer_id_1,
+                [exp_id],
+                1,
+                0,
+                constants.SUGGESTIONS_SORT_KEY_DATE,
+                language='hi',
+            )
+        )
+        self.assertEqual(
+            [s.change_cmd.content_id for s in page_1],
+            [content_item.content_id],
+        )
+        self.assertEqual(next_offset, 2)
+
+        page_2, next_offset_2 = (
+            suggestion_services.get_reviewable_translation_suggestions_by_offset(
+                self.reviewer_id_1,
+                [exp_id],
+                1,
+                next_offset,
+                constants.SUGGESTIONS_SORT_KEY_DATE,
+                language='hi',
+            )
+        )
+        self.assertEqual(page_2, [])
+        self.assertEqual(next_offset_2, 2)
+
     def test_get_reviewable_question_suggestions(self) -> None:
         # Add a few translation suggestions in different languages.
         self._create_translation_suggestion_with_language_code('hi')
