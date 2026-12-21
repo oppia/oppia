@@ -1502,9 +1502,6 @@ class ExplorationMaybeLeaveHandler(
                 self.render_json({})
                 return
 
-        # Some invalid event data passes the handler schema (for example, an
-        # empty session_id) but fails the domain object's validate(). Raise
-        # it as invalid input so the user gets a 400 error instead of a 500.
         try:
             event_services.MaybeLeaveExplorationEventHandler.record(
                 exploration_id,
