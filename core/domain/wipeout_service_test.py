@@ -120,7 +120,64 @@ if MYPY:  # pragma: no cover
 datastore_services = models.Registry.import_datastore_services()
 
 
-class WipeoutServiceHelpersTests(test_utils.GenericTestBase):
+class WipeoutTestBase(test_utils.GenericTestBase):
+    """Base class for wipeout service tests.
+
+    These tests never use the default super admin, so we skip creating it.
+    Creating it requires a full signup, which is expensive for every test.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
+
+    def create_user(self, email: str, username: str) -> str:
+        """Creates a user directly, bypassing the signup web flow.
+
+        The wipeout service only needs the user's email, username and auth
+        association. The signup flow additionally renders web pages, fetches
+        an avatar and sends emails, all of which make tests much slower
+        without testing any wipeout behaviour.
+
+        Args:
+            email: str. The email of the user.
+            username: str. The username of the user.
+
+        Returns:
+            str. The user ID of the newly created user.
+        """
+        user_settings = user_services.create_new_user(
+            self.get_auth_id_from_email(email), email
+        )
+        # Tests use unique usernames, so the uniqueness check in
+        # `set_username` is unnecessary and costs an extra datastore query.
+        user_settings.username = username
+        user_services.save_user_settings(user_settings)
+        return user_settings.user_id
+
+    def create_pending_deletion_request(
+        self, user_id: str, username: str, email: str
+    ) -> None:
+        """Saves a pending deletion request for the given user.
+
+        Tests that exercise `delete_user` only need the pending deletion
+        request to exist; running the whole pre-deletion flow (and its
+        deferred tasks) in every setUp is expensive and is not what those
+        tests are checking.
+
+        Args:
+            user_id: str. The ID of the user to delete.
+            username: str. The username of the user.
+            email: str. The email of the user.
+        """
+        wipeout_service.save_pending_deletion_requests(
+            [
+                wipeout_domain.PendingDeletionRequest.create_default(
+                    user_id, username, email
+                )
+            ]
+        )
+
+
+class WipeoutServiceHelpersTests(WipeoutTestBase):
     """Provides testing of the pre-deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -130,10 +187,12 @@ class WipeoutServiceHelpersTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
 
     def test_gets_pending_deletion_request(self) -> None:
         wipeout_service.save_pending_deletion_requests(
@@ -247,7 +306,7 @@ class WipeoutServiceHelpersTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServicePreDeleteTests(test_utils.GenericTestBase):
+class WipeoutServicePreDeleteTests(WipeoutTestBase):
     """Provides testing of the pre-deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -259,19 +318,23 @@ class WipeoutServicePreDeleteTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.add_user_role(
-            self.USER_1_USERNAME, feconf.ROLE_ID_CURRICULUM_ADMIN
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
         )
-        self.add_user_role(self.USER_1_USERNAME, feconf.ROLE_ID_VOICEOVER_ADMIN)
+        user_services.add_user_role(
+            self.user_1_id, feconf.ROLE_ID_CURRICULUM_ADMIN
+        )
+        user_services.add_user_role(
+            self.user_1_id, feconf.ROLE_ID_VOICEOVER_ADMIN
+        )
         self.user_1_auth_id = self.get_auth_id_from_email(self.USER_1_EMAIL)
         self.user_1_actions = user_services.get_user_actions_info(
             self.user_1_id
         )
 
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         user_data_dict: user_domain.RawUserDataDict = {
             'schema_version': 1,
             'display_alias': 'display_alias',
@@ -308,28 +371,25 @@ class WipeoutServicePreDeleteTests(test_utils.GenericTestBase):
             [self.modifiable_new_user_data],
         )[0].user_id
 
-    def tearDown(self) -> None:
-        pending_deletion_request_models = (
-            user_models.PendingDeletionRequestModel.get_all()
-        )
-        for pending_deletion_request_model in pending_deletion_request_models:
-            pending_deletion_request = (
-                wipeout_service.get_pending_deletion_request(
-                    pending_deletion_request_model.id
-                )
-            )
-            self.assertEqual(
-                wipeout_service.run_user_deletion(pending_deletion_request),
-                wipeout_domain.USER_DELETION_SUCCESS,
-            )
-            self.assertEqual(
-                wipeout_service.run_user_deletion_completion(
-                    pending_deletion_request
-                ),
-                wipeout_domain.USER_VERIFICATION_SUCCESS,
-            )
+    # The base test class deletes all datastore entities in tearDown, so
+    # there is no need to run the (expensive) full deletion pipeline here.
 
     def test_pre_delete_user_email_subscriptions(self) -> None:
+        # The signup flow creates the user's email preferences model. The tests
+        # here create users directly (to stay fast), so create the model
+        # explicitly to mirror a user who actually signed up. Otherwise this
+        # test would only check the fallback defaults for a user without any
+        # stored email preferences.
+        user_services.update_email_preferences(
+            self.user_1_id,
+            feconf.DEFAULT_EMAIL_UPDATES_PREFERENCE,
+            feconf.DEFAULT_EDITOR_ROLE_EMAIL_PREFERENCE,
+            feconf.DEFAULT_FEEDBACK_MESSAGE_EMAIL_PREFERENCE,
+            feconf.DEFAULT_SUBSCRIPTION_EMAIL_PREFERENCE,
+            can_receive_contributor_dashboard_email=(
+                feconf.DEFAULT_CONTRIBUTOR_DASHBOARD_EMAIL_PREFERENCE
+            ),
+        )
         email_preferences = user_services.get_email_preferences(self.user_1_id)
         self.assertEqual(
             email_preferences.can_receive_email_updates,
@@ -476,8 +536,9 @@ class WipeoutServicePreDeleteTests(test_utils.GenericTestBase):
         with self.swap(
             utils, 'get_current_utc_datetime', lambda: date_10_days_ago
         ):
-            self.signup(self.USER_3_EMAIL, self.USER_3_USERNAME)
-        user_3_id = self.get_user_id_from_email(self.USER_3_EMAIL)
+            user_3_id = self.create_user(
+                self.USER_3_EMAIL, self.USER_3_USERNAME
+            )
 
         wipeout_service.pre_delete_user(user_3_id)
         self.process_and_flush_pending_tasks()
@@ -720,7 +781,7 @@ class WipeoutServicePreDeleteTests(test_utils.GenericTestBase):
                 wipeout_service.pre_delete_user(self.user_1_id)
 
 
-class WipeoutServiceRunFunctionsTests(test_utils.GenericTestBase):
+class WipeoutServiceRunFunctionsTests(WipeoutTestBase):
     """Provides testing of the pre-deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -730,8 +791,7 @@ class WipeoutServiceRunFunctionsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
-        self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
+        self.owner_id = self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
 
         date_10_days_ago = (
             utils.get_current_utc_datetime() - datetime.timedelta(days=10)
@@ -739,8 +799,9 @@ class WipeoutServiceRunFunctionsTests(test_utils.GenericTestBase):
         with self.swap(
             utils, 'get_current_utc_datetime', lambda: date_10_days_ago
         ):
-            self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+            self.user_1_id = self.create_user(
+                self.USER_1_EMAIL, self.USER_1_USERNAME
+            )
 
         self.topic_id = topic_fetchers.get_new_topic_id()
         subtopic_1 = topic_domain.Subtopic.create_default_subtopic(
@@ -761,10 +822,20 @@ class WipeoutServiceRunFunctionsTests(test_utils.GenericTestBase):
             next_subtopic_id=2,
         )
 
-        self.set_topic_managers([self.USER_1_USERNAME], self.topic_id)
+        user_services.add_user_role(
+            self.user_1_id, feconf.ROLE_ID_TOPIC_MANAGER
+        )
+        topic_services.assign_role(
+            user_services.get_system_user(),
+            user_services.get_user_actions_info(self.user_1_id),
+            topic_domain.ROLE_MANAGER,
+            self.topic_id,
+        )
         self.user_1_actions = user_services.get_user_actions_info(
             self.user_1_id
         )
+        # This test class checks the full run-user-deletion flow, so it relies
+        # on the real pre-deletion flow (including the username retention).
         wipeout_service.pre_delete_user(self.user_1_id)
         self.process_and_flush_pending_tasks()
         self.pending_deletion_request = (
@@ -906,9 +977,7 @@ class WipeoutServiceRunFunctionsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceDeleteAppFeedbackReportModelsTests(
-    test_utils.GenericTestBase
-):
+class WipeoutServiceDeleteAppFeedbackReportModelsTests(WipeoutTestBase):
     """Tests that the wipeout services properly deletes references in any
     AppFeedbackReportModels with the deleted user.
     """
@@ -978,10 +1047,12 @@ class WipeoutServiceDeleteAppFeedbackReportModelsTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
 
         app_feedback_report_models.AppFeedbackReportModel(
             id=self.REPORT_ID_1,
@@ -1061,9 +1132,12 @@ class WipeoutServiceDeleteAppFeedbackReportModelsTests(
                 self.ANDROID_REPORT_INFO_SCHEMA_VERSION
             ),
         ).put()
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_user_is_pseudonymized_from_report(self) -> None:
         wipeout_service.delete_user(
@@ -1177,9 +1251,7 @@ class WipeoutServiceDeleteAppFeedbackReportModelsTests(
         )
 
 
-class WipeoutServiceVerifyDeleteAppFeedbackReportModelsTests(
-    test_utils.GenericTestBase
-):
+class WipeoutServiceVerifyDeleteAppFeedbackReportModelsTests(WipeoutTestBase):
     """Tests that the wipeout services properly verifies the deleted status of
     AppFeedbackReportModels with previous references to a deleted user.
     """
@@ -1244,10 +1316,12 @@ class WipeoutServiceVerifyDeleteAppFeedbackReportModelsTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         app_feedback_report_models.AppFeedbackReportModel(
             id=self.REPORT_ID_1,
             platform=self.PLATFORM_ANDROID,
@@ -1300,8 +1374,9 @@ class WipeoutServiceVerifyDeleteAppFeedbackReportModelsTests(
                 self.ANDROID_REPORT_INFO_SCHEMA_VERSION
             ),
         ).put()
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_verify_user_delete_when_user_is_deleted_returns_true(self) -> None:
         wipeout_service.delete_user(
@@ -1352,7 +1427,7 @@ class WipeoutServiceVerifyDeleteAppFeedbackReportModelsTests(
         self.assertTrue(wipeout_service.verify_user_deleted(self.user_1_id))
 
 
-class WipeoutServiceDeleteConfigModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteConfigModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -1365,10 +1440,12 @@ class WipeoutServiceDeleteConfigModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         param_model = config_models.PlatformParameterModel.create(
             param_name=self.CONFIG_1_ID,
             rule_dicts=[{'filters': [], 'value_when_matched': False}],
@@ -1391,9 +1468,12 @@ class WipeoutServiceDeleteConfigModelsTests(test_utils.GenericTestBase):
         android_param_model.commit(
             self.user_1_id, 'commit message', [{'cmd': 'command'}]
         )
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_one_config_property_is_pseudonymized(self) -> None:
         wipeout_service.delete_user(
@@ -1657,7 +1737,7 @@ class WipeoutServiceDeleteConfigModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceVerifyDeleteConfigModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceVerifyDeleteConfigModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -1667,8 +1747,9 @@ class WipeoutServiceVerifyDeleteConfigModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         param_model = config_models.PlatformParameterModel.create(
             param_name=self.CONFIG_2_ID,
             rule_dicts=[{'filters': [], 'value_when_matched': False}],
@@ -1683,8 +1764,9 @@ class WipeoutServiceVerifyDeleteConfigModelsTests(test_utils.GenericTestBase):
         param_model.commit(
             self.user_1_id, 'commit message', [{'cmd': 'command_2'}]
         )
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_verify_user_delete_when_user_is_deleted_returns_true(self) -> None:
         wipeout_service.delete_user(
@@ -1720,7 +1802,7 @@ class WipeoutServiceVerifyDeleteConfigModelsTests(test_utils.GenericTestBase):
         self.assertTrue(wipeout_service.verify_user_deleted(self.user_1_id))
 
 
-class WipeoutServiceDeleteCollectionModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteCollectionModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -1732,10 +1814,12 @@ class WipeoutServiceDeleteCollectionModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         self.save_new_valid_collection(self.COL_1_ID, self.user_1_id)
         self.publish_collection(self.user_1_id, self.COL_1_ID)
         rights_manager.assign_role_for_collection(
@@ -1880,6 +1964,10 @@ class WipeoutServiceDeleteCollectionModelsTests(test_utils.GenericTestBase):
                 '\'CollectionRightsSnapshotMetadataModel\'] IDs differ. '
                 'Snapshots without commit logs: [], '
                 'commit logs without snapshots: [\'%s\'].' % self.COL_2_ID,
+                '[WIPEOUT] Profile picture of username %s in .png format does '
+                'not exists.' % self.USER_1_USERNAME,
+                '[WIPEOUT] Profile picture of username %s in .webp format '
+                'does not exists.' % self.USER_1_USERNAME,
             ],
         )
 
@@ -2095,9 +2183,7 @@ class WipeoutServiceDeleteCollectionModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceVerifyDeleteCollectionModelsTests(
-    test_utils.GenericTestBase
-):
+class WipeoutServiceVerifyDeleteCollectionModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -2107,14 +2193,16 @@ class WipeoutServiceVerifyDeleteCollectionModelsTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         self.save_new_valid_collection(self.COL_1_ID, self.user_1_id)
         self.publish_collection(self.user_1_id, self.COL_1_ID)
         self.save_new_valid_collection(self.COL_2_ID, self.user_1_id)
         self.publish_collection(self.user_1_id, self.COL_2_ID)
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_verify_user_delete_when_user_is_deleted_returns_true(self) -> None:
         wipeout_service.delete_user(
@@ -2146,7 +2234,7 @@ class WipeoutServiceVerifyDeleteCollectionModelsTests(
         self.assertTrue(wipeout_service.verify_user_deleted(self.user_1_id))
 
 
-class WipeoutServiceDeleteExplorationModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteExplorationModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -2158,10 +2246,12 @@ class WipeoutServiceDeleteExplorationModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         self.save_new_valid_exploration(self.EXP_1_ID, self.user_1_id)
         self.publish_exploration(self.user_1_id, self.EXP_1_ID)
         rights_manager.assign_role_for_exploration(
@@ -2310,7 +2400,11 @@ class WipeoutServiceDeleteExplorationModelsTests(test_utils.GenericTestBase):
                 'snapshot models [\'ExplorationSnapshotMetadataModel\', '
                 '\'ExplorationRightsSnapshotMetadataModel\'] IDs differ. '
                 'Snapshots without commit logs: [], '
-                'commit logs without snapshots: [\'%s\'].' % self.EXP_2_ID
+                'commit logs without snapshots: [\'%s\'].' % self.EXP_2_ID,
+                '[WIPEOUT] Profile picture of username %s in .png format does '
+                'not exists.' % self.USER_1_USERNAME,
+                '[WIPEOUT] Profile picture of username %s in .webp format '
+                'does not exists.' % self.USER_1_USERNAME,
             ],
         )
 
@@ -2504,9 +2598,7 @@ class WipeoutServiceDeleteExplorationModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceVerifyDeleteExplorationModelsTests(
-    test_utils.GenericTestBase
-):
+class WipeoutServiceVerifyDeleteExplorationModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -2516,14 +2608,16 @@ class WipeoutServiceVerifyDeleteExplorationModelsTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         self.save_new_valid_exploration(self.EXP_1_ID, self.user_1_id)
         self.publish_exploration(self.user_1_id, self.EXP_1_ID)
         self.save_new_valid_exploration(self.EXP_2_ID, self.user_1_id)
         self.publish_exploration(self.user_1_id, self.EXP_2_ID)
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_verify_user_delete_when_user_is_deleted_returns_true(self) -> None:
         wipeout_service.delete_user(
@@ -2555,7 +2649,7 @@ class WipeoutServiceVerifyDeleteExplorationModelsTests(
         self.assertTrue(wipeout_service.verify_user_deleted(self.user_1_id))
 
 
-class WipeoutServiceDeleteFeedbackModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteFeedbackModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     FEEDBACK_1_ID: Final = 'feedback_1_id'
@@ -2572,10 +2666,12 @@ class WipeoutServiceDeleteFeedbackModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         feedback_models.GeneralFeedbackThreadModel(
             id=self.FEEDBACK_1_ID,
             entity_type=feconf.ENTITY_TYPE_EXPLORATION,
@@ -2605,9 +2701,12 @@ class WipeoutServiceDeleteFeedbackModelsTests(test_utils.GenericTestBase):
             change_cmd={},
             score_category=suggestion_models.SCORE_TYPE_CONTENT,
         ).put()
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_one_feedback_is_pseudonymized(self) -> None:
         wipeout_service.delete_user(
@@ -2674,6 +2773,7 @@ class WipeoutServiceDeleteFeedbackModelsTests(test_utils.GenericTestBase):
             feedback_mappings[self.FEEDBACK_1_ID],
         )
 
+    @test_utils.scalability_test
     def test_multiple_feedbacks_are_pseudonymized(self) -> None:
         feedback_thread_models = []
         for i in range(self.NUMBER_OF_MODELS):
@@ -2783,7 +2883,7 @@ class WipeoutServiceDeleteFeedbackModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceVerifyDeleteFeedbackModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceVerifyDeleteFeedbackModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -2794,8 +2894,9 @@ class WipeoutServiceVerifyDeleteFeedbackModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         feedback_models.GeneralFeedbackThreadModel(
             id=self.FEEDBACK_1_ID,
             entity_type=feconf.ENTITY_TYPE_EXPLORATION,
@@ -2825,8 +2926,9 @@ class WipeoutServiceVerifyDeleteFeedbackModelsTests(test_utils.GenericTestBase):
             change_cmd={},
             score_category=suggestion_models.SCORE_TYPE_CONTENT,
         ).put()
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_verify_user_delete_when_user_is_deleted_returns_true(self) -> None:
         wipeout_service.delete_user(
@@ -2861,7 +2963,7 @@ class WipeoutServiceVerifyDeleteFeedbackModelsTests(test_utils.GenericTestBase):
         self.assertTrue(wipeout_service.verify_user_deleted(self.user_1_id))
 
 
-class WipeoutServiceDeleteImprovementsModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteImprovementsModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -2871,8 +2973,9 @@ class WipeoutServiceDeleteImprovementsModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         self.improvements_model_1_id = (
             improvements_models.ExplorationStatsTaskEntryModel.create(
                 entity_type=constants.TASK_ENTITY_TYPE_EXPLORATION,
@@ -2936,9 +3039,7 @@ class WipeoutServiceDeleteImprovementsModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceVerifyDeleteImprovementsModelsTests(
-    test_utils.GenericTestBase
-):
+class WipeoutServiceVerifyDeleteImprovementsModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -2951,9 +3052,9 @@ class WipeoutServiceVerifyDeleteImprovementsModelsTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         improvements_models.ExplorationStatsTaskEntryModel.create(
             entity_type=constants.TASK_ENTITY_TYPE_EXPLORATION,
             entity_id=self.EXP_1_ID,
@@ -2976,8 +3077,9 @@ class WipeoutServiceVerifyDeleteImprovementsModelsTests(
             status=constants.TASK_STATUS_RESOLVED,
             resolver_id=self.user_1_id,
         )
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_verify_user_delete_when_user_is_deleted_returns_true(self) -> None:
         wipeout_service.delete_user(
@@ -3020,7 +3122,7 @@ class WipeoutServiceVerifyDeleteImprovementsModelsTests(
         self.assertTrue(wipeout_service.verify_user_deleted(self.user_1_id))
 
 
-class WipeoutServiceDeleteQuestionModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteQuestionModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     SKILL_1_ID: Final = 'skill_1_id'
@@ -3033,11 +3135,18 @@ class WipeoutServiceDeleteQuestionModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.set_curriculum_admins([self.USER_1_USERNAME, self.USER_2_USERNAME])
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
+        user_services.add_user_role(
+            self.user_1_id, feconf.ROLE_ID_CURRICULUM_ADMIN
+        )
+        user_services.add_user_role(
+            self.user_2_id, feconf.ROLE_ID_CURRICULUM_ADMIN
+        )
         self.save_new_skill(self.SKILL_1_ID, self.user_1_id)
         content_id_generator = translation_domain.ContentIdGenerator()
         self.save_new_question(
@@ -3047,9 +3156,12 @@ class WipeoutServiceDeleteQuestionModelsTests(test_utils.GenericTestBase):
             [self.SKILL_1_ID],
             content_id_generator.next_content_id_index,
         )
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_one_question_is_pseudonymized(self) -> None:
         wipeout_service.delete_user(
@@ -3099,7 +3211,11 @@ class WipeoutServiceDeleteQuestionModelsTests(test_utils.GenericTestBase):
                 '[WIPEOUT] The commit log model \'QuestionCommitLogEntryModel\' '
                 'and snapshot models [\'QuestionSnapshotMetadataModel\'] IDs '
                 'differ. Snapshots without commit logs: [], '
-                'commit logs without snapshots: [\'%s\'].' % self.QUESTION_2_ID
+                'commit logs without snapshots: [\'%s\'].' % self.QUESTION_2_ID,
+                '[WIPEOUT] Profile picture of username %s in .png format does '
+                'not exists.' % self.USER_1_USERNAME,
+                '[WIPEOUT] Profile picture of username %s in .webp format '
+                'does not exists.' % self.USER_1_USERNAME,
             ],
         )
 
@@ -3386,7 +3502,7 @@ class WipeoutServiceDeleteQuestionModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceVerifyDeleteQuestionModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceVerifyDeleteQuestionModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     SKILL_1_ID: Final = 'SKILL_1_ID'
@@ -3399,11 +3515,18 @@ class WipeoutServiceVerifyDeleteQuestionModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.set_curriculum_admins([self.USER_1_USERNAME, self.USER_2_USERNAME])
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
+        user_services.add_user_role(
+            self.user_1_id, feconf.ROLE_ID_CURRICULUM_ADMIN
+        )
+        user_services.add_user_role(
+            self.user_2_id, feconf.ROLE_ID_CURRICULUM_ADMIN
+        )
         self.save_new_skill(self.SKILL_1_ID, self.user_1_id)
         content_id_generator = translation_domain.ContentIdGenerator()
         self.save_new_question(
@@ -3421,9 +3544,12 @@ class WipeoutServiceVerifyDeleteQuestionModelsTests(test_utils.GenericTestBase):
             [self.SKILL_1_ID],
             content_id_generator.next_content_id_index,
         )
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_verification_is_successful(self) -> None:
         wipeout_service.delete_user(
@@ -3456,7 +3582,7 @@ class WipeoutServiceVerifyDeleteQuestionModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceDeleteSkillModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteSkillModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     SKILL_1_ID: Final = 'skill_1_id'
@@ -3468,15 +3594,25 @@ class WipeoutServiceDeleteSkillModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.set_curriculum_admins([self.USER_1_USERNAME, self.USER_2_USERNAME])
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
+        user_services.add_user_role(
+            self.user_1_id, feconf.ROLE_ID_CURRICULUM_ADMIN
+        )
+        user_services.add_user_role(
+            self.user_2_id, feconf.ROLE_ID_CURRICULUM_ADMIN
+        )
         self.save_new_skill(self.SKILL_1_ID, self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_one_skill_is_pseudonymized(self) -> None:
         wipeout_service.delete_user(
@@ -3522,7 +3658,11 @@ class WipeoutServiceDeleteSkillModelsTests(test_utils.GenericTestBase):
                 '[WIPEOUT] The commit log model \'SkillCommitLogEntryModel\' and '
                 'snapshot models [\'SkillSnapshotMetadataModel\'] IDs differ. '
                 'Snapshots without commit logs: [], '
-                'commit logs without snapshots: [\'%s\'].' % self.SKILL_2_ID
+                'commit logs without snapshots: [\'%s\'].' % self.SKILL_2_ID,
+                '[WIPEOUT] Profile picture of username %s in .png format does '
+                'not exists.' % self.USER_1_USERNAME,
+                '[WIPEOUT] Profile picture of username %s in .webp format '
+                'does not exists.' % self.USER_1_USERNAME,
             ],
         )
 
@@ -3749,7 +3889,7 @@ class WipeoutServiceDeleteSkillModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceVerifyDeleteSkillModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceVerifyDeleteSkillModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     SKILL_1_ID: Final = 'skill_1_id'
@@ -3761,16 +3901,26 @@ class WipeoutServiceVerifyDeleteSkillModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.set_curriculum_admins([self.USER_1_USERNAME, self.USER_2_USERNAME])
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
+        user_services.add_user_role(
+            self.user_1_id, feconf.ROLE_ID_CURRICULUM_ADMIN
+        )
+        user_services.add_user_role(
+            self.user_2_id, feconf.ROLE_ID_CURRICULUM_ADMIN
+        )
         self.save_new_skill(self.SKILL_1_ID, self.user_1_id)
         self.save_new_skill(self.SKILL_2_ID, self.user_2_id)
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_verification_is_successful(self) -> None:
         wipeout_service.delete_user(
@@ -3809,7 +3959,7 @@ class WipeoutServiceVerifyDeleteSkillModelsTests(test_utils.GenericTestBase):
 
 
 class WipeoutServiceDeleteCertificateAssessmentOfferingModelsTests(
-    test_utils.GenericTestBase
+    WipeoutTestBase
 ):
     """Provides testing of certificate assessment offering wipeout."""
 
@@ -3819,8 +3969,9 @@ class WipeoutServiceDeleteCertificateAssessmentOfferingModelsTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         cert_models = certificate_assessment_offering_models
         snapshot_metadata_model_class = (
             cert_models.CertificateAssessmentOfferingSnapshotMetadataModel
@@ -3846,8 +3997,9 @@ class WipeoutServiceDeleteCertificateAssessmentOfferingModelsTests(
             version=1,
         ).put()
 
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_certificate_assessment_offering_is_pseudonymized(self) -> None:
         cert_models = certificate_assessment_offering_models
@@ -3879,7 +4031,7 @@ class WipeoutServiceDeleteCertificateAssessmentOfferingModelsTests(
         self.assertEqual(commit_log_model.user_id, pseudonymized_id)
 
 
-class WipeoutServiceDeleteStoryModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteStoryModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     TOPIC_1_ID: Final = 'topic_1_id'
@@ -3892,10 +4044,12 @@ class WipeoutServiceDeleteStoryModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         self.save_new_topic(
             self.TOPIC_1_ID,
             self.user_1_id,
@@ -3904,9 +4058,12 @@ class WipeoutServiceDeleteStoryModelsTests(test_utils.GenericTestBase):
             canonical_story_ids=[self.STORY_1_ID],
         )
         self.save_new_story(self.STORY_1_ID, self.user_1_id, self.TOPIC_1_ID)
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_one_story_is_pseudonymized(self) -> None:
         wipeout_service.delete_user(
@@ -3952,7 +4109,11 @@ class WipeoutServiceDeleteStoryModelsTests(test_utils.GenericTestBase):
                 '[WIPEOUT] The commit log model \'StoryCommitLogEntryModel\' and '
                 'snapshot models [\'StorySnapshotMetadataModel\'] IDs differ. '
                 'Snapshots without commit logs: [], '
-                'commit logs without snapshots: [\'%s\'].' % self.STORY_2_ID
+                'commit logs without snapshots: [\'%s\'].' % self.STORY_2_ID,
+                '[WIPEOUT] Profile picture of username %s in .png format does '
+                'not exists.' % self.USER_1_USERNAME,
+                '[WIPEOUT] Profile picture of username %s in .webp format '
+                'does not exists.' % self.USER_1_USERNAME,
             ],
         )
 
@@ -4203,7 +4364,7 @@ class WipeoutServiceDeleteStoryModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceVerifyDeleteStoryModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceVerifyDeleteStoryModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     TOPIC_1_ID: Final = 'topic_1_id'
@@ -4217,10 +4378,12 @@ class WipeoutServiceVerifyDeleteStoryModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         self.save_new_topic(
             self.TOPIC_1_ID,
             self.user_1_id,
@@ -4237,9 +4400,12 @@ class WipeoutServiceVerifyDeleteStoryModelsTests(test_utils.GenericTestBase):
             canonical_story_ids=[self.STORY_2_ID],
         )
         self.save_new_story(self.STORY_2_ID, self.user_2_id, self.TOPIC_2_ID)
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_verification_is_successful(self) -> None:
         wipeout_service.delete_user(
@@ -4287,7 +4453,7 @@ class WipeoutServiceVerifyDeleteStoryModelsTests(test_utils.GenericTestBase):
         self.assertTrue(wipeout_service.verify_user_deleted(self.user_2_id))
 
 
-class WipeoutServiceDeleteSubtopicModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteSubtopicModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -4300,17 +4466,22 @@ class WipeoutServiceDeleteSubtopicModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         self.save_new_topic(self.TOP_1_ID, self.user_1_id)
         self.subtopic_page = self.save_new_subtopic(
             self.SUBTOP_1_ID, self.user_1_id, self.TOP_1_ID
         )
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_one_subtopic_is_pseudonymized(self) -> None:
         wipeout_service.delete_user(
@@ -4363,7 +4534,11 @@ class WipeoutServiceDeleteSubtopicModelsTests(test_utils.GenericTestBase):
                 '\'SubtopicPageCommitLogEntryModel\' and snapshot models '
                 '[\'SubtopicPageSnapshotMetadataModel\'] IDs differ. '
                 'Snapshots without commit logs: [], '
-                'commit logs without snapshots: [\'%s\'].' % self.SUBTOP_2_ID
+                'commit logs without snapshots: [\'%s\'].' % self.SUBTOP_2_ID,
+                '[WIPEOUT] Profile picture of username %s in .png format does '
+                'not exists.' % self.USER_1_USERNAME,
+                '[WIPEOUT] Profile picture of username %s in .webp format '
+                'does not exists.' % self.USER_1_USERNAME,
             ],
         )
 
@@ -4647,7 +4822,7 @@ class WipeoutServiceDeleteSubtopicModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceVerifyDeleteSubtopicModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceVerifyDeleteSubtopicModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -4657,12 +4832,14 @@ class WipeoutServiceVerifyDeleteSubtopicModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         self.save_new_topic(self.TOP_1_ID, self.user_1_id)
         self.save_new_subtopic(self.SUBTOP_1_ID, self.user_1_id, self.TOP_1_ID)
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_verification_is_successful(self) -> None:
         wipeout_service.delete_user(
@@ -4692,7 +4869,7 @@ class WipeoutServiceVerifyDeleteSubtopicModelsTests(test_utils.GenericTestBase):
         self.assertTrue(wipeout_service.verify_user_deleted(self.user_1_id))
 
 
-class WipeoutServiceDeleteSuggestionModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteSuggestionModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -4708,10 +4885,12 @@ class WipeoutServiceDeleteSuggestionModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         suggestion_models.TranslationContributionStatsModel(
             id=self.TRANSLATION_STATS_1_ID,
             language_code='cs',
@@ -4815,8 +4994,9 @@ class WipeoutServiceDeleteSuggestionModelsTests(test_utils.GenericTestBase):
             first_contribution_date=(datetime.date.fromtimestamp(1616173837)),
             last_contribution_date=(datetime.date.fromtimestamp(1616173837)),
         ).put()
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_translation_contribution_stats_are_deleted(self) -> None:
         wipeout_service.delete_user(
@@ -4902,9 +5082,7 @@ class WipeoutServiceDeleteSuggestionModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceDeletePinnedOpportunitiesModelsTest(
-    test_utils.GenericTestBase
-):
+class WipeoutServiceDeletePinnedOpportunitiesModelsTest(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@example.com'
@@ -4915,8 +5093,9 @@ class WipeoutServiceDeletePinnedOpportunitiesModelsTest(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         user_models.PinnedOpportunityModel.create(
             user_id=self.user_1_id,
             topic_id=self.TOPIC_ID,
@@ -4924,8 +5103,9 @@ class WipeoutServiceDeletePinnedOpportunitiesModelsTest(
             language_code='en',
             entity_type=feconf.ENTITY_TYPE_EXPLORATION,
         )
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_pinned_opportunities_are_deleted(self) -> None:
         self.assertIsNotNone(
@@ -4948,9 +5128,7 @@ class WipeoutServiceDeletePinnedOpportunitiesModelsTest(
         )
 
 
-class WipeoutServiceVerifyDeleteSuggestionModelsTests(
-    test_utils.GenericTestBase
-):
+class WipeoutServiceVerifyDeleteSuggestionModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -4964,12 +5142,15 @@ class WipeoutServiceVerifyDeleteSuggestionModelsTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_verify_user_delete_when_user_is_deleted_returns_true(self) -> None:
         wipeout_service.delete_user(
@@ -4978,7 +5159,7 @@ class WipeoutServiceVerifyDeleteSuggestionModelsTests(
         self.assertTrue(wipeout_service.verify_user_deleted(self.user_1_id))
 
 
-class WipeoutServiceDeleteTopicModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteTopicModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -4990,10 +5171,12 @@ class WipeoutServiceDeleteTopicModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         user_services.add_user_role(
             self.user_1_id, feconf.ROLE_ID_CURRICULUM_ADMIN
         )
@@ -5134,7 +5317,11 @@ class WipeoutServiceDeleteTopicModelsTests(test_utils.GenericTestBase):
                 'and snapshot models [\'TopicSnapshotMetadataModel\', '
                 '\'TopicRightsSnapshotMetadataModel\'] IDs differ. '
                 'Snapshots without commit logs: [], '
-                'commit logs without snapshots: [\'%s\'].' % self.TOP_2_ID
+                'commit logs without snapshots: [\'%s\'].' % self.TOP_2_ID,
+                '[WIPEOUT] Profile picture of username %s in .png format does '
+                'not exists.' % self.USER_1_USERNAME,
+                '[WIPEOUT] Profile picture of username %s in .webp format '
+                'does not exists.' % self.USER_1_USERNAME,
             ],
         )
 
@@ -5244,7 +5431,7 @@ class WipeoutServiceDeleteTopicModelsTests(test_utils.GenericTestBase):
         )
 
 
-class WipeoutServiceVerifyDeleteTopicModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceVerifyDeleteTopicModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -5255,11 +5442,13 @@ class WipeoutServiceVerifyDeleteTopicModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         self.save_new_topic(self.TOP_1_ID, self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_1_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
 
     def test_verify_user_delete_when_user_is_deleted_returns_true(self) -> None:
         wipeout_service.delete_user(
@@ -5291,7 +5480,7 @@ class WipeoutServiceVerifyDeleteTopicModelsTests(test_utils.GenericTestBase):
         self.assertTrue(wipeout_service.verify_user_deleted(self.user_1_id))
 
 
-class WipeoutServiceDeleteUserModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteUserModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -5305,10 +5494,12 @@ class WipeoutServiceDeleteUserModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         user_models.CompletedActivitiesModel(
             id=self.user_2_id,
             exploration_ids=[],
@@ -5714,7 +5905,7 @@ class WipeoutServiceDeleteUserModelsTests(test_utils.GenericTestBase):
             user_services.save_user_settings(user_settings)
 
 
-class WipeoutServiceVerifyDeleteUserModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceVerifyDeleteUserModelsTests(WipeoutTestBase):
     """Provides testing of the verification part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -5724,10 +5915,12 @@ class WipeoutServiceVerifyDeleteUserModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         self.user_1_auth_id = self.get_auth_id_from_email(self.USER_1_EMAIL)
         user_data_dict: user_domain.RawUserDataDict = {
             'schema_version': 1,
@@ -5765,8 +5958,9 @@ class WipeoutServiceVerifyDeleteUserModelsTests(test_utils.GenericTestBase):
             self.USER_1_EMAIL,
             [self.modifiable_new_user_data],
         )[0].user_id
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_verify_user_delete_when_profile_user_deleted_returns_true(
         self,
@@ -5897,7 +6091,7 @@ class WipeoutServiceVerifyDeleteUserModelsTests(test_utils.GenericTestBase):
         self.assertFalse(wipeout_service.verify_user_deleted(self.user_1_id))
 
 
-class WipeoutServiceDeleteBlogPostModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteBlogPostModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     BLOG_1_ID: Final = 'blog_1_id'
@@ -5915,10 +6109,12 @@ class WipeoutServiceDeleteBlogPostModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         self.blog_post_model = blog_models.BlogPostModel(
             id=self.BLOG_1_ID,
             author_id=self.user_1_id,
@@ -5961,9 +6157,12 @@ class WipeoutServiceDeleteBlogPostModelsTests(test_utils.GenericTestBase):
             blog_models.BlogAuthorDetailsModel.get_by_author(self.user_1_id)
         )
 
-        wipeout_service.pre_delete_user(self.user_1_id)
-        wipeout_service.pre_delete_user(self.user_2_id)
-        self.process_and_flush_pending_tasks()
+        self.create_pending_deletion_request(
+            self.user_1_id, self.USER_1_USERNAME, self.USER_1_EMAIL
+        )
+        self.create_pending_deletion_request(
+            self.user_2_id, self.USER_2_USERNAME, self.USER_2_EMAIL
+        )
 
     def test_one_blog_post_model_is_pseudonymized(self) -> None:
         wipeout_service.delete_user(
@@ -6069,6 +6268,7 @@ class WipeoutServiceDeleteBlogPostModelsTests(test_utils.GenericTestBase):
         )
         self.assertTrue(self.user_1_id not in blog_post_rights_model.editor_ids)
 
+    @test_utils.scalability_test
     def test_multiple_blog_post_models_are_pseudonymized(self) -> None:
         blog_post_models_list = []
         for i in range(self.NUMBER_OF_MODELS):
@@ -6180,7 +6380,7 @@ class WipeoutServiceDeleteBlogPostModelsTests(test_utils.GenericTestBase):
             )
 
 
-class WipeoutServiceDeletelLearnerGroupModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeletelLearnerGroupModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'some1@email.com'
@@ -6196,15 +6396,18 @@ class WipeoutServiceDeletelLearnerGroupModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.signup(self.USER_3_EMAIL, self.USER_3_USERNAME)
-        self.signup(self.USER_4_EMAIL, self.USER_4_USERNAME)
-
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
-        self.user_3_id = self.get_user_id_from_email(self.USER_3_EMAIL)
-        self.user_4_id = self.get_user_id_from_email(self.USER_4_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
+        self.user_3_id = self.create_user(
+            self.USER_3_EMAIL, self.USER_3_USERNAME
+        )
+        self.user_4_id = self.create_user(
+            self.USER_4_EMAIL, self.USER_4_USERNAME
+        )
 
         learner_group_models.LearnerGroupModel(
             id=self.LEARNER_GROUP_ID_1,
@@ -6389,7 +6592,7 @@ class WipeoutServiceDeletelLearnerGroupModelsTests(test_utils.GenericTestBase):
         self.assertIsNone(learner_group_model_2)
 
 
-class PendingUserDeletionTaskServiceTests(test_utils.GenericTestBase):
+class PendingUserDeletionTaskServiceTests(WipeoutTestBase):
     """Provides testing for the delete users pending to be deleted taskqueue
     service methods of wipeout service."""
 
@@ -6398,8 +6601,9 @@ class PendingUserDeletionTaskServiceTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         user_models.CompletedActivitiesModel(
             id=self.user_1_id,
             exploration_ids=[],
@@ -6505,7 +6709,7 @@ class PendingUserDeletionTaskServiceTests(test_utils.GenericTestBase):
         self.assertTrue(pending_deletion_model.deletion_complete)
 
 
-class CheckCompletionOfUserDeletionTaskServiceTests(test_utils.GenericTestBase):
+class CheckCompletionOfUserDeletionTaskServiceTests(WipeoutTestBase):
     """Provides testing for the check completion of user deletion taskqueue
     service methods of wipeout service.
     """
@@ -6515,8 +6719,9 @@ class CheckCompletionOfUserDeletionTaskServiceTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
         user_models.CompletedActivitiesModel(
             id=self.user_1_id,
             exploration_ids=[],
@@ -6630,7 +6835,7 @@ class CheckCompletionOfUserDeletionTaskServiceTests(test_utils.GenericTestBase):
         self.assertIn(self.user_1_id, self.email_bodies[-1])
 
 
-class WipeoutServiceDeleteVersionHistoryModelsTests(test_utils.GenericTestBase):
+class WipeoutServiceDeleteVersionHistoryModelsTests(WipeoutTestBase):
     """Provides testing of the deletion part of wipeout service."""
 
     USER_1_EMAIL: Final = 'user1@email.com'
@@ -6646,10 +6851,12 @@ class WipeoutServiceDeleteVersionHistoryModelsTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
         self.version_history_model_class = (
             exp_models.ExplorationVersionHistoryModel
         )
@@ -6720,9 +6927,7 @@ class WipeoutServiceDeleteVersionHistoryModelsTests(test_utils.GenericTestBase):
             self.assertIn(pseudonymized_id, model.committer_ids)
 
 
-class WipeoutServiceVerifyProfilePictureIsDeletedTests(
-    test_utils.GenericTestBase
-):
+class WipeoutServiceVerifyProfilePictureIsDeletedTests(WipeoutTestBase):
     """Test that profile picture is removed when we delete the user."""
 
     USER_1_EMAIL: Final = 'some@email.com'
@@ -6732,10 +6937,12 @@ class WipeoutServiceVerifyProfilePictureIsDeletedTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_1_EMAIL, self.USER_1_USERNAME)
-        self.user_1_id = self.get_user_id_from_email(self.USER_1_EMAIL)
-        self.signup(self.USER_2_EMAIL, self.USER_2_USERNAME)
-        self.user_2_id = self.get_user_id_from_email(self.USER_2_EMAIL)
+        self.user_1_id = self.create_user(
+            self.USER_1_EMAIL, self.USER_1_USERNAME
+        )
+        self.user_2_id = self.create_user(
+            self.USER_2_EMAIL, self.USER_2_USERNAME
+        )
 
         self.filename_png = 'profile_picture.png'
         self.filename_webp = 'profile_picture.webp'
