@@ -2525,10 +2525,10 @@ class CompleteExplorationEventLogEntry:
                 'Expected params to be a dict, received %s'
                 % self.params
             )
-        for key, value in self.params.items():
-            if not isinstance(key, str) or not isinstance(value, str):
+              for key in self.params:
+            if not isinstance(key, str):
                 raise utils.ValidationError(
-                    'Expected params keys and values to be strings'
+                    'Expected params keys to be strings, received %s' % key
                 )
 
         allowed_play_types = (

@@ -3179,7 +3179,7 @@ class CompleteExplorationEventLogEntryDomainUnitTests(
         self.event_entry.params = {123: 'value1'}  # type: ignore[dict-item]
         with self.assertRaisesRegex(
             utils.ValidationError,
-            'Expected params keys and values to be strings'
+            'Expected params keys to be strings, received 123',
         ):
             self.event_entry.validate()
 
