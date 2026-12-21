@@ -36,6 +36,7 @@ from core.domain import (
     rights_manager,
     state_domain,
     translation_domain,
+    user_services,
 )
 from core.platform import models
 from core.tests import test_utils
@@ -50,7 +51,68 @@ if MYPY:  # pragma: no cover
 (exp_models,) = models.Registry.import_models([models.Names.EXPLORATION])
 
 
-class ExplorationChangeTests(test_utils.GenericTestBase):
+def _create_user(
+    test_case: test_utils.GenericTestBase, email: str, username: str
+) -> str:
+    """Creates a user directly, bypassing the sign-up web flow.
+
+    The sign-up flow renders and submits web pages and fetches an avatar, all
+    of which make tests slower without exercising any exploration behaviour.
+    The domain services only need the user to exist with a username and an
+    up-to-date terms agreement, so those are set directly here.
+
+    Args:
+        test_case: GenericTestBase. The test case creating the user.
+        email: str. The email of the user.
+        username: str. The username of the user.
+
+    Returns:
+        str. The user ID of the newly created user.
+    """
+    user_settings = user_services.create_new_user(
+        test_case.get_auth_id_from_email(email), email
+    )
+    user_settings.username = username
+    # Web handlers treat accounts without an up-to-date terms agreement as
+    # partially logged in and block them, so record the agreement.
+    user_settings.last_agreed_to_terms = utils.get_current_utc_datetime()
+    # The sign-up flow logs the user in and records this, which prevents the
+    # first handler request from writing a redundant login timestamp.
+    user_settings.last_logged_in = utils.get_current_utc_datetime()
+    user_services.save_user_settings(user_settings)
+    return user_settings.user_id
+
+
+class ExpDomainTestsBase(test_utils.GenericTestBase):
+    """Base class for the exploration domain tests.
+
+    None of these tests depend on the default super admin, so we skip creating
+    it: every creation runs a full sign-up, which is slow and untested here.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
+
+    def setUp(self) -> None:
+        super().setUp()
+        # The default super admin sign-up used to log the user out as a side
+        # effect. Since we skip that sign-up, reset the login state explicitly
+        # so that tests always start as guests.
+        self.logout()
+
+    def create_user(self, email: str, username: str) -> str:
+        """Creates a user directly, bypassing the sign-up web flow.
+
+        Args:
+            email: str. The email of the user.
+            username: str. The username of the user.
+
+        Returns:
+            str. The user ID of the newly created user.
+        """
+        return _create_user(self, email, username)
+
+
+class ExplorationChangeTests(ExpDomainTestsBase):
     def test_exp_change_object_with_missing_cmd(self) -> None:
         with self.assertRaisesRegex(
             utils.ValidationError, 'Missing cmd key in change dict'
@@ -270,7 +332,7 @@ class ExplorationChangeTests(test_utils.GenericTestBase):
         self.assertEqual(exp_change_object.to_dict(), exp_change_dict)
 
 
-class ExplorationVersionsDiffDomainUnitTests(test_utils.GenericTestBase):
+class ExplorationVersionsDiffDomainUnitTests(ExpDomainTestsBase):
     """Test the exploration versions difference domain object."""
 
     def setUp(self) -> None:
@@ -534,7 +596,7 @@ class ExplorationVersionsDiffDomainUnitTests(test_utils.GenericTestBase):
         self.assertEqual(exp_change.version_number, 2)
 
 
-class ExpVersionReferenceTests(test_utils.GenericTestBase):
+class ExpVersionReferenceTests(ExpDomainTestsBase):
     def test_create_exp_version_reference_object(self) -> None:
         exp_version_reference = exp_domain.ExpVersionReference('exp_id', 1)
 
@@ -561,7 +623,7 @@ class ExpVersionReferenceTests(test_utils.GenericTestBase):
             exp_domain.ExpVersionReference(0, 1)  # type: ignore[arg-type]
 
 
-class TransientCheckpointUrlTests(test_utils.GenericTestBase):
+class TransientCheckpointUrlTests(ExpDomainTestsBase):
     """Testing TransientCheckpointUrl domain object."""
 
     def setUp(self) -> None:
@@ -678,7 +740,7 @@ class TransientCheckpointUrlTests(test_utils.GenericTestBase):
             self.transient_checkpoint_url.validate()
 
 
-class ExplorationCheckpointsUnitTests(test_utils.GenericTestBase):
+class ExplorationCheckpointsUnitTests(ExpDomainTestsBase):
     """Test checkpoints validations in an exploration."""
 
     def setUp(self) -> None:
@@ -1431,7 +1493,7 @@ class ExplorationCheckpointsUnitTests(test_utils.GenericTestBase):
         d_state.update_card_is_checkpoint(False)
 
 
-class ExplorationDomainUnitTests(test_utils.GenericTestBase):
+class ExplorationDomainUnitTests(ExpDomainTestsBase):
     """Test the exploration domain object."""
 
     def setUp(self) -> None:
@@ -4868,10 +4930,10 @@ title: Title
         )
 
 
-class ExplorationSummaryTests(test_utils.GenericTestBase):
+class ExplorationSummaryTests(ExpDomainTestsBase):
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
         self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
         exploration = exp_domain.Exploration.create_default_exploration('eid')
         exp_services.save_new_exploration(self.owner_id, exploration)
@@ -5282,7 +5344,7 @@ class ExplorationSummaryTests(test_utils.GenericTestBase):
         )
 
 
-class YamlCreationUnitTests(test_utils.GenericTestBase):
+class YamlCreationUnitTests(ExpDomainTestsBase):
     """Test creation of explorations from YAML files."""
 
     SAMPLE_YAML_CONTENT: str = (
@@ -5569,7 +5631,7 @@ title: Title
             exp_domain.Exploration.from_yaml('exp4', 'State1:\n(\nInvalid yaml')
 
 
-class SchemaMigrationMethodsUnitTests(test_utils.GenericTestBase):
+class SchemaMigrationMethodsUnitTests(ExpDomainTestsBase):
     """Tests the presence of appropriate schema migration methods in the
     Exploration domain object class.
     """
@@ -5627,7 +5689,7 @@ class SchemaMigrationMethodsUnitTests(test_utils.GenericTestBase):
         )
 
 
-class SchemaMigrationUnitTests(test_utils.GenericTestBase):
+class SchemaMigrationUnitTests(ExpDomainTestsBase):
     """Test migration methods for yaml content."""
 
     YAML_CONTENT_V46: Final = """author_notes: ''
@@ -13159,7 +13221,7 @@ version: 0
         )
 
 
-class ConversionUnitTests(test_utils.GenericTestBase):
+class ConversionUnitTests(ExpDomainTestsBase):
     """Test conversion methods."""
 
     def test_convert_exploration_to_player_dict(self) -> None:
@@ -13243,7 +13305,7 @@ class ConversionUnitTests(test_utils.GenericTestBase):
         )
 
 
-class StateOperationsUnitTests(test_utils.GenericTestBase):
+class StateOperationsUnitTests(ExpDomainTestsBase):
     """Test methods operating on states."""
 
     def test_delete_state(self) -> None:
@@ -13271,7 +13333,7 @@ class StateOperationsUnitTests(test_utils.GenericTestBase):
             exploration.delete_state('fake state')
 
 
-class HtmlCollectionTests(test_utils.GenericTestBase):
+class HtmlCollectionTests(ExpDomainTestsBase):
     """Test method to obtain all html strings."""
 
     def test_all_html_strings_are_collected(self) -> None:
@@ -19623,7 +19685,7 @@ class ExplorationChangesMergeabilityUnitTests(
         self.assertEqual(changes_are_not_mergeable_2, False)
 
 
-class ExplorationMetadataDomainUnitTests(test_utils.GenericTestBase):
+class ExplorationMetadataDomainUnitTests(ExpDomainTestsBase):
     def _require_metadata_properties_to_be_synced(self) -> None:
         """Raises error if there is a new metadata property in the Exploration
         object and it is not added in the ExplorationMetadata domain object.
@@ -19799,7 +19861,7 @@ class ExplorationMetadataDomainUnitTests(test_utils.GenericTestBase):
             self._require_metadata_properties_to_be_synced()
 
 
-class MetadataVersionHistoryDomainUnitTests(test_utils.GenericTestBase):
+class MetadataVersionHistoryDomainUnitTests(ExpDomainTestsBase):
     def test_metadata_version_history_gets_created(self) -> None:
         expected_dict = {
             'last_edited_version_number': 1,
@@ -19828,7 +19890,7 @@ class MetadataVersionHistoryDomainUnitTests(test_utils.GenericTestBase):
         )
 
 
-class ExplorationVersionHistoryUnitTests(test_utils.GenericTestBase):
+class ExplorationVersionHistoryUnitTests(ExpDomainTestsBase):
     def test_exploration_version_history_gets_created(self) -> None:
         state_version_history_dict = {
             'state 1': state_domain.StateVersionHistory(

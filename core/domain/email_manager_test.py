@@ -79,7 +79,144 @@ EMAIL_FOOTER = (
 DEV_OPPIA_SITE_URL = 'http://localhost:8181'
 
 
-class EmailToAdminTest(test_utils.EmailTestBase):
+def _create_user(
+    test_case: test_utils.GenericTestBase, email: str, username: str
+) -> str:
+    """Creates a user directly, bypassing the sign-up web flow.
+
+    The sign-up flow renders and submits web pages and fetches an avatar, all
+    of which make tests slower without exercising any email behaviour. The
+    services only need the user to exist with a username and an up-to-date
+    terms agreement, so those are set directly here.
+
+    Args:
+        test_case: GenericTestBase. The test case creating the user.
+        email: str. The email of the user.
+        username: str. The username of the user.
+
+    Returns:
+        str. The user ID of the newly created user.
+    """
+    user_settings = user_services.create_new_user(
+        test_case.get_auth_id_from_email(email), email
+    )
+    user_settings.username = username
+    # Web handlers treat accounts without an up-to-date terms agreement as
+    # partially logged in and block them, so record the agreement.
+    user_settings.last_agreed_to_terms = utils.get_current_utc_datetime()
+    # The sign-up flow logs the user in and records this, which prevents the
+    # first handler request from writing a redundant login timestamp.
+    user_settings.last_logged_in = utils.get_current_utc_datetime()
+    user_services.save_user_settings(user_settings)
+    return user_settings.user_id
+
+
+def _add_user_role(username: str, user_role: str) -> None:
+    """Assigns a role to the given user directly, bypassing the admin handler.
+
+    Args:
+        username: str. The username of the user.
+        user_role: str. The role to assign.
+    """
+    user_id = user_services.get_user_id_from_username(username)
+    assert user_id is not None
+    user_services.add_user_role(user_id, user_role)
+
+
+class EmailManagerTestsBase(test_utils.EmailTestBase):
+    """Base class for the email manager tests that send emails.
+
+    None of these tests depend on the default super admin, so we skip creating
+    it: every creation runs a full sign-up, which is slow and untested here.
+    Roles are applied directly through the domain services instead of the admin
+    HTTP handlers, which also avoids the extra web requests.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
+
+    def setUp(self) -> None:
+        super().setUp()
+        # The default super admin sign-up used to log the user out as a side
+        # effect. Since we skip that sign-up, reset the login state explicitly
+        # so that tests always start as guests.
+        self.logout()
+
+    def create_user(self, email: str, username: str) -> str:
+        """Creates a user directly, bypassing the sign-up web flow.
+
+        Args:
+            email: str. The email of the user.
+            username: str. The username of the user.
+
+        Returns:
+            str. The user ID of the newly created user.
+        """
+        return _create_user(self, email, username)
+
+    def set_curriculum_admins(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as CURRICULUM_ADMIN.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_CURRICULUM_ADMIN)
+
+    def set_moderators(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as MODERATOR.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_MODERATOR)
+
+
+class EmailManagerGenericTestsBase(test_utils.GenericTestBase):
+    """Base class for the email manager tests that do not send emails.
+
+    This mirrors EmailManagerTestsBase without the email services swap, so that
+    tests which do not need email mocking keep their original setup.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.logout()
+
+    def create_user(self, email: str, username: str) -> str:
+        """Creates a user directly, bypassing the sign-up web flow.
+
+        Args:
+            email: str. The email of the user.
+            username: str. The username of the user.
+
+        Returns:
+            str. The user ID of the newly created user.
+        """
+        return _create_user(self, email, username)
+
+    def set_curriculum_admins(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as CURRICULUM_ADMIN.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_CURRICULUM_ADMIN)
+
+    def set_moderators(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as MODERATOR.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_MODERATOR)
+
+
+class EmailToAdminTest(EmailManagerTestsBase):
     """Test that emails are correctly sent to the admin."""
 
     @test_utils.set_platform_parameters(
@@ -111,7 +248,7 @@ class EmailToAdminTest(test_utils.EmailTestBase):
         self.assertIn('Dummy Body', messages[0].html)
 
 
-class DummyMailTest(test_utils.EmailTestBase):
+class DummyMailTest(EmailManagerTestsBase):
     """Test that emails are correctly sent to the testing email id."""
 
     @test_utils.set_platform_parameters(
@@ -147,19 +284,21 @@ class DummyMailTest(test_utils.EmailTestBase):
         )
 
 
-class EmailRightsTest(test_utils.GenericTestBase):
+class EmailRightsTest(EmailManagerGenericTestsBase):
     """Test that only certain users can send certain types of emails."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
 
-        self.signup(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
+        self.create_user(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
         self.moderator_id = self.get_user_id_from_email(self.MODERATOR_EMAIL)
         self.set_moderators([self.MODERATOR_USERNAME])
 
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
         self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
         self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
 
@@ -218,7 +357,7 @@ class EmailRightsTest(test_utils.GenericTestBase):
             )
 
 
-class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
+class ExplorationMembershipEmailTests(EmailManagerTestsBase):
     """Tests that sending exploration membership email works as expected."""
 
     EXPLORATION_TITLE: Final = 'Title'
@@ -226,10 +365,10 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
 
-        self.signup(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
+        self.create_user(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
         self.new_user_id = self.get_user_id_from_email(self.NEW_USER_EMAIL)
 
         self.exploration = self.save_new_default_exploration(
@@ -614,7 +753,7 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class SignupEmailTests(test_utils.EmailTestBase):
+class SignupEmailTests(EmailManagerTestsBase):
     """Test that signup-email sending functionality works as expected."""
 
     PLACEHOLDER_SUBJECT: Final = 'THIS IS A PLACEHOLDER.'
@@ -633,7 +772,9 @@ class SignupEmailTests(test_utils.EmailTestBase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
         self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
         self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
 
@@ -1294,7 +1435,7 @@ class SignupEmailTests(test_utils.EmailTestBase):
         self._reset_signup_email_content_platform_parameters()
 
 
-class DuplicateEmailTests(test_utils.EmailTestBase):
+class DuplicateEmailTests(EmailManagerTestsBase):
     """Test that duplicate emails are not sent."""
 
     NEW_FOOTER = (
@@ -1309,10 +1450,12 @@ class DuplicateEmailTests(test_utils.EmailTestBase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.signup(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
+        self.create_user(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
         self.new_user_id = self.get_user_id_from_email(self.NEW_USER_EMAIL)
 
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
         self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
         self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
 
@@ -1813,7 +1956,7 @@ class DuplicateEmailTests(test_utils.EmailTestBase):
             )
 
 
-class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
+class GeneralFeedbackEmailManagerUnitTests(EmailManagerTestsBase):
     """Tests for general feedback emails."""
 
     def setUp(self) -> None:
@@ -2318,11 +2461,11 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
         )
 
 
-class FeedbackMessageBatchEmailTests(test_utils.EmailTestBase):
+class FeedbackMessageBatchEmailTests(EmailManagerTestsBase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
 
         self.exploration = self.save_new_default_exploration(
@@ -2478,14 +2621,14 @@ class FeedbackMessageBatchEmailTests(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class SuggestionEmailTests(test_utils.EmailTestBase):
+class SuggestionEmailTests(EmailManagerTestsBase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
 
-        self.signup(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
+        self.create_user(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
         self.new_user_id = self.get_user_id_from_email(self.NEW_USER_EMAIL)
 
         self.exploration = self.save_new_default_exploration(
@@ -2605,14 +2748,14 @@ class SuggestionEmailTests(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class SubscriptionEmailTests(test_utils.EmailTestBase):
+class SubscriptionEmailTests(EmailManagerTestsBase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
 
-        self.signup(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
+        self.create_user(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
         self.new_user_id = self.get_user_id_from_email(self.NEW_USER_EMAIL)
 
         self.exploration = self.save_new_default_exploration(
@@ -2728,14 +2871,14 @@ class SubscriptionEmailTests(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class FeedbackMessageInstantEmailTests(test_utils.EmailTestBase):
+class FeedbackMessageInstantEmailTests(EmailManagerTestsBase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
 
-        self.signup(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
+        self.create_user(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
         self.new_user_id = self.get_user_id_from_email(self.NEW_USER_EMAIL)
 
         self.exploration = self.save_new_default_exploration(
@@ -2859,24 +3002,24 @@ class FeedbackMessageInstantEmailTests(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class FlagExplorationEmailTest(test_utils.EmailTestBase):
+class FlagExplorationEmailTest(EmailManagerTestsBase):
     """Test that emails are sent to moderators when explorations are flagged."""
 
     def setUp(self) -> None:
         super().setUp()
 
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
 
-        self.signup(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
+        self.create_user(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
         self.new_user_id = self.get_user_id_from_email(self.NEW_USER_EMAIL)
 
-        self.signup(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
+        self.create_user(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
         self.moderator_id = self.get_user_id_from_email(self.MODERATOR_EMAIL)
 
         self.moderator2_email = 'moderator2@example.com'
         self.moderator2_username = 'moderator2'
-        self.signup(self.moderator2_email, self.moderator2_username)
+        self.create_user(self.moderator2_email, self.moderator2_username)
         self.moderator2_id = self.get_user_id_from_email(self.moderator2_email)
 
         self.set_moderators([self.moderator2_username, self.MODERATOR_USERNAME])
@@ -3041,7 +3184,7 @@ class FlagExplorationEmailTest(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class RenderedEmailFooterTest(test_utils.GenericTestBase):
+class RenderedEmailFooterTest(EmailManagerGenericTestsBase):
     """Tests the email-footer rendering helper."""
 
     @test_utils.set_platform_parameters(
@@ -3065,7 +3208,7 @@ class RenderedEmailFooterTest(test_utils.GenericTestBase):
         )
 
 
-class OnboardingReviewerInstantEmailTests(test_utils.EmailTestBase):
+class OnboardingReviewerInstantEmailTests(EmailManagerTestsBase):
     """Test that correct email is sent while onboarding reviewers."""
 
     REVIEWER_USERNAME: Final = 'reviewer'
@@ -3073,7 +3216,7 @@ class OnboardingReviewerInstantEmailTests(test_utils.EmailTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.REVIEWER_EMAIL, self.REVIEWER_USERNAME)
+        self.create_user(self.REVIEWER_EMAIL, self.REVIEWER_USERNAME)
         self.reviewer_id = self.get_user_id_from_email(self.REVIEWER_EMAIL)
         user_services.update_email_preferences(
             self.reviewer_id,
@@ -3153,7 +3296,7 @@ class OnboardingReviewerInstantEmailTests(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class NotifyReviewerInstantEmailTests(test_utils.EmailTestBase):
+class NotifyReviewerInstantEmailTests(EmailManagerTestsBase):
     """Test that correct email is sent while notifying reviewers."""
 
     REVIEWER_USERNAME: Final = 'reviewer'
@@ -3161,7 +3304,7 @@ class NotifyReviewerInstantEmailTests(test_utils.EmailTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.REVIEWER_EMAIL, self.REVIEWER_USERNAME)
+        self.create_user(self.REVIEWER_EMAIL, self.REVIEWER_USERNAME)
         self.reviewer_id = self.get_user_id_from_email(self.REVIEWER_EMAIL)
         user_services.update_email_preferences(
             self.reviewer_id,
@@ -3234,7 +3377,7 @@ class NotifyReviewerInstantEmailTests(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
+class NotifyContributionAchievementEmailTests(EmailManagerTestsBase):
     """Test that correct email is sent when notifying contributor
     achievements."""
 
@@ -3243,7 +3386,7 @@ class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_EMAIL, self.USERNAME)
+        self.create_user(self.USER_EMAIL, self.USERNAME)
         self.user_id = self.get_user_id_from_email(self.USER_EMAIL)
         user_services.update_email_preferences(
             self.user_id,
@@ -3670,7 +3813,7 @@ class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
+class NotifyContributionDashboardReviewersEmailTests(EmailManagerTestsBase):
     """Tests the send_mail_to_notify_contributor_dashboard_reviewers method,
     which sends an email to reviewers with information regarding the suggestions
     that have waited the longest for review.
@@ -3829,9 +3972,9 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.AUTHOR_EMAIL, self.AUTHOR_USERNAME)
+        self.create_user(self.AUTHOR_EMAIL, self.AUTHOR_USERNAME)
         self.author_id = self.get_user_id_from_email(self.AUTHOR_EMAIL)
-        self.signup(self.REVIEWER_1_EMAIL, self.REVIEWER_1_USERNAME)
+        self.create_user(self.REVIEWER_1_EMAIL, self.REVIEWER_1_USERNAME)
         self.reviewer_1_id = self.get_user_id_from_email(self.REVIEWER_1_EMAIL)
         user_services.update_email_preferences(
             self.reviewer_1_id,
@@ -3841,7 +3984,7 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
             False,
             feconf.DEFAULT_CONTRIBUTOR_DASHBOARD_EMAIL_PREFERENCE,
         )
-        self.signup(self.REVIEWER_2_EMAIL, self.REVIEWER_2_USERNAME)
+        self.create_user(self.REVIEWER_2_EMAIL, self.REVIEWER_2_USERNAME)
         self.reviewer_2_id = self.get_user_id_from_email(self.REVIEWER_2_EMAIL)
         user_services.update_email_preferences(
             self.reviewer_2_id,
@@ -5831,7 +5974,7 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
 
 class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
-    test_utils.EmailTestBase
+    EmailManagerTestsBase
 ):
     """Tests the send_mail_to_notify_admins_suggestions_waiting_long method,
     which sends an email to admins with information regarding the suggestions
@@ -5995,15 +6138,15 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.AUTHOR_EMAIL, self.AUTHOR_USERNAME)
+        self.create_user(self.AUTHOR_EMAIL, self.AUTHOR_USERNAME)
         self.author_id = self.get_user_id_from_email(self.AUTHOR_EMAIL)
-        self.signup(
+        self.create_user(
             self.CURRICULUM_ADMIN_1_EMAIL, self.CURRICULUM_ADMIN_1_USERNAME
         )
         self.admin_1_id = self.get_user_id_from_email(
             self.CURRICULUM_ADMIN_1_EMAIL
         )
-        self.signup(
+        self.create_user(
             self.CURRICULUM_ADMIN_2_EMAIL, self.CURRICULUM_ADMIN_2_USERNAME
         )
         self.admin_2_id = self.get_user_id_from_email(
@@ -6903,7 +7046,7 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
+class NotifyReviewersNewSuggestionsTests(EmailManagerTestsBase):
     """Tests the send_mail_to_notify_contributor_dashboard_reviewers method,
     which sends an email to reviewers with information regarding the suggestions
     that have waited the longest for review.
@@ -6923,9 +7066,9 @@ class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.AUTHOR_EMAIL, self.AUTHOR_USERNAME)
+        self.create_user(self.AUTHOR_EMAIL, self.AUTHOR_USERNAME)
         self.author_id = self.get_user_id_from_email(self.AUTHOR_EMAIL)
-        self.signup(self.REVIEWER_1_EMAIL, self.REVIEWER_1_USERNAME)
+        self.create_user(self.REVIEWER_1_EMAIL, self.REVIEWER_1_USERNAME)
         self.reviewer_1_id = self.get_user_id_from_email(self.REVIEWER_1_EMAIL)
         user_services.update_email_preferences(
             self.reviewer_1_id,
@@ -6935,7 +7078,7 @@ class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
             False,
             feconf.DEFAULT_CONTRIBUTOR_DASHBOARD_EMAIL_PREFERENCE,
         )
-        self.signup(self.REVIEWER_2_EMAIL, self.REVIEWER_2_USERNAME)
+        self.create_user(self.REVIEWER_2_EMAIL, self.REVIEWER_2_USERNAME)
         self.reviewer_2_id = self.get_user_id_from_email(self.REVIEWER_2_EMAIL)
         user_services.update_email_preferences(
             self.reviewer_2_id,
@@ -7186,7 +7329,7 @@ class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
 
 
 class NotifyAdminsContributorDashboardReviewersNeededTests(
-    test_utils.EmailTestBase
+    EmailManagerTestsBase
 ):
     """Test emailing admins that Contributor Dashboard reviewers are needed in
     specific suggestion types.
@@ -7303,15 +7446,15 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.AUTHOR_EMAIL, 'author')
+        self.create_user(self.AUTHOR_EMAIL, 'author')
         self.author_id = self.get_user_id_from_email(self.AUTHOR_EMAIL)
-        self.signup(
+        self.create_user(
             self.CURRICULUM_ADMIN_1_EMAIL, self.CURRICULUM_ADMIN_1_USERNAME
         )
         self.admin_1_id = self.get_user_id_from_email(
             self.CURRICULUM_ADMIN_1_EMAIL
         )
-        self.signup(
+        self.create_user(
             self.CURRICULUM_ADMIN_2_EMAIL, self.CURRICULUM_ADMIN_2_USERNAME
         )
         self.admin_2_id = self.get_user_id_from_email(
@@ -8126,7 +8269,7 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class AccountDeletionEmailUnitTest(test_utils.EmailTestBase):
+class AccountDeletionEmailUnitTest(EmailManagerTestsBase):
     """Unit test related to account deletion application emails."""
 
     APPLICANT_USERNAME: Final = 'applicant'
@@ -8134,7 +8277,7 @@ class AccountDeletionEmailUnitTest(test_utils.EmailTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.APPLICANT_EMAIL, self.APPLICANT_USERNAME)
+        self.create_user(self.APPLICANT_EMAIL, self.APPLICANT_USERNAME)
         self.applicant_id = self.get_user_id_from_email(self.APPLICANT_EMAIL)
 
     @test_utils.set_platform_parameters(
@@ -8221,7 +8364,7 @@ class AccountDeletionEmailUnitTest(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class EmailPreferencesTests(test_utils.EmailTestBase):
+class EmailPreferencesTests(EmailManagerTestsBase):
     def test_can_users_receive_thread_email(self) -> None:
         gae_ids = ('someUser1', 'someUser2')
         exp_id = 'someExploration'
@@ -8365,16 +8508,16 @@ class EmailPreferencesTests(test_utils.EmailTestBase):
         )
 
 
-class ModeratorActionEmailsTests(test_utils.EmailTestBase):
+class ModeratorActionEmailsTests(EmailManagerTestsBase):
     RECIPIENT_EMAIL: Final = 'a@example.com'
     RECIPIENT_USERNAME: Final = 'usera'
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
+        self.create_user(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
         self.moderator_id = self.get_user_id_from_email(self.MODERATOR_EMAIL)
         self.set_moderators([self.MODERATOR_USERNAME])
-        self.signup(self.RECIPIENT_EMAIL, self.RECIPIENT_USERNAME)
+        self.create_user(self.RECIPIENT_EMAIL, self.RECIPIENT_USERNAME)
         self.recipient_id = self.get_user_id_from_email(self.RECIPIENT_EMAIL)
 
     @test_utils.set_platform_parameters(
@@ -8435,7 +8578,7 @@ class ModeratorActionEmailsTests(test_utils.EmailTestBase):
         self.assertEqual(logs, [])
 
 
-class CDUserEmailTest(test_utils.EmailTestBase):
+class CDUserEmailTest(EmailManagerTestsBase):
     """Test for assignment and removal of contribution reviewers."""
 
     TRANSLATION_REVIEWER_EMAIL: Final = 'translationreviewer@example.com'
@@ -8443,10 +8586,12 @@ class CDUserEmailTest(test_utils.EmailTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
-        self.signup(self.TRANSLATION_REVIEWER_EMAIL, 'translator')
-        self.signup(self.QUESTION_REVIEWER_EMAIL, 'question')
-        self.signup(self.QUESTION_SUBMITTER_EMAIL, 'questionSuggestor')
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
+        self.create_user(self.TRANSLATION_REVIEWER_EMAIL, 'translator')
+        self.create_user(self.QUESTION_REVIEWER_EMAIL, 'question')
+        self.create_user(self.QUESTION_SUBMITTER_EMAIL, 'questionSuggestor')
 
         self.translation_reviewer_id = self.get_user_id_from_email(
             self.TRANSLATION_REVIEWER_EMAIL
@@ -8976,7 +9121,7 @@ class CDUserEmailTest(test_utils.EmailTestBase):
         )
 
 
-class NotMergeableChangesEmailUnitTest(test_utils.EmailTestBase):
+class NotMergeableChangesEmailUnitTest(EmailManagerTestsBase):
     """Unit test related to not mergeable change list emails sent to admin."""
 
     @test_utils.set_platform_parameters(
@@ -9031,7 +9176,7 @@ class NotMergeableChangesEmailUnitTest(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class MailchimpSecretTest(test_utils.GenericTestBase):
+class MailchimpSecretTest(EmailManagerGenericTestsBase):
     """Tests for the verify_mailchimp_secret."""
 
     def setUp(self) -> None:
@@ -9068,7 +9213,7 @@ class MailchimpSecretTest(test_utils.GenericTestBase):
 
 
 class CurriculumAdminsChapterNotificationsReminderMailTests(
-    test_utils.EmailTestBase
+    EmailManagerTestsBase
 ):
     CURRICULUM_ADMIN_1_USERNAME: Final = 'user1'
     CURRICULUM_ADMIN_1_EMAIL: Final = 'user1@community.org'
@@ -9077,13 +9222,13 @@ class CurriculumAdminsChapterNotificationsReminderMailTests(
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(
+        self.create_user(
             self.CURRICULUM_ADMIN_1_EMAIL, self.CURRICULUM_ADMIN_1_USERNAME
         )
         self.admin_1_id = self.get_user_id_from_email(
             self.CURRICULUM_ADMIN_1_EMAIL
         )
-        self.signup(
+        self.create_user(
             self.CURRICULUM_ADMIN_2_EMAIL, self.CURRICULUM_ADMIN_2_USERNAME
         )
         self.admin_2_id = self.get_user_id_from_email(
@@ -9374,7 +9519,122 @@ class TemporarilyUnpublishedStoryMailTests(test_utils.EmailTestBase):
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
-class VoiceoverRegenerationNotificationEmailUnitTests(test_utils.EmailTestBase):
+class TemporarilyUnpublishedStoryMailTests(test_utils.EmailTestBase):
+    CURRICULUM_ADMIN_1_USERNAME: Final = 'user1'
+    CURRICULUM_ADMIN_1_EMAIL: Final = 'user1@community.org'
+    CURRICULUM_ADMIN_2_USERNAME: Final = 'user2'
+    CURRICULUM_ADMIN_2_EMAIL: Final = 'user2@community.org'
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(
+            self.CURRICULUM_ADMIN_1_EMAIL, self.CURRICULUM_ADMIN_1_USERNAME
+        )
+        self.admin_1_id = self.get_user_id_from_email(
+            self.CURRICULUM_ADMIN_1_EMAIL
+        )
+        self.signup(
+            self.CURRICULUM_ADMIN_2_EMAIL, self.CURRICULUM_ADMIN_2_USERNAME
+        )
+        self.admin_2_id = self.get_user_id_from_email(
+            self.CURRICULUM_ADMIN_2_EMAIL
+        )
+
+    @test_utils.set_platform_parameters(
+        [
+            (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
+            (param_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
+            (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
+            (param_list.ParamName.SYSTEM_EMAIL_NAME, '.'),
+            (param_list.ParamName.NOREPLY_EMAIL_ADDRESS, 'noreply@example.com'),
+            (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'admin@example.com'),
+            (
+                param_list.ParamName.OPPIA_SITE_URL_FOR_EMAILS,
+                DEV_OPPIA_SITE_URL,
+            ),
+        ]
+    )
+    def test_email_sent_to_all_admins(self) -> None:
+        expected_email_html_body = (
+            'Dear Curriculum Admin, <br><br>'
+            'The story <a href="%s%s/story_1">Story</a> in the topic Topic '
+            'was temporarily unpublished by editor. Please make sure it is '
+            'republished within 24 hours.<br><br>'
+            'Regards,<br> Oppia Foundation'
+        ) % (DEV_OPPIA_SITE_URL, feconf.STORY_EDITOR_URL_PREFIX)
+
+        email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+            [self.admin_1_id, self.admin_2_id],
+            'story_1',
+            'Story',
+            'Topic',
+            'editor',
+        )
+
+        for email in [
+            self.CURRICULUM_ADMIN_1_EMAIL,
+            self.CURRICULUM_ADMIN_2_EMAIL,
+        ]:
+            messages = self._get_sent_email_messages(email)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].html, expected_email_html_body)
+
+        all_models: Sequence[email_models.SentEmailModel] = (
+            email_models.SentEmailModel.get_all().fetch()
+        )
+        self.assertEqual(len(all_models), 2)
+        sent_email_model = all_models[0]
+        self.assertEqual(
+            sent_email_model.subject, 'Story temporarily unpublished: Story'
+        )
+        self.assertEqual(sent_email_model.sender_id, feconf.SYSTEM_COMMITTER_ID)
+        self.assertEqual(
+            sent_email_model.intent,
+            feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED,
+        )
+
+    def test_email_escapes_story_title_and_topic_name_in_body(self) -> None:
+        email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+            [self.admin_1_id],
+            'story_1',
+            'Add & Subtract',
+            'Math & Logic',
+            'editor',
+        )
+
+        messages = self._get_sent_email_messages(self.CURRICULUM_ADMIN_1_EMAIL)
+        self.assertEqual(len(messages), 1)
+        self.assertIn(
+            'Add &amp; Subtract</a> in the topic Math &amp; Logic',
+            messages[0].html,
+        )
+        self.assertEqual(
+            messages[0].subject, 'Story temporarily unpublished: Add & Subtract'
+        )
+
+    def test_email_not_sent_if_no_admins_to_notify(self) -> None:
+        with self.capture_logging(min_level=logging.ERROR) as logs:
+            email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+                [], 'story_1', 'Story', 'Topic', 'editor'
+            )
+
+        self.assertEqual(len(self._get_all_sent_email_messages()), 0)
+        self.assertEqual(logs, ['There were no curriculum admins to notify.'])
+
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+                [self.admin_1_id], 'story_1', 'Story', 'Topic', 'editor'
+            )
+
+        self.assertEqual(len(self._get_all_sent_email_messages()), 0)
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
+
+class VoiceoverRegenerationNotificationEmailUnitTests(EmailManagerTestsBase):
     """Tests for the voiceover regeneration notification emails."""
 
     @test_utils.set_platform_parameters(
@@ -9630,14 +9890,14 @@ class VoiceoverRegenerationNotificationEmailUnitTests(test_utils.EmailTestBase):
         )
 
 
-class EmailRetryQueueTests(test_utils.EmailTestBase):
+class EmailRetryQueueTests(EmailManagerTestsBase):
     """Tests the retry logic when email sending fails."""
 
     USER_A_EMAIL = 'a@example.com'
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.USER_A_EMAIL, 'userA')
+        self.create_user(self.USER_A_EMAIL, 'userA')
         self.user_a_id = self.get_user_id_from_email(self.USER_A_EMAIL)
 
     def test_failed_send_mail_enqueues_retry_task(self) -> None:
@@ -9768,7 +10028,7 @@ class EmailRetryQueueTests(test_utils.EmailTestBase):
         self.assertEqual(models_before, models_after)
 
 
-class EmailManagerCoverageTests(test_utils.EmailTestBase):
+class EmailManagerCoverageTests(EmailManagerTestsBase):
     """Tests to cover specific branches in email_manager.py."""
 
     def test_coverage_branches(self) -> None:

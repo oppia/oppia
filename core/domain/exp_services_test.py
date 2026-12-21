@@ -152,29 +152,15 @@ class ExplorationServicesUnitTests(test_utils.GenericTestBase):
     EXP_2_ID: Final = 'An_exploration_2_id'
 
     def setUp(self) -> None:
-        """Before each individual test, create a dummy exploration."""
+        """Before each individual test, create the owner user."""
         super().setUp()
 
+        # Signing up users writes several models to the datastore, so only the
+        # owner is created here. Subclasses that need the editor, voice artist
+        # or viewer users sign them up in their own setUp instead.
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
-        self.signup(self.VOICE_ARTIST_EMAIL, self.VOICE_ARTIST_USERNAME)
-        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
-
         self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
-        self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
-        self.voice_artist_id = self.get_user_id_from_email(
-            self.VOICE_ARTIST_EMAIL
-        )
-        self.viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
-        self.user_id_admin = self.get_user_id_from_email(
-            self.CURRICULUM_ADMIN_EMAIL
-        )
-
         self.owner = user_services.get_user_actions_info(self.owner_id)
-
-        self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
-        self.admin = user_services.get_user_actions_info(self.user_id_admin)
 
 
 class ExplorationQueriesUnitTests(ExplorationServicesUnitTests):
@@ -277,6 +263,15 @@ class ExplorationQueriesUnitTests(ExplorationServicesUnitTests):
 
 class ExplorationCreateAndDeleteUnitTests(ExplorationServicesUnitTests):
     """Test creation and deletion methods."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
+        self.signup(self.VOICE_ARTIST_EMAIL, self.VOICE_ARTIST_USERNAME)
+        self.voice_artist_id = self.get_user_id_from_email(
+            self.VOICE_ARTIST_EMAIL
+        )
 
     def test_soft_deletion_of_exploration(self) -> None:
         """Test that soft deletion of exploration works correctly."""
@@ -6980,8 +6975,12 @@ class ExplorationSummaryTests(ExplorationServicesUnitTests):
         super().setUp()
         self.signup(self.ALBERT_EMAIL, self.ALBERT_NAME)
         self.signup(self.BOB_EMAIL, self.BOB_NAME)
+        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         self.albert_id = self.get_user_id_from_email(self.ALBERT_EMAIL)
         self.bob_id = self.get_user_id_from_email(self.BOB_EMAIL)
+        self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
+        self.viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
 
     def test_is_exp_summary_editable(self) -> None:
         self.save_new_default_exploration(self.EXP_0_ID, self.owner_id)
@@ -10188,6 +10187,8 @@ class UpdateVersionHistoryUnitTests(ExplorationServicesUnitTests):
 
     def setUp(self) -> None:
         super().setUp()
+        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
         exploration = exp_domain.Exploration.create_default_exploration(
             self.EXP_0_ID
         )
