@@ -58,6 +58,12 @@ describe('GuppyInitializationService', () => {
     window.Guppy = MockGuppy as unknown as Guppy;
   });
 
+  afterEach(() => {
+    // The service adds listeners to the window and the document, which are
+    // shared by all the tests, so they are removed after each test.
+    guppyInitializationService.ngOnDestroy();
+  });
+
   it('should lazy load guppy css before creating guppy instances', () => {
     const loadCssSpy = spyOn(lazyCssLoaderService, 'loadCss');
     let mockDocument = document.createElement('div');
@@ -148,6 +154,7 @@ describe('GuppyInitializationService', () => {
     afterEach(() => {
       editorContainer.remove();
       helpPanel.remove();
+      document.body.classList.remove('modal-open');
     });
 
     it('should hide the help panels if the element contains an editor', () => {
@@ -166,6 +173,14 @@ describe('GuppyInitializationService', () => {
       document.dispatchEvent(new Event('scroll'));
 
       expect(helpPanel.style.display).toBe('block');
+    });
+
+    it('should hide the help panels if the page is scrolled behind a modal', () => {
+      document.body.classList.add('modal-open');
+
+      document.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('none');
     });
 
     it('should hide the help panels if the window is resized', () => {
@@ -211,5 +226,31 @@ describe('GuppyInitializationService', () => {
         .allArgs()
         .filter(args => String(args[0]) === 'resize').length
     ).toBe(1);
+  });
+
+  it('should remove the scroll and resize listeners when destroyed', () => {
+    const documentAddSpy = spyOn(
+      document,
+      'addEventListener'
+    ).and.callThrough();
+    const windowAddSpy = spyOn(window, 'addEventListener').and.callThrough();
+    const documentRemoveSpy = spyOn(
+      document,
+      'removeEventListener'
+    ).and.callThrough();
+    const windowRemoveSpy = spyOn(
+      window,
+      'removeEventListener'
+    ).and.callThrough();
+
+    guppyInitializationService.init('guppy-div-creator', 'placeholder');
+    guppyInitializationService.ngOnDestroy();
+
+    expect(documentRemoveSpy.calls.allArgs()).toContain(
+      documentAddSpy.calls.allArgs().find(args => args[0] === 'scroll')
+    );
+    expect(windowRemoveSpy.calls.allArgs()).toContain(
+      windowAddSpy.calls.allArgs().find(args => String(args[0]) === 'resize')
+    );
   });
 });
