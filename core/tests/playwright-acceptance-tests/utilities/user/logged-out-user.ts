@@ -152,6 +152,7 @@ const returnToLibraryButtonSelector = '.e2e-test-exploration-return-to-library';
 const backToClassroomBreadcrumbSelectorMobile =
   '.e2e-test-mobile-breadcrumbs-classroom';
 const backToClassroomLinkSelector = '.e2e-test-classroom-name';
+const classroomHeadingSelector = 'h1.e2e-test-classroom-name';
 
 const lessonInfoButton = '.oppia-lesson-info';
 const lessonInfoCardSelector = '.oppia-lesson-info-card';
@@ -213,6 +214,24 @@ const saveProgressCloseButtonSelector = '.e2e-test-save-progress-close-button';
 // Community Library.
 const communityLibraryHeading = '.e2e-test-library-main-header';
 const communityLibraryGroupHeader = '.e2e-test-library-group-header';
+
+// Creator Guidelines page.
+const creatorGuidelinesUrl = testConstants.URLs.CreatorGuidelines;
+// "Create an Exploration" opens /creator-dashboard?mode=create, which creates
+// a new exploration and redirects to its editor at /create/<exploration_id>.
+const newExplorationEditorUrlRegex = new RegExp(`^${baseUrl}/create/[\\w-]+`);
+const explorationDesignTipsUrl = testConstants.URLs.ExplorationDesignTips;
+// The "forum" link points to /forum, which the server redirects to the Oppia
+// Google Group (feconf.GOOGLE_GROUP_URL).
+const forumUrl = `${baseUrl}/forum`;
+const forumRedirectUrlPrefix = 'https://groups.google.com/forum/';
+const forumLinkInCreatorGuidelinesPage = 'a.inline-links:text-is("forum")';
+const designTipsLinkInCreatorGuidelinesPage =
+  'a.inline-links:text-is("Design Tips")';
+const createAnExplorationButtonInCreatorGuidelinesPage =
+  'a.oppia-about-button:text-is("Create an Exploration")';
+const browseOurExplorationsButtonInCreatorGuidelinesPage =
+  'a.oppia-about-button:text-is("Browse our Explorations")';
 
 // Home Page Selectors.
 const homePageHeadingSelector =
@@ -351,6 +370,12 @@ const ourNetworkSectionSelector = '.e2e-test-dp-our-network-section';
 const thanksForDonatingDismissButton =
   'i.e2e-test-thanks-for-donating-page-dismiss-button';
 const thanksForDonatingModalOpen = '.modal-open';
+const watchAVideoButtonInDonationModal =
+  'a.e2e-test-thanks-for-donating-page-watch-a-video-button';
+const readOurBlogButtonInDonationModal =
+  'a.e2e-test-thanks-for-donating-page-read-our-blog-button';
+const donateThanksWatchAVideoUrl =
+  testConstants.URLs.DonatePageThanksModalWatchAVideoUrl;
 
 // Navbar and sidebar selectors for Donate.
 const navbarGetInvolvedTab = 'a.e2e-test-navbar-get-involved-menu';
@@ -402,6 +427,24 @@ const parentsTeachersGuideUrl = testConstants.URLs.ParentsTeachersGuideUrl;
 const blogPageLink = new URL(testConstants.URLs.Blog).pathname;
 const blogButtonInTeachPage = '.e2e-test-teach-page-blog-button';
 const guideButtonInTeachPage = '.e2e-test-teach-page-guide-button';
+const androidUrl = testConstants.URLs.Android;
+const exploreLessonsButtonAtTheTopInTeachPage =
+  '.e2e-test-teach-page-explore-lessons-button-at-the-top';
+const exploreLessonsButtonAtTheBottomInTeachPage =
+  '.e2e-test-teach-page-explore-lessons-button-at-the-bottom';
+const getAndroidAppButtonInTeachPage =
+  '.e2e-test-teach-page-download-android-app-button';
+const testimonialCarouselSelectorInTeachPage =
+  '.e2e-test-teach-page-testimonial-carousel';
+const testimonialCarouselNamesInTeachPage =
+  testConstants.TeachPageTestimonialsNames;
+const testimonialCarouselIndicatorsInTeachPage = '.carousel-indicators li';
+const testimonialCarouselNameInTeachPage =
+  '.carousel-item.active .e2e-test-teach-page-testimonial-name';
+const testimonialCarouselNextButton =
+  '.e2e-test-teach-page-testimonial-carousel-next-btn';
+const testimonialCarouselPrevButton =
+  '.e2e-test-teach-page-testimonial-carousel-prev-btn';
 const lessonCreatorLinkedInUrl = testConstants.URLs.LessonCreatorLinkedInUrl;
 const lessonCreatorLinkedinButtonInTeachPage =
   '.e2e-test-teach-page-linkedin-button';
@@ -2116,14 +2159,24 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Verifies that the current page URL matches the expected classroom page URL.
+   * @param {string} classroomURLFragment - The expected classroom URL fragment.
+   * @param {string} [expectedClassroomName] - The expected classroom heading.
    */
-  async expectToBeInClassroomPage(classroomURLFragment: string): Promise<void> {
+  async expectToBeInClassroomPage(
+    classroomURLFragment: string,
+    expectedClassroomName?: string
+  ): Promise<void> {
     const expectedUrl = `${testConstants.URLs.ClassroomsPage}/${classroomURLFragment}`;
 
     await this.page.waitForFunction(
       (url: string) => window.location.href === url,
       expectedUrl
     );
+    if (expectedClassroomName !== undefined) {
+      await expect(this.page.locator(classroomHeadingSelector)).toHaveText(
+        expectedClassroomName
+      );
+    }
   }
 
   /**
@@ -2355,6 +2408,71 @@ export class LoggedOutUser extends BaseUser {
     verifyURL: boolean = true
   ): Promise<void> {
     await this.goto(communityLibraryUrl, verifyURL);
+  }
+
+  /**
+   * Navigates to the Creator Guidelines page.
+   */
+  async navigateToCreatorGuidelinesPage(): Promise<void> {
+    await this.goto(creatorGuidelinesUrl);
+  }
+
+  /**
+   * Checks that the "forum" link on the Creator Guidelines page points to
+   * /forum, and that /forum redirects to the Oppia Google Group. The Google
+   * Group is not opened, since it is an external site.
+   */
+  async expectForumLinkOnCreatorGuidelinesPageToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(forumLinkInCreatorGuidelinesPage, '/forum');
+
+    const response = await this.page.request.get(forumUrl, {maxRedirects: 0});
+    expect(response.status()).toBe(302);
+    expect(response.headers().location).toContain(forumRedirectUrlPrefix);
+  }
+
+  /**
+   * Checks that the "Design Tips" link on the Creator Guidelines page points to
+   * the Design Tips page. The link is not opened, since it leads to an
+   * external site.
+   */
+  async expectDesignTipsLinkOnCreatorGuidelinesPageToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      designTipsLinkInCreatorGuidelinesPage,
+      explorationDesignTipsUrl
+    );
+  }
+
+  /**
+   * Clicks the "Create an Exploration" button on the Creator Guidelines page
+   * and checks that a new exploration is created and opened in the editor.
+   * The button opens /creator-dashboard?mode=create, which redirects to the
+   * editor of the new exploration. The editor keeps polling the server, so
+   * this waits for its URL instead of for the network to be idle.
+   */
+  async clickCreateAnExplorationLinkOnCreatorGuidelinesPage(): Promise<void> {
+    await this.expectElementToBeVisible(
+      createAnExplorationButtonInCreatorGuidelinesPage
+    );
+    await Promise.all([
+      this.page.waitForURL(newExplorationEditorUrlRegex),
+      this.clickOnElementWithSelector(
+        createAnExplorationButtonInCreatorGuidelinesPage
+      ),
+    ]);
+  }
+
+  /**
+   * Clicks the "Browse our Explorations" button on the Creator Guidelines page
+   * and checks that it opens the community library.
+   */
+  async clickBrowseOurExplorationsLinkOnCreatorGuidelinesPage(): Promise<void> {
+    await this.expectElementToBeVisible(
+      browseOurExplorationsButtonInCreatorGuidelinesPage
+    );
+    await this.clickButtonToNavigateToNewPage(
+      browseOurExplorationsButtonInCreatorGuidelinesPage,
+      communityLibraryUrl
+    );
   }
 
   /**
@@ -4200,6 +4318,40 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Checks that the "Watch a video" button in the donation thanks modal has
+   * the correct text and links to the Oppia video page.
+   */
+  async expectWatchAVideoButtonInDonationThanksModalToHaveCorrectLink(): Promise<void> {
+    await this.expectElementToBeVisible(watchAVideoButtonInDonationModal);
+    await this.expectTextContentToBe(
+      watchAVideoButtonInDonationModal,
+      'Watch a video'
+    );
+    await this.expectLinkToHaveHref(
+      watchAVideoButtonInDonationModal,
+      donateThanksWatchAVideoUrl
+    );
+    showMessage('The Watch A Video button has the right link.');
+  }
+
+  /**
+   * Clicks the "Read our blog" button in the donation thanks modal and verifies
+   * that it navigates to the blog page.
+   */
+  async clickReadOurBlogButtonInDonationThanksModalOnDonatePage(): Promise<void> {
+    await this.expectElementToBeVisible(readOurBlogButtonInDonationModal);
+    await this.expectTextContentToBe(
+      readOurBlogButtonInDonationModal,
+      'Read our blog'
+    );
+    await this.clickButtonToNavigateToNewPage(
+      readOurBlogButtonInDonationModal,
+      blogUrl
+    );
+    showMessage('The Read Our Blog button opens the blog page.');
+  }
+
+  /**
    * Checks that the "Watch a video" button shown after subscribing to the
    * newsletter has the correct link.
    */
@@ -4558,6 +4710,84 @@ export class LoggedOutUser extends BaseUser {
     ) {
       await this.expectElementToBeVisible(blogSuggestedForYouHeadingSelector);
     }
+  }
+
+  /**
+   * Navigates to the "For Parents/Teachers" (Teach) page.
+   */
+  async navigateToTeachPage(): Promise<void> {
+    await this.goto(teachUrl);
+  }
+
+  /**
+   * Clicks the "Explore Lessons" button at the top of the Teach page and
+   * checks that it opens the classrooms page. The button is only shown at
+   * mobile width, so this does nothing on desktop.
+   */
+  async clickExploreLessonsButtonAtTheTopInTeachPage(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickButtonToNavigateToNewPage(
+        exploreLessonsButtonAtTheTopInTeachPage,
+        classroomsPageUrl
+      );
+    }
+  }
+
+  /**
+   * Clicks the "Explore Lessons" button at the bottom of the Teach page and
+   * checks that it opens the classrooms page.
+   */
+  async clickExploreLessonsButtonAtTheBottomInTeachPage(): Promise<void> {
+    await this.clickButtonToNavigateToNewPage(
+      exploreLessonsButtonAtTheBottomInTeachPage,
+      classroomsPageUrl
+    );
+  }
+
+  /**
+   * Clicks the "Get Android App" button in the Teach page and checks that it
+   * opens the Android page.
+   */
+  async clickGetAndroidAppButtonInTeachPage(): Promise<void> {
+    await this.clickButtonToNavigateToNewPage(
+      getAndroidAppButtonInTeachPage,
+      androidUrl
+    );
+  }
+
+  /**
+   * Checks that the testimonials carousel in the Teach page moves to the next
+   * testimonial and back: with the next/previous buttons at mobile width, and
+   * with the slide indicators on desktop.
+   */
+  async expectTestimonialsCarouselToBeFunctionalInTeachPage(): Promise<void> {
+    await this.expectElementToBeVisible(testimonialCarouselSelectorInTeachPage);
+    const [firstName, secondName] = testimonialCarouselNamesInTeachPage;
+    const activeTestimonialName = this.page.locator(
+      testimonialCarouselNameInTeachPage
+    );
+    const carouselIndicators = this.page.locator(
+      testimonialCarouselIndicatorsInTeachPage
+    );
+
+    await expect(activeTestimonialName).toContainText(firstName);
+
+    // Move to the next testimonial.
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(testimonialCarouselNextButton);
+    } else {
+      await carouselIndicators.nth(1).click();
+    }
+    await expect(activeTestimonialName).toContainText(secondName);
+
+    // Move back to the previous testimonial.
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(testimonialCarouselPrevButton);
+    } else {
+      await carouselIndicators.nth(0).click();
+    }
+    await expect(activeTestimonialName).toContainText(firstName);
+    showMessage('The testimonial carousel in teach page is working correctly.');
   }
 
   /**
