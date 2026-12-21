@@ -40,6 +40,7 @@ from core.domain import (
     rights_manager,
     state_domain,
     stats_services,
+    topic_services,
     translation_domain,
     translation_services,
     user_services,
@@ -71,17 +72,134 @@ if MYPY:  # pragma: no cover
 )
 
 
-class BaseEditorControllerTests(test_utils.GenericTestBase):
+def _create_user(
+    test_case: test_utils.GenericTestBase, email: str, username: str
+) -> str:
+    """Creates a user directly, bypassing the sign-up web flow.
+
+    The sign-up flow renders and submits web pages and fetches an avatar, all
+    of which make tests slower without exercising any editor behaviour. The
+    handlers only need the user to exist with a username and an up-to-date
+    terms agreement, so those are set directly here.
+
+    Args:
+        test_case: GenericTestBase. The test case creating the user.
+        email: str. The email of the user.
+        username: str. The username of the user.
+
+    Returns:
+        str. The user ID of the newly created user.
+    """
+    user_settings = user_services.create_new_user(
+        test_case.get_auth_id_from_email(email), email
+    )
+    user_settings.username = username
+    # Web handlers treat accounts without an up-to-date terms agreement as
+    # partially logged in and block them, so record the agreement.
+    user_settings.last_agreed_to_terms = utils.get_current_utc_datetime()
+    # The sign-up flow logs the user in and records this, which prevents the
+    # first handler request from writing a redundant login timestamp.
+    user_settings.last_logged_in = utils.get_current_utc_datetime()
+    user_services.save_user_settings(user_settings)
+    return user_settings.user_id
+
+
+def _add_user_role(username: str, user_role: str) -> None:
+    """Assigns a role to the given user directly, bypassing the admin handler.
+
+    Args:
+        username: str. The username of the user.
+        user_role: str. The role to assign.
+    """
+    user_id = user_services.get_user_id_from_username(username)
+    assert user_id is not None
+    user_services.add_user_role(user_id, user_role)
+
+
+class EditorTestsBase(test_utils.GenericTestBase):
+    """Base class for the editor controller tests.
+
+    None of these tests depend on the default super admin, so we skip creating
+    it: every creation runs a full sign-up, which is slow and untested here.
+    Roles and bans are applied directly through the domain services instead of
+    the admin HTTP handlers, which also avoids the extra web requests.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
+
     def setUp(self) -> None:
-        """Completes the sign-up process for self.EDITOR_EMAIL."""
         super().setUp()
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
-        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
-        self.signup(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
-        self.signup(self.VOICE_ARTIST_EMAIL, self.VOICE_ARTIST_USERNAME)
-        self.signup('voiceoveradmin@app.com', 'voiceoverManager')
+        # The default super admin sign-up used to log the user out as a side
+        # effect. Since we skip that sign-up, reset the login state explicitly
+        # so that tests always start as guests.
+        self.logout()
+
+    def create_user(self, email: str, username: str) -> str:
+        """Creates a user directly, bypassing the sign-up web flow.
+
+        Args:
+            email: str. The email of the user.
+            username: str. The username of the user.
+
+        Returns:
+            str. The user ID of the newly created user.
+        """
+        return _create_user(self, email, username)
+
+    def add_user_role(self, username: str, user_role: str) -> None:
+        """Assigns a role to the given user.
+
+        Args:
+            username: str. The username of the user.
+            user_role: str. The role to assign.
+        """
+        _add_user_role(username, user_role)
+
+    def set_curriculum_admins(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as CURRICULUM_ADMIN.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_CURRICULUM_ADMIN)
+
+    def set_moderators(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as MODERATOR.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_MODERATOR)
+
+    def mark_user_banned(self, username: str) -> None:
+        """Marks the given user as banned.
+
+        Args:
+            username: str. The username of the user.
+        """
+        user_id = user_services.get_user_id_from_username(username)
+        assert user_id is not None
+        topic_services.deassign_user_from_all_topics(
+            user_services.get_system_user(), user_id
+        )
+        user_services.mark_user_banned(user_id)
+
+
+class BaseEditorControllerTests(EditorTestsBase):
+    def setUp(self) -> None:
+        """Creates the users needed by the editor handlers."""
+        super().setUp()
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        self.create_user(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
+        self.create_user(self.VOICE_ARTIST_EMAIL, self.VOICE_ARTIST_USERNAME)
+        self.create_user('voiceoveradmin@app.com', 'voiceoverManager')
 
         self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
@@ -144,8 +262,11 @@ class BaseEditorControllerTests(test_utils.GenericTestBase):
 class EditorTests(BaseEditorControllerTests):
     def setUp(self) -> None:
         super().setUp()
-        exp_services.load_demo('0')
-
+        # Create an in-memory exploration instead of loading demo '0' from
+        # disk. It is published and then released to the community to match
+        # the rights of the demo exploration these tests used to rely on.
+        self.save_new_valid_exploration('0', self.editor_id)
+        self.publish_exploration(self.editor_id, '0')
         rights_manager.release_ownership_of_exploration(self.system_user, '0')
 
     def test_that_default_exploration_cannot_be_published(self) -> None:
@@ -1074,10 +1195,10 @@ solicit_answer_details: false
         self.logout()
 
 
-class ExplorationSnapshotsHandlerTests(test_utils.GenericTestBase):
+class ExplorationSnapshotsHandlerTests(EditorTestsBase):
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
 
     def test_get_with_invalid_exploration_id_raises_error(self) -> None:
         self.login(self.OWNER_EMAIL)
@@ -1152,10 +1273,10 @@ class ExplorationSnapshotsHandlerTests(test_utils.GenericTestBase):
         self.logout()
 
 
-class ExplorationStatisticsHandlerTests(test_utils.GenericTestBase):
+class ExplorationStatisticsHandlerTests(EditorTestsBase):
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
 
     def test_get_with_invalid_exploration_id_raises_error(self) -> None:
         self.login(self.OWNER_EMAIL)
@@ -1233,10 +1354,10 @@ class ExplorationStatisticsHandlerTests(test_utils.GenericTestBase):
         self.logout()
 
 
-class StartedTutorialEventHandlerTests(test_utils.GenericTestBase):
+class StartedTutorialEventHandlerTests(EditorTestsBase):
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
 
     def test_record_user_saw_tutorial(self) -> None:
         self.login(self.OWNER_EMAIL)
@@ -1264,10 +1385,10 @@ class StartedTutorialEventHandlerTests(test_utils.GenericTestBase):
         self.logout()
 
 
-class TopUnresolvedAnswersHandlerTests(test_utils.GenericTestBase):
+class TopUnresolvedAnswersHandlerTests(EditorTestsBase):
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
         self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
 
         self.exp_id = 'exp_id'
@@ -1288,10 +1409,10 @@ class TopUnresolvedAnswersHandlerTests(test_utils.GenericTestBase):
         self.logout()
 
 
-class StateInteractionStatsHandlerTests(test_utils.GenericTestBase):
+class StateInteractionStatsHandlerTests(EditorTestsBase):
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
 
     def test_get_with_invalid_exploration_id_raises_error(self) -> None:
         self.login(self.OWNER_EMAIL)
@@ -1537,13 +1658,15 @@ class VersioningIntegrationTest(BaseEditorControllerTests):
         """Create exploration with two versions."""
         super().setUp()
 
-        exp_services.load_demo(self.EXP_ID)
-        rights_manager.release_ownership_of_exploration(
-            self.system_user, self.EXP_ID
-        )
-
         self.login(self.EDITOR_EMAIL)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
+        # Create the exploration in memory instead of loading demo '0' from
+        # disk. Version 1 has the same welcome text that the demo provided.
+        self.save_new_valid_exploration(
+            self.EXP_ID,
+            self.editor_id,
+            content_html='<p>Hi, welcome to Oppia!</p>',
+        )
 
         # In version 2, change the objective and the initial state content.
         exploration = exp_fetchers.get_exploration_by_id(self.EXP_ID)
@@ -1709,14 +1832,18 @@ class ExplorationEditRightsTest(BaseEditorControllerTests):
         """Test that banned users are banned."""
 
         exp_id = '0'
-        exp_services.load_demo(exp_id)
+        # Create the exploration in memory instead of loading demo '0' from
+        # disk. It is published and then released to the community to match
+        # the rights of the demo exploration that this test used to rely on.
+        self.save_new_valid_exploration(exp_id, self.owner_id)
+        self.publish_exploration(self.owner_id, exp_id)
         rights_manager.release_ownership_of_exploration(
             self.system_user, exp_id
         )
 
         # Sign-up new editors Joe and Sandra.
-        self.signup('joe@example.com', 'joe')
-        self.signup('sandra@example.com', 'sandra')
+        self.create_user('joe@example.com', 'joe')
+        self.create_user('sandra@example.com', 'sandra')
 
         # Joe logs in.
         self.login('joe@example.com')
@@ -1725,8 +1852,11 @@ class ExplorationEditRightsTest(BaseEditorControllerTests):
         self.get_html_response('/create/%s' % exp_id)
         self.assert_can_edit(exp_id)
 
-        # Ban joe.
+        # Ban joe. Banning a user through the admin handler also logs them out
+        # as a side effect, so log out here to keep the following checks
+        # identical to before.
         self.mark_user_banned('joe')
+        self.logout()
 
         # Test that Joe is banned (He can still access the library page).
         self.get_html_response(feconf.LIBRARY_INDEX_URL)
@@ -1757,7 +1887,7 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
     RANDOM_USER_USERNAME: Final = 'randomuser'
 
     def test_for_deassign_editor_role(self) -> None:
-        self.signup(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
+        self.create_user(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
 
         # Owner creates exploration.
         self.login(self.OWNER_EMAIL)
@@ -1958,8 +2088,8 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
         self.logout()
 
     def test_role_must_be_provided_for_a_new_member(self) -> None:
-        self.signup(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
-        self.signup(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
+        self.create_user(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
+        self.create_user(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
 
         self.login(self.OWNER_EMAIL)
         csrf_token = self.get_new_csrf_token()
@@ -1991,8 +2121,8 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
         )
 
     def test_that_an_editor_can_edit_the_exploration(self) -> None:
-        self.signup(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
-        self.signup(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
+        self.create_user(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
+        self.create_user(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
 
         self.login(self.OWNER_EMAIL)
         csrf_token = self.get_new_csrf_token()
@@ -2067,8 +2197,8 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
         self.logout()
 
     def test_that_an_editor_cannot_assign_role_to_others(self) -> None:
-        self.signup(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
-        self.signup(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
+        self.create_user(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
+        self.create_user(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
 
         self.login(self.OWNER_EMAIL)
         csrf_token = self.get_new_csrf_token()
@@ -2134,8 +2264,8 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
         self.logout()
 
     def test_that_a_viewer_cannot_edit_the_exploration(self) -> None:
-        self.signup(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
-        self.signup(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
+        self.create_user(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
+        self.create_user(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
 
         self.login(self.OWNER_EMAIL)
         csrf_token = self.get_new_csrf_token()
@@ -2215,8 +2345,8 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
         self.logout()
 
     def test_that_a_viewer_cannot_assign_role_to_others(self) -> None:
-        self.signup(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
-        self.signup(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
+        self.create_user(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
+        self.create_user(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
 
         self.login(self.OWNER_EMAIL)
         csrf_token = self.get_new_csrf_token()
@@ -2283,7 +2413,7 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
         self.logout()
 
     def test_that_a_voice_artist_cannot_edit_the_exploration(self) -> None:
-        self.signup(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
+        self.create_user(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
 
         self.login(self.OWNER_EMAIL)
         exp_id = 'eid'
@@ -2361,7 +2491,7 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
         self.logout()
 
     def test_that_a_voice_artist_cannot_assign_role_to_others(self) -> None:
-        self.signup(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
+        self.create_user(self.COLLABORATOR2_EMAIL, self.COLLABORATOR2_USERNAME)
 
         self.login(self.OWNER_EMAIL)
         exp_id = 'eid'
@@ -2470,7 +2600,7 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
         self.logout()
 
         # Create a random user.
-        self.signup(self.RANDOM_USER_EMAIL, self.RANDOM_USER_USERNAME)
+        self.create_user(self.RANDOM_USER_EMAIL, self.RANDOM_USER_USERNAME)
 
         # Check community_owned_status value.
         exp_summary = exp_fetchers.get_exploration_summary_by_id(exp_id)
@@ -2560,7 +2690,7 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
 
     def test_put_with_long_commit_message_raises_error(self) -> None:
         # Create several users.
-        self.signup(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
+        self.create_user(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
 
         # Owner creates exploration.
         self.login(self.OWNER_EMAIL)
@@ -2726,7 +2856,7 @@ class ExplorationRightsIntegrationTest(BaseEditorControllerTests):
 
     def test_can_not_assign_roles_with_invalid_payload_version(self) -> None:
         # Create collaborator user.
-        self.signup(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
+        self.create_user(self.COLLABORATOR_EMAIL, self.COLLABORATOR_USERNAME)
 
         # Owner creates exploration.
         self.login(self.OWNER_EMAIL)
@@ -2885,18 +3015,53 @@ class UserExplorationEmailsIntegrationTest(BaseEditorControllerTests):
         self.logout()
 
 
-class ModeratorEmailsTests(test_utils.EmailTestBase):
+class EmailEditorTestsBase(test_utils.EmailTestBase):
+    """Base class for editor tests that send emails.
+
+    It skips the default super admin sign-up and creates users directly, for
+    the same reasons as `EditorTestsBase`.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.logout()
+
+    def create_user(self, email: str, username: str) -> str:
+        """Creates a user directly, bypassing the sign-up web flow.
+
+        Args:
+            email: str. The email of the user.
+            username: str. The username of the user.
+
+        Returns:
+            str. The user ID of the newly created user.
+        """
+        return _create_user(self, email, username)
+
+    def set_moderators(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as MODERATOR.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_MODERATOR)
+
+
+class ModeratorEmailsTests(EmailEditorTestsBase):
     """Integration test for post-moderator action emails."""
 
     EXP_ID: Final = 'eid'
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
         self.editor = user_services.get_user_actions_info(self.editor_id)
 
-        self.signup(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
+        self.create_user(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
         self.set_moderators([self.MODERATOR_USERNAME])
 
         # The editor publishes an exploration.
@@ -2909,7 +3074,9 @@ class ModeratorEmailsTests(test_utils.EmailTestBase):
         rights_manager.publish_exploration(self.editor, self.EXP_ID)
 
         # Set the default email config.
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
         self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
         platform_parameter_registry.Registry.update_platform_parameter(
             (
@@ -3161,18 +3328,18 @@ class ModeratorEmailsTests(test_utils.EmailTestBase):
         self.logout()
 
 
-class FetchIssuesPlaythroughHandlerTests(test_utils.GenericTestBase):
+class FetchIssuesPlaythroughHandlerTests(EditorTestsBase):
     """Test the handling of request to fetch issues and playthroughs."""
 
     EXP_ID: Final = 'exp_id1'
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
         self.editor = user_services.get_user_actions_info(self.editor_id)
 
-        self.signup(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
+        self.create_user(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
         self.set_moderators([self.MODERATOR_USERNAME])
 
         # The editor publishes an exploration.
@@ -3330,18 +3497,18 @@ class FetchIssuesPlaythroughHandlerTests(test_utils.GenericTestBase):
         )
 
 
-class ResolveIssueHandlerTests(test_utils.GenericTestBase):
+class ResolveIssueHandlerTests(EditorTestsBase):
     """Test the handler for resolving issues."""
 
     EXP_ID: Final = 'exp_id1'
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
         self.editor = user_services.get_user_actions_info(self.editor_id)
 
-        self.signup(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
+        self.create_user(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
         self.set_moderators([self.MODERATOR_USERNAME])
 
         # The editor publishes an exploration.
@@ -4544,7 +4711,7 @@ class ImageUploadHandlerTests(BaseEditorControllerTests):
         self.logout()
 
 
-class EntityTranslationsBulkHandlerTest(test_utils.GenericTestBase):
+class EntityTranslationsBulkHandlerTest(EditorTestsBase):
     """Test fetching all translations of a given entity in bulk."""
 
     @test_utils.enable_feature_flags(
@@ -4569,7 +4736,7 @@ class EntityTranslationsBulkHandlerTest(test_utils.GenericTestBase):
                 'exploration', 'exp1', 5, language_code, translations_mapping
             ).put()
 
-        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        self.create_user(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
 
         self.login(self.VIEWER_EMAIL)
         url = '/entity_translations_bulk_handler/exploration/exp1/5'
