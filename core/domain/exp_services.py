@@ -1874,8 +1874,11 @@ def get_exploration_snapshots_metadata(
             'Entity for class ExplorationModel with id %s not found'
             % exploration_id
         )
-    if not allow_deleted:
-        exp_model._require_not_marked_deleted()  # pylint: disable=protected-access
+    if not allow_deleted and exp_model.deleted:
+        raise exp_models.ExplorationModel.EntityNotFoundError(
+            'Entity for class ExplorationModel with id %s not found'
+            % exploration_id
+        )
 
     if version_numbers is None:
         version_nums = list(range(1, exp_model.version + 1))

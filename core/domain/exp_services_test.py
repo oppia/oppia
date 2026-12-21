@@ -5615,7 +5615,9 @@ class ExplorationSnapshotUnitTests(ExplorationServicesUnitTests):
         exp_services.delete_exploration(self.owner_id, self.EXP_0_ID)
 
         with self.assertRaisesRegex(
-            Exception, 'This model instance has been deleted.'
+            exp_models.ExplorationModel.EntityNotFoundError,
+            'Entity for class ExplorationModel with id %s not found'
+            % self.EXP_0_ID,
         ):
             exp_services.get_exploration_snapshots_metadata(
                 self.EXP_0_ID, allow_deleted=False
