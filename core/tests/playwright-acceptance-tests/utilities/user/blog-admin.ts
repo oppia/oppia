@@ -16,9 +16,9 @@
  * @fileoverview Blog Admin users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
-import testConstants, {BlogRoles} from '../common/test-constants';
+import testConstants, {BLOG_RIGHTS, BlogRoles} from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 
 const blogAdminUrl = testConstants.URLs.BlogAdmin;
@@ -53,6 +53,27 @@ export class BlogAdmin extends BaseUser {
     await this.clickOnElementWithSelector(updateRoleButtonSelector);
 
     await this.expectElementToBeClickable(updateRoleButtonSelector, false);
+  }
+
+  /**
+   * Checks whether a role option is present in the role selection dropdown
+   * on the blog admin page.
+   */
+  async expectRoleOptionPresenceInBlogAdminDropdown(
+    role: BlogRoles,
+    expectedToBePresent: boolean
+  ): Promise<void> {
+    await this.expectElementToBeVisible(roleSelectDropdown);
+    // The options are loaded from the server, and the blog post editor option
+    // is always there, so wait for it before checking the other options.
+    await expect(
+      this.page.locator(
+        `${roleSelectDropdown} option[value="${BLOG_RIGHTS.BLOG_POST_EDITOR}"]`
+      )
+    ).toHaveCount(1);
+    await expect(
+      this.page.locator(`${roleSelectDropdown} option[value="${role}"]`)
+    ).toHaveCount(expectedToBePresent ? 1 : 0);
   }
 
   /**

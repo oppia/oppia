@@ -28,6 +28,7 @@ import testConstants, {
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 import {BlogPostEditor} from '../../utilities/user/blog-post-editor';
+import {SuperAdmin} from '../../utilities/user/super-admin';
 
 const ROLES = testConstants.Roles;
 
@@ -37,6 +38,7 @@ test.describe('Blog Admin', function () {
   let blogAdmin: BlogAdmin & LoggedInUser & LoggedOutUser;
   let guestUser1: LoggedInUser;
   let guestUser2: BlogPostEditor & LoggedInUser;
+  let superAdmin: SuperAdmin & BlogAdmin;
 
   test.beforeAll(async function ({browser}) {
     blogAdmin = await UserFactory.createNewUser(
@@ -58,6 +60,9 @@ test.describe('Blog Admin', function () {
       browser,
       [ROLES.BLOG_POST_EDITOR]
     );
+
+    // The role assignments above have already created the shared super admin.
+    superAdmin = await UserFactory.createNewSuperAdmin(browser);
   });
 
   test('should be able to assign blog editor and blog admin role', async function () {
@@ -81,7 +86,6 @@ test.describe('Blog Admin', function () {
     );
 
     // Super admin should see and be able to assign the blog admin role.
-    const superAdmin = await UserFactory.createNewSuperAdmin('superAdm2');
     await superAdmin.navigateToBlogAdminPage();
     await superAdmin.expectRoleOptionPresenceInBlogAdminDropdown(
       BLOG_RIGHTS.BLOG_ADMIN,
