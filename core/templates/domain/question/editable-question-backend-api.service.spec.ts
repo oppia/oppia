@@ -2,7 +2,7 @@
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
-// you may obtain a copy of the License at
+// You may obtain a copy of the License at
 //
 //      http://www.apache.org/licenses/LICENSE-2.0
 //
@@ -26,7 +26,7 @@ import {
   EditableQuestionBackendApiService,
   SkillLinkageModificationsArray,
 } from 'domain/question/editable-question-backend-api.service';
-import {SkillBackendDict} from 'domain/skill/skill.model';
+import {Skill, SkillBackendDict} from 'domain/skill/skill.model';
 import {CsrfTokenService} from 'services/csrf-token.service';
 
 describe('EditableQuestionBackendApiService', () => {
@@ -104,15 +104,45 @@ describe('EditableQuestionBackendApiService', () => {
       inapplicable_skill_misconception_ids: [],
       next_content_id_index: 1,
     },
-    associated_skill_dicts: [],
+    associated_skill_dicts: [
+      {
+        id: 'skillId1',
+        description: 'test description 1',
+        misconceptions: [
+          {
+            id: 2,
+            name: 'test name',
+            notes: 'test notes',
+            feedback: 'test feedback',
+            must_be_addressed: true,
+          },
+        ],
+        rubrics: [],
+        skill_contents: {
+          explanation: {
+            html: 'test explanation',
+            content_id: 'explanation',
+          },
+          recorded_voiceovers: {
+            voiceovers_mapping: {},
+          },
+        },
+        language_code: 'en',
+        version: 3,
+        prerequisite_skill_ids: [],
+        all_questions_merged: false,
+        next_misconception_id: 0,
+        superseding_skill_id: '',
+      },
+    ],
   };
 
   const sampleDataResultsObjects: {
     questionObject: Question | null;
-    associated_skill_dicts: SkillBackendDict[];
+    associatedSkills: Skill[];
   } = {
     questionObject: null,
-    associated_skill_dicts: [],
+    associatedSkills: [],
   };
 
   beforeEach(() => {
@@ -134,6 +164,10 @@ describe('EditableQuestionBackendApiService', () => {
     sampleDataResultsObjects.questionObject = Question.createFromBackendDict(
       sampleDataResults.questionDict
     );
+    sampleDataResultsObjects.associatedSkills =
+      sampleDataResults.associated_skill_dicts.map(skillDict =>
+        Skill.createFromBackendDict(skillDict)
+      );
   });
 
   afterEach(() => {
@@ -236,7 +270,7 @@ describe('EditableQuestionBackendApiService', () => {
 
     expect(successHandler).toHaveBeenCalledWith({
       questionObject: sampleDataResultsObjects.questionObject,
-      associated_skill_dicts: sampleDataResults.associated_skill_dicts,
+      associatedSkills: sampleDataResultsObjects.associatedSkills,
     });
     expect(failHandler).not.toHaveBeenCalled();
   }));

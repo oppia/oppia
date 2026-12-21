@@ -945,21 +945,7 @@ describe('Questions List Component', () => {
           'fetchQuestionAsync'
         ).and.returnValue(
           Promise.resolve({
-            associated_skill_dicts: [
-              {
-                id: 'skillId1',
-                misconceptions: [
-                  {
-                    id: 1,
-                    feedback: '',
-                    must_be_addressed: false,
-                    notes: '',
-                    name: 'MIsconception 1',
-                  },
-                ],
-                description: '',
-              },
-            ],
+            associatedSkills: [skill],
             questionObject: question,
           } as FetchQuestionResponse)
         );
@@ -974,9 +960,14 @@ describe('Questions List Component', () => {
         expect(component.question).toEqual(question);
         expect(component.questionId).toBe('1');
         expect(component.questionStateData).toEqual(questionStateData);
+        expect(component.misconceptionsBySkill[skill.getId()]).toEqual(
+          skill.getMisconceptions()
+        );
+        expect(component.associatedSkillSummaries).toEqual([
+          ShortSkillSummary.create(skill.getId(), skill.getDescription()),
+        ]);
       })
     );
-
     it('should display warning if fetching from backend fails', fakeAsync(() => {
       component.editorIsOpen = false;
 
