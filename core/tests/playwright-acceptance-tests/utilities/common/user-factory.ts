@@ -237,6 +237,21 @@ export class UserFactory {
   };
 
   /**
+   * This function enables voiceover autogeneration using a cloud service
+   * through the super admin user.
+   * @param {Browser} browser - The Playwright browser instance.
+   */
+  static enableVoiceoverAutogenerationUsingCloudService = async function (
+    browser: Browser
+  ): Promise<void> {
+    if (superAdminInstance === null) {
+      superAdminInstance = await UserFactory.createNewSuperAdmin(browser);
+    }
+    await superAdminInstance.enableTextToSpeechSynthesisUsingCloudService();
+    showMessage('Enabled text to speech synthesis using cloud service.');
+  };
+
+  /**
    * This function creates a new user with the specified roles and returns
    * the instance of that user.
    * @param {string} username - The username of the user.
