@@ -19960,9 +19960,7 @@ class ExplorationSnapshotMetadataTests(test_utils.GenericTestBase):
                 'new_value': 'New title',
             }
         ]
-        self.snapshot_metadata_dict: (
-            exp_domain.ExplorationSnapshotMetadataDict
-        ) = {
+        self.snapshot_metadata_dict: exp_domain.ExplorationSnapshotMetadataDict = {
             'exploration_id': 'exp1',
             'version': 1,
             'committer_id': self.valid_user_id,
