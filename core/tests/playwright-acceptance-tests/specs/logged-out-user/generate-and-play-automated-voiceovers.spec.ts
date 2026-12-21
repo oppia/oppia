@@ -1,7 +1,7 @@
 // Copyright 2025 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use explorationEditor file except in compliance with the License.
+// you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
 //      http://www.apache.org/licenses/LICENSE-2.0
@@ -15,34 +15,39 @@
 /**
  * @fileoverview Acceptance Test for regenerating and playing voiceovers in an exploration.
  */
+
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants from '../../utilities/common/test-constants';
-import {ExplorationEditor} from '../../utilities/user/exploration-editor';
+import {
+  ExplorationEditor,
+  INTERACTION_TYPES,
+} from '../../utilities/user/exploration-editor';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 import {ReleaseCoordinator} from '../../utilities/user/release-coordinator';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
-import {ConsoleReporter} from '../../utilities/common/console-reporter';
 import {VoiceoverAdmin} from '../../utilities/user/voiceover-admin';
 
-const DEFAULT_SPEC_TIMEOUT_MSECS = testConstants.DEFAULT_SPEC_TIMEOUT_MSECS;
 const ROLES = testConstants.Roles;
 
 const INTRODUCTION_CARD_CONTENT: string = 'Content 0';
-enum INTERACTION_TYPES {
-  CONTINUE_BUTTON = 'Continue Button',
-  END_EXPLORATION = 'End Exploration',
-}
 enum CARD_NAME {
   INTRODUCTION = 'Introduction',
   FINAL_CARD = 'Final Card',
 }
 
-ConsoleReporter.setConsoleErrorsToIgnore([
-  /Occurred at http:\/\/localhost:8181\/create\/[a-zA-Z0-9]+\/.*Invalid active state name: null/,
-  new RegExp('Invalid active state name: null'),
-]);
+// TODO(#26974): Once ConsoleReporter is ported to Playwright, re-add the
+// suppression for the expected "Invalid active state name: null" console
+// errors from the exploration editor.
 
-describe('Exploration Editor', function () {
+// ConsoleReporter.setConsoleErrorsToIgnore([
+//   /Occurred at http:\/\/localhost:8181\/create\/[a-zA-Z0-9]+\/.*Invalid active state name: null/,
+//   new RegExp('Invalid active state name: null'),
+// ]);
+
+test.describe.configure({mode: 'serial'});
+
+test.describe('Exploration Editor', function () {
   let explorationEditor: ExplorationEditor;
   let curriculumAdmin: CurriculumAdmin;
   let releaseCoordinator: ReleaseCoordinator;
@@ -50,27 +55,34 @@ describe('Exploration Editor', function () {
   let voiceoverAdmin: VoiceoverAdmin;
   let explorationId: string | null;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    // Setup is taking really long.
+    test.setTimeout(750000);
+
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculumAdmin@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
     explorationEditor = await UserFactory.createNewUser(
       'explorationEditor',
-      'exploration_editor@example.com'
+      'exploration_editor@example.com',
+      browser
     );
 
     releaseCoordinator = await UserFactory.createNewUser(
       'releaseCoordinator',
       'release_coordinator@example.com',
+      browser,
       [ROLES.RELEASE_COORDINATOR]
     );
 
     voiceoverAdmin = await UserFactory.createNewUser(
       'voiceoverAdm',
       'voiceover_admin@example.com',
+      browser,
       [ROLES.VOICEOVER_ADMIN]
     );
 
@@ -79,7 +91,7 @@ describe('Exploration Editor', function () {
     );
     await voiceoverAdmin.enableAutogenerationForLanguageAccentPair('en-US');
 
-    await UserFactory.enableVoiceoverAutogenerationUsingCloudService();
+    await UserFactory.enableVoiceoverAutogenerationUsingCloudService(browser);
 
     // Enable the feature flag.
     await releaseCoordinator.enableFeatureFlag(
@@ -126,7 +138,8 @@ describe('Exploration Editor', function () {
     await curriculumAdmin.createAndPublishTopic(
       'Algebra I',
       'Negative Numbers',
-      'Negative Numbers'
+      'Negative Numbers',
+      true
     );
 
     await curriculumAdmin.createAndPublishClassroom(
@@ -173,36 +186,30 @@ describe('Exploration Editor', function () {
       'Content'
     );
 
-    loggedOutUser = await UserFactory.createLoggedOutUser();
+    loggedOutUser = await UserFactory.createLoggedOutUser(browser);
+  });
 
-    // Setup is taking really long.
-  }, 750000);
+  test('should allow the learner to view and play a lesson entirely in a particular language and start listening to the voiceover from any state', async function () {
+    await loggedOutUser.navigateToClassroomPage('math');
+    await loggedOutUser.selectAndOpenTopic('Algebra I');
+    await loggedOutUser.selectChapterWithinStoryToLearn(
+      'Algebra Story',
+      'Understanding Negative Numbers'
+    );
 
-  it(
-    'should allow the learner to view and play a lesson entirely in a particular language and start listening to the voiceover from any state',
-    async function () {
-      await loggedOutUser.navigateToClassroomPage('math');
-      await loggedOutUser.selectAndOpenTopic('Algebra I');
-      await loggedOutUser.selectChapterWithinStoryToLearn(
-        'Algebra Story',
-        'Understanding Negative Numbers'
-      );
+    await loggedOutUser.startVoiceover();
+    await loggedOutUser.continueToNextCardAsLoggedOutUser();
+    await loggedOutUser.verifyVoiceoverIsPlaying(true);
 
-      await loggedOutUser.startVoiceover();
-      await loggedOutUser.continueToNextCard();
-      await loggedOutUser.verifyVoiceoverIsPlaying(true);
+    // Pausing the voiceover and restarting it to confirm that voiceover can be started on any state/card.
+    await loggedOutUser.pauseVoiceover();
+    await loggedOutUser.startVoiceover();
+    await loggedOutUser.verifyVoiceoverIsPlaying(true);
+    await loggedOutUser.pauseVoiceover();
+    await loggedOutUser.verifyVoiceoverIsPlaying(false);
+  });
 
-      // Pausing the voiceover and restarting it to confirm that voiceover can be started on any state/card.
-      await loggedOutUser.pauseVoiceover();
-      await loggedOutUser.startVoiceover();
-      await loggedOutUser.verifyVoiceoverIsPlaying(true);
-      await loggedOutUser.pauseVoiceover();
-      await loggedOutUser.verifyVoiceoverIsPlaying(false);
-    },
-    DEFAULT_SPEC_TIMEOUT_MSECS
-  );
-
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
-  }, 450000);
+  });
 });
