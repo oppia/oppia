@@ -3,7 +3,7 @@
 </div>
 <div class="oppia-page-card oppia-state-translation-page">
   <div class="translation-nav" id="translationTabCardOptions">
-    <ul id="tutorialTranslationState" class="oppia-translation-tabs">
+    <ul id="tutorialTranslationState" class="oppia-translation-tabs" role="tablist">
       <li [ngClass]="{'oppia-active-translation-tab e2e-test-active-translation-tab': isActive(TAB_ID_CONTENT)}" class="e2e-test-accessibility-translation-content">
         <div (click)="onTabClick(TAB_ID_CONTENT)" tabindex="0" (keydown.enter)="onTabClick(TAB_ID_CONTENT)" [ngStyle]="tabStatusColorStyle(TAB_ID_CONTENT)" class="oppia-translation-tabs-text e2e-test-translation-content-tab" aria-label="Content of the card" role="tab">
           <span [hidden]="!tabNeedUpdatesStatus(TAB_ID_CONTENT)" class="oppia-tab-needs-update"
