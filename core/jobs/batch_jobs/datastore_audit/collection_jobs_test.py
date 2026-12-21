@@ -451,7 +451,7 @@ class CollectionSummaryModelValidationJobTests(job_test_utils.JobTestBase):
                         base_validation_errors.ModelDomainObjectValidateError(
                             summary_model,
                             'Tags should only contain lowercase letters and '
-                            "spaces, received 'UPPER'",
+                            'spaces, received \'UPPER\'',
                         ).stderr
                     ]
                 }
