@@ -26,13 +26,75 @@ from core.domain import (
     story_domain,
     story_fetchers,
     story_services,
+    user_services,
 )
 from core.tests import test_utils
 
 from typing import Final
 
 
-class StoryChangeTests(test_utils.GenericTestBase):
+def _create_user(
+    test_case: test_utils.GenericTestBase, email: str, username: str
+) -> str:
+    """Creates a user directly, bypassing the sign-up web flow.
+
+    The sign-up flow renders and submits web pages and fetches an avatar, all
+    of which make tests slower without exercising any story behaviour. The
+    domain objects only need the user to exist with a username and an
+    up-to-date terms agreement, so those are set directly here.
+
+    Args:
+        test_case: GenericTestBase. The test case creating the user.
+        email: str. The email of the user.
+        username: str. The username of the user.
+
+    Returns:
+        str. The user ID of the newly created user.
+    """
+    user_settings = user_services.create_new_user(
+        test_case.get_auth_id_from_email(email), email
+    )
+    user_settings.username = username
+    # Web handlers treat accounts without an up-to-date terms agreement as
+    # partially logged in and block them, so record the agreement.
+    user_settings.last_agreed_to_terms = utils.get_current_utc_datetime()
+    # The sign-up flow logs the user in and records this, which prevents the
+    # first handler request from writing a redundant login timestamp.
+    user_settings.last_logged_in = utils.get_current_utc_datetime()
+    user_services.save_user_settings(user_settings)
+    return user_settings.user_id
+
+
+class StoryDomainTestsBase(test_utils.GenericTestBase):
+    """Base class for the story domain tests.
+
+    None of these tests depend on the default super admin, so we skip creating
+    it: every creation runs a full sign-up, which is slow and untested here.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
+
+    def setUp(self) -> None:
+        super().setUp()
+        # The default super admin sign-up used to log the user out as a side
+        # effect. Since we skip that sign-up, reset the login state explicitly
+        # so that tests always start as guests.
+        self.logout()
+
+    def create_user(self, email: str, username: str) -> str:
+        """Creates a user directly, bypassing the sign-up web flow.
+
+        Args:
+            email: str. The email of the user.
+            username: str. The username of the user.
+
+        Returns:
+            str. The user ID of the newly created user.
+        """
+        return _create_user(self, email, username)
+
+
+class StoryChangeTests(StoryDomainTestsBase):
     def test_story_change_object_with_missing_cmd(self) -> None:
         with self.assertRaisesRegex(
             utils.ValidationError, 'Missing cmd key in change dict'
@@ -248,7 +310,7 @@ class StoryChangeTests(test_utils.GenericTestBase):
         self.assertEqual(story_change_object.to_dict(), story_change_dict)
 
 
-class StoryDomainUnitTests(test_utils.GenericTestBase):
+class StoryDomainUnitTests(StoryDomainTestsBase):
     """Test the story domain object."""
 
     STORY_ID: Final = 'story_id'
@@ -277,8 +339,8 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         self.story.update_node_destination_node_ids(
             self.NODE_ID_1, [self.NODE_ID_2]
         )
-        self.signup('user@example.com', 'user')
-        self.signup('user1@example.com', 'user1')
+        self.create_user('user@example.com', 'user')
+        self.create_user('user1@example.com', 'user1')
 
     # Here we use MyPy ignore because the signature of this method
     # doesn't match with TestBase._assert_validation_error().
@@ -3031,7 +3093,7 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         )
 
 
-class StorySummaryTests(test_utils.GenericTestBase):
+class StorySummaryTests(StoryDomainTestsBase):
     def setUp(self) -> None:
         super().setUp()
         current_time = utils.get_current_utc_datetime()
@@ -3219,7 +3281,7 @@ class StorySummaryTests(test_utils.GenericTestBase):
             self.story_summary.validate()
 
 
-class StoryPublicationTimelinessTest(test_utils.GenericTestBase):
+class StoryPublicationTimelinessTest(StoryDomainTestsBase):
     """Test the story publication timeliness domain object."""
 
     def test_story_publication_timeliness_gets_created(self) -> None:

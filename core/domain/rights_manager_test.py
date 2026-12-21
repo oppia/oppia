@@ -55,19 +55,11 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
         super().setUp()
         self.signup('a@example.com', 'A')
         self.signup('b@example.com', 'B')
-        self.signup('c@example.com', 'C')
-        self.signup('d@example.com', 'D')
-        self.signup('e@example.com', 'E')
-        self.signup('f@example.com', 'F')
         self.signup(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
         self.signup(self.VOICEOVER_ADMIN_EMAIL, self.VOICEOVER_ADMIN_USERNAME)
 
         self.user_id_a = self.get_user_id_from_email('a@example.com')
         self.user_id_b = self.get_user_id_from_email('b@example.com')
-        self.user_id_c = self.get_user_id_from_email('c@example.com')
-        self.user_id_d = self.get_user_id_from_email('d@example.com')
-        self.user_id_e = self.get_user_id_from_email('e@example.com')
-        self.user_id_f = self.get_user_id_from_email('f@example.com')
         self.user_id_moderator = self.get_user_id_from_email(
             self.MODERATOR_EMAIL
         )
@@ -79,10 +71,6 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
         self.set_voiceover_admin([self.VOICEOVER_ADMIN_USERNAME])
         self.user_a = user_services.get_user_actions_info(self.user_id_a)
         self.user_b = user_services.get_user_actions_info(self.user_id_b)
-        self.user_c = user_services.get_user_actions_info(self.user_id_c)
-        self.user_d = user_services.get_user_actions_info(self.user_id_d)
-        self.user_e = user_services.get_user_actions_info(self.user_id_e)
-        self.user_f = user_services.get_user_actions_info(self.user_id_f)
 
         self.user_moderator = user_services.get_user_actions_info(
             self.user_id_moderator
@@ -92,6 +80,39 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
 
         self.user_voiceover_admin = user_services.get_user_actions_info(
             self.user_id_voiceover_admin
+        )
+
+    def _create_user(self, email: str, username: str) -> str:
+        """Signs up a user and returns the id of the new user.
+
+        Signing up writes several models to the datastore, so users that are
+        only needed by a few tests are created in those tests instead of in
+        setUp.
+
+        Args:
+            email: str. The email of the user to create.
+            username: str. The username of the user to create.
+
+        Returns:
+            str. The id of the created user.
+        """
+        self.signup(email, username)
+        return self.get_user_id_from_email(email)
+
+    def _create_community_owned_exploration(self, exp_id: str) -> None:
+        """Creates a published exploration whose ownership is released to the
+        community.
+
+        This builds the same rights state as a loaded demo exploration, but
+        without reading demo YAML files from disk.
+
+        Args:
+            exp_id: str. The ID of the exploration to create.
+        """
+        self.save_new_valid_exploration(exp_id, self.user_id_a)
+        self.publish_exploration(self.user_id_a, exp_id)
+        rights_manager.release_ownership_of_exploration(
+            self.system_user, exp_id
         )
 
     def test_get_exploration_rights_for_nonexistent_exploration(self) -> None:
@@ -108,9 +129,8 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
             rights_manager.get_exploration_rights(non_exp_id, strict=False)
         )
 
-    def test_demo_exploration(self) -> None:
-        exp_services.load_demo('1')
-        rights_manager.release_ownership_of_exploration(self.system_user, '1')
+    def test_community_owned_exploration_permissions(self) -> None:
+        self._create_community_owned_exploration('1')
         exp_rights = rights_manager.get_exploration_rights('1')
 
         self.assertTrue(
@@ -178,7 +198,7 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
     def test_get_activity_rights_from_model_returns_correct_rights(
         self,
     ) -> None:
-        exp_services.load_demo('1')
+        self.save_new_valid_exploration('1', self.user_id_a)
         rights_model = exp_models.ExplorationRightsModel.get('1')
 
         rights_obj = rights_manager.get_activity_rights_from_model(
@@ -192,7 +212,7 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
         self,
     ) -> None:
         exp_id = '1'
-        exp_services.load_demo(exp_id)
+        self.save_new_valid_exploration(exp_id, self.user_id_a)
         exploration_rights = rights_manager.get_exploration_rights(exp_id)
 
         with unittest.mock.patch(
@@ -218,11 +238,13 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
             )
         )
 
-    def test_non_splash_page_demo_exploration(self) -> None:
-        # Note: there is no difference between permissions for demo
-        # explorations, whether or not they are on the splash page.
-        exp_services.load_demo('3')
-        rights_manager.release_ownership_of_exploration(self.system_user, '3')
+    def test_community_owned_exploration_permissions_for_other_users(
+        self,
+    ) -> None:
+        # Note: demo explorations used to be split by splash page membership,
+        # but both groups had identical permissions. This test therefore only
+        # covers the equivalent community-owned exploration.
+        self._create_community_owned_exploration('3')
         exp_rights = rights_manager.get_exploration_rights('3')
 
         self.assertTrue(
@@ -558,6 +580,7 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
     def test_assign_role_for_exploration_raises_error_for_invalid_activity_id(
         self,
     ) -> None:
+        user_id_c = self._create_user('c@example.com', 'C')
         exp = exp_domain.Exploration.create_default_exploration(self.EXP_ID)
         exp_services.save_new_exploration(self.user_id_a, exp)
 
@@ -565,11 +588,14 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
             rights_manager.assign_role_for_exploration(
                 self.user_b,
                 'abcdefg',
-                self.user_id_c,
+                user_id_c,
                 rights_domain.ROLE_VIEWER,
             )
 
     def test_setting_rights_of_exploration(self) -> None:
+        user_id_c = self._create_user('c@example.com', 'C')
+        user_id_d = self._create_user('d@example.com', 'D')
+        user_id_f = self._create_user('f@example.com', 'F')
         exp = exp_domain.Exploration.create_default_exploration(self.EXP_ID)
         exp_services.save_new_exploration(self.user_id_a, exp)
 
@@ -581,7 +607,7 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
             rights_manager.assign_role_for_exploration(
                 self.user_b,
                 self.EXP_ID,
-                self.user_id_c,
+                user_id_c,
                 rights_domain.ROLE_VIEWER,
             )
 
@@ -593,7 +619,7 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
             rights_manager.assign_role_for_exploration(
                 self.user_b,
                 self.EXP_ID,
-                self.user_id_c,
+                user_id_c,
                 rights_domain.ROLE_VIEWER,
             )
 
@@ -602,13 +628,13 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
         )
 
         rights_manager.assign_role_for_exploration(
-            self.user_b, self.EXP_ID, self.user_id_c, rights_domain.ROLE_OWNER
+            self.user_b, self.EXP_ID, user_id_c, rights_domain.ROLE_OWNER
         )
         rights_manager.assign_role_for_exploration(
-            self.user_b, self.EXP_ID, self.user_id_d, rights_domain.ROLE_EDITOR
+            self.user_b, self.EXP_ID, user_id_d, rights_domain.ROLE_EDITOR
         )
         rights_manager.assign_role_for_exploration(
-            self.user_b, self.EXP_ID, self.user_id_f, rights_domain.ROLE_VIEWER
+            self.user_b, self.EXP_ID, user_id_f, rights_domain.ROLE_VIEWER
         )
 
     def test_publishing_and_unpublishing_exploration(self) -> None:
@@ -645,6 +671,7 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
     def test_unpublished_exploration_is_removed_from_completed_activities(
         self,
     ) -> None:
+        user_id_f = self._create_user('f@example.com', 'F')
         exp = exp_domain.Exploration.create_default_exploration(
             self.EXP_ID, title='A title', category='A category'
         )
@@ -652,24 +679,25 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
         rights_manager.publish_exploration(self.user_a, self.EXP_ID)
 
         learner_progress_services.mark_exploration_as_completed(
-            self.user_id_f, self.EXP_ID
+            user_id_f, self.EXP_ID
         )
 
         self.assertEqual(
-            learner_progress_services.get_all_completed_exp_ids(self.user_id_f),
+            learner_progress_services.get_all_completed_exp_ids(user_id_f),
             [self.EXP_ID],
         )
 
         rights_manager.unpublish_exploration(self.user_moderator, self.EXP_ID)
         self.process_and_flush_pending_tasks()
         self.assertEqual(
-            learner_progress_services.get_all_completed_exp_ids(self.user_id_f),
+            learner_progress_services.get_all_completed_exp_ids(user_id_f),
             [],
         )
 
     def test_unpublished_exploration_is_removed_from_incomplete_activities(
         self,
     ) -> None:
+        user_id_e = self._create_user('e@example.com', 'E')
         exp = exp_domain.Exploration.create_default_exploration(
             self.EXP_ID, title='A title', category='A category'
         )
@@ -677,21 +705,17 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
         rights_manager.publish_exploration(self.user_a, self.EXP_ID)
 
         learner_progress_services.mark_exploration_as_incomplete(
-            self.user_id_e, self.EXP_ID, 'state', 1
+            user_id_e, self.EXP_ID, 'state', 1
         )
         self.assertEqual(
-            learner_progress_services.get_all_incomplete_exp_ids(
-                self.user_id_e
-            ),
+            learner_progress_services.get_all_incomplete_exp_ids(user_id_e),
             [self.EXP_ID],
         )
 
         rights_manager.unpublish_exploration(self.user_moderator, self.EXP_ID)
         self.process_and_flush_pending_tasks()
         self.assertEqual(
-            learner_progress_services.get_all_incomplete_exp_ids(
-                self.user_id_e
-            ),
+            learner_progress_services.get_all_incomplete_exp_ids(user_id_e),
             [],
         )
 
@@ -799,6 +823,8 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
         self.assertTrue(exp_rights.is_viewer(self.user_id_b))
 
     def test_check_exploration_rights(self) -> None:
+        user_id_c = self._create_user('c@example.com', 'C')
+        user_id_d = self._create_user('d@example.com', 'D')
         exp = exp_domain.Exploration.create_default_exploration(self.EXP_ID)
         exp_services.save_new_exploration(self.user_id_a, exp)
         rights_manager.assign_role_for_exploration(
@@ -806,13 +832,13 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
         )
 
         rights_manager.assign_role_for_exploration(
-            self.user_a, self.EXP_ID, self.user_id_c, rights_domain.ROLE_EDITOR
+            self.user_a, self.EXP_ID, user_id_c, rights_domain.ROLE_EDITOR
         )
 
         exp_rights = rights_manager.get_exploration_rights(self.EXP_ID)
 
         self.assertTrue(exp_rights.is_owner(self.user_id_a))
-        self.assertTrue(exp_rights.is_editor(self.user_id_c))
+        self.assertTrue(exp_rights.is_editor(user_id_c))
         self.assertTrue(exp_rights.is_viewer(self.user_id_b))
         self.assertFalse(exp_rights.is_viewer(self.user_id_a))
         self.assertFalse(exp_rights.is_owner(self.user_id_b))
@@ -822,12 +848,12 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
         rights_manager.assign_role_for_exploration(
             self.user_voiceover_admin,
             self.EXP_ID,
-            self.user_id_d,
+            user_id_d,
             rights_domain.ROLE_VOICE_ARTIST,
         )
         exp_rights = rights_manager.get_exploration_rights(self.EXP_ID)
 
-        self.assertTrue(exp_rights.is_voice_artist(self.user_id_d))
+        self.assertTrue(exp_rights.is_voice_artist(user_id_d))
         self.assertFalse(exp_rights.is_voice_artist(self.user_id_b))
 
     def test_get_multiple_exploration_rights(self) -> None:
@@ -1246,7 +1272,8 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
             )
 
     def test_guest_user_cannot_perform_activity_actions(self) -> None:
-        collection_services.load_demo('0')
+        self.save_new_default_collection('0', self.user_id_a)
+        self.publish_collection(self.user_id_a, '0')
         collection_rights = rights_manager.get_collection_rights('0')
         guest_user = user_services.get_user_actions_info(None)
 
@@ -1268,6 +1295,45 @@ class ExplorationRightsTests(test_utils.GenericTestBase):
         self.assertFalse(
             rights_manager.check_can_publish_activity(
                 guest_user, collection_rights
+            )
+        )
+
+    def test_cloned_activity_cannot_be_published(self) -> None:
+        activity_rights = rights_domain.ActivityRights(
+            self.EXP_ID,
+            [self.user_id_a],
+            [],
+            [],
+            [],
+            cloned_from='original_exp_id',
+        )
+
+        # user_a is the owner and can publish owned activities, so it is the
+        # cloned_from check that blocks publishing here. Demo explorations used
+        # to cover this branch implicitly because loading a demo marks it as a
+        # clone, so it is now tested directly.
+        self.assertFalse(
+            rights_manager.check_can_publish_activity(
+                self.user_a, activity_rights
+            )
+        )
+
+    def test_user_with_publish_any_activity_action_can_publish_activity(
+        self,
+    ) -> None:
+        activity_rights = rights_domain.ActivityRights(
+            self.EXP_ID, [self.user_id_a], [], [], []
+        )
+        user_with_publish_any_activity_action = user_domain.UserActionsInfo(
+            self.user_id_a,
+            [],
+            [role_services.ACTION_PUBLISH_ANY_ACTIVITY],
+        )
+
+        # Users who can publish any activity can publish one they do not own.
+        self.assertTrue(
+            rights_manager.check_can_publish_activity(
+                user_with_publish_any_activity_action, activity_rights
             )
         )
 
@@ -1300,30 +1366,50 @@ class CollectionRightsTests(test_utils.GenericTestBase):
         super().setUp()
         self.signup('a@example.com', 'A')
         self.signup('b@example.com', 'B')
-        self.signup('c@example.com', 'C')
-        self.signup('d@example.com', 'D')
-        self.signup('e@example.com', 'E')
         self.signup(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
 
         self.user_id_a = self.get_user_id_from_email('a@example.com')
         self.user_id_b = self.get_user_id_from_email('b@example.com')
-        self.user_id_c = self.get_user_id_from_email('c@example.com')
-        self.user_id_d = self.get_user_id_from_email('d@example.com')
-        self.user_id_e = self.get_user_id_from_email('e@example.com')
         self.user_id_moderator = self.get_user_id_from_email(
             self.MODERATOR_EMAIL
         )
         self.set_moderators([self.MODERATOR_USERNAME])
         self.user_a = user_services.get_user_actions_info(self.user_id_a)
         self.user_b = user_services.get_user_actions_info(self.user_id_b)
-        self.user_c = user_services.get_user_actions_info(self.user_id_c)
-        self.user_d = user_services.get_user_actions_info(self.user_id_d)
-        self.user_e = user_services.get_user_actions_info(self.user_id_e)
         self.user_moderator = user_services.get_user_actions_info(
             self.user_id_moderator
         )
         self.system_user = user_services.get_system_user()
         self.login(self.MODERATOR_EMAIL)
+
+    def _create_user(self, email: str, username: str) -> str:
+        """Signs up a user and returns the id of the new user.
+
+        Signing up writes several models to the datastore, so users that are
+        only needed by a few tests are created in those tests instead of in
+        setUp.
+
+        Args:
+            email: str. The email of the user to create.
+            username: str. The username of the user to create.
+
+        Returns:
+            str. The id of the created user.
+        """
+        self.signup(email, username)
+        return self.get_user_id_from_email(email)
+
+    def _create_published_collection(self, collection_id: str) -> None:
+        """Creates a published collection owned by user A.
+
+        This builds the same rights state as a loaded demo collection, but
+        without reading demo YAML files from disk.
+
+        Args:
+            collection_id: str. The ID of the collection to create.
+        """
+        self.save_new_default_collection(collection_id, self.user_id_a)
+        self.publish_collection(self.user_id_a, collection_id)
 
     def test_get_collection_rights_for_nonexistent_collection(self) -> None:
         non_col_id = 'this_collection_does_not_exist_id'
@@ -1339,8 +1425,8 @@ class CollectionRightsTests(test_utils.GenericTestBase):
             rights_manager.get_collection_rights(non_col_id, strict=False)
         )
 
-    def test_demo_collection(self) -> None:
-        collection_services.load_demo('0')
+    def test_community_owned_collection_permissions(self) -> None:
+        self._create_published_collection('0')
         rights_manager.release_ownership_of_collection(self.system_user, '0')
         collection_rights = rights_manager.get_collection_rights('0')
 
@@ -1893,6 +1979,9 @@ class CollectionRightsTests(test_utils.GenericTestBase):
         )
 
     def test_setting_rights_of_collection(self) -> None:
+        user_id_c = self._create_user('c@example.com', 'C')
+        user_id_d = self._create_user('d@example.com', 'D')
+        user_id_e = self._create_user('e@example.com', 'E')
         self.save_new_default_collection(self.COLLECTION_ID, self.user_id_a)
 
         rights_manager.assign_role_for_collection(
@@ -1906,7 +1995,7 @@ class CollectionRightsTests(test_utils.GenericTestBase):
             rights_manager.assign_role_for_collection(
                 self.user_b,
                 self.COLLECTION_ID,
-                self.user_id_c,
+                user_id_c,
                 rights_domain.ROLE_VIEWER,
             )
 
@@ -1921,7 +2010,7 @@ class CollectionRightsTests(test_utils.GenericTestBase):
             rights_manager.assign_role_for_collection(
                 self.user_b,
                 self.COLLECTION_ID,
-                self.user_id_c,
+                user_id_c,
                 rights_domain.ROLE_VIEWER,
             )
 
@@ -1935,19 +2024,19 @@ class CollectionRightsTests(test_utils.GenericTestBase):
         rights_manager.assign_role_for_collection(
             self.user_b,
             self.COLLECTION_ID,
-            self.user_id_c,
+            user_id_c,
             rights_domain.ROLE_OWNER,
         )
         rights_manager.assign_role_for_collection(
             self.user_b,
             self.COLLECTION_ID,
-            self.user_id_d,
+            user_id_d,
             rights_domain.ROLE_EDITOR,
         )
         rights_manager.assign_role_for_collection(
             self.user_b,
             self.COLLECTION_ID,
-            self.user_id_e,
+            user_id_e,
             rights_domain.ROLE_VIEWER,
         )
 
