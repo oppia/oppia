@@ -4798,6 +4798,8 @@ export class LoggedOutUser extends BaseUser {
       );
     }
   }
+
+  /**
    * Selects and plays a chapter from a story page.
    * @param {string} chapterName - The name of the chapter to play.
    */
