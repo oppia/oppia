@@ -25,7 +25,10 @@ import {
   SkillBackendApiService,
   FetchSkillResponse,
 } from 'domain/skill/skill-backend-api.service';
-import {StorySummaryBackendDict} from 'domain/story/story-summary.model';
+import {
+  StorySummary,
+  StorySummaryBackendDict,
+} from 'domain/story/story-summary.model';
 import {
   EditableTopicBackendApiService,
   FetchTopicResponse,
@@ -93,8 +96,7 @@ describe('Topic editor state service', () => {
         skillCreationIsAllowed: skillCreationIsAllowed,
         skillQuestionCountDict: skillQuestionCountDict,
         groupedSkillSummaries: groupedSkillSummaries,
-        topicDict: topicDict,
-        skillIdToDescriptionDict: {},
+        topic: Topic.create(topicDict, {}),
         skillIdToRubricsDict: {},
         classroomUrlFragment: 'url_fragment',
         classroomName: 'classroom-name',
@@ -102,22 +104,24 @@ describe('Topic editor state service', () => {
       } as unknown as FetchTopicResponse);
     }
 
-    fetchStoriesAsync(topicId: string): Promise<StorySummaryBackendDict[]> {
-      return Promise.resolve([storySummaryBackendDict]);
+    fetchStoriesAsync(topicId: string): Promise<StorySummary[]> {
+      return Promise.resolve([
+        StorySummary.createFromBackendDict(storySummaryBackendDict),
+      ]);
     }
 
     fetchSubtopicPageAsync(
       topicId: number,
       subtopicId: number
-    ): Promise<SubtopicPageBackendDict> {
-      return Promise.resolve(subtopicPage);
+    ): Promise<SubtopicPage> {
+      return Promise.resolve(SubtopicPage.createFromBackendDict(subtopicPage));
     }
 
     fetchStudyGuideAsync(
       topicId: number,
       subtopicId: number
-    ): Promise<StudyGuideBackendDict> {
-      return Promise.resolve(studyGuide);
+    ): Promise<StudyGuide> {
+      return Promise.resolve(StudyGuide.createFromBackendDict(studyGuide));
     }
 
     updateTopicAsync(
@@ -127,7 +131,10 @@ describe('Topic editor state service', () => {
       changeList: BackendChangeObject[]
     ): Promise<UpdateTopicResponse> {
       return Promise.resolve({
-        topicDict: topicDict,
+        topic: Topic.create(topicDict, {
+          skill_id_1: 'Description 1',
+          skill_id_2: '',
+        }),
         skillIdToRubricsDict: {
           skill_id_1: [
             {
@@ -144,10 +151,6 @@ describe('Topic editor state service', () => {
             },
           ],
           skill_id_2: [],
-        },
-        skillIdToDescriptionDict: {
-          skill_id_1: 'Description 1',
-          skill_id_2: '',
         },
       });
     }

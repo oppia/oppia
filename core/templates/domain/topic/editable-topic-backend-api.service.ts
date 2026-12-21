@@ -23,13 +23,19 @@ import {AppConstants} from 'app.constants';
 import {BackendChangeObject} from 'domain/editor/undo_redo/change.model';
 import {RubricBackendDict} from 'domain/skill/rubric.model';
 import {SkillSummaryBackendDict} from 'domain/skill/skill-summary.model';
-import {StorySummaryBackendDict} from 'domain/story/story-summary.model';
+import {
+  StorySummary,
+  StorySummaryBackendDict,
+} from 'domain/story/story-summary.model';
 import {SkillIdToDescriptionMap} from 'domain/topic/subtopic.model';
-import {SubtopicPageBackendDict} from 'domain/topic/subtopic-page.model';
-import {TopicBackendDict} from 'domain/topic/topic-object.model';
+import {
+  SubtopicPage,
+  SubtopicPageBackendDict,
+} from 'domain/topic/subtopic-page.model';
+import {Topic, TopicBackendDict} from 'domain/topic/topic-object.model';
 import {TopicDomainConstants} from 'domain/topic/topic-domain.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
-import {StudyGuideBackendDict} from './study-guide.model';
+import {StudyGuide, StudyGuideBackendDict} from './study-guide.model';
 
 interface FetchTopicBackendResponse {
   topic_dict: TopicBackendDict;
@@ -50,11 +56,10 @@ interface FetchTopicBackendResponse {
 }
 
 export interface FetchTopicResponse {
-  topicDict: TopicBackendDict;
+  topic: Topic;
   groupedSkillSummaries: {
     [topicName: string]: SkillSummaryBackendDict[];
   };
-  skillIdToDescriptionDict: SkillIdToDescriptionMap;
   skillQuestionCountDict: {
     [skillId: string]: number;
   };
@@ -92,8 +97,7 @@ interface UpdateTopicBackendResponse {
 }
 
 export interface UpdateTopicResponse {
-  topicDict: TopicBackendDict;
-  skillIdToDescriptionDict: SkillIdToDescriptionMap;
+  topic: Topic;
   skillIdToRubricsDict: {
     [skillId: string]: RubricBackendDict[];
   };
@@ -126,6 +130,10 @@ export class EditableTopicBackendApiService {
     private urlInterpolationService: UrlInterpolationService
   ) {}
 
+  private _getErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+  }
+
   private _fetchTopic(
     topicId: string,
     successCallback: (value: FetchTopicResponse) => void,
@@ -143,11 +151,20 @@ export class EditableTopicBackendApiService {
       .toPromise()
       .then(
         response => {
+          let topic: Topic;
+          try {
+            topic = Topic.create(
+              response.topic_dict,
+              response.skill_id_to_description_dict
+            );
+          } catch (error) {
+            errorCallback(this._getErrorMessage(error));
+            return;
+          }
           if (successCallback) {
             successCallback({
-              topicDict: response.topic_dict,
+              topic: topic,
               groupedSkillSummaries: response.grouped_skill_summary_dicts,
-              skillIdToDescriptionDict: response.skill_id_to_description_dict,
               skillQuestionCountDict: {
                 ...response.skill_question_count_dict,
               },
@@ -167,7 +184,7 @@ export class EditableTopicBackendApiService {
 
   private _fetchStories(
     topicId: string,
-    successCallback: (value: StorySummaryBackendDict[]) => void,
+    successCallback: (value: StorySummary[]) => void,
     errorCallback: (reason: string) => void
   ): void {
     let storiesDataUrl = this.urlInterpolationService.interpolateUrl(
@@ -182,7 +199,16 @@ export class EditableTopicBackendApiService {
       .toPromise()
       .then(
         response => {
-          let canonicalStorySummaries = response.canonical_story_summary_dicts;
+          let canonicalStorySummaries: StorySummary[];
+          try {
+            canonicalStorySummaries =
+              response.canonical_story_summary_dicts.map(storySummaryDict =>
+                StorySummary.createFromBackendDict(storySummaryDict)
+              );
+          } catch (error) {
+            errorCallback(this._getErrorMessage(error));
+            return;
+          }
           if (successCallback) {
             successCallback(canonicalStorySummaries);
           }
@@ -196,7 +222,7 @@ export class EditableTopicBackendApiService {
   private _fetchSubtopicPage(
     topicId: string,
     subtopicId: number,
-    successCallback: (value: SubtopicPageBackendDict) => void,
+    successCallback: (value: SubtopicPage) => void,
     errorCallback: (reason: string) => void
   ): void {
     let subtopicPageDataUrl = this.urlInterpolationService.interpolateUrl(
@@ -212,9 +238,17 @@ export class EditableTopicBackendApiService {
       .toPromise()
       .then(
         response => {
-          let topic = response.subtopic_page_dict;
+          let subtopicPage: SubtopicPage;
+          try {
+            subtopicPage = SubtopicPage.createFromBackendDict(
+              response.subtopic_page_dict
+            );
+          } catch (error) {
+            errorCallback(this._getErrorMessage(error));
+            return;
+          }
           if (successCallback) {
-            successCallback(topic);
+            successCallback(subtopicPage);
           }
         },
         errorResponse => {
@@ -226,7 +260,7 @@ export class EditableTopicBackendApiService {
   private _fetchStudyGuide(
     topicId: string,
     subtopicId: number,
-    successCallback: (value: StudyGuideBackendDict) => void,
+    successCallback: (value: StudyGuide) => void,
     errorCallback: (reason: string) => void
   ): void {
     let studyGuideDataUrl = this.urlInterpolationService.interpolateUrl(
@@ -242,9 +276,17 @@ export class EditableTopicBackendApiService {
       .toPromise()
       .then(
         response => {
-          let topic = response.study_guide_dict;
+          let studyGuide: StudyGuide;
+          try {
+            studyGuide = StudyGuide.createFromBackendDict(
+              response.study_guide_dict
+            );
+          } catch (error) {
+            errorCallback(this._getErrorMessage(error));
+            return;
+          }
           if (successCallback) {
-            successCallback(topic);
+            successCallback(studyGuide);
           }
         },
         errorResponse => {
@@ -306,12 +348,19 @@ export class EditableTopicBackendApiService {
       .toPromise()
       .then(
         response => {
+          let topic: Topic;
+          try {
+            topic = Topic.create(
+              response.topic_dict,
+              response.skill_id_to_description_dict
+            );
+          } catch (error) {
+            errorCallback(this._getErrorMessage(error));
+            return;
+          }
           if (successCallback) {
-            // Here also, a dict with 2 fields are passed instead of just 2
-            // parameters, due to the same reason as written for _fetchTopic().
             successCallback({
-              topicDict: response.topic_dict,
-              skillIdToDescriptionDict: response.skill_id_to_description_dict,
+              topic: topic,
               skillIdToRubricsDict: response.skill_id_to_rubrics_dict,
             });
           }
@@ -380,7 +429,7 @@ export class EditableTopicBackendApiService {
     });
   }
 
-  async fetchStoriesAsync(topicId: string): Promise<StorySummaryBackendDict[]> {
+  async fetchStoriesAsync(topicId: string): Promise<StorySummary[]> {
     return new Promise((resolve, reject) => {
       this._fetchStories(topicId, resolve, reject);
     });
@@ -389,7 +438,7 @@ export class EditableTopicBackendApiService {
   async fetchSubtopicPageAsync(
     topicId: string,
     subtopicId: number
-  ): Promise<SubtopicPageBackendDict> {
+  ): Promise<SubtopicPage> {
     return new Promise((resolve, reject) => {
       this._fetchSubtopicPage(topicId, subtopicId, resolve, reject);
     });
@@ -398,7 +447,7 @@ export class EditableTopicBackendApiService {
   async fetchStudyGuideAsync(
     topicId: string,
     subtopicId: number
-  ): Promise<StudyGuideBackendDict> {
+  ): Promise<StudyGuide> {
     return new Promise((resolve, reject) => {
       this._fetchStudyGuide(topicId, subtopicId, resolve, reject);
     });
