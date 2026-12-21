@@ -31,6 +31,7 @@ import {TranslationSuggestionReviewModalComponent} from './translation-suggestio
 import {ChangeDetectorRef, ElementRef, NO_ERRORS_SCHEMA} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
+import {PageContextService} from 'services/page-context.service';
 import {ContributorDashboardConstants} from 'pages/contributor-dashboard-page/contributor-dashboard-page.constants';
 import {AlertsService} from 'services/alerts.service';
 import {ContributionAndReviewService} from '../services/contribution-and-review.service';
@@ -313,6 +314,20 @@ describe('Translation Suggestion Review Modal Component', function () {
         suggestionIdToContribution
       );
       component.editedContent = editedContent;
+    });
+
+    it('should restrict RTE image uploads while open and reset on destroy', () => {
+      const pageContextService = TestBed.inject(PageContextService);
+      pageContextService.resetRteImageFormatsOverride();
+      component.initialSuggestionId = 'suggestion_2';
+
+      component.ngOnInit();
+      expect(pageContextService.getRteImageFormatsOverride()).toEqual(
+        AppConstants.ALLOWED_TRANSLATION_IMAGE_FORMATS
+      );
+
+      component.ngOnDestroy();
+      expect(pageContextService.getRteImageFormatsOverride()).toBeNull();
     });
 
     it(

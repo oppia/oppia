@@ -45,6 +45,9 @@ export class PageContextService {
   static customEntityContext: EntityContext | null = null;
   static imageSaveDestination: string =
     AppConstants.IMAGE_SAVE_DESTINATION_SERVER;
+  // When set, RTE image uploads only accept these formats instead of the
+  // default AppConstants.ALLOWED_IMAGE_FORMATS.
+  static rteImageFormatsOverride: readonly string[] | null = null;
 
   // Page Context is null initially when no shared service exist.
   pageContext: string | null = null;
@@ -416,5 +419,17 @@ export class PageContextService {
 
   getImageSaveDestination(): string {
     return PageContextService.imageSaveDestination;
+  }
+
+  setRteImageFormatsOverride(formats: readonly string[]): void {
+    PageContextService.rteImageFormatsOverride = formats;
+  }
+
+  resetRteImageFormatsOverride(): void {
+    PageContextService.rteImageFormatsOverride = null;
+  }
+
+  getRteImageFormatsOverride(): readonly string[] | null {
+    return PageContextService.rteImageFormatsOverride;
   }
 }

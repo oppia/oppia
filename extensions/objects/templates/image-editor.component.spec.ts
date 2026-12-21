@@ -491,6 +491,24 @@ describe('ImageEditor', () => {
     };
   });
 
+  it('should allow all default image formats when there is no override', () => {
+    spyOn(pageContextService, 'getRteImageFormatsOverride').and.returnValue(
+      null
+    );
+    component.ngOnInit();
+    expect(component.allowedImageFormats).toEqual([
+      ...AppConstants.ALLOWED_IMAGE_FORMATS,
+    ]);
+  });
+
+  it('should allow only the override image formats when one is set', () => {
+    spyOn(pageContextService, 'getRteImageFormatsOverride').and.returnValue([
+      'svg',
+    ]);
+    component.ngOnInit();
+    expect(component.allowedImageFormats).toEqual(['svg']);
+  });
+
   it('should set component properties on initialization', () => {
     component.ngOnInit();
 

@@ -737,6 +737,14 @@ describe('Translation Modal Component', () => {
     expect(handler(event)).toBeUndefined();
   });
 
+  it('should reset the RTE image formats override when destroyed', () => {
+    pageContextService.setRteImageFormatsOverride(['svg']);
+
+    component.ngOnDestroy();
+
+    expect(pageContextService.getRteImageFormatsOverride()).toBeNull();
+  });
+
   it('should reset the image save destination when the modal is destroyed', () => {
     pageContextService.setImageSaveDestinationToLocalStorage();
     expect(pageContextService.getImageSaveDestination()).toBe(
@@ -781,6 +789,12 @@ describe('Translation Modal Component', () => {
       it('should set the schema constant correctly', () => {
         expect(component.getHtmlSchema().ui_config.languageDirection).toBe(
           'ltr'
+        );
+      });
+
+      it('should restrict RTE image uploads in the Contributor Dashboard', () => {
+        expect(pageContextService.getRteImageFormatsOverride()).toEqual(
+          AppConstants.ALLOWED_TRANSLATION_IMAGE_FORMATS
         );
       });
 
@@ -955,8 +969,11 @@ describe('Translation Modal Component', () => {
         textToTranslate: 'Current content in English.',
         currentContentTranslation: translationContent,
       };
+      pageContextService.resetRteImageFormatsOverride();
       modifyOnlyComponent.ngOnInit();
 
+      // The exploration editor's "Update Translation" flow keeps all formats.
+      expect(pageContextService.getRteImageFormatsOverride()).toBeNull();
       expect(modifyOnlyComponent.subheading).toBe('Introduction');
       expect(modifyOnlyComponent.heading).toBe('Update Translation');
       expect(modifyOnlyComponent.textToTranslate).toBe(
@@ -1678,6 +1695,8 @@ describe('Translation Modal Component', () => {
                 setImageSaveDestinationToLocalStorage: () => {},
                 setCustomEntityContext: () => {},
                 resetImageSaveDestination: () => {},
+                setRteImageFormatsOverride: () => {},
+                resetRteImageFormatsOverride: () => {},
                 getEntityType: () => 'exploration',
                 getEntityId: () => '1',
                 getImageSaveDestination: () => 'localStorage',

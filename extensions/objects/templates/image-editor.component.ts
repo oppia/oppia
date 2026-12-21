@@ -318,6 +318,10 @@ export class ImageEditorComponent implements OnInit, OnChanges {
     this.invalidImageWarningIsShown = false;
     this.processedImageIsTooLarge = false;
 
+    this.allowedImageFormats = [
+      ...(this.pageContextService.getRteImageFormatsOverride() ??
+        AppConstants.ALLOWED_IMAGE_FORMATS),
+    ];
     this.entityId = this.pageContextService.getEntityId() || '';
     this.entityType = this.pageContextService.getEntityType() || '';
 

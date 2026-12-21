@@ -210,6 +210,31 @@ class SuggestionHandler(
                 'Content suggestion submissions are no longer supported.'
             )
 
+        # Checked before the suggestion is created, so that a rejected image
+        # does not leave behind a stored suggestion with a missing image.
+        if suggestion_type == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT:
+            image_files = self.normalized_payload.get('files') or {}
+            for filename, image in image_files.items():
+                file_format = (
+                    image_validation_services.validate_image_and_filename(
+                        image, filename
+                    )
+                )
+                if file_format not in (
+                    constants.ALLOWED_TRANSLATION_IMAGE_FORMATS
+                ):
+                    raise self.InvalidInputException(
+                        'Image %s has format %s, but translation images '
+                        'must be in one of these formats: %s.'
+                        % (
+                            filename,
+                            file_format,
+                            ', '.join(
+                                constants.ALLOWED_TRANSLATION_IMAGE_FORMATS
+                            ),
+                        )
+                    )
+
         suggestion = suggestion_services.create_suggestion(
             suggestion_type,
             self.normalized_payload['target_type'],

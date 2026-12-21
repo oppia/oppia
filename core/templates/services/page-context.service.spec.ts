@@ -639,4 +639,36 @@ describe('PageContext service', () => {
       expect(ecs.getExplorationId()).toBe('456');
     });
   });
+
+  describe('RTE image formats override', () => {
+    beforeEach(() => {
+      ecs = TestBed.inject(PageContextService);
+      ecs.resetRteImageFormatsOverride();
+    });
+
+    afterEach(() => {
+      ecs.resetRteImageFormatsOverride();
+    });
+
+    it('should have no override by default', () => {
+      expect(ecs.getRteImageFormatsOverride()).toBeNull();
+    });
+
+    it('should set and reset the override', () => {
+      ecs.setRteImageFormatsOverride(['svg']);
+      expect(ecs.getRteImageFormatsOverride()).toEqual(['svg']);
+
+      ecs.resetRteImageFormatsOverride();
+      expect(ecs.getRteImageFormatsOverride()).toBeNull();
+    });
+
+    it('should share the override across service instances', () => {
+      ecs.setRteImageFormatsOverride(['svg']);
+      const otherInstance = new PageContextService(
+        TestBed.inject(UrlService),
+        TestBed.inject(BlogPostPageService)
+      );
+      expect(otherInstance.getRteImageFormatsOverride()).toEqual(['svg']);
+    });
+  });
 });

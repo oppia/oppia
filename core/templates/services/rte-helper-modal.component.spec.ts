@@ -34,6 +34,7 @@ import {
 import {ExternalRteSaveService} from './external-rte-save.service';
 import {AlertsService} from './alerts.service';
 import {PageContextService} from './page-context.service';
+import {ServicesConstants} from './services.constants';
 import {ImageLocalStorageService} from './image-local-storage.service';
 import {AssetsBackendApiService} from './assets-backend-api.service';
 import {ImageUploadHelperService} from './image-upload-helper.service';
@@ -117,6 +118,7 @@ describe('RteHelperModalComponent', () => {
     // per-test spy.
     pageContextService.removeCustomEntityContext();
     pageContextService.resetImageSaveDestination();
+    pageContextService.resetRteImageFormatsOverride();
     pageContextService.setCustomEntityContext(
       AppConstants.ENTITY_TYPE.EXPLORATION,
       'explorationId'
@@ -1198,6 +1200,41 @@ describe('RteHelperModalComponent', () => {
     );
     expect(activeModal.dismiss).toHaveBeenCalledWith('cancel');
   }));
+
+  describe('getCustomizationArgDescription', () => {
+    const [filepathSpec, captionSpec] =
+      ServicesConstants.RTE_COMPONENT_SPECS.Image.customization_arg_specs;
+
+    afterEach(() => {
+      pageContextService.resetRteImageFormatsOverride();
+    });
+
+    it('should return the spec description when there is no override', () => {
+      component.componentId = 'image';
+      expect(component.getCustomizationArgDescription(filepathSpec)).toBe(
+        'The image (Allowed extensions: gif, jpeg, jpg, png, svg)'
+      );
+    });
+
+    it('should list only the override formats for the image filepath', () => {
+      pageContextService.setRteImageFormatsOverride(['svg']);
+      component.componentId = 'image';
+      expect(component.getCustomizationArgDescription(filepathSpec)).toBe(
+        'The image (Allowed extensions: svg)'
+      );
+      expect(component.getCustomizationArgDescription(captionSpec)).toBe(
+        'Caption for image (optional)'
+      );
+    });
+
+    it('should not change descriptions of other components', () => {
+      pageContextService.setRteImageFormatsOverride(['svg']);
+      component.componentId = 'video';
+      expect(component.getCustomizationArgDescription(filepathSpec)).toBe(
+        'The image (Allowed extensions: gif, jpeg, jpg, png, svg)'
+      );
+    });
+  });
 });
 
 const rteSaveEmitter = new EventEmitter<void>();
@@ -1279,6 +1316,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     // per-test spy.
     pageContextService.removeCustomEntityContext();
     pageContextService.resetImageSaveDestination();
+    pageContextService.resetRteImageFormatsOverride();
     pageContextService.setCustomEntityContext(
       AppConstants.ENTITY_TYPE.EXPLORATION,
       'explorationId'

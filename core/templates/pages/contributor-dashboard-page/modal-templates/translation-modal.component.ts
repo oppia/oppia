@@ -345,6 +345,11 @@ export class TranslationModalComponent {
     };
 
     if (!this.modifyTranslationOpportunity) {
+      // Contributor Dashboard translators may only upload SVG images. The
+      // exploration editor's "Update Translation" flow keeps all formats.
+      this.pageContextService.setRteImageFormatsOverride(
+        AppConstants.ALLOWED_TRANSLATION_IMAGE_FORMATS
+      );
       // We need to set the context here so that the rte fetches
       // images for the given ENTITY_TYPE and targetId.
       this.pageContextService.setCustomEntityContext(
@@ -1376,6 +1381,7 @@ export class TranslationModalComponent {
       ) => void;
     }
     this.pageContextService.resetImageSaveDestination();
+    this.pageContextService.resetRteImageFormatsOverride();
     this.windowRef.nativeWindow.removeEventListener(
       'beforeunload',
       this.beforeUnloadHandler
