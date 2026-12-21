@@ -3421,9 +3421,7 @@ class StoryCommitLogEntryTests(test_utils.GenericTestBase):
         # TODO(#13059): Here we use MyPy ignore because after we fully type
         # the codebase we plan to get rid of the tests that intentionally
         # test wrong inputs that we can normally catch by typing.
-        self.commit_log_entry.post_commit_is_private = (
-            None  # type: ignore[assignment]
-        )
+        self.commit_log_entry.post_commit_is_private = None  # type: ignore[assignment]
         self._assert_validation_error(
             'Expected post_commit_is_private to be a bool, received None'
         )
@@ -3445,9 +3443,7 @@ class StoryCommitLogEntryTests(test_utils.GenericTestBase):
         # TODO(#13059): Here we use MyPy ignore because after we fully type
         # the codebase we plan to get rid of the tests that intentionally
         # test wrong inputs that we can normally catch by typing.
-        self.commit_log_entry.post_commit_community_owned = (
-            None  # type: ignore[assignment]
-        )
+        self.commit_log_entry.post_commit_community_owned = None  # type: ignore[assignment]
         self._assert_validation_error(
             'Expected post_commit_community_owned to be False, received None'
         )
