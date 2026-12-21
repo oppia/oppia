@@ -16,7 +16,7 @@
  * @fileoverview Module for the exploration player page.
  */
 
-import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
+import {NgModule} from '@angular/core';
 import {NgbModalModule, NgbPopoverModule} from '@ng-bootstrap/ng-bootstrap';
 import {CommonModule} from '@angular/common';
 import {ExplorationPlayerViewerCommonModule} from './exploration-player-viewer-common.module';
@@ -77,6 +77,5 @@ import {ExplorationPlayerPageAuthGuard} from './exploration-player-page-auth.gua
   ],
   providers: [HintAndSolutionModalService, FatigueDetectionService],
   exports: [LearnerLocalNavComponent, LearnerViewInfoComponent],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ExplorationPlayerPageModule {}
