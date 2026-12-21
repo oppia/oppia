@@ -81,7 +81,7 @@ SHARDS_SPEC_PATH: Final = os.path.join(
     os.getcwd(), 'scripts', 'backend_test_shards.json'
 )
 SHARDS_WIKI_LINK: Final = (
-    'https://github.com/oppia/oppia/wiki/Writing-backend-tests#common-errors'
+    'https://github.com/oppia/oppia/wiki/Backend-tests#common-errors'
 )
 _LOAD_TESTS_DIR: Final = os.path.join(
     os.getcwd(), 'core', 'tests', 'load_tests'
@@ -102,7 +102,7 @@ Run this script from the oppia root folder:
     python -m scripts.run_backend_tests
 IMPORTANT: Only one of --test_path, --test_targets, --run_on_changed_files,
 and --test_shard should be specified.
-"""
+""",
 )
 
 _EXCLUSIVE_GROUP: Final = _PARSER.add_mutually_exclusive_group()
@@ -617,16 +617,14 @@ def main(args: Optional[List[str]] = None) -> None:
                 else:
                     print('')
                     print(
-                        '-----------------------------------------------'
-                        '-------'
+                        '------------------------------------------------------'
                     )
                     print(
                         'WARNING : each test_target should point to the '
                         'test file.'
                     )
                     print(
-                        '-----------------------------------------------'
-                        '-------'
+                        '------------------------------------------------------'
                     )
                     print('')
                     time.sleep(3)
@@ -724,9 +722,7 @@ def main(args: Optional[List[str]] = None) -> None:
             '+----------------------------------------------------------------+'
         )
         print(
-            '|-------- '
-            'SUMMARY OF THE FILES WITH INCOMPLETE COVERAGE '
-            '---------|'
+            '|-------- SUMMARY OF THE FILES WITH INCOMPLETE COVERAGE ---------|'
         )
         print(
             '+----------------------------------------------------------------+'
@@ -749,8 +745,7 @@ def main(args: Optional[List[str]] = None) -> None:
             print('')
 
             print(
-                'For more information, please see our '
-                'backend tests wiki page:'
+                'For more information, please see our backend tests wiki page:'
             )
             print(
                 '    https://github.com/oppia/oppia/wiki/Backend-tests'

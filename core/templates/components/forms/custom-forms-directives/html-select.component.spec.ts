@@ -19,6 +19,7 @@
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {HtmlSelectComponent} from './html-select.component';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {By} from '@angular/platform-browser';
 
 describe('HTML Select Component', () => {
   let fixture: ComponentFixture<HtmlSelectComponent>;
@@ -65,5 +66,20 @@ describe('HTML Select Component', () => {
     component.updatedSelection();
 
     expect(component.onSelectionChange.emit).toHaveBeenCalledWith('1');
+  });
+
+  // An option selected via the keyboard does not fire a click event on the
+  // option, so the change must be propagated from the mat-select's
+  // selectionChange event, which fires for both mouse and keyboard selections.
+  it('should emit the new selection when the mat-select selection changes', () => {
+    fixture.detectChanges();
+    spyOn(component.onSelectionChange, 'emit');
+
+    component.selection = component.options[1];
+    fixture.debugElement
+      .query(By.css('mat-select'))
+      .triggerEventHandler('selectionChange', {value: component.options[1]});
+
+    expect(component.onSelectionChange.emit).toHaveBeenCalledWith('21');
   });
 });

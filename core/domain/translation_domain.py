@@ -147,6 +147,16 @@ class TranslatableContent:
             self.content_format.value
         )
 
+    def is_reviewer_only(self) -> bool:
+        """Checks whether the content is translatable only by reviewers.
+
+        Returns:
+            bool. Whether the content is translatable only by reviewers.
+        """
+        return (
+            self.is_data_format_list() or self.content_type == ContentType.RULE
+        )
+
 
 class TranslatedContent:
     """Class representing a translation of translatable content. For example,
@@ -482,21 +492,19 @@ class BaseTranslatableObject:
 
     def get_reviewer_only_content_count(self) -> int:
         """Returns the total number of content items in the exploration that
-        are only translatable by reviewers (e.g. content with
+        are only translatable by reviewers (e.g. rule inputs, content with
         'set_of_strings' data format).
 
         Returns:
             int. The number of reviewer-only content items.
         """
         count = 0
-        content_id_to_translatable_content = (
-            self.get_translatable_contents_collection().content_id_to_translatable_content
-        )
+        content_id_to_translatable_content = self.get_translatable_contents_collection().content_id_to_translatable_content
         for (
             _,
             translatable_content,
         ) in content_id_to_translatable_content.items():
-            if translatable_content.is_data_format_list():
+            if translatable_content.is_reviewer_only():
                 count += 1
         return count
 
@@ -532,9 +540,7 @@ class BaseTranslatableObject:
             next_content_id_index: int. The index for generating the Id
                 for a content.
         """
-        content_id_to_translatable_content = (
-            self.get_translatable_contents_collection().content_id_to_translatable_content
-        )
+        content_id_to_translatable_content = self.get_translatable_contents_collection().content_id_to_translatable_content
 
         for content_id in content_id_to_translatable_content.keys():
             content_id_suffix = content_id.split('_')[-1]
@@ -1077,9 +1083,9 @@ class WrittenTranslations:
                 language_code,
                 written_translation,
             ) in language_code_to_written_translation.items():
-                translations_mapping[content_id][
-                    language_code
-                ] = written_translation.to_dict()
+                translations_mapping[content_id][language_code] = (
+                    written_translation.to_dict()
+                )
         written_translations_dict: WrittenTranslationsDict = {
             'translations_mapping': translations_mapping
         }

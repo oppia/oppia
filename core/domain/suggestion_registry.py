@@ -21,7 +21,7 @@ from __future__ import annotations
 import copy
 import datetime
 
-from core import feconf, utils
+from core import android_validation_constants, feconf, utils
 from core.constants import constants
 from core.domain import (
     change_domain,
@@ -340,8 +340,7 @@ class BaseSuggestion:
         before accepting the suggestion.
         """
         raise NotImplementedError(
-            'Subclasses of BaseSuggestion should implement '
-            'pre_accept_validate.'
+            'Subclasses of BaseSuggestion should implement pre_accept_validate.'
         )
 
     def populate_old_value_of_change(self) -> None:
@@ -362,8 +361,7 @@ class BaseSuggestion:
         before updating the suggestion.
         """
         raise NotImplementedError(
-            'Subclasses of BaseSuggestion should implement '
-            'pre_update_validate.'
+            'Subclasses of BaseSuggestion should implement pre_update_validate.'
         )
 
     def get_all_html_content_strings(self) -> List[str]:
@@ -792,6 +790,27 @@ class SuggestionTranslateContent(BaseSuggestion):
                 % feconf.EXPLORATION_TITLE_TRANSLATION_CHAR_LIMIT
             )
 
+        topic_metadata_limits = {
+            feconf.TOPIC_NAME_CONTENT_ID: (
+                android_validation_constants.MAX_CHARS_IN_TOPIC_NAME
+            ),
+            feconf.TOPIC_DESCRIPTION_CONTENT_ID: (
+                android_validation_constants.MAX_CHARS_IN_TOPIC_DESCRIPTION
+            ),
+        }
+        limit = topic_metadata_limits.get(self.change_cmd.content_id)
+        if (
+            self.target_type == feconf.ENTITY_TYPE_TOPIC
+            and limit is not None
+            and isinstance(self.change_cmd.translation_html, str)
+            and len(self.change_cmd.translation_html) > limit
+        ):
+            raise utils.ValidationError(
+                'Translation exceeds the allowed character limit. The '
+                'translation for the above content must be %s characters '
+                'or fewer.' % limit
+            )
+
     def pre_update_validate(
         self, change_cmd: exp_domain.ExplorationChange
     ) -> None:
@@ -1021,9 +1040,7 @@ class SuggestionAddQuestion(BaseSuggestion):
         self.target_id = target_id
         self.target_version_at_submission = target_version_at_submission
         self.author_id = author_id
-        self.change_cmd: (
-            question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd
-        ) = question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd(  # pylint: disable=line-too-long
+        self.change_cmd: question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd = question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd(  # pylint: disable=line-too-long
             change_cmd
         )
         self.score_category = score_category

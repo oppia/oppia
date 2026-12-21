@@ -33,7 +33,6 @@ import {CertificateAssessmentTitledBackgroundBannerComponent} from './certificat
     BackgroundBannerModule,
   ],
   declarations: [CertificateAssessmentTitledBackgroundBannerComponent],
-  entryComponents: [CertificateAssessmentTitledBackgroundBannerComponent],
   exports: [CertificateAssessmentTitledBackgroundBannerComponent],
 })
 export class CertificateAssessmentTitledBackgroundBannerModule {}
