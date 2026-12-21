@@ -87,6 +87,7 @@ from core.jobs.batch_jobs import (  # pylint: disable=unused-import
 )
 from core.jobs.batch_jobs.datastore_audit import (  # pylint: disable=unused-import
     config_jobs,
+    user_jobs,
 )
 
 from typing import List, Type

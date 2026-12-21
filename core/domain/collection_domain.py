@@ -30,7 +30,7 @@ import string
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import change_domain
+from core.domain import change_domain, collection_domain_errors
 
 from typing import Dict, Final, List, Literal, Optional, TypedDict, cast
 
@@ -157,19 +157,23 @@ class CollectionProgress:
                 or re.fullmatch(feconf.PSEUDONYMOUS_ID_REGEX, self.user_id)
             )
         ):
-            raise utils.ValidationError('Invalid user ID: %s' % self.user_id)
+            raise collection_domain_errors.InvalidUserIdError(
+                'Invalid user ID: %s' % self.user_id
+            )
 
         if not isinstance(self.collection_id, str) or not re.fullmatch(
             _COLLECTION_PROGRESS_ID_REGEX, self.collection_id
         ):
-            raise utils.ValidationError(
+            raise collection_domain_errors.InvalidCollectionIdError(
                 'Invalid collection ID: %s' % self.collection_id
             )
 
         if not isinstance(self.completed_explorations, list):
-            raise utils.ValidationError(
-                'Expected completed explorations to be a list, received %s'
-                % self.completed_explorations
+            raise (
+                collection_domain_errors.InvalidCompletedExplorationsTypeError(
+                    'Expected completed explorations to be a list, received %s'
+                    % self.completed_explorations
+                )
             )
 
         if any(
@@ -177,15 +181,17 @@ class CollectionProgress:
             or not re.fullmatch(_COLLECTION_PROGRESS_ID_REGEX, exploration_id)
             for exploration_id in self.completed_explorations
         ):
-            raise utils.ValidationError(
+            raise collection_domain_errors.InvalidCompletedExplorationIdError(
                 'Completed explorations must contain valid exploration IDs.'
             )
 
         if len(self.completed_explorations) != len(
             set(self.completed_explorations)
         ):
-            raise utils.ValidationError(
-                'Completed explorations must not contain duplicate IDs.'
+            raise (
+                collection_domain_errors.DuplicateCompletedExplorationIdsError(
+                    'Completed explorations must not contain duplicate IDs.'
+                )
             )
 
 

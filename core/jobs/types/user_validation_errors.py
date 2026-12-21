@@ -70,3 +70,16 @@ class DraftChangeListLastUpdatedInvalidError(
             'when job was run' % model.draft_change_list_last_updated
         )
         super().__init__(message, model)
+
+
+class InvalidCollectionProgressIdError(
+    base_validation_errors.BaseValidationError
+):
+    """Error class for collection progress models whose ID does not match
+    '[user_id].[collection_id]'.
+    """
+
+    def __init__(self, model: user_models.CollectionProgressModel) -> None:
+        expected_id = '%s.%s' % (model.user_id, model.collection_id)
+        message = 'id does not match expected format "%s"' % expected_id
+        super().__init__(message, model)

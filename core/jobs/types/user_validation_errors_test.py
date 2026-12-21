@@ -133,3 +133,24 @@ class DraftChangeListLastUpdatedInvalidErrorTests(
             'updated %s is greater than the time when job was run'
             % last_updated,
         )
+
+
+class InvalidCollectionProgressIdErrorTests(
+    base_validation_errors_test.AuditErrorsTestBase
+):
+    def test_message(self) -> None:
+        model = user_models.CollectionProgressModel(
+            id='wrong.id',
+            user_id='user_1',
+            collection_id='collection_1',
+            created_on=self.YEAR_AGO,
+            last_updated=self.NOW,
+        )
+        error = user_validation_errors.InvalidCollectionProgressIdError(model)
+
+        self.assertEqual(
+            error.stderr,
+            'InvalidCollectionProgressIdError in CollectionProgressModel'
+            '(id="wrong.id"): id does not match expected format '
+            '"user_1.collection_1"',
+        )

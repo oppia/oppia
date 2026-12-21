@@ -20,7 +20,11 @@ from __future__ import annotations
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import collection_domain, collection_services
+from core.domain import (
+    collection_domain,
+    collection_domain_errors,
+    collection_services,
+)
 from core.tests import test_utils
 
 from typing import List, cast
@@ -82,7 +86,8 @@ class CollectionProgressTests(test_utils.GenericTestBase):
         for user_id in [None, '', 'invalid', f'{self.USER_ID}extra']:
             with self.subTest(user_id=user_id):
                 with self.assertRaisesRegex(
-                    utils.ValidationError, 'Invalid user ID'
+                    collection_domain_errors.InvalidUserIdError,
+                    'Invalid user ID',
                 ):
                     # Here we use cast because this test passes invalid ID types.
                     collection_domain.CollectionProgress(
@@ -93,7 +98,8 @@ class CollectionProgressTests(test_utils.GenericTestBase):
         for collection_id in [None, '', 'id-1', 'é']:
             with self.subTest(collection_id=collection_id):
                 with self.assertRaisesRegex(
-                    utils.ValidationError, 'Invalid collection ID'
+                    collection_domain_errors.InvalidCollectionIdError,
+                    'Invalid collection ID',
                 ):
                     # Here we use cast because this test passes invalid ID types.
                     collection_domain.CollectionProgress(
@@ -102,7 +108,7 @@ class CollectionProgressTests(test_utils.GenericTestBase):
 
     def test_invalid_completed_explorations_are_rejected(self) -> None:
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            collection_domain_errors.InvalidCompletedExplorationsTypeError,
             'Expected completed explorations to be a list',
         ):
             # Here we use cast because this test passes a string instead of a list.
@@ -113,7 +119,7 @@ class CollectionProgressTests(test_utils.GenericTestBase):
         for exploration_id in [None, '', 'exp-1', 'é']:
             with self.subTest(exploration_id=exploration_id):
                 with self.assertRaisesRegex(
-                    utils.ValidationError,
+                    collection_domain_errors.InvalidCompletedExplorationIdError,
                     'Completed explorations must contain valid exploration IDs',
                 ):
                     # Here we use cast because this test passes invalid ID types.
@@ -122,7 +128,7 @@ class CollectionProgressTests(test_utils.GenericTestBase):
                     ).validate()
 
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            collection_domain_errors.DuplicateCompletedExplorationIdsError,
             'Completed explorations must not contain duplicate IDs',
         ):
             collection_domain.CollectionProgress(
