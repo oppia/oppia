@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for the image editor.
  */
 
-// @ts-nocheck
-
 import {
   HttpClientTestingModule,
   HttpTestingController,
@@ -322,8 +320,8 @@ describe('ImageEditor', () => {
   };
 
   class MockImageUploadHelperService {
-    convertImageDataToImageFile(dataURI: string) {
-      return dataURI;
+    convertImageDataToImageFile(dataURI: string): Blob {
+      return new Blob([dataURI]);
     }
 
     generateImageFilename(
@@ -676,16 +674,9 @@ describe('ImageEditor', () => {
   it('should update crop area while user is dragging the crop area', () => {
     spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(468);
     spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(216);
-    spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-      offsetLeft: 0,
-      offsetTop: 0,
-      offsetParent: null,
-      classList: {
-        contains: (text: string) => {
-          return false;
-        },
-      },
-    });
+    spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+      document.createElement('div')
+    );
     component.userIsDraggingCropArea = true;
     component.cropArea = {
       x1: 20,
@@ -728,16 +719,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(468);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(216);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = true;
       component.cropArea = {
@@ -772,16 +756,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(468);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(216);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = true;
       component.cropArea = {
@@ -816,16 +793,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(468);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(216);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = true;
       component.cropArea = {
@@ -860,16 +830,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(468);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(216);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = true;
       component.cropArea = {
@@ -904,16 +867,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(468);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(216);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = true;
       component.cropArea = {
@@ -948,16 +904,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(468);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(216);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = true;
       component.cropArea = {
@@ -992,16 +941,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(468);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(216);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = true;
       component.cropArea = {
@@ -1036,16 +978,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(468);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(216);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = true;
       component.cropArea = {
@@ -1080,16 +1015,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = false;
       component.cropArea = {
@@ -1123,16 +1051,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(660);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = false;
       component.cropArea = {
@@ -1166,16 +1087,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(560);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = false;
       component.cropArea = {
@@ -1209,16 +1123,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(660);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(560);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = false;
       component.cropArea = {
@@ -1252,16 +1159,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(390);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = false;
       component.cropArea = {
@@ -1293,16 +1193,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(500);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = false;
       component.cropArea = {
@@ -1334,16 +1227,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(660);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(500);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = false;
       component.cropArea = {
@@ -1375,16 +1261,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(400);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(560);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = false;
       component.cropArea = {
@@ -1418,16 +1297,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(400);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(500);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = false;
       component.cropArea = {
@@ -1461,16 +1333,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(200);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(200);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.userIsDraggingCropArea = false;
       component.userIsResizingCropArea = false;
       component.cropArea = {
@@ -1502,16 +1367,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(468);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(216);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.cropArea = {
         x1: 360,
         y1: 420,
@@ -1547,16 +1405,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(400);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(560);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       component.cropArea = {
         x1: 360,
         y1: 420,
@@ -1802,7 +1653,7 @@ describe('ImageEditor', () => {
 
   it("should crop svg when user clicks the 'crop' button", () => {
     spyOn(gifshot, 'createGIF').and.callFake(
-      (obj: object, func: (response: object) => void) => {
+      (obj: {images: string[]}, func: (response: object) => void) => {
         func({image: obj.images});
       }
     );
@@ -1820,7 +1671,7 @@ describe('ImageEditor', () => {
     component.confirmCropImage();
 
     expect(component.updateDimensions).toHaveBeenCalledWith(
-      jasmine.any(String),
+      jasmine.any(Blob),
       component.data.metadata.uploadedImageData as string,
       276.57142857142856,
       237.0612244897959
@@ -1831,7 +1682,7 @@ describe('ImageEditor', () => {
 
   it("should crop png when user clicks the 'crop' button", () => {
     spyOn(gifshot, 'createGIF').and.callFake(
-      (obj: object, func: (response: object) => void) => {
+      (obj: {images: string[]}, func: (response: object) => void) => {
         func({image: obj.images});
       }
     );
@@ -1883,8 +1734,8 @@ describe('ImageEditor', () => {
     component.confirmCropImage();
 
     expect(component.updateDimensions).toHaveBeenCalledWith(
+      jasmine.any(Blob),
       jasmine.any(String),
-      component.data.metadata.uploadedImageData,
       140,
       120
     );
@@ -2218,16 +2069,9 @@ describe('ImageEditor', () => {
     'should throw error when crop canvas context is null in' +
       ' getCroppedImageData',
     async () => {
-      spyOn(document, 'createElement').and.returnValue({
-        width: 0,
-        height: 0,
-        getContext: (txt: string) => {
-          return null;
-        },
-        toDataURL: (str: string, x: number) => {
-          return 'data:image/png;base64,abc';
-        },
-      });
+      const canvas = document.createElement('canvas');
+      spyOn(canvas, 'getContext').and.returnValue(null);
+      spyOn(document, 'createElement').and.returnValue(canvas);
 
       // This throws "Property 'getCroppedGIFDataAsync' is private". We
       // need to suppress this error because we are testing the private
@@ -2656,16 +2500,9 @@ describe('ImageEditor', () => {
     fakeAsync(() => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       spyOn(gifshot, 'createGIF').and.callFake(
         (obj: object, func: (response: object) => void) => {
           func(obj);
@@ -2725,16 +2562,9 @@ describe('ImageEditor', () => {
   it('should not save uploaded gif when file size over 100 KB', done => {
     spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
     spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-    spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-      offsetLeft: 0,
-      offsetTop: 0,
-      offsetParent: null,
-      classList: {
-        contains: (text: string) => {
-          return false;
-        },
-      },
-    });
+    spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+      document.createElement('div')
+    );
     spyOn(gifshot, 'createGIF').and.callFake(
       (obj: object, func: (response: object) => void) => {
         func({
@@ -2768,39 +2598,36 @@ describe('ImageEditor', () => {
     'should handle canvas context null when processing GIF frames' +
       ' in processGIFImage',
     fakeAsync(() => {
-      const frameData = [
+      type GifFrames =
+        ReturnType<GifFramesService['getFrames']> extends Promise<infer T>
+          ? T
+          : never;
+
+      const sourceCanvas = document.createElement('canvas');
+      spyOn(sourceCanvas, 'getContext').and.returnValue(null);
+
+      const frameData: GifFrames = [
         {
-          getImage: () => {
-            return {
-              getContext: () => {
-                return null;
-              },
-              toDataURL: () => {
-                return 'data:image/png;base64,abc';
-              },
-              width: 100,
-              height: 100,
-            };
-          },
+          getImage: () => sourceCanvas,
           frameInfo: {
             disposal: 2,
           },
         },
       ];
 
-      let errorCaught: Error | null = null;
-      spyOn(gifFrames, 'getFrames').and.returnValue({
-        then: (callback: Function) => {
-          const result = Promise.resolve(callback(frameData));
-          result.catch((err: Error) => {
-            errorCaught = err;
-          });
-          return {
-            then: () => {},
-            catch: () => {},
-          };
-        },
+      const errorCaught: {error: Error | null} = {error: null};
+      const framesPromise = Promise.resolve(frameData);
+      const originalThen = framesPromise.then.bind(framesPromise);
+
+      spyOn(framesPromise, 'then').and.callFake(onfulfilled => {
+        const result = originalThen(onfulfilled);
+        result.catch((err: Error) => {
+          errorCaught.error = err;
+        });
+        return result;
       });
+
+      spyOn(gifFrames, 'getFrames').and.returnValue(framesPromise);
 
       spyOn(gifshot, 'createGIF').and.stub();
 
@@ -2815,10 +2642,8 @@ describe('ImageEditor', () => {
       component.saveUploadedFile();
       tick();
 
-      expect(errorCaught).not.toBeNull();
-      expect((errorCaught as Error).message).toBe(
-        'Could not get canvas context.'
-      );
+      expect(errorCaught.error).not.toBeNull();
+      expect(errorCaught.error?.message).toBe('Could not get canvas context.');
     })
   );
 
@@ -2829,16 +2654,9 @@ describe('ImageEditor', () => {
       spyOn(alertsService, 'addWarning');
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       spyOn(gifshot, 'createGIF').and.callFake(
         (obj: object, func: (response: object) => void) => {
           func(obj);
@@ -2891,16 +2709,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
         AppConstants.IMAGE_SAVE_DESTINATION_LOCAL_STORAGE
       );
@@ -2920,16 +2731,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       spyOn(document, 'createElement').and.callFake(
         jasmine.createSpy('createElement').and.returnValue({
           width: 0,
@@ -2968,16 +2772,9 @@ describe('ImageEditor', () => {
   it('should not save uploaded png when file size is over 100 KB', () => {
     spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
     spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-    spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-      offsetLeft: 0,
-      offsetTop: 0,
-      offsetParent: null,
-      classList: {
-        contains: (text: string) => {
-          return false;
-        },
-      },
-    });
+    spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+      document.createElement('div')
+    );
     spyOn(document, 'createElement').and.callFake(
       jasmine.createSpy('createElement').and.returnValue({
         width: 0,
@@ -3027,16 +2824,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       spyOn(document, 'createElement').and.callFake(
         jasmine.createSpy('createElement').and.returnValue({
           width: 0,
@@ -3087,16 +2877,9 @@ describe('ImageEditor', () => {
     () => {
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       spyOn(document, 'createElement').and.callFake(
         jasmine.createSpy('createElement').and.returnValue({
           width: 0,
@@ -3141,16 +2924,9 @@ describe('ImageEditor', () => {
       spyOn(alertsService, 'addWarning');
       spyOnProperty(MouseEvent.prototype, 'offsetX').and.returnValue(360);
       spyOnProperty(MouseEvent.prototype, 'offsetY').and.returnValue(420);
-      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue({
-        offsetLeft: 0,
-        offsetTop: 0,
-        offsetParent: null,
-        classList: {
-          contains: (text: string) => {
-            return false;
-          },
-        },
-      });
+      spyOnProperty(MouseEvent.prototype, 'target').and.returnValue(
+        document.createElement('div')
+      );
       spyOn(document, 'createElement').and.callFake(
         jasmine.createSpy('createElement').and.returnValue({
           width: 0,
