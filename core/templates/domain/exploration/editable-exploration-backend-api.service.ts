@@ -20,9 +20,14 @@ import {HttpClient} from '@angular/common/http';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {AppConstants} from 'app.constants';
-import {ExplorationBackendDict} from './exploration.model';
+import {
+  EditableExplorationBackendDict,
+  EditableExplorationBackendResponse,
+  createEditableExplorationFromBackendDict,
+} from './editable-exploration.model';
+import {LoggerService} from 'services/contextual/logger.service';
 import {ExplorationChange} from './exploration-draft.model';
-import {tap} from 'rxjs/operators';
+import {map, tap} from 'rxjs/operators';
 import {Injectable} from '@angular/core';
 
 @Injectable({
@@ -32,16 +37,26 @@ export class EditableExplorationBackendApiService {
   constructor(
     private httpClient: HttpClient,
     private readOnlyExplorationBackendApiService: ReadOnlyExplorationBackendApiService,
-    private urlInterpolationService: UrlInterpolationService
+    private urlInterpolationService: UrlInterpolationService,
+    private loggerService: LoggerService
   ) {}
 
   private async _fetchExplorationAsync(
     explorationId: string,
     applyDraft: boolean
-  ): Promise<ExplorationBackendDict> {
+  ): Promise<EditableExplorationBackendResponse> {
     return this.httpClient
-      .get<ExplorationBackendDict>(
+      .get<EditableExplorationBackendDict>(
         this._getExplorationUrl(explorationId, applyDraft)
+      )
+      .pipe(
+        map(response =>
+          createEditableExplorationFromBackendDict(
+            response,
+            this.loggerService,
+            this.urlInterpolationService
+          )
+        )
       )
       .toPromise();
   }
@@ -51,7 +66,7 @@ export class EditableExplorationBackendApiService {
     explorationVersion: number,
     commitMessage: string,
     changeList: ExplorationChange[]
-  ): Promise<ExplorationBackendDict> {
+  ): Promise<EditableExplorationBackendResponse> {
     const putData = {
       version: explorationVersion,
       commit_message: commitMessage,
@@ -59,18 +74,24 @@ export class EditableExplorationBackendApiService {
     };
 
     return this.httpClient
-      .put<ExplorationBackendDict>(
+      .put<EditableExplorationBackendDict>(
         this._getExplorationUrl(explorationId, false),
         putData
       )
       .pipe(
-        tap(
+        tap(() =>
           // Delete from the ReadOnlyExplorationBackendApiService's cache
           // As the two versions of the data (learner and editor) now differ.
-          _ =>
-            this.readOnlyExplorationBackendApiService.deleteExplorationFromCache(
-              explorationId
-            )
+          this.readOnlyExplorationBackendApiService.deleteExplorationFromCache(
+            explorationId
+          )
+        ),
+        map(response =>
+          createEditableExplorationFromBackendDict(
+            response,
+            this.loggerService,
+            this.urlInterpolationService
+          )
         )
       )
       .toPromise();
@@ -114,13 +135,13 @@ export class EditableExplorationBackendApiService {
 
   async fetchExplorationAsync(
     explorationId: string
-  ): Promise<ExplorationBackendDict> {
+  ): Promise<EditableExplorationBackendResponse> {
     return this._fetchExplorationAsync(explorationId, false);
   }
 
   async fetchApplyDraftExplorationAsync(
     explorationId: string
-  ): Promise<ExplorationBackendDict> {
+  ): Promise<EditableExplorationBackendResponse> {
     return this._fetchExplorationAsync(explorationId, true);
   }
 
@@ -145,7 +166,7 @@ export class EditableExplorationBackendApiService {
     explorationVersion: number,
     commitMessage: string,
     changeList: ExplorationChange[]
-  ): Promise<ExplorationBackendDict> {
+  ): Promise<EditableExplorationBackendResponse> {
     return this._updateExplorationAsync(
       explorationId,
       explorationVersion,

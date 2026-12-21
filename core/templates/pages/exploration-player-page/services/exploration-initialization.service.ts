@@ -78,13 +78,10 @@ export class ExplorationInitializationService {
       let featuresData: ExplorationFeatures = combinedData[1];
 
       this.explorationFeaturesService.init(
-        {
-          param_changes: explorationData.param_changes,
-          states: explorationData.states,
-        },
+        explorationData.exploration,
         featuresData
       );
-      const explorationLanguageCode = explorationData.language_code;
+      const explorationLanguageCode = explorationData.exploration.languageCode;
       const displayableLanguageCodes =
         this.entityTranslationsService.getDisplayableLanguageCodesForPreview(
           explorationData.displayable_language_codes || [],
@@ -92,7 +89,7 @@ export class ExplorationInitializationService {
         );
 
       this.explorationEngineService.init(
-        explorationData,
+        explorationData.exploration,
         0,
         null,
         explorationData.auto_tts_enabled,
