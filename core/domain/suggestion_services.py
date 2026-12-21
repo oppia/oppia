@@ -860,8 +860,8 @@ def remove_translation_contribution_stats_for_exp_ids(
         collections.defaultdict(lambda: collections.defaultdict(int))
     )
     for suggestion in get_suggestions_by_ids(suggestion_ids):
-        if suggestion is None:
-            continue
+        # The ids were just queried, so every suggestion exists.
+        assert suggestion is not None
         # Here we use cast because translation_html can be either a string or
         # a list of strings at runtime, although its command type declares
         # str.
@@ -922,81 +922,75 @@ def remove_translation_contribution_stats_for_exp_ids(
         )
 
 
-def move_question_contribution_stats_for_skills(
+def recompute_question_contribution_stats_for_topic(
     topic_id: str,
-    removed_skill_ids: List[str],
-    added_skill_ids: List[str],
+    changed_skill_ids: List[str],
+    current_skill_ids: List[str],
 ) -> None:
-    """Updates the QuestionContributionStatsModels of the given topic when
-    skills are removed from or added to it. Models left with no submitted
-    questions are deleted so that they are not shown.
+    """Recomputes the QuestionContributionStatsModels of the given topic for
+    every contributor who suggested a question on a skill that was added to or
+    removed from it. Counts and contribution dates are rebuilt from the
+    contributor's question suggestions on the topic's current skills, and
+    models left with no submitted questions are deleted.
 
     Args:
         topic_id: str. The ID of the topic whose skills changed.
-        removed_skill_ids: list(str). The IDs of skills removed from the topic.
-        added_skill_ids: list(str). The IDs of skills added to the topic.
+        changed_skill_ids: list(str). The IDs of skills added to or removed
+            from the topic.
+        current_skill_ids: list(str). The IDs of all skills the topic has
+            after the change.
     """
-    deltas: Dict[str, Dict[str, int]] = collections.defaultdict(
-        lambda: collections.defaultdict(int)
-    )
-    dates: Dict[str, List[datetime.date]] = collections.defaultdict(list)
-    for skill_ids, sign in ((removed_skill_ids, -1), (added_skill_ids, 1)):
-        for skill_id in skill_ids:
-            for suggestion in query_suggestions(
-                [
-                    ('suggestion_type', feconf.SUGGESTION_TYPE_ADD_QUESTION),
-                    ('target_id', skill_id),
-                ]
-            ):
-                delta = deltas[suggestion.author_id]
-                delta['submitted_questions_count'] += sign
-                if suggestion.status == suggestion_models.STATUS_ACCEPTED:
-                    delta['accepted_questions_count'] += sign
-                    if not suggestion.edited_by_reviewer:
-                        delta[
-                            'accepted_questions_without_reviewer_edits_count'
-                        ] += sign
-                if sign > 0:
-                    dates[suggestion.author_id].append(
-                        suggestion.last_updated.date()
-                    )
+    author_ids = {
+        model.author_id
+        for model in (
+            suggestion_models.GeneralSuggestionModel.get_question_suggestions_with_skill_ids(
+                changed_skill_ids
+            )
+        )
+    }
+    suggestions_by_author: Dict[
+        str, List[suggestion_models.GeneralSuggestionModel]
+    ] = collections.defaultdict(list)
+    for model in suggestion_models.GeneralSuggestionModel.get_question_suggestions_with_skill_ids(
+        current_skill_ids
+    ):
+        if model.author_id in author_ids:
+            suggestions_by_author[model.author_id].append(model)
 
     models_to_put = []
     models_to_delete = []
-    for author_id, delta in deltas.items():
-        model = suggestion_models.QuestionContributionStatsModel.get(
+    for author_id in sorted(author_ids):
+        suggestions = suggestions_by_author[author_id]
+        stats_model = suggestion_models.QuestionContributionStatsModel.get(
             author_id, topic_id
         )
-        if model is None:
-            if delta['submitted_questions_count'] <= 0:
-                continue
+        if not suggestions:
+            if stats_model is not None:
+                models_to_delete.append(stats_model)
+            continue
+        accepted = [
+            s
+            for s in suggestions
+            if s.status == suggestion_models.STATUS_ACCEPTED
+        ]
+        dates = [s.last_updated.date() for s in suggestions]
+        values = {
+            'submitted_questions_count': len(suggestions),
+            'accepted_questions_count': len(accepted),
+            'accepted_questions_without_reviewer_edits_count': len(
+                [s for s in accepted if not s.edited_by_reviewer]
+            ),
+            'first_contribution_date': min(dates),
+            'last_contribution_date': max(dates),
+        }
+        if stats_model is None:
             suggestion_models.QuestionContributionStatsModel.create(
-                contributor_user_id=author_id,
-                topic_id=topic_id,
-                submitted_questions_count=delta['submitted_questions_count'],
-                accepted_questions_count=max(
-                    delta['accepted_questions_count'], 0
-                ),
-                accepted_questions_without_reviewer_edits_count=max(
-                    delta['accepted_questions_without_reviewer_edits_count'], 0
-                ),
-                first_contribution_date=min(dates[author_id]),
-                last_contribution_date=max(dates[author_id]),
+                contributor_user_id=author_id, topic_id=topic_id, **values
             )
             continue
-        for field, amount in delta.items():
-            setattr(model, field, max(getattr(model, field) + amount, 0))
-        if dates[author_id]:
-            model.first_contribution_date = min(
-                [model.first_contribution_date] + dates[author_id]
-            )
-            model.last_contribution_date = max(
-                [model.last_contribution_date] + dates[author_id]
-            )
-        if model.submitted_questions_count == 0:
-            models_to_delete.append(model)
-        else:
-            models_to_put.append(model)
+        for field, value in values.items():
+            setattr(stats_model, field, value)
+        models_to_put.append(stats_model)
 
     if models_to_put:
         suggestion_models.QuestionContributionStatsModel.update_timestamps_multi(

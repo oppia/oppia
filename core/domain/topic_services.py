@@ -1558,10 +1558,10 @@ def update_topic_and_subtopic_pages(
     old_skill_ids = set(old_topic.get_all_skill_ids())
     new_skill_ids = set(updated_topic.get_all_skill_ids())
     if old_skill_ids != new_skill_ids:
-        suggestion_services.move_question_contribution_stats_for_skills(
+        suggestion_services.recompute_question_contribution_stats_for_topic(
             topic_id,
-            sorted(old_skill_ids - new_skill_ids),
-            sorted(new_skill_ids - old_skill_ids),
+            sorted(old_skill_ids ^ new_skill_ids),
+            sorted(new_skill_ids),
         )
 
     if old_topic.name != updated_topic.name:
@@ -2000,6 +2000,16 @@ def delete_topic(
     topic = topic_fetchers.get_topic_by_id(topic_id, strict=False)
 
     topic_model = topic_models.TopicModel.get(topic_id)
+    suggestion_services.recompute_question_contribution_stats_for_topic(
+        topic_id,
+        topic_model.uncategorized_skill_ids
+        + [
+            skill_id
+            for subtopic in topic_model.subtopics
+            for skill_id in subtopic['skill_ids']
+        ],
+        [],
+    )
     for subtopic in topic_model.subtopics:
         subtopic_page_services.delete_subtopic_page(
             committer_id, topic_id, subtopic['id']

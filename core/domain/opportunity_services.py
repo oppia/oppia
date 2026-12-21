@@ -1323,13 +1323,16 @@ def delete_exploration_opportunities_corresponding_to_topic(
     Args:
         topic_id: str. The ID of the topic.
     """
-    exp_opportunity_models = (
+    exp_opportunity_models = list(
         opportunity_models.ExplorationOpportunitySummaryModel.get_by_topic(
             topic_id
         )
     )
+    suggestion_services.remove_translation_contribution_stats_for_exp_ids(
+        [model.id for model in exp_opportunity_models]
+    )
     opportunity_models.ExplorationOpportunitySummaryModel.delete_multi(
-        list(exp_opportunity_models)
+        exp_opportunity_models
     )
 
 
@@ -1389,6 +1392,9 @@ def delete_exp_opportunities_corresponding_to_story(story_id: str) -> None:
         exp_opprtunity_model_class.get_all()
         .filter(exp_opprtunity_model_class.story_id == story_id)
         .fetch()
+    )
+    suggestion_services.remove_translation_contribution_stats_for_exp_ids(
+        [model.id for model in exp_opportunity_models]
     )
     exp_opprtunity_model_class.delete_multi(list(exp_opportunity_models))
 
