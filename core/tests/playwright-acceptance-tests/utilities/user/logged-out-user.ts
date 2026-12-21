@@ -5083,7 +5083,9 @@ export class LoggedOutUser extends BaseUser {
    * Checks if the photo upload error message is visible.
    * @param {string} expectedText - The expected text of the error message.
    */
-  async expectPhotoUploadErrorMessageToBe(expectedText: string): Promise<void> {
+  async expectPhotoUploadErrorMessageInDefectReportModalToBe(
+    expectedText: string
+  ): Promise<void> {
     await this.expectElementToBeVisible(photoUploadErrorMessage);
     await this.expectTextContentToContain(
       photoUploadErrorMessage,

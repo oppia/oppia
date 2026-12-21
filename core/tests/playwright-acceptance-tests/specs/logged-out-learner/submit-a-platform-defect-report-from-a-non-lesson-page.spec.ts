@@ -81,7 +81,7 @@ test.describe('Logged-Out User', function () {
     );
     // Add a screenshot of size greater than 1MB.
     await loggedOutLearner.addFeedbackScreenshot(FILEPATHS.BANNER_HIGH_RES);
-    await loggedOutLearner.expectPhotoUploadErrorMessageToBe(
+    await loggedOutLearner.expectPhotoUploadErrorMessageInDefectReportModalToBe(
       'The maximum allowed file size is 1024 KB (2.1 MB given)'
     );
     await loggedOutLearner.expectScreenshotToMatch(
@@ -89,7 +89,7 @@ test.describe('Logged-Out User', function () {
     );
     // Add an invalid file type.
     await loggedOutLearner.addFeedbackScreenshot(FILEPATHS.SAMPLE_TEST_PDF);
-    await loggedOutLearner.expectPhotoUploadErrorMessageToBe(
+    await loggedOutLearner.expectPhotoUploadErrorMessageInDefectReportModalToBe(
       'This file is not recognized as an image'
     );
     await loggedOutLearner.expectScreenshotToMatch(
