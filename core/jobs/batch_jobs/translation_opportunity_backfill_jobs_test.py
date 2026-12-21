@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 
-from core import feature_flag_list, feconf
+from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.domain import (
     exp_domain,
@@ -28,6 +28,7 @@ from core.domain import (
     rights_manager,
     skill_domain,
     skill_services,
+    user_services,
 )
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs import translation_opportunity_backfill_jobs
@@ -91,14 +92,56 @@ def get_opportunity_model(
     return model
 
 
+def _create_user(
+    test_case: test_utils.GenericTestBase, email: str, username: str
+) -> str:
+    """Creates a user directly, bypassing the sign-up web flow.
+
+    The sign-up flow renders and submits web pages and fetches an avatar, all
+    of which make tests slower without exercising any job behaviour. The jobs
+    only need the user to exist with a username and an up-to-date terms
+    agreement, so those are set directly here.
+
+    Args:
+        test_case: GenericTestBase. The test case creating the user.
+        email: str. The email of the user.
+        username: str. The username of the user.
+
+    Returns:
+        str. The user ID of the newly created user.
+    """
+    user_settings = user_services.create_new_user(
+        test_case.get_auth_id_from_email(email), email
+    )
+    user_settings.username = username
+    # Web handlers treat accounts without an up-to-date terms agreement as
+    # partially logged in and block them, so record the agreement.
+    user_settings.last_agreed_to_terms = utils.get_current_utc_datetime()
+    # The sign-up flow logs the user in and records this, which prevents the
+    # first handler request from writing a redundant login timestamp.
+    user_settings.last_logged_in = utils.get_current_utc_datetime()
+    user_services.save_user_settings(user_settings)
+    return user_settings.user_id
+
+
 class TranslationOpportunityJobTestBase(
     job_test_utils.JobTestBase, test_utils.GenericTestBase
 ):
-    """Base class for testing translation opportunity jobs."""
+    """Base class for testing translation opportunity jobs.
+
+    None of these tests depend on the default super admin, so we skip creating
+    it: every creation runs a full sign-up, which is slow and untested here.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup('author@example.com', 'author')
+        # The default super admin sign-up used to log the user out as a side
+        # effect. Since we skip that sign-up, reset the login state explicitly
+        # so that tests always start as guests.
+        self.logout()
+        _create_user(self, 'author@example.com', 'author')
         self.author_id = self.get_user_id_from_email('author@example.com')
         self.exp_id = 'exp_1'
 
@@ -1087,11 +1130,21 @@ class AuditBackfillExplorationTranslationOpportunityModelJobTests(
 class SkillOpportunityJobTestBase(
     job_test_utils.JobTestBase, test_utils.GenericTestBase
 ):
-    """Base class for testing skill translation opportunity jobs."""
+    """Base class for testing skill translation opportunity jobs.
+
+    None of these tests depend on the default super admin, so we skip creating
+    it: every creation runs a full sign-up, which is slow and untested here.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup('skillauthor@example.com', 'skillauthor')
+        # The default super admin sign-up used to log the user out as a side
+        # effect. Since we skip that sign-up, reset the login state explicitly
+        # so that tests always start as guests.
+        self.logout()
+        _create_user(self, 'skillauthor@example.com', 'skillauthor')
         self.admin_id = self.get_user_id_from_email('skillauthor@example.com')
         self.skill_id = 'skill_1'
 

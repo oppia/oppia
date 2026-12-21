@@ -77,38 +77,41 @@ class EnableFeatureFlagTests(test_utils.GenericTestBase):
 class ScalabilityTestDecoratorTests(test_utils.GenericTestBase):
     """Tests for test_utils.scalability_test."""
 
-    def test_scalability_test_runs_when_env_var_is_not_set(self) -> None:
-        was_called = []
+    def test_scalability_test_runs_when_not_excluded(self) -> None:
+        with mock.patch.dict(
+            os.environ, {common.SKIP_SCALABILITY_TESTS_ENV_VAR: ''}
+        ):
 
-        # The test subprocess may inherit OPPIA_SKIP_SCALABILITY_TESTS=1 when
-        # the suite is run with --exclude_scalability_tests, so clear it
-        # before applying the decorator.
-        with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop(common.SKIP_SCALABILITY_TESTS_ENV_VAR, None)
+            class SampleTestCase(unittest.TestCase):
+                """Test case whose scalability test should run."""
 
-            @test_utils.scalability_test
-            def sample_test() -> None:
-                was_called.append(True)
+                @test_utils.scalability_test
+                def test_sample(self) -> None:
+                    pass
 
-            self.assertFalse(getattr(sample_test, '__unittest_skip__', False))
-            sample_test()
-        self.assertEqual(was_called, [True])
+        result = unittest.TestResult()
+        SampleTestCase('test_sample').run(result)
+        self.assertEqual(result.skipped, [])
+        self.assertEqual(result.failures, [])
+        self.assertEqual(result.errors, [])
 
-    def test_scalability_test_is_skipped_when_env_var_is_set(self) -> None:
+    def test_scalability_test_is_skipped_when_excluded(self) -> None:
         with mock.patch.dict(
             os.environ, {common.SKIP_SCALABILITY_TESTS_ENV_VAR: '1'}
         ):
 
-            @test_utils.scalability_test
-            def sample_test() -> None:
-                return None
+            class SampleTestCase(unittest.TestCase):
+                """Test case whose scalability test should be skipped."""
 
-            self.assertTrue(getattr(sample_test, '__unittest_skip__', False))
-            with self.assertRaisesRegex(
-                unittest.SkipTest,
-                'Scalability tests are excluded from this test run.',
-            ):
-                sample_test()
+                @test_utils.scalability_test
+                def test_sample(self) -> None:
+                    pass
+
+        result = unittest.TestResult()
+        SampleTestCase('test_sample').run(result)
+        self.assertEqual(len(result.skipped), 1)
+        self.assertEqual(result.failures, [])
+        self.assertEqual(result.errors, [])
 
 
 class FunctionWrapperTests(test_utils.GenericTestBase):
