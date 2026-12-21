@@ -67,6 +67,13 @@ def _create_user(
     Returns:
         str. The user ID of the newly created user.
     """
+    existing_user_settings = user_services.get_user_settings_by_auth_id(
+        test_case.get_auth_id_from_email(email)
+    )
+    if existing_user_settings is not None:
+        # Parent test classes may have already created this user during their
+        # own setup, so reuse it rather than creating a duplicate account.
+        return existing_user_settings.user_id
     user_settings = user_services.create_new_user(
         test_case.get_auth_id_from_email(email), email
     )
@@ -162,6 +169,15 @@ class ExplorationServicesSummaryTestsBase(
             str. The user ID of the newly created user.
         """
         return _create_user(self, email, username)
+
+    def set_curriculum_admins(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as CURRICULUM_ADMIN.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_CURRICULUM_ADMIN)
 
 
 class ExplorationDisplayableSummariesTest(ExplorationServicesSummaryTestsBase):
