@@ -714,9 +714,7 @@ class ExplorationActualStartEventPersistenceTests(test_utils.GenericTestBase):
         event_services.ExplorationActualStartEventHandler.record(
             '6', 1, 'Second state', 'x'
         )
-        model = (
-            stats_models.ExplorationActualStartEventLogEntryModel.get_all().get()
-        )
+        model = stats_models.ExplorationActualStartEventLogEntryModel.get_all().get()
         assert model is not None
         event = event_services.get_exploration_actual_start_event_from_model(
             model
