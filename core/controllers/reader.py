@@ -1502,15 +1502,21 @@ class ExplorationMaybeLeaveHandler(
                 self.render_json({})
                 return
 
-        event_services.MaybeLeaveExplorationEventHandler.record(
-            exploration_id,
-            version,
-            state_name,
-            self.normalized_payload['session_id'],
-            self.normalized_payload['client_time_spent_in_secs'],
-            self.normalized_payload['params'],
-            feconf.PLAY_TYPE_NORMAL,
-        )
+        # Some invalid event data passes the handler schema (for example, an
+        # empty session_id) but fails the domain object's validate(). Raise
+        # it as invalid input so the user gets a 400 error instead of a 500.
+        try:
+            event_services.MaybeLeaveExplorationEventHandler.record(
+                exploration_id,
+                version,
+                state_name,
+                self.normalized_payload['session_id'],
+                self.normalized_payload['client_time_spent_in_secs'],
+                self.normalized_payload['params'],
+                feconf.PLAY_TYPE_NORMAL,
+            )
+        except utils.ValidationError as e:
+            raise self.InvalidInputException(e) from e
         self.render_json(self.values)
 
 
