@@ -1671,11 +1671,6 @@ class CollectionSummary:
             CollectionSummaryDomainError. One or more attributes of the
                 CollectionSummary are invalid.
         """
-        if not isinstance(self.title, str):
-            raise collection_domain_errors.InvalidCollectionTitleError(
-                'Expected the collection title to be a string, received %s'
-                % self.title
-            )
         try:
             utils.require_valid_title(
                 self.title, 'the collection title', allow_empty=True
@@ -1685,10 +1680,6 @@ class CollectionSummary:
                 str(e)
             ) from e
 
-        if not isinstance(self.category, str):
-            raise collection_domain_errors.InvalidCollectionCategoryError(
-                '%s must be a string.' % self.category
-            )
         try:
             utils.require_valid_name(
                 self.category, 'the collection category', allow_empty=True
