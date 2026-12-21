@@ -325,7 +325,7 @@ describe('Customize Interaction Modal Component', () => {
     component.customizeInteractionHeader = undefined as unknown as ElementRef;
     component.onChangeInteractionId('NumberWithUnits');
 
-    expect(() => flush()).not.toThrow();
+    expect(() => flush()).not.toThrowError();
     expect(saveSpy).toHaveBeenCalled();
     expect(component.hasCustomizationArgs).toBe(false);
   }));
