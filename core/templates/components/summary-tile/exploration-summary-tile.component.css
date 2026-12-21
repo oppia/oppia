@@ -81,6 +81,7 @@
   margin-bottom: 15px;
   padding: 16px;
   width: 325px;
+  box-shadow: slategrey 2px 4px 4px 0;
 }
 
 a:hover {
@@ -133,7 +134,7 @@ a:hover {
 @media (max-width: 480px) {
   .exploration-summary-btn {
     font-size: 13px;
-    width: 240px;
+    width: 200px;
   }
 
   .arrow-icon {

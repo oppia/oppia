@@ -59,6 +59,10 @@ import {ExplorationEngineService} from 'pages/exploration-player-page/services/e
 import {MobileMenuService} from 'pages/exploration-player-page/services/mobile-menu.service';
 import {PreventPageUnloadEventService} from 'services/prevent-page-unload-event.service';
 import {CollectionSummary} from 'domain/collection/collection-summary.model';
+import {
+  I18nLanguageCodeService,
+  TranslationKeyType,
+} from 'services/i18n-language-code.service';
 
 @Component({
   selector: 'oppia-new-conversation-skin',
@@ -101,6 +105,7 @@ export class NewConversationSkinComponent {
   continueToReviseStateButtonIsVisible: boolean = false;
 
   constructor(
+    private i18nLanguageCodeService: I18nLanguageCodeService,
     private windowRef: WindowRef,
     private alertsService: AlertsService,
     private changeDetectorRef: ChangeDetectorRef,
@@ -673,6 +678,27 @@ export class NewConversationSkinComponent {
 
   getRecommendationExplorationSummaries(): LearnerExplorationSummary[] {
     return this.conversationFlowService.getRecommendedExplorationSummaries();
+  }
+
+  getRecommendedExpTitleTranslationKey(explorationId: string): string {
+    return this.i18nLanguageCodeService.getExplorationTranslationKey(
+      explorationId,
+      TranslationKeyType.TITLE
+    );
+  }
+
+  isHackyExpTitleTranslationDisplayed(explorationId: string): boolean {
+    let recommendedExpTitleTranslationKey =
+      this.getRecommendedExpTitleTranslationKey(explorationId);
+    return (
+      this.i18nLanguageCodeService.isHackyTranslationAvailable(
+        recommendedExpTitleTranslationKey
+      ) && !this.i18nLanguageCodeService.isCurrentLanguageEnglish()
+    );
+  }
+
+  getIsInStoryMode(): boolean {
+    return this.explorationModeService.isInStoryChapterMode();
   }
 
   isInLessonPlayer(): boolean {

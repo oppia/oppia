@@ -72,17 +72,41 @@ otherwise they will interfere with the iframed conversation skin directive. */
   width: 40vw;
 }
 
-.oppia-new-button-raised.mat-raised-raised {
+.new-conversation-skin-next-lesson-wrapper {
+  align-items: center;
+  background-color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin: 0 40px;
+  padding: 10px;
+  text-align: right;
+}
+
+.new-conversation-skin-next-lesson-text-container {
+  cursor: default;
+  margin: 0 10px;
+}
+
+.new-conversation-skin-next-lesson-text {
+  color: #0d48a1;
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.new-conversation-skin-next-lesson-wrapper .oppia-new-button-raised {
   align-items: center;
   background-color: #0d48a1;
   display: flex;
   height: 32px;
   justify-content: center;
-  width: 32px;
+  padding: 0;
 }
 
-.oppia-button-icon {
+.new-conversation-skin-next-lesson-wrapper .oppia-button-icon {
   color: #fff;
+  font-size: 42px;
 }
 
 .oppia-exploration-checkpoints-message .toast-container .checkpoints-toast-info {
@@ -117,6 +141,12 @@ oppia-card-navigation-control {
 
 .question-player-footer {
   width: 100%;
+}
+
+@media(max-width: 768px) {
+  .new-conversation-skin-next-lesson-wrapper {
+    margin: 0;
+  }
 }
 
 @media(max-width: 767px) {
