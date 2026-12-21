@@ -222,8 +222,8 @@
     },
     {
       "name": "logged-out-user/click-all-buttons-on-donation-thanks-page",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/click-all-buttons-on-donation-thanks-page.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/click-all-buttons-on-donation-thanks-page.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/check-all-user-flow-of-parent-teacher",
@@ -252,13 +252,13 @@
     },
     {
       "name": "logged-out-user/play-lesson-in-different-languages-and-listen-to-voiceovers",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/play-lesson-in-different-languages-and-listen-to-voiceovers.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/play-lesson-in-different-languages-and-listen-to-voiceovers.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/generate-and-play-automated-voiceovers",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/generate-and-play-automated-voiceovers.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/generate-and-play-automated-voiceovers.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/visit-classroom-index-page",
