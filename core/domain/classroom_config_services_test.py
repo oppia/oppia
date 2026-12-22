@@ -475,3 +475,63 @@ class ClassroomServicesTests(test_utils.GenericTestBase):
 
         self.assertEqual(updated_history_classroom.index, 1)
         self.assertEqual(updated_math_classroom.index, 0)
+
+    def test_reorder_works_when_classroom_has_no_feedback_email(
+        self,
+    ) -> None:
+        self.save_new_valid_classroom(
+            'history', 'history', 'history', is_published=True
+        )
+        self.save_new_valid_classroom('math', 'math', 'math', is_published=True)
+
+        # Classrooms created before feedback_recipient_email became a
+        # required field have no valid email stored. Reordering must still
+        # work for them, since the order does not depend on that field.
+        history_model = classroom_models.ClassroomModel.get('history')
+        history_model.feedback_recipient_email = ''
+        history_model.update_timestamps()
+        history_model.put()
+
+        classroom_index_mappings = [
+            {
+                'classroom_id': 'history',
+                'classroom_name': 'History',
+                'classroom_index': '1',
+            },
+            {
+                'classroom_id': 'math',
+                'classroom_name': 'Math',
+                'classroom_index': '0',
+            },
+        ]
+        classroom_config_services.update_classroom_id_to_index_mappings(
+            classroom_index_mappings
+        )
+
+        updated_history_classroom = (
+            classroom_config_services.get_classroom_by_id('history')
+        )
+        updated_math_classroom = classroom_config_services.get_classroom_by_id(
+            'math'
+        )
+
+        self.assertEqual(updated_history_classroom.index, 1)
+        self.assertEqual(updated_math_classroom.index, 0)
+        # The rest of the classroom data is left untouched.
+        self.assertEqual(updated_history_classroom.name, 'history')
+        self.assertEqual(updated_history_classroom.feedback_recipient_email, '')
+
+    def test_update_classroom_index_updates_only_the_index(self) -> None:
+        self.save_new_valid_classroom(
+            'history', 'history', 'history', is_published=True
+        )
+
+        classroom_config_services.update_classroom_index('history', 3)
+
+        updated_history_classroom = (
+            classroom_config_services.get_classroom_by_id('history')
+        )
+        self.assertEqual(updated_history_classroom.index, 3)
+        self.assertEqual(updated_history_classroom.name, 'history')
+        self.assertEqual(updated_history_classroom.url_fragment, 'history')
+        self.assertTrue(updated_history_classroom.is_published)
