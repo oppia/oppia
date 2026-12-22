@@ -128,6 +128,13 @@ a {
   cursor: pointer;
 }
 
+/* The link fills the thumbnail area so that its focus outline has the right
+   size even before the image has loaded. */
+.story-thumbnail a {
+  display: block;
+  height: 100%;
+}
+
 a:hover {
   text-decoration: none;
 }
