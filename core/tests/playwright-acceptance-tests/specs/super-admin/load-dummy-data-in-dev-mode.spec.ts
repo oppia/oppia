@@ -21,17 +21,21 @@ import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants from '../../utilities/common/test-constants';
 import {SuperAdmin} from '../../utilities/user/super-admin';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
+import {ExplorationEditor} from '../../utilities/user/exploration-editor';
 
 const ROLES = testConstants.Roles;
 
 test.describe.configure({mode: 'serial'});
 
 test.describe('Super Admin', function () {
-  let superAdmin: SuperAdmin;
+  let superAdmin: SuperAdmin & ExplorationEditor;
   let loggedOutUser: LoggedOutUser;
 
   test.beforeAll(async function ({browser}) {
-    superAdmin = await UserFactory.createNewSuperAdmin(browser);
+    // The super admin is built on top of a regular user, so it can also use
+    // the exploration editor utilities to look at its creator dashboard.
+    const admin: SuperAdmin = await UserFactory.createNewSuperAdmin(browser);
+    superAdmin = admin as SuperAdmin & ExplorationEditor;
     await UserFactory.assignRolesToUser(
       superAdmin,
       [ROLES.CURRICULUM_ADMIN],
@@ -48,21 +52,24 @@ test.describe('Super Admin', function () {
 
     await superAdmin.reloadExploration('solar_system');
     await loggedOutUser.navigateToCommunityLibraryPage();
-    await loggedOutUser.expectActivityToBePresentInLibrary('The Solar System');
+    await loggedOutUser.expectExplorationToBePresentInLibrary(
+      'The Solar System'
+    );
 
+    // The collection's category is not one of the community library groups,
+    // so it is checked on its own page instead.
     await superAdmin.reloadCollection('welcome_to_collections.yaml');
-    await loggedOutUser.navigateToCommunityLibraryPage();
-    await loggedOutUser.expectActivityToBePresentInLibrary(
-      'First Example Exploration in Collection'
+    await loggedOutUser.navigateToCollectionPage('0');
+    await loggedOutUser.expectCollectionTitleToBe(
+      'Introduction to Collections in Oppia'
     );
-    const numberOfExplorations =
-      await loggedOutUser.getNumberOfExplorationsInLibrary();
 
+    // Dummy explorations get a random category, which may not be shown in the
+    // community library, so they are counted on the creator dashboard of the
+    // super admin, who owns them.
     await superAdmin.generateAndPublishDummyExplorations(2, 2);
-    await loggedOutUser.navigateToCommunityLibraryPage();
-    await loggedOutUser.expectNumberOfExplorationsInLibraryToBe(
-      numberOfExplorations + 2
-    );
+    await superAdmin.navigateToCreatorDashboardPage();
+    await superAdmin.expectNumberOfExplorationsToBe(2);
 
     await superAdmin.generateDummySkill();
     await superAdmin.expectSkillInTopicsAndSkillsDashboard('Dummy Skill');
