@@ -11,7 +11,6 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-// @ts-nocheck
 /**
  * @fileoverview Unit tests for My Suggestions tab in learner dashboard.
  */
@@ -25,8 +24,12 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
-import {MatBottomSheet} from '@angular/material/bottom-sheet';
-import {MatBottomSheetModule} from '@angular/material/bottom-sheet';
+import {
+  MatBottomSheet,
+  MatBottomSheetConfig,
+  MatBottomSheetModule,
+  MatBottomSheetRef,
+} from '@angular/material/bottom-sheet';
 import {MySuggestionsTabComponent} from './my-suggestions-tab.component';
 import {AddAFollowUpNoteModalComponent} from './add-a-follow-up-note-modal/add-a-follow-up-note-modal.component';
 import {AlertsService} from 'services/alerts.service';
@@ -230,7 +233,14 @@ describe('My Suggestions Tab Component', () => {
   it('should open the follow-up note bottom sheet on narrow screens', () => {
     const windowDimensionsService = TestBed.inject(WindowDimensionsService);
     spyOn(windowDimensionsService, 'isWindowNarrow').and.returnValue(true);
-    const bottomSheet = TestBed.inject(MatBottomSheet);
+    const bottomSheet: {
+      open: (
+        component: typeof AddAFollowUpNoteModalComponent,
+        config?: MatBottomSheetConfig<{
+          detailFeedback: LessonFeedbackDetailResponse | null;
+        }>
+      ) => MatBottomSheetRef<AddAFollowUpNoteModalComponent>;
+    } = TestBed.inject(MatBottomSheet);
     const bottomSheetSpy = spyOn(bottomSheet, 'open');
     const ngbModal = TestBed.inject(NgbModal);
     const ngbModalSpy = spyOn(ngbModal, 'open');
