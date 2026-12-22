@@ -86,6 +86,7 @@ from core.jobs.batch_jobs import (  # pylint: disable=unused-import
     web_feedback_cleanup_jobs,
 )
 from core.jobs.batch_jobs.datastore_audit import (  # pylint: disable=unused-import
+    blog_statistics_jobs,
     config_jobs,
 )
 
