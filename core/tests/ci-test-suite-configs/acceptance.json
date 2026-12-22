@@ -732,8 +732,8 @@
     },
     {
       "name": "super-admin/edit-platform-parameter",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/super-admin/edit-platform-parameter.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/super-admin/edit-platform-parameter.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "super-admin/edit-users-role",

@@ -19,51 +19,59 @@
  * SA.PP Edit platform parameter.
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {SuperAdmin} from '../../utilities/user/super-admin';
 
-const dummyPlatformParameter = 'dummy_parameter';
+const DUMMY_PLATFORM_PARAMETER = 'dummy_parameter';
 
-describe('Super Admin', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Super Admin', function () {
   let superAdmin: SuperAdmin;
 
-  beforeAll(async function () {
-    superAdmin = await UserFactory.createNewSuperAdmin('superAdm');
+  test.beforeAll(async function ({browser}) {
+    superAdmin = await UserFactory.createNewSuperAdmin(browser);
   });
 
-  it('should be able to edit the default value of a platform parameter', async function () {
+  test('should be able to edit the default value of a platform parameter', async function () {
     await superAdmin.navigateToAdminPagePlatformParametersTab();
     await superAdmin.expectPlatformParameterToHaveDefaultValue(
-      dummyPlatformParameter,
+      DUMMY_PLATFORM_PARAMETER,
       ''
     );
     await superAdmin.changeDefaultValueOfPlatformParameter(
-      dummyPlatformParameter,
+      DUMMY_PLATFORM_PARAMETER,
       'test'
     );
-    await superAdmin.savePlatformParameterChanges(dummyPlatformParameter);
-    await superAdmin.page.reload();
+    await superAdmin.savePlatformParameterChanges(DUMMY_PLATFORM_PARAMETER);
+
+    // Reload the page to verify that the change was saved in the backend.
+    await superAdmin.reloadPage();
     await superAdmin.expectPlatformParameterToHaveDefaultValue(
-      dummyPlatformParameter,
+      DUMMY_PLATFORM_PARAMETER,
       'test'
     );
   });
 
-  it('should be able to edit rule for a platform parameter', async function () {
+  test('should be able to edit rule for a platform parameter', async function () {
     await superAdmin.addRuleToPlatformParameter(
-      dummyPlatformParameter,
+      DUMMY_PLATFORM_PARAMETER,
       'Web',
       'abcd'
     );
-    await superAdmin.savePlatformParameterChanges(dummyPlatformParameter);
+    await superAdmin.savePlatformParameterChanges(DUMMY_PLATFORM_PARAMETER);
+
+    // Reload the page to verify that the change was saved in the backend.
+    await superAdmin.reloadPage();
     await superAdmin.expectPlatformParameterToHaveRule(
-      dummyPlatformParameter,
+      DUMMY_PLATFORM_PARAMETER,
       'Platform Type in [Web]',
       'abcd'
     );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
