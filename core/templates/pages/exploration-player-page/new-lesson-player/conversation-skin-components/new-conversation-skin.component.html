@@ -36,7 +36,7 @@
       </div>
 
       <!-- End card display -->
-      <div *ngIf="isOnTerminalCard() && isCurrentCardAtEndOfTranscript() && getRecommendationExplorationSummaries()?.length > 0 && (collectionSummary || (isIframed && getIsInStoryMode()))"
+      <div *ngIf="isOnTerminalCard() && isCurrentCardAtEndOfTranscript() && getRecommendationExplorationSummaries().length > 0 && (collectionSummary || (isIframed && getIsInStoryMode()))"
            class="new-conversation-skin-next-lesson-wrapper">
         <div class="new-conversation-skin-next-lesson-text-container">
           <span class="new-conversation-skin-next-lesson-text" translate="I18N_NEXT_LESSON"></span>

@@ -2614,6 +2614,80 @@ describe('New Conversation skin component', () => {
     expect(componentInstance.isSupplementalNavShown()).toBe(false);
   });
 
+  describe('next lesson bar', () => {
+    const isBarShown = (
+      isIframed: boolean,
+      isStory: boolean,
+      isCollection: boolean
+    ): boolean => {
+      // Keeps the async part of ngOnInit from running.
+      spyOn(userService, 'getUserInfoAsync').and.returnValue(
+        new Promise<UserInfo>(() => {})
+      );
+      spyOn(pageContextService, 'getExplorationId').and.returnValue('exp_id');
+      spyOn(urlService, 'isIframed').and.returnValue(isIframed);
+      spyOn(loaderService, 'showLoadingScreen');
+      spyOn(componentInstance, 'getHasFullyLoaded').and.returnValue(true);
+      spyOn(componentInstance, 'getDisplayedCard').and.returnValue(
+        displayedCard
+      );
+      spyOn(
+        componentInstance,
+        'isCurrentSupplementalCardNonempty'
+      ).and.returnValue(false);
+      spyOn(
+        componentInstance,
+        'isDisplayedCardCompletedInPrevSession'
+      ).and.returnValue(false);
+      spyOn(componentInstance, 'isSubmitButtonDisabled').and.returnValue(true);
+      spyOn(componentInstance, 'isSubmitButtonShown').and.returnValue(false);
+      spyOn(componentInstance, 'isLearnAgainButton').and.returnValue(false);
+      spyOn(componentInstance, 'getExplorationLink').and.returnValue(
+        '/explore/1'
+      );
+      spyOn(componentInstance, 'isCorrectnessFooterEnabled').and.returnValue(
+        false
+      );
+      spyOn(
+        componentInstance,
+        'isCheckpointCelebrationFooterEnabled'
+      ).and.returnValue(false);
+      spyOn(componentInstance, 'isOnTerminalCard').and.returnValue(true);
+      spyOn(
+        componentInstance,
+        'isCurrentCardAtEndOfTranscript'
+      ).and.returnValue(true);
+      spyOn(
+        componentInstance,
+        'getRecommendationExplorationSummaries'
+      ).and.returnValue([createExplorationSummary('1')]);
+      spyOn(componentInstance, 'getIsInStoryMode').and.returnValue(isStory);
+      if (isCollection) {
+        componentInstance.collectionSummary = {} as CollectionSummary;
+      }
+
+      fixture.detectChanges();
+
+      return (
+        fixture.nativeElement.querySelector(
+          '.new-conversation-skin-next-lesson-wrapper'
+        ) !== null
+      );
+    };
+
+    it('should be hidden for a non-iframed story lesson', () => {
+      expect(isBarShown(false, true, false)).toBeFalse();
+    });
+
+    it('should be shown for an iframed story lesson', () => {
+      expect(isBarShown(true, true, false)).toBeTrue();
+    });
+
+    it('should be shown for a collection', () => {
+      expect(isBarShown(false, false, true)).toBeTrue();
+    });
+  });
+
   describe('isSubmitButtonShown', () => {
     beforeEach(() => {
       spyOn(
