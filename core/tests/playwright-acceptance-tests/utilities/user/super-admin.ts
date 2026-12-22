@@ -53,6 +53,10 @@ const saveAutogenerationToggleButtonSelector =
   '.e2e-test-save-autogeneration-toggle-button';
 const enableAutogenerationToggleSelector =
   '.e2e-test-cloud-service-autogeneration-toggle';
+const regenerateTopicSummariesButton =
+  '.e2e-test-regenerate-topic-summaries-button';
+const getPendingDeletionRequestsCountButton =
+  '.e2e-test-get-deletion-request-button';
 
 export class SuperAdmin extends LoggedInUser {
   /**
@@ -170,6 +174,33 @@ export class SuperAdmin extends LoggedInUser {
         saveAutogenerationToggleButtonSelector
       );
     }
+  }
+
+  /**
+   * Regenerates the topic summaries from the Admin Page Misc Tab.
+   */
+  async regenerateTopicSummaries(): Promise<void> {
+    await this.expectElementToBeVisible(regenerateTopicSummariesButton);
+    await this.clickOnElementWithSelector(regenerateTopicSummariesButton);
+
+    await this.expectActionStatusMessageToBe(
+      'Successfully regenerated all topic summaries.'
+    );
+  }
+
+  /**
+   * Gets the number of pending account deletion requests from the Admin
+   * Page Misc Tab.
+   */
+  async getNumberOfPendingDeletionRequests(): Promise<void> {
+    await this.expectElementToBeVisible(getPendingDeletionRequestsCountButton);
+    await this.clickOnElementWithSelector(
+      getPendingDeletionRequestsCountButton
+    );
+
+    await this.expectActionStatusMessageToBe(
+      'The number of users that are being deleted is:'
+    );
   }
 
   /**
