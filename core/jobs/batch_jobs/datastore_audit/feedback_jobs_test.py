@@ -184,6 +184,20 @@ class GeneralFeedbackThreadModelValidationJobTests(job_test_utils.JobTestBase):
             ]
         )
 
+    def test_validate_domain_object_ignores_unrelated_model(self) -> None:
+        unrelated_model = self.create_model(
+            exp_models.ExplorationModel,
+            id='unrelated_exp',
+            title='Unrelated exploration',
+            category='Category',
+            init_state_name='Introduction',
+        )
+        job = self.JOB_CLASS(beam.Pipeline())
+
+        results = list(job.validate_domain_object(unrelated_model))
+
+        self.assertEqual(results, [])
+
     def test_valid_thread_produces_no_errors(self) -> None:
         self.put_multi([self.create_thread(), self.create_message()])
         self.assert_job_output_is(
