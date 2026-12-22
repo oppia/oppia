@@ -58,6 +58,7 @@ test.describe('Exploration Editor', function () {
       browser,
       [],
       undefined,
+      undefined,
       {viewport, isMobile, hasTouch, userAgent}
     );
 
