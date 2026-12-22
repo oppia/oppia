@@ -133,7 +133,8 @@ class BlogPostsReadingTimeDomainUnitTests(test_utils.GenericTestBase):
         ):
             self.stats_obj.validate()
 
-        # Exercise invalid input that violates the declared ID type.
+        # Here we use MyPy ignore because this invalid ID deliberately
+        # violates the declared string type.
         self.stats_obj.blog_post_id = 1234  # type: ignore[assignment]
         with self.assertRaisesRegex(
             errors.InvalidBlogPostIdTypeError,
@@ -166,7 +167,8 @@ class BlogPostsReadingTimeDomainUnitTests(test_utils.GenericTestBase):
     def test_rejects_non_integer_counts_including_booleans(self) -> None:
         for count in (True, False, 1.5, '3', None):
             with self.subTest(count=count):
-                # Invalid datastore inputs do not satisfy the field type.
+                # Here we use MyPy ignore because the invalid values
+                # deliberately violate the declared integer type.
                 self.stats_obj.zero_to_one_min = count  # type: ignore[assignment]
                 with self.assertRaisesRegex(
                     errors.InvalidReadingTimeCountTypeError, 'zero_to_one_min'

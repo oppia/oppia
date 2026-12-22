@@ -142,6 +142,10 @@ class DuplicateBlogAuthorModelError(base_validation_errors.BaseValidationError):
 class MissingReadingTimePostError(base_validation_errors.BaseValidationError):
     """A reading-time summary has no corresponding blog post."""
 
+    pass
+
 
 class DeletedReadingTimePostError(base_validation_errors.BaseValidationError):
     """A reading-time summary refers to a soft-deleted blog post."""
+
+    pass
