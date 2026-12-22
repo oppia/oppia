@@ -270,6 +270,7 @@ test.describe('Lesson Creator', function () {
       'Feedback status updated to compliment.'
     );
 
+    await lessonCreator.page.evaluate(() => window.scrollTo(0, 0));
     await lessonCreator.expectScreenshotToMatch('feedbackAfterStatusChange');
 
     await lessonCreator.verifyExplorationFeedbackDetailView(
