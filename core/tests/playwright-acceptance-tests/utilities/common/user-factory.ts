@@ -7,7 +7,7 @@
 //      http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
+// distributed under the License is distributed on an "AS-IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
@@ -18,7 +18,7 @@
  * Mirrors Puppeteer's pattern for consistent behavior across test frameworks.
  */
 
-import {Browser} from '@playwright/test';
+import {Browser, Page} from '@playwright/test';
 import testConstants, {BLOG_RIGHTS} from './test-constants';
 import {showMessage} from './show-message';
 import {BaseUser, BaseUserFactory} from './playwright-utils';
@@ -79,9 +79,9 @@ const USER_ROLE_MAPPING = {
   [ROLES.RELEASE_COORDINATOR]: ReleaseCoordinatorFactory,
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
   [ROLES.VOICEOVER_ADMIN]: VoiceoverAdminFactory,
+  [ROLES.TRANSLATION_REVIEWER]: TranslationReviewerFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
   [ROLES.TRANSLATION_COORDINATOR]: TranslationCoordinatorFactory,
-  [ROLES.TRANSLATION_REVIEWER]: TranslationReviewerFactory,
 } as const;
 
 // Roles that are not reflected on the admin page after assignment.
@@ -119,6 +119,19 @@ type BasicRolesUser = LoggedOutUser &
   TranslationSubmitter;
 
 /**
+ * Test-only utilities that can be composed onto a user via createNewUser().
+ */
+type TestUserUtility = Contributor | TranslationSubmitter;
+
+type TestUserUtilityFactory = (page: Page) => TestUserUtility;
+
+type TestUserUtilityIntersection<
+  TUtilities extends readonly TestUserUtilityFactory[],
+> = [TUtilities[number]] extends [never]
+  ? {}
+  : UnionToIntersection<ReturnType<TUtilities[number]>>;
+
+/**
  * Global user instances that are created and can be reused again.
  */
 let superAdminInstance:
@@ -127,10 +140,6 @@ let superAdminInstance:
 // The blog admin role is only given to the super admin when a spec needs a
 // blog post editor, so that other specs don't pay for the extra setup.
 let superAdminIsBlogAdmin = false;
-// The translation admin role is only given to the super admin when a spec
-// needs to assign translation review rights, so that other specs don't pay
-// for the extra setup.
-let superAdminIsTranslationAdmin = false;
 let activeUsers: BaseUser[] = [];
 
 export class UserFactory {
@@ -256,27 +265,18 @@ export class UserFactory {
           );
           break;
         case ROLES.TRANSLATION_REVIEWER: {
-          if (!superAdminIsTranslationAdmin) {
-            if (!superAdminInstance.username) {
-              throw new Error('Super admin username is null.');
-            }
-            await superAdminInstance.assignRoleToUser(
-              superAdminInstance.username,
-              ROLES.TRANSLATION_ADMIN
+          const languageCodes =
+            typeof args === 'string' ? [args] : (args as string[] | undefined);
+          if (!languageCodes || languageCodes.length === 0) {
+            throw new Error(
+              'Language code(s) are required to assign the translation reviewer role.'
             );
-            await superAdminInstance.expectUserToHaveRole(
-              superAdminInstance.username,
-              ROLES.TRANSLATION_ADMIN
-            );
-            superAdminIsTranslationAdmin = true;
           }
-          await superAdminInstance.navigateToContributorAdminDashboardPage();
-          const languages =
-            typeof args === 'string' ? [args] : (args as string[]) ?? [];
-          for (const language of languages) {
+          await superAdminInstance.navigateToContributorDashboardAdminPageAsTranslationAdmin();
+          for (const languageCode of languageCodes) {
             await superAdminInstance.addTranslationLanguageReviewRights(
               user.username,
-              language
+              languageCode
             );
           }
           break;
@@ -299,6 +299,21 @@ export class UserFactory {
   };
 
   /**
+   * This function enables voiceover autogeneration using a cloud service
+   * through the super admin user.
+   * @param {Browser} browser - The Playwright browser instance.
+   */
+  static enableVoiceoverAutogenerationUsingCloudService = async function (
+    browser: Browser
+  ): Promise<void> {
+    if (superAdminInstance === null) {
+      superAdminInstance = await UserFactory.createNewSuperAdmin(browser);
+    }
+    await superAdminInstance.enableTextToSpeechSynthesisUsingCloudService();
+    showMessage('Enabled text to speech synthesis using cloud service.');
+  };
+
+  /**
    * This function creates a new user with the specified roles and returns
    * the instance of that user.
    * @param {string} username - The username of the user.
@@ -310,13 +325,19 @@ export class UserFactory {
    */
   static createNewUser = async function <
     TRoles extends (keyof typeof USER_ROLE_MAPPING)[] = never[],
+    TUtilities extends readonly TestUserUtilityFactory[] = [],
   >(
     username: string,
     email: string,
     browser: Browser,
     roles: OptionalRoles<TRoles> = [] as OptionalRoles<TRoles>,
-    args?: string | string[]
-  ): Promise<BasicRolesUser & MultipleRoleIntersection<TRoles>> {
+    args?: string | string[],
+    utilities: TUtilities | undefined = undefined
+  ): Promise<
+    BasicRolesUser &
+      MultipleRoleIntersection<TRoles> &
+      TestUserUtilityIntersection<TUtilities>
+  > {
     const context = await browser.newContext({
       recordVideo: {
         dir: VIDEO_RECORDING_DIR,
@@ -343,12 +364,21 @@ export class UserFactory {
     await user.signUpNewUser(username, email);
     activeUsers.push(user);
 
+    const utilityInstances = (utilities ?? []).map(utility =>
+      utility(user.page)
+    ) as BaseUser[];
+    if (utilityInstances.length > 0) {
+      user = UserFactory.composeUserWithRoles(user, utilityInstances);
+    }
+
     return (await UserFactory.assignRolesToUser(
       user,
       roles,
       browser,
       args
-    )) as BasicRolesUser & MultipleRoleIntersection<TRoles>;
+    )) as BasicRolesUser &
+      MultipleRoleIntersection<TRoles> &
+      TestUserUtilityIntersection<TUtilities>;
   };
 
   /**
@@ -404,6 +434,15 @@ export class UserFactory {
       BlogAdminFactory(user.page),
       TranslationAdminFactory(user.page),
     ]);
+
+    await superAdminInstance.assignRoleToUser(
+      'superAdm',
+      ROLES.TRANSLATION_ADMIN
+    );
+    await superAdminInstance.expectUserToHaveRole(
+      'superAdm',
+      ROLES.TRANSLATION_ADMIN
+    );
 
     showMessage('Super admin created successfully.');
     return superAdminInstance;
@@ -467,7 +506,6 @@ export class UserFactory {
     if (superAdminInstance !== null) {
       await superAdminInstance.closeBrowser();
       superAdminInstance = null;
-      superAdminIsTranslationAdmin = false;
       showMessage('Super admin browser closed.');
     }
   };

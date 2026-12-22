@@ -13,14 +13,17 @@
 // limitations under the License.
 
 /**
- * @fileoverview Translation admin role utility file.
+ * @fileoverview Utility class for translation admins.
  */
 
 import {Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
+import testConstants from '../common/test-constants';
+
+const ContributorDashboardAdminUrl =
+  testConstants.URLs.ContributorDashboardAdmin;
 
 const translationRightValue = 'translation';
-const actionStatusMessageSelector = '.e2e-test-status-message';
 
 // "Add Contribution Rights" form elements.
 const addContributorUsernameInput = 'input#add-contribution-rights-user-input';
@@ -31,11 +34,21 @@ const addContributonRightsLanguageDropdown =
 const addContributionRightsSubmitButton =
   'button#add-contribution-rights-submit-button';
 
+const actionStatusMessageSelector = '.e2e-test-status-message';
+
 export class TranslationAdmin extends BaseUser {
   /**
-   * Function for adding a translation right to a user.
+   * Navigates to the contributor dashboard admin page as translation admin.
+   */
+  async navigateToContributorDashboardAdminPageAsTranslationAdmin(): Promise<void> {
+    await this.goto(ContributorDashboardAdminUrl);
+  }
+
+  /**
+   * Adds translation review rights for a user in the given language.
+   *
    * @param username - The username of the user.
-   * @param languageCode - The language code of the language.
+   * @param languageCode - The language code (e.g. 'hi' for Hindi).
    */
   async addTranslationLanguageReviewRights(
     username: string,
@@ -50,9 +63,9 @@ export class TranslationAdmin extends BaseUser {
     await this.select(addContributonRightsLanguageDropdown, languageCode);
     await this.clickOnElementWithSelector(addContributionRightsSubmitButton);
 
-    await this.page.waitForFunction((progressMessage: string) => {
-      return !document.body.textContent?.includes(progressMessage);
-    }, 'Processing query...');
+    // The status message first shows 'Adding contribution rights...' and
+    // then changes to 'Success.' once the rights have been granted.
+    await this.waitForNetworkIdle();
     await this.expectTextContentToContain(
       actionStatusMessageSelector,
       'Success.'
