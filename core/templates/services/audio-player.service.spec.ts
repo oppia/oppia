@@ -675,6 +675,7 @@ describe('AudioPlayerService', () => {
       seek: seekSpy,
       play: playSpy,
       pause: pauseSpy,
+      playing: () => true,
       duration: () => 30,
       _sounds: [{_node: mockNode}],
     } as unknown as Howl);

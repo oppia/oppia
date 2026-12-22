@@ -598,7 +598,10 @@ describe('Audio Bar Component', () => {
       getVoiceoversSpy.and.returnValue({});
       const getStateSpy = spyOn(playerPositionService, 'getCurrentStateName');
       getStateSpy.and.returnValue('Start');
-      const restartAudioSpy = spyOn(audioPreloaderService, 'restartAudioPreloader');
+      const restartAudioSpy = spyOn(
+        audioPreloaderService,
+        'restartAudioPreloader'
+      );
       const playCacheAudioSpy = spyOn(
         component,
         'playCachedAudioTranslation'
@@ -626,7 +629,10 @@ describe('Audio Bar Component', () => {
       spyOn(assetsBackendApiService, 'isCached').and.returnValue(false);
       const isLoadingSpy = spyOn(audioPreloaderService, 'isLoadingAudioFile');
       isLoadingSpy.and.returnValue(true);
-      const restartAudioSpy = spyOn(audioPreloaderService, 'restartAudioPreloader');
+      const restartAudioSpy = spyOn(
+        audioPreloaderService,
+        'restartAudioPreloader'
+      );
       const playCacheAudioSpy = spyOn(component, 'playCachedAudioTranslation');
 
       component.loadAndPlayAudioTranslation();
