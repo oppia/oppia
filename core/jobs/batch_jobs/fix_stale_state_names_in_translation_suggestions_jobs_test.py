@@ -190,10 +190,7 @@ class FixStaleStateNamesJobTestBase(job_test_utils.JobTestBase):
 class AuditStaleStateNamesInTranslationSuggestionsJobTests(
     FixStaleStateNamesJobTestBase
 ):
-
-    JOB_CLASS = (
-        fix_stale_state_names_in_translation_suggestions_jobs.AuditStaleStateNamesInTranslationSuggestionsJob
-    )
+    JOB_CLASS = fix_stale_state_names_in_translation_suggestions_jobs.AuditStaleStateNamesInTranslationSuggestionsJob
 
     def test_empty_datastore_returns_empty_report(self) -> None:
         self.assert_job_output_is_empty()
@@ -273,10 +270,7 @@ class AuditStaleStateNamesInTranslationSuggestionsJobTests(
 class FixStaleStateNamesInTranslationSuggestionsJobTests(
     FixStaleStateNamesJobTestBase
 ):
-
-    JOB_CLASS = (
-        fix_stale_state_names_in_translation_suggestions_jobs.FixStaleStateNamesInTranslationSuggestionsJob
-    )
+    JOB_CLASS = fix_stale_state_names_in_translation_suggestions_jobs.FixStaleStateNamesInTranslationSuggestionsJob
 
     def test_empty_datastore_returns_empty_report(self) -> None:
         self.assert_job_output_is_empty()

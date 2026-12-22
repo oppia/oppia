@@ -234,8 +234,7 @@ class FixStaleStateNamesInTranslationSuggestionsJob(base_jobs.JobBase):
                 'explorations': exp_id_to_exploration,
             }
             | 'Group by exploration ID' >> beam.CoGroupByKey()
-            | 'Remove keys'
-            >> beam.Values()  # pylint: disable=no-value-for-parameter
+            | 'Remove keys' >> beam.Values()  # pylint: disable=no-value-for-parameter
             | 'Filter out groups with no suggestions or no exploration'
             >> beam.Filter(
                 lambda group: (
