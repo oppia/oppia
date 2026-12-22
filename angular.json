@@ -156,7 +156,6 @@
               },
               "deployUrl": "/build/",
               "outputPath": "build",
-              "aot": true,
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
@@ -266,6 +265,5 @@
         }
       }
     }
-  },
-  "defaultProject": "oppia-angular"
+  }
 }
