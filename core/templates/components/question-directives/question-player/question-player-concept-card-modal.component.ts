@@ -21,10 +21,12 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {UrlService} from 'services/contextual/url.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 
 @Component({
   selector: 'oppia-question-player-concept-card-modal',
   templateUrl: './question-player-concept-card-modal.component.html',
+  styleUrls: ['./question-player-concept-card-modal.component.css'],
 })
 export class QuestionPlayerConceptCardModalComponent
   extends ConfirmOrCancelModal
@@ -39,7 +41,8 @@ export class QuestionPlayerConceptCardModalComponent
   constructor(
     private ngbActiveModal: NgbActiveModal,
     private windowRef: WindowRef,
-    private urlService: UrlService
+    private urlService: UrlService,
+    private i18nLanguageCodeService: I18nLanguageCodeService
   ) {
     super(ngbActiveModal);
   }
@@ -75,5 +78,9 @@ export class QuestionPlayerConceptCardModalComponent
         '?selected_subtopic_ids=' +
         selectedSubtopics
     );
+  }
+
+  isLanguageRTL(): boolean {
+    return this.i18nLanguageCodeService.isCurrentLanguageRTL();
   }
 }
