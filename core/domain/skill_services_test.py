@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import logging
 
-from core import feature_flag_list, feconf
+from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.domain import (
     opportunity_services,
@@ -959,6 +959,80 @@ class SkillServicesUnitTests(test_utils.GenericTestBase):
         topic = topic_fetchers.get_topic_by_id(topic_id)
         self.assertEqual(len(topic.subtopics), 2)
         self.assertEqual(topic.subtopics[1].skill_ids, [])
+
+    def test_remove_skill_from_all_topics_changes_no_topic_if_one_is_invalid(
+        self,
+    ) -> None:
+        # Topic ids are chosen so that the valid topic is processed first.
+        valid_topic_id = 'aaaaaaaaaaaa'
+        invalid_topic_id = 'bbbbbbbbbbbb'
+        self.save_new_topic(
+            valid_topic_id,
+            self.USER_ID,
+            name='Topic1',
+            abbreviated_name='topic-nine',
+            url_fragment='topic-nine',
+            description='Description',
+            canonical_story_ids=[],
+            additional_story_ids=[],
+            uncategorized_skill_ids=[self.SKILL_ID],
+            subtopics=[],
+            next_subtopic_id=1,
+        )
+        subtopic = topic_domain.Subtopic.from_dict(
+            {
+                'id': 1,
+                'title': 'subtopic1',
+                'skill_ids': [self.SKILL_ID],
+                'thumbnail_filename': None,
+                'thumbnail_bg_color': None,
+                'thumbnail_size_in_bytes': None,
+                'url_fragment': 'subtopic-one',
+            }
+        )
+        self.save_new_topic(
+            invalid_topic_id,
+            self.USER_ID,
+            name='Topic2',
+            abbreviated_name='topic-ten',
+            url_fragment='topic-ten',
+            description='Description2',
+            canonical_story_ids=[],
+            additional_story_ids=[],
+            uncategorized_skill_ids=[],
+            subtopics=[subtopic],
+            next_subtopic_id=2,
+        )
+        # A published topic is validated strictly, and removing its only
+        # subtopic skill leaves it invalid.
+        topic_rights = topic_fetchers.get_topic_rights(invalid_topic_id)
+        topic_rights.topic_is_published = True
+        topic_services.save_topic_rights(
+            topic_rights,
+            self.USER_ID,
+            'Published the topic.',
+            [topic_domain.TopicRightsChange({'cmd': 'publish_topic'})],
+        )
+
+        with self.assertRaisesRegex(utils.ValidationError, 'Subtopic'):
+            skill_services.remove_skill_from_all_topics(
+                self.USER_ID, self.SKILL_ID
+            )
+
+        self.assertItemsEqual(
+            [
+                assignment.topic_id
+                for assignment in (
+                    skill_services.get_all_topic_assignments_for_skill(
+                        self.SKILL_ID
+                    )
+                )
+            ],
+            [valid_topic_id, invalid_topic_id],
+        )
+        self.assertEqual(
+            topic_fetchers.get_topic_by_id(valid_topic_id).version, 1
+        )
 
     def test_delete_skill_and_remove_it_as_prereq_from_all_skills(self) -> None:
         skill = skill_fetchers.get_skill_by_id(self.SKILL_ID)

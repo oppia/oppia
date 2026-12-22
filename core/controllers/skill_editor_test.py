@@ -470,6 +470,33 @@ class EditableSkillDataHandlerTest(BaseSkillEditorControllerTests):
             self.delete_json(self.url, expected_status_int=400)
         self.logout()
 
+    def test_failed_delete_keeps_skill_assigned_to_topic(self) -> None:
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+        topic_id = topic_fetchers.get_new_topic_id()
+        self.save_new_topic(
+            topic_id,
+            self.admin_id,
+            name='Topic1',
+            abbreviated_name='topic-one',
+            url_fragment='topic-one',
+            description='Description1',
+            canonical_story_ids=[],
+            additional_story_ids=[],
+            uncategorized_skill_ids=[self.skill_id],
+            subtopics=[],
+            next_subtopic_id=1,
+        )
+        skill_has_questions_swap = self.swap(
+            skill_services, 'skill_has_associated_questions', lambda x: True
+        )
+
+        with skill_has_questions_swap:
+            self.delete_json(self.url, expected_status_int=400)
+
+        topic = topic_fetchers.get_topic_by_id(topic_id)
+        self.assertIn(self.skill_id, topic.get_all_skill_ids())
+        self.logout()
+
     def test_editable_skill_handler_delete_when_associated_topics_exist(
         self,
     ) -> None:

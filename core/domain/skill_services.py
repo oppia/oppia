@@ -653,12 +653,15 @@ def replace_skill_id_in_all_topics(
 def remove_skill_from_all_topics(user_id: str, skill_id: str) -> None:
     """Deletes the skill with the given id from all the associated topics.
 
+    All the updated topics are validated before any of them is saved, so if
+    the skill cannot be removed from one topic, no topic is changed.
+
     Args:
         user_id: str. The unique user ID of the user.
         skill_id: str. ID of the skill.
     """
-    all_topics = topic_fetchers.get_all_topics()
-    for topic in all_topics:
+    topic_change_lists: List[Tuple[str, List[topic_domain.TopicChange]]] = []
+    for topic in topic_fetchers.get_all_topics():
         change_list = []
         if skill_id in topic.get_all_skill_ids():
             for subtopic in topic.subtopics:
@@ -682,14 +685,22 @@ def remove_skill_from_all_topics(user_id: str, skill_id: str) -> None:
                     }
                 )
             )
-            skill_name = get_skill_summary_by_id(skill_id).description
-            topic_services.update_topic_and_subtopic_pages(
-                user_id,
-                topic.id,
-                change_list,
-                'Removed skill with id %s and name %s from the topic'
-                % (skill_id, skill_name),
-            )
+            updated_topic = topic_services.apply_change_list(
+                topic.id, change_list, user_id
+            )[0]
+            topic_rights = topic_fetchers.get_topic_rights(topic.id)
+            updated_topic.validate(strict=topic_rights.topic_is_published)
+            topic_change_lists.append((topic.id, change_list))
+
+    for topic_id, change_list in topic_change_lists:
+        skill_name = get_skill_summary_by_id(skill_id).description
+        topic_services.update_topic_and_subtopic_pages(
+            user_id,
+            topic_id,
+            change_list,
+            'Removed skill with id %s and name %s from the topic'
+            % (skill_id, skill_name),
+        )
 
 
 def remove_prerequisite_skill_id_from_all_skills(
