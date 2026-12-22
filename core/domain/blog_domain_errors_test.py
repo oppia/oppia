@@ -26,10 +26,18 @@ class BlogDomainErrorsTests(test_utils.GenericTestBase):
     """Tests blog domain error inheritance."""
 
     def test_blog_domain_errors_are_validation_errors(self) -> None:
+        self.assertTrue(
+            issubclass(
+                blog_domain_errors.BlogDomainError, utils.ValidationError
+            )
+        )
         for error_class in (
             blog_domain_errors.InvalidBlogPostIdError,
             blog_domain_errors.InvalidEditorIdError,
             blog_domain_errors.DuplicateEditorIdError,
             blog_domain_errors.InvalidPublishedStatusError,
         ):
+            self.assertTrue(
+                issubclass(error_class, blog_domain_errors.BlogDomainError)
+            )
             self.assertTrue(issubclass(error_class, utils.ValidationError))

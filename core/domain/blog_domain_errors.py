@@ -20,25 +20,31 @@ from __future__ import annotations
 from core import utils
 
 
-class InvalidBlogPostIdError(utils.ValidationError):
+class BlogDomainError(utils.ValidationError):
+    """Base class for blog domain validation errors."""
+
+    pass
+
+
+class InvalidBlogPostIdError(BlogDomainError):
     """Raised when a blog post ID does not have the expected length."""
 
     pass
 
 
-class InvalidEditorIdError(utils.ValidationError):
+class InvalidEditorIdError(BlogDomainError):
     """Raised when a blog post editor ID is not a valid user ID."""
 
     pass
 
 
-class DuplicateEditorIdError(utils.ValidationError):
+class DuplicateEditorIdError(BlogDomainError):
     """Raised when a user appears more than once in a blog post's editors."""
 
     pass
 
 
-class InvalidPublishedStatusError(utils.ValidationError):
+class InvalidPublishedStatusError(BlogDomainError):
     """Raised when a blog post's published status is not a boolean."""
 
     pass
