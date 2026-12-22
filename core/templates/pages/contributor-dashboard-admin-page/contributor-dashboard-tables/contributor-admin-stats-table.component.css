@@ -3,6 +3,7 @@
 }
 .oppia-align-center {
   font-size: 2em;
+  max-width: 100%;
   width: 960px;
 }
 .mat-raised-button {

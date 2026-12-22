@@ -25,6 +25,8 @@ const reviewButtonPrefix = 'e2e-test-question-suggestion-review';
 const editButtonSelector = `.${reviewButtonPrefix}-edit-button`;
 const questionSuggestionEditorModalSelector =
   '.e2e-test-question-suggestion-editor-modal';
+const questionReviewModalHeaderSelector =
+  '.e2e-test-question-suggestion-review-modal-header';
 const editQuestionPencilIconSelector =
   'button.e2e-test-edit-content-pencil-button';
 const saveQuestionButtonSelector = '.e2e-test-save-question-button';
@@ -76,6 +78,19 @@ export class PracticeQuestionReviewer extends Contributor {
 
     await this.clickOnElementWithSelector(buttonSelector);
     await this.expectToastMessage('Submitted suggestion review.');
+  }
+
+  /**
+   * Checks whether the question review modal is present.
+   * @param {boolean} isPresent - Whether the modal should be visible.
+   */
+  async expectQuestionReviewModalToBePresent(
+    isPresent: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(
+      questionReviewModalHeaderSelector,
+      isPresent
+    );
   }
 
   /**

@@ -48,6 +48,11 @@ import {
   PracticeQuestionReviewerFactory,
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
+import {
+  ContributorAdmin,
+  ContributorAdminFactory,
+} from '../user/contributor-admin';
+import {QuestionCoordinatorFactory} from '../user/practice-question-coordinator';
 
 const ROLES = testConstants.Roles;
 const cookieBannerAcceptButton =
@@ -66,6 +71,7 @@ const USER_ROLE_MAPPING = {
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
   [ROLES.VOICEOVER_ADMIN]: VoiceoverAdminFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
+  [ROLES.QUESTION_COORDINATOR]: QuestionCoordinatorFactory,
 } as const;
 
 // Roles that are not reflected on the admin page after assignment.
@@ -98,7 +104,8 @@ type BasicRolesUser = LoggedOutUser &
   TopicManager &
   Contributor &
   PracticeQuestionSubmitter &
-  PracticeQuestionReviewer;
+  PracticeQuestionReviewer &
+  ContributorAdmin;
 
 /**
  * Global user instances that are created and can be reused again.
@@ -271,6 +278,7 @@ export class UserFactory {
       ContributorFactory(page),
       PracticeQuestionSubmitterFactory(page),
       PracticeQuestionReviewerFactory(page),
+      ContributorAdminFactory(page),
     ]);
 
     user.username = username;

@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,6 +19,7 @@
  * QC.1. Manage contributors' question review/submission rights.
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {Contributor} from '../../utilities/user/contributor';
@@ -33,7 +34,9 @@ import {ReleaseCoordinator} from '../../utilities/user/release-coordinator';
 
 const ROLES = testConstants.Roles;
 
-describe('Practice Question Coordinator', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Practice Question Coordinator', function () {
   let questionCoordinator: QuestionCoordinator & ContributorAdmin;
   let questionReviewer: PracticeQuestionReviewer & LoggedInUser;
   let questionSubmitter: ExplorationEditor &
@@ -43,27 +46,32 @@ describe('Practice Question Coordinator', function () {
     LoggedInUser;
   let releaseCoordinator: ReleaseCoordinator;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(900000);
     questionCoordinator = await UserFactory.createNewUser(
       'questionCoordinator',
       'questionCoordinator@example.com',
+      browser,
       [ROLES.QUESTION_COORDINATOR]
     );
 
     releaseCoordinator = await UserFactory.createNewUser(
       'releaseCoordinator',
       'releaseCoordinator@example.com',
+      browser,
       [ROLES.RELEASE_COORDINATOR]
     );
 
     questionReviewer = await UserFactory.createNewUser(
       'questionReviewer',
-      'questionReviewer@example.com'
+      'questionReviewer@example.com',
+      browser
     );
 
     questionSubmitter = await UserFactory.createNewUser(
       'questionSubmitter',
       'questionSubmitter@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
@@ -73,7 +81,8 @@ describe('Practice Question Coordinator', function () {
     await questionSubmitter.createAndPublishTopic(
       'Arithmetic Operations',
       'Basics of Arithmetic',
-      'Addition'
+      'Addition',
+      true
     );
 
     await questionSubmitter.createAndPublishClassroom(
@@ -83,11 +92,11 @@ describe('Practice Question Coordinator', function () {
     );
 
     await questionSubmitter.navigateToCreatorDashboardPage();
-  }, 900000);
+  });
 
-  it('should be able to add question review rights for a user', async function () {
+  test('should be able to add question review rights for a user', async function () {
     // Navigate to the contributor dashboard admin page.
-    await questionCoordinator.navigateToContributorDashboardAdminPage();
+    await questionCoordinator.navigateToContributorDashboardAdminPageInContributorAdminPage();
 
     await questionCoordinator.switchToTabInContributorAdminPage(
       'Question Reviewers'
@@ -95,6 +104,12 @@ describe('Practice Question Coordinator', function () {
 
     // Add question reviewer rights.
     await questionCoordinator.clickOnAddReviewerOrSubmitterButton();
+
+    // Verify that entering a nonexistent username shows an error.
+    await questionCoordinator.expectInvalidUsernameErrorOnAddRights(
+      'nonExistentUser123'
+    );
+
     await questionCoordinator.addUsernameInUsernameInputModal(
       questionReviewer.username ?? ''
     );
@@ -107,16 +122,13 @@ describe('Practice Question Coordinator', function () {
     await questionCoordinator.expectTotalQuestionReviewersToBe(1);
   });
 
-  it('should be able to add question submitter rights for a user', async function () {
+  test('should be able to add question submitter rights for a user', async function () {
     // Add question submitter rights.
     await questionCoordinator.clickOnAddReviewerOrSubmitterButton();
     await questionCoordinator.addUsernameInUsernameInputModal(
       questionSubmitter.username ?? ''
     );
-    await questionCoordinator.expectScreenshotToMatch(
-      'addQuestionRightsModal',
-      __dirname
-    );
+    await questionCoordinator.expectScreenshotToMatch('addQuestionRightsModal');
 
     await questionCoordinator.addOrRemoveQuestionRightsInQuestionRoleEditorModal(
       'Submitter'
@@ -150,14 +162,16 @@ describe('Practice Question Coordinator', function () {
     await questionCoordinator.expectNumberOfStatsRowsToBe(1);
   });
 
-  it('should be able to remove question submitter rights for a user', async function () {
+  test('should be able to remove question submitter rights for a user', async function () {
     await questionCoordinator.clickOnAddReviewerOrSubmitterButton();
     await questionCoordinator.addUsernameInUsernameInputModal(
       questionSubmitter.username ?? ''
     );
+    await questionCoordinator.expectQuestionRoleCheckboxToBeChecked(
+      'Submitter'
+    );
     await questionCoordinator.expectScreenshotToMatch(
-      'editQuestionRightsModalWithSubmitterChecked',
-      __dirname
+      'editQuestionRightsModalWithSubmitterChecked'
     );
 
     await questionCoordinator.addOrRemoveQuestionRightsInQuestionRoleEditorModal(
@@ -167,14 +181,14 @@ describe('Practice Question Coordinator', function () {
     await questionCoordinator.saveAndCloseQuestionRoleEditorModal();
   });
 
-  it('should be able to remove question review rights for a user', async function () {
+  test('should be able to remove question review rights for a user', async function () {
     await questionCoordinator.clickOnAddReviewerOrSubmitterButton();
     await questionCoordinator.addUsernameInUsernameInputModal(
       questionReviewer.username ?? ''
     );
+    await questionCoordinator.expectQuestionRoleCheckboxToBeChecked('Reviewer');
     await questionCoordinator.expectScreenshotToMatch(
-      'editQuestionRightsModalWithReviewerChecked',
-      __dirname
+      'editQuestionRightsModalWithReviewerChecked'
     );
 
     await questionCoordinator.addOrRemoveQuestionRightsInQuestionRoleEditorModal(
@@ -187,15 +201,15 @@ describe('Practice Question Coordinator', function () {
     await questionCoordinator.expectTotalQuestionReviewersToBe(0);
   });
 
-  it('should show the Question Coordinators tab with stats', async function () {
-    await questionCoordinator.navigateToContributorDashboardAdminPage();
+  test('should show the Question Coordinators tab with stats', async function () {
+    await questionCoordinator.navigateToContributorDashboardAdminPageInContributorAdminPage();
     await questionCoordinator.switchToTabInContributorAdminPage(
       'Question Coordinators'
     );
     await questionCoordinator.expectStatsTableToBeVisible();
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
