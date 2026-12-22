@@ -297,6 +297,8 @@ const ROLES_SAVE_TIMEOUT_MSECS = 90000;
 const feedbackTabButton = '.e2e-test-feedback-tab';
 const mobileFeedbackTabButton = '.e2e-test-mobile-feedback-button button';
 const feedbackCardSelector = '.e2e-test-exploration-feedback-card';
+const explorationFeedbackTabTitleSelector =
+  '.e2e-test-exploration-feedback-title';
 const startNewThreadButton = '.e2e-test-start-new-thread-button';
 const createFeedbackThreadModal = 'oppia-create-feedback-thread-modal';
 const createNewFeedbackButton = '.e2e-test-create-new-feedback-btn';
@@ -4286,6 +4288,17 @@ export class ExplorationEditor extends BaseUser {
     await this.expectTextContentToBe(
       currentOutcomeDestinationSelector,
       expectedDestination
+    );
+  }
+
+  /**
+   * Expects the new exploration feedback tab to be visible.
+   */
+  async expectNewExplorationFeedbackTab(): Promise<void> {
+    await this.expectElementToBeVisible(feedbackCardSelector);
+    await this.expectTextContentToBe(
+      explorationFeedbackTabTitleSelector,
+      'Exploration Feedback'
     );
   }
 }

@@ -7,8 +7,8 @@
     },
     {
       "name": "lesson-creator/view-and-answer-feedback-and-reports-of-the-lesson",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/lesson-creator/view-and-answer-feedback-and-reports-of-the-lesson.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/lesson-creator/view-and-answer-feedback-and-reports-of-the-lesson.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-in-learner/give-lesson-feedback-and-engage-with-lesson-creators",

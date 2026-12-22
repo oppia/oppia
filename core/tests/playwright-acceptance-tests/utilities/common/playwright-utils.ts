@@ -1583,6 +1583,65 @@ export class BaseUser {
       `Element ${elementDesc} did not stabilize within ${timeout} ms`
     );
   }
+
+  /**
+   * Checks if the placeholder attribute of an input or textarea matches the
+   * expected placeholder text.
+   * @param {string} selector - The selector of the input/textarea element.
+   * @param {string} expectedPlaceholder - The expected placeholder text.
+   */
+  async expectElementPlaceholderToBe(
+    selector: string,
+    expectedPlaceholder: string
+  ): Promise<void> {
+    const placeholder = await this.page
+      .locator(selector)
+      .first()
+      .getAttribute('placeholder');
+    expect(placeholder).toBe(expectedPlaceholder);
+  }
+
+  /**
+   * Clicks an anchor element matching the given visible text and returns the
+   * newly opened page after checking that its URL starts with the expected URL.
+   * @param {string} anchorInnerText - The visible text of the anchor link.
+   * @param {string} expectedDestinationPageUrl - The expected URL prefix.
+   * @param {boolean} closePage - Whether to close the new tab automatically.
+   * @param {Page} context - The page containing the anchor link.
+   */
+  async clickLinkAnchorToNewTab(
+    anchorInnerText: string,
+    expectedDestinationPageUrl: string,
+    closePage: boolean = true,
+    context: Page = this.page
+  ): Promise<Page | null> {
+    const link = context
+      .locator(`xpath=//a[normalize-space(.)="${anchorInnerText}"]`)
+      .first();
+    await link.waitFor({state: 'visible'});
+
+    const newTabPromise = context.context().waitForEvent('page');
+    await link.click();
+    const newTab = await newTabPromise;
+    await newTab.waitForLoadState('domcontentloaded');
+
+    const finalUrl = newTab.url();
+    if (!finalUrl.startsWith(expectedDestinationPageUrl)) {
+      if (closePage) {
+        await newTab.close();
+      }
+      throw new Error(
+        `Expected new tab URL to start with "${expectedDestinationPageUrl}", ` +
+          `but got "${finalUrl}".`
+      );
+    }
+
+    if (closePage) {
+      await newTab.close();
+      return null;
+    }
+    return newTab;
+  }
 }
 
 export const BaseUserFactory = (page: Page): BaseUser => {

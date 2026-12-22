@@ -303,6 +303,7 @@ export const FILEPATHS = {
     __dirname,
     '../../data/banners/banner-HiRes.png'
   ),
+  OPPIA_PAGE: path.resolve(__dirname, '../../data/oppia-page.png'),
 } as const;
 
 // Blog Rights.
