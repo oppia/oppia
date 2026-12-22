@@ -160,6 +160,9 @@ test.describe('Practice Question Coordinator', function () {
     );
     await questionCoordinator.setLastActivityDateFilterToYesterday();
     await questionCoordinator.expectNumberOfStatsRowsToBe(1);
+    await questionCoordinator.expandContributorStatsRow(
+      questionReviewer.username ?? ''
+    );
   });
 
   test('should be able to remove question submitter rights for a user', async function () {
@@ -182,8 +185,7 @@ test.describe('Practice Question Coordinator', function () {
   });
 
   test('should be able to remove question review rights for a user', async function () {
-    await questionCoordinator.clickOnAddReviewerOrSubmitterButton();
-    await questionCoordinator.addUsernameInUsernameInputModal(
+    await questionCoordinator.openRoleEditorFromTableRow(
       questionReviewer.username ?? ''
     );
     await questionCoordinator.expectQuestionRoleCheckboxToBeChecked('Reviewer');

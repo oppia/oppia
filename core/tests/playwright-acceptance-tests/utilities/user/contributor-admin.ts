@@ -35,7 +35,12 @@ const lastDatePickerInputSelector = '.e2e-test-last-date-picker-input';
 const mobileLastDatePickerInputSelector =
   '.e2e-test-mobile-last-date-picker-input';
 const statsListItemSelector = '.e2e-test-stats-list-item';
+const statsRowUsernameCellSelector = '.user-value';
+const expandedRowSelector = '.e2e-test-expanded-row';
+const expandedRowAttributeKeySelector = '.attribute-key';
 const statsTableSelector = '.e2e-test-stats-table';
+const questionRoleEditorModalSelector =
+  '.e2e-test-question-role-editor-container';
 const tabSelectionDropdownMobileSelector = '.e2e-test-tab-selection-dropdown';
 const newContributorAdminDashboardPageSelector =
   '.e2e-test-new-contributor-admin-dashboard-page';
@@ -195,6 +200,39 @@ export class ContributorAdmin extends BaseUser {
    */
   async expectStatsTableToBeVisible(): Promise<void> {
     await this.expectElementToBeVisible(statsTableSelector);
+  }
+
+  /**
+   * Opens the role editor modal by clicking the Edit button on a user's row.
+   * @param {string} username - The username in the stats table row.
+   */
+  async openRoleEditorFromTableRow(username: string): Promise<void> {
+    const row = this.page
+      .locator(statsListItemSelector)
+      .filter({hasText: username})
+      .first();
+    await row.waitFor({state: 'visible'});
+    const editButton = row.locator('button');
+    await editButton.waitFor({state: 'visible'});
+    await editButton.click();
+    await this.expectElementToBeVisible(questionRoleEditorModalSelector);
+  }
+
+  /**
+   * Expands a contributor's stats row and verifies detailed attributes appear.
+   * @param {string} username - The username in the stats table row.
+   */
+  async expandContributorStatsRow(username: string): Promise<void> {
+    const row = this.page
+      .locator(statsListItemSelector)
+      .filter({hasText: username})
+      .first();
+    await row.waitFor({state: 'visible'});
+    await row.locator(statsRowUsernameCellSelector).click();
+    await this.expectElementToBeVisible(expandedRowSelector);
+    await this.expectElementToBeVisible(
+      `${expandedRowSelector} ${expandedRowAttributeKeySelector}`
+    );
   }
 }
 
