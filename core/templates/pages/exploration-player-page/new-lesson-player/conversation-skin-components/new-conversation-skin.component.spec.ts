@@ -30,6 +30,7 @@ import {
 import {TranslateService} from '@ngx-translate/core';
 import {MockTranslateService} from '../../../../components/forms/schema-based-editors/integration-tests/schema-based-editors.integration.spec';
 import {Collection} from '../../../../domain/collection/collection.model';
+import {CollectionSummary} from '../../../../domain/collection/collection-summary.model';
 import {GuestCollectionProgressService} from '../../../../domain/collection/guest-collection-progress.service';
 import {ReadOnlyCollectionBackendApiService} from '../../../../domain/collection/read-only-collection-backend-api.service';
 import {Interaction} from '../../../../domain/exploration/interaction.model';
