@@ -13,7 +13,7 @@ reviews:
   auto_review:
     enabled: true
     base_branches: [".*"]
-    drafts: true
+    drafts: false
     auto_incremental_review: true
     # Long-running contributor PRs often need more than five rounds.
     auto_pause_after_reviewed_commits: 0
