@@ -573,7 +573,8 @@ class MailchimpServicesUnitTests(test_utils.GenericTestBase):
             # Here we use MyPy ignore because the requests stub does not
             # include RequestException. This is a known limitation.
             with self.assertRaisesRegex(
-                requests.RequestException, 'request failed'  # type: ignore[attr-defined]
+                requests.RequestException,
+                'request failed',  # type: ignore[attr-defined]
             ):
                 mailchimp_bulk_email_services.permanently_delete_user_from_list(
                     self.user_email_1

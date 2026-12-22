@@ -206,7 +206,6 @@ class CloudTasksEmulatorUnitTests(test_utils.TestBase):
 
 
 class CloudTasksEmulatorGenericTestBaseTests(test_utils.TestBase):
-
     def test_future_task_remains_queued(self) -> None:
         handled_tasks: List[str] = []
 

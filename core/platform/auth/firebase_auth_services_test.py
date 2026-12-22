@@ -1615,10 +1615,8 @@ class GenericAssociationTests(FirebaseAuthServicesTestBase):
     def test_associate_multi_with_deleted_auth_id_mapping_raises(
         self,
     ) -> None:
-        assoc_by_auth_id_model = (
-            auth_models.UserIdByFirebaseAuthIdModel(
-                id='aid1', user_id='uid1'
-            )
+        assoc_by_auth_id_model = auth_models.UserIdByFirebaseAuthIdModel(
+            id='aid1', user_id='uid1'
         )
         assoc_by_auth_id_model.deleted = True
         assoc_by_auth_id_model.put()
