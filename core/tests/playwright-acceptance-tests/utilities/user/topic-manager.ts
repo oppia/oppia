@@ -238,8 +238,6 @@ const studyGuideSectionContentEditor =
   '.e2e-test-study-guide-section-content-rich-text-editor';
 const firstSubtopicTile = '.e2e-test-subtopic';
 const topicPreviewTab = '.e2e-test-topic-preview-tab';
-const mobileNavbarDropdown =
-  'div.navbar-mobile-options .e2e-test-mobile-navbar-dropdown';
 const topicMobilePreviewTab = '.e2e-test-mobile-preview-tab';
 const subtopicPreviewContainer = '.oppia-subtopic-viewer-container';
 const subtopicPreviewTitle = `${subtopicPreviewContainer} .content-title`;
