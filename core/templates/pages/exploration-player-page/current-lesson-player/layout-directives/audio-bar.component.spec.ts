@@ -589,8 +589,7 @@ describe('Audio Bar Component', () => {
         'setMostRecentlyRequestedAudioFilename'
       ).and.callThrough();
       spyOn(assetsBackendApiService, 'isCached').and.returnValue(false);
-      const isLoadingSpy = spyOn(audioPreloaderService, 'isLoadingAudioFile');
-      isLoadingSpy.and.returnValue(false);
+      const cancelPreloadSpy = spyOn(audioPreloaderService, 'cancelPreloading');
       const getVoiceoversSpy = spyOn(
         entityVoiceoversService,
         'getAllContentIdsToVoiceovers'
@@ -614,33 +613,28 @@ describe('Audio Bar Component', () => {
       tick();
       discardPeriodicTasks();
 
+      expect(cancelPreloadSpy).toHaveBeenCalled();
       expect(playCacheAudioSpy).toHaveBeenCalledWith('audio-en.mp3');
       expect(playSpy).toHaveBeenCalled();
-      expect(restartAudioSpy).toHaveBeenCalledWith('Start');
+      expect(restartAudioSpy).not.toHaveBeenCalled();
+
+      audioPlayerService.onCanPlayThrough.emit('other.mp3');
+      expect(restartAudioSpy).not.toHaveBeenCalled();
+
+      audioPlayerService.onCanPlayThrough.emit('audio-en.mp3');
+      expect(restartAudioSpy).toHaveBeenCalledWith('Start', 'audio-en.mp3');
     }));
 
-    it('should not restart preloader while loading', fakeAsync(() => {
-      component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
-        filename: 'audio-en.mp3',
-        file_size_bytes: 0.5,
-        needs_update: false,
-        duration_secs: 0.5,
-      });
-      spyOn(assetsBackendApiService, 'isCached').and.returnValue(false);
-      const isLoadingSpy = spyOn(audioPreloaderService, 'isLoadingAudioFile');
-      isLoadingSpy.and.returnValue(true);
+    it('should ignore canplaythrough when no voiceover is set', () => {
+      component.voiceoverToBePlayed = undefined;
       const restartAudioSpy = spyOn(
         audioPreloaderService,
         'restartAudioPreloader'
       );
-      const playCacheAudioSpy = spyOn(component, 'playCachedAudioTranslation');
 
-      component.loadAndPlayAudioTranslation();
-      tick();
-
-      expect(playCacheAudioSpy).toHaveBeenCalledWith('audio-en.mp3');
+      audioPlayerService.onCanPlayThrough.emit('audio-en.mp3');
       expect(restartAudioSpy).not.toHaveBeenCalled();
-    }));
+    });
   });
 
   it('should play audio from cache after finishing loading', () => {

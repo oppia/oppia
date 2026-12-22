@@ -54,6 +54,7 @@ export class AudioPlayerService {
   private _updateViewEventEmitter = new EventEmitter<void>();
   private _autoplayAudioEventEmitter =
     new EventEmitter<void | AutoPlayAudioEvent>();
+  private _canPlayThroughEventEmitter = new EventEmitter<string>();
 
   private _stopIntervalSubject = new Subject<void>();
   constructor(
@@ -114,6 +115,15 @@ export class AudioPlayerService {
             this._seekGraceUntil = 0;
           }
         });
+        node.addEventListener(
+          'canplaythrough',
+          () => {
+            this.ngZone.run(() => {
+              this._canPlayThroughEventEmitter.emit(filename);
+            });
+          },
+          {once: true}
+        );
       }
       successCallback();
       this._currentTrack.on('end', () => {
@@ -365,6 +375,10 @@ export class AudioPlayerService {
 
   get onAutoplayAudio(): EventEmitter<void | AutoPlayAudioEvent> {
     return this._autoplayAudioEventEmitter;
+  }
+
+  get onCanPlayThrough(): EventEmitter<string> {
+    return this._canPlayThroughEventEmitter;
   }
 
   get onAudioStop(): Subject<void> {

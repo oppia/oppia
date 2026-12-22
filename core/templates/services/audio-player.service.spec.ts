@@ -626,6 +626,11 @@ describe('AudioPlayerService', () => {
       listeners.progress();
       expect(viewSpy).toHaveBeenCalled();
 
+      const canPlayThroughSpy = jasmine.createSpy('canPlayThrough');
+      audioPlayerService.onCanPlayThrough.subscribe(canPlayThroughSpy);
+      listeners.canplaythrough();
+      expect(canPlayThroughSpy).toHaveBeenCalledWith('test.mp3');
+
       audioPlayerService.setCurrentTime(10);
       mockNode.currentTime = 20;
       listeners.seeked();

@@ -104,6 +104,18 @@ export class NewAudioBarComponent {
         }, 100);
       })
     );
+    this.directiveSubscriptions.add(
+      this.audioPlayerService.onCanPlayThrough.subscribe((filename: string) => {
+        if (this.voiceoverToBePlayed?.filename === filename) {
+          this.audioPreloaderService.contentIdsToVoiceovers =
+            this.entityVoiceoversService.getAllContentIdsToVoiceovers();
+          this.audioPreloaderService.restartAudioPreloader(
+            this.playerPositionService.getCurrentStateName(),
+            filename
+          );
+        }
+      })
+    );
     this.progressBarIsShown = false;
     this.audioLoadingIndicatorIsShown = false;
     this.audioPreloaderService.setAudioLoadedCallback(
@@ -290,21 +302,10 @@ export class NewAudioBarComponent {
       this.audioPreloaderService.setMostRecentlyRequestedAudioFilename(
         audioTranslation.filename
       );
-      this.playCachedAudioTranslation(audioTranslation.filename);
-      if (
-        !this.isCached(audioTranslation) &&
-        !this.audioPreloaderService.isLoadingAudioFile(
-          audioTranslation.filename
-        )
-      ) {
-        let contentIdsToVoiceovers =
-          this.entityVoiceoversService.getAllContentIdsToVoiceovers();
-        this.audioPreloaderService.contentIdsToVoiceovers =
-          contentIdsToVoiceovers;
-        this.audioPreloaderService.restartAudioPreloader(
-          this.playerPositionService.getCurrentStateName()
-        );
+      if (!this.isCached(audioTranslation)) {
+        this.audioPreloaderService.cancelPreloading();
       }
+      this.playCachedAudioTranslation(audioTranslation.filename);
     }
   }
 }

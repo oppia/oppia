@@ -669,7 +669,7 @@ describe('NewAudioBarComponent', () => {
     );
   });
 
-  it('should play audio translation when audio is not cached', () => {
+  it('should cancel preloading and defer restart until canplaythrough', () => {
     component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
       filename: 'test.mp3',
       file_size_bytes: 1000,
@@ -679,47 +679,38 @@ describe('NewAudioBarComponent', () => {
 
     spyOn(audioPreloaderService, 'setMostRecentlyRequestedAudioFilename');
     spyOn(component, 'isCached').and.returnValue(false);
-    spyOn(audioPreloaderService, 'isLoadingAudioFile').and.returnValue(false);
-    spyOn(
+    const cancelSpy = spyOn(audioPreloaderService, 'cancelPreloading');
+    const getVoiceoversSpy = spyOn(
       entityVoiceoversService,
       'getAllContentIdsToVoiceovers'
-    ).and.returnValue({});
-    spyOn(playerPositionService, 'getCurrentStateName').and.returnValue(
-      'TestState'
     );
-    spyOn(audioPreloaderService, 'restartAudioPreloader');
+    getVoiceoversSpy.and.returnValue({});
+    const getStateSpy = spyOn(playerPositionService, 'getCurrentStateName');
+    getStateSpy.and.returnValue('TestState');
+    const restartSpy = spyOn(audioPreloaderService, 'restartAudioPreloader');
     spyOn(component, 'playCachedAudioTranslation');
 
     component.loadAndPlayAudioTranslation();
 
+    expect(cancelSpy).toHaveBeenCalled();
     expect(component.playCachedAudioTranslation).toHaveBeenCalledWith(
       'test.mp3'
     );
-    expect(audioPreloaderService.restartAudioPreloader).toHaveBeenCalledWith(
-      'TestState'
-    );
+    expect(restartSpy).not.toHaveBeenCalled();
+
+    audioPlayerService.onCanPlayThrough.emit('other.mp3');
+    expect(restartSpy).not.toHaveBeenCalled();
+
+    audioPlayerService.onCanPlayThrough.emit('test.mp3');
+    expect(restartSpy).toHaveBeenCalledWith('TestState', 'test.mp3');
   });
 
-  it('should play audio translation when audio is not cached and loading', () => {
-    component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
-      filename: 'test.mp3',
-      file_size_bytes: 1000,
-      needs_update: false,
-      duration_secs: 10,
-    });
+  it('should ignore canplaythrough when no voiceover is set', () => {
+    component.voiceoverToBePlayed = undefined;
+    const restartSpy = spyOn(audioPreloaderService, 'restartAudioPreloader');
 
-    spyOn(audioPreloaderService, 'setMostRecentlyRequestedAudioFilename');
-    spyOn(component, 'isCached').and.returnValue(false);
-    spyOn(audioPreloaderService, 'isLoadingAudioFile').and.returnValue(true);
-    spyOn(audioPreloaderService, 'restartAudioPreloader');
-    spyOn(component, 'playCachedAudioTranslation');
-
-    component.loadAndPlayAudioTranslation();
-
-    expect(component.playCachedAudioTranslation).toHaveBeenCalledWith(
-      'test.mp3'
-    );
-    expect(audioPreloaderService.restartAudioPreloader).not.toHaveBeenCalled();
+    audioPlayerService.onCanPlayThrough.emit('test.mp3');
+    expect(restartSpy).not.toHaveBeenCalled();
   });
 
   it('should handle loadAndPlayAudioTranslation when voiceoverToBePlayed is undefined', () => {
