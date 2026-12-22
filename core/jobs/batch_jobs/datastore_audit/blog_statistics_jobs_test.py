@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from concurrent import futures
+
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import blog_statistics_jobs
 from core.jobs.types import base_validation_errors, blog_validation_errors
@@ -120,6 +122,26 @@ class BlogPostReadingTimeModelValidationJobTests(job_test_utils.JobTestBase):
         )
         self.assert_job_output_is(
             [{'DeletedReadingTimePostError': [deleted.stderr]}]
+        )
+
+    def test_parent_lookup_does_not_need_an_existing_ndb_context(self) -> None:
+        self.put_multi([self.summary])
+        job = self.JOB_CLASS(self.pipeline)
+
+        # NDB contexts are local to a thread, so a new thread has none. Beam
+        # workers run validation functions in the same situation.
+        with futures.ThreadPoolExecutor(max_workers=1) as executor:
+            errors = executor.submit(
+                lambda: list(job.validate_parent(self.summary))
+            ).result()
+
+        self.assertEqual(
+            errors,
+            [
+                blog_validation_errors.MissingReadingTimePostError(
+                    'Blog post is missing', self.summary
+                )
+            ],
         )
 
     def test_other_models_are_ignored(self) -> None:

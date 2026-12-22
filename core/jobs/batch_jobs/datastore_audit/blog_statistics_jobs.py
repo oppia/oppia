@@ -42,6 +42,8 @@ if MYPY:  # pragma: no cover
     [models.Names.BASE_MODEL, models.Names.BLOG, models.Names.BLOG_STATISTICS]
 )
 
+datastore_services = models.Registry.import_datastore_services()
+
 
 class BlogPostReadingTimeModelValidationJob(
     base_validation_jobs.BaseValidationJob
@@ -74,9 +76,10 @@ class BlogPostReadingTimeModelValidationJob(
 
         # Normal post deletion removes the post key, so an absent parent
         # alone does not establish that the reading-time counts are invalid.
-        [post] = blog_models.BlogPostModel.get_multi(
-            [model.id], include_deleted=True
-        )
+        with datastore_services.get_ndb_context():
+            [post] = blog_models.BlogPostModel.get_multi(
+                [model.id], include_deleted=True
+            )
         if post is None:
             yield blog_validation_errors.MissingReadingTimePostError(
                 'Blog post is missing', model
