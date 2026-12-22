@@ -106,10 +106,16 @@ reviews:
         Check existing tests and safeguards before commenting. Group duplicate
         symptoms by root cause. Mark uncertainty and state what would settle it.
         Prioritize correctness, data integrity, accessibility and measurable
-        work. Respect partial fixes and avoid unrelated refactors. Follow
-        .github/PULL_REQUEST_TEMPLATE.md and Oppia's review guidance:
-        https://github.com/oppia/oppia/wiki/Instructions-for-Reviewers#doing-the-review
-        https://github.com/oppia/oppia/wiki/Oppia%27s-code-owners-and-checks-to-be-carried-out-by-developers
+        work. Respect partial fixes and avoid unrelated refactors.
+
+        Use AGENTS.md for project conventions, .github/PULL_REQUEST_TEMPLATE.md
+        for required evidence and .github/CODEOWNERS for path ownership.
+        Check the changed code against current callers, tests and CI rules.
+        For a bug fix, identify the input that failed before the change and
+        check that a regression test asserts the corrected behavior. For a
+        rename, look for stale imports, routes, build targets and documentation.
+        When stored user data changes, verify who can read it and whether
+        export (Takeout) and deletion (Wipeout) still cover the affected data.
     - path: "**/*.py"
       instructions: |
         Follow https://github.com/oppia/oppia/wiki/Coding-style-guide#python
