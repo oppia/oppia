@@ -16,7 +16,7 @@
  * @fileoverview Super Admin users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {Page, expect} from '@playwright/test';
 import {LoggedInUser} from './logged-in-user';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -48,6 +48,17 @@ const selectTopicForAssignmentSelector = '.e2e-test-select-topic';
 
 const justifyContentDiv = 'div.justify-content-between';
 const userRoleDescriptionSelector = '.oppia-user-role-description';
+const userRolesTabContainerSelector = 'oppia-admin-roles-tab';
+
+// Roles and actions visualizer.
+const userRolesVisualizationContainerSelector =
+  'oppia-roles-and-actions-visualizer';
+const roleNameInVisualizerSelector = '.oppia-role-name-lable';
+const selectedRoleHeadingSelector = '.e2e-test-active-role';
+const visualizerTabButtonSelector = '.oppia-option-list .nav-link';
+const roleActionsListItemSelector = '.oppia-actions-container .mt-3 li';
+const assignedUsersContainerSelector = '.oppia-actions-container .container';
+const assignedUsersLoadingSpinnerSelector = '.oppia-usernames-loading-spinner';
 
 const saveAutogenerationToggleButtonSelector =
   '.e2e-test-save-autogeneration-toggle-button';
@@ -137,6 +148,116 @@ export class SuperAdmin extends LoggedInUser {
       }
     }
     throw new Error(`User does not have the "${role}" role!`);
+  }
+
+  /**
+   * Navigates to the Admin Page Roles Tab.
+   */
+  async navigateToAdminPageRolesTab(): Promise<void> {
+    await this.goto(adminPageRolesTab);
+    await this.expectElementToBeVisible(userRolesTabContainerSelector);
+  }
+
+  /**
+   * Checks that the roles and actions visualizer is visible.
+   */
+  async expectUserRolesVisualizerToBeVisible(): Promise<void> {
+    await this.expectElementToBeVisible(
+      userRolesVisualizationContainerSelector
+    );
+  }
+
+  /**
+   * Unassigns a role from a user.
+   * @param {string} username - The username of the user.
+   * @param {string} role - The role to unassign.
+   */
+  async unassignRoleFromUser(username: string, role: string): Promise<void> {
+    const removeRoleButtonContainerSelector = `.e2e-test-${role.replace(
+      / /g,
+      '-'
+    )}-remove-button-container`;
+    await this.goto(adminPageRolesTab);
+    await this.typeInInputField(roleEditorInputField, username);
+    await this.clickOnElementWithSelector(roleEditorButtonSelector);
+    await this.expectElementToBeVisible(justifyContentDiv);
+
+    await this.expectElementToBeVisible(
+      `${removeRoleButtonContainerSelector} button`
+    );
+    await this.clickOnElementWithSelector(
+      `${removeRoleButtonContainerSelector} button`
+    );
+
+    await this.expectElementToBeVisible(
+      removeRoleButtonContainerSelector,
+      false
+    );
+    showMessage(`Role ${role} has been removed from user ${username}.`);
+  }
+
+  /**
+   * Selects a role in the roles and actions visualizer.
+   * @param {string} role - The role to select.
+   */
+  async selectRole(role: string): Promise<void> {
+    await this.navigateToAdminPageRolesTab();
+    role = role.replace(/\b\w/g, char => char.toUpperCase());
+    await this.clickOnElementWithSelectorAndText(
+      roleNameInVisualizerSelector,
+      role
+    );
+
+    await this.expectTextContentToContain(selectedRoleHeadingSelector, role);
+  }
+
+  /**
+   * Checks that the selected role has the given allocated actions.
+   * @param {string[]} actions - The actions to check for.
+   */
+  async expectRoleToHaveAllocatedActions(actions: string[]): Promise<void> {
+    const actionItems = this.page.locator(roleActionsListItemSelector);
+    for (const action of actions) {
+      await expect(actionItems.filter({hasText: action})).not.toHaveCount(0);
+    }
+    showMessage(`"${actions}" is/are allocated to the role.`);
+  }
+
+  /**
+   * Checks if the given users are assigned to the selected role.
+   * @param {string[]} users - The usernames to check.
+   * @param {boolean} present - Whether the users should be assigned or not.
+   */
+  async expectRoleToHaveAssignedUsers(
+    users: string[],
+    present: boolean = true
+  ): Promise<void> {
+    await this.clickOnElementWithSelectorAndText(
+      visualizerTabButtonSelector,
+      'Assigned users'
+    );
+    await this.expectElementToBeVisible(assignedUsersContainerSelector);
+    await this.expectElementToBeVisible(
+      assignedUsersLoadingSpinnerSelector,
+      false
+    );
+
+    const assignedUsers = this.page.locator(
+      `${assignedUsersContainerSelector} li`
+    );
+    for (const user of users) {
+      const userItem = assignedUsers.filter({
+        hasText: new RegExp(`^\\s*${user}\\s*$`),
+      });
+      if (present) {
+        await expect(userItem).toHaveCount(1);
+      } else {
+        await expect(userItem).toHaveCount(0);
+      }
+    }
+    showMessage(
+      `"${users}" is/are ${present ? '' : 'not '}assigned to the role.`
+    );
   }
 
   /**
