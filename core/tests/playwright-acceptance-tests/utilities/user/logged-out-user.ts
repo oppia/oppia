@@ -66,6 +66,7 @@ const createAccountButton = '.create-account-btn';
 const validityInfoTextSelector = '.guide-text';
 
 const explorationTitleSelector = '.e2e-test-exp-summary-tile-title';
+const collectionTitleSelector = '.e2e-test-collection-summary-tile-title';
 const lessonInfoTextSelector = '.e2e-test-lesson-info-header';
 const previousCardButton = '.e2e-test-back-button';
 const mainContentSelector = '.e2e-test-main-content';
@@ -2187,6 +2188,61 @@ export class LoggedOutUser extends BaseUser {
       (url: string) => window.location.href.includes(url),
       testConstants.URLs.CommunityLibrary
     );
+  }
+
+  /**
+   * Returns the titles of the explorations shown in the community library.
+   * An exploration can be listed in more than one library group, so each
+   * title is returned once.
+   */
+  private async getExplorationTitlesInLibrary(): Promise<string[]> {
+    const titles = await this.page
+      .locator(explorationTitleSelector)
+      .allTextContents();
+    return [...new Set(titles.map(title => title.trim()))];
+  }
+
+  /**
+   * Returns the number of different explorations shown in the community
+   * library.
+   */
+  async getNumberOfExplorationsInLibrary(): Promise<number> {
+    await this.expectElementToBeAttachedInDOM(explorationTitleSelector);
+    const titles = await this.getExplorationTitlesInLibrary();
+    showMessage(`Explorations in the community library: ${titles.join(', ')}`);
+    return titles.length;
+  }
+
+  /**
+   * Checks the number of different explorations shown in the community
+   * library.
+   * @param {number} expectedNumber - The expected number of explorations.
+   */
+  async expectNumberOfExplorationsInLibraryToBe(
+    expectedNumber: number
+  ): Promise<void> {
+    await this.expectElementToBeAttachedInDOM(explorationTitleSelector);
+    await expect
+      .poll(async () => (await this.getExplorationTitlesInLibrary()).length)
+      .toBe(expectedNumber);
+    showMessage(
+      `${expectedNumber} explorations are shown in the community library.`
+    );
+  }
+
+  /**
+   * Checks that an exploration or collection with the given title is shown in
+   * the community library.
+   * @param {string} activityTitle - The title of the exploration or collection.
+   */
+  async expectActivityToBePresentInLibrary(
+    activityTitle: string
+  ): Promise<void> {
+    const activityTitles = this.page
+      .locator(`${explorationTitleSelector}, ${collectionTitleSelector}`)
+      .filter({hasText: activityTitle});
+    await expect(activityTitles.first()).toBeAttached();
+    showMessage(`"${activityTitle}" is shown in the community library.`);
   }
 
   /**

@@ -16,7 +16,7 @@
  * @fileoverview Super Admin users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {Page, expect} from '@playwright/test';
 import {LoggedInUser} from './logged-in-user';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -26,6 +26,33 @@ const adminPageActivitiesTab = testConstants.URLs.AdminPageActivitiesTab;
 const generateBlogPostButton = '.e2e-test-generate-blog-post';
 const actionStatusMessageSelector = '.e2e-test-status-message';
 const adminPageMiscTab = testConstants.URLs.AdminPageMiscTab;
+
+// Dummy data controls in the Admin Page Activities Tab (development mode).
+const reloadExplorationRowSelector = '.e2e-test-reload-exploration-row';
+const reloadExplorationTitleSelector = '.e2e-test-reload-exploration-title';
+const reloadExplorationButtonSelector = '.e2e-test-reload-exploration-button';
+const reloadCollectionRowSelector = '.e2e-test-reload-collection-row';
+const reloadCollectionTitleSelector = '.e2e-test-reload-collection-title';
+const reloadCollectionButtonSelector = '.e2e-test-reload-collection-button';
+const numDummyExplorationsToGenerateInput =
+  '#label-target-explorations-to-generate';
+const numDummyExplorationsToPublishInput =
+  '#label-target-explorations-to-publish';
+const loadDummyNewStructuresDataButton =
+  '.load-dummy-new-structures-data-button';
+const numDummyClassroomsToGenerateInput =
+  '#label-target-number-of-classrooms-to-generate';
+const generateDummyMathClassroomsButton = '.load-dummy-math-classroom';
+const prodModeActivitiesTabSelector = 'oppia-admin-prod-mode-activities-tab';
+
+// Topics and Skills Dashboard.
+const topicsAndSkillsDashboardUrl = testConstants.URLs.TopicAndSkillsDashboard;
+const dashboardTopicsTabSelector = 'a.e2e-test-topics-tab';
+const dashboardSkillsTabSelector = 'a.e2e-test-skills-tab';
+const desktopDashboardTopicNameSelector = 'a.e2e-test-topic-name';
+const mobileDashboardTopicNameSelector = 'div.e2e-test-mobile-topic-name a';
+const desktopDashboardSkillNameSelector = '.e2e-test-skill-description';
+const mobileDashboardSkillNameSelector = 'span.e2e-test-mobile-skill-name';
 
 const topicManagerRole = testConstants.Roles.TOPIC_MANAGER;
 
@@ -334,6 +361,162 @@ export class SuperAdmin extends LoggedInUser {
     for (let i = 0; i < numBlogs; i++) {
       await this.generateDummyBlogPost();
     }
+  }
+
+  /**
+   * Reloads a demo exploration from the admin activities tab.
+   * @param {string} explorationName - The name of the exploration, as shown
+   *     in the "Reload a single exploration" list.
+   */
+  async reloadExploration(explorationName: string): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    const explorationRow = this.page
+      .locator(reloadExplorationRowSelector)
+      .filter({
+        has: this.page.locator(reloadExplorationTitleSelector, {
+          hasText: explorationName,
+        }),
+      });
+    await explorationRow.locator(reloadExplorationButtonSelector).click();
+
+    await this.expectActionStatusMessageToBe('Data reloaded successfully.');
+    showMessage(`Reloaded exploration ${explorationName}.`);
+  }
+
+  /**
+   * Reloads a demo collection from the admin activities tab.
+   * @param {string} collectionName - The name of the collection, as shown in
+   *     the "Reload a single collection" list.
+   */
+  async reloadCollection(collectionName: string): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    const collectionRow = this.page
+      .locator(reloadCollectionRowSelector)
+      .filter({
+        has: this.page.locator(reloadCollectionTitleSelector, {
+          hasText: collectionName,
+        }),
+      });
+    await collectionRow.locator(reloadCollectionButtonSelector).click();
+
+    await this.expectActionStatusMessageToBe('Data reloaded successfully.');
+    showMessage(`Reloaded collection ${collectionName}.`);
+  }
+
+  /**
+   * Generates dummy explorations from the admin activities tab, and
+   * publishes some of them.
+   * @param {number} numToGenerate - The number of explorations to generate.
+   * @param {number} numToPublish - How many of them to publish.
+   */
+  async generateAndPublishDummyExplorations(
+    numToGenerate: number,
+    numToPublish: number
+  ): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    await this.page
+      .locator(numDummyExplorationsToGenerateInput)
+      .fill(numToGenerate.toString());
+    await this.page
+      .locator(numDummyExplorationsToPublishInput)
+      .fill(numToPublish.toString());
+    await this.page
+      .getByRole('button', {name: 'Generate Explorations', exact: true})
+      .click();
+
+    await this.expectActionStatusMessageToBe(
+      'Dummy explorations generated successfully.'
+    );
+  }
+
+  /**
+   * Loads the dummy topic, story, skills and questions from the admin
+   * activities tab.
+   */
+  async loadDummyNewStructuresData(): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    await this.page.locator(loadDummyNewStructuresDataButton).click();
+
+    await this.expectActionStatusMessageToBe(
+      'Dummy new structures data generated successfully.'
+    );
+  }
+
+  /**
+   * Generates a dummy skill with questions from the admin activities tab.
+   */
+  async generateDummySkill(): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    await this.page
+      .getByRole('button', {name: 'Generate Data', exact: true})
+      .click();
+
+    await this.expectActionStatusMessageToBe(
+      'Dummy new skill and questions generated successfully.'
+    );
+  }
+
+  /**
+   * Generates one dummy math classroom from the admin activities tab.
+   */
+  async generateDummyMathClassroom(): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    await this.page.locator(numDummyClassroomsToGenerateInput).fill('1');
+    await this.page.locator(generateDummyMathClassroomsButton).click();
+
+    await this.expectActionStatusMessageToBe(
+      'Dummy new classroom generated successfully.'
+    );
+  }
+
+  /**
+   * Checks that a topic is listed in the Topics and Skills Dashboard.
+   * @param {string} topicName - The name of the topic.
+   */
+  async expectTopicInTopicsAndSkillsDashboard(
+    topicName: string
+  ): Promise<void> {
+    await this.goto(topicsAndSkillsDashboardUrl);
+    await this.clickOnElementWithSelector(dashboardTopicsTabSelector);
+    const topicNameSelector = this.isViewportAtMobileWidth()
+      ? mobileDashboardTopicNameSelector
+      : desktopDashboardTopicNameSelector;
+    await expect(
+      this.page.locator(topicNameSelector).filter({hasText: topicName}).first()
+    ).toBeVisible();
+    showMessage(`Topic "${topicName}" is in the Topics and Skills Dashboard.`);
+  }
+
+  /**
+   * Checks that a skill is listed in the Topics and Skills Dashboard.
+   * @param {string} skillName - The description of the skill.
+   */
+  async expectSkillInTopicsAndSkillsDashboard(
+    skillName: string
+  ): Promise<void> {
+    await this.goto(topicsAndSkillsDashboardUrl);
+    await this.clickOnElementWithSelector(dashboardSkillsTabSelector);
+    const skillNameSelector = this.isViewportAtMobileWidth()
+      ? mobileDashboardSkillNameSelector
+      : desktopDashboardSkillNameSelector;
+    await expect(
+      this.page.locator(skillNameSelector).filter({hasText: skillName}).first()
+    ).toBeVisible();
+    showMessage(`Skill "${skillName}" is in the Topics and Skills Dashboard.`);
+  }
+
+  /**
+   * Checks that the admin activities tab has no dummy data controls, which is
+   * the case in production mode.
+   */
+  async expectActivitiesTabToBeUnavailable(): Promise<void> {
+    await this.expectTextContentToContain(
+      prodModeActivitiesTabSelector,
+      "The 'Activities' tab is not available in the production environment."
+    );
+    await expect(
+      this.page.locator(loadDummyNewStructuresDataButton)
+    ).toHaveCount(0);
   }
 }
 
