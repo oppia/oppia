@@ -885,6 +885,9 @@ export class ConversationFlowService {
         this.checkpointProgressService.setMostRecentlyReachedCheckpoint(
           mostRecentlyReachedCheckpoint
         );
+        this.checkpointProgressService.setIsExplorationCompleted(
+          Boolean(response.is_exploration_completed)
+        );
 
         let prevSessionStatesProgress =
           this.explorationEngineService.getShortestPathToState(

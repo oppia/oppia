@@ -17,13 +17,39 @@
       {{ idx + 1 }}
     </div>
   </div>
-  <div class="continue-text e2e-test-progress-reminder-continue-text">
-    {{ 'I18N_PROGRESS_REMINDER_CONTINUE_TEXT' | translate }}
-  </div>
-  <button class="resume-button" (click)="cancel()">
-    {{ 'I18N_PROGRESS_REMINDER_RESUME_LESSON' | translate }}
-  </button>
-  <button class="restart-button" (click)="confirm()">
-    {{ 'I18N_PROGRESS_REMINDER_RESTART_LESSON' | translate}}
-  </button>
+  <ng-container *ngIf="!isLessonCompleted">
+    <div class="continue-text e2e-test-progress-reminder-continue-text">
+      {{ 'I18N_PROGRESS_REMINDER_CONTINUE_TEXT' | translate }}
+    </div>
+    <button class="resume-button" (click)="cancel()">
+      {{ 'I18N_PROGRESS_REMINDER_RESUME_LESSON' | translate }}
+    </button>
+    <button class="restart-button" (click)="confirm()">
+      {{ 'I18N_PROGRESS_REMINDER_RESTART_LESSON' | translate}}
+    </button>
+  </ng-container>
+  <ng-container *ngIf="isLessonCompleted">
+    <div class="continue-text e2e-test-progress-reminder-completed-text">
+      {{ 'I18N_PROGRESS_REMINDER_COMPLETED_TEXT' | translate }}
+    </div>
+    <a *ngIf="nextLessonUrl"
+       [href]="nextLessonUrl"
+       class="resume-button oppia-progress-reminder-link-button">
+      {{ 'I18N_PROGRESS_REMINDER_NEXT_LESSON' | translate }}
+    </a>
+    <a *ngIf="storyViewerUrl"
+       [href]="storyViewerUrl"
+       [ngClass]="nextLessonUrl ? 'restart-button' : 'resume-button'"
+       class="oppia-progress-reminder-link-button">
+      {{ 'I18N_PROGRESS_REMINDER_GO_BACK' | translate }}
+    </a>
+    <button *ngIf="!nextLessonUrl && !storyViewerUrl"
+            class="resume-button"
+            (click)="cancel()">
+      {{ 'I18N_PROGRESS_REMINDER_RESUME_LESSON' | translate }}
+    </button>
+    <button class="restart-button" (click)="confirm()">
+      {{ 'I18N_PROGRESS_REMINDER_RESTART_FROM_BEGINNING' | translate }}
+    </button>
+  </ng-container>
 </div>

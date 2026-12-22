@@ -24,6 +24,9 @@ import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {TranslateModule} from '@ngx-translate/core';
 import {PlayerTranscriptService} from './player-transcript.service';
 import {ExplorationEngineService} from './exploration-engine.service';
+import {UrlService} from 'services/contextual/url.service';
+import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
+import {StoryPlaythrough} from 'domain/story_viewer/story-playthrough.model';
 
 describe('CheckpointProgressService', () => {
   let checkpointProgressService: CheckpointProgressService;
@@ -337,5 +340,113 @@ describe('CheckpointProgressService', () => {
       checkpointProgressService.checkIfCheckpointIsVisited(checkpointStateName);
 
     expect(result).toBe(false);
+  });
+
+  it('should set and get exploration completion status', () => {
+    expect(checkpointProgressService.getIsExplorationCompleted()).toBe(false);
+
+    checkpointProgressService.setIsExplorationCompleted(true);
+    expect(checkpointProgressService.getIsExplorationCompleted()).toBe(true);
+  });
+
+  it('should return empty story navigation URLs when not in story mode', async () => {
+    const urlService = TestBed.inject(UrlService);
+    spyOn(urlService, 'getUrlParams').and.returnValue({});
+
+    const result =
+      await checkpointProgressService.getStoryNavigationUrlsAsync();
+    expect(result).toEqual({nextLessonUrl: '', storyViewerUrl: ''});
+  });
+
+  it('should return story viewer and next lesson URLs in story mode', async () => {
+    const urlService = TestBed.inject(UrlService);
+    const storyViewerBackendApiService = TestBed.inject(
+      StoryViewerBackendApiService
+    );
+    spyOn(urlService, 'getUrlParams').and.returnValue({
+      topic_url_fragment: 'topic',
+      classroom_url_fragment: 'math',
+      story_url_fragment: 'story',
+      node_id: 'node_1',
+    });
+    const mockStoryPlaythrough = StoryPlaythrough.createFromBackendDict({
+      story_id: 'story_id',
+      story_title: 'Story Title',
+      story_description: 'Desc',
+      story_nodes: [
+        {
+          id: 'node_1',
+          title: 'Chapter 1',
+          description: 'Desc 1',
+          destination_node_ids: ['node_2'],
+          prerequisite_skill_ids: [],
+          acquired_skill_ids: [],
+          outline: '',
+          outline_is_finalized: false,
+          exploration_id: 'exp_1',
+          exp_summary_dict: {
+            id: 'exp_1',
+            title: 'Exp 1',
+            category: 'Algebra',
+            objective: 'Obj',
+            language_code: 'en',
+            last_updated_msec: 0,
+            human_readable_contributors_summary: {},
+            status: 'public',
+            ratings: {1: 0, 2: 0, 3: 0, 4: 0, 5: 0},
+            community_owned: false,
+            thumbnail_bg_color: '#fff',
+            thumbnail_icon_url: '',
+            num_views: 0,
+            tags: [],
+          },
+          completed: true,
+          thumbnail_filename: null,
+          thumbnail_bg_color: null,
+        },
+        {
+          id: 'node_2',
+          title: 'Chapter 2',
+          description: 'Desc 2',
+          destination_node_ids: [],
+          prerequisite_skill_ids: [],
+          acquired_skill_ids: [],
+          outline: '',
+          outline_is_finalized: false,
+          exploration_id: 'exp_2',
+          exp_summary_dict: {
+            id: 'exp_2',
+            title: 'Exp 2',
+            category: 'Algebra',
+            objective: 'Obj',
+            language_code: 'en',
+            last_updated_msec: 0,
+            human_readable_contributors_summary: {},
+            status: 'public',
+            ratings: {1: 0, 2: 0, 3: 0, 4: 0, 5: 0},
+            community_owned: false,
+            thumbnail_bg_color: '#fff',
+            thumbnail_icon_url: '',
+            num_views: 0,
+            tags: [],
+          },
+          completed: false,
+          thumbnail_filename: null,
+          thumbnail_bg_color: null,
+        },
+      ],
+      next_node_id: null,
+      completed_nodes: [],
+    });
+    spyOn(storyViewerBackendApiService, 'fetchStoryDataAsync').and.resolveTo(
+      mockStoryPlaythrough
+    );
+
+    const result =
+      await checkpointProgressService.getStoryNavigationUrlsAsync();
+    expect(result.storyViewerUrl).toBe('/learn/math/topic/story/story');
+    expect(result.nextLessonUrl).toBe(
+      '/explore/exp_2?topic_url_fragment=topic&classroom_url_fragment=math&story_url_fragment=story&node_id=node_2'
+    );
   });
 });

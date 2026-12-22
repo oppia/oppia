@@ -97,6 +97,12 @@ class MockCheckpointProgressService {
   getMostRecentlyReachedCheckpointIndex = jasmine
     .createSpy('getMostRecentlyReachedCheckpointIndex')
     .and.returnValue(3);
+  getIsExplorationCompleted = jasmine
+    .createSpy('getIsExplorationCompleted')
+    .and.returnValue(false);
+  getStoryNavigationUrlsAsync = jasmine
+    .createSpy('getStoryNavigationUrlsAsync')
+    .and.returnValue(Promise.resolve({nextLessonUrl: '', storyViewerUrl: ''}));
 }
 
 class MockConversationFlowService {
@@ -492,5 +498,21 @@ describe('ProgressTrackerComponent', () => {
 
     component.userIsLoggedIn = false;
     expect(component.userIsLoggedIn).toBe(false);
+  });
+
+  it('should set completedCheckpointsCount to checkpointCount when exploration is completed', () => {
+    spyOn(component, 'openProgressReminderModal');
+    component.checkpointCount = 3;
+    mockCheckpointProgressService.getMostRecentlyReachedCheckpointIndex.and.returnValue(
+      3
+    );
+    mockCheckpointProgressService.getIsExplorationCompleted.and.returnValue(
+      true
+    );
+
+    component.showProgressReminderModal();
+
+    expect(component.completedCheckpointsCount).toBe(3);
+    expect(component.openProgressReminderModal).toHaveBeenCalled();
   });
 });
