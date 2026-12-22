@@ -22,7 +22,7 @@ import datetime
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import improvements_domain
+from core.domain import improvements_domain, improvements_domain_errors
 from core.tests import test_utils
 
 
@@ -289,7 +289,8 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task()
         task.entity_type = 'skill'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Invalid entity_type: skill'
+            improvements_domain_errors.InvalidEntityTypeError,
+            'Invalid entity_type: skill',
         ):
             task.validate()
 
@@ -297,7 +298,8 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task()
         task.entity_id = 'not a valid id!'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Invalid entity_id: not a valid id!'
+            improvements_domain_errors.InvalidEntityIdError,
+            'Invalid entity_id: not a valid id!',
         ):
             task.validate()
 
@@ -305,7 +307,7 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task()
         task.entity_version = 0
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            improvements_domain_errors.InvalidEntityVersionError,
             'Expected entity_version to be at least 1, received 0',
         ):
             task.validate()
@@ -314,7 +316,8 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task()
         task.task_type = 'unknown_task'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Invalid task_type: unknown_task'
+            improvements_domain_errors.InvalidTaskTypeError,
+            'Invalid task_type: unknown_task',
         ):
             task.validate()
 
@@ -322,7 +325,8 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task()
         task.target_type = 'card'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Invalid target_type: card'
+            improvements_domain_errors.InvalidTargetTypeError,
+            'Invalid target_type: card',
         ):
             task.validate()
 
@@ -330,7 +334,8 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task()
         task.target_id = ''
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Expected target_id to be non-empty'
+            improvements_domain_errors.InvalidTargetIdError,
+            'Expected target_id to be non-empty',
         ):
             task.validate()
 
@@ -338,7 +343,7 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task()
         task.issue_description = ''
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            improvements_domain_errors.InvalidIssueDescriptionError,
             'Expected issue_description to be None or non-empty',
         ):
             task.validate()
@@ -347,7 +352,8 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task()
         task.status = 'closed'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Invalid status: closed'
+            improvements_domain_errors.InvalidTaskStatusError,
+            'Invalid status: closed',
         ):
             task.validate()
 
@@ -355,7 +361,7 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task(status=constants.TASK_STATUS_RESOLVED)
         task.resolver_id = None
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            improvements_domain_errors.InvalidResolutionDetailsError,
             'Expected a resolved task to have a resolver_id',
         ):
             task.validate()
@@ -366,7 +372,8 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task(status=constants.TASK_STATUS_RESOLVED)
         task.resolver_id = 'not_a_user_id'
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Invalid resolver_id: not_a_user_id'
+            improvements_domain_errors.InvalidResolutionDetailsError,
+            'Invalid resolver_id: not_a_user_id',
         ):
             task.validate()
 
@@ -374,7 +381,7 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task(status=constants.TASK_STATUS_RESOLVED)
         task.resolved_on = None
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            improvements_domain_errors.InvalidResolutionDetailsError,
             'Expected a resolved task to have a resolved_on time',
         ):
             task.validate()
@@ -387,7 +394,7 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
             task = self._new_task(status=status)
             task.resolver_id = self.owner_id
             with self.assertRaisesRegex(
-                utils.ValidationError,
+                improvements_domain_errors.InvalidResolutionDetailsError,
                 'Expected a task with status %s to have no resolver_id '
                 'or resolved_on' % status,
             ):
@@ -397,7 +404,7 @@ class TaskEntryValidateTests(test_utils.GenericTestBase):
         task = self._new_task(status=constants.TASK_STATUS_OBSOLETE)
         task.resolved_on = self.MOCK_DATE
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            improvements_domain_errors.InvalidResolutionDetailsError,
             'Expected a task with status obsolete to have no resolver_id '
             'or resolved_on',
         ):

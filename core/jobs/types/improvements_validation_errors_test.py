@@ -60,3 +60,32 @@ class InvalidCompositeEntityErrorTests(
             'ExplorationStatsTaskEntryModel(id="23"): model '
             'has invalid composite entity %s' % model.composite_entity_id,
         )
+
+
+class EntityVersionTooHighErrorTests(
+    base_validation_errors_test.AuditErrorsTestBase
+):
+    def test_message(self) -> None:
+        model = improvements_models.ExplorationStatsTaskEntryModel(
+            id='23',
+            entity_id='999',
+            entity_type='exploration',
+            entity_version=5,
+            target_id='888',
+            target_type='state',
+            task_type='high_bounce_rate',
+            status='open',
+            composite_entity_id='exploration.999.5',
+            created_on=self.NOW,
+            last_updated=self.NOW,
+        )
+        error = improvements_validation_errors.EntityVersionTooHighError(
+            model, 3
+        )
+
+        self.assertEqual(
+            error.stderr,
+            'EntityVersionTooHighError in '
+            'ExplorationStatsTaskEntryModel(id="23"): entity_version=5 is '
+            'greater than the current version 3 of exploration 999',
+        )
