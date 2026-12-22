@@ -35,15 +35,16 @@
         <oppia-learner-answer-info-card></oppia-learner-answer-info-card>
       </div>
 
+      <!-- End card display -->
       <div *ngIf="isOnTerminalCard() && isCurrentCardAtEndOfTranscript() && getRecommendationExplorationSummaries()?.length > 0 && (collectionSummary || (isIframed && getIsInStoryMode()))"
            class="new-conversation-skin-next-lesson-wrapper">
         <div class="new-conversation-skin-next-lesson-text-container">
           <span class="new-conversation-skin-next-lesson-text" translate="I18N_NEXT_LESSON"></span>
-          <span *ngIf="!isHackyExpTitleTranslationDisplayed(getRecommendationExplorationSummaries()[0].id)">
-            {{ getRecommendationExplorationSummaries()[0].title }}
+          <span *ngIf="!isHackyExpTitleTranslationDisplayed(this.getRecommendationExplorationSummaries()[0].id)">
+            {{ this.getRecommendationExplorationSummaries()[0].title }}
           </span>
-          <span *ngIf="isHackyExpTitleTranslationDisplayed(getRecommendationExplorationSummaries()[0].id)">
-            {{ getRecommendedExpTitleTranslationKey(getRecommendationExplorationSummaries()[0].id) | translate }}
+          <span *ngIf="isHackyExpTitleTranslationDisplayed(this.getRecommendationExplorationSummaries()[0].id)">
+            {{ getRecommendedExpTitleTranslationKey(this.getRecommendationExplorationSummaries()[0].id) | translate }}
           </span>
         </div>
         <div>

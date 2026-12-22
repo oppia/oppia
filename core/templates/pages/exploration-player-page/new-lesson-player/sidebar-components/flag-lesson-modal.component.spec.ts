@@ -16,16 +16,8 @@
  * @fileoverview Unit tests for FlagExplorationModalComponent.
  */
 
-// @ts-nocheck
-
 import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {
-  ComponentFixture,
-  TestBed,
-  fakeAsync,
-  tick,
-  waitForAsync,
-} from '@angular/core/testing';
+import {TestBed, fakeAsync, tick, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
@@ -41,12 +33,9 @@ import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 
 describe('Flag lesson modal', () => {
   let component: NewFlagExplorationModalComponent;
-  let fixture: ComponentFixture<NewFlagExplorationModalComponent>;
   let stateName: string = 'test_state';
   let explorationId: string = 'test_exploration_id';
   let focusManagerService: FocusManagerService;
-  let ngbActiveModal: NgbActiveModal;
-  let bottomSheetRef: MatBottomSheetRef;
   let learnerLocalNavBackendApiService: LearnerLocalNavBackendApiService;
   let alertsService: AlertsService;
 
@@ -63,8 +52,8 @@ describe('Flag lesson modal', () => {
   }
 
   class MockLearnerLocalNavBackendApiService {
-    postReportAsync(): Promise<void> {
-      return Promise.resolve();
+    postReportAsync(): Promise<object> {
+      return Promise.resolve({});
     }
   }
 
@@ -108,23 +97,24 @@ describe('Flag lesson modal', () => {
     }).compileComponents();
   }));
 
-  beforeEach(() => {
-    fixture = TestBed.createComponent(NewFlagExplorationModalComponent);
-    component = fixture.componentInstance;
+  const createComponent = (): void => {
+    component = TestBed.createComponent(
+      NewFlagExplorationModalComponent
+    ).componentInstance;
     focusManagerService = TestBed.inject(FocusManagerService);
-    ngbActiveModal = TestBed.inject(NgbActiveModal);
-    bottomSheetRef = TestBed.inject(MatBottomSheetRef);
     learnerLocalNavBackendApiService = TestBed.inject(
       LearnerLocalNavBackendApiService
     );
     alertsService = TestBed.inject(AlertsService);
-  });
+  };
 
   it('should create', () => {
+    createComponent();
     expect(component).toBeDefined();
   });
 
   it('should show flag message textarea', () => {
+    createComponent();
     spyOn(focusManagerService, 'setFocus');
     component.showFlagMessageTextarea(true);
     expect(component.flagMessageTextareaIsShown).toBeTrue();
@@ -134,6 +124,7 @@ describe('Flag lesson modal', () => {
   });
 
   it('should not show flag message textarea when value is false', () => {
+    createComponent();
     spyOn(focusManagerService, 'setFocus');
     component.showFlagMessageTextarea(false);
     expect(component.flagMessageTextareaIsShown).toBeFalse();
@@ -141,10 +132,11 @@ describe('Flag lesson modal', () => {
   });
 
   it('should submit report successfully when textarea is shown', fakeAsync(() => {
+    createComponent();
     let flag = true;
     let flagMessage = 'test message';
     spyOn(learnerLocalNavBackendApiService, 'postReportAsync').and.callFake(
-      () => Promise.resolve()
+      () => Promise.resolve({})
     );
 
     component.flagMessageTextareaIsShown = true;
@@ -165,6 +157,7 @@ describe('Flag lesson modal', () => {
   }));
 
   it('should handle error when submitting report', fakeAsync(() => {
+    createComponent();
     let flag = true;
     let flagMessage = 'test message';
     let errorMessage = 'Something went wrong';
@@ -193,6 +186,7 @@ describe('Flag lesson modal', () => {
   }));
 
   it('should not submit report when textarea is not shown', () => {
+    createComponent();
     spyOn(learnerLocalNavBackendApiService, 'postReportAsync');
 
     component.flagMessageTextareaIsShown = false;
@@ -205,12 +199,10 @@ describe('Flag lesson modal', () => {
   });
 
   it('should close modal with MatBottomSheetRef', () => {
+    TestBed.overrideProvider(NgbActiveModal, {useValue: null});
+    createComponent();
+    const bottomSheetRef = TestBed.inject(MatBottomSheetRef);
     spyOn(bottomSheetRef, 'dismiss');
-    // Mock the component to use bottomSheetRef instead of ngbActiveModal.
-    const componentRef = component as unknown as {
-      ngbActiveModal: NgbActiveModal | null;
-    };
-    componentRef.ngbActiveModal = null;
 
     component.closeModal();
 
@@ -218,12 +210,10 @@ describe('Flag lesson modal', () => {
   });
 
   it('should close modal with NgbActiveModal', () => {
+    TestBed.overrideProvider(MatBottomSheetRef, {useValue: null});
+    createComponent();
+    const ngbActiveModal = TestBed.inject(NgbActiveModal);
     spyOn(ngbActiveModal, 'dismiss');
-    // Ensure bottomSheetRef is null so ngbActiveModal is used.
-    const componentRef = component as unknown as {
-      bottomSheetRef: MatBottomSheetRef | null;
-    };
-    componentRef.bottomSheetRef = null;
 
     component.closeModal();
 
