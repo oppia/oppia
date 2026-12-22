@@ -3,7 +3,6 @@
 }
 .oppia-align-center {
   font-size: 2em;
-  max-width: 100%;
   width: 960px;
 }
 .mat-raised-button {
@@ -199,6 +198,9 @@ select {
 }
 
 @media only screen and (max-width: 800px) {
+  .oppia-align-center {
+    width: 100%;
+  }
   .dashboard-list-footer {
     color: #333;
     justify-content: center;
