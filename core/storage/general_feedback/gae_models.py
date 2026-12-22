@@ -18,8 +18,6 @@
 
 from __future__ import annotations
 
-import datetime
-
 from core import feconf, utils
 from core.platform import models
 
@@ -434,8 +432,8 @@ class PlatformFeedbackModel(base_models.BaseFeedbackModel):
         author_id: Optional[str] = None,
         status_filter: Optional[List[str]] = None,
         exploration_id: Optional[str] = None,
-        date_from: Optional[datetime.datetime] = None,
-        date_to: Optional[datetime.datetime] = None,
+        date_from_msecs: Optional[float] = None,
+        date_to_msecs: Optional[float] = None,
         destination_dashboard: Optional[str] = None,
         platform: Optional[str] = None,
         source: Optional[str] = None,
@@ -449,10 +447,10 @@ class PlatformFeedbackModel(base_models.BaseFeedbackModel):
                 status values.
             exploration_id: Optional[str]. If provided, filters by
                 exploration ID.
-            date_from: Optional[datetime]. If provided, filters reports created
-                on or after this date.
-            date_to: Optional[datetime]. If provided, filters reports created
-                on or before this date.
+            date_from_msecs: float or None. Inclusive lower bound for
+                creation time in milliseconds since the UTC epoch.
+            date_to_msecs: float or None. Inclusive upper bound for
+                creation time in milliseconds since the UTC epoch.
             destination_dashboard: Optional[str]. If provided, filters reports
                 routed to this dashboard.
             platform: Optional[str]. If provided, filters by platform.
@@ -466,8 +464,8 @@ class PlatformFeedbackModel(base_models.BaseFeedbackModel):
             author_id=author_id,
             status_filter=status_filter,
             exploration_id=exploration_id,
-            date_from=date_from,
-            date_to=date_to,
+            date_from_msecs=date_from_msecs,
+            date_to_msecs=date_to_msecs,
             **kwargs,
         )
 

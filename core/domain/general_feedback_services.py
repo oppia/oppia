@@ -311,16 +311,6 @@ def get_lesson_feedback_summaries(
             more: bool. Whether more results exist.
     """
     exploration_id = exp_id
-    date_from = (
-        utils.convert_millisecs_time_to_datetime_object(date_from_msecs)
-        if date_from_msecs is not None
-        else None
-    )
-    date_to = (
-        utils.convert_millisecs_time_to_datetime_object(date_to_msecs)
-        if date_to_msecs is not None
-        else None
-    )
     status_filters = [status_filter] if status_filter else None
     model_list, next_cursor, more = (
         general_feedback_models.LessonFeedbackModel.fetch_page(
@@ -328,8 +318,8 @@ def get_lesson_feedback_summaries(
             cursor=cursor,
             exploration_id=exploration_id,
             status_filter=status_filters,
-            date_from=date_from,
-            date_to=date_to,
+            date_from_msecs=date_from_msecs,
+            date_to_msecs=date_to_msecs,
         )
     )
     # Here we use cast because PlatformFeedbackModel.fetch_page() inherits its
@@ -394,24 +384,14 @@ def get_learner_feedback_summaries(
             next_cursor: str|None. The cursor for the next page, or None.
             more: bool. Whether more results exist.
     """
-    date_from = (
-        utils.convert_millisecs_time_to_datetime_object(date_from_msecs)
-        if date_from_msecs is not None
-        else None
-    )
-    date_to = (
-        utils.convert_millisecs_time_to_datetime_object(date_to_msecs)
-        if date_to_msecs is not None
-        else None
-    )
     model_list, next_cursor, more = (
         general_feedback_models.LessonFeedbackModel.fetch_page(
             page_size=20,
             cursor=cursor,
             author_id=author_id,
             status_filter=status_filter,
-            date_from=date_from,
-            date_to=date_to,
+            date_from_msecs=date_from_msecs,
+            date_to_msecs=date_to_msecs,
             order_by_last_updated=True,
         )
     )
@@ -759,16 +739,6 @@ def get_platform_feedback_summaries(
             )
         exploration_id = None
         dashboard_filter = dashboard_id
-    date_from = (
-        utils.convert_millisecs_time_to_datetime_object(date_from_msecs)
-        if date_from_msecs is not None
-        else None
-    )
-    date_to = (
-        utils.convert_millisecs_time_to_datetime_object(date_to_msecs)
-        if date_to_msecs is not None
-        else None
-    )
     status_filters = [status_filter] if status_filter else None
     model_list, next_cursor, more = (
         general_feedback_models.PlatformFeedbackModel.fetch_page(
@@ -777,8 +747,8 @@ def get_platform_feedback_summaries(
             destination_dashboard=dashboard_filter,
             exploration_id=exploration_id,
             status_filter=status_filters,
-            date_from=date_from,
-            date_to=date_to,
+            date_from_msecs=date_from_msecs,
+            date_to_msecs=date_to_msecs,
         )
     )
     # Here we use cast because PlatformFeedbackModel.fetch_page() inherits its

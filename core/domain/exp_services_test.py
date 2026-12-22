@@ -5570,6 +5570,47 @@ class ExplorationSnapshotUnitTests(ExplorationServicesUnitTests):
             timestamp_after_first_edit,
         )
 
+    def test_get_last_updated_by_human_preserves_datetime(self) -> None:
+        self.save_new_valid_exploration(
+            self.EXP_0_ID, self.owner_id, end_state_name='End'
+        )
+
+        snapshot_models = (
+            exp_models.ExplorationModel.get_snapshot_metadata_models(
+                self.EXP_0_ID, [1]
+            )
+        )
+        expected_timestamp = snapshot_models[0].created_on
+
+        self.assertEqual(
+            exp_services.get_last_updated_by_human(self.EXP_0_ID),
+            expected_timestamp,
+        )
+
+        exp_services.update_exploration(
+            feconf.MIGRATION_BOT_USER_ID,
+            self.EXP_0_ID,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': exp_domain.CMD_EDIT_EXPLORATION_PROPERTY,
+                        'property_name': 'title',
+                        'new_value': 'Migrated title',
+                    }
+                )
+            ],
+            'Did migration.',
+        )
+
+        self.assertEqual(
+            exp_services.get_last_updated_by_human(self.EXP_0_ID),
+            expected_timestamp,
+        )
+        self.assertEqual(
+            exp_services.get_last_updated_by_human_ms(self.EXP_0_ID),
+            utils.get_time_in_millisecs(expected_timestamp),
+        )
+
     def test_get_exploration_snapshots_metadata(self) -> None:
         self.signup(self.SECOND_EMAIL, self.SECOND_USERNAME)
         second_committer_id = self.get_user_id_from_email(self.SECOND_EMAIL)

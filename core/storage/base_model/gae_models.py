@@ -1721,6 +1721,55 @@ class VersionedModel(BaseModel):
             return cls.get_version(entity_id, version, strict=strict)
 
     @classmethod
+    def get_snapshot_metadata_models(
+        cls,
+        model_instance_id: str,
+        version_numbers: List[int],
+        allow_deleted: bool = False,
+    ) -> List[BaseSnapshotMetadataModel]:
+        """Returns snapshot metadata models in the requested version order.
+
+        Args:
+            model_instance_id: str. ID of the requested model.
+            version_numbers: list(int). Requested snapshot versions.
+            allow_deleted: bool. Whether deleted models may be retrieved.
+
+        Returns:
+            list(BaseSnapshotMetadataModel). Snapshot metadata models.
+
+        Raises:
+            Exception. A requested snapshot does not exist.
+        """
+        if not allow_deleted:
+            model = cls.get(model_instance_id)
+            model._require_not_marked_deleted()  # pylint: disable=protected-access
+
+        snapshot_ids = [
+            cls.get_snapshot_id(model_instance_id, version_number)
+            for version_number in version_numbers
+        ]
+        metadata_keys = [
+            datastore_services.Key(cls.SNAPSHOT_METADATA_CLASS, snapshot_id)
+            for snapshot_id in snapshot_ids
+        ]
+        returned_models = datastore_services.get_multi(metadata_keys)
+
+        for ind, returned_model in enumerate(returned_models):
+            if returned_model is None:
+                raise Exception(
+                    'Invalid version number %s for model %s with id %s'
+                    % (version_numbers[ind], cls.__name__, model_instance_id)
+                )
+
+        # Here we use cast because we need to make sure that returned_models
+        # only contains BaseSnapshotMetadataModel and not None. In above code,
+        # we are already throwing an error if None value is encountered.
+        returned_models_without_none = cast(
+            List[BaseSnapshotMetadataModel], returned_models
+        )
+        return returned_models_without_none
+
+    @classmethod
     def get_snapshots_metadata(
         cls,
         model_instance_id: str,
@@ -1764,32 +1813,10 @@ class VersionedModel(BaseModel):
             Exception. There is no model instance corresponding to at least one
                 of the given version numbers.
         """
-        if not allow_deleted:
-            model = cls.get(model_instance_id)
-            model._require_not_marked_deleted()  # pylint: disable=protected-access
-
-        snapshot_ids = [
-            cls.get_snapshot_id(model_instance_id, version_number)
-            for version_number in version_numbers
-        ]
-        metadata_keys = [
-            datastore_services.Key(cls.SNAPSHOT_METADATA_CLASS, snapshot_id)
-            for snapshot_id in snapshot_ids
-        ]
-        returned_models = datastore_services.get_multi(metadata_keys)
-
-        for ind, returned_model in enumerate(returned_models):
-            if returned_model is None:
-                raise Exception(
-                    'Invalid version number %s for model %s with id %s'
-                    % (version_numbers[ind], cls.__name__, model_instance_id)
-                )
-
-        # Here we use cast because we need to make sure that returned_models
-        # only contains BaseSnapshotMetadataModel and not None. In above code,
-        # we are already throwing an error if None value is encountered.
-        returned_models_without_none = cast(
-            List[BaseSnapshotMetadataModel], returned_models
+        returned_models_without_none = cls.get_snapshot_metadata_models(
+            model_instance_id,
+            version_numbers,
+            allow_deleted=allow_deleted,
         )
         return [
             {
@@ -2225,8 +2252,8 @@ class BaseFeedbackModel(BaseModel):
         author_id: Optional[str] = None,
         status_filter: Optional[List[str]] = None,
         exploration_id: Optional[str] = None,
-        date_from: Optional[datetime.datetime] = None,
-        date_to: Optional[datetime.datetime] = None,
+        date_from_msecs: Optional[float] = None,
+        date_to_msecs: Optional[float] = None,
     ) -> datastore_services.Query:
         """Returns a query object filtered by the given parameters.
 
@@ -2236,9 +2263,9 @@ class BaseFeedbackModel(BaseModel):
                 status values.
             exploration_id: Optional[str]. If provided, filters by
                 exploration ID.
-            date_from: Optional[datetime.datetime]. If provided, filters for
+            date_from_msecs: Optional[float]. If provided, filters for
                 entries created on or after this date.
-            date_to: Optional[datetime.datetime]. If provided, filters for
+            date_to_msecs: Optional[float]. If provided, filters for
                 entries created on or before this date.
 
         Returns:
@@ -2269,9 +2296,17 @@ class BaseFeedbackModel(BaseModel):
             query = query.filter(cls.status.IN(status_filter))
         if exploration_id is not None:
             query = query.filter(cls.exploration_id == exploration_id)
-        if date_from is not None:
+        if date_from_msecs is not None:
+            date_from = datetime.datetime.fromtimestamp(
+                date_from_msecs / 1000.0,
+                tz=datetime.timezone.utc,
+            )
             query = query.filter(cls.created_on >= date_from)
-        if date_to is not None:
+        if date_to_msecs is not None:
+            date_to = datetime.datetime.fromtimestamp(
+                date_to_msecs / 1000.0,
+                tz=datetime.timezone.utc,
+            )
             query = query.filter(cls.created_on <= date_to)
 
         return query
@@ -2315,8 +2350,8 @@ class BaseFeedbackModel(BaseModel):
         author_id: Optional[str] = None,
         status_filter: Optional[List[str]] = None,
         exploration_id: Optional[str] = None,
-        date_from: Optional[datetime.datetime] = None,
-        date_to: Optional[datetime.datetime] = None,
+        date_from_msecs: Optional[float] = None,
+        date_to_msecs: Optional[float] = None,
         order_by_last_updated: bool = False,
         **kwargs: Any,
     ) -> tuple[Sequence['BaseFeedbackModel'], Optional[str], bool]:
@@ -2335,7 +2370,9 @@ class BaseFeedbackModel(BaseModel):
         match the range-filtered property.
         """
         next_cursor_str: Optional[str] = None
-        has_date_filter = date_from is not None or date_to is not None
+        has_date_filter = (
+            date_from_msecs is not None or date_to_msecs is not None
+        )
         sort_by_last_updated = order_by_last_updated and not has_date_filter
 
         # When multiple statuses are provided, use offset-based pagination
@@ -2349,8 +2386,8 @@ class BaseFeedbackModel(BaseModel):
                 author_id=author_id,
                 status_filter=status_filter,
                 exploration_id=exploration_id,
-                date_from=date_from,
-                date_to=date_to,
+                date_from_msecs=date_from_msecs,
+                date_to_msecs=date_to_msecs,
                 **kwargs,
             ).order(-sort_key)
 
@@ -2383,8 +2420,8 @@ class BaseFeedbackModel(BaseModel):
             author_id=author_id,
             status_filter=status_filter,
             exploration_id=exploration_id,
-            date_from=date_from,
-            date_to=date_to,
+            date_from_msecs=date_from_msecs,
+            date_to_msecs=date_to_msecs,
             **kwargs,
         )
 
