@@ -22,7 +22,7 @@ from core import utils
 from core.jobs.types import base_validation_errors
 from core.platform import models
 
-from typing import Union
+from typing import List, Optional, Union
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -136,4 +136,32 @@ class DuplicateBlogAuthorModelError(base_validation_errors.BaseValidationError):
 
     def __init__(self, model: blog_models.BlogAuthorDetailsModel) -> None:
         message = 'author id=%s is not unique' % utils.quoted(model.author_id)
+        super().__init__(message, model)
+
+
+class InconsistentBlogPostSummaryError(
+    base_validation_errors.BaseValidationError
+):
+    """Error class for blog post summaries that differ from their blog post."""
+
+    def __init__(
+        self,
+        model: blog_models.BlogPostSummaryModel,
+        property_name: str,
+        summary_value: Optional[Union[str, List[str]]],
+        blog_post_value: Optional[Union[str, List[str]]],
+    ) -> None:
+        """Initializes a new InconsistentBlogPostSummaryError.
+
+        Args:
+            model: BlogPostSummaryModel. The summary with the differing value.
+            property_name: str. The name of the property that differs.
+            summary_value: str|list(str)|None. The value in the summary.
+            blog_post_value: str|list(str)|None. The value in the blog post.
+        """
+        message = '%s=%r does not match %r in the BlogPostModel' % (
+            property_name,
+            summary_value,
+            blog_post_value,
+        )
         super().__init__(message, model)
