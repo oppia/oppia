@@ -738,10 +738,8 @@ export class TopicManager extends BaseUser {
   }
 
   /**
-   * Creates a subtopic whose study guide has one initial section. This
-   * requires the "show_restructured_study_guides" feature flag to be enabled,
-   * since the heading and content fields only exist in that version of the
-   * create subtopic modal. The topic draft is not saved.
+   * Creates a subtopic whose study guide has one initial section. The topic
+   * draft is not saved.
    * @param {string} title - The title of the subtopic.
    * @param {string} urlFragment - The url fragment of the subtopic.
    * @param {string} heading - The heading of the first study guide section.
