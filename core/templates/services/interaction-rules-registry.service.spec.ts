@@ -162,6 +162,8 @@ describe('Interaction Rules Registry Service', () => {
     }
   });
 
+  // TODO(#28775): Remove this helper once rule lookups are typed and the
+  // registry can return the concrete rules service types.
   // GetRulesServiceByInteractionId() returns InteractionRulesService, whose
   // index signature the concrete rules service classes don't declare, so
   // toBe() rejects them. Returning object keeps the identity check typed.
