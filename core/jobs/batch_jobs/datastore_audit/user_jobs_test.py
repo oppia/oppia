@@ -22,13 +22,14 @@ from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import base_validation_jobs, user_jobs
 from core.jobs.types import (
     base_validation_errors,
+    job_run_result,
     model_property,
     user_validation_errors,
 )
 from core.platform import models
 from core.tests import test_utils
 
-from typing import Dict, Final, List, Optional
+from typing import Final, List, Optional
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -123,7 +124,7 @@ class LearnerGoalsModelValidationJobTests(
 
     def _get_job_output(
         self, *errors: base_validation_errors.BaseValidationError
-    ) -> Dict[str, List[str]]:
+    ) -> job_run_result.JobRunResult:
         """Returns the job output for errors of a single type, in the format
         of BaseValidationJob.
 
@@ -131,14 +132,16 @@ class LearnerGoalsModelValidationJobTests(
             *errors: BaseValidationError. The errors, all of the same type.
 
         Returns:
-            dict(str, list(str)). The error type mapped to its sorted, truncated
-            error messages.
+            JobRunResult. A result whose stderr maps the error type to its
+            sorted, truncated error messages.
         """
-        return {
-            errors[0].__class__.__name__: sorted(
-                error.stderr for error in errors
-            )[: base_validation_jobs.ERROR_TRUNCATION_LIMIT]
-        }
+        return job_run_result.JobRunResult.as_stderr(
+            {
+                errors[0].__class__.__name__: sorted(
+                    error.stderr for error in errors
+                )[: base_validation_jobs.ERROR_TRUNCATION_LIMIT]
+            }
+        )
 
     def test_empty_storage(self) -> None:
         self.assert_job_output_is_empty()

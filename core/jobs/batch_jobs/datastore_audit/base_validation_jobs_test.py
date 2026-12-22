@@ -25,6 +25,7 @@ from core.jobs.batch_jobs.datastore_audit import base_validation_jobs
 from core.jobs.types import base_validation_errors, job_run_result
 from core.platform import models
 
+import apache_beam as beam
 from typing import Callable, Iterator, List, Type
 
 MYPY = False
@@ -160,13 +161,15 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                {
-                    'InconsistentTimestampsError': [
-                        base_validation_errors.InconsistentTimestampsError(
-                            model
-                        ).stderr
-                    ],
-                }
+                job_run_result.JobRunResult.as_stderr(
+                    {
+                        'InconsistentTimestampsError': [
+                            base_validation_errors.InconsistentTimestampsError(
+                                model
+                            ).stderr
+                        ],
+                    }
+                )
             ]
         )
 
@@ -179,14 +182,43 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                {
-                    'BaseValidationError': [
-                        base_validation_errors.BaseValidationError(
-                            'Mock validation error message', model
-                        ).stderr
-                    ]
-                }
+                job_run_result.JobRunResult.as_stderr(
+                    {
+                        'BaseValidationError': [
+                            base_validation_errors.BaseValidationError(
+                                'Mock validation error message', model
+                            ).stderr
+                        ]
+                    }
+                )
             ]
+        )
+
+    def test_errors_can_be_accumulated_by_the_job_framework(self) -> None:
+        # When a job runs on the server, its output goes through
+        # JobRunResult.accumulate before it is stored (see job_io.PutResults).
+        # This step crashed when the job returned plain dictionaries, so this
+        # checks that the output of a job with errors can pass through it.
+        model = self.create_model(
+            base_models.BaseModel, id='model_with_mock_error'
+        )
+        self.put_multi([model])
+
+        self.assert_pcoll_equal(
+            self.run_job()
+            | beam.combiners.ToList()
+            | beam.FlatMap(job_run_result.JobRunResult.accumulate),
+            [
+                job_run_result.JobRunResult.as_stderr(
+                    {
+                        'BaseValidationError': [
+                            base_validation_errors.BaseValidationError(
+                                'Mock validation error message', model
+                            ).stderr
+                        ]
+                    }
+                )
+            ],
         )
 
     def test_run_with_valid_model(self) -> None:
@@ -212,16 +244,18 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
         with self.swap(base_validation_jobs, 'ERROR_TRUNCATION_LIMIT', 2):
             self.assert_job_output_is(
                 [
-                    {
-                        'BaseValidationError': [
-                            base_validation_errors.BaseValidationError(
-                                'Mock validation error message', model1
-                            ).stderr,
-                            base_validation_errors.BaseValidationError(
-                                'Mock validation error message', model2
-                            ).stderr,
-                        ]
-                    }
+                    job_run_result.JobRunResult.as_stderr(
+                        {
+                            'BaseValidationError': [
+                                base_validation_errors.BaseValidationError(
+                                    'Mock validation error message', model1
+                                ).stderr,
+                                base_validation_errors.BaseValidationError(
+                                    'Mock validation error message', model2
+                                ).stderr,
+                            ]
+                        }
+                    )
                 ]
             )
 
