@@ -63,6 +63,17 @@ describe('Subtopic page Model', () => {
     expect(subtopicPage.getLanguageCode()).toEqual('en');
   });
 
+  it('should be able to update the id and page contents', () => {
+    let subtopicPage = SubtopicPage.createDefault('topic_id', 2);
+    let pageContents = SubtopicPageContents.createDefault();
+
+    subtopicPage.setId('new_id');
+    subtopicPage.setPageContents(pageContents);
+
+    expect(subtopicPage.getId()).toEqual('new_id');
+    expect(subtopicPage.getPageContents()).toEqual(pageContents);
+  });
+
   it('should be able to copy from another subtopic page', () => {
     var firstSubtopicPage = SubtopicPage.createFromBackendDict({
       id: 'topic_id-1',
