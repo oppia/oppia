@@ -417,7 +417,23 @@ def update_classroom_id_to_index_mappings(
     for classroom_index_mapping in classroom_index_mappings:
         classroom_id = classroom_index_mapping['classroom_id']
         classroom_index = int(classroom_index_mapping['classroom_index'])
+        update_classroom_index(classroom_id, classroom_index)
 
-        classroom = get_classroom_by_id(classroom_id)
-        classroom.index = classroom_index
-        update_classroom(classroom)
+
+def update_classroom_index(classroom_id: str, index: int) -> None:
+    """Updates the index of the given classroom.
+
+    Only the index is written, so that reordering the classrooms on the
+    classroom admin page cannot be blocked by an unrelated field of a
+    classroom being invalid. This matters for classrooms created before
+    feedback_recipient_email became a required field, which have no feedback
+    recipient email stored.
+
+    Args:
+        classroom_id: str. The ID of the classroom to update.
+        index: int. The new index of the classroom.
+    """
+    classroom_model = classroom_models.ClassroomModel.get(classroom_id)
+    classroom_model.index = index
+    classroom_model.update_timestamps()
+    classroom_model.put()
