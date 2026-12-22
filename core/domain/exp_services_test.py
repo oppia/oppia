@@ -7542,6 +7542,20 @@ class ExplorationSummaryGetTests(ExplorationServicesUnitTests):
             exploration_draft_not_applied['is_version_of_draft_valid']
         )
 
+    def test_get_user_exploration_data_without_user_matches_user_without_draft(
+        self,
+    ) -> None:
+        self.save_new_valid_exploration(self.EXP_0_ID, self.albert_id)
+
+        self.assertEqual(
+            exp_services.get_user_exploration_data(
+                None, self.EXP_0_ID, apply_draft=True
+            ),
+            exp_services.get_user_exploration_data(
+                self.bob_id, self.EXP_0_ID, apply_draft=True
+            ),
+        )
+
 
 class ExplorationConversionPipelineTests(ExplorationServicesUnitTests):
     """Tests the exploration model -> exploration conversion pipeline."""

@@ -3281,14 +3281,16 @@ def is_version_of_draft_valid(exp_id: str, version: int) -> bool:
 
 
 def get_user_exploration_data(
-    user_id: str,
+    user_id: Optional[str],
     exploration_id: str,
     apply_draft: bool = False,
     version: Optional[int] = None,
 ) -> UserExplorationDataDict:
     """Returns a description of the given exploration."""
-    exp_user_data = user_models.ExplorationUserDataModel.get(
-        user_id, exploration_id
+    exp_user_data = (
+        user_models.ExplorationUserDataModel.get(user_id, exploration_id)
+        if user_id is not None
+        else None
     )
     is_valid_draft_version = (
         is_version_of_draft_valid(
@@ -3297,7 +3299,7 @@ def get_user_exploration_data(
         if exp_user_data and exp_user_data.draft_change_list_exp_version
         else None
     )
-    if apply_draft:
+    if apply_draft and user_id is not None:
         updated_exploration = get_exp_with_draft_applied(
             exploration_id, user_id
         )
@@ -3329,6 +3331,8 @@ def get_user_exploration_data(
         user_services.get_email_preferences_for_exploration(
             user_id, exploration_id
         )
+        if user_id is not None
+        else user_domain.UserExplorationPrefs.create_default_prefs()
     )
 
     editor_dict: UserExplorationDataDict = {
