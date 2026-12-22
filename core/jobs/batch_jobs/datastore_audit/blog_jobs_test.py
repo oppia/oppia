@@ -256,6 +256,22 @@ class BlogPostRightsModelValidationJobTests(job_test_utils.JobTestBase):
             [grouped_errors('ModelRelationshipError', [expected_error.stderr])]
         )
 
+    def test_editor_pending_deletion_produces_no_errors(self) -> None:
+        editor_settings_model = self.create_user_settings_model(EDITOR_ID)
+        editor_settings_model.deleted = True
+        self.put_multi(
+            [
+                self.create_blog_post_rights_model(
+                    editor_ids=[AUTHOR_ID, EDITOR_ID]
+                ),
+                self.create_user_settings_model(AUTHOR_ID),
+                editor_settings_model,
+                *self.create_published_post_models(),
+            ]
+        )
+
+        self.assert_job_output_is([])
+
     def test_published_rights_for_draft_post_produce_errors(self) -> None:
         model = self.create_blog_post_rights_model(blog_post_is_published=True)
         self.put_multi(

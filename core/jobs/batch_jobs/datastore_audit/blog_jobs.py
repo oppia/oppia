@@ -134,6 +134,11 @@ class BlogPostRightsModelValidationJob(base_validation_jobs.BaseValidationJob):
     ) -> Iterator[base_validation_errors.ModelRelationshipError]:
         """Validates that every editor has a UserSettingsModel.
 
+        Settings models marked as deleted still count. When a user asks
+        for their account to be deleted, their UserSettingsModel is marked
+        deleted right away, but they are only removed from editor_ids later,
+        when the wipeout runs. Until then they are not a missing editor.
+
         Args:
             model: BaseModel. The model to validate.
 
@@ -146,7 +151,7 @@ class BlogPostRightsModelValidationJob(base_validation_jobs.BaseValidationJob):
 
         with datastore_services.get_ndb_context():
             user_settings_models = user_models.UserSettingsModel.get_multi(
-                model.editor_ids
+                model.editor_ids, include_deleted=True
             )
         for editor_id, user_settings_model in zip(
             model.editor_ids, user_settings_models
