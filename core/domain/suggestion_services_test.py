@@ -5789,6 +5789,35 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
         model.update_timestamps()
         model.put()
 
+    def test_recompute_question_stats_uses_submission_dates(self) -> None:
+        skill_id = self._create_skill()
+        topic_id = self._create_topic(skill_id, self._create_skill())
+        suggestion = self._create_question_suggestion(skill_id)
+        # Submitted on an earlier day and reviewed today.
+        submitted_on = datetime.datetime(2026, 1, 5, 10, 0, 0)
+        model = suggestion_models.GeneralSuggestionModel.get_by_id(
+            suggestion.suggestion_id
+        )
+        model.created_on = submitted_on
+        model.status = suggestion_models.STATUS_ACCEPTED
+        model.update_timestamps()
+        model.put()
+
+        suggestion_services.recompute_question_contribution_stats_for_topic(
+            topic_id, [skill_id], [skill_id]
+        )
+
+        stats_model = suggestion_models.QuestionContributionStatsModel.get(
+            self.author_id, topic_id
+        )
+        assert stats_model is not None
+        self.assertEqual(
+            stats_model.first_contribution_date, submitted_on.date()
+        )
+        self.assertEqual(
+            stats_model.last_contribution_date, submitted_on.date()
+        )
+
     def test_recompute_question_contribution_stats_for_topic(self) -> None:
         skill_id = self._create_skill()
         other_skill_id = self._create_skill()

@@ -973,7 +973,9 @@ def recompute_question_contribution_stats_for_topic(
             for s in suggestions
             if s.status == suggestion_models.STATUS_ACCEPTED
         ]
-        dates = [s.last_updated.date() for s in suggestions]
+        # Same as the stats computation job: the date a question was submitted,
+        # not when it was last reviewed or edited.
+        dates = [s.created_on.date() for s in suggestions]
         values = {
             'submitted_questions_count': len(suggestions),
             'accepted_questions_count': len(accepted),
