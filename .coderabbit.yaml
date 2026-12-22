@@ -118,9 +118,13 @@ reviews:
         export (Takeout) and deletion (Wipeout) still cover the affected data.
     - path: "**/*.py"
       instructions: |
-        Follow https://github.com/oppia/oppia/wiki/Coding-style-guide#python
-        Check type hints, None handling, useful public docstrings and precise
-        exceptions. Preserve controller, domain and platform boundaries.
+        Use mypy.ini, .pylintrc and scripts/linters/pylint_extensions.py.
+        Leave formatting and import sorting to Ruff in pyproject.toml.
+        Compare annotations and public docstrings with actual arguments,
+        return values (including None) and exceptions callers must handle.
+        Check that each new `type: ignore` names the error code and explains
+        why a typed fix is impractical. Keep business logic in the domain layer.
+        Check for direct imports of storage or platform code in controllers.
         Trace changed model reads inside loops. Prefer get_multi or put_multi
         when equivalent, preserving missing rows and input order. A batch alone
         does not make a read-modify-write operation atomic.
@@ -151,9 +155,14 @@ reviews:
         from candidates. Request fixtures with old, current and malformed rows.
     - path: "**/*.ts"
       instructions: |
-        Follow https://github.com/oppia/oppia/wiki/Coding-style-guide#typescript
-        Check typed API boundaries, dependency injection, async cancellation,
-        subscriptions and cleanup. Avoid new any or unknown escape hatches.
+        Apply .eslintrc, scripts/linters/custom_eslint_checks/ and the
+        tsconfig that covers the file. Leave formatting to .prettierrc.json.
+        Check explicit types on exported functions and use interfaces for
+        object shapes. Compare API payloads with their consumers. Look for
+        `any`, `unknown` or non-null assertions that hide missing data or
+        type errors. Check how callers handle optional fields.
+        Keep HttpClient imports in *backend-api.service.ts files. Check
+        dependency injection, cancellation and cleanup of subscriptions.
         Follow rapid user actions and out-of-order responses. Verify loading,
         focus and retry recover on success, empty data, rejection and teardown.
         Identify a concrete repeated computation before recommending a change
