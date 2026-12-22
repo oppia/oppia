@@ -140,6 +140,10 @@
   float: right;
 }
  
+/* An inline link's focus outline would not go around the logo image. */
+.oppia-top-navigation-bar .oppia-logo-link {
+  display: inline-block;
+}
 .oppia-top-navigation-bar .oppia-logo-wide {
   margin-inline-start: 25px;
 }
@@ -242,7 +246,18 @@
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
+  position: relative;
   width: 224px;
+}
+/* This keeps the whole card clickable, although only the call to action is a
+   link. */
+.oppia-top-navigation-bar .learn-dropdown-menu .nav-content-link::after {
+  bottom: 0;
+  content: '';
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
 }
 .oppia-top-navigation-bar .learn-dropdown-menu .nav-item-bottom-link {
   color: #00645c;
@@ -301,6 +316,11 @@
 .oppia-top-navigation-bar .oppia-navbar-brand-name:focus {
   outline: 1px dotted #fff;
   outline: auto 5px -webkit-focus-ring-color;
+}
+/* The menu scrolls, so an outline outside the link would be cut off. */
+.oppia-top-navigation-bar .language-dropdown a {
+  display: block;
+  outline-offset: -2px;
 }
 .oppia-top-navigation-bar .language-element {
   border-radius: 0;
