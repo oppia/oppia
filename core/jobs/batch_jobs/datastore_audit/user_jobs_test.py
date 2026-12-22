@@ -41,7 +41,6 @@ if MYPY:  # pragma: no cover
 class LearnerGoalsModelValidationJobTests(
     test_utils.GenericTestBase, job_test_utils.JobTestBase
 ):
-
     JOB_CLASS = user_jobs.LearnerGoalsModelValidationJob
 
     LEARNER_EMAIL: Final = 'learner@example.com'

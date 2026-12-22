@@ -142,7 +142,6 @@ class DraftChangeListLastUpdatedInvalidErrorTests(
 class LearntTopicInLearnerGoalsErrorTests(
     base_validation_errors_test.AuditErrorsTestBase
 ):
-
     def test_message(self) -> None:
         model = user_models.LearnerGoalsModel(
             id='user_id',

@@ -1276,7 +1276,9 @@ class LearnerGoalsTests(test_utils.GenericTestBase):
         # codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         learner_goals = user_domain.LearnerGoals(
-            123, [], []  # type: ignore[arg-type]
+            123,  # type: ignore[arg-type]
+            [],
+            [],
         )
         with self.assertRaisesRegex(
             user_domain_errors.InvalidLearnerGoalsUserIdError,
@@ -1291,7 +1293,9 @@ class LearnerGoalsTests(test_utils.GenericTestBase):
         # codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         learner_goals = user_domain.LearnerGoals(
-            self.VALID_USER_ID, None, []  # type: ignore[arg-type]
+            self.VALID_USER_ID,
+            None,  # type: ignore[arg-type]
+            [],
         )
         with self.assertRaisesRegex(
             user_domain_errors.InvalidLearnerGoalsTopicIdsListError,
@@ -1308,7 +1312,9 @@ class LearnerGoalsTests(test_utils.GenericTestBase):
         # codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         learner_goals = user_domain.LearnerGoals(
-            self.VALID_USER_ID, [], 'topic_id0'  # type: ignore[arg-type]
+            self.VALID_USER_ID,
+            [],
+            'topic_id0',  # type: ignore[arg-type]
         )
         with self.assertRaisesRegex(
             user_domain_errors.InvalidLearnerGoalsTopicIdsListError,
@@ -1331,7 +1337,9 @@ class LearnerGoalsTests(test_utils.GenericTestBase):
         # codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         learner_goals = user_domain.LearnerGoals(
-            self.VALID_USER_ID, [], [None]  # type: ignore[list-item]
+            self.VALID_USER_ID,
+            [],
+            [None],  # type: ignore[list-item]
         )
         with self.assertRaisesRegex(
             user_domain_errors.InvalidLearnerGoalsTopicIdError,
