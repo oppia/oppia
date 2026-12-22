@@ -292,7 +292,11 @@ class ExplorationHandler(
         try:
             if can_edit and changes_are_mergeable:
                 exp_services.update_exploration(
-                    self.user_id, exploration_id, change_list, commit_message
+                    self.user_id,
+                    exploration_id,
+                    change_list,
+                    commit_message,
+                    expected_version=version,
                 )
             elif can_voiceover and changes_are_mergeable:
                 exp_services.update_exploration(
@@ -301,7 +305,13 @@ class ExplorationHandler(
                     change_list,
                     commit_message,
                     is_by_voice_artist=True,
+                    expected_version=version,
                 )
+        except exp_services.ConcurrentExplorationUpdateError:
+            # A concurrent update made these changes non-mergeable between the
+            # initial check and save; fall through so the frontend receives the
+            # latest exploration data and triggers the merge-conflict flow.
+            pass
         except utils.ValidationError as e:
             raise self.InvalidInputException(e)
 
