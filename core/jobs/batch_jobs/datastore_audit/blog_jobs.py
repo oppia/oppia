@@ -18,7 +18,9 @@
 
 from __future__ import annotations
 
-from core import utils
+import re
+
+from core import feconf, utils
 from core.domain import blog_domain
 from core.jobs.batch_jobs.datastore_audit import base_validation_jobs
 from core.jobs.types import (
@@ -126,7 +128,7 @@ class BlogPostSummaryModelValidationJob(base_validation_jobs.BaseValidationJob):
         # Wipeout replaces the author ID with a generated pseudonymous ID, but
         # does not store a PseudonymizedUserModel for it. There is therefore no
         # model to look up, and only the format of the ID can be checked.
-        if utils.is_pseudonymous_id(model.author_id):
+        if re.fullmatch(feconf.PSEUDONYMOUS_ID_REGEX, model.author_id):
             return
 
         # The settings of a user whose deletion is pending are marked as

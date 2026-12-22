@@ -178,6 +178,27 @@ class BlogPostSummaryModelValidationJobTests(job_test_utils.JobTestBase):
             [{'ModelRelationshipError': [expected_error.stderr]}]
         )
 
+    def test_overlong_pseudonymous_author_produces_relationship_error(
+        self,
+    ) -> None:
+        author_id = 'pid_%s' % ('a' * 33)
+        self.blog_post.author_id = author_id
+        summary = self.create_summary(author_id=author_id)
+        self.put_multi([self.blog_post, summary])
+        expected_error = base_validation_errors.ModelRelationshipError(
+            id_property=model_property.ModelProperty(
+                blog_models.BlogPostSummaryModel,
+                blog_models.BlogPostSummaryModel.author_id,
+            ),
+            model=summary,
+            target_kind='UserSettingsModel',
+            target_id=author_id,
+        )
+
+        self.assert_job_output_is(
+            [{'ModelRelationshipError': [expected_error.stderr]}]
+        )
+
     def test_each_copied_property_that_differs_produces_error(self) -> None:
         self.blog_post.author_id = self.PSEUDONYMOUS_AUTHOR_ID
         self.blog_post.title = 'New Title'
