@@ -33,6 +33,11 @@
 .oppia-top-navigation-bar .get-involved-dropdown a {
   text-decoration: none;
 }
+/* The menu scrolls, so an outline outside the link would be cut off. */
+.oppia-top-navigation-bar .language-dropdown a {
+  display: block;
+  outline-offset: -2px;
+}
 .oppia-top-navigation-bar .learn-dropdown-menu .nav-item-top-link a {
   color: #333;
   font-family: 'Roboto', sans-serif;
@@ -268,6 +273,11 @@
   padding: 0;
   padding-top: 16px;
 }
+/* The wrapper already has this padding. On the link, it would stretch the focus
+   outline over the text above. */
+.oppia-top-navigation-bar .learn-dropdown-menu .nav-content-link {
+  padding-top: 0;
+}
 .oppia-top-navigation-bar .learn-dropdown-menu .nav-item-bottom-link-logged {
   color: #00645c;
   font-family: 'Inter', 'Roboto', sans-serif;
@@ -316,11 +326,6 @@
 .oppia-top-navigation-bar .oppia-navbar-brand-name:focus {
   outline: 1px dotted #fff;
   outline: auto 5px -webkit-focus-ring-color;
-}
-/* The menu scrolls, so an outline outside the link would be cut off. */
-.oppia-top-navigation-bar .language-dropdown a {
-  display: block;
-  outline-offset: -2px;
 }
 .oppia-top-navigation-bar .language-element {
   border-radius: 0;
