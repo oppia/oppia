@@ -2134,8 +2134,12 @@ export class ExplorationEditor extends BaseUser {
   async navigateToExplorationEditorFromCreatorDashboard(): Promise<void> {
     await this.expectElementToBeVisible(createExplorationButtonSelector);
     await this.clickOnElementWithSelector(createExplorationButtonSelector);
+    // Wait for the editor's DOM only. The full 'load' event can take longer
+    // than the timeout on slow CI runners, and callers wait for the editor
+    // elements they need next anyway.
     await this.page.waitForURL(url => url.href.includes(`${baseUrl}/create/`), {
       timeout: 10000,
+      waitUntil: 'domcontentloaded',
     });
   }
 
