@@ -55,7 +55,6 @@ export class TopicEditorNavbarComponent
   prepublishValidationIssues!: string[];
   topicRights!: TopicRights;
   topicId!: string;
-  topicName!: string;
   discardChangesButtonIsShown!: boolean;
   showTopicEditOptions!: boolean;
   topicSkillIds!: string[];
@@ -124,11 +123,18 @@ export class TopicEditorNavbarComponent
         .result.then(
           () => {
             this.topicRightsBackendApiService
-              .sendMailAsync(this.topicId, this.topicName)
-              .then(() => {
-                let successToast = 'Mail Sent.';
-                this.alertsService.addSuccessMessage(successToast, 1000);
-              });
+              .sendMailAsync(this.topicId, this.topic.getName())
+              .then(
+                () => {
+                  let successToast = 'Mail Sent.';
+                  this.alertsService.addSuccessMessage(successToast, 1000);
+                },
+                error => {
+                  this.alertsService.addWarning(
+                    error || 'There was an error when sending the mail.'
+                  );
+                }
+              );
           },
           () => {
             // Note to developers:
