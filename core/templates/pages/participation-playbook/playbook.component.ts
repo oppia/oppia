@@ -16,7 +16,7 @@
  * @fileoverview Component for the playbook page.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component} from '@angular/core';
 import {AppConstants} from 'app.constants';
 
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -28,7 +28,7 @@ import {SiteAnalyticsService} from 'services/site-analytics.service';
   templateUrl: './playbook.component.html',
   styleUrls: ['./playbook.component.css'],
 })
-export class PlaybookPageComponent implements OnInit {
+export class PlaybookPageComponent {
   TAB_ID_PARTICIPATION: string = 'participation';
   TEACH_FORM_URL: string = 'https://goo.gl/forms/0p3Axuw5tLjTfiri1';
   communityLibraryUrl =
@@ -39,8 +39,6 @@ export class PlaybookPageComponent implements OnInit {
     private urlInterpolationService: UrlInterpolationService,
     private windowRef: WindowRef
   ) {}
-
-  ngOnInit(): void {}
 
   getStaticImageUrl(imagePath: string): string {
     return this.urlInterpolationService.getStaticImageUrl(imagePath);

@@ -16,7 +16,7 @@
  * @fileoverview Component for editing a user's question contribution rights.
  */
 
-import {Component, OnInit, Input} from '@angular/core';
+import {Component, Input} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 export interface QuestionRights {
@@ -29,7 +29,7 @@ export interface QuestionRights {
   templateUrl: './cd-admin-question-role-editor-modal.component.html',
   styleUrls: ['./cd-admin-question-role-editor-modal.component.css'],
 })
-export class CdAdminQuestionRoleEditorModal implements OnInit {
+export class CdAdminQuestionRoleEditorModal {
   // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
@@ -37,8 +37,6 @@ export class CdAdminQuestionRoleEditorModal implements OnInit {
   @Input() rights!: QuestionRights;
 
   constructor(private activeModal: NgbActiveModal) {}
-
-  ngOnInit(): void {}
 
   toggleQuestionSubmitter(): void {
     this.rights.isQuestionSubmitter = !this.rights.isQuestionSubmitter;
