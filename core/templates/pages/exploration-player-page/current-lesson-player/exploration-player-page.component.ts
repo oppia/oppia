@@ -43,8 +43,6 @@ import {WindowDimensionsService} from 'services/contextual/window-dimensions.ser
 
 require('interactions/interactionsRequires.ts');
 
-const MOBILE_SCREEN_BREAKPOINT = 768;
-
 @Component({
   selector: 'oppia-exploration-player-page',
   templateUrl: './exploration-player-page.component.html',
@@ -178,7 +176,7 @@ export class ExplorationPlayerPageComponent implements OnDestroy {
   }
 
   isMobileScreenSize(): boolean {
-    return this.windowDimensionsService.getWidth() <= MOBILE_SCREEN_BREAKPOINT;
+    return this.windowDimensionsService.isWindowNarrow();
   }
 
   ngOnDestroy(): void {

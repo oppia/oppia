@@ -54,8 +54,6 @@ interface ExplorationTagSummary {
   tagsInTooltip: string[];
 }
 
-const MOBILE_SCREEN_BREAKPOINT = 768;
-
 const CHECKPOINT_STATUS_INCOMPLETE = 'incomplete';
 const CHECKPOINT_STATUS_COMPLETED = 'completed';
 const CHECKPOINT_STATUS_IN_PROGRESS = 'in-progress';
@@ -393,7 +391,7 @@ export class LessonInformationCardModalComponent extends ConfirmOrCancelModal {
   }
 
   isMobileScreenSize(): boolean {
-    return this.windowDimensionsService.getWidth() <= MOBILE_SCREEN_BREAKPOINT;
+    return this.windowDimensionsService.isWindowNarrow();
   }
 
   closeSaveProgressMenu(): void {
