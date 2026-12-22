@@ -29,7 +29,7 @@ from core.jobs.types import (
 )
 from core.platform import models
 
-from typing import Callable, Iterator, List, Union
+from typing import Callable, Iterator, List
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -104,28 +104,22 @@ class CollectionProgressModelValidationJob(
         if model.user_id in feconf.SYSTEM_USERS:
             return
 
-        user_model: Union[
-            user_models.PseudonymizedUserModel,
-            user_models.UserSettingsModel,
-            None,
-        ]
+        # Pseudonymized user IDs are generated via
+        # PseudonymizedUserModel.get_new_id() and stored only on the pending
+        # deletion request, never as PseudonymizedUserModel entities. Returning
+        # early avoids false missing-model errors for valid pid_* IDs and lets
+        # validate_domain_object() report malformed ones.
         if model.user_id.startswith('pid_'):
-            user_model = user_models.PseudonymizedUserModel.get_by_id(
-                model.user_id
-            )
-            target_kind = 'PseudonymizedUserModel'
-        else:
-            user_model = user_models.UserSettingsModel.get_by_id(model.user_id)
-            target_kind = 'UserSettingsModel'
+            return
 
-        if user_model is None:
+        if user_models.UserSettingsModel.get_by_id(model.user_id) is None:
             yield base_validation_errors.ModelRelationshipError(
                 id_property=model_property.ModelProperty(
                     user_models.CollectionProgressModel,
                     user_models.CollectionProgressModel.user_id,
                 ),
                 model=model,
-                target_kind=target_kind,
+                target_kind='UserSettingsModel',
                 target_id=model.user_id,
             )
 

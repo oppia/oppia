@@ -118,9 +118,6 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
     def test_valid_pseudonymous_and_system_users_produce_no_errors(
         self,
     ) -> None:
-        pseudo_user_model = self.create_model(
-            user_models.PseudonymizedUserModel, id=self.PSEUDONYMOUS_USER_ID
-        )
         collection_model = self._create_collection_model()
         pseudo_progress = self._create_progress_model(
             user_id=self.PSEUDONYMOUS_USER_ID
@@ -130,7 +127,6 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
         )
         self.put_multi(
             [
-                pseudo_user_model,
                 collection_model,
                 pseudo_progress,
                 system_progress,
@@ -138,6 +134,19 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
         )
 
         self.assert_job_output_is([])
+
+    def test_malformed_pseudonymous_user_id_produces_domain_error(self) -> None:
+        collection_model = self._create_collection_model()
+        pseudo_progress = self._create_progress_model(user_id='pid_invalid')
+        self.put_multi([collection_model, pseudo_progress])
+
+        expected_error = base_validation_errors.ModelDomainObjectValidateError(
+            pseudo_progress,
+            'Invalid user ID: pid_invalid',
+        )
+        self.assert_job_output_is(
+            [{'ModelDomainObjectValidateError': [expected_error.stderr]}]
+        )
 
     def test_mismatched_model_id_produces_error(self) -> None:
         user_model = self._create_user_model()
@@ -154,13 +163,10 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
             [{'InvalidCollectionProgressIdError': [expected_error.stderr]}]
         )
 
-    def test_missing_user_models_produce_relationship_errors(self) -> None:
+    def test_missing_user_model_produces_relationship_error(self) -> None:
         collection_model = self._create_collection_model()
         regular_progress = self._create_progress_model()
-        pseudo_progress = self._create_progress_model(
-            user_id=self.PSEUDONYMOUS_USER_ID
-        )
-        self.put_multi([collection_model, regular_progress, pseudo_progress])
+        self.put_multi([collection_model, regular_progress])
 
         regular_error = base_validation_errors.ModelRelationshipError(
             id_property=model_property.ModelProperty(
@@ -171,23 +177,8 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
             target_kind='UserSettingsModel',
             target_id=self.USER_ID,
         )
-        pseudo_error = base_validation_errors.ModelRelationshipError(
-            id_property=model_property.ModelProperty(
-                user_models.CollectionProgressModel,
-                user_models.CollectionProgressModel.user_id,
-            ),
-            model=pseudo_progress,
-            target_kind='PseudonymizedUserModel',
-            target_id=self.PSEUDONYMOUS_USER_ID,
-        )
         self.assert_job_output_is(
-            [
-                {
-                    'ModelRelationshipError': sorted(
-                        [regular_error.stderr, pseudo_error.stderr]
-                    )
-                }
-            ]
+            [{'ModelRelationshipError': [regular_error.stderr]}]
         )
 
     def test_missing_collection_produces_relationship_error(self) -> None:
