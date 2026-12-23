@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from core import feconf, utils
 from core.domain import collection_domain
+from core.jobs import job_options
 from core.jobs.batch_jobs.datastore_audit import base_validation_jobs
 from core.jobs.types import (
     base_validation_errors,
@@ -29,7 +30,8 @@ from core.jobs.types import (
 )
 from core.platform import models
 
-from typing import Callable, Iterator, List
+import apache_beam as beam
+from typing import Callable, Dict, Iterator, List
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -51,11 +53,57 @@ if MYPY:  # pragma: no cover
     )
 )
 
+datastore_services = models.Registry.import_datastore_services()
+
+
+def _format_error_group(
+    error_group: Dict[str, List[str]],
+) -> job_run_result.JobRunResult:
+    """Formats a group of validation errors as a job run result.
+
+    Args:
+        error_group: dict(str, list(str)). A mapping from error type name to
+            the list of truncated error messages for that type.
+
+    Returns:
+        JobRunResult. The errors written to stderr.
+    """
+    return job_run_result.JobRunResult.as_stderr(error_group, use_repr=True)
+
 
 class CollectionProgressModelValidationJob(
     base_validation_jobs.BaseValidationJob
 ):
     """Validates CollectionProgressModel instances."""
+
+    def __init__(self, pipeline: beam.Pipeline) -> None:
+        """Initializes the job.
+
+        The pipeline's namespace is stored here because pipeline options are
+        not reliably accessible from within Beam worker threads, where the
+        validation functions run.
+
+        Args:
+            pipeline: beam.Pipeline. The pipeline that manages the job.
+        """
+        super().__init__(pipeline)
+        self._namespace = pipeline.options.view_as(
+            job_options.JobOptions
+        ).namespace
+
+    def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
+        """Runs the validation job and converts grouped errors into results.
+
+        BaseValidationJob.run() emits dictionaries of errors grouped by type,
+        but the job runner expects JobRunResult objects, so they are converted
+        here.
+
+        Returns:
+            PCollection. A PCollection of JobRunResult objects.
+        """
+        return super().run() | 'Format validation errors' >> beam.Map(
+            _format_error_group
+        )
 
     def get_validation_fns(
         self,
@@ -112,7 +160,11 @@ class CollectionProgressModelValidationJob(
         if model.user_id.startswith('pid_'):
             return
 
-        if user_models.UserSettingsModel.get_by_id(model.user_id) is None:
+        with datastore_services.get_ndb_context(namespace=self._namespace):
+            user_settings_model = user_models.UserSettingsModel.get_by_id(
+                model.user_id
+            )
+        if user_settings_model is None:
             yield base_validation_errors.ModelRelationshipError(
                 id_property=model_property.ModelProperty(
                     user_models.CollectionProgressModel,
@@ -137,10 +189,11 @@ class CollectionProgressModelValidationJob(
         if not isinstance(model, user_models.CollectionProgressModel):
             return
 
-        if (
-            collection_models.CollectionModel.get_by_id(model.collection_id)
-            is None
-        ):
+        with datastore_services.get_ndb_context(namespace=self._namespace):
+            collection_model = collection_models.CollectionModel.get_by_id(
+                model.collection_id
+            )
+        if collection_model is None:
             yield base_validation_errors.ModelRelationshipError(
                 id_property=model_property.ModelProperty(
                     user_models.CollectionProgressModel,
@@ -165,9 +218,10 @@ class CollectionProgressModelValidationJob(
         if not isinstance(model, user_models.CollectionProgressModel):
             return
 
-        exploration_models = exp_models.ExplorationModel.get_multi(
-            model.completed_explorations
-        )
+        with datastore_services.get_ndb_context(namespace=self._namespace):
+            exploration_models = exp_models.ExplorationModel.get_multi(
+                model.completed_explorations
+            )
         for exploration_id, exploration_model in zip(
             model.completed_explorations, exploration_models
         ):

@@ -25,6 +25,7 @@ from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import user_jobs
 from core.jobs.types import (
     base_validation_errors,
+    job_run_result,
     model_property,
     user_validation_errors,
 )
@@ -145,7 +146,12 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
             'Invalid user ID: pid_invalid',
         )
         self.assert_job_output_is(
-            [{'ModelDomainObjectValidateError': [expected_error.stderr]}]
+            [
+                job_run_result.JobRunResult.as_stderr(
+                    {'ModelDomainObjectValidateError': [expected_error.stderr]},
+                    use_repr=True,
+                )
+            ]
         )
 
     def test_mismatched_model_id_produces_error(self) -> None:
@@ -160,7 +166,16 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
             )
         )
         self.assert_job_output_is(
-            [{'InvalidCollectionProgressIdError': [expected_error.stderr]}]
+            [
+                job_run_result.JobRunResult.as_stderr(
+                    {
+                        'InvalidCollectionProgressIdError': [
+                            expected_error.stderr
+                        ]
+                    },
+                    use_repr=True,
+                )
+            ]
         )
 
     def test_missing_user_model_produces_relationship_error(self) -> None:
@@ -178,7 +193,12 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
             target_id=self.USER_ID,
         )
         self.assert_job_output_is(
-            [{'ModelRelationshipError': [regular_error.stderr]}]
+            [
+                job_run_result.JobRunResult.as_stderr(
+                    {'ModelRelationshipError': [regular_error.stderr]},
+                    use_repr=True,
+                )
+            ]
         )
 
     def test_missing_collection_produces_relationship_error(self) -> None:
@@ -196,7 +216,12 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
             target_id=self.COLLECTION_ID,
         )
         self.assert_job_output_is(
-            [{'ModelRelationshipError': [expected_error.stderr]}]
+            [
+                job_run_result.JobRunResult.as_stderr(
+                    {'ModelRelationshipError': [expected_error.stderr]},
+                    use_repr=True,
+                )
+            ]
         )
 
     def test_missing_exploration_produces_relationship_error(self) -> None:
@@ -217,7 +242,12 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
             target_id='missing_exp',
         )
         self.assert_job_output_is(
-            [{'ModelRelationshipError': [expected_error.stderr]}]
+            [
+                job_run_result.JobRunResult.as_stderr(
+                    {'ModelRelationshipError': [expected_error.stderr]},
+                    use_repr=True,
+                )
+            ]
         )
 
     def test_invalid_domain_object_produces_error(self) -> None:
@@ -236,7 +266,12 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
             'Completed explorations must not contain duplicate IDs.',
         )
         self.assert_job_output_is(
-            [{'ModelDomainObjectValidateError': [expected_error.stderr]}]
+            [
+                job_run_result.JobRunResult.as_stderr(
+                    {'ModelDomainObjectValidateError': [expected_error.stderr]},
+                    use_repr=True,
+                )
+            ]
         )
 
     def test_inconsistent_timestamps_produces_error(self) -> None:
@@ -250,12 +285,15 @@ class CollectionProgressModelValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                {
-                    'InconsistentTimestampsError': [
-                        base_validation_errors.InconsistentTimestampsError(
-                            progress_model
-                        ).stderr
-                    ]
-                }
+                job_run_result.JobRunResult.as_stderr(
+                    {
+                        'InconsistentTimestampsError': [
+                            base_validation_errors.InconsistentTimestampsError(
+                                progress_model
+                            ).stderr
+                        ]
+                    },
+                    use_repr=True,
+                )
             ]
         )
