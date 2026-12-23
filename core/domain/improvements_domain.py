@@ -169,8 +169,7 @@ class TaskEntry:
 
         Raises:
             ValidationError. One or more attributes of the TaskEntry are
-                invalid. The error is one of the typed errors defined in
-                improvements_domain_errors.
+                invalid.
         """
         if self.entity_type not in ALLOWED_ENTITY_TYPES:
             raise improvements_domain_errors.InvalidEntityTypeError(
