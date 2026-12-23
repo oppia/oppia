@@ -513,8 +513,7 @@ class AuditInvalidHtmlTagsInTranslationsJob(base_jobs.JobBase):
         affected_entities_count = (
             invalid_translations
             | 'Get affected entities' >> beam.MapTuple(_get_entity_key)
-            | 'Deduplicate affected entities'
-            >> beam.Distinct()  # pylint: disable=no-value-for-parameter
+            | 'Deduplicate affected entities' >> beam.Distinct()  # pylint: disable=no-value-for-parameter
             | 'Count affected entities' >> beam.combiners.Count.Globally()
             | 'Report count of affected entities'
             >> beam.Map(

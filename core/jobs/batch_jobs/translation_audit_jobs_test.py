@@ -209,7 +209,6 @@ class ValidateExplorationOpportunityCountsJobTests(job_test_utils.JobTestBase):
 
 
 class GetInvalidHtmlTagsTests(unittest.TestCase):
-
     def test_get_invalid_html_tags_with_unregistered_component_returns_it(
         self,
     ) -> None:
@@ -232,7 +231,6 @@ class GetInvalidHtmlTagsTests(unittest.TestCase):
 
 
 class AuditInvalidHtmlTagsInTranslationsJobTests(job_test_utils.JobTestBase):
-
     JOB_CLASS = translation_audit_jobs.AuditInvalidHtmlTagsInTranslationsJob
 
     def _create_translation_model(
