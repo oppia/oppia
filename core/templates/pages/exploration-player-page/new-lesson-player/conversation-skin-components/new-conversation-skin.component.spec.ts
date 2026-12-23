@@ -2625,6 +2625,13 @@ describe('New Conversation skin component', () => {
       spyOn(userService, 'getUserInfoAsync').and.returnValue(
         new Promise<UserInfo>(() => {})
       );
+      spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
+        false
+      );
+      spyOn(urlService, 'getCollectionIdFromExplorationUrl').and.returnValue(
+        null
+      );
+      spyOn(urlService, 'getPidFromUrl').and.returnValue(null);
       spyOn(pageContextService, 'getExplorationId').and.returnValue('exp_id');
       spyOn(urlService, 'isIframed').and.returnValue(isIframed);
       spyOn(loaderService, 'showLoadingScreen');
@@ -2666,6 +2673,11 @@ describe('New Conversation skin component', () => {
       if (isCollection) {
         componentInstance.collectionSummary = {} as CollectionSummary;
       }
+      spyOn(componentInstance, 'canWindowShowTwoCards').and.returnValue(true);
+      spyOn(
+        componentInstance,
+        'isHackyExpTitleTranslationDisplayed'
+      ).and.returnValue(false);
 
       fixture.detectChanges();
 
