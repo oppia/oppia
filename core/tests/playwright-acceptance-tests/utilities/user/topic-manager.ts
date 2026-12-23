@@ -2054,7 +2054,7 @@ export class TopicManager extends BaseUser {
   ): Promise<void> {
     const lowerCaseTabName = tabName.toLowerCase().replace(' ', '-');
     if (this.isViewportAtMobileWidth()) {
-      if (!(await this.isElementVisible(mobileNavbarDropdown))) {
+      if (!(await this.page.locator(mobileNavbarDropdown).isVisible())) {
         await this.clickOnElementWithSelector(mobileOptionsSelector);
       }
       await this.clickOnElementWithSelector(mobileNavbarDropdown);
@@ -2079,7 +2079,7 @@ export class TopicManager extends BaseUser {
     await this.expectElementToBeVisible(skillSelectInQuestionTabSelector);
     await this.clickOnElementWithSelector(skillSelectInQuestionTabSelector);
 
-    await this.selectMatOption(skillName);
+    await this.selectMatOption(skillName, true);
     await this.expectTextContentToBe(
       skillSelectInQuestionTabSelector,
       skillName
