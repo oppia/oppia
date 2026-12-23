@@ -214,7 +214,7 @@ test.describe('Topic Manager', function () {
     const dropdown = curriculumAdmin.page.locator(
       publishUptoChaptersDropdownSelector
     );
-    await dropdown.selectOption(dropdownValue);
+    await dropdown.selectOption({value: dropdownValue});
     await expect(dropdown).toHaveValue(dropdownValue);
     if (dropdownValue !== '-1' && !curriculumAdmin.isViewportAtMobileWidth()) {
       await expect(
