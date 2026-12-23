@@ -16,15 +16,26 @@
  * @fileoverview Utility functions for the Exploration Editor page.
  */
 
-import {Page, ElementHandle, expect, errors} from '@playwright/test';
+import {
+  Page,
+  ElementHandle,
+  Download,
+  Locator,
+  expect,
+  errors,
+} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
-import {ExplorationEditorUtils} from '../common/exploration-editor-utils';
+import {
+  ExplorationEditorUtils,
+  SettingsTabSection,
+} from '../common/exploration-editor-utils';
 import {RTEEditor} from '../common/rte-editor';
 import * as fs from 'fs';
 import * as path from 'path';
 import {StateEditorUtils} from '../common/state-editor-utils';
+import {ImageAreaSelection} from '../common/interactions/image-area-selection';
 
 const creatorDashboardPage = testConstants.URLs.CreatorDashboard;
 const baseUrl = testConstants.URLs.BaseURL;
@@ -34,17 +45,21 @@ const createExplorationButtonSelector =
 const saveContentButton = 'button.e2e-test-save-state-content';
 const addInteractionButton = 'button.e2e-test-open-add-interaction-modal';
 const customizeInteractionBodySelector = '.e2e-test-customize-interaction-body';
-const mobileSettingsBarSelector = 'li.e2e-test-mobile-settings-button';
-const basicSettingsDropdown = 'h3.e2e-test-settings-container';
+const MAX_NODE_LABEL_LENGTH = 15;
 const languageUpdateDropdown =
   'mat-select.e2e-test-exploration-language-select';
 const languageDropdownValueSelector =
   'mat-select.e2e-test-exploration-language-select .mat-select-value';
-const settingsTabSelector = 'a.e2e-test-exploration-settings-tab';
-const settingsContainerSelector =
-  '.oppia-editor-card.oppia-settings-card-container';
 const saveInteractionButton = 'button.e2e-test-save-interaction';
 const saveChangesButton = 'button.e2e-test-save-changes';
+const editRoleButton = '.e2e-test-edit-roles';
+const editRolesButtonContainer = '.oppia-edit-roles-btn-container';
+const addUsernameInputBox = '#newMemberUsername';
+const addRoleDropdown = 'mat-select.e2e-test-role-select';
+const rolesHeaderSelector = '.e2e-test-roles-header';
+const rolesContentSelector = '.e2e-test-roles-content';
+const ownersListSelector = '.e2e-test-owner-role-names';
+const communityOwnedMessageSelector = '.e2e-test-is-community-owned';
 
 const addInteractionModalSelector = 'customize-interaction-body-container';
 const addHintButton = 'button.e2e-test-oppia-add-hint-button';
@@ -54,6 +69,9 @@ const solutionInputTextArea =
   'oppia-add-or-update-solution-modal textarea.e2e-test-description-box';
 const addSolutionButton = 'button.e2e-test-oppia-add-solution-button';
 const submitAnswerButton = '.e2e-test-submit-answer-button';
+const previousCardButton = '.e2e-test-back-button';
+const previewRestartButton = '.e2e-test-preview-restart-button';
+const explorationCompletionToastMessage = '.e2e-test-lesson-completion-message';
 const submitSolutionButton = 'button.e2e-test-submit-solution-button';
 const textInputInteractionButton = 'div.e2e-test-interaction-tile-TextInput';
 
@@ -88,6 +106,23 @@ const stateContentInputField = 'div.e2e-test-rte';
 
 const toastMessage = '.e2e-test-toast-message';
 
+const discardDraftDropdownSelector = 'button.e2e-test-save-discard-toggle';
+const desktopDiscardDraftButton = '.e2e-test-discard-changes';
+const mobileDiscardButtonSelector = '.e2e-test-mobile-exploration-discard-tab';
+const confirmDiscardButton = 'button.e2e-test-confirm-discard-changes';
+const stateNameInputSelector = 'input.e2e-test-state-name-input';
+const stateNameSubmitButtonSelector = '.e2e-test-state-name-submit';
+const currentOutcomeDestinationSelector = '.e2e-test-current-outcome-dest';
+const stateNodeSelector = '.e2e-test-node-label';
+const stateNodeGroupSelector = '.e2e-test-node';
+const closeModalButtonSelector = '.e2e-test-modal-close-button';
+const explorationGraphSelector = 'oppia-exploration-graph';
+const explorationGraphNodeSelector = 'g.e2e-test-node';
+const explorationGraphNodeDeleteButtonSelector =
+  'g.e2e-test-delete-node rect.oppia-node-delete';
+const confirmDeleteStateButtonSelector = '.e2e-test-confirm-delete-state';
+const stateConversationContent = '.e2e-test-conversation-content';
+
 const mobileChangesDropdownSelector = 'div.e2e-test-mobile-changes-dropdown';
 const mobileSaveChangesButtonSelector =
   'button.e2e-test-save-changes-for-small-screens';
@@ -103,12 +138,25 @@ const multipleChoiceResponseDropdown =
   'mat-select.e2e-test-main-html-select-selector';
 const multipleChoiceResponseOption = 'mat-option.e2e-test-html-select-selector';
 const responseModalBodySelector = '.e2e-test-response-modal-body';
-const ruleEditorInResponseModalSeclector = 'oppia-rule-editor';
 const floatFormInput = '.e2e-test-float-form-input';
 const addResponseOptionButton = 'button.e2e-test-add-list-entry';
 const textInputInteractionOption =
   'tr[id^="e2e-test-schema-based-list-editor-table-row"]';
+const textInputField = '.e2e-test-text-input';
 const intEditorField = '.e2e-test-editor-int';
+const interactionPreviewSelector = '.e2e-test-interaction-preview';
+const cardContentSelector =
+  '.e2e-test-state-editor .e2e-test-state-content-display';
+const editCardContentButtonSelector = '.e2e-test-edit-content-pencil-button';
+const editOutcomeDestPencilButtonSelector =
+  '.e2e-test-edit-outcome-dest-pencil-button';
+const algebraicExpressionEditorSelector = '.e2e-test-guppy-div';
+const numberWithUnitsEditorSelector = 'number-with-units-editor';
+const customCharactersSelector = '.e2e-test-custom-letters';
+const selfLoopWarningSelector = '.e2e-test-response-self-loop-warning';
+const uploadImageButtonSelector = '.e2e-test-upload-image';
+const useUploadedImageButtonSelector = '.e2e-test-use-image';
+const imageToUpload = testConstants.data.curriculumAdminThumbnailImage;
 
 const feedbackEditorSelector = '.e2e-test-open-feedback-editor';
 const correctAnswerInTheGroupSelector = '.e2e-test-editor-correctness-toggle';
@@ -120,7 +168,15 @@ const mobileNavbarPane = '.oppia-exploration-editor-tabs-dropdown';
 const mobileTranslationTabButton = '.e2e-test-mobile-translation-tab';
 const mainTabButton = '.e2e-test-main-tab';
 const mobileMainTabButton = '.e2e-test-mobile-main-tab';
+const improvementsTabButton = '.e2e-test-improvements-tab';
+const mobileImprovementsTabItem =
+  '.oppia-exploration-editor-tabs-dropdown-item:has-text("Improvements")';
 const mainTabContainerSelector = '.e2e-test-exploration-main-tab';
+
+const previewTabButton = '.e2e-test-preview-tab';
+const mobilePreviewTabButton = '.e2e-test-mobile-preview-button';
+const previewTabContainer = '.e2e-test-preview-tab-container';
+
 const navigationDropdownInMobileVisibleSelector =
   '.oppia-exploration-editor-tabs-dropdown.show';
 const dropdownToggleIcon = '.e2e-test-mobile-options-dropdown';
@@ -143,9 +199,19 @@ const voiceoverLanguageAccentSelector =
   '.e2e-test-voiceover-language-accent-selector';
 const voiceoverLanguageAccentOptionSelector =
   '.e2e-test-language-accent-selector-option';
+const regenerateAutomaticVoiceoverButton = '.e2e-test-regenerate-voiceover';
+const voiceoverConfirmationModalButton =
+  '.e2e-test-voiceover-regeneration-confirm';
 
 const skillItemInRTESelector = '.e2e-test-rte-skill-selector-item';
 const skillNameInput = '.e2e-test-skill-name-input';
+
+const addSkillReviewComponentButton = '.cke_button__oppiaskillreview';
+
+const skillReviewComponent = 'oppia-noninteractive-skillreview';
+const skillReviewConceptCardLink = `${skillReviewComponent} .e2e-test-concept-card-link`;
+const skillReviewComponentModal =
+  'oppia-noninteractive-skillreview-concept-card-modal';
 
 const closeButtonForExtraModel = '.e2e-test-close-rich-text-component-editor';
 
@@ -173,44 +239,36 @@ const explorationDashboardCardSelector = '.e2e-test-exploration-dashboard-card';
 const averageRatingsCardSelector = '.average-ratings';
 const usersCountInRatingSelector = '.e2e-test-oppia-total-users';
 
+// Question editor selectors.
+const multipleChoiceInteractionButton =
+  'div.e2e-test-interaction-tile-MultipleChoiceInput';
+const currentSolutionSummarySelector =
+  '.e2e-test-oppia-solution-tab .e2e-test-response-summary';
+const ruleEditorInResponseModalSelector = 'oppia-rule-editor';
+const dragAndDropItemSelector = '.e2e-test-drag-and-drop-sort-item';
+const solutionModalSelector = 'oppia-add-or-update-solution-modal';
+
 // Common Selectors.
 const commonModalTitleSelector = '.e2e-test-modal-header';
 
 const saveRecommendationModalSelector = '.e2e-test-save-prompt-modal';
 const saveRecommendationModalSaveButtonSelector =
   'button.e2e-test-recommendation-prompt-save-button';
-const previewTabContainer = '.e2e-test-preview-tab-container';
 const nextCardArrowButton = '.e2e-test-next-button';
 const removeInteractionButttonSelector = '.e2e-test-delete-interaction';
-const selfLoopWarningSelector = '.e2e-test-response-self-loop-warning';
-const previewTabButton = '.e2e-test-preview-tab';
 const nodeWarningSignSelector = '.e2e-test-node-warning-sign';
-const stateNameInputSelector = '.e2e-test-state-name-input';
 const creatorDashboardMenuLink = '.e2e-test-creator-dashboard-link';
-const stateNameSubmitButtonSelector = 'button.e2e-test-state-name-submit';
-const currentOutcomeDestinationSelector = '.e2e-test-current-outcome-dest';
 const cardHeightLimitWarningSelector = '.e2e-test-card-height-limit-warning';
 const outcomeFeedbackSelector = '.e2e-test-edit-outcome-feedback-button';
 const textAreaInputSelector = 'textarea.e2e-test-description-box';
 const selectedInteractionNameSelector = '.e2e-test-selected-interaction-name';
-const stateConversationContent = '.e2e-test-conversation-content';
-const interactionPreviewSelector = '.e2e-test-interaction';
-const previewRestartButton = '.e2e-test-preview-restart-button';
-const destinationSelectorDropdown = '.e2e-test-destination-selector-dropdown';
 const commonModalBodySelector = '.e2e-test-modal-body';
-const mobilePreviewTabButton = '.e2e-test-mobile-preview-button';
 const goalWarningSelector = '.e2e-test-exploration-objective-warning';
-const closeModalButtonSelector = '.e2e-test-modal-close-button';
-const stateNodeSelector = '.e2e-test-node-label';
-const stateNodeGroupSelector = '.e2e-test-node';
-const contentBoxSelector =
-  '.e2e-test-state-editor .e2e-test-state-content-display';
 const profileDropdown = '.e2e-test-profile-dropdown';
 const nextCardButtonSelector = '.e2e-test-next-card-button';
 const multipleChoiceOptionSelector = '.e2e-test-multiple-choice-option';
 const formErrorContainer = '.e2e-test-form-error-container';
 const nextCardButton = '.e2e-test-next-card-button';
-const previousCardButton = '.e2e-test-back-button';
 
 export enum INTERACTION_TYPES {
   ALGEBRAIC_EXPRESSION = 'Algebraic Expression Input',
@@ -255,8 +313,387 @@ export const INTERACTION_TABS_OF_INTERACTION_TYPE: Record<string, string> = {
 } as const;
 
 const addTitleBar = 'input#explorationTitle';
+const ROLES_SAVE_TIMEOUT_MSECS = 90000;
+
+const feedbackTabButton = '.e2e-test-feedback-tab';
+const mobileFeedbackTabButton = '.e2e-test-mobile-feedback-button button';
+const feedbackCardSelector = '.e2e-test-exploration-feedback-card';
+const startNewThreadButton = '.e2e-test-start-new-thread-button';
+const createFeedbackThreadModal = 'oppia-create-feedback-thread-modal';
+const createNewFeedbackButton = '.e2e-test-create-new-feedback-btn';
+const feedbackTabRowSelector = '.e2e-test-oppia-feedback-tab-row';
+const feedbackStatusInRowSelector = '.e2e-test-exploration-feedback-status';
+const feedbackAuthorInRowSelector = '.e2e-test-exploration-feedback-author';
+const feedbackActiveCardSelector = '.e2e-test-exploration-feedback-card-active';
+const feedbackMessageSelector = '.e2e-test-exploration-feedback';
+const feedbackResponseTextarea = '.e2e-test-feedback-response-textarea';
+const feedbackResponseSendButton = '.e2e-test-oppia-feedback-response-send-btn';
+const feedbackStatusMenuSelector = '.e2e-test-oppia-feedback-status-menu';
+const feedbackBackButton = '.e2e-test-oppia-feedback-back-button';
+
+const statsTabButton = '.e2e-test-stats-tab';
+const mobileStatsTabButton = '.e2e-test-mobile-stats-button button';
+const statsCardSelector = '.e2e-test-exploration-stats-card';
+const numPassersbySelector = '.e2e-test-num-passersby';
+
+const addSkillButton = 'button.e2e-test-add-skill-button';
+const skillSelectionItem = '.e2e-test-skills-list-item';
+const confirmSkillButton = '.e2e-test-confirm-skill-selection-button';
+const deleteSkillButton = 'i.skill-delete-button';
+const mobileToggleSkillCard = '.e2e-test-toggle-skill-card';
+const removeSkillModalHeaderSelector =
+  '.e2e-test-delete-state-skill-modal-header';
+const skillSelectModalSelector = '.skill-select-modal';
+const responseGroupDiv = '.e2e-test-response-tab';
+const toggleResponseTab = '.e2e-test-response-tab-toggle';
+const activeTabClass = 'e2e-test-active-tab';
+const misconceptionDiv = '.misconception-list-item';
+const optionalMisconceptionDiv = '.optional-misconception-list-item';
+const optionalMisconceptionOptionsButton =
+  '.optional-misconception-options-button';
+const misconceptionApplicableToggle =
+  '.e2e-test-misconception-applicable-toggle';
+const misconceptionTitle = '.e2e-test-misconception-title';
+const misconceptionEditorTab = '.e2e-test-open-misconception-editor';
+const leaveTranslationsAsIsButton = '.e2e-test-leave-translations-as-is';
+
+// Settings tab selectors.
+const settingsGoalInput = '.e2e-test-exploration-objective-input';
+const settingsCategorySelect =
+  'mat-select.e2e-test-exploration-category-dropdown';
+const settingsFirstCardSelect = '.e2e-test-initial-state-select';
+const settingsTagsInput = 'input.e2e-test-chip-list-tags';
+const previewSummaryButton = 'button.e2e-test-open-preview-summary-modal';
+const dismissPreviewSummaryButton =
+  'button.e2e-test-close-preview-summary-modal';
+const textToSpeechToggle = 'label.e2e-test-on-off-switch';
+const textToSpeechCheckbox = '#text-speech-switch';
+const editRolesButton = '.e2e-test-edit-roles';
+const newMemberUsernameInput = '#newMemberUsername';
+const newMemberRoleSelect = 'mat-select.e2e-test-role-select';
+const collaboratorRoleOption = 'Collaborator (can make changes)';
+const playtesterRoleOption = 'Playtester (can give feedback)';
+const saveRoleButton = 'button.e2e-test-save-role';
+const rolesWarningMessageSelector = '.e2e-test-title-warning';
+const collaboratorRoleNames = '.e2e-test-editor-role-names';
+const playtesterRoleNames = '.e2e-test-viewer-role-names';
+const deleteExplorationButton = '.e2e-test-delete-exploration-button';
+const confirmDeleteExplorationButton =
+  '.e2e-test-really-delete-exploration-button';
 
 export class ExplorationEditor extends BaseUser {
+  private lostChangesDownload?: Download;
+
+  /**
+   * Waits until pending draft changes finish autosaving.
+   */
+  async waitForAutosaveToComplete(): Promise<void> {
+    await this.expectElementToBeVisible('.e2e-test-autosave-indicator', false);
+  }
+
+  /**
+   * Assigns manager permissions to the specified exploration contributor.
+   */
+  async assignUserToManagerRole(username: string): Promise<void> {
+    await this.expandSettingsTabSection('Roles');
+    await this.clickOnElementWithSelector('.e2e-test-edit-roles');
+    await this.typeInInputField('.e2e-test-role-username', username);
+    await this.clickOnElementWithSelector('.e2e-test-role-select');
+    await this.selectMatOption('Manager (can edit permissions)');
+    await this.expectElementToBeVisible('button.e2e-test-save-role:enabled');
+    await this.clickOnElementWithSelector('button.e2e-test-save-role');
+    // Role names are refreshed from the backend after permissions are saved.
+    // Backend permissions update also triggers contributor notifications that
+    // can take additional time to finish.
+    await this.expectElementToBeVisible(
+      `.e2e-test-owner-role-names span:text-is("${username}")`,
+      true,
+      this.page,
+      ROLES_SAVE_TIMEOUT_MSECS
+    );
+  }
+
+  /**
+   * Verifies the version mismatch modal and its exact heading.
+   */
+  async expectLostChangesModalToBeVisible(
+    isVisible: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(
+      '.e2e-test-lost-changes-modal',
+      isVisible
+    );
+    if (isVisible) {
+      await this.expectTextContentToBe(
+        '.e2e-test-lost-changes-modal .e2e-test-modal-header',
+        'Error Saving Exploration'
+      );
+    }
+  }
+
+  /**
+   * Discards the lost draft and waits for the application to reload.
+   */
+  async discardLostChanges(): Promise<void> {
+    await this.expectLostChangesModalToBeVisible();
+    await Promise.all([
+      this.page.waitForEvent('load'),
+      this.clickOnElementWithSelector(errorSavingExplorationModal),
+    ]);
+    await this.expectLostChangesModalToBeVisible(false);
+    await this.expectElementToBeVisible(mainTabContainerSelector);
+  }
+
+  /**
+   * Captures the exported changes before the application discards the draft.
+   */
+  async exportAndDiscardLostChanges(): Promise<void> {
+    await this.expectLostChangesModalToBeVisible();
+    const [download] = await Promise.all([
+      this.page.waitForEvent('download'),
+      this.page.waitForEvent('load'),
+      this.clickOnElementWithSelector(
+        '.e2e-test-discard-and-export-lost-changes-button'
+      ),
+    ]);
+    this.lostChangesDownload = download;
+    await this.expectLostChangesModalToBeVisible(false);
+    await this.expectElementToBeVisible(mainTabContainerSelector);
+  }
+
+  /**
+   * Verifies the lost changes file has finished downloading and removes it.
+   */
+  async expectLostChangesFileToBeDownloaded(): Promise<void> {
+    const download = this.lostChangesDownload;
+    if (!download) {
+      throw new Error('No lost changes download was captured.');
+    }
+    try {
+      expect(download.suggestedFilename()).toBe('lostChanges.txt');
+      expect(await download.failure()).toBeNull();
+    } finally {
+      await download.delete();
+      this.lostChangesDownload = undefined;
+    }
+  }
+
+  /**
+   * Verifies that the card content edit pencil is visible.
+   */
+  async expectEditCardContentPencilButtonToBeVisible(
+    isVisible: boolean = true
+  ): Promise<void> {
+    // Wait for the card to render before checking that its edit control is absent.
+    await this.expectElementToBeVisible(cardContentSelector);
+    await this.expectElementToBeVisible(
+      editCardContentButtonSelector,
+      isVisible
+    );
+  }
+
+  /**
+   * Navigates to either the feedback or stats tab in the exploration editor,
+   * handling both mobile and desktop viewports.
+   */
+  private async navigateToFeedbackOrStatsTab(
+    tab: 'feedback' | 'stats'
+  ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      if (!(await this.page.locator(mobileNavbarOptions).isVisible())) {
+        await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
+      }
+      await this.clickOnElementWithSelector(mobileNavbarDropdown);
+      await this.page
+        .locator(
+          tab === 'stats' ? mobileStatsTabButton : mobileFeedbackTabButton
+        )
+        .click();
+    } else {
+      await this.clickOnElementWithSelector(
+        tab === 'stats' ? statsTabButton : feedbackTabButton
+      );
+    }
+    await expect(
+      this.page.locator(
+        tab === 'stats' ? statsCardSelector : feedbackCardSelector
+      )
+    ).toBeVisible();
+  }
+
+  /**
+   * Navigates to the feedback tab of the exploration editor.
+   */
+  async navigateToFeedbackTab(): Promise<void> {
+    await this.navigateToFeedbackOrStatsTab('feedback');
+  }
+
+  /**
+   * Navigates to the stats tab of the exploration editor.
+   */
+  async navigateToStatsTab(): Promise<void> {
+    await this.navigateToFeedbackOrStatsTab('stats');
+  }
+
+  /**
+   * Returns a locator for the feedback thread row matching the given subject.
+   */
+  private feedbackRow(subject: string): Locator {
+    return this.page.locator(feedbackTabRowSelector).filter({
+      has: this.page.getByText(subject, {exact: true}),
+    });
+  }
+
+  /**
+   * Starts a feedback thread and returns its server timestamp in milliseconds.
+   */
+  async startAFeedbackThread(
+    subject: string,
+    feedback: string
+  ): Promise<number> {
+    await this.clickOnElementWithSelector(startNewThreadButton);
+    const modal = this.page.locator(createFeedbackThreadModal);
+    await expect(modal).toBeVisible();
+    await modal.locator('input').fill(subject);
+    await modal.locator('textarea').fill(feedback);
+    const [threadListResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname.startsWith('/threadlisthandler/') &&
+          response.request().method() === 'GET' &&
+          response.ok()
+      ),
+      modal.locator(createNewFeedbackButton).click(),
+    ]);
+    await expect(modal).toBeHidden();
+    await expect(this.feedbackRow(subject)).toBeVisible();
+
+    // Oppia prefixes JSON responses with an XSSI guard on the first line.
+    const responseText = await threadListResponse.text();
+    const {
+      feedback_thread_dicts: threads,
+    }: {
+      feedback_thread_dicts: {subject: string; last_updated_msecs: number}[];
+    } = JSON.parse(responseText.slice(responseText.indexOf('\n') + 1));
+    const thread = threads.find(candidate => candidate.subject === subject);
+    if (!thread) {
+      throw new Error(
+        `Feedback thread ${subject} was missing from the response.`
+      );
+    }
+    return thread.last_updated_msecs;
+  }
+
+  /**
+   * Verifies the status badge of a feedback thread in the threads list.
+   */
+  async expectFeedbackStatusInList(
+    subject: string,
+    status: string
+  ): Promise<void> {
+    await expect(
+      this.feedbackRow(subject).locator(feedbackStatusInRowSelector)
+    ).toHaveText(status);
+  }
+
+  /**
+   * Opens the feedback thread matching the given subject.
+   */
+  async viewFeedbackThread(subject: string): Promise<void> {
+    await this.feedbackRow(subject).click();
+    await expect(this.page.locator(feedbackActiveCardSelector)).toContainText(
+      subject
+    );
+  }
+
+  /**
+   * Verifies that a feedback message is visible in the active thread.
+   */
+  async expectFeedbackMessageToBePresent(message: string): Promise<void> {
+    await expect(
+      this.page.locator(feedbackMessageSelector).filter({hasText: message})
+    ).toBeVisible();
+  }
+
+  /**
+   * Replies to the currently open feedback thread with the given status.
+   */
+  async replyToFeedback(reply: string, status: string): Promise<void> {
+    const textarea = this.page.locator(feedbackResponseTextarea);
+    const send = this.page.locator(feedbackResponseSendButton);
+    await this.select(feedbackStatusMenuSelector, status);
+    await textarea.fill(reply);
+    await send.click();
+    await this.expectFeedbackMessageToBePresent(reply);
+    await expect(send).toBeDisabled();
+  }
+
+  /**
+   * Navigates back from a thread detail view to the feedback threads table.
+   */
+  async goBackToTheFeedbackTab(): Promise<void> {
+    const back = this.page.locator(feedbackBackButton);
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(back).toBeHidden();
+  }
+
+  /**
+   * Verifies the original author in the thread list.
+   */
+  async expectFeedbackThreadAuthor(
+    subject: string,
+    originalAuthor: string
+  ): Promise<void> {
+    const row = this.feedbackRow(subject);
+    await expect(row.locator(feedbackAuthorInRowSelector)).toHaveText(
+      originalAuthor
+    );
+  }
+
+  /**
+   * Verifies that a newly created thread shows its server timestamp.
+   */
+  async expectNewFeedbackThreadTimestamp(
+    subject: string,
+    lastUpdatedMsecs: number
+  ): Promise<void> {
+    const lastUpdated = this.feedbackRow(subject).getByLabel(/^Last updated/);
+    const expectedTimestamp = await this.page.evaluate(timestamp => {
+      const date = new Date(timestamp);
+      const now = new Date();
+      if (date.getFullYear() !== now.getFullYear()) {
+        return date.toLocaleDateString('en-US', {
+          month: '2-digit',
+          day: '2-digit',
+          year: '2-digit',
+        });
+      }
+      if (date.toDateString() !== now.toDateString()) {
+        return date.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+        });
+      }
+      return date.toLocaleTimeString([], {
+        hour: 'numeric',
+        minute: 'numeric',
+        hour12: true,
+      });
+    }, lastUpdatedMsecs);
+    await expect(lastUpdated).toBeVisible();
+    await expect(lastUpdated).toHaveText(expectedTimestamp);
+  }
+
+  /**
+   * Verifies the number of passersby shown on the stats tab.
+   */
+  async expectNumberOfPassersToBe(expected: number): Promise<void> {
+    await expect(this.page.locator(numPassersbySelector)).toHaveText(
+      new RegExp(`^\\s*${expected}(?=\\s|$)`)
+    );
+  }
+
   /**
    * Navigate to creator dashboard page.
    */
@@ -633,6 +1070,62 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Function to regenerate an automatic voiceover for specific content of the
+   * current card.
+   * @param {string} language - Language for which the voiceover has to be regenerated.
+   * @param {string} languageAccent - Language accent for which the voiceover has to be regenerated.
+   * @param {string} contentType - Type of the content such as "Interaction" or "Hint".
+   */
+  async regenerateVoiceoverForContent(
+    language: string,
+    languageAccent: string,
+    contentType: string
+  ): Promise<void> {
+    await this.waitForPageToFullyLoad();
+    await this.expectElementToBeVisible(activeTranslationTab);
+
+    const activeContentType = await this.page.$eval(activeTranslationTab, el =>
+      el.textContent?.trim()
+    );
+    if (!activeContentType?.includes(contentType)) {
+      showMessage(
+        `Switching content type from ${activeContentType} to ${contentType}`
+      );
+      await this.clickOnElementWithText(contentType);
+    }
+
+    await this.clickOnElementWithSelector(voiceoverLanguageSelector);
+    await this.clickOnElementWithSelectorAndText(
+      voiceoverLanguageOptionSelector,
+      language
+    );
+
+    await this.clickOnElementWithSelector(voiceoverLanguageAccentSelector);
+    await this.clickOnElementWithSelectorAndText(
+      voiceoverLanguageAccentOptionSelector,
+      languageAccent
+    );
+
+    await this.clickOnElementWithSelector(regenerateAutomaticVoiceoverButton);
+
+    await this.expectElementToBeVisible(
+      voiceoverConfirmationModalButton,
+      true,
+      this.page,
+      5000
+    );
+    await this.waitForElementToStabilize(voiceoverConfirmationModalButton);
+    await this.clickOnElementWithSelector(voiceoverConfirmationModalButton);
+    await this.expectElementToBeVisible(
+      voiceoverConfirmationModalButton,
+      false
+    );
+
+    showMessage('Voiceover has been successfully regenerated.');
+    await this.waitForNetworkIdle();
+  }
+
+  /**
    * Changes tab in interaction selection modal.
    * @param {INTERACTION_TYPES} interactionType - Interaction type to change tab.
    */
@@ -934,55 +1427,266 @@ export class ExplorationEditor extends BaseUser {
    * Supports Basic Settings, Advanced Features, Roles, Voice Artists,
    * Permissions, Feedback, and Controls sections.
    * Note: Roles and Voice Artists sections are only available for exploration creators.
-   * @param {string} section - The name of the section to expand.
+   * @param {SettingsTabSection} section - The name of the section to expand.
    */
-  async expandSettingsTabSection(
-    section:
-      | 'Basic Settings'
-      | 'Advanced Features'
-      | 'Roles'
-      | 'Voice Artists'
-      | 'Permissions'
-      | 'Feedback'
-      | 'Controls'
+  async expandSettingsTabSection(section: SettingsTabSection): Promise<void> {
+    const explorationEditorUtils = new ExplorationEditorUtils(this);
+    await explorationEditorUtils.expandSettingsTabSection(section);
+  }
+
+  /**
+   * Function to open the "Controls" section in the settings tab, which
+   * contains the delete exploration button.
+   */
+  async openExplorationControlDropdown(): Promise<void> {
+    await this.expandSettingsTabSection('Controls');
+    await this.expectElementToBeVisible(deleteExplorationButton);
+  }
+
+  /**
+   * Function to update the goal of the exploration in the settings tab.
+   * @param {string} goal - The new goal.
+   */
+  async updateGoalTo(goal: string): Promise<void> {
+    await this.expectElementToBeVisible(settingsGoalInput);
+    await this.clearAllTextFrom(settingsGoalInput);
+    await this.typeInInputField(settingsGoalInput, goal);
+    await this.page.keyboard.press('Tab');
+    await this.expectGoalToBe(goal);
+    showMessage(`Goal has been updated to ${goal}.`);
+  }
+
+  /**
+   * Function to check the title of the exploration in the settings tab.
+   * @param {string} expectedTitle - The expected title.
+   */
+  async expectTitleToBe(expectedTitle: string): Promise<void> {
+    await this.expectElementValueToBe(addTitleBar, expectedTitle);
+  }
+
+  /**
+   * Function to check the goal of the exploration in the settings tab.
+   * @param {string} expectedGoal - The expected goal.
+   */
+  async expectGoalToBe(expectedGoal: string): Promise<void> {
+    await this.expectElementValueToBe(settingsGoalInput, expectedGoal);
+  }
+
+  /**
+   * Function to select the category of the exploration in the settings tab.
+   * @param {string} category - The category to select.
+   */
+  async selectCategory(category: string): Promise<void> {
+    await this.expectElementToBeVisible(settingsCategorySelect);
+    await this.clickOnElementWithSelector(settingsCategorySelect);
+    await this.selectMatOption(category, true);
+    await this.expectSelectedCategoryToBe(category);
+  }
+
+  /**
+   * Function to check the selected category in the settings tab.
+   * @param {string} expectedCategory - The expected category.
+   */
+  async expectSelectedCategoryToBe(expectedCategory: string): Promise<void> {
+    await this.expectTextContentToBe(
+      `${settingsCategorySelect} .mat-select-value`,
+      expectedCategory
+    );
+  }
+
+  /**
+   * Function to select the first card of the exploration in the settings tab.
+   * @param {string} cardName - The name of the card.
+   */
+  async selectFirstCard(cardName: string): Promise<void> {
+    await this.expectElementToBeVisible(settingsFirstCardSelect);
+    await this.clickOnElementWithSelector(settingsFirstCardSelect);
+    await this.selectMatOption(cardName, true);
+    await this.expectSelectedFirstCardToBe(cardName);
+    await this.waitForNetworkIdle();
+  }
+
+  /**
+   * Function to check the selected first card in the settings tab.
+   * @param {string} expectedCardName - The expected card name.
+   */
+  async expectSelectedFirstCardToBe(expectedCardName: string): Promise<void> {
+    await this.expectTextContentToBe(settingsFirstCardSelect, expectedCardName);
+  }
+
+  /**
+   * Function to add tags to the exploration in the settings tab.
+   * @param {string[]} tagNames - The tags to add.
+   */
+  async addTags(tagNames: string[]): Promise<void> {
+    await this.expectElementToBeVisible(settingsTagsInput);
+    for (const tagName of tagNames) {
+      await this.clickOnElementWithSelector(settingsTagsInput);
+      await this.typeInInputField(settingsTagsInput, tagName.toLowerCase());
+      await this.page.keyboard.press('Tab');
+    }
+    await this.expectTagsToMatch(tagNames);
+  }
+
+  /**
+   * Function to check that the exploration has the given tags. Tags are
+   * converted to lowercase by the tags input, so they're compared in
+   * lowercase.
+   * @param {string[]} expectedTags - The expected tags.
+   */
+  async expectTagsToMatch(expectedTags: string[]): Promise<void> {
+    const sortedExpectedTags = expectedTags
+      .map(tag => tag.toLowerCase())
+      .sort();
+    const tagChipsSelector = `mat-chip-list:has(${settingsTagsInput}) mat-chip`;
+    const getTags = (chips: Element[]): string[] =>
+      chips.map(chip =>
+        (
+          chip.querySelector('.mat-chip-remove')?.previousSibling
+            ?.textContent ?? ''
+        ).trim()
+      );
+
+    try {
+      await this.page.waitForFunction(
+        ({selector, expected}: {selector: string; expected: string[]}) => {
+          const observedTags = Array.from(
+            document.querySelectorAll(selector)
+          ).map(chip =>
+            (
+              chip.querySelector('.mat-chip-remove')?.previousSibling
+                ?.textContent ?? ''
+            ).trim()
+          );
+          return (
+            JSON.stringify(observedTags.sort()) === JSON.stringify(expected)
+          );
+        },
+        {selector: tagChipsSelector, expected: sortedExpectedTags}
+      );
+    } catch (error) {
+      const observedTags = await this.page.$$eval(tagChipsSelector, getTags);
+      throw new Error(
+        `Tags do not match. Expected: [${sortedExpectedTags.join(', ')}], ` +
+          `observed: [${observedTags.sort().join(', ')}].`
+      );
+    }
+    showMessage('Tags match the expected tags.');
+  }
+
+  /**
+   * Function to open the preview of the exploration summary card.
+   */
+  async previewSummary(): Promise<void> {
+    await this.expectElementToBeVisible(previewSummaryButton);
+    await this.clickOnElementWithSelector(previewSummaryButton);
+    await this.expectElementToBeVisible(dismissPreviewSummaryButton);
+  }
+
+  /**
+   * Function to close the preview of the exploration summary card.
+   */
+  async closePreviewSummary(): Promise<void> {
+    await this.clickOnElementWithSelector(dismissPreviewSummaryButton);
+    await this.expectElementToBeVisible(dismissPreviewSummaryButton, false);
+  }
+
+  /**
+   * Function to enable automatic text-to-speech in the advanced features
+   * section of the settings tab.
+   */
+  async enableAutomaticTextToSpeech(): Promise<void> {
+    await this.expandSettingsTabSection('Advanced Features');
+    await this.expectElementToBeVisible(textToSpeechToggle);
+    await this.clickOnElementWithSelector(textToSpeechToggle);
+    await this.page.waitForFunction(
+      (selector: string) =>
+        (document.querySelector(selector) as HTMLInputElement | null)
+          ?.checked === true,
+      textToSpeechCheckbox
+    );
+    showMessage('Automatic Text-to-Speech is enabled.');
+  }
+
+  /**
+   * Adds a user to the exploration with the given role from the roles
+   * section of the settings tab.
+   * @param {string} username - The username of the user.
+   * @param {string} roleOption - The text of the role option to select.
+   * @param {string} roleNamesSelector - The selector of the names listed
+   *     under the role.
+   */
+  private async assignUserToRole(
+    username: string,
+    roleOption: string,
+    roleNamesSelector: string
   ): Promise<void> {
-    if (!this.isViewportAtMobileWidth()) {
-      showMessage(
-        `Skipped: Expanding ${section} section on desktop.\n` +
-          'Reason: Sections are already expanded on desktop.'
-      );
-      return;
-    }
+    await this.expandSettingsTabSection('Roles');
+    await this.expectElementToBeVisible(editRolesButton);
+    await this.clickOnElementWithSelector(editRolesButton);
+    await this.expectElementToBeVisible(newMemberUsernameInput);
+    await this.clickOnElementWithSelector(newMemberUsernameInput);
+    await this.typeInInputField(newMemberUsernameInput, username);
+    await this.expectElementValueToBe(newMemberUsernameInput, username);
+    await this.clickOnElementWithSelector(newMemberRoleSelect);
+    await this.selectMatOption(roleOption, true);
+    await this.waitForElementToStabilize(saveRoleButton);
+    await this.clickOnElementWithSelector(saveRoleButton);
+    await this.expectElementToBeVisible(saveRoleButton, false);
 
-    // Generate the selectors for the section header and content.
-    const identifier = section.replace(' ', '-').toLowerCase();
-    const sectionContentSelector = `.e2e-test-${identifier}-content`;
-    const sectionHeaderSelector = `.e2e-test-${identifier}-header`;
+    // The form closes before the save request finishes, so also wait for the
+    // user to show up under the role.
+    await this.page.waitForFunction(
+      ({selector, name}: {selector: string; name: string}) =>
+        Array.from(document.querySelectorAll(selector)).some(
+          element => element.textContent?.trim() === name
+        ),
+      {selector: roleNamesSelector, name: username}
+    );
+  }
 
-    // Check if the section header exists (some sections like Roles and Voice Artists
-    // are only available for exploration creators).
-    const sectionHeaderExists = await this.page.$(sectionHeaderSelector);
-    if (!sectionHeaderExists) {
-      showMessage(
-        `Skipped: Expanding ${section} section.\n` +
-          'Reason: Section is not available (only available for exploration creators).'
-      );
-      return;
-    }
+  /**
+   * Function to add a user as a collaborator of the exploration.
+   * @param {string} username - The username of the user.
+   */
+  async assignUserToCollaboratorRole(username: string): Promise<void> {
+    await this.assignUserToRole(
+      username,
+      collaboratorRoleOption,
+      collaboratorRoleNames
+    );
+    showMessage(`${username} has been added as a collaborator.`);
+  }
 
-    // Skip if the section is already expanded.
-    if (await this.isElementVisible(sectionContentSelector)) {
-      showMessage(
-        `Skipped: Expanding ${section} section on desktop.\n` +
-          'Reason: Section is already expanded on desktop.'
-      );
-      return;
-    }
+  /**
+   * Function to add a user as a playtester of the exploration.
+   * @param {string} username - The username of the user.
+   */
+  async assignUserToPlaytesterRole(username: string): Promise<void> {
+    await this.assignUserToRole(
+      username,
+      playtesterRoleOption,
+      playtesterRoleNames
+    );
+    showMessage(`${username} has been added as a playtester.`);
+  }
 
-    // Expand the section.
-    await this.expectElementToBeVisible(sectionHeaderSelector);
-    await this.clickOnElementWithSelector(sectionHeaderSelector);
-    await this.expectElementToBeVisible(sectionContentSelector);
+  /**
+   * Function to click the delete exploration button in the settings tab.
+   */
+  async clickOnDeleteExplorationButton(): Promise<void> {
+    await this.openExplorationControlDropdown();
+    await this.clickOnElementWithSelector(deleteExplorationButton);
+    await this.expectElementToBeVisible(confirmDeleteExplorationButton);
+  }
+
+  /**
+   * Function to confirm deleting the exploration in the delete modal.
+   */
+  async confirmDeleteExplorationButton(): Promise<void> {
+    await this.expectElementToBeVisible(confirmDeleteExplorationButton);
+    await this.clickOnElementWithSelector(confirmDeleteExplorationButton);
+    await this.expectElementToBeVisible(confirmDeleteExplorationButton, false);
   }
 
   /**
@@ -1063,14 +1767,93 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Dismisses the lost changes modal or version mismatch modal if present.
+   * @param {number} timeoutMs - Timeout in milliseconds to wait for modal.
+   */
+  async dismissLostChangesModalIfExists(timeoutMs: number = 0): Promise<void> {
+    try {
+      let lostModal = await this.page.$(
+        'oppia-lost-changes-modal, .e2e-test-lost-changes-modal'
+      );
+      if (!lostModal && timeoutMs > 0) {
+        lostModal = await this.page
+          .waitForSelector(
+            'oppia-lost-changes-modal, .e2e-test-lost-changes-modal',
+            {timeout: timeoutMs, state: 'visible'}
+          )
+          .catch(() => null);
+      }
+      if (lostModal) {
+        const closeBtn = await this.page.$(
+          'oppia-lost-changes-modal button.btn-secondary, .e2e-test-discard-lost-changes-button'
+        );
+        if (closeBtn) {
+          await this.clickOnElement(closeBtn);
+          await this.page
+            .waitForSelector('.modal-dialog', {
+              state: 'hidden',
+              timeout: 5000,
+            })
+            .catch(() => {});
+          await this.waitForPageToFullyLoad();
+        }
+      }
+    } catch {
+      // If modal is not present or already closed, proceed.
+    }
+  }
+
+  /**
    * Function to navigate to a specific card in the exploration.
    * @param {string} cardName - The name of the card to navigate to.
    * @param {boolean} retry - Whether to retry navigation if it fails (default: true).
    */
   async navigateToCard(cardName: string, retry: boolean = true): Promise<void> {
-    let elements;
+    const isTruncated = cardName.trimEnd().endsWith('...');
+    const headingName = !isTruncated
+      ? cardName
+      : cardName.trimEnd().slice(0, -3);
+
+    const currentCardHeading = await this.page
+      .locator(`${currentCardNameContainerSelector} strong`)
+      .textContent();
+    if (
+      isTruncated
+        ? currentCardHeading?.trim().startsWith(headingName)
+        : currentCardHeading?.trim() === headingName
+    ) {
+      if (this.isViewportAtMobileWidth()) {
+        const graphModal = this.page.locator(
+          explorationStateGraphModalSelector
+        );
+        if (await graphModal.isVisible().catch(() => false)) {
+          await this.clickOnElementWithSelector(closeModalButtonSelector);
+          await this.expectElementToBeVisible(
+            explorationStateGraphModalSelector,
+            false
+          );
+        }
+      }
+      return;
+    }
+
     if (this.isViewportAtMobileWidth()) {
-      await this.openExplorationStateGraphInMobileView();
+      // Check if the state graph modal is already open before clicking the
+      // resize button.
+      const graphModal = this.page.locator(explorationStateGraphModalSelector);
+      const stateGraphModalIsOpen = await graphModal
+        .isVisible()
+        .catch(() => false);
+      if (!stateGraphModalIsOpen) {
+        // Wait for any blocking modal to close first before clicking the
+        // resize button.
+        const blockingModal = this.page.locator('div.modal-content');
+        if (await blockingModal.isVisible().catch(() => false)) {
+          await this.expectElementToBeVisible('div.modal-content', false);
+        }
+        await this.expectElementToBeVisible(mobileStateGraphResizeButton);
+        await this.clickOnElementWithSelector(mobileStateGraphResizeButton);
+      }
     }
 
     // Get all state node groups (not just labels) since we need to click the
@@ -1082,17 +1865,10 @@ export class ExplorationEditor extends BaseUser {
       await this.expectElementToBeVisible(explorationStateGraphModalSelector);
     }
     await this.expectElementToBeVisible(scopedStateNodeGroupSelector);
-    elements = await this.page.$$(scopedStateNodeGroupSelector);
-
-    const cardNames = await Promise.all(
-      elements.map(element =>
-        element.$eval(
-          '.e2e-test-node-label',
-          node => node.textContent?.trim() || ''
-        )
-      )
-    );
-
+    const stateNodeGroups = this.page.locator(scopedStateNodeGroupSelector);
+    const cardNames = (
+      await stateNodeGroups.locator('.e2e-test-node-label').allTextContents()
+    ).map(name => name.trim());
     const truncatedCardName = this.truncateCardName(cardName);
     let cardIndex = cardNames.indexOf(cardName);
 
@@ -1121,37 +1897,34 @@ export class ExplorationEditor extends BaseUser {
       );
     }
 
-    const nodeGroup: ElementHandle<Element> | null = elements[cardIndex];
-    if (!nodeGroup) {
-      throw new Error(`Could not find card button for card: ${cardName}`);
-    }
-
     // Click on the node background rect which has the click handler.
-    const nodeBackground = await this.getElementInParent(
-      '.e2e-test-node-background',
-      nodeGroup
-    );
-    if (!nodeBackground) {
-      throw new Error(
-        `Could not find clickable background for card: ${cardName}`
-      );
-    }
-    await nodeBackground.evaluate(el =>
-      el.scrollIntoView({block: 'center', inline: 'center'})
-    );
-    await this.clickOnElement(nodeBackground);
+    await this.dismissLostChangesModalIfExists();
+    const nodeBackground = stateNodeGroups
+      .nth(cardIndex)
+      .locator('.e2e-test-node-background');
+    await nodeBackground.waitFor({state: 'visible'});
+    await nodeBackground.scrollIntoViewIfNeeded();
+    await nodeBackground.click();
 
-    const headingName = !cardName.trimEnd().endsWith('...')
-      ? cardName
-      : cardName.trimEnd().slice(0, -3);
     try {
       await this.page.waitForFunction(
-        ({selector, value}: {selector: string; value: string}) => {
+        ({selector, value, truncated}) => {
           const element = document.querySelector(selector);
-          return element?.textContent?.includes(value);
+          const heading = element?.textContent?.trim();
+          return truncated ? heading?.startsWith(value) : heading === value;
         },
-        {selector: currentCardNameContainerSelector, value: headingName}
+        {
+          selector: `${currentCardNameContainerSelector} strong`,
+          value: headingName,
+          truncated: isTruncated,
+        }
       );
+      if (this.isViewportAtMobileWidth()) {
+        await this.expectElementToBeVisible(
+          explorationStateGraphModalSelector,
+          false
+        );
+      }
     } catch (error) {
       if (retry) {
         showMessage(`Unable to navigate to the card ${cardName}. Retrying...`);
@@ -1172,22 +1945,39 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Function to navigate to the editor tab.
+   * Helper function to reliably expand the mobile navbar and open its dropdown menu.
    */
-  async navigateToEditorTab(): Promise<void> {
-    if (this.isViewportAtMobileWidth()) {
-      const element = await this.page.$(mobileNavbarOptions);
-      // If the element is not present, it means the mobile navigation bar is not expanded.
-      // The option to save changes appears only in the mobile view after clicking on the mobile options button,
-      // which expands the mobile navigation bar.
-      if (!element) {
-        await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
-      }
+  async openMobileNavbarDropdown(): Promise<void> {
+    const element = await this.page.$(mobileNavbarDropdown);
+    if (!element) {
+      await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
+    }
+    const isPaneOpen = await this.isElementVisible(
+      mobileNavbarPane,
+      true,
+      1500
+    );
+    if (!isPaneOpen) {
       await this.expectElementToBeVisible(mobileNavbarDropdown);
       await this.clickOnElementWithSelector(mobileNavbarDropdown, {
         force: true,
       });
-      await this.expectElementToBeVisible(mobileNavbarPane);
+      const opened = await this.isElementVisible(mobileNavbarPane, true, 3000);
+      if (!opened) {
+        await this.clickOnElementWithSelector(mobileNavbarDropdown, {
+          force: true,
+        });
+      }
+    }
+    await this.expectElementToBeVisible(mobileNavbarPane);
+  }
+
+  /**
+   * Function to navigate to the editor tab.
+   */
+  async navigateToEditorTab(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.openMobileNavbarDropdown();
       await this.page.locator(mobileMainTabButton).dispatchEvent('click');
 
       // Close dropdown if it doesn't automatically close.
@@ -1209,6 +1999,67 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Function to navigate to the exploration preview tab.
+   */
+  async navigateToExplorationEditorPreviewTab(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.openMobileNavbarDropdown();
+      await this.clickOnElementWithSelector(mobilePreviewTabButton);
+
+      // Close dropdown if it doesn't automatically close.
+      const isVisible = await this.isElementVisible(
+        navigationDropdownInMobileVisibleSelector
+      );
+      if (isVisible) {
+        await this.page.click(dropdownToggleIcon, {force: true});
+      }
+    } else {
+      await this.expectElementToBeVisible(previewTabButton);
+      await this.clickOnElementWithSelector(previewTabButton);
+    }
+
+    await this.expectElementToBeVisible(previewTabContainer);
+  }
+
+  /**
+   * Verifies that the preview completion toast message is displayed and then disappears.
+   * @param {string} message - The expected toast message.
+   */
+  async expectPreviewCompletionToastMessage(message: string): Promise<void> {
+    await this.expectElementToBeVisible(explorationCompletionToastMessage);
+    await this.expectTextContentToContain(
+      explorationCompletionToastMessage,
+      message
+    );
+    showMessage('Exploration has completed successfully');
+    await this.expectElementToBeVisible(
+      explorationCompletionToastMessage,
+      false
+    );
+  }
+
+  /**
+   * Function to open the skill review component.
+   */
+  async clickOnSkillReviewComponent(): Promise<void> {
+    await this.clickOnElementWithSelector(skillReviewConceptCardLink);
+    await this.expectElementToBeVisible(skillReviewComponentModal);
+  }
+
+  /**
+   * Function to verify that the concept card with worked example is displayed.
+   * @param {string} question - Expected worked example question.
+   * @param {string} answer - Expected worked example answer.
+   */
+  async checkConceptCardWithWorkedExampleIsInserted(
+    question: string,
+    answer: string
+  ): Promise<void> {
+    await this.expectTextContentToContain('body', question);
+    await this.expectTextContentToContain('body', answer);
+  }
+
+  /**
    * Function to navigate to exploration editor from Creator Dashboard.
    */
   async navigateToExplorationEditorFromCreatorDashboard(): Promise<void> {
@@ -1218,6 +2069,39 @@ export class ExplorationEditor extends BaseUser {
       waitUntil: 'domcontentloaded',
       timeout: 60000,
     });
+  }
+
+  /**
+   * Verifies Improvements tab visibility after the main editor has loaded.
+   * The mobile Options dropdown must initially be closed and is left closed.
+   * @param {boolean} present - Whether the Improvements tab should be visible.
+   */
+  async expectImprovementsTabToBePresent(present: boolean): Promise<void> {
+    await this.expectElementToBeVisible(mainTabContainerSelector);
+    await this.waitForPageToFullyLoad();
+
+    if (this.isViewportAtMobileWidth()) {
+      if (!(await this.isElementVisible(mobileNavbarDropdown))) {
+        await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
+      }
+      await this.expectElementToBeVisible(mobileNavbarDropdown);
+      await this.clickOnElementWithSelector(mobileNavbarDropdown);
+      await this.expectElementToBeVisible(
+        navigationDropdownInMobileVisibleSelector
+      );
+      // A closed or empty menu would make the absence assertion pass without
+      // checking whether Improvements is actually available.
+      await this.expectElementToBeVisible(mobileMainTabButton);
+      await this.expectElementToBeVisible(mobileImprovementsTabItem, present);
+      await this.clickOnElementWithSelector(mobileNavbarDropdown);
+      await this.expectElementToBeVisible(
+        navigationDropdownInMobileVisibleSelector,
+        false
+      );
+    } else {
+      await this.expectElementToBeVisible(mainTabButton);
+      await this.expectElementToBeVisible(improvementsTabButton, present);
+    }
   }
 
   /**
@@ -1232,36 +2116,8 @@ export class ExplorationEditor extends BaseUser {
    * in the setting tab for mobile view port.)
    */
   async navigateToSettingsTab(): Promise<void> {
-    // Ensure the editor is fully loaded before attempting to navigate.
-    await this.waitForPageToFullyLoad();
-
-    if (this.isViewportAtMobileWidth()) {
-      const element = await this.page.$(mobileNavbarDropdown);
-      // If the element is not present, it means the mobile navigation bar is not expanded.
-      // The option to settings tab appears only in the mobile view after clicking on the mobile options button,
-      // which expands the mobile navigation bar.
-      if (!element) {
-        await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
-      }
-      // Open the navbar dropdown, then navigate to Settings.
-      await this.clickOnElementWithSelector(mobileNavbarDropdown);
-      await this.clickOnElementWithSelector(mobileSettingsBarSelector);
-
-      // Open all dropdowns because by default all dropdowns are closed in mobile view.
-      // Use expandSettingsTabSection which checks if already expanded.
-      await this.expectElementToBeVisible(basicSettingsDropdown);
-      await this.expandSettingsTabSection('Basic Settings');
-      await this.expandSettingsTabSection('Advanced Features');
-      await this.expandSettingsTabSection('Roles');
-      await this.expandSettingsTabSection('Voice Artists');
-      await this.expandSettingsTabSection('Permissions');
-      await this.expandSettingsTabSection('Feedback');
-    } else {
-      await this.clickOnElementWithSelector(settingsTabSelector);
-    }
-
-    await this.expectElementToBeVisible(settingsContainerSelector);
-    showMessage('Settings tab is opened successfully.');
+    const explorationEditorUtils = new ExplorationEditorUtils(this);
+    await explorationEditorUtils.navigateToSettingsTab();
   }
 
   /**
@@ -1269,16 +2125,7 @@ export class ExplorationEditor extends BaseUser {
    */
   async navigateToTranslationsTab(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      const element = await this.page.$(mobileNavbarOptions);
-      // If the element is not present, it means the mobile navigation bar is not expanded.
-      // The option to save changes appears only in the mobile view after clicking on the mobile options button,
-      // which expands the mobile navigation bar.
-      if (!element) {
-        await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
-      }
-      await this.expectElementToBeVisible(mobileNavbarDropdown);
-      await this.clickOnElementWithSelector(mobileNavbarDropdown);
-      await this.expectElementToBeVisible(mobileNavbarPane);
+      await this.openMobileNavbarDropdown();
       await this.clickAndWaitForNavigation(mobileTranslationTabButton, true);
 
       // Close dropdown if it doesn't automatically close.
@@ -1305,6 +2152,12 @@ export class ExplorationEditor extends BaseUser {
   async updateCardContent(content: string): Promise<void> {
     await this.expectElementToBeVisible(stateEditSelector);
     await this.clickOnElementWithSelector(stateEditSelector);
+    // Keep the editor clear of the fixed navigation bar before checking
+    // whether it is clickable.
+    const contentEditor = await this.getElementInParent(stateContentInputField);
+    await contentEditor.evaluate(element => {
+      element.scrollIntoView({block: 'center'});
+    });
     await this.clearAllTextFrom(stateContentInputField);
     await this.typeInInputField(stateContentInputField, `${content}`);
     await this.clickOnElementWithSelector(saveContentButton);
@@ -1312,6 +2165,28 @@ export class ExplorationEditor extends BaseUser {
     // TODO(#23019): Uncomment this line once the issue is resolved.
     // await this.expectTextContentToContain(stateContentSelector, content);
     showMessage('Card content is updated successfully.');
+  }
+
+  /**
+   * Function to update a card with content and insert a concept card.
+   * @param {string} content - The content to be added to the card.
+   */
+  async updateCardContentWithConceptCard(content: string): Promise<void> {
+    await this.waitForStaticAssetsToLoad();
+    await this.expectElementToBeVisible(stateEditSelector);
+    await this.clickOnElementWithSelector(stateEditSelector);
+
+    await this.typeInInputField(stateContentInputField, `${content}`);
+
+    // Add the concept card.
+    await this.clickOnElementWithSelector(addSkillReviewComponentButton);
+    await this.clickOnElementWithSelector(skillItemInRTESelector);
+    await this.clickOnElementWithSelector(closeButtonForExtraModel);
+
+    await this.clickOnElementWithSelector(saveContentButton);
+    await this.expectElementToBeVisible(stateContentInputField, false);
+
+    showMessage('Card content is updated successfully with concept card.');
   }
 
   /**
@@ -1492,6 +2367,325 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Verifies that the outcome destination edit pencil is visible.
+   */
+  async expectEditOutcomeDestPencilButtonToBeVisible(): Promise<void> {
+    await this.expectElementToBeVisible(editOutcomeDestPencilButtonSelector);
+  }
+
+  /**
+   * Verifies that the add-response modal header has the expected text.
+   */
+  async expectAddResponseModalHeaderToBe(
+    expectedHeader: string
+  ): Promise<void> {
+    await this.expectTextContentToBe(
+      responseModalHeaderSelector,
+      expectedHeader
+    );
+  }
+
+  /**
+   * Customizes fraction input options.
+   */
+  async customizeFractionInputInteraction(
+    simplestForm: boolean,
+    improperFraction: boolean,
+    integerPart: boolean,
+    placeholder?: string
+  ): Promise<void> {
+    const inputs = this.page.locator(
+      `${customizeInteractionBodySelector} input`
+    );
+    await inputs.nth(0).waitFor({state: 'visible'});
+    const checkBoxes = this.page.locator(
+      `${customizeInteractionBodySelector} input[type="checkbox"]`
+    );
+    for (const [index, shouldBeChecked] of [
+      simplestForm,
+      improperFraction,
+      integerPart,
+    ].entries()) {
+      if (shouldBeChecked) {
+        await checkBoxes.nth(index).check();
+      } else {
+        await checkBoxes.nth(index).uncheck();
+      }
+    }
+    if (placeholder) {
+      await inputs.nth(3).fill(placeholder);
+    }
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+  }
+
+  /**
+   * Customizes the set input's add-item label.
+   */
+  async customizeSetInputInteraction(customLabel: string): Promise<void> {
+    await this.page
+      .locator(`${customizeInteractionBodySelector} input`)
+      .first()
+      .fill(customLabel);
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+  }
+
+  /**
+   * Customizes the numeric expression interaction.
+   */
+  async customizeNumericExpressionInputInteraction(
+    placeholderText: string,
+    representDivisionUsingFraction: boolean
+  ): Promise<void> {
+    const inputs = this.page.locator(
+      `${customizeInteractionBodySelector} input`
+    );
+    await inputs.nth(0).fill(placeholderText);
+    if (representDivisionUsingFraction) {
+      await inputs.nth(1).check();
+    } else {
+      await inputs.nth(1).uncheck();
+    }
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+  }
+
+  /**
+   * Customizes the algebraic-expression and math-equation quick-access keys.
+   */
+  async customizeAlgebraicExpressionInputInteraction(
+    quickAccessCharacters: string,
+    representDivisionUsingFraction: boolean
+  ): Promise<void> {
+    await this.page.keyboard.type(quickAccessCharacters);
+    await expect(
+      this.page
+        .locator(
+          `${customizeInteractionBodySelector} ${customCharactersSelector}`
+        )
+        .locator('div')
+    ).toHaveText(quickAccessCharacters.split(''));
+    const divisionCheckBox = this.page.locator(
+      `${customizeInteractionBodySelector} input[type="checkbox"]`
+    );
+    if (representDivisionUsingFraction) {
+      await divisionCheckBox.check();
+    } else {
+      await divisionCheckBox.uncheck();
+    }
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+  }
+
+  /**
+   * Adds an Image Region interaction with the established image fixture.
+   */
+  async addImageInteraction(
+    feedback: string = 'Correct!',
+    nextCard?: string
+  ): Promise<void> {
+    await this.addInteraction('Image Region', false);
+    await this.clickOnElementWithSelector(uploadImageButtonSelector);
+    await this.uploadFile(imageToUpload);
+    await this.clickOnElementWithSelector(useUploadedImageButtonSelector);
+    const imageAreaSelection = new ImageAreaSelection(this.page);
+    await imageAreaSelection.selectArea(5, 50, 90, 45);
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+    await this.expectModalTitleToBe('Add Response');
+    await this.addResponseDetailsInResponseModal(feedback, nextCard, true);
+  }
+
+  /**
+   * Gets the active rule editor in the response modal.
+   */
+  private async getResponseRuleEditor(): Promise<Locator> {
+    const editor = this.page
+      .locator(responseModalBodySelector)
+      .locator(ruleEditorInResponseModalSelector);
+    await editor.waitFor({state: 'visible'});
+    return editor;
+  }
+
+  /**
+   * Dismisses the math keyboard when it is open on a mobile viewport.
+   */
+  private async dismissMathKeyboardIfVisible(): Promise<void> {
+    const hideKeyboardButton = this.page.locator('.e2e-test-osk-hide-button');
+    if (
+      this.isViewportAtMobileWidth() &&
+      (await hideKeyboardButton.isVisible().catch(() => false))
+    ) {
+      await hideKeyboardButton.click();
+      await hideKeyboardButton.waitFor({state: 'hidden'});
+    }
+  }
+
+  /**
+   * Adds values to the Set Input response rule.
+   */
+  async updateSetInputLearnerAnswerInResponseModal(
+    rule: string,
+    values: string[]
+  ): Promise<void> {
+    await this.updateRuleInResponseModalTo(rule);
+    const responseBody = this.page.locator(responseModalBodySelector);
+    const inputs = responseBody.locator(textInputField);
+    for (const value of values) {
+      const inputCount = await inputs.count();
+      await responseBody.locator(addResponseOptionButton).click();
+      await expect(inputs).toHaveCount(inputCount + 1);
+      await inputs.nth(inputCount).fill(value);
+    }
+  }
+
+  /**
+   * Updates a numeric-expression response rule and expression.
+   */
+  async updateNumericExpressionLearnerAnswerInResponseModal(
+    rule: string,
+    expression: string
+  ): Promise<void> {
+    await this.updateRuleInResponseModalTo(rule);
+    const editorSelector = `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${algebraicExpressionEditorSelector}`;
+    await this.page.locator(editorSelector).click();
+    await this.typeInInputField(editorSelector, expression);
+    await this.dismissMathKeyboardIfVisible();
+  }
+
+  /**
+   * Updates an algebraic-expression response rule and expression.
+   */
+  async updateAlgebraicExpressionLearnerAnswerInResponseModal(
+    rule: string,
+    expression: string
+  ): Promise<void> {
+    await this.updateRuleInResponseModalTo(rule);
+    const editorSelector = `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${algebraicExpressionEditorSelector}`;
+    await this.page.locator(editorSelector).click();
+    await this.typeInInputField(editorSelector, expression);
+    await this.dismissMathKeyboardIfVisible();
+  }
+
+  /**
+   * Updates a math-equation response rule and equation.
+   */
+  async updateMathEquationLearnerAnswerInResponseModal(
+    rule: string,
+    equation: string
+  ): Promise<void> {
+    await this.updateRuleInResponseModalTo(rule);
+    const editorSelector = `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${algebraicExpressionEditorSelector}`;
+    await this.page.locator(editorSelector).click();
+    await this.typeInInputField(editorSelector, equation);
+    await this.dismissMathKeyboardIfVisible();
+  }
+
+  /**
+   * Updates the answer in a Number With Units response rule.
+   */
+  async updateNumberWithUnitsLearnerAnswerInResponseModal(
+    rule: string,
+    answer: string
+  ): Promise<void> {
+    await this.updateRuleInResponseModalTo(rule);
+    await this.typeInInputField(
+      `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${numberWithUnitsEditorSelector}`,
+      answer
+    );
+  }
+
+  /**
+   * Updates the answer in a Ratio Expression response rule.
+   */
+  async updateRatioExpressionInputLearnerAnswerInResponseModal(
+    rule: string,
+    answers: string[]
+  ): Promise<void> {
+    await this.updateRuleInResponseModalTo(rule);
+    const inputs = (await this.getResponseRuleEditor()).locator('input');
+    if ((await inputs.count()) !== answers.length) {
+      throw new Error(
+        `Expected ${answers.length} ratio inputs, found ${await inputs.count()}.`
+      );
+    }
+    for (const [index, answer] of answers.entries()) {
+      await inputs.nth(index).fill(answer);
+    }
+  }
+
+  /**
+   * Adds an expression solution and its explanation.
+   */
+  private async addMathExpressionSolution(
+    expression: string,
+    explanation: string
+  ): Promise<void> {
+    await this.clickOnElementWithSelector(addSolutionButton);
+    const editorSelector = `oppia-add-or-update-solution-modal ${algebraicExpressionEditorSelector}`;
+    await this.page.locator(editorSelector).click();
+    await this.typeInInputField(editorSelector, expression);
+    await this.dismissMathKeyboardIfVisible();
+    await this.clickOnElementWithSelector(submitAnswerButton);
+    await this.addSolutionExplanationAndSave(explanation);
+  }
+
+  /**
+   * Adds the solution for a numeric-expression interaction.
+   */
+  async addNumericInteractionSolutionToState(
+    solution: string,
+    explanation: string
+  ): Promise<void> {
+    await this.addMathExpressionSolution(solution, explanation);
+  }
+
+  /**
+   * Adds the solution for an algebraic-expression interaction.
+   */
+  async addAlgebraicExpressionSolutionToState(
+    solution: string,
+    explanation: string
+  ): Promise<void> {
+    await this.addMathExpressionSolution(solution, explanation);
+  }
+
+  /**
+   * Adds the solution for a math-equation interaction.
+   */
+  async addMathEquationSolutionToState(
+    solution: string,
+    explanation: string
+  ): Promise<void> {
+    await this.addMathExpressionSolution(solution, explanation);
+  }
+
+  /**
+   * Adds values to a Set Input solution.
+   */
+  async addSetInputSolutionToState(
+    setValues: string[],
+    explanation: string
+  ): Promise<void> {
+    await this.clickOnElementWithSelector(addSolutionButton);
+    const solutionModal = this.page.locator(
+      'oppia-add-or-update-solution-modal'
+    );
+    const inputs = solutionModal.locator(textInputField);
+    await expect(inputs).toHaveCount(1);
+    for (const [index, value] of setValues.entries()) {
+      await inputs.nth(index).fill(value);
+      if (index < setValues.length - 1) {
+        await solutionModal.locator(addResponseOptionButton).click();
+        await expect(inputs).toHaveCount(index + 2);
+      }
+    }
+    await solutionModal.locator(submitAnswerButton).click();
+    await this.addSolutionExplanationAndSave(explanation);
+  }
+
+  /**
    * This function updates the answers in the response modal.
    * @param {INTERACTION_TYPES} interactionType - The type of the interaction.
    * @param {string} answer - The answer to set in the response modal.
@@ -1552,7 +2746,7 @@ export class ExplorationEditor extends BaseUser {
    */
   async navigateToHistoryTab(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.clickOnElementWithSelector(mobileNavbarDropdown);
+      await this.openMobileNavbarDropdown();
       await this.expectElementToBeVisible(mobileHistoryTabButton);
       await this.clickOnElementWithSelector(mobileHistoryTabButton);
     } else {
@@ -1831,52 +3025,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Function to verify if the preview is on a particular card by checking the content of the card.
-   * @param {string} cardName - The name of the card to check.
-   * @param {string} expectedCardContent - The expected text content of the card.
-   */
-  async expectPreviewCardContentToBe(
-    cardName: string,
-    expectedCardContent: string,
-    matchCase: boolean = true
-  ): Promise<void> {
-    await this.page.waitForSelector(stateConversationContent, {
-      state: 'visible',
-    });
-    try {
-      await this.page.waitForFunction(
-        ({
-          selector,
-          value,
-          matchCase,
-        }: {
-          selector: string;
-          value: string;
-          matchCase: boolean;
-        }) => {
-          const el = document.querySelector(selector) as HTMLElement | null;
-          if (!el) {
-            return false;
-          }
-          const normalize = (s: string) => s.trim().replace(/\n+/g, '\n');
-          return (normalize(el.innerText) === normalize(value)) === matchCase;
-        },
-        {
-          selector: stateConversationContent,
-          value: expectedCardContent,
-          matchCase,
-        }
-      );
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error(String(error));
-      throw new Error(
-        `Card content ${matchCase ? 'did not' : 'did'} match expected content.\n` +
-          `Original Error: ${err.stack}`
-      );
-    }
-  }
-
-  /**
    * Function to navigate to the next card in the preview tab.
    * @param skipVerification - Whether to skip verification of the card content.
    */
@@ -1968,15 +3116,6 @@ export class ExplorationEditor extends BaseUser {
   async expectInteractionPreviewToBeAbsent(): Promise<void> {
     const preview = await this.page.$(interactionPreviewSelector);
     expect(preview).toBeNull();
-  }
-
-  private truncateCardName(cardName: string): string {
-    const maxNodeLabelLength = 15;
-    if (!cardName || cardName.length <= maxNodeLabelLength) {
-      return cardName;
-    }
-    const suffix = '...';
-    return cardName.substring(0, maxNodeLabelLength - suffix.length) + suffix;
   }
 
   /**
@@ -2185,68 +3324,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Function to add a multiple choice interaction to the exploration.
-   * Any number of options can be added to the multiple choice interaction
-   * using the options array.
-   * @param options - Array of multiple choice options.
-   */
-  async addMultipleChoiceInteraction(options: string[]): Promise<void> {
-    await this.page.waitForSelector(addInteractionButton, {
-      state: 'visible',
-    });
-    await this.clickOnElementWithSelector(addInteractionButton);
-
-    await this.expectModalTitleToBe('Choose Interaction');
-    await this.page.waitForSelector(
-      '.e2e-test-interaction-tile-MultipleChoiceInput',
-      {
-        state: 'visible',
-      }
-    );
-    await this.clickOnElementWithSelector(
-      '.e2e-test-interaction-tile-MultipleChoiceInput'
-    );
-
-    await this.expectCustomizeInteractionTitleToBe(
-      'Customize Interaction (Multiple Choice)'
-    );
-
-    for (let i = 0; i < options.length - 1; i++) {
-      await this.page.waitForSelector(addResponseOptionButton, {
-        state: 'visible',
-      });
-      await this.clickOnElementWithSelector(addResponseOptionButton);
-    }
-
-    const responseInputs = await this.page.$$(stateContentInputField);
-    for (let i = 0; i < options.length; i++) {
-      await responseInputs[i].type(`${options[i]}`);
-    }
-
-    await this.clickOnElementWithSelector(saveInteractionButton);
-    await this.page.waitForSelector(addInteractionModalSelector, {
-      state: 'hidden',
-    });
-    showMessage('Multiple Choice interaction has been added successfully.');
-  }
-
-  /**
-   * Verifies that the card content is as expected.
-   * @param {string} expectedCardContent - The expected card content.
-   */
-  async expectCardContentToBe(expectedCardContent: string): Promise<void> {
-    await this.page.waitForSelector(contentBoxSelector, {
-      state: 'visible',
-    });
-
-    const cardContent = await this.page.$eval(contentBoxSelector, el =>
-      el.textContent?.trim()
-    );
-
-    expect(cardContent).toBe(expectedCardContent);
-  }
-
-  /**
    * Removes the current interaction.
    */
   async removeInteraction(): Promise<void> {
@@ -2451,153 +3528,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Returns the rule editor modal element.
-   */
-  async getRuleEditorModal(): Promise<ElementHandle<Element>> {
-    await this.page.waitForSelector(responseModalBodySelector, {
-      state: 'visible',
-    });
-
-    const responseBox = await this.page.$(responseModalBodySelector);
-    if (!responseBox) {
-      throw new Error('Response modal not found');
-    }
-
-    const ruleEditor = await responseBox.$(ruleEditorInResponseModalSeclector);
-    if (!ruleEditor) {
-      throw new Error('Rule editor not found');
-    }
-
-    return ruleEditor;
-  }
-
-  /**
-   * Updates the rule in the response modal.
-   * @param {string} rule - The rule to select.
-   */
-  async updateRuleInResponseModalTo(rule: string): Promise<void> {
-    await this.page.waitForSelector(responseModalBodySelector, {
-      state: 'visible',
-    });
-
-    const responseBox = await this.page.$(responseModalBodySelector);
-    if (!responseBox) {
-      throw new Error('Response modal is not visible.');
-    }
-
-    const ruleSelector = await responseBox.$(
-      'oppia-rule-type-selector mat-select'
-    );
-    if (!ruleSelector) {
-      throw new Error('Rule type selector not found in response modal.');
-    }
-
-    const currentRuleText = (await ruleSelector.innerText()) || '';
-    if (currentRuleText.includes(rule)) {
-      return;
-    }
-
-    await ruleSelector.click();
-    await this.page.waitForSelector('mat-option', {state: 'visible'});
-    const ruleOptions = await this.page.$$('mat-option');
-    for (const option of ruleOptions) {
-      const text = (await option.textContent()) || '';
-      if (text.includes(rule)) {
-        await option.click();
-        break;
-      }
-    }
-
-    await this.page.waitForFunction(
-      ({selector, ruleText}: {selector: string; ruleText: string}) => {
-        const el = document.querySelector(selector);
-        return el ? (el.textContent || '').includes(ruleText) : false;
-      },
-      {
-        selector: `${responseModalBodySelector} oppia-rule-type-selector mat-select`,
-        ruleText: rule,
-      }
-    );
-  }
-
-  /**
-   * Updates the answer in the response modal for a multiple choice rule.
-   * @param rule The rule to update.
-   * @param answer The answer to update.
-   */
-  async updateMultipleChoiceLearnersAnswerInResponseModal(
-    rule: 'is equal to',
-    answer: string
-  ): Promise<void> {
-    await this.updateRuleInResponseModalTo(rule);
-
-    const responseModal = await this.getRuleEditorModal();
-
-    const multipleChoiceDropdown = await this.getElementInParent(
-      multipleChoiceResponseDropdown,
-      responseModal
-    );
-
-    await multipleChoiceDropdown.click();
-    await this.selectMatOption(answer);
-
-    // Check if the value has been updated.
-    await this.expectTextContentToBe(multipleChoiceResponseDropdown, answer);
-  }
-
-  /**
-   * Function to navigate to the preview tab.
-   */
-  async navigateToPreviewTab(): Promise<void> {
-    if (this.isViewportAtMobileWidth()) {
-      await this.waitForPageToFullyLoad();
-      const element = await this.page.$(mobileNavbarOptions);
-      // If the element is not present, it means the mobile navigation bar is not expanded.
-      // The option to save changes appears only in the mobile view after clicking on the mobile options button,
-      // which expands the mobile navigation bar.
-      if (!element) {
-        await this.page.waitForSelector(mobileOptionsButtonSelector, {
-          state: 'visible',
-        });
-        await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
-      }
-
-      // Check if dropdown is open or not, if open skip clicking on dropdown.
-      const isDropdownOpen = await this.isElementVisible(
-        `${mobileNavbarPane}.show`
-      );
-
-      // Open dropdown if not open.
-      if (!isDropdownOpen) {
-        await this.page.waitForSelector(mobileNavbarDropdown, {
-          state: 'visible',
-        });
-        await this.clickOnElementWithSelector(mobileNavbarDropdown);
-        await this.page.waitForTimeout(500);
-      }
-
-      // Click on the "Preview" button.
-      await this.page.waitForSelector(`${mobileNavbarPane}.show`);
-      await this.page.waitForTimeout(500);
-      const previewButton = await this.page.waitForSelector(
-        mobilePreviewTabButton
-      );
-      await previewButton?.click();
-    } else {
-      await this.page.waitForSelector(previewTabButton, {
-        state: 'visible',
-      });
-      await this.clickOnElementWithSelector(previewTabButton);
-    }
-
-    await this.page.waitForFunction(() =>
-      window.location.href.includes('#/preview/')
-    );
-    await this.waitForPageToFullyLoad();
-    await this.page.waitForSelector(previewTabContainer, {state: 'visible'});
-  }
-
-  /**
    * Verifies that the remove interaction button is visible.
    */
   async expectRemoveInteractionButtonToBeVisible(): Promise<void> {
@@ -2619,98 +3549,6 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementValueToBe(textAreaInputSelector, answer);
 
     await this.clickOnElementWithSelector('.e2e-test-submit-answer-button');
-  }
-
-  /**
-   * Verifies that the current outcome destination is as expected.
-   * @param {string} expectedDestination - The expected destination.
-   */
-  async expectCurrentOutcomeDestinationToBe(
-    expectedDestination: string
-  ): Promise<void> {
-    if (expectedDestination === '(try again)') {
-      const isCurrentDestinationSummaryVisible = await this.isElementVisible(
-        currentOutcomeDestinationSelector,
-        true,
-        3000
-      );
-
-      if (isCurrentDestinationSummaryVisible) {
-        const currentDestination = await this.page.$eval(
-          currentOutcomeDestinationSelector,
-          el => el.textContent?.trim() || ''
-        );
-        expect(['(try again)', '']).toContain(currentDestination);
-        return;
-      }
-
-      // Self-loop destinations sometimes render without current-outcome text.
-      // In that case, verify by opening the destination editor and checking
-      // that the selected destination is the current card.
-      await this.clickOnElementWithSelector(openOutcomeDestButton);
-      await this.page.waitForSelector(destinationSelectorDropdown, {
-        state: 'visible',
-      });
-
-      try {
-        const selectedDestinationText = await this.page.$eval(
-          `${destinationSelectorDropdown} option:checked`,
-          option => option.textContent?.trim() || ''
-        );
-        const currentCardName = await this.page.$eval(
-          currentCardNameContainerSelector,
-          el => (el.textContent || '').replace(/[\uE000-\uF8FF]/g, '').trim()
-        );
-
-        const normalizedDestination = selectedDestinationText.toLowerCase();
-        const normalizedCurrentCardName = currentCardName.toLowerCase();
-        const isSelfLoopDestination =
-          normalizedDestination === '(try again)' ||
-          normalizedDestination === '' ||
-          normalizedDestination.includes(normalizedCurrentCardName);
-        expect(isSelfLoopDestination).toBe(true);
-      } finally {
-        const cancelDestinationButton = await this.page.$(
-          '.e2e-test-cancel-outcome-dest'
-        );
-        if (cancelDestinationButton) {
-          await this.clickOnElementWithSelector(
-            '.e2e-test-cancel-outcome-dest'
-          );
-        }
-      }
-      return;
-    }
-
-    await this.page.waitForSelector(currentOutcomeDestinationSelector, {
-      state: 'visible',
-    });
-    const currentDestination = await this.page.$eval(
-      currentOutcomeDestinationSelector,
-      el => el.textContent?.trim() || ''
-    );
-
-    expect(currentDestination).toBe(expectedDestination);
-  }
-
-  /**
-   * Verifies that the expected solution is in the current solutions.
-   * @param {string} expectedSolution - The expected solution.
-   */
-  async expectSolutionsToContain(expectedSolution: string): Promise<void> {
-    await this.page.waitForSelector(
-      '.e2e-test-oppia-solution-tab .e2e-test-response-summary',
-      {
-        state: 'visible',
-      }
-    );
-
-    const solutions = await this.page.$$eval(
-      '.e2e-test-oppia-solution-tab .e2e-test-response-summary',
-      elements => elements.map(el => el.textContent?.trim())
-    );
-
-    expect(solutions).toContain(expectedSolution);
   }
 
   /**
@@ -2878,6 +3716,1063 @@ export class ExplorationEditor extends BaseUser {
     }
 
     showMessage(`Title has been updated to ${newTitle}`);
+  }
+
+  /**
+   * Customizes the drag and drop sort interaction.
+   * @param {string[]} options - The options to be added.
+   */
+  async customizeDragAndDropSortInteraction(options: string[]): Promise<void> {
+    for (let i = 0; i < options.length - 1; i++) {
+      await this.expectElementToBeVisible(addResponseOptionButton);
+      await this.clickOnElementWithSelector(addResponseOptionButton);
+    }
+
+    const responseInputs = await this.page.$$(stateContentInputField);
+    for (let i = 0; i < options.length; i++) {
+      await responseInputs[i].click({clickCount: 3});
+      await responseInputs[i].type(`${options[i]}`);
+    }
+
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+    showMessage(
+      'Drag and Drop Sort interaction has been customized successfully.'
+    );
+  }
+
+  /**
+   * Customizes the item selection interaction.
+   * @param {string[]} options - The options to be added.
+   * @param {number} minimumNumberOfSelections - The minimum number of selections.
+   * @param {number} maximumNumberOfSelections - The maximum number of selections.
+   */
+  async customizeItemSelectionInteraction(
+    options: string[],
+    minimumNumberOfSelections?: number,
+    maximumNumberOfSelections?: number
+  ): Promise<void> {
+    await this.expectElementToBeVisible(customizeInteractionBodySelector);
+
+    const inputSelector = `${customizeInteractionBodySelector} input`;
+    await this.expectElementToBeVisible(inputSelector);
+    const inputElements = await this.page.$$(inputSelector);
+
+    // Update minimum and maximum number of selections.
+    const selectionLimits = [
+      minimumNumberOfSelections,
+      maximumNumberOfSelections,
+    ];
+    for (let i = 0; i < selectionLimits.length; i++) {
+      const limit = selectionLimits[i];
+      if (!limit) {
+        continue;
+      }
+      const inputElement = inputElements[i];
+      await inputElement.click();
+      await this.page.keyboard.press('Backspace');
+      await inputElement.type(String(limit));
+      await this.expectElementValueToBe(inputElement, String(limit));
+    }
+
+    // Add options.
+    for (let i = 0; i < options.length - 1; i++) {
+      await this.expectElementToBeVisible(addResponseOptionButton);
+      await this.clickOnElementWithSelector(addResponseOptionButton);
+    }
+
+    const responseInputs = await this.page.$$(stateContentInputField);
+    for (let i = 0; i < options.length; i++) {
+      await responseInputs[i].type(`${options[i]}`);
+    }
+
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+    showMessage('Item Selection interaction has been customized successfully.');
+  }
+
+  /**
+   * Returns the rule editor in the response modal.
+   */
+  async getRuleEditorModal(): Promise<ElementHandle<Element>> {
+    const responseBox = await this.expectElementToBeVisible(
+      responseModalBodySelector
+    );
+    const ruleEditor = await responseBox?.$(ruleEditorInResponseModalSelector);
+    if (!ruleEditor) {
+      throw new Error('Rule editor not found in the response modal.');
+    }
+    return ruleEditor;
+  }
+
+  /**
+   * Updates the rule in the response modal.
+   * @param {string} rule - The rule to update the response modal to.
+   */
+  async updateRuleInResponseModalTo(rule: string): Promise<void> {
+    const responseBox = await this.expectElementToBeVisible(
+      responseModalBodySelector
+    );
+    const selectInput = await responseBox?.$('mat-select');
+    if (!selectInput) {
+      throw new Error('Rule dropdown not found in the response modal.');
+    }
+    await this.clickOnElement(selectInput);
+
+    await this.expectElementToBeVisible('mat-option');
+    const ruleOptions = await this.page.$$('mat-option');
+    for (const ruleOption of ruleOptions) {
+      const optionText = await ruleOption.evaluate(el => el.textContent);
+      if (optionText?.includes(rule)) {
+        await ruleOption.click();
+        break;
+      }
+    }
+
+    await this.page.waitForFunction(
+      ({element, value}: {element: Element; value: string}) =>
+        element.textContent?.trim().includes(value),
+      {element: selectInput, value: rule}
+    );
+  }
+
+  /**
+   * Updates rule and options in response modal for Drag and Drop Sort interaction.
+   * @param {string} rule - Rule to update.
+   * @param {number[]} optionsSelections - Positions to select for each item.
+   */
+  async updateDragAndDropSortLearnersAnswerInResponseModal(
+    rule: string,
+    optionsSelections: string[] | number[]
+  ): Promise<void> {
+    await this.updateRuleInResponseModalTo(rule);
+
+    const ruleBox = await this.expectElementToBeVisible(
+      ruleEditorInResponseModalSelector
+    );
+    if (!ruleBox) {
+      throw new Error('Response modal is not visible.');
+    }
+
+    if (typeof optionsSelections[0] !== 'number') {
+      throw new Error('Rule currently not supported');
+    }
+
+    const selectBoxes = await ruleBox.$$('select');
+    if (selectBoxes.length !== optionsSelections.length) {
+      throw new Error(
+        `Expected ${optionsSelections.length} select boxes, but found ${selectBoxes.length}.`
+      );
+    }
+
+    for (let i = 0; i < selectBoxes.length; i++) {
+      await selectBoxes[i].selectOption(optionsSelections[i].toString());
+    }
+  }
+
+  /**
+   * Updates the answer in the response modal for a multiple choice rule.
+   * @param {string} rule - The rule to update.
+   * @param {string} answer - The answer to update.
+   */
+  async updateMultipleChoiceLearnersAnswerInResponseModal(
+    rule: 'is equal to',
+    answer: string
+  ): Promise<void> {
+    await this.updateRuleInResponseModalTo(rule);
+
+    const ruleEditor = await this.getRuleEditorModal();
+    const multipleChoiceDropdown = await this.getElementInParent(
+      multipleChoiceResponseDropdown,
+      ruleEditor
+    );
+
+    await this.clickOnElement(multipleChoiceDropdown);
+    await this.selectMatOption(answer);
+
+    // Check if the value has been updated.
+    await this.expectTextContentToBe(multipleChoiceResponseDropdown, answer);
+  }
+
+  /**
+   * Updates the item selection learner's answer in the response modal.
+   * @param {string} rule - The rule to update.
+   * @param {string[]} optionsSelections - The options to select.
+   */
+  async updateItemSelectionLearnersAnswerInResponseModal(
+    rule:
+      | 'is equal to'
+      | 'is proper subset of'
+      | 'contains at least one of'
+      | 'omits atleast on of',
+    optionsSelections: string[]
+  ): Promise<void> {
+    const responseBox = await this.expectElementToBeVisible(
+      responseModalBodySelector
+    );
+    if (!responseBox) {
+      throw new Error('Response modal is not visible.');
+    }
+
+    await this.updateRuleInResponseModalTo(rule);
+
+    // Select given options.
+    const options = await responseBox.$$('mat-checkbox');
+    for (const option of options) {
+      const optionText =
+        (await option.evaluate(el => el.textContent?.trim())) ?? '';
+      if (!optionsSelections.includes(optionText)) {
+        continue;
+      }
+      const inputElementContainer = await option.$(
+        '.mat-checkbox-inner-container'
+      );
+      const inputElement = await option.$('input');
+      if (!inputElementContainer || !inputElement) {
+        throw new Error(`Option ${optionText} not found.`);
+      }
+      await inputElementContainer.click();
+      await this.page.waitForFunction(
+        (element: HTMLInputElement) => element.checked,
+        inputElement
+      );
+    }
+  }
+
+  /**
+   * Function to add a multiple choice interaction to the exploration.
+   * Any number of options can be added to the multiple choice interaction
+   * using the options array.
+   * @param {string[]} options - Array of multiple choice options.
+   */
+  async addMultipleChoiceInteraction(options: string[]): Promise<void> {
+    await this.expectElementToBeVisible(addInteractionButton);
+    await this.clickOnElementWithSelector(addInteractionButton);
+
+    await this.expectModalTitleToBe('Choose Interaction');
+    await this.expectElementToBeVisible(multipleChoiceInteractionButton);
+    await this.clickOnElementWithSelector(multipleChoiceInteractionButton);
+
+    await this.expectCustomizeInteractionTitleToBe(
+      'Customize Interaction (Multiple Choice)'
+    );
+
+    for (let i = 0; i < options.length - 1; i++) {
+      await this.expectElementToBeVisible(addResponseOptionButton);
+      await this.clickOnElementWithSelector(addResponseOptionButton);
+    }
+
+    const responseInputs = this.page.locator(
+      `.e2e-test-interaction-editor ${stateContentInputField}`
+    );
+    await expect(responseInputs).toHaveCount(options.length);
+    for (let i = 0; i < options.length; i++) {
+      const input = responseInputs.nth(i);
+      await input.click();
+      await input.pressSequentially(options[i]);
+      await this.page.keyboard.press('Tab');
+    }
+
+    await this.expectElementToBeVisible(
+      `${saveInteractionButton}:not([disabled])`
+    );
+    await this.clickOnElementWithSelector(saveInteractionButton);
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
+    showMessage('Multiple Choice interaction has been added successfully.');
+  }
+
+  /**
+   * Adds a skill to the current state card in the exploration editor.
+   * @param {string} skillName - Name of the skill to be linked to state.
+   */
+  async addSkillToState(skillName: string): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      const isAddSkillVisible = await this.page
+        .locator(addSkillButton)
+        .isVisible();
+      if (!isAddSkillVisible) {
+        await this.clickOnElementWithSelector(mobileToggleSkillCard);
+      }
+    }
+    await this.clickOnElementWithSelector(addSkillButton);
+    await this.expectElementToBeVisible(skillSelectModalSelector);
+    await this.typeInInputField(skillNameInput, skillName);
+    await this.clickOnElementWithSelector(skillSelectionItem);
+    await this.clickOnElementWithSelector(confirmSkillButton);
+    await this.expectElementToBeVisible(skillSelectModalSelector, false);
+    await expect(this.page.locator('.skill-link')).toContainText(skillName);
+    showMessage(`Skill "${skillName}" added to state successfully.`);
+  }
+
+  /**
+   * Removes the attached skill from the current state card.
+   */
+  async removeSkillFromState(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      const isDeleteSkillVisible = await this.page
+        .locator(deleteSkillButton)
+        .isVisible();
+      if (!isDeleteSkillVisible) {
+        await this.clickOnElementWithSelector(mobileToggleSkillCard);
+      }
+    }
+    await this.clickOnElementWithSelector(deleteSkillButton);
+    await this.expectElementToBeVisible(removeSkillModalHeaderSelector);
+    await this.clickOnElementWithText('Delete skill');
+    await this.expectElementToBeVisible(removeSkillModalHeaderSelector, false);
+    showMessage('Skill removed from state successfully.');
+  }
+
+  /**
+   * Verifies if a misconception is present on the page.
+   * @param {string} misconceptionName - The name of the misconception to verify.
+   * @param {boolean} isPresent - Whether the misconception is expected to be present.
+   */
+  async verifyMisconceptionPresentForState(
+    misconceptionName: string,
+    isPresent: boolean
+  ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      const isResponseVisible = await this.page
+        .locator(responseGroupDiv)
+        .first()
+        .isVisible();
+      if (!isResponseVisible) {
+        await this.clickOnElementWithSelector(toggleResponseTab);
+      }
+    }
+
+    const misconceptionLocator = this.page.locator(misconceptionDiv);
+    if (isPresent) {
+      await expect(
+        misconceptionLocator.filter({hasText: misconceptionName}).first()
+      ).toBeVisible({timeout: 10000});
+      showMessage(`Verified misconception "${misconceptionName}" is present.`);
+    } else {
+      await expect(
+        misconceptionLocator.filter({hasText: misconceptionName})
+      ).toHaveCount(0);
+      showMessage(`Verified misconception "${misconceptionName}" is absent.`);
+    }
+  }
+
+  /**
+   * Toggles the applicability status of an optional misconception.
+   * @param {string} misconceptionName - The name of the misconception to be toggled.
+   */
+  async toggleMisconceptionApplicableStatus(
+    misconceptionName: string
+  ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      const isResponseVisible = await this.page
+        .locator(responseGroupDiv)
+        .first()
+        .isVisible();
+      if (!isResponseVisible) {
+        await this.clickOnElementWithSelector(toggleResponseTab);
+      }
+    }
+
+    const optionalItem = this.page
+      .locator(optionalMisconceptionDiv)
+      .filter({hasText: misconceptionName})
+      .first();
+    await expect(optionalItem).toBeVisible();
+
+    const optionsBtn = optionalItem.locator(optionalMisconceptionOptionsButton);
+    await optionsBtn.click();
+
+    const toggleBtn = optionalItem.locator(misconceptionApplicableToggle);
+    await expect(toggleBtn).toBeVisible();
+    await toggleBtn.click();
+    showMessage(`Toggled applicable status for "${misconceptionName}".`);
+  }
+
+  /**
+   * Verifies whether a given optional misconception is applicable or not.
+   * @param {string} misconceptionName - The name of the misconception to be verified.
+   * @param {boolean} isApplicable - The expected applicability status of the misconception.
+   */
+  async verifyOptionalMisconceptionApplicableStatus(
+    misconceptionName: string,
+    isApplicable: boolean
+  ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      const isResponseVisible = await this.page
+        .locator(responseGroupDiv)
+        .first()
+        .isVisible();
+      if (!isResponseVisible) {
+        await this.clickOnElementWithSelector(toggleResponseTab);
+      }
+    }
+
+    const optionalItem = this.page
+      .locator(optionalMisconceptionDiv)
+      .filter({hasText: misconceptionName})
+      .first();
+    await expect(optionalItem).toBeVisible();
+
+    if (!isApplicable) {
+      await expect(optionalItem).toHaveClass(
+        /optional-misconception-list-no-action/
+      );
+    } else {
+      await expect(optionalItem).not.toHaveClass(
+        /optional-misconception-list-no-action/
+      );
+    }
+    showMessage(
+      `Verified misconception "${misconceptionName}" is ${isApplicable ? '' : 'not '}applicable.`
+    );
+  }
+
+  /**
+   * Tags an answer group with a misconception in the exploration editor.
+   * @param {number} responseIndex - Index of the response tab.
+   * @param {string} misconceptionName - Name of the misconception to tag.
+   * @param {boolean} isOptional - Whether the misconception is optional.
+   */
+  async tagAnswerGroupWithMisconception(
+    responseIndex: number,
+    misconceptionName: string,
+    isOptional: boolean
+  ): Promise<void> {
+    const expectedTitle = !isOptional
+      ? misconceptionName
+      : `(Optional) ${misconceptionName}`;
+
+    if (this.isViewportAtMobileWidth()) {
+      const isResponseVisible = await this.page
+        .locator(responseGroupDiv)
+        .first()
+        .isVisible();
+      if (!isResponseVisible) {
+        await this.clickOnElementWithSelector(toggleResponseTab);
+      }
+    }
+
+    const responseTabs = this.page.locator(responseGroupDiv);
+    await expect(responseTabs.first()).toBeVisible();
+    const responseTab = responseTabs.nth(responseIndex);
+    const classes = await responseTab.getAttribute('class');
+    if (!classes?.includes(activeTabClass)) {
+      await responseTab.click();
+    }
+
+    await this.clickOnElementWithText('Tag with misconception');
+
+    const misconceptionTitles = this.page.locator(misconceptionTitle);
+    await expect(misconceptionTitles.first()).toBeVisible();
+    const count = await misconceptionTitles.count();
+    let clicked = false;
+    for (let i = 0; i < count; i++) {
+      const title = (await misconceptionTitles.nth(i).textContent())?.trim();
+      if (title === expectedTitle) {
+        await misconceptionTitles.nth(i).click();
+        clicked = true;
+        break;
+      }
+    }
+    if (!clicked) {
+      throw new Error(
+        `Misconception with title "${expectedTitle}" not found to tag.`
+      );
+    }
+
+    await this.clickOnElementWithText('Done');
+
+    const leaveAsIsBtn = this.page.locator(leaveTranslationsAsIsButton);
+    try {
+      await leaveAsIsBtn.waitFor({state: 'visible', timeout: 5000});
+      await leaveAsIsBtn.click();
+      await leaveAsIsBtn.waitFor({state: 'hidden'});
+    } catch {
+      // Modal didn't appear.
+    }
+    showMessage(
+      `Tagged response group ${responseIndex} with misconception "${misconceptionName}".`
+    );
+  }
+
+  /**
+   * Replace a tagged misconception for a response group with a new one.
+   * @param {number} responseIndex - Index of the response group.
+   * @param {string} misconceptionName - Name of the new misconception.
+   * @param {boolean} isOptional - Whether the new misconception is optional.
+   */
+  async changeTaggedAnswerGroupMisconception(
+    responseIndex: number,
+    misconceptionName: string,
+    isOptional: boolean
+  ): Promise<void> {
+    const expectedTitle = !isOptional
+      ? misconceptionName
+      : `(Optional) ${misconceptionName}`;
+
+    if (this.isViewportAtMobileWidth()) {
+      const isResponseVisible = await this.page
+        .locator(responseGroupDiv)
+        .first()
+        .isVisible();
+      if (!isResponseVisible) {
+        await this.clickOnElementWithSelector(toggleResponseTab);
+      }
+    }
+
+    const responseTabs = this.page.locator(responseGroupDiv);
+    await expect(responseTabs.first()).toBeVisible();
+    await responseTabs.nth(responseIndex).click();
+
+    await this.clickOnElementWithSelector(misconceptionEditorTab);
+
+    const misconceptionTitles = this.page.locator(misconceptionTitle);
+    await expect(misconceptionTitles.first()).toBeVisible();
+    const count = await misconceptionTitles.count();
+    let clicked = false;
+    for (let i = 0; i < count; i++) {
+      const title = (await misconceptionTitles.nth(i).textContent())?.trim();
+      if (title === expectedTitle) {
+        await misconceptionTitles.nth(i).click();
+        clicked = true;
+        break;
+      }
+    }
+    if (!clicked) {
+      throw new Error(
+        `Misconception with title "${expectedTitle}" not found to change.`
+      );
+    }
+
+    await this.clickOnElementWithText('Save Misconception');
+
+    const leaveAsIsBtn = this.page.locator(leaveTranslationsAsIsButton);
+    try {
+      await leaveAsIsBtn.waitFor({state: 'visible', timeout: 5000});
+      await leaveAsIsBtn.click();
+      await leaveAsIsBtn.waitFor({state: 'hidden'});
+    } catch {
+      // Modal didn't appear.
+    }
+    showMessage(
+      `Changed tagged misconception on response group ${responseIndex} to "${misconceptionName}".`
+    );
+  }
+
+  /**
+   * Drags an item from the start coordinates and drops it at the end
+   * coordinates.
+   * @param {number} startX - The starting x coordinate of the item.
+   * @param {number} startY - The starting y coordinate of the item.
+   * @param {number} endX - The ending x coordinate of the item.
+   * @param {number} endY - The ending y coordinate of the item.
+   */
+  async dragAndDropItem(
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number
+  ): Promise<void> {
+    await this.page.mouse.move(startX, startY);
+    await this.page.waitForTimeout(1000);
+    await this.page.mouse.down();
+    await this.page.waitForTimeout(1000);
+    await this.page.mouse.move(endX, endY, {steps: 10});
+    await this.page.waitForTimeout(1000);
+    await this.page.mouse.up();
+    await this.page.waitForTimeout(1000);
+  }
+
+  /**
+   * Function to add a drag and drop sort solution.
+   * @param {string[]} sortedOptions - The options in the sorted order.
+   * @param {string} explanation - The explanation of the solution.
+   */
+  async addDragAndDropSortSolution(
+    sortedOptions: string[],
+    explanation: string
+  ): Promise<void> {
+    await this.clickOnElementWithSelector(addSolutionButton);
+
+    await this.expectElementToBeVisible(dragAndDropItemSelector);
+    const solutionModal = await this.expectElementToBeVisible(
+      solutionModalSelector
+    );
+    if (!solutionModal) {
+      throw new Error('Solution modal not found.');
+    }
+
+    for (let i = 0; i < sortedOptions.length - 1; i++) {
+      const option = sortedOptions[i];
+
+      const optionElements = await solutionModal.$$(dragAndDropItemSelector);
+      const destinationElement = optionElements[i];
+
+      let sourceElement: ElementHandle<Element> | null = null;
+      for (let j = i; j < optionElements.length; j++) {
+        const optionText = await optionElements[j].evaluate(el =>
+          el.textContent?.trim()
+        );
+        if (optionText === option) {
+          sourceElement = optionElements[j];
+          break;
+        }
+      }
+
+      if (!sourceElement) {
+        throw new Error(`Option "${option}" not found.`);
+      }
+
+      if (sourceElement === destinationElement) {
+        continue;
+      }
+
+      // Ensure that elements have stopped animating before we start dragging.
+      await this.waitForElementToStabilize(sourceElement);
+      await this.waitForElementToStabilize(destinationElement);
+
+      const sourceBox = await sourceElement.boundingBox();
+      const destBox = await destinationElement.boundingBox();
+
+      if (!sourceBox || !destBox) {
+        throw new Error(
+          'Could not get bounding box for drag-and-drop operation.'
+        );
+      }
+
+      await this.dragAndDropItem(
+        sourceBox.x + sourceBox.width / 2,
+        sourceBox.y + sourceBox.height / 2,
+        destBox.x + destBox.width / 2,
+        destBox.y + destBox.height / 2
+      );
+    }
+
+    await this.clickOnElementWithSelector(submitAnswerButton);
+    await this.addSolutionExplanationAndSave(explanation);
+  }
+
+  /**
+   * Verifies that the expected solution is in the current solutions.
+   * @param {string} expectedSolution - The expected solution.
+   */
+  async expectSolutionsToContain(expectedSolution: string): Promise<void> {
+    await this.expectElementToBeVisible(currentSolutionSummarySelector);
+
+    const solutions = await this.page.$$eval(
+      currentSolutionSummarySelector,
+      elements => elements.map(el => el.textContent?.trim())
+    );
+
+    if (!solutions.includes(expectedSolution)) {
+      throw new Error(
+        `Expected solutions to contain "${expectedSolution}", but found: ${JSON.stringify(solutions)}.`
+      );
+    }
+    showMessage(`Solutions contain "${expectedSolution}".`);
+  }
+
+  /**
+   * Fetches the exploration ID from the current URL of the exploration editor page.
+   * The exploration ID is the string after '/create/' in the URL.
+   */
+  async getExplorationId(): Promise<string> {
+    const url = this.page.url();
+    const match = url.match(/\/create\/(.*?)(\/|#|$)/);
+    if (!match) {
+      throw new Error(
+        'Exploration ID not found in the URL. ' +
+          `Ensure you are on the exploration editor page. Found URL: ${url}`
+      );
+    }
+    return match[1];
+  }
+
+  /**
+   * Opens the roles form in the Settings tab.
+   */
+  async openRolesForm(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expandSettingsTabSection('Roles');
+    }
+    await this.expectElementToBeVisible(rolesHeaderSelector);
+    await this.expectElementToBeVisible(editRolesButtonContainer);
+    await this.clickOnElementWithSelector(editRoleButton);
+
+    const isFormOpen = await this.page
+      .waitForSelector(addUsernameInputBox, {state: 'visible', timeout: 5000})
+      .then(() => true)
+      .catch(() => false);
+
+    if (!isFormOpen) {
+      await this.page.locator(editRoleButton).click({force: true});
+      await this.expectElementToBeVisible(addUsernameInputBox);
+    }
+    showMessage('Roles form is opened successfully.');
+  }
+
+  /**
+   * Assigns a role of manager to a user after the roles form is open.
+   * @param {string} username - The username of the user to assign the manager role to.
+   */
+  async assignUserToManagerRoleAfterFormOpen(username: string): Promise<void> {
+    await this.expectElementToBeVisible(addUsernameInputBox);
+    await this.clickOnElementWithSelector(addUsernameInputBox);
+    await this.typeInInputField(addUsernameInputBox, username);
+    await this.clickOnElementWithSelector(addRoleDropdown);
+    await this.selectMatOption('Manager (can edit permissions)');
+    await this.waitForElementToStabilize(saveRoleButton);
+    const rightsResponsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes('/createhandler/rights/') &&
+        response.status() === 200,
+      {timeout: 60000}
+    );
+    await this.clickOnElementWithSelector(saveRoleButton);
+    await rightsResponsePromise;
+    await this.expectElementToBeVisible(saveRoleButton, false);
+    await this.waitForPageToFullyLoad();
+    showMessage(
+      `${username} has been added as manager role (after form open).`
+    );
+  }
+
+  /**
+   * Enters a username in the roles form and blurs the input field to trigger validation.
+   * @param {string} username - The username to enter.
+   */
+  async enterUsernameAndBlurInRolesForm(username: string): Promise<void> {
+    await this.expectElementToBeVisible(addUsernameInputBox);
+    await this.clickOnElementWithSelector(addUsernameInputBox);
+    await this.typeInInputField(addUsernameInputBox, username);
+    await this.page.keyboard.press('Tab');
+  }
+
+  /**
+   * Checks if the Save role button is enabled or disabled.
+   * @param {boolean} disabled - Whether the button should be disabled.
+   */
+  async expectSaveRoleButtonToBeDisabled(
+    disabled: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(saveRoleButton);
+    await this.page.waitForFunction(
+      ({selector, expectedDisabled}) => {
+        const element = document.querySelector(selector);
+        return (element as HTMLButtonElement)?.disabled === expectedDisabled;
+      },
+      {selector: saveRoleButton, expectedDisabled: disabled}
+    );
+  }
+
+  /**
+   * Verifies that the warning message in the roles form matches the expected text.
+   * @param {string} expectedMessage - The expected error/warning text.
+   */
+  async expectRolesWarningMessageToBe(expectedMessage: string): Promise<void> {
+    await this.expectElementToBeVisible(rolesWarningMessageSelector);
+    await this.expectTextContentToBe(
+      rolesWarningMessageSelector,
+      expectedMessage
+    );
+  }
+
+  /**
+   * Closes the roles form by clicking the Cancel button.
+   */
+  async closeRolesForm(): Promise<void> {
+    await this.clickOnElementWithText('Cancel');
+    await this.expectElementToBeVisible(saveRoleButton, false);
+  }
+
+  /**
+   * Verifies that the specified user is listed as a manager of the exploration.
+   * @param {string} username - The expected manager username.
+   * @param {number} timeout - The maximum time to wait for the element in milliseconds.
+   */
+  async expectUserToBeExplorationManager(
+    username: string,
+    timeout: number = 60000
+  ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expandSettingsTabSection('Roles');
+    }
+    await this.expectElementToBeVisible(rolesContentSelector);
+    await this.expectElementToBeVisible(
+      `${ownersListSelector}:has-text("${username}")`,
+      true,
+      this.page,
+      timeout
+    );
+    showMessage(`User ${username} is listed as a manager of this exploration.`);
+  }
+
+  /**
+   * Verifies that the exploration is community-owned in the Settings tab.
+   * @param {string} expectedCommunityOwnedMessage - The expected text.
+   */
+  async expectExplorationToBeCommunityOwned(
+    expectedCommunityOwnedMessage: string
+  ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expandSettingsTabSection('Permissions');
+    }
+    await this.expectElementToBeVisible(communityOwnedMessageSelector);
+    const text = await this.page
+      .locator(communityOwnedMessageSelector)
+      .innerText();
+    const cleanActual = text.replace(/\s+/g, ' ').trim();
+    const cleanExpected = expectedCommunityOwnedMessage
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleanActual.includes(cleanExpected)) {
+      throw new Error(
+        `Expected community-owned message to contain "${expectedCommunityOwnedMessage}", but got: "${text}"`
+      );
+    }
+    showMessage('Exploration is verified to be community-owned.');
+  }
+
+  /**
+   * Discards the current changes in the exploration editor.
+   */
+  async discardCurrentChanges(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(mobileChangesDropdownSelector);
+      await this.clickOnElementWithSelector(mobileChangesDropdownSelector);
+      await this.expectElementToBeVisible(mobileDiscardButtonSelector);
+      await this.clickOnElementWithSelector(mobileDiscardButtonSelector);
+    } else {
+      await this.expectElementToBeVisible(discardDraftDropdownSelector);
+      await this.clickOnElementWithSelector(discardDraftDropdownSelector);
+      await this.expectElementToBeVisible(desktopDiscardDraftButton);
+      await this.clickOnElementWithSelector(desktopDiscardDraftButton);
+    }
+    await this.expectElementToBeVisible(confirmDiscardButton);
+    await Promise.all([
+      this.page.waitForNavigation({waitUntil: 'networkidle'}),
+      this.clickOnElementWithSelector(confirmDiscardButton),
+    ]);
+    await this.waitForPageToFullyLoad();
+    await this.expectElementToBeVisible(confirmDiscardButton, false);
+  }
+
+  /**
+   * Truncates a card name the same way the frontend graph visualization does.
+   * Matches the behavior of TruncatePipe with MAX_NODE_LABEL_LENGTH.
+   * @param {string} cardName - The card name to potentially truncate.
+   * @returns {string} The truncated card name if it exceeds MAX_NODE_LABEL_LENGTH, otherwise the original name.
+   */
+  private truncateCardName(cardName: string): string {
+    if (!cardName || cardName.length <= MAX_NODE_LABEL_LENGTH) {
+      return cardName;
+    }
+    const suffix = '...';
+    return (
+      cardName.substring(0, MAX_NODE_LABEL_LENGTH - suffix.length) + suffix
+    );
+  }
+
+  /**
+   * Verifies that the exploration graph does not contain the specified card.
+   * @param {string} cardName - The name of the card to check.
+   */
+  async expectExplorationGraphToNotContainCard(
+    cardName: string
+  ): Promise<void> {
+    const isMobile = this.isViewportAtMobileWidth();
+    if (isMobile) {
+      await this.openExplorationStateGraphInMobileView();
+    }
+
+    const labelSelector = isMobile
+      ? `${explorationStateGraphModalSelector} ${stateNodeSelector}`
+      : stateNodeSelector;
+
+    await this.page.waitForFunction(
+      ({selector, value}: {selector: string; value: string}) => {
+        return !Array.from(document.querySelectorAll(selector)).some(
+          el => el.textContent?.trim() === value
+        );
+      },
+      {selector: labelSelector, value: cardName},
+      {timeout: 60000}
+    );
+
+    if (isMobile) {
+      await this.clickOnElementWithSelector(closeModalButtonSelector);
+      await this.expectElementToBeVisible(
+        explorationStateGraphModalSelector,
+        false
+      );
+    }
+  }
+
+  /**
+   * Navigates to the Preview tab in exploration editor.
+   */
+  async navigateToPreviewTab(): Promise<void> {
+    await this.navigateToExplorationEditorPreviewTab();
+  }
+
+  /**
+   * Verifies that the preview tab displays the expected card content.
+   * @param {string} _cardName - The name of the card (for parity with Puppeteer signature).
+   * @param {string} expectedCardContent - The expected text content.
+   */
+  async expectPreviewCardContentToBe(
+    _cardName: string,
+    expectedCardContent: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(stateConversationContent);
+    await this.expectTextContentToContain(
+      stateConversationContent,
+      expectedCardContent
+    );
+  }
+
+  /**
+   * Clicks on an element inside a graph node for the given state.
+   * @param {string} stateName - The state name in the graph node.
+   * @param {string} selectorToClick - The selector within the node to click.
+   * @returns {Promise<boolean>} Whether the click was dispatched.
+   */
+  async clickOnGraphNodeElement(
+    stateName: string,
+    selectorToClick: string
+  ): Promise<boolean> {
+    const isMobile = this.isViewportAtMobileWidth();
+    const effectiveNodeSelector = isMobile
+      ? `${explorationStateGraphModalSelector} ${explorationGraphNodeSelector}`
+      : explorationGraphNodeSelector;
+
+    await this.page.waitForFunction(
+      ({nodeSelector}: {nodeSelector: string}) =>
+        document.querySelectorAll(nodeSelector).length > 0,
+      {nodeSelector: effectiveNodeSelector},
+      {timeout: 60000}
+    );
+    return await this.page.evaluate(
+      ({
+        name,
+        selector,
+        nodeSelector,
+      }: {
+        name: string;
+        selector: string;
+        nodeSelector: string;
+      }) => {
+        const nodes = Array.from(document.querySelectorAll(nodeSelector));
+        const targetNode = nodes.find(node => {
+          const title = node.querySelector('title')?.textContent || '';
+          const normalizedTitle = title.replace(/\s+/g, ' ').trim();
+          const normalizedName = name.replace(/\s+/g, ' ').trim();
+          return normalizedTitle.includes(normalizedName);
+        });
+
+        if (!targetNode) {
+          return false;
+        }
+
+        const element = targetNode.querySelector(
+          selector
+        ) as HTMLElement | null;
+
+        if (!element) {
+          return false;
+        }
+
+        element.scrollIntoView({block: 'center', inline: 'center'});
+        element.dispatchEvent(
+          new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            view: window,
+          })
+        );
+        return true;
+      },
+      {
+        name: stateName,
+        selector: selectorToClick,
+        nodeSelector: effectiveNodeSelector,
+      }
+    );
+  }
+
+  /**
+   * Deletes a state/card from the exploration.
+   * @param {string} stateName - The name of the state to delete.
+   */
+  async deleteState(stateName: string): Promise<void> {
+    await this.expectExplorationGraphToContainCard(stateName);
+    const isMobile = this.isViewportAtMobileWidth();
+
+    if (isMobile) {
+      await this.openExplorationStateGraphInMobileView();
+      await this.expectElementToBeVisible(explorationStateGraphModalSelector);
+    } else {
+      await this.navigateToCard(stateName);
+      await this.expectElementToBeVisible(explorationGraphSelector);
+    }
+
+    const deleteClicked = await this.clickOnGraphNodeElement(
+      stateName,
+      explorationGraphNodeDeleteButtonSelector
+    );
+
+    if (!deleteClicked) {
+      throw new Error(
+        `Delete button not found in graph for card: ${stateName}`
+      );
+    }
+
+    await this.expectElementToBeVisible(confirmDeleteStateButtonSelector);
+    await this.clickOnElementWithSelector(confirmDeleteStateButtonSelector);
+
+    const labelSelector = isMobile
+      ? `${explorationStateGraphModalSelector} ${stateNodeSelector}`
+      : stateNodeSelector;
+
+    await this.page.waitForFunction(
+      ({selector, name}: {selector: string; name: string}) => {
+        return !Array.from(document.querySelectorAll(selector)).some(
+          el => el.textContent?.trim() === name
+        );
+      },
+      {selector: labelSelector, name: stateName},
+      {timeout: 60000}
+    );
+
+    if (isMobile) {
+      const closeBtn = await this.page.$(closeModalButtonSelector);
+      if (closeBtn) {
+        await this.clickOnElementWithSelector(closeModalButtonSelector);
+      }
+      await this.expectElementToBeVisible(
+        explorationStateGraphModalSelector,
+        false
+      );
+    }
+  }
+
+  /**
+   * Verifies that the current card content matches the expected text.
+   */
+  async expectCardContentToBe(expectedContent: string): Promise<void> {
+    await this.expectTextContentToBe(cardContentSelector, expectedContent);
+  }
+
+  /**
+   * Verifies the currently selected destination for the active outcome.
+   */
+  async expectCurrentOutcomeDestinationToBe(
+    expectedDestination: string
+  ): Promise<void> {
+    await this.expectTextContentToBe(
+      currentOutcomeDestinationSelector,
+      expectedDestination
+    );
   }
 }
 

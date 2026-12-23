@@ -47,6 +47,7 @@ from core.domain import (
     suggestion_services,
     topic_domain,
     topic_fetchers,
+    translation_services,
     user_domain,
     user_services,
 )
@@ -137,8 +138,6 @@ def find_superseded_skill_in_topic(
     all_skill_ids = topic.get_all_skill_ids()
     all_skills = skill_fetchers.get_multi_skills(all_skill_ids, strict=False)
     for skill in all_skills:
-        if skill is None:
-            continue
         if skill.superseding_skill_id is not None:
             return skill
     return None
@@ -601,13 +600,13 @@ def _apply_subtopic_page_change(
         # Here we use cast because this 'if' condition forces change to have type
         # UpdateSubtopicPagePropertyPageContentsHtmlCmd, which is a specific
         # subtype of BaseChange with the required property_name and new_value.
-        update_cmd = cast(
+        update_html_cmd = cast(
             subtopic_page_domain.UpdateSubtopicPagePropertyPageContentsHtmlCmd,
             change,
         )
 
         page_contents = state_domain.SubtitledHtml.from_dict(
-            update_cmd.new_value
+            update_html_cmd.new_value
         )
         page_contents.validate()
 
@@ -616,7 +615,7 @@ def _apply_subtopic_page_change(
         )
 
         if study_guide_id in modified_study_guides:
-            html_content = update_cmd.new_value['html']
+            html_content = update_html_cmd.new_value['html']
             modified_study_guides[study_guide_id].update_section_content(
                 html_content,
                 'section_content_1',
@@ -629,13 +628,15 @@ def _apply_subtopic_page_change(
         # Here we use cast because this 'elif' condition forces change to have type
         # UpdateSubtopicPagePropertyPageContentsAudioCmd, which is a specific
         # subtype of BaseChange with the required property_name and new_value.
-        update_cmd = cast(
+        update_audio_cmd = cast(
             subtopic_page_domain.UpdateSubtopicPagePropertyPageContentsAudioCmd,
             change,
         )
 
         modified_subtopic_pages[subtopic_page_id].update_page_contents_audio(
-            state_domain.RecordedVoiceovers.from_dict(update_cmd.new_value)
+            state_domain.RecordedVoiceovers.from_dict(
+                update_audio_cmd.new_value
+            )
         )
 
 
@@ -690,9 +691,14 @@ def _apply_study_guide_change(
         update_study_guide_sections_cmd = cast(
             study_guide_domain.UpdateStudyGuidePropertyCmd, change
         )
+        # Here we use cast because the command's new_value is known to hold
+        # a list of study guide section dicts.
         new_sections_dict_list: List[
             study_guide_domain.StudyGuideSectionDict
-        ] = update_study_guide_sections_cmd.new_value
+        ] = cast(
+            List[study_guide_domain.StudyGuideSectionDict],
+            update_study_guide_sections_cmd.new_value,
+        )
         new_sections: List[study_guide_domain.StudyGuideSection] = []
 
         # For updating the page_contents of the subtopic page corresponding
@@ -710,9 +716,8 @@ def _apply_study_guide_change(
             # For the subtopic page. (To be deprecated once study guides
             # become standard.)
             heading_html = (
-                '<p><strong>'
-                f'{section_dict['heading']['unicode_str']}'
-                '</strong></p>'
+                '<p><strong>%s</strong></p>'
+                % section_dict['heading']['unicode_str']
             )
             concatenated_html_parts.append(heading_html)
             concatenated_html_parts.append(section_dict['content']['html'])
@@ -728,7 +733,7 @@ def _apply_study_guide_change(
         temporary_subtopic_page: Union[
             subtopic_page_domain.SubtopicPage, None
         ] = subtopic_page_services.get_subtopic_page_by_id(
-            topic_id, change.subtopic_id, False
+            topic_id, change.subtopic_id, strict=False
         )
         if temporary_subtopic_page is not None:
             modified_subtopic_pages[subtopic_page_id] = temporary_subtopic_page
@@ -1415,6 +1420,7 @@ def _save_topic(
             % (topic_model.version, topic.version)
         )
 
+    old_topic = topic_fetchers.get_topic_by_id(topic.id, version=topic.version)
     topic_model_to_commit = populate_topic_model_fields(topic_model, topic)
     change_dicts = [change.to_dict() for change in change_list]
     topic_model_to_commit.commit(committer_id, commit_message, change_dicts)
@@ -1422,6 +1428,30 @@ def _save_topic(
         caching_services.CACHE_NAMESPACE_TOPIC, None, [topic.id]
     )
     topic.version += 1
+    translation_services.carry_forward_topic_translations(old_topic, topic)
+
+    old_contents = old_topic.get_translatable_contents_collection().content_id_to_translatable_content
+    new_contents = topic.get_translatable_contents_collection().content_id_to_translatable_content
+    obsolete_content_ids = {
+        content_id
+        for content_id, content in old_contents.items()
+        if content_id not in new_contents
+        or new_contents[content_id].content_value != content.content_value
+    }
+    if obsolete_content_ids:
+        suggestion_services.auto_reject_translation_suggestions_for_content_ids(
+            topic.id, obsolete_content_ids
+        )
+
+    if feature_flag_services.is_feature_flag_enabled(
+        feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+        None,
+    ):
+        rights = topic_fetchers.get_topic_rights(topic.id, strict=False)
+        if rights is not None and rights.topic_is_published:
+            opportunity_services.create_translation_opportunity(
+                {feconf.ENTITY_TYPE_TOPIC: [topic.id]}, topic_ids=[topic.id]
+            )
 
 
 def update_topic_and_subtopic_pages(
@@ -2002,6 +2032,9 @@ def delete_topic(
             topic_id
         )
     )
+    opportunity_services.delete_translation_opportunities(
+        {feconf.ENTITY_TYPE_TOPIC: [topic_id]}
+    )
     if feature_flag_services.is_feature_flag_enabled(
         feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS.value,
         None,
@@ -2031,6 +2064,7 @@ def update_story_and_topic_summary(
     change_list: List[story_domain.StoryChange],
     commit_message: str,
     topic_id: str,
+    validate_explorations: bool = True,
 ) -> None:
     """Updates a story. Commits changes. Then generates a new
     topic summary.
@@ -2044,9 +2078,15 @@ def update_story_and_topic_summary(
         commit_message: str. A description of changes made to the
             story.
         topic_id: str. The id of the topic to which the story is belongs.
+        validate_explorations: bool. Whether to validate the explorations
+            linked to the story if it is published.
     """
     story_services.update_story(
-        committer_id, story_id, change_list, commit_message
+        committer_id,
+        story_id,
+        change_list,
+        commit_message,
+        validate_explorations=validate_explorations,
     )
     # Generate new TopicSummary after a Story has been updated to
     # make sure the TopicSummaryTile displays the correct number
@@ -2230,6 +2270,13 @@ def publish_topic(topic_id: str, committer_id: str) -> None:
     save_topic_rights(
         topic_rights, committer_id, 'Published the topic', commit_cmds
     )
+    if feature_flag_services.is_feature_flag_enabled(
+        feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+        None,
+    ):
+        opportunity_services.create_translation_opportunity(
+            {feconf.ENTITY_TYPE_TOPIC: [topic_id]}, topic_ids=[topic_id]
+        )
 
 
 def unpublish_topic(topic_id: str, committer_id: str) -> None:
@@ -2263,6 +2310,9 @@ def unpublish_topic(topic_id: str, committer_id: str) -> None:
     ]
     save_topic_rights(
         topic_rights, committer_id, 'Unpublished the topic', commit_cmds
+    )
+    opportunity_services.delete_translation_opportunities(
+        {feconf.ENTITY_TYPE_TOPIC: [topic_id]}
     )
 
 
@@ -2711,13 +2761,13 @@ def populate_topic_model_fields(
 
 
 def populate_topic_summary_model_fields(
-    topic_summary_model: topic_models.TopicSummaryModel,
+    topic_summary_model: Optional[topic_models.TopicSummaryModel],
     topic_summary: topic_domain.TopicSummary,
 ) -> topic_models.TopicSummaryModel:
     """Populate topic summary model with the data from topic summary object.
 
     Args:
-        topic_summary_model: TopicSummaryModel. The model to populate.
+        topic_summary_model: TopicSummaryModel|None. The model to populate.
         topic_summary: TopicSummary. The topic summary domain object which
             should be used to populate the model.
 
@@ -2904,65 +2954,8 @@ def get_all_published_story_exploration_ids(
     # use the topic to compute the mapping. Add each computed mapping to
     # the list of persisted mappings.
     mappings = []
-    ids_of_topic_summaries_without_mapping: List[str] = []
     for summary in fetched_topic_summaries:
-        if summary.published_story_exploration_mapping is None:
-            ids_of_topic_summaries_without_mapping.append(summary.id)
-        else:
-            mappings.append(summary.published_story_exploration_mapping)
-    if len(ids_of_topic_summaries_without_mapping) > 0:
-        topics_without_mapping = topic_fetchers.get_topics_by_ids(
-            ids_of_topic_summaries_without_mapping
-        )
-
-        published_story_ids_grouped_by_topic = [
-            [
-                story_ref.story_id
-                for story_ref in topic.canonical_story_references
-                + topic.additional_story_references
-                if story_ref.story_is_published
-            ]
-            for topic in topics_without_mapping
-            if topic is not None
-        ]
-        cumulative_published_story_counts_by_topic = list(
-            itertools.accumulate(
-                [0]
-                + [
-                    len(topic_published_story_ids)
-                    for topic_published_story_ids in published_story_ids_grouped_by_topic[
-                        :-1
-                    ]
-                ]
-            )
-        )
-
-        published_stories_in_all_topics_without_mapping = [
-            story
-            for story in story_fetchers.get_stories_by_ids(
-                list(
-                    itertools.chain.from_iterable(
-                        published_story_ids_grouped_by_topic
-                    )
-                ),
-                strict=False,
-            )
-            if story is not None
-        ]
-        published_stories_grouped_by_topic = [
-            [
-                published_stories_in_all_topics_without_mapping[
-                    cumulative_published_story_counts_by_topic[i] + j
-                ]
-                for j in range(len(published_story_ids_grouped_by_topic[i]))
-            ]
-            for i in range(len(published_story_ids_grouped_by_topic))
-        ]
-
-        for published_stories_in_topic in published_stories_grouped_by_topic:
-            mappings.append(
-                _compute_story_exploration_mapping(published_stories_in_topic)
-            )
+        mappings.append(summary.published_story_exploration_mapping)
 
     exp_ids = itertools.chain.from_iterable(
         itertools.chain.from_iterable(mapping.values()) for mapping in mappings
