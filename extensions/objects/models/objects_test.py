@@ -824,7 +824,6 @@ class ObjectNormalizationUnitTests(test_utils.GenericTestBase):
 
     def test_graph_property_validation(self) -> None:
         """Tests objects of type GraphProperty."""
-
         mappings = [
             ('acyclic', 'acyclic'),
             ('regular', 'regular'),
@@ -961,7 +960,6 @@ class ObjectNormalizationUnitTests(test_utils.GenericTestBase):
 
     def test_position_of_terms_validation(self) -> None:
         """Tests objects of type PositionOfTerms."""
-
         mappings = [
             ('lhs', 'lhs'),
             ('rhs', 'rhs'),
@@ -990,7 +988,6 @@ class ObjectNormalizationUnitTests(test_utils.GenericTestBase):
 
     def test_algebraic_identifier_validation(self) -> None:
         """Tests objects of type AlgebraicIdentifier."""
-
         mappings = [('a', 'a'), ('alpha', 'alpha'), ('Z', 'Z')]
 
         invalid_values_with_error_messages = [
@@ -1014,7 +1011,6 @@ class ObjectNormalizationUnitTests(test_utils.GenericTestBase):
 
     def test_ratio_validation(self) -> None:
         """Tests objects of type RatioExpression."""
-
         mappings = [([1, 2], [1, 2]), ([1, 2, 3], [1, 2, 3])]
 
         invalid_values_with_error_messages = [
@@ -1032,7 +1028,6 @@ class ObjectNormalizationUnitTests(test_utils.GenericTestBase):
 
     def test_set_of_algebraic_identifier_validation(self) -> None:
         """Tests objects of type SetOfAlgebraicIdentifier."""
-
         mappings = [
             (['a', 'b', 'gamma'], ['a', 'b', 'gamma']),
             (['alpha', 'x', 'Pi'], ['alpha', 'x', 'Pi']),

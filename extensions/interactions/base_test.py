@@ -267,7 +267,6 @@ class InteractionUnitTests(test_utils.GenericTestBase):
 
     def test_interaction_properties(self) -> None:
         """Test the standard properties of interactions."""
-
         interaction = interaction_registry.Registry.get_interaction_by_id(
             TEXT_INPUT_ID
         )
@@ -344,7 +343,6 @@ class InteractionUnitTests(test_utils.GenericTestBase):
 
     def test_interaction_rules(self) -> None:
         """Tests the interaction rules."""
-
         def _check_num_interaction_rules(
             interaction_id: str, expected_num: int
         ) -> None:
@@ -501,7 +499,6 @@ class InteractionUnitTests(test_utils.GenericTestBase):
 
     def test_default_interactions_are_valid(self) -> None:
         """Test that the default interactions are valid."""
-
         all_interaction_ids = (
             interaction_registry.Registry.get_all_interaction_ids()
         )
@@ -912,7 +909,6 @@ class InteractionUnitTests(test_utils.GenericTestBase):
 
     def test_linear_interactions(self) -> None:
         """Sanity-check for the number of linear interactions."""
-
         actual_linear_interaction_ids = self._get_linear_interaction_ids()
         self.assertEqual(len(actual_linear_interaction_ids), 1)
 

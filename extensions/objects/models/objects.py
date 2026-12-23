@@ -1055,7 +1055,6 @@ class NormalizedRectangle2D(BaseObject):
         Raises:
             TypeError. Cannot convert to the NormalizedRectangle2D schema.
         """
-
         def clamp(value: float) -> float:
             """Clamps a number to range [0, 1].
 
