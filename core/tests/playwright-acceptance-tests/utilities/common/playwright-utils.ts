@@ -1598,9 +1598,14 @@ export class BaseUser {
     const explorationUrlAfterPublished = `${testConstants.URLs.BaseURL}/create/${explorationId}#/gui/Introduction`;
     try {
       await this.goto(explorationUrlAfterPublished);
+      await this.expectElementToBeVisible('.e2e-test-exploration-main-tab');
       showMessage('Exploration is accessible with the URL, i.e. published.');
     } catch (error) {
-      throw new Error('The exploration is not public.');
+      const errorDetails =
+        error instanceof Error ? error.stack || error.message : String(error);
+      throw new Error(
+        `The exploration is not accessible at ${explorationUrlAfterPublished}. Original error: ${errorDetails}`
+      );
     }
   }
 }

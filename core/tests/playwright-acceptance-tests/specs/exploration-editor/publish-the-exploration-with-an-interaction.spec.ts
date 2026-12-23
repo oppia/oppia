@@ -35,7 +35,6 @@ test.describe.configure({mode: 'serial'});
 test.describe('Exploration Creator', function () {
   let explorationEditor: ExplorationEditor;
   let explorationVisitor: LoggedInUser;
-  let explorationId: string | null;
 
   test.beforeAll(async function ({browser}) {
     explorationEditor = await UserFactory.createNewUser(
@@ -51,7 +50,7 @@ test.describe('Exploration Creator', function () {
     );
   });
 
-  test('should draft, discard and publish the changes', async function () {
+  test('should publish an exploration with an interaction', async function () {
     // Navigate to the creator dashboard and create a new exploration.
     await explorationEditor.navigateToCreatorDashboardPage();
     await explorationEditor.navigateToExplorationEditorFromCreatorDashboard();
@@ -74,11 +73,12 @@ test.describe('Exploration Creator', function () {
 
     await explorationEditor.saveExplorationDraft();
 
-    explorationId = await explorationEditor.publishExplorationWithMetadata(
-      'Publish with an interaction',
-      'This is the goal of exploration.',
-      'Algebra'
-    );
+    const explorationId =
+      await explorationEditor.publishExplorationWithMetadata(
+        'Publish with an interaction',
+        'This is the goal of exploration.',
+        'Algebra'
+      );
 
     await explorationVisitor.expectExplorationToBeAccessibleByUrl(
       explorationId
