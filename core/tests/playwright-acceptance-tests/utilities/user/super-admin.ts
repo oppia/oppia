@@ -189,10 +189,15 @@ export class SuperAdmin extends LoggedInUser {
       `${removeRoleButtonContainerSelector} button`
     );
 
-    await this.expectElementToBeVisible(
-      removeRoleButtonContainerSelector,
-      false
-    );
+    // The remove button's container is replaced by a spinner as soon as the
+    // request starts, so wait for the role's entry itself, which is only
+    // removed from the list once the backend request has finished.
+    const escapedRole = role.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await expect(
+      this.page.locator(userRoleDescriptionSelector, {
+        hasText: new RegExp(`^\\s*${escapedRole}\\s*$`, 'i'),
+      })
+    ).toHaveCount(0);
     showMessage(`Role ${role} has been removed from user ${username}.`);
   }
 
