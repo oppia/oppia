@@ -32,6 +32,7 @@ const skipTranslationButtonSelector = '.e2e-test-skip-translation-button';
 
 const toastMessageSelector = '.e2e-test-toast-message';
 const translationSubmittedToastMessage = 'Submitted translation for review.';
+const saveTranslationButtonSelector = '.e2e-test-save-button';
 
 const translateButtonClickAttempts = 3;
 const translateModalTimeoutMsecs = 10000;
@@ -89,6 +90,44 @@ export class TranslationSubmitter extends BaseUser {
         }
       }
     }
+  }
+
+  /**
+   * Saves the current translation and waits for the next item or modal close.
+   * @param buttonLabel - The save action shown in the translation modal.
+   * @param expectedToastMessage - Optional confirmation message to verify.
+   */
+  async saveTranslationAndMoveToNextItem(
+    buttonLabel: 'Save and translate another' | 'Save and close',
+    expectedToastMessage?: string
+  ): Promise<void> {
+    const sourceText = this.page.locator(textToTranslateContainerSelector);
+    await expect(sourceText).toBeVisible();
+    const previousText = await sourceText.innerText();
+
+    const saveAction = this.page.locator(
+      `${saveTranslationButtonSelector} span:not([hidden])`
+    );
+    await expect(saveAction).toHaveText(buttonLabel);
+    await saveAction.click();
+
+    if (expectedToastMessage) {
+      await expect(
+        this.page
+          .locator(toastMessageSelector)
+          .filter({hasText: expectedToastMessage})
+          .last()
+      ).toBeVisible();
+    }
+
+    if (buttonLabel === 'Save and translate another') {
+      await expect(sourceText).not.toHaveText(previousText);
+      return;
+    }
+
+    await expect(
+      this.page.locator(translateTextModalHeaderContainerSelector)
+    ).toBeHidden();
   }
 
   /**

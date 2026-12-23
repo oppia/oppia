@@ -22,16 +22,17 @@
 import {test} from '@playwright/test';
 import testConstants from '../../../utilities/common/test-constants';
 import {UserFactory} from '../../../utilities/common/user-factory';
-import {
-  Contributor,
-  TranslationReviewer,
-  TranslationSubmitter,
-} from '../../../utilities/user/contributor';
+import {Contributor} from '../../../utilities/user/contributor';
 import {CurriculumAdmin} from '../../../utilities/user/curriculum-admin';
 import {ExplorationEditor} from '../../../utilities/user/exploration-editor';
 import {LoggedInUser} from '../../../utilities/user/logged-in-user';
 import {ReleaseCoordinator} from '../../../utilities/user/release-coordinator';
 import {TopicManager} from '../../../utilities/user/topic-manager';
+import {TranslationReviewer} from '../../../utilities/user/translation-reviewer';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../../../utilities/user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 
@@ -52,6 +53,7 @@ test.describe('Translation Submitter V2', function () {
       browser,
       [],
       undefined,
+      [TranslationSubmitterFactory],
       'domcontentloaded'
     );
 
@@ -144,18 +146,21 @@ test.describe('Translation Submitter V2', function () {
     await translationSubmitter.navigateToTabInMyContributions(
       'Contribution Stats'
     );
+
     await translationSubmitter.selectContributionTypeInContributionDashboard(
       'Translation Contributions'
     );
-    await translationSubmitter.expectScreenshotToMatch(
-      'translationSubmitterAccomplishment'
-    );
+
     await translationSubmitter.expectContributionTableToContainRow([
       null,
       'Fractions',
       '2',
       '4',
     ]);
+
+    await translationSubmitter.expectScreenshotToMatch(
+      'translationSubmitterAccomplishment'
+    );
   });
 
   test('should be able to check badges earned', async function () {
