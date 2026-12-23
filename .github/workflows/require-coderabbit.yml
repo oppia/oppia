@@ -19,6 +19,7 @@ jobs:
     name: Verify CodeRabbit approval
     permissions:
       checks: read
+      contents: read
       pull-requests: read
     # The queue has a synthetic SHA with no corresponding PR review.
     # Require passing PR checks before queueing. Keep queue CI separate.
@@ -26,80 +27,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      # No checkout, PR code, external actions, personal tokens or writes.
+      # Use the verifier from the exact base commit, even for fork PRs.
+      - name: Load the verifier from the base repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/scripts/verify_coderabbit_approval.py?ref=$BASE_SHA" \
+            > "$RUNNER_TEMP/verify_coderabbit_approval.py"
+
       - name: Verify the app check and current PR review
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         shell: bash
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import time
-          from urllib.request import Request, urlopen
-
-          # Public GitHub.com identities for the CodeRabbit App and its bot.
-          APP_ID = 347564
-          BOT_ID = 136622811
-          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as event:
-              pr = json.load(event)['pull_request']
-          number = int(pr['number'])
-          head = pr['head']['sha']
-          api = os.environ['GITHUB_API_URL'] + '/repos/' + os.environ['GITHUB_REPOSITORY']
-
-          def get(path):
-              request = Request(api + path, headers={
-                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
-                  'Accept': 'application/vnd.github+json',
-              })
-              with urlopen(request, timeout=15) as response:
-                  return json.load(response)
-
-          def latest_decision():
-              # GitHub lists reviews in chronological order. A later comment
-              # does not cancel a formal approval. A dismissal does.
-              decision = None
-              page = 1
-              while True:
-                  rows = get(f'/pulls/{number}/reviews?per_page=100&page={page}')
-                  for row in rows:
-                      author = row.get('user') or {}
-                      if (author.get('id') == BOT_ID and author.get('type') == 'Bot'
-                              and row.get('commit_id') == head
-                              and row['state'] in ('APPROVED', 'CHANGES_REQUESTED', 'DISMISSED')):
-                          decision = row['state']
-                  if len(rows) < 100:
-                      return decision
-                  page += 1
-
-          def app_result():
-              path = (f'/commits/{head}/check-runs?check_name=CodeRabbit'
-                      f'&app_id={APP_ID}&filter=latest&per_page=100')
-              runs = [run for run in get(path)['check_runs']
-                      if run['name'] == 'CodeRabbit' and run['head_sha'] == head
-                      and (run.get('app') or {}).get('id') == APP_ID]
-              if not runs:
-                  return None
-              run = max(runs, key=lambda item: item['id'])
-              return run['conclusion'] if run['status'] == 'completed' else None
-
-          if latest_decision() != 'APPROVED':
-              raise SystemExit('Awaiting CodeRabbit approval on this PR head. '
-                               'A new review automatically rechecks the decision.')
-
-          # Approval and check completion may arrive in either order.
-          for delay in (0, 5, 10, 15, 30):
-              time.sleep(delay)
-              result = app_result()
-              if result is not None:
-                  break
-          if result != 'success':
-              raise SystemExit('Expected a successful CodeRabbit check run. '
-                               f'Found {result or "pending or missing"}. '
-                               'Review the CodeRabbit output and rerun after completion.')
-          if get(f'/pulls/{number}')['head']['sha'] != head:
-              raise SystemExit('The PR head changed. Waiting for its own review.')
-          if latest_decision() != 'APPROVED':
-              raise SystemExit('The approval changed during verification.')
-          print(f'CodeRabbit approved PR #{number} at {head}.')
-          PY
+        run: python3 -I "$RUNNER_TEMP/verify_coderabbit_approval.py"
