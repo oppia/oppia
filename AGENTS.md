@@ -1,122 +1,124 @@
-# Working on Oppia
+## Quick context for AI coding agents
 
-Oppia uses Python on Google App Engine and Angular with TypeScript. Target
-`develop` for normal contributions. Never force-push to an open PR.
+Oppia is a large full‑stack web application built with Python (backend) and
+Angular/TypeScript (frontend). The codebase uses Google App Engine for storage
+and platform integration. The Oppia project documentation and installation
+instructions are maintained on the project wiki — treat
+https://github.com/oppia/oppia/wiki as the source-of-truth for setup steps and
+environment choices.
 
-## Local setup
+Key directories to inspect:
 
-Run commands from the repository root in a checkout named `oppia`. Follow the
-[installation guide](.github/README.md#installation) for prerequisites. Use
-the exact Python version checked by `test_python_version` in
-`scripts/install_third_party_libs.py`. Activate your virtual environment and
-run these commands in order.
+- `core/` — backend controllers, domain services, storage models and server-side
+  templates (see `core/controllers`, `core/domain`, `core/storage`).
+- `core/templates/` — Angular templates, directives and page-level components
+  (e.g. `core/templates/pages/exploration-player-page/`).
+- `assets/` — frontend TypeScript sources, constants and build tooling used by
+  the Angular app.
+- `extensions/` — pluggable components (rich text, others).
+- `scripts/` — developer tooling, linters and test runners.
 
-```sh
-python -m scripts.install_python_dev_dependencies
-python -m scripts.install_third_party_libs
-```
+Developer workflows (explicit, repeatable commands):
 
-The installer uses the root `package.json` and `yarn.lock`. Check
-`scripts/common.py` for the tool versions and paths under `../oppia_tools/`.
-Playwright and Lighthouse use a different Node version from the main frontend
-toolchain.
+Follow the Oppia wiki for full installation guidance. Below are the most common
+local steps that are safe, minimal, and widely used; use the wiki for full
+environment setup and troubleshooting.
 
-## Follow the change through the code
+- Install Python dependencies:
 
-- **Request handlers.** In `core/controllers/`, check the request schema and
-  access control decorators. Test both allowed and denied requests. Delegate
-  business logic to `core/domain/`. The import rules in `.pylintrc` keep
-  controllers independent of `core/storage/` and `core/platform/`.
-- **Persistence.** Keep model definitions in `core/storage/`. For repeated
-  Datastore operations, use `get_multi` or `put_multi` when the behavior is
-  equivalent. Preserve input order and handle missing entities. Check new
-  queries against `index.yaml` and verify that existing entities still load.
-  For stored user data, check export in `core/domain/takeout_service.py` and
-  deletion in `core/domain/wipeout_service.py`.
-- **Angular.** Look in `core/templates/` for components, templates and services.
-  Import `HttpClient` only in `*backend-api.service.ts` files. When an API
-  changes, compare the handler response with the service and its callers.
-  Check loading, empty, error and retry states.
-- **Shared data.** Python reads `assets/constants.ts` through `core/constants.py`.
-  Keep the constants parseable and check consumers in both languages. Look in
-  `assets/i18n/` for translations. For interactions in `extensions/`, verify
-  that both the editor and player can use previously saved content.
+  python -m scripts.install_third_party_libs
 
-## Code and tests
+- Run backend unit tests locally:
 
-- Keep Python type hints and public docstrings consistent with the code. Limit
-  Pylint suppressions to the affected lines and explain why they are needed.
-- Use specific TypeScript types. Do not introduce `any` or `unknown`. Follow
-  `.eslintrc` and the custom rules under `scripts/linters/custom_eslint_checks/`.
-- Explain non-obvious decisions in comments. Start sentences with a capital
-  letter and end them with a period.
-- Add tests for new behavior. For a bug fix, reproduce the failure and assert
-  the corrected result. Maintain 100% line and branch coverage for changed
-  code. Unit tests usually sit beside the source as `*_test.py` or `*.spec.ts`.
-  Shared test helpers and acceptance tests live under `core/tests/`.
+  python -m scripts.run_backend_tests --test_target <path_or_testname>
 
-## Choose checks for the change
+  (This is the same test runner used by CI.)
 
-Use the examples below with the affected files or suite. Confirm the runner
-actually selected the intended tests.
+- Lint and style checks (local):
 
-- **Python.** Pass a dotted module to `--test_targets` or a directory to
-  `--test_path`. Run `python -m scripts.run_mypy_checks` for type checks.
+  python -m scripts.linters.run_lint_checks
+  npx prettier --check .
 
-  ```sh
-  python -m scripts.run_backend_tests --test_targets=core.controllers.classroom_test
-  python -m scripts.run_backend_tests --test_path=core/controllers
-  ```
+  Note: You can use the `--skip_install` flag with test scripts to
+  skip dependency installation if you've already installed them recently.
 
-- **Angular.** Pass comma-separated spec paths to `--specs_to_run`. CI runs
-  both the standard and strict TypeScript checks.
+Project-specific conventions and patterns (discoverable in the tree):
 
-  ```sh
-  python -m scripts.run_frontend_tests --specs_to_run=core/templates/services/alerts.service.spec.ts --check_coverage
-  python -m scripts.run_typescript_checks
-  python -m scripts.run_typescript_checks --strict_checks
-  ```
+- Backend structure: controllers provide request handlers; business logic lives
+  in `core/domain/*` service classes. Look for `handler` naming patterns and
+  `*_services` in domain files.
+- Storage / platform: code assumes Google App Engine-style storage models under
+  `core/storage` and platform helpers in `core/platform`.
+- Frontend: see the `core/templates` folder.
+  -- Tests mapping: tests are split into backend unit tests (`core/tests`),
+  frontend unit tests, and Puppeteer/Playwright-based acceptance tests
+  (`core/tests/puppeteer-acceptance-tests` and
+  `core/tests/playwright-acceptance-tests`).
+  -- Tooling pinning: Node and other tools are provided under `oppia_tools/`
+  (e.g. `node-16.13.0`). In general we prefer using the pinned versions in
+  CI and in local development so that we can keep the environment consistent.
 
-- **Acceptance tests.** Use the suite's `name` from
-  `core/tests/ci-test-suite-configs/acceptance.json`. The runner selects
-  Puppeteer or Playwright from that entry.
+Code quality and testing standards:
 
-  ```sh
-  python -m scripts.run_acceptance_tests --suite=logged-out-user/view-blog-posts --headless
-  ```
+- Test coverage: Maintain 100% line and branch coverage for all new or modified
+  code. Always add tests for new functionality.
+- Type safety: Never use `Any` or `unknown` types in TypeScript. Use specific,
+  well-defined types.
+- Documentation: Document anything that is not obvious. Add comments explaining
+  the "why" behind non-obvious decisions, not just the "what".
+- Pylint disables: Never use whole-file pylint disables (e.g., at the top of a
+  file). Disable specific checks only on the lines that need them, with a
+  comment explaining why the disable is necessary.
+- Lint errors: Custom lint scripts live in the codebase itself (under
+  `scripts/linters/`). Search for the error message in the codebase to find the
+  script that's checking for it and understand what it's looking for.
+- Main branch: The main Oppia branch is `develop`, not `main` or `master`.
+- Communication: Never present speculation as fact. If you're uncertain about
+  behavior, document format, or best practices, clearly state at the outset
+  that you're making an educated guess or recommendation rather than citing
+  confirmed documentation.
 
-- **Lint and formatting.** Pass space-separated paths to `--files` or a directory
-  to `--path`. Look in `scripts/linters/` for the rule behind a diagnostic.
+Integration points / external dependencies:
 
-  ```sh
-  python -m scripts.linters.run_lint_checks --files core/controllers/classroom.py core/controllers/classroom_test.py
-  npx prettier --check AGENTS.md
-  ```
+- Google App Engine concepts (datastore, platform services).
+- Firebase (used in tests and cloud tooling).
+- Tool pinning: Node and other tools are provided under `oppia_tools/` (e.g.
+  `node-16.13.0`) in CI; when running locally prefer a system or nvm-managed
+  Node 16 matching CI.
+  -- CI: workflows live in `.github/workflows/` (see badges in
+  `.github/README.md`); CI runs may run in different execution environments
+  than your local machine.
 
-## GitHub Actions
+Small examples for agents to be effective quickly:
 
-Every YAML file in `.github/workflows/` must declare `permissions: read-all` at
-the top level. Set narrower permissions on individual jobs where possible.
-Grant write access only to jobs that need it. Keep untrusted PR code away from
-secrets and write tokens. For required checks, verify the event and commit
-being tested, including contributions from forks.
+-- To run a focused backend test for a file locally:
+`python -m scripts.run_backend_tests --test_target <path_or_testname>`.
+-- When editing frontend deps or build config locally: install Node 16 (nvm),
+then run `yarn install --pure-lockfile` from `assets/` and follow the steps
+for running frontend scripts described on the wiki.
+-- Lint and style checks are enforced via scripts under `scripts/`; prefer
+running them via the local Python venv to match CI tool versions.
 
-Run the module containing `test_workflow_permissions_set_to_read_all` after
-changing a workflow.
+What to watch out for / common pitfalls:
 
-```sh
-python -m scripts.run_backend_tests --test_targets=scripts.common_test
-```
+- CI and historical tooling pin versions under `oppia_tools/` (Node 16, yarn,
+  etc.). When working locally, match CI versions where possible (nvm for Node),
+  or consult the wiki for the exact tool versions.
+- Some scripts targets assume that tools are installed in `oppia_tools/`, which
+  is typically the immediate parent of the `oppia/` root folder; when running
+  locally you may need to adapt paths accordingly.
+- Tests or pre-commit hooks may run scripts that expect CI-like environments;
+  if a local run fails, consult the wiki or run the failing script in a clean
+  venv to see the detailed error.
+- When writing comments, follow Oppia comment style: start with a capital
+  letter, end with a period. See custom rule in
+  `scripts/linters/custom_eslint_checks/rules/comment-style.js` as well.
 
-## Pull request review
+Files to open first when exploring code paths:
 
-- Check [CODEOWNERS](.github/CODEOWNERS) for reviewers and the
-  [PR template](.github/PULL_REQUEST_TEMPLATE.md) for evidence. For UI changes,
-  compare the same steps before and after, including slow networks, mobile
-  layouts and Arabic right-to-left text where applicable.
-- For production changes covered by the template, link the testing or job
-  request document. Leave backup server and release safety sign-off to a
-  server admin.
-- Report which checks ran, what passed or failed and what remains unverified.
-  When reviewing, describe the triggering input, the observed or expected
-  effect and the test that would confirm it. Label assumptions explicitly.
+- `scripts/` (linters, test runners), `core/` (backend logic), `core/templates/`
+  and `assets/` (frontend).
+
+If anything above is unclear or you want the agent to include examples for
+editing/running a specific subsystem (backend handler, a frontend component, or
+an e2e test), tell me which area and I will expand or iterate.
