@@ -8,9 +8,7 @@ on:
   merge_group:
     types: [checks_requested]
 
-permissions:
-  checks: read
-  pull-requests: read
+permissions: read-all
 
 concurrency:
   group: coderabbit-decision-${{ github.event.pull_request.number || github.run_id }}-${{ github.sha }}
@@ -19,6 +17,9 @@ concurrency:
 jobs:
   verify:
     name: Verify CodeRabbit approval
+    permissions:
+      checks: read
+      pull-requests: read
     # The queue has a synthetic SHA with no corresponding PR review.
     # Require passing PR checks before queueing. Keep queue CI separate.
     if: github.event_name != 'merge_group'
