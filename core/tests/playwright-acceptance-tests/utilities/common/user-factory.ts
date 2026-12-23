@@ -309,7 +309,12 @@ export class UserFactory {
     browser: Browser,
     roles: OptionalRoles<TRoles> = [] as OptionalRoles<TRoles>,
     args?: string | string[],
-    utilities: TUtilities | undefined = undefined
+    utilities: TUtilities | undefined = undefined,
+    signupWaitUntil:
+      | 'load'
+      | 'domcontentloaded'
+      | 'networkidle'
+      | 'commit' = 'networkidle'
   ): Promise<
     BasicRolesUser &
       MultipleRoleIntersection<TRoles> &
@@ -336,7 +341,7 @@ export class UserFactory {
     user.username = username;
     user.email = email;
 
-    await user.signUpNewUser(username, email);
+    await user.signUpNewUser(username, email, signupWaitUntil);
     activeUsers.push(user);
 
     const utilityInstances = (utilities ?? []).map(utility =>
@@ -403,21 +408,29 @@ export class UserFactory {
       browser
     );
 
-    superAdminInstance = UserFactory.composeUserWithRoles(user, [
+    const superAdmin = UserFactory.composeUserWithRoles(user, [
       SuperAdminFactory(user.page),
       VoiceoverAdminFactory(user.page),
       BlogAdminFactory(user.page),
       TranslationAdminFactory(user.page),
     ]);
 
-    await superAdminInstance.assignRoleToUser(
-      'superAdm',
-      ROLES.TRANSLATION_ADMIN
-    );
-    await superAdminInstance.expectUserToHaveRole(
-      'superAdm',
-      ROLES.TRANSLATION_ADMIN
-    );
+    for (const role of [
+      ROLES.BLOG_ADMIN,
+      ROLES.TRANSLATION_ADMIN,
+      ROLES.VOICEOVER_ADMIN,
+    ]) {
+      await superAdmin.assignRoleToUser(
+        superAdmin.username as string,
+        role
+      );
+      await superAdmin.expectUserToHaveRole(
+        superAdmin.username as string,
+        role
+      );
+    }
+
+    superAdminInstance = superAdmin;
 
     showMessage('Super admin created successfully.');
     return superAdminInstance;

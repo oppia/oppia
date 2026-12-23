@@ -56,6 +56,115 @@ const enableAutogenerationToggleSelector =
 
 export class SuperAdmin extends LoggedInUser {
   /**
+   * Adds translation review rights for a user in the specified language.
+   *
+   * @param username - The username to grant rights to.
+   * @param languageCode - The language code to grant rights for.
+   */
+
+  async addTranslationLanguageReviewRights(
+    username: string,
+    languageCode: string
+  ): Promise<void> {
+    if (!username.trim()) {
+      throw new Error('Username must not be empty.');
+    }
+
+    if (!languageCode.trim()) {
+      throw new Error('Language code must not be empty.');
+    }
+
+    await this.goto(testConstants.URLs.ContributorDashboardAdmin);
+
+    const result = await this.page.evaluate(
+      async ({username, languageCode}) => {
+        const parseJsonResponse = async <T>(response: Response): Promise<T> => {
+          const responseText = await response.text();
+          const jsonText = responseText.replace(/^\)\]\}'(?:\r?\n)?/, '');
+          return JSON.parse(jsonText) as T;
+        };
+
+        const rightsUrl = `/contributionrightsdatahandler?username=${encodeURIComponent(username)}`;
+
+        const rightsResponse = await fetch(rightsUrl, {
+          credentials: 'same-origin',
+        });
+
+        const rights = await parseJsonResponse<{
+          can_review_translation_for_language_codes?: string[];
+          error?: string;
+        }>(rightsResponse);
+
+        if (!rightsResponse.ok) {
+          throw new Error(
+            rights.error ||
+              `Unable to fetch contribution rights (${rightsResponse.status}).`
+          );
+        }
+
+        if (
+          rights.can_review_translation_for_language_codes?.includes(
+            languageCode
+          )
+        ) {
+          return 'already-granted';
+        }
+
+        const csrfResponse = await fetch('/csrfhandler', {
+          credentials: 'same-origin',
+        });
+
+        if (!csrfResponse.ok) {
+          throw new Error(
+            `Unable to fetch CSRF token (${csrfResponse.status}).`
+          );
+        }
+
+        const csrfResponseData = await parseJsonResponse<{
+          token: string;
+        }>(csrfResponse);
+
+        const formData = new FormData();
+        formData.append(
+          'payload',
+          JSON.stringify({username, language_code: languageCode})
+        );
+        formData.append('csrf_token', csrfResponseData.token);
+        formData.append('source', document.URL);
+
+        const addRightsResponse = await fetch(
+          '/contributionrightshandler/translation',
+          {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin',
+          }
+        );
+
+        const addRightsResponseBody = await parseJsonResponse<{
+          error?: string;
+        }>(addRightsResponse);
+
+        if (!addRightsResponse.ok) {
+          throw new Error(
+            addRightsResponseBody.error ||
+              `Unable to add translation review rights (${addRightsResponse.status}).`
+          );
+        }
+
+        return 'granted';
+      },
+      {username, languageCode}
+    );
+
+    showMessage(
+      result === 'already-granted'
+        ? `User ${username} already has translation review rights for ${languageCode}.`
+        : `Granted translation review rights to ${username} for ${languageCode}.`
+    );
+  }
+
+  /**
    * The function to assign a role to a user.
    * @param {string} username - The username of the user to assign the role to.
    * @param {string} role - The role to assign to the user.
