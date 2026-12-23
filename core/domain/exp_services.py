@@ -136,7 +136,9 @@ class UserExplorationDataDict(TypedDict):
     show_state_editor_tutorial_on_load: bool
     show_state_translation_tutorial_on_load: bool
     is_version_of_draft_valid: Optional[bool]
-    draft_changes: Optional[List[Dict[str, Optional[str]]]]
+    draft_changes: Optional[
+        List[Dict[str, change_domain.AcceptableChangeDictTypes]]
+    ]
     email_preferences: user_domain.UserExplorationPrefsDict
     next_content_id_index: int
     exploration_metadata: exp_domain.ExplorationMetadataDict
@@ -3154,7 +3156,7 @@ def is_voiceover_change_list(
 
     Args:
         change_list: list(ExplorationChange). A list that contains the changes
-            to be made to the ExplorationUserDataModel object.
+            to be made to the ExplorationUserData object.
 
     Returns:
         bool. Whether the change_list contains only the changes which are
@@ -3287,7 +3289,7 @@ def get_user_exploration_data(
     version: Optional[int] = None,
 ) -> UserExplorationDataDict:
     """Returns a description of the given exploration."""
-    exp_user_data = user_models.ExplorationUserDataModel.get(
+    exp_user_data = exp_fetchers.get_exploration_user_data(
         user_id, exploration_id
     )
     is_valid_draft_version = (
@@ -3376,14 +3378,14 @@ def create_or_update_draft(
     of the draft if it already exists. A draft is updated only if the change
     list timestamp of the new change list is greater than the change list
     timestamp of the draft.
-    The method assumes that a ExplorationUserDataModel object exists for the
+    The method assumes that a ExplorationUserData object exists for the
     given user and exploration.
 
     Args:
         exp_id: str. The id of the exploration.
         user_id: str. The id of the user.
         change_list: list(ExplorationChange). A list that contains the changes
-            to be made to the ExplorationUserDataModel object.
+            to be made to the ExplorationUserData object.
         exp_version: int. The current version of the exploration.
         current_datetime: datetime.datetime. The current date and time.
         is_by_voice_artist: bool. Whether the changes are made by a
@@ -3395,10 +3397,11 @@ def create_or_update_draft(
             'changes in the change list.'
         )
     current_datetime = utils.normalize_datetime_to_utc(current_datetime)
-    exp_user_data = user_models.ExplorationUserDataModel.get(user_id, exp_id)
+    exp_user_data = exp_fetchers.get_exploration_user_data(user_id, exp_id)
     if (
         exp_user_data
         and exp_user_data.draft_change_list
+        and exp_user_data.draft_change_list_last_updated is not None
         and exp_user_data.draft_change_list_last_updated > current_datetime
     ):
         return
@@ -3407,9 +3410,7 @@ def create_or_update_draft(
     updated_exploration.validate(strict=False)
 
     if exp_user_data is None:
-        exp_user_data = user_models.ExplorationUserDataModel.create(
-            user_id, exp_id
-        )
+        exp_user_data = user_domain.ExplorationUserData(user_id, exp_id)
 
     draft_change_list_id = exp_user_data.draft_change_list_id
     draft_change_list_id += 1
@@ -3418,8 +3419,7 @@ def create_or_update_draft(
     exp_user_data.draft_change_list_last_updated = current_datetime
     exp_user_data.draft_change_list_exp_version = exp_version
     exp_user_data.draft_change_list_id = draft_change_list_id
-    exp_user_data.update_timestamps()
-    exp_user_data.put()
+    user_services.save_exploration_user_data(exp_user_data)
 
 
 def get_exp_with_draft_applied(
@@ -3438,7 +3438,7 @@ def get_exp_with_draft_applied(
     """
     # TODO(#15075): Refactor this function.
 
-    exp_user_data = user_models.ExplorationUserDataModel.get(user_id, exp_id)
+    exp_user_data = exp_fetchers.get_exploration_user_data(user_id, exp_id)
     exploration = exp_fetchers.get_exploration_by_id(exp_id)
     draft_change_list = []
     draft_change_list_exp_version = None
@@ -3452,8 +3452,8 @@ def get_exp_with_draft_applied(
                 for change in exp_user_data.draft_change_list
             ]
             if (
-                exploration.version
-                > exp_user_data.draft_change_list_exp_version
+                draft_change_list_exp_version is not None
+                and exploration.version > draft_change_list_exp_version
             ):
                 logging.info(
                     'Exploration and draft versions out of sync, trying '
@@ -3462,7 +3462,7 @@ def get_exp_with_draft_applied(
                 new_draft_change_list = (
                     draft_upgrade_services.try_upgrading_draft_to_exp_version(
                         draft_change_list,
-                        exp_user_data.draft_change_list_exp_version,
+                        draft_change_list_exp_version,
                         exploration.version,
                         exploration.id,
                     )
@@ -3506,13 +3506,12 @@ def discard_draft(exp_id: str, user_id: str) -> None:
         user_id: str. The id of the user whose draft is to be discarded.
     """
 
-    exp_user_data = user_models.ExplorationUserDataModel.get(user_id, exp_id)
+    exp_user_data = exp_fetchers.get_exploration_user_data(user_id, exp_id)
     if exp_user_data:
         exp_user_data.draft_change_list = None
         exp_user_data.draft_change_list_last_updated = None
         exp_user_data.draft_change_list_exp_version = None
-        exp_user_data.update_timestamps()
-        exp_user_data.put()
+        user_services.save_exploration_user_data(exp_user_data)
 
 
 def get_exp_user_data_model_with_draft_discarded(
@@ -3530,12 +3529,14 @@ def get_exp_user_data_model_with_draft_discarded(
         draft discarded if it exists, otherwise None.
     """
 
-    exp_user_data = user_models.ExplorationUserDataModel.get(user_id, exp_id)
+    exp_user_data = exp_fetchers.get_exploration_user_data(user_id, exp_id)
     if exp_user_data:
         exp_user_data.draft_change_list = None
         exp_user_data.draft_change_list_last_updated = None
         exp_user_data.draft_change_list_exp_version = None
-        return exp_user_data
+        return user_services.get_validated_exploration_user_data_model(
+            exp_user_data
+        )
     return None
 
 
@@ -4043,32 +4044,29 @@ def sync_logged_out_learner_progress_with_logged_in_progress(
         user_id, exploration_id
     )
 
-    logged_in_user_model = user_models.ExplorationUserDataModel.get(
-        user_id, exploration_id
-    )
+    if exp_user_data is None:
+        exp_user_data = user_domain.ExplorationUserData(user_id, exploration_id)
 
-    if logged_in_user_model is None or exp_user_data is None:
-        logged_in_user_model = user_models.ExplorationUserDataModel.create(
-            user_id, exploration_id
-        )
-
-        logged_in_user_model.most_recently_reached_checkpoint_exp_version = (
+    if (
+        exp_user_data.most_recently_reached_checkpoint_exp_version is None
+        or exp_user_data.most_recently_reached_checkpoint_state_name is None
+    ):
+        exp_user_data.most_recently_reached_checkpoint_exp_version = (
             logged_out_user_data.most_recently_reached_checkpoint_exp_version
         )
-        logged_in_user_model.most_recently_reached_checkpoint_state_name = (
+        exp_user_data.most_recently_reached_checkpoint_state_name = (
             logged_out_user_data.most_recently_reached_checkpoint_state_name
         )
-        logged_in_user_model.furthest_reached_checkpoint_exp_version = (
+        exp_user_data.furthest_reached_checkpoint_exp_version = (
             logged_out_user_data.furthest_reached_checkpoint_exp_version
         )
-        logged_in_user_model.furthest_reached_checkpoint_state_name = (
+        exp_user_data.furthest_reached_checkpoint_state_name = (
             logged_out_user_data.furthest_reached_checkpoint_state_name
         )
-        logged_in_user_model.update_timestamps()
-        logged_in_user_model.put()
+        user_services.save_exploration_user_data(exp_user_data)
 
     elif (
-        logged_in_user_model.most_recently_reached_checkpoint_exp_version
+        exp_user_data.most_recently_reached_checkpoint_exp_version
         == logged_out_user_data.most_recently_reached_checkpoint_exp_version
     ):  # pylint: disable=line-too-long
         current_exploration = exp_fetchers.get_exploration_by_id(
@@ -4101,23 +4099,22 @@ def sync_logged_out_learner_progress_with_logged_in_progress(
             most_recently_reached_checkpoint_index_in_logged_in_progress
             < most_recently_reached_checkpoint_index_in_logged_out_progress
         ):  # pylint: disable=line-too-long
-            logged_in_user_model.most_recently_reached_checkpoint_exp_version = (  # pylint: disable=line-too-long
+            exp_user_data.most_recently_reached_checkpoint_exp_version = (  # pylint: disable=line-too-long
                 logged_out_user_data.most_recently_reached_checkpoint_exp_version  # pylint: disable=line-too-long
             )
-            logged_in_user_model.most_recently_reached_checkpoint_state_name = (
-                logged_out_user_data.most_recently_reached_checkpoint_state_name
+            exp_user_data.most_recently_reached_checkpoint_state_name = (
+                logged_out_user_data.most_recently_reached_checkpoint_state_name  # pylint: disable=line-too-long
             )
-            logged_in_user_model.furthest_reached_checkpoint_exp_version = (
+            exp_user_data.furthest_reached_checkpoint_exp_version = (
                 logged_out_user_data.furthest_reached_checkpoint_exp_version
             )
-            logged_in_user_model.furthest_reached_checkpoint_state_name = (
+            exp_user_data.furthest_reached_checkpoint_state_name = (
                 logged_out_user_data.furthest_reached_checkpoint_state_name
             )
-            logged_in_user_model.update_timestamps()
-            logged_in_user_model.put()
+            user_services.save_exploration_user_data(exp_user_data)
 
     elif (
-        logged_in_user_model.most_recently_reached_checkpoint_exp_version
+        exp_user_data.most_recently_reached_checkpoint_exp_version
         < logged_out_user_data.most_recently_reached_checkpoint_exp_version
     ):
         most_recently_interacted_exploration = exp_fetchers.get_exploration_by_id(
@@ -4150,8 +4147,6 @@ def sync_logged_out_learner_progress_with_logged_in_progress(
         furthest_checkpoint_state_name = (
             exp_user_data.furthest_reached_checkpoint_state_name
         )
-        # Ruling out the possibility of None for mypy type checking.
-        assert furthest_checkpoint_state_name is not None
         furthest_reached_checkpoint_in_current_exploration = user_services.get_most_distant_reached_checkpoint_in_current_exploration(  # pylint: disable=line-too-long
             user_services.get_checkpoints_in_order(
                 latest_exploration.init_state_name, latest_exploration.states
@@ -4189,15 +4184,15 @@ def sync_logged_out_learner_progress_with_logged_in_progress(
                 latest_exploration.version
             )
 
-        recent_checkpoint_state_name = (
+        current_checkpoint_name = (
             exp_user_data.most_recently_reached_checkpoint_state_name
         )
         # Ruling out the possibility of None for mypy type checking.
-        assert recent_checkpoint_state_name is not None
+        assert current_checkpoint_name is not None
         most_recently_reached_checkpoint_index_in_logged_in_progress = (
             user_services.get_checkpoints_in_order(
                 latest_exploration.init_state_name, latest_exploration.states
-            ).index(recent_checkpoint_state_name)
+            ).index(current_checkpoint_name)
         )
 
         most_recently_reached_checkpoint_index_in_logged_out_progress = (
@@ -4212,20 +4207,19 @@ def sync_logged_out_learner_progress_with_logged_in_progress(
             most_recently_reached_checkpoint_index_in_logged_in_progress
             < most_recently_reached_checkpoint_index_in_logged_out_progress
         ):  # pylint: disable=line-too-long
-            logged_in_user_model.most_recently_reached_checkpoint_exp_version = (  # pylint: disable=line-too-long
+            exp_user_data.most_recently_reached_checkpoint_exp_version = (  # pylint: disable=line-too-long
                 logged_out_user_data.most_recently_reached_checkpoint_exp_version  # pylint: disable=line-too-long
             )
-            logged_in_user_model.most_recently_reached_checkpoint_state_name = (
-                logged_out_user_data.most_recently_reached_checkpoint_state_name
+            exp_user_data.most_recently_reached_checkpoint_state_name = (
+                logged_out_user_data.most_recently_reached_checkpoint_state_name  # pylint: disable=line-too-long
             )
-            logged_in_user_model.furthest_reached_checkpoint_exp_version = (
+            exp_user_data.furthest_reached_checkpoint_exp_version = (
                 logged_out_user_data.furthest_reached_checkpoint_exp_version
             )
-            logged_in_user_model.furthest_reached_checkpoint_state_name = (
+            exp_user_data.furthest_reached_checkpoint_state_name = (
                 logged_out_user_data.furthest_reached_checkpoint_state_name
             )
-            logged_in_user_model.update_timestamps()
-            logged_in_user_model.put()
+            user_services.save_exploration_user_data(exp_user_data)
 
 
 def set_exploration_edits_allowed(exp_id: str, edits_are_allowed: bool) -> None:

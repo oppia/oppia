@@ -18,7 +18,7 @@
 
 from __future__ import annotations
 
-from core import feconf
+from core import feconf, utils
 from core.domain import (
     caching_services,
     exp_domain,
@@ -28,6 +28,7 @@ from core.domain import (
     state_domain,
     stats_services,
     translation_domain,
+    user_domain,
     user_services,
 )
 from core.platform import models
@@ -385,6 +386,36 @@ class ExplorationRetrievalTests(test_utils.GenericTestBase):
                 exp_ids + ['doesnt_exist']
             )
 
+    def test_exploration_user_data_round_trip(self) -> None:
+        data = user_domain.ExplorationUserData('user', 'exp', rating=4)
+        data.draft_change_list = [
+            {
+                'cmd': 'edit_exploration_property',
+                'property_name': 'title',
+                'new_value': 'Updated',
+            }
+        ]
+        data.draft_change_list_last_updated = data.created_on
+        data.mute_feedback_notifications = True
+        data.furthest_reached_checkpoint_state_name = 'Start'
+        user_services.save_exploration_user_data(data)
+        missing, saved = exp_fetchers.get_multiple_exploration_user_data(
+            [('user', 'missing'), ('user', 'exp')]
+        )
+        self.assertIsNone(missing)
+        assert saved is not None
+        self.assertEqual(saved.to_dict(), data.to_dict())
+        self.assertEqual(saved.created_on, data.created_on)
+        self.assertEqual(saved.last_updated, data.last_updated)
+        self.assertFalse(saved.deleted)
+
+        saved.rating = 6
+        with self.assertRaisesRegex(utils.ValidationError, 'Rating'):
+            user_services.save_exploration_user_data(saved)
+        original = exp_fetchers.get_exploration_user_data('user', 'exp')
+        assert original is not None
+        self.assertEqual(original.rating, 4)
+
     def test_exploration_user_data_is_none_before_starting_exploration(
         self,
     ) -> None:
@@ -393,6 +424,12 @@ class ExplorationRetrievalTests(test_utils.GenericTestBase):
         user_id = user_services.create_new_user(auth_id, user_email).user_id
         self.assertIsNone(
             exp_fetchers.get_exploration_user_data(user_id, self.EXP_1_ID)
+        )
+
+    def test_clear_progress_does_not_create_user_data(self) -> None:
+        user_services.clear_learner_checkpoint_progress('user', self.EXP_1_ID)
+        self.assertIsNone(
+            exp_fetchers.get_exploration_user_data('user', self.EXP_1_ID)
         )
 
     def test_get_exploration_user_data(self) -> None:

@@ -23,6 +23,7 @@ import re
 
 from core import feconf, utils
 from core.constants import constants
+from core.domain import change_domain
 
 from typing import Dict, List, Optional, TypedDict
 
@@ -1508,7 +1509,9 @@ class ExplorationUserDataDict(TypedDict):
 
     rating: Optional[int]
     rated_on: Optional[datetime.datetime]
-    draft_change_list: Optional[List[Dict[str, str]]]
+    draft_change_list: Optional[
+        List[Dict[str, change_domain.AcceptableChangeDictTypes]]
+    ]
     draft_change_list_last_updated: Optional[datetime.datetime]
     draft_change_list_exp_version: Optional[int]
     draft_change_list_id: int
@@ -1526,6 +1529,9 @@ class ExplorationUserData:
     Attributes:
         user_id: str. The user id.
         exploration_id: str. The exploration id.
+        created_on: datetime. When this record was created.
+        last_updated: datetime. When this record was last updated.
+        deleted: bool. Whether this record was deleted.
         rating: int or None. The rating (1-5) the user assigned to the
             exploration.
         rated_on: datetime or None. When the most recent rating was awarded,
@@ -1558,7 +1564,9 @@ class ExplorationUserData:
         exploration_id: str,
         rating: Optional[int] = None,
         rated_on: Optional[datetime.datetime] = None,
-        draft_change_list: Optional[List[Dict[str, str]]] = None,
+        draft_change_list: Optional[
+            List[Dict[str, change_domain.AcceptableChangeDictTypes]]
+        ] = None,
         draft_change_list_last_updated: Optional[datetime.datetime] = None,
         draft_change_list_exp_version: Optional[int] = None,
         draft_change_list_id: int = 0,
@@ -1572,12 +1580,18 @@ class ExplorationUserData:
         furthest_reached_checkpoint_state_name: Optional[str] = None,
         most_recently_reached_checkpoint_exp_version: Optional[int] = None,
         most_recently_reached_checkpoint_state_name: Optional[str] = None,
+        created_on: Optional[datetime.datetime] = None,
+        last_updated: Optional[datetime.datetime] = None,
+        deleted: bool = False,
     ) -> None:
-        """Constructs a ExplorationUserData domain object.
+        """Constructs an ExplorationUserData domain object.
 
-        Attributes:
+        Args:
             user_id: str. The user id.
             exploration_id: str. The exploration id.
+            created_on: datetime or None. Defaults to the current time.
+            last_updated: datetime or None. Defaults to the creation time.
+            deleted: bool. Whether this record was deleted.
             rating: int or None. The rating (1-5) the user assigned to the
                 exploration.
             rated_on: datetime or None. When the most recent rating was
@@ -1626,6 +1640,114 @@ class ExplorationUserData:
         self.most_recently_reached_checkpoint_state_name = (
             most_recently_reached_checkpoint_state_name
         )
+        self.created_on = (
+            utils.get_current_utc_datetime()
+            if created_on is None
+            else created_on
+        )
+        self.last_updated = (
+            self.created_on if last_updated is None else last_updated
+        )
+        self.deleted = deleted
+
+    def validate(self) -> None:
+        """Validates user-specific exploration data.
+
+        Raises:
+            ValidationError. A field or draft change is invalid.
+        """
+        for name, value in (
+            ('user_id', self.user_id),
+            ('exploration_id', self.exploration_id),
+        ):
+            if not isinstance(value, str) or not value:
+                raise utils.ValidationError(
+                    '%s must be a nonempty string.' % name
+                )
+
+        if not isinstance(self.created_on, datetime.datetime) or not isinstance(
+            self.last_updated, datetime.datetime
+        ):
+            raise utils.ValidationError('Invalid creation or update timestamp.')
+        if utils.normalize_datetime_to_utc(
+            self.last_updated
+        ) < utils.normalize_datetime_to_utc(self.created_on):
+            raise utils.ValidationError('Last update precedes creation.')
+
+        for flag in (
+            self.deleted,
+            self.mute_suggestion_notifications,
+            self.mute_feedback_notifications,
+        ):
+            if not isinstance(flag, bool):
+                raise utils.ValidationError(
+                    'Expected a boolean preference or deletion flag.'
+                )
+
+        if self.rating is not None and (
+            not isinstance(self.rating, int)
+            or isinstance(self.rating, bool)
+            or not 1 <= self.rating <= 5
+        ):
+            raise utils.ValidationError(
+                'Rating must be an integer from 1 to 5.'
+            )
+
+        for timestamp in (self.rated_on, self.draft_change_list_last_updated):
+            if timestamp is not None and not isinstance(
+                timestamp, datetime.datetime
+            ):
+                raise utils.ValidationError(
+                    'Invalid rating or draft timestamp.'
+                )
+
+        for version in (
+            self.draft_change_list_exp_version,
+            self.furthest_reached_checkpoint_exp_version,
+            self.most_recently_reached_checkpoint_exp_version,
+        ):
+            if version is not None and (
+                not isinstance(version, int) or isinstance(version, bool)
+            ):
+                raise utils.ValidationError(
+                    'Expected an integer exploration version.'
+                )
+
+        for state_name in (
+            self.furthest_reached_checkpoint_state_name,
+            self.most_recently_reached_checkpoint_state_name,
+        ):
+            if state_name is not None and not isinstance(state_name, str):
+                raise utils.ValidationError(
+                    'Expected a string checkpoint name.'
+                )
+
+        if (
+            not isinstance(self.draft_change_list_id, int)
+            or isinstance(self.draft_change_list_id, bool)
+            or self.draft_change_list_id < 0
+        ):
+            raise utils.ValidationError(
+                'Draft id must be a nonnegative integer.'
+            )
+
+        if self.draft_change_list is not None:
+            if not isinstance(self.draft_change_list, list):
+                raise utils.ValidationError('Expected a list of draft changes.')
+            if self.draft_change_list_last_updated is None:
+                raise utils.ValidationError('Missing draft update timestamp.')
+            # Import here because exp_domain loads schema_utils, which
+            # imports user_domain while registering object types.
+            from core.domain import exp_domain
+
+            for change in self.draft_change_list:
+                if not isinstance(change, dict) or not isinstance(
+                    change.get('cmd'), str
+                ):
+                    raise utils.ValidationError(
+                        'Expected a draft change with a command.'
+                    )
+                exp_domain.ExplorationChange(change)
 
     def to_dict(self) -> ExplorationUserDataDict:
         """Convert the ExplorationUserData domain instance into a dictionary

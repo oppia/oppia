@@ -21,19 +21,21 @@ from __future__ import annotations
 import datetime
 
 from core import feconf, utils
-from core.domain import event_services, exp_fetchers, exp_services
+from core.domain import (
+    event_services,
+    exp_fetchers,
+    exp_services,
+    user_domain,
+    user_services,
+)
 from core.platform import models
 
 from typing import Dict, Optional
 
 MYPY = False
 if MYPY:  # pragma: no cover
-    from mypy_imports import transaction_services, user_models
+    from mypy_imports import transaction_services
 
-(
-    exp_models,
-    user_models,
-) = models.Registry.import_models([models.Names.EXPLORATION, models.Names.USER])
 transaction_services = models.Registry.import_transaction_services()
 
 ALLOWED_RATINGS = [1, 2, 3, 4, 5]
@@ -79,20 +81,19 @@ def assign_rating_to_exploration(
         """Updates the user rating of the exploration. Returns the old rating
         before updation.
         """
-        exp_user_data_model = user_models.ExplorationUserDataModel.get(
+        exp_user_data = exp_fetchers.get_exploration_user_data(
             user_id, exploration_id
         )
-        if exp_user_data_model:
-            old_rating: Optional[int] = exp_user_data_model.rating
+        if exp_user_data:
+            old_rating: Optional[int] = exp_user_data.rating
         else:
             old_rating = None
-            exp_user_data_model = user_models.ExplorationUserDataModel.create(
+            exp_user_data = user_domain.ExplorationUserData(
                 user_id, exploration_id
             )
-        exp_user_data_model.rating = new_rating
-        exp_user_data_model.rated_on = utils.get_current_utc_datetime()
-        exp_user_data_model.update_timestamps()
-        exp_user_data_model.put()
+        exp_user_data.rating = new_rating
+        exp_user_data.rated_on = utils.get_current_utc_datetime()
+        user_services.save_exploration_user_data(exp_user_data)
         return old_rating
 
     old_rating = _update_user_rating_transactional()
@@ -131,10 +132,10 @@ def get_user_specific_rating_for_exploration(
         int or None. An integer between 1 and 5 inclusive, or None if the user
         has not previously rated the exploration.
     """
-    exp_user_data_model = user_models.ExplorationUserDataModel.get(
+    exp_user_data = exp_fetchers.get_exploration_user_data(
         user_id, exploration_id
     )
-    return exp_user_data_model.rating if exp_user_data_model else None
+    return exp_user_data.rating if exp_user_data else None
 
 
 def get_when_exploration_rated(
@@ -154,10 +155,10 @@ def get_when_exploration_rated(
         rated by the user, or None if the user has not previously
         rated the exploration.
     """
-    exp_user_data_model = user_models.ExplorationUserDataModel.get(
+    exp_user_data = exp_fetchers.get_exploration_user_data(
         user_id, exploration_id
     )
-    return exp_user_data_model.rated_on if exp_user_data_model else None
+    return exp_user_data.rated_on if exp_user_data else None
 
 
 def get_overall_ratings_for_exploration(exploration_id: str) -> Dict[str, int]:

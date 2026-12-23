@@ -49,6 +49,7 @@ from core.domain import (
     translation_domain,
     translation_fetchers,
     translation_services,
+    user_domain,
     user_services,
 )
 from core.platform import models
@@ -9926,6 +9927,27 @@ class EditorAutoSavingUnitTests(test_utils.GenericTestBase):
         )
         self.assertIsNone(updated_exp)
 
+    def test_discard_draft_keeps_the_draft_id(self) -> None:
+        before = exp_fetchers.get_exploration_user_data(
+            self.USER_ID, self.EXP_ID1
+        )
+        assert before is not None
+        exp_services.discard_draft(self.EXP_ID1, self.USER_ID)
+        after = exp_fetchers.get_exploration_user_data(
+            self.USER_ID, self.EXP_ID1
+        )
+        assert after is not None
+        self.assertIsNone(after.draft_change_list)
+        self.assertIsNone(after.draft_change_list_last_updated)
+        self.assertIsNone(after.draft_change_list_exp_version)
+        self.assertEqual(
+            after.draft_change_list_id, before.draft_change_list_id
+        )
+        exp_services.discard_draft('missing', self.USER_ID)
+        self.assertIsNone(
+            exp_fetchers.get_exploration_user_data(self.USER_ID, 'missing')
+        )
+
     def test_draft_discarded(self) -> None:
         user_data_model = (
             exp_services.get_exp_user_data_model_with_draft_discarded(
@@ -11644,6 +11666,29 @@ title: Title
             self.owner_id, self.SAMPLE_EXPLORATION_YAML, self.EXP_ID, []
         )
         self.exploration = exp_fetchers.get_exploration_by_id(self.EXP_ID)
+
+    def test_sync_preserves_rating_when_checkpoint_is_missing(self) -> None:
+        data = user_domain.ExplorationUserData(
+            self.viewer_id,
+            self.EXP_ID,
+            rating=4,
+            most_recently_reached_checkpoint_exp_version=1,
+        )
+        user_services.save_exploration_user_data(data)
+        exp_services.update_logged_out_user_progress(
+            self.EXP_ID, self.UNIQUE_PROGRESS_URL_ID, 'Introduction', 1
+        )
+        exp_services.sync_logged_out_learner_progress_with_logged_in_progress(
+            self.viewer_id, self.EXP_ID, self.UNIQUE_PROGRESS_URL_ID
+        )
+        saved = exp_fetchers.get_exploration_user_data(
+            self.viewer_id, self.EXP_ID
+        )
+        assert saved is not None
+        self.assertEqual(saved.rating, 4)
+        self.assertEqual(
+            saved.most_recently_reached_checkpoint_state_name, 'Introduction'
+        )
 
     def test_logged_in_user_progress_is_updated_correctly(self) -> None:
         self.login(self.VIEWER_EMAIL)

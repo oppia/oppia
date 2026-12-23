@@ -411,6 +411,11 @@ class StoryFetchersUnitTests(test_utils.GenericTestBase):
             self.USER_ID, self.story_id, change_list, 'Added node.'
         )
 
+        initial_progress = story_fetchers.get_user_progress_in_story_chapters(
+            learner_id, [self.story_id]
+        )
+        self.assertEqual(initial_progress[0]['visited_checkpoints_count'], 0)
+
         user_services.update_learner_checkpoint_progress(
             learner_id, exp_id_1, 'Introduction', 1
         )

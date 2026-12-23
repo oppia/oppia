@@ -619,6 +619,37 @@ def get_exploration_user_data(
         user_id, exp_id
     )
 
+    return _get_exploration_user_data_from_model(exp_user_data_model)
+
+
+def get_multiple_exploration_user_data(
+    pairs: List[Tuple[str, str]],
+) -> List[Optional[user_domain.ExplorationUserData]]:
+    """Returns user data in input order, retaining missing entries.
+
+    Args:
+        pairs: list(tuple(str, str)). User and exploration ID pairs.
+
+    Returns:
+        list(ExplorationUserData|None). Data for each pair.
+    """
+    return [
+        _get_exploration_user_data_from_model(model)
+        for model in user_models.ExplorationUserDataModel.get_multi(pairs)
+    ]
+
+
+def _get_exploration_user_data_from_model(
+    exp_user_data_model: Optional[user_models.ExplorationUserDataModel],
+) -> Optional[user_domain.ExplorationUserData]:
+    """Converts stored user data without modifying legacy drafts.
+
+    Args:
+        exp_user_data_model: ExplorationUserDataModel|None. Stored data.
+
+    Returns:
+        ExplorationUserData|None. The corresponding domain object.
+    """
     if exp_user_data_model is None:
         return None
 
@@ -637,6 +668,9 @@ def get_exploration_user_data(
         exp_user_data_model.furthest_reached_checkpoint_state_name,
         exp_user_data_model.most_recently_reached_checkpoint_exp_version,
         exp_user_data_model.most_recently_reached_checkpoint_state_name,
+        created_on=exp_user_data_model.created_on,
+        last_updated=exp_user_data_model.last_updated,
+        deleted=exp_user_data_model.deleted,
     )
 
 

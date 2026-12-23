@@ -2089,6 +2089,42 @@ def get_users_email_preferences(
     return result
 
 
+def get_validated_exploration_user_data_model(
+    data: user_domain.ExplorationUserData,
+) -> user_models.ExplorationUserDataModel:
+    """Prepares user data for a single write or a transactional batch.
+
+    Args:
+        data: ExplorationUserData. The data to persist.
+
+    Returns:
+        ExplorationUserDataModel. The validated storage model.
+    """
+    data.validate()
+    model = user_models.ExplorationUserDataModel.create(
+        data.user_id, data.exploration_id
+    )
+    model.populate(
+        created_on=data.created_on,
+        last_updated=data.last_updated,
+        deleted=data.deleted,
+        **data.to_dict(),
+    )
+    return model
+
+
+def save_exploration_user_data(data: user_domain.ExplorationUserData) -> None:
+    """Validates and saves a user's exploration data.
+
+    Args:
+        data: ExplorationUserData. The data to persist.
+    """
+    model = get_validated_exploration_user_data_model(data)
+    model.update_timestamps()
+    model.put()
+    data.last_updated = model.last_updated
+
+
 def set_email_preferences_for_exploration(
     user_id: str,
     exploration_id: str,
@@ -2109,23 +2145,22 @@ def set_email_preferences_for_exploration(
         mute_suggestion_notifications: bool. Whether the given user has muted
             suggestion emails. Defaults to None.
     """
-    exploration_user_model = user_models.ExplorationUserDataModel.get(
+    exploration_user_data = exp_fetchers.get_exploration_user_data(
         user_id, exploration_id
     )
-    if exploration_user_model is None:
-        exploration_user_model = user_models.ExplorationUserDataModel.create(
+    if exploration_user_data is None:
+        exploration_user_data = user_domain.ExplorationUserData(
             user_id, exploration_id
         )
     if mute_feedback_notifications is not None:
-        exploration_user_model.mute_feedback_notifications = (
+        exploration_user_data.mute_feedback_notifications = (
             mute_feedback_notifications
         )
     if mute_suggestion_notifications is not None:
-        exploration_user_model.mute_suggestion_notifications = (
+        exploration_user_data.mute_suggestion_notifications = (
             mute_suggestion_notifications
         )
-    exploration_user_model.update_timestamps()
-    exploration_user_model.put()
+    save_exploration_user_data(exploration_user_data)
 
 
 def get_email_preferences_for_exploration(
@@ -2142,16 +2177,16 @@ def get_email_preferences_for_exploration(
         UserExplorationPrefs. Representing whether the user has chosen to
         receive email updates for particular exploration.
     """
-    exploration_user_model = user_models.ExplorationUserDataModel.get(
+    exploration_user_data = exp_fetchers.get_exploration_user_data(
         user_id, exploration_id
     )
 
-    if exploration_user_model is None:
+    if exploration_user_data is None:
         return user_domain.UserExplorationPrefs.create_default_prefs()
     else:
         return user_domain.UserExplorationPrefs(
-            exploration_user_model.mute_feedback_notifications,
-            exploration_user_model.mute_suggestion_notifications,
+            exploration_user_data.mute_feedback_notifications,
+            exploration_user_data.mute_suggestion_notifications,
         )
 
 
@@ -2173,21 +2208,21 @@ def get_users_email_preferences_for_exploration(
     user_id_exp_id_combinations = list(
         itertools.product(user_ids, [exploration_id])
     )
-    exploration_user_models = user_models.ExplorationUserDataModel.get_multi(
+    user_data_list = exp_fetchers.get_multiple_exploration_user_data(
         user_id_exp_id_combinations
     )
     result = []
 
-    for exploration_user_model in exploration_user_models:
-        if exploration_user_model is None:
+    for exploration_user_data in user_data_list:
+        if exploration_user_data is None:
             result.append(
                 user_domain.UserExplorationPrefs.create_default_prefs()
             )
         else:
             result.append(
                 user_domain.UserExplorationPrefs(
-                    exploration_user_model.mute_feedback_notifications,
-                    exploration_user_model.mute_suggestion_notifications,
+                    exploration_user_data.mute_feedback_notifications,
+                    exploration_user_data.mute_suggestion_notifications,
                 )
             )
 
@@ -2953,7 +2988,9 @@ def get_checkpoints_in_order(
 def get_most_distant_reached_checkpoint_in_current_exploration(
     checkpoints_in_current_exploration: List[str],
     checkpoints_in_older_exploration: List[str],
-    most_distant_reached_checkpoint_state_name_in_older_exploration: str,
+    most_distant_reached_checkpoint_state_name_in_older_exploration: Optional[
+        str
+    ],
 ) -> Optional[str]:
     """Returns the most distant reached checkpoint in current exploration after
     comparing current exploration with older exploration.
@@ -2963,7 +3000,8 @@ def get_most_distant_reached_checkpoint_in_current_exploration(
             current exploration in sequential order.
         checkpoints_in_older_exploration: list(str). The checkpoints
             of older exploration in sequential order.
-        most_distant_reached_checkpoint_state_name_in_older_exploration: str.
+        most_distant_reached_checkpoint_state_name_in_older_exploration:
+            str or None.
             The state name of the most distant reached checkpoint in the older
             exploration.
 
@@ -2972,6 +3010,9 @@ def get_most_distant_reached_checkpoint_in_current_exploration(
         None if most distant reached checkpoint of older exploration is not
         present in current exploration.
     """
+    if most_distant_reached_checkpoint_state_name_in_older_exploration is None:
+        return None
+
     # Index of the most_distant_reached_checkpoint in the older exploration.
     mdrc_index = checkpoints_in_older_exploration.index(
         most_distant_reached_checkpoint_state_name_in_older_exploration
@@ -3002,27 +3043,28 @@ def update_learner_checkpoint_progress(
             checkpoint.
     """
 
-    exp_user_model = user_models.ExplorationUserDataModel.get(
+    exp_user_data = exp_fetchers.get_exploration_user_data(
         user_id, exploration_id
     )
-    if exp_user_model is None:
-        exp_user_model = user_models.ExplorationUserDataModel.create(
-            user_id, exploration_id
-        )
+    if exp_user_data is None:
+        exp_user_data = user_domain.ExplorationUserData(user_id, exploration_id)
 
     current_exploration = exp_fetchers.get_exploration_by_id(
         exploration_id, strict=True, version=exp_version
     )
 
     # If the exploration is being visited the first time.
-    if exp_user_model.furthest_reached_checkpoint_state_name is None:
-        exp_user_model.furthest_reached_checkpoint_exp_version = exp_version
-        exp_user_model.furthest_reached_checkpoint_state_name = state_name
-    elif exp_user_model.furthest_reached_checkpoint_exp_version < exp_version:
+    if exp_user_data.furthest_reached_checkpoint_state_name is None:
+        exp_user_data.furthest_reached_checkpoint_exp_version = exp_version
+        exp_user_data.furthest_reached_checkpoint_state_name = state_name
+    elif (
+        exp_user_data.furthest_reached_checkpoint_exp_version is not None
+        and exp_user_data.furthest_reached_checkpoint_exp_version < exp_version
+    ):
         furthest_reached_checkpoint_exp = exp_fetchers.get_exploration_by_id(
             exploration_id,
             strict=True,
-            version=exp_user_model.furthest_reached_checkpoint_exp_version,
+            version=exp_user_data.furthest_reached_checkpoint_exp_version,
         )
         checkpoints_in_current_exp = get_checkpoints_in_order(
             current_exploration.init_state_name, current_exploration.states
@@ -3037,15 +3079,15 @@ def update_learner_checkpoint_progress(
             get_most_distant_reached_checkpoint_in_current_exploration(
                 checkpoints_in_current_exp,
                 checkpoints_in_older_exp,
-                exp_user_model.furthest_reached_checkpoint_state_name,
+                exp_user_data.furthest_reached_checkpoint_state_name,
             )
         )
 
         # If the furthest reached checkpoint doesn't exist in current
         # exploration.
         if furthest_reached_checkpoint_in_current_exp is None:
-            exp_user_model.furthest_reached_checkpoint_exp_version = exp_version
-            exp_user_model.furthest_reached_checkpoint_state_name = state_name
+            exp_user_data.furthest_reached_checkpoint_exp_version = exp_version
+            exp_user_data.furthest_reached_checkpoint_state_name = state_name
         else:
             # Index of the furthest reached checkpoint.
             frc_index = checkpoints_in_current_exp.index(
@@ -3054,17 +3096,16 @@ def update_learner_checkpoint_progress(
             # If furthest reached checkpoint is behind most recently
             # reached checkpoint.
             if frc_index <= checkpoints_in_current_exp.index(state_name):
-                exp_user_model.furthest_reached_checkpoint_exp_version = (
+                exp_user_data.furthest_reached_checkpoint_exp_version = (
                     exp_version
                 )
-                exp_user_model.furthest_reached_checkpoint_state_name = (
+                exp_user_data.furthest_reached_checkpoint_state_name = (
                     state_name
                 )
 
-    exp_user_model.most_recently_reached_checkpoint_exp_version = exp_version
-    exp_user_model.most_recently_reached_checkpoint_state_name = state_name
-    exp_user_model.update_timestamps()
-    exp_user_model.put()
+    exp_user_data.most_recently_reached_checkpoint_exp_version = exp_version
+    exp_user_data.most_recently_reached_checkpoint_state_name = state_name
+    save_exploration_user_data(exp_user_data)
 
 
 def set_user_has_viewed_lesson_info_modal_once(user_id: str) -> None:
@@ -3088,14 +3129,13 @@ def clear_learner_checkpoint_progress(
         user_id: str. The Id of the user.
         exploration_id: str. The Id of the exploration.
     """
-    exp_user_model = user_models.ExplorationUserDataModel.get(
+    exp_user_data = exp_fetchers.get_exploration_user_data(
         user_id, exploration_id
     )
-    if exp_user_model is not None:
-        exp_user_model.most_recently_reached_checkpoint_exp_version = None
-        exp_user_model.most_recently_reached_checkpoint_state_name = None
-        exp_user_model.update_timestamps()
-        exp_user_model.put()
+    if exp_user_data is not None:
+        exp_user_data.most_recently_reached_checkpoint_exp_version = None
+        exp_user_data.most_recently_reached_checkpoint_state_name = None
+        save_exploration_user_data(exp_user_data)
 
 
 @overload
@@ -3136,11 +3176,11 @@ def sync_logged_in_learner_checkpoint_progress_with_current_exp_version(
         Exception. No ExplorationUserDataModel found for the given user and
             exploration ids.
     """
-    exp_user_model = user_models.ExplorationUserDataModel.get(
+    exp_user_data = exp_fetchers.get_exploration_user_data(
         user_id, exploration_id
     )
 
-    if exp_user_model is None:
+    if exp_user_data is None:
         if strict:
             raise Exception(
                 'No ExplorationUserDataModel found for the given user and '
@@ -3152,12 +3192,12 @@ def sync_logged_in_learner_checkpoint_progress_with_current_exp_version(
     most_recently_interacted_exploration = exp_fetchers.get_exploration_by_id(
         exploration_id,
         strict=True,
-        version=exp_user_model.most_recently_reached_checkpoint_exp_version,
+        version=exp_user_data.most_recently_reached_checkpoint_exp_version,
     )
     furthest_reached_exploration = exp_fetchers.get_exploration_by_id(
         exploration_id,
         strict=True,
-        version=exp_user_model.furthest_reached_checkpoint_exp_version,
+        version=exp_user_data.furthest_reached_checkpoint_exp_version,
     )
 
     most_recently_reached_checkpoint_in_current_exploration = (
@@ -3169,7 +3209,7 @@ def sync_logged_in_learner_checkpoint_progress_with_current_exp_version(
                 most_recently_interacted_exploration.init_state_name,
                 most_recently_interacted_exploration.states,
             ),
-            exp_user_model.most_recently_reached_checkpoint_state_name,
+            exp_user_data.most_recently_reached_checkpoint_state_name,
         )
     )
 
@@ -3182,7 +3222,7 @@ def sync_logged_in_learner_checkpoint_progress_with_current_exp_version(
                 furthest_reached_exploration.init_state_name,
                 furthest_reached_exploration.states,
             ),
-            exp_user_model.furthest_reached_checkpoint_state_name,
+            exp_user_data.furthest_reached_checkpoint_state_name,
         )
     )
 
@@ -3190,33 +3230,31 @@ def sync_logged_in_learner_checkpoint_progress_with_current_exp_version(
     # exploration.
     if (
         most_recently_reached_checkpoint_in_current_exploration
-        != exp_user_model.most_recently_reached_checkpoint_state_name
+        != exp_user_data.most_recently_reached_checkpoint_state_name
     ):
-        exp_user_model.most_recently_reached_checkpoint_state_name = (
+        exp_user_data.most_recently_reached_checkpoint_state_name = (
             most_recently_reached_checkpoint_in_current_exploration
         )
-        exp_user_model.most_recently_reached_checkpoint_exp_version = (
+        exp_user_data.most_recently_reached_checkpoint_exp_version = (
             latest_exploration.version
         )
-        exp_user_model.update_timestamps()
-        exp_user_model.put()
+        save_exploration_user_data(exp_user_data)
 
     # If the furthest reached checkpoint doesn't exist in current
     # exploration.
     if (
         furthest_reached_checkpoint_in_current_exploration
-        != exp_user_model.furthest_reached_checkpoint_state_name
+        != exp_user_data.furthest_reached_checkpoint_state_name
     ):
-        exp_user_model.furthest_reached_checkpoint_state_name = (
+        exp_user_data.furthest_reached_checkpoint_state_name = (
             furthest_reached_checkpoint_in_current_exploration
         )
-        exp_user_model.furthest_reached_checkpoint_exp_version = (
+        exp_user_data.furthest_reached_checkpoint_exp_version = (
             latest_exploration.version
         )
-        exp_user_model.update_timestamps()
-        exp_user_model.put()
+        save_exploration_user_data(exp_user_data)
 
-    return exp_fetchers.get_exploration_user_data(user_id, exploration_id)
+    return exp_user_data
 
 
 def is_user_blog_post_author(user_id: str) -> bool:

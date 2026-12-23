@@ -1647,6 +1647,84 @@ class ModifiableUserDataTests(test_utils.GenericTestBase):
 class ExplorationUserDataTests(test_utils.GenericTestBase):
     """Tests for ExplorationUserData domain object."""
 
+    def test_missing_checkpoint_stays_unset(self) -> None:
+        self.assertIsNone(
+            user_services.get_most_distant_reached_checkpoint_in_current_exploration(  # pylint: disable=line-too-long
+                ['Start'], ['Start'], None
+            )
+        )
+
+    def test_validate_accepts_defaults_and_partial_data(self) -> None:
+        data = user_domain.ExplorationUserData('user', 'exp')
+        data.validate()
+        data.rating = 1
+        data.furthest_reached_checkpoint_state_name = 'Start'
+        data.most_recently_reached_checkpoint_exp_version = 2
+        data.validate()
+        data.rating = 5
+        data.draft_change_list = []
+        data.draft_change_list_last_updated = data.created_on
+        data.validate()
+        data.rating = None
+        data.rated_on = data.created_on
+        data.validate()
+
+    def test_validate_rejects_invalid_fields(self) -> None:
+        for field, value, message in (
+            ('user_id', '', 'nonempty string'),
+            ('exploration_id', 1, 'nonempty string'),
+            ('created_on', 'today', 'creation or update'),
+            ('last_updated', 0, 'creation or update'),
+            ('deleted', 1, 'boolean'),
+            ('rating', True, 'Rating'),
+            ('rating', 0, 'Rating'),
+            ('rating', 6, 'Rating'),
+            ('rating', 2.5, 'Rating'),
+            ('rated_on', 1, 'rating or draft'),
+            ('draft_change_list_last_updated', 'now', 'rating or draft'),
+            ('draft_change_list_id', -1, 'Draft id'),
+            ('draft_change_list_id', False, 'Draft id'),
+            ('draft_change_list_id', 1.5, 'Draft id'),
+            ('draft_change_list_exp_version', True, 'integer'),
+            ('mute_feedback_notifications', 0, 'boolean'),
+            ('mute_suggestion_notifications', None, 'boolean'),
+            ('furthest_reached_checkpoint_exp_version', '1', 'integer'),
+            ('most_recently_reached_checkpoint_exp_version', False, 'integer'),
+            ('furthest_reached_checkpoint_state_name', 2, 'string'),
+            ('most_recently_reached_checkpoint_state_name', [], 'string'),
+        ):
+            with self.subTest(field=field, value=value):
+                data = user_domain.ExplorationUserData('user', 'exp')
+                setattr(data, field, value)
+                with self.assertRaisesRegex(utils.ValidationError, message):
+                    data.validate()
+
+    def test_validate_rejects_reversed_timestamps(self) -> None:
+        data = user_domain.ExplorationUserData('user', 'exp')
+        data.last_updated = data.created_on - datetime.timedelta(seconds=1)
+        with self.assertRaisesRegex(utils.ValidationError, 'precedes creation'):
+            data.validate()
+
+    def test_validate_rejects_invalid_drafts(self) -> None:
+        data = user_domain.ExplorationUserData(
+            'user', 'exp', draft_change_list=[]
+        )
+        with self.assertRaisesRegex(utils.ValidationError, 'Missing draft'):
+            data.validate()
+        data.draft_change_list_last_updated = data.created_on
+        for draft, message in (
+            ('invalid', 'list of draft changes'),
+            ([None], 'draft change with a command'),
+            ([{}], 'draft change with a command'),
+            ([{'cmd': 1}], 'draft change with a command'),
+            ([{'cmd': 'bad'}], 'not allowed'),
+            ([{'cmd': 'edit_exploration_property'}], 'Missing|required'),
+        ):
+            with self.subTest(draft=draft):
+                setattr(data, 'draft_change_list', draft)
+                with self.assertRaisesRegex(utils.ValidationError, message):
+                    data.validate()
+
     def test_initialization(self) -> None:
         exploration_user_data = user_domain.ExplorationUserData('user1', 'exp1')
 

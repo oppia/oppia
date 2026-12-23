@@ -2431,7 +2431,7 @@ def get_checkpoint_progress_for_explorations(
         exploration_ids, strict=False
     )
     user_id_exp_id_pairs = list(itertools.product([user_id], exploration_ids))
-    exp_user_data_models = user_models.ExplorationUserDataModel.get_multi(
+    user_data_list = exp_fetchers.get_multiple_exploration_user_data(
         user_id_exp_id_pairs
     )
 
@@ -2445,10 +2445,10 @@ def get_checkpoint_progress_for_explorations(
             exploration.init_state_name, exploration.states
         )
         visited_checkpoints = 0
-        model = exp_user_data_models[index]
+        user_data = user_data_list[index]
         most_recently_visited_checkpoint = (
-            model.most_recently_reached_checkpoint_state_name
-            if model is not None
+            user_data.most_recently_reached_checkpoint_state_name
+            if user_data is not None
             else None
         )
         if (

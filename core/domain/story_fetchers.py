@@ -509,7 +509,7 @@ def get_user_progress_in_story_chapters(
     ]
     exp_id_to_exp_map = exp_fetchers.get_multiple_explorations_by_id(exp_ids)
     user_id_exp_id_combinations = list(itertools.product([user_id], exp_ids))
-    exp_user_data_models = user_models.ExplorationUserDataModel.get_multi(
+    user_data_list = exp_fetchers.get_multiple_exploration_user_data(
         user_id_exp_id_combinations
     )
 
@@ -528,11 +528,11 @@ def get_user_progress_in_story_chapters(
         all_checkpoints = user_services.get_checkpoints_in_order(
             exploration.init_state_name, exploration.states
         )
-        model = exp_user_data_models[i]
+        user_data = user_data_list[i]
         visited_checkpoints = 0
-        if model is not None:
+        if user_data is not None:
             most_recently_visited_checkpoint = (
-                model.most_recently_reached_checkpoint_state_name
+                user_data.most_recently_reached_checkpoint_state_name
             )
             if most_recently_visited_checkpoint is not None:
                 visited_checkpoints = (
