@@ -3927,6 +3927,7 @@ class EditorAutosaveTest(BaseEditorControllerTests):
             {'change_list': stale_change_list, 'version': base_version},
             csrf_token=self.csrf_token,
         )
+        self.assertFalse(autosave_response['is_version_of_draft_valid'])
         self.assertFalse(autosave_response['changes_are_mergeable'])
 
         # Direct PUT also avoids HTTP 500 even if are_changes_mergeable raced

@@ -19658,7 +19658,10 @@ class ExplorationChangesMergeabilityUnitTests(
                     'state_name': 'NonExistentState',
                     'property_name': exp_domain.STATE_PROPERTY_CONTENT,
                     'old_value': {'html': '', 'content_id': 'content_0'},
-                    'new_value': {'html': '<p>Hi</p>', 'content_id': 'content_0'},
+                    'new_value': {
+                        'html': '<p>Hi</p>',
+                        'content_id': 'content_0',
+                    },
                 }
             )
         ]

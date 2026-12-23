@@ -566,7 +566,9 @@ def get_content_updates_from_cmd_edit_state_property_change(
 
 # Repository SAVE and DELETE methods.
 def apply_change_list(
-    exploration_id: str, change_list: Sequence[exp_domain.ExplorationChange]
+    exploration_id: str,
+    change_list: Sequence[exp_domain.ExplorationChange],
+    version: Optional[int] = None,
 ) -> exp_domain.Exploration:
     """Applies a changelist to a pristine exploration and returns the result.
 
@@ -577,6 +579,8 @@ def apply_change_list(
         exploration_id: str. The id of the exploration to which the change list
             is to be applied.
         change_list: list(ExplorationChange). The list of changes to apply.
+        version: int or None. The version of the exploration to apply the
+            change list to. If None, the latest version is used.
 
     Returns:
         Exploration. The exploration domain object that results from applying
@@ -586,7 +590,9 @@ def apply_change_list(
         Exception. Any entries in the changelist are invalid.
         Exception. Solution cannot exist with None interaction id.
     """
-    exploration = exp_fetchers.get_exploration_by_id(exploration_id)
+    exploration = exp_fetchers.get_exploration_by_id(
+        exploration_id, version=version
+    )
     try:
         to_param_domain = param_domain.ParamChange.from_dict
         for change in change_list:
@@ -2162,6 +2168,8 @@ class ConcurrentExplorationUpdateError(Exception):
     the incoming change list can no longer be merged cleanly.
     """
 
+    pass
+
 
 def update_exploration(
     committer_id: str,
@@ -3458,7 +3466,13 @@ def create_or_update_draft(
     ):
         return
 
-    updated_exploration = apply_change_list(exp_id, change_list)
+    current_exploration = exp_fetchers.get_exploration_by_id(exp_id)
+    validation_version = (
+        exp_version if 1 <= exp_version < current_exploration.version else None
+    )
+    updated_exploration = apply_change_list(
+        exp_id, change_list, version=validation_version
+    )
     updated_exploration.validate(strict=False)
 
     if exp_user_data is None:
