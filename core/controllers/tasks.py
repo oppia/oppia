@@ -450,14 +450,20 @@ class DeferredTasksHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
                 'The payload must contain a cloud_task_model_id attribute.'
             )
 
-        try:
-            cloud_task_model_id = payload['cloud_task_model_id']
-            cloud_task_run_domain_instance = (
-                taskqueue_services.get_cloud_task_run_by_model_id(
-                    cloud_task_model_id
-                )
+        cloud_task_model_id = payload['cloud_task_model_id']
+        cloud_task_run_domain_instance = (
+            taskqueue_services.get_cloud_task_run_by_model_id(
+                cloud_task_model_id
             )
-            assert cloud_task_run_domain_instance is not None
+        )
+        if cloud_task_run_domain_instance is None:
+            error_message = (
+                'CloudTaskRunModel with id %s was not found.'
+                % cloud_task_model_id
+            )
+            logging.error(error_message)
+            raise Exception(error_message)
+        try:
             cloud_task_run_domain_instance.latest_job_state = 'RUNNING'
 
             taskqueue_services.update_cloud_task_run_model(
@@ -500,25 +506,7 @@ class DeferredTasksHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
                     cloud_task_model_id
                 )
             )
-            assert updated_cloud_task_run_domain_instance is not None
-
-            if (
-                updated_cloud_task_run_domain_instance.latest_job_state
-                == 'PERMANENTLY_FAILED'
-            ):
-                # If the task has permanently failed during its execution,
-                # we do not update its state to SUCCEEDED.
-                return
-
-            updated_cloud_task_run_domain_instance.latest_job_state = (
-                'SUCCEEDED'
-            )
-
-            taskqueue_services.update_cloud_task_run_model(
-                updated_cloud_task_run_domain_instance
-            )
         except Exception as e:
-            assert cloud_task_run_domain_instance is not None
             # The maximum number of retries is enforced only for voiceover
             # regeneration tasks, as these depend on a cloud service. Retrying
             # indefinitely without investigating failures could result in
@@ -552,4 +540,22 @@ class DeferredTasksHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
 
             raise Exception('Error running deferred task: %s' % e) from e
 
+        if updated_cloud_task_run_domain_instance is None:
+            error_message = (
+                'CloudTaskRunModel with id %s was not found after running '
+                'deferred task.' % cloud_task_model_id
+            )
+            logging.error(error_message)
+            raise Exception(error_message)
+        if (
+            updated_cloud_task_run_domain_instance.latest_job_state
+            == 'PERMANENTLY_FAILED'
+        ):
+            # If the task has permanently failed during its execution,
+            # we do not update its state to SUCCEEDED.
+            return
+        updated_cloud_task_run_domain_instance.latest_job_state = 'SUCCEEDED'
+        taskqueue_services.update_cloud_task_run_model(
+            updated_cloud_task_run_domain_instance
+        )
         self.render_json({})

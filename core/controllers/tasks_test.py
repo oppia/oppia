@@ -1044,6 +1044,82 @@ class TasksTests(test_utils.EmailTestBase):
             b'The payload must contain a cloud_task_model_id attribute.',
             response.body,
         )
+    def test_should_raise_error_for_nonexistent_cloud_task_run_model(
+        self,
+    ) -> None:
+        url = feconf.TASK_URL_DEFERRED
+        csrf_token = self.get_new_csrf_token()
+        headers = {
+            'X-Appengine-QueueName': 'queue',
+            'X-Appengine-TaskName': 'None',
+            'X-AppEngine-Fake-Is-Admin': '1',
+        }
+        payload = {
+            'fn_identifier': 'delete_exps_from_user_models',
+            'cloud_task_model_id': 'nonexistent_model_id',
+            'args': [['exp1', 'exp2']],
+            'kwargs': {},
+        }
+        response = self.post_task(
+            url,
+            payload,
+            expect_errors=True,
+            expected_status_int=500,
+            csrf_token=csrf_token,
+            headers=headers,
+        )
+        self.assertIn(
+            b'CloudTaskRunModel with id nonexistent_model_id was not found.',
+            response.body,
+        )
+        self.assertNotIn(b'AssertionError', response.body)
+    def test_should_raise_error_if_cloud_task_model_missing_after_task(
+        self,
+    ) -> None:
+        url = feconf.TASK_URL_DEFERRED
+        csrf_token = self.get_new_csrf_token()
+        headers = {
+            'X-Appengine-QueueName': 'queue',
+            'X-Appengine-TaskName': 'None',
+            'X-AppEngine-Fake-Is-Admin': '1',
+        }
+        new_model_id = 'cloud_task_model_id'
+        task_name = (
+            'projects/dev-project-id/locations/us-central/'
+            'queues/test_queue_name/tasks/%s' % uuid.uuid4().hex
+        )
+        function_id = 'delete_exps_from_user_models'
+        payload = {
+            'fn_identifier': function_id,
+            'cloud_task_model_id': new_model_id,
+            'args': [['exp1', 'exp2']],
+            'kwargs': {},
+        }
+        taskqueue_services.create_new_cloud_task_model(
+            new_model_id, task_name, function_id
+        )
+        initial_instance = taskqueue_services.get_cloud_task_run_by_model_id(
+            new_model_id
+        )
+        with self.swap(
+            taskqueue_services,
+            'get_cloud_task_run_by_model_id',
+            mock.Mock(side_effect=[initial_instance, None]),
+        ):
+            response = self.post_task(
+                url,
+                payload,
+                expect_errors=True,
+                expected_status_int=500,
+                csrf_token=csrf_token,
+                headers=headers,
+            )
+        self.assertIn(
+            b'CloudTaskRunModel with id cloud_task_model_id was not found '
+            b'after running deferred task.',
+            response.body,
+        )
+        self.assertNotIn(b'AssertionError', response.body)
 
     def test_should_raise_error_for_invalid_function_id(self) -> None:
         url = feconf.TASK_URL_DEFERRED
