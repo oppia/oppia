@@ -35,6 +35,7 @@
 
         <mat-progress-bar mode="determinate"
                           [value]="manualVoiceoverProgress"
+                          aria-hidden="true"
                           class="voiceover-progress e2e-test-voiceover-progress-bar">
         </mat-progress-bar>
 
@@ -91,6 +92,7 @@
           </button>
           <mat-progress-bar mode="determinate"
                             [value]="automaticVoiceoverProgress"
+                            aria-hidden="true"
                             class="voiceover-progress">
           </mat-progress-bar>
           <span class="voiceover-timer">

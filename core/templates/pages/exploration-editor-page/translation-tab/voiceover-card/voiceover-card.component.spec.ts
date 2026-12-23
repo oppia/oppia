@@ -1066,4 +1066,58 @@ describe('Voiceover card component', () => {
 
     discardPeriodicTasks();
   }));
+
+  it('should hide voiceover playback progress bars from screen readers', fakeAsync(() => {
+    spyOn(
+      adminBackendApiService,
+      'getAdminConfigForAutomaticVoiceoversAsync'
+    ).and.returnValue(Promise.resolve(true));
+    spyOn(entityVoiceoversService, 'isEntityVoiceoversLoaded').and.returnValue(
+      true
+    );
+    spyOn(
+      translationLanguageService,
+      'getActiveLanguageAccentCode'
+    ).and.returnValue('en-US');
+    spyOn(component, 'isExplorationLinkedToStory').and.returnValue(true);
+    spyOn(
+      voiceoverLanguageManagementService,
+      'isAutogenerationSupportedGivenLanguageAccent'
+    ).and.returnValue(true);
+
+    fixture.detectChanges();
+    flush();
+
+    const sampleVoiceover = Voiceover.createFromBackendDict({
+      filename: 'a.mp3',
+      file_size_bytes: 200000,
+      needs_update: false,
+      duration_secs: 10.0,
+    });
+    component.unsupportedLanguageCode = false;
+    component.isVoiceoverAutogenerationSupportedForSelectedAccent = true;
+    component.manualVoiceover = sampleVoiceover;
+    component.automaticVoiceover = sampleVoiceover;
+    component.automaticVoiceoverGenerationStatus = 'SUCCEEDED';
+
+    fixture.detectChanges();
+
+    const manualProgressBar = fixture.nativeElement.querySelector(
+      '.manual-voiceovers mat-progress-bar'
+    );
+    const autoProgressBar = fixture.nativeElement.querySelector(
+      '.automatic-voiceovers mat-progress-bar'
+    );
+    const timers = fixture.nativeElement.querySelectorAll('.voiceover-timer');
+
+    expect(manualProgressBar).not.toBeNull();
+    expect(autoProgressBar).not.toBeNull();
+    expect(manualProgressBar.getAttribute('aria-hidden')).toEqual('true');
+    expect(autoProgressBar.getAttribute('aria-hidden')).toEqual('true');
+    expect(timers.length).toEqual(2);
+    expect(timers[0].getAttribute('aria-hidden')).toBeNull();
+    expect(timers[1].getAttribute('aria-hidden')).toBeNull();
+
+    discardPeriodicTasks();
+  }));
 });
