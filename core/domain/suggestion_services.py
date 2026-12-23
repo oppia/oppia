@@ -1360,6 +1360,10 @@ def get_all_suggestions_that_can_be_reviewed_by_user(
 
 def filter_already_translated_suggestions(
     suggestions: Sequence[suggestion_registry.SuggestionTranslateContent],
+    entity_versions: Optional[Dict[Tuple[str, str], Optional[int]]] = None,
+    entity_translations: Optional[
+        Dict[Tuple[str, str, str], translation_domain.EntityTranslation]
+    ] = None,
 ) -> List[suggestion_registry.SuggestionTranslateContent]:
     """Filters out translation suggestions whose target content has already
     been translated and is up-to-date.
@@ -1367,6 +1371,12 @@ def filter_already_translated_suggestions(
     Args:
         suggestions: Sequence[SuggestionTranslateContent]. List of translation
             suggestions to filter.
+        entity_versions: dict|None. Optional cache mapping
+            (target_type, target_id) to entity version, reused across calls
+            when provided.
+        entity_translations: dict|None. Optional cache mapping
+            (target_type, target_id, language_code) to EntityTranslation,
+            reused across calls when provided.
 
     Returns:
         list(SuggestionTranslateContent). Filtered list of translation
@@ -1376,10 +1386,10 @@ def filter_already_translated_suggestions(
         return []
 
     translatable_entity_types = {e.value for e in feconf.TranslatableEntityType}
-    entity_versions: Dict[Tuple[str, str], Optional[int]] = {}
-    entity_translations: Dict[
-        Tuple[str, str, str], translation_domain.EntityTranslation
-    ] = {}
+    if entity_versions is None:
+        entity_versions = {}
+    if entity_translations is None:
+        entity_translations = {}
 
     filtered_suggestions: List[
         suggestion_registry.SuggestionTranslateContent
@@ -1536,6 +1546,10 @@ def get_reviewable_translation_suggestions_by_offset(
             next_offset,
         )
 
+    entity_versions: Dict[Tuple[str, str], Optional[int]] = {}
+    entity_translations: Dict[
+        Tuple[str, str, str], translation_domain.EntityTranslation
+    ] = {}
     filtered_results: List[suggestion_registry.SuggestionTranslateContent] = []
     current_offset = offset
     while len(filtered_results) < limit:
@@ -1549,7 +1563,9 @@ def get_reviewable_translation_suggestions_by_offset(
         current_offset = batch_next_offset
         filtered_results.extend(
             filter_already_translated_suggestions(
-                _to_domain_suggestions(batch_models)
+                _to_domain_suggestions(batch_models),
+                entity_versions=entity_versions,
+                entity_translations=entity_translations,
             )
         )
         if len(batch_models) < remaining:
@@ -1576,23 +1592,45 @@ def get_reviewable_translation_suggestion_target_ids(
         list(str). A list of translation suggestion target ids
         which the supplied user is permitted to review.
     """
-    in_review_translation_suggestions, _ = (
-        get_reviewable_translation_suggestions_by_offset(
+    contribution_rights = user_services.get_user_contribution_rights(user_id)
+    allowed_language_codes_for_review = (
+        contribution_rights.can_review_translation_for_language_codes
+    )
+
+    filtering_by_language_code = language_code is not None
+    language_codes = (
+        allowed_language_codes_for_review
+        if not filtering_by_language_code
+        else (
+            [language_code]
+            if language_code in allowed_language_codes_for_review
+            else []
+        )
+    )
+
+    if len(language_codes) == 0:
+        return []
+
+    candidate_target_ids = suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestion_target_ids(
+        user_id, language_codes, target_type=target_type
+    )
+    if not candidate_target_ids:
+        return []
+
+    valid_target_ids: List[str] = []
+    for target_id in candidate_target_ids:
+        valid_suggestions, _ = get_reviewable_translation_suggestions_by_offset(
             user_id,
-            None,
-            None,
+            [target_id],
+            1,
             0,
             None,
             language=language_code,
             target_type=target_type,
         )
-    )
-    return list(
-        {
-            suggestion.target_id
-            for suggestion in in_review_translation_suggestions
-        }
-    )
+        if valid_suggestions:
+            valid_target_ids.append(target_id)
+    return valid_target_ids
 
 
 def get_reviewable_translation_suggestions_for_single_entity(
