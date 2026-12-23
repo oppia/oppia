@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import builtins
 import enum
 
 from core import feconf
@@ -198,6 +199,50 @@ class PlatformFeatureServiceTest(test_utils.GenericTestBase):
                         self.param_c.name
                     )
                 )
+
+    def test_evaluation_context_uses_feconf_oppia_version_without_reading_disk(
+        self,
+    ) -> None:
+        with self.swap_all_platform_params_list:
+            registry.Registry.update_platform_parameter(
+                self.param_b.name,
+                self.user_id,
+                'edit rules',
+                [
+                    platform_parameter_domain.PlatformParameterRule.from_dict(
+                        {
+                            'filters': [
+                                {
+                                    'type': 'app_version',
+                                    'conditions': [['>=', '3.3.1']],
+                                }
+                            ],
+                            'value_when_matched': True,
+                        }
+                    )
+                ],
+                False,
+            )
+
+            with (
+                self.swap(constants, 'BRANCH_NAME', ''),
+                self.swap_to_always_raise(
+                    builtins, 'open', AssertionError('Unexpected file read.')
+                ),
+            ):
+                with self.swap(feconf, 'OPPIA_VERSION', '3.2.0'):
+                    self.assertFalse(
+                        parameter_services.get_platform_parameter_value(
+                            self.param_b.name
+                        )
+                    )
+
+                with self.swap(feconf, 'OPPIA_VERSION', '3.5.4'):
+                    self.assertTrue(
+                        parameter_services.get_platform_parameter_value(
+                            self.param_b.name
+                        )
+                    )
 
     def test_platform_parameter_schema_acc_to_data_type(self) -> None:
         with self.swap_all_platform_params_list:
