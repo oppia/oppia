@@ -800,13 +800,7 @@ export class LoggedInUser extends BaseUser {
    */
   async expectExplorationLinkReturns404(explorationId: string): Promise<void> {
     await this.goto(`${baseUrl}/explore/${explorationId}`, false);
-    const isError404Present = await this.isTextPresentOnPage('Error 404');
-    if (!isError404Present) {
-      throw new Error(
-        `Expected "Error 404" for exploration ${explorationId}, ` +
-          'but it was not shown.'
-      );
-    }
+    await this.expectErrorPage(404);
     showMessage('The exploration link returns 404 as expected.');
   }
 
@@ -3294,18 +3288,6 @@ export class LoggedInUser extends BaseUser {
       await this.expectElementToBeVisible(selector, false);
     }
     showMessage('Next chapter is not accessible from the end card.');
-  }
-
-  /**
-   * Verifies that at least one of the given "next chapter" controls is shown
-   * on the end card.
-   * @param {string[]} selectors - Selectors of the next chapter controls.
-   */
-  async expectNextChapterAccessibleFromEndCard(
-    selectors: string[]
-  ): Promise<void> {
-    await this.page.waitForSelector(selectors.join(','), {visible: true});
-    showMessage('Next chapter is accessible from the end card.');
   }
 
   /**

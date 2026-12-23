@@ -932,10 +932,10 @@ class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
     story_id = 'story_id'
     node_id = 'node_1'
     exp_id = 'exp_id_1'
-    play_urls = [
-        '/mock_play_exploration/%s',
-        '/mock_play_exploration_as_logged_in_user/%s',
-    ]
+    play_exploration_url = '/mock_play_exploration/%s'
+    play_exploration_as_logged_in_user_url = (
+        '/mock_play_exploration_as_logged_in_user/%s'
+    )
 
     class MockPlayHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
@@ -1068,8 +1068,11 @@ class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
             'Update node status.',
         )
 
-    def _assert_play_status(self, email: str, expected_status_int: int) -> None:
-        """Checks the response of both decorators for the given user.
+    def _assert_both_play_decorators_return_status(
+        self, email: str, expected_status_int: int
+    ) -> None:
+        """Checks the response of can_play_exploration and
+        can_play_exploration_as_logged_in_user for the given user.
 
         Args:
             email: str. The email of the user to log in as.
@@ -1077,11 +1080,14 @@ class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
         """
         self.login(email)
         with self.swap(self, 'testapp', self.mock_testapp):
-            for play_url in self.play_urls:
-                self.get_json(
-                    play_url % self.exp_id,
-                    expected_status_int=expected_status_int,
-                )
+            self.get_json(
+                self.play_exploration_url % self.exp_id,
+                expected_status_int=expected_status_int,
+            )
+            self.get_json(
+                self.play_exploration_as_logged_in_user_url % self.exp_id,
+                expected_status_int=expected_status_int,
+            )
         self.logout()
 
     @test_utils.enable_feature_flags(
@@ -1092,7 +1098,10 @@ class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
     ) -> None:
         self._set_node_status(constants.STORY_NODE_STATUS_READY_TO_PUBLISH)
 
-        self._assert_play_status('learner@example.com', 404)
+        self._assert_both_play_decorators_return_status(
+            'learner@example.com',
+            404,
+        )
 
     @test_utils.enable_feature_flags(
         [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
@@ -1102,13 +1111,17 @@ class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
 
         with self.swap(self, 'testapp', self.mock_testapp):
             self.get_json(
-                self.play_urls[0] % self.exp_id, expected_status_int=404
+                self.play_exploration_url % self.exp_id,
+                expected_status_int=404,
             )
 
     def test_learner_cannot_play_exploration_of_draft_chapter(self) -> None:
         self._set_node_status(constants.STORY_NODE_STATUS_DRAFT)
 
-        self._assert_play_status('learner@example.com', 404)
+        self._assert_both_play_decorators_return_status(
+            'learner@example.com',
+            404,
+        )
 
     @test_utils.enable_feature_flags(
         [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
@@ -1116,14 +1129,20 @@ class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
     def test_learner_can_play_exploration_of_published_chapter(self) -> None:
         self._set_node_status(constants.STORY_NODE_STATUS_PUBLISHED)
 
-        self._assert_play_status('learner@example.com', 200)
+        self._assert_both_play_decorators_return_status(
+            'learner@example.com',
+            200,
+        )
 
     def test_learner_can_play_ready_to_publish_chapter_when_flag_is_off(
         self,
     ) -> None:
         self._set_node_status(constants.STORY_NODE_STATUS_READY_TO_PUBLISH)
 
-        self._assert_play_status('learner@example.com', 200)
+        self._assert_both_play_decorators_return_status(
+            'learner@example.com',
+            200,
+        )
 
     @test_utils.enable_feature_flags(
         [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
@@ -1133,7 +1152,10 @@ class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
     ) -> None:
         self._set_node_status(constants.STORY_NODE_STATUS_READY_TO_PUBLISH)
 
-        self._assert_play_status(self.CURRICULUM_ADMIN_EMAIL, 200)
+        self._assert_both_play_decorators_return_status(
+            self.CURRICULUM_ADMIN_EMAIL,
+            200,
+        )
 
     @test_utils.enable_feature_flags(
         [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
@@ -1143,7 +1165,10 @@ class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
     ) -> None:
         self._set_node_status(constants.STORY_NODE_STATUS_READY_TO_PUBLISH)
 
-        self._assert_play_status(self.OWNER_EMAIL, 200)
+        self._assert_both_play_decorators_return_status(
+            self.OWNER_EMAIL,
+            200,
+        )
 
     @test_utils.enable_feature_flags(
         [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
@@ -1154,7 +1179,10 @@ class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
             'get_story_id_linked_to_exploration',
             'missing_story_id',
         ):
-            self._assert_play_status('learner@example.com', 200)
+            self._assert_both_play_decorators_return_status(
+                'learner@example.com',
+                200,
+            )
 
 
 class PlayCollectionDecoratorTests(test_utils.GenericTestBase):
