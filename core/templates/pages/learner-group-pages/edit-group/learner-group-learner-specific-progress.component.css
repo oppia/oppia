@@ -312,7 +312,6 @@
   content: "";
   height: 16px;
   margin-top: -2px;
-  -ms-transform: rotate(45deg);
   -o-transform: rotate(45deg);
   -webkit-transform: rotate(45deg);
   transform: rotate(45deg);
