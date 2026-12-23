@@ -350,7 +350,7 @@ test.describe('Lesson Creator', function () {
   test('should view exploration with global language as Spanish', async function () {
     await explorationEditor.navigateToPreferencesPage();
     await explorationEditor.updatePreferredSiteLanguage('Español');
-    await explorationEditor.saveChangesInPreferencesPage();
+    await explorationEditor.savePreferencesChanges();
 
     await explorationEditor.navigateToCreatorDashboardUsingProfileDropdown();
     await explorationEditor.expectToBeInCreatorDashboard();

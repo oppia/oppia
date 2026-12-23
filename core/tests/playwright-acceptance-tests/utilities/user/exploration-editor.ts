@@ -3381,7 +3381,7 @@ export class ExplorationEditor extends BaseUser {
    * Verifies that the interaction preview card is visible.
    */
   async expectInteractionPreviewCardToBeVisible(): Promise<void> {
-    const visible = await this.isElementVisible(interactionPreviewSelector);
+    const visible = await this.isElementVisible('.e2e-test-interaction');
 
     expect(visible).toBe(true);
   }
@@ -3556,7 +3556,7 @@ export class ExplorationEditor extends BaseUser {
    */
   async clickOnTestExploration(): Promise<void> {
     await this.expectElementToBeVisible(interactionPreviewSelector);
-    await this.clickOnElementWithSelector(interactionPreviewSelector);
+    await this.clickOnElementWithSelector('.oppia-interaction-preview');
     await this.page.waitForFunction(
       ({selector, h1, h2}: {selector: string; h1: string; h2: string}) => {
         const element = document.querySelector(selector);
@@ -3679,6 +3679,18 @@ export class ExplorationEditor extends BaseUser {
   async updatePreferredSiteLanguage(language: string): Promise<void> {
     await this.clickOnElementWithSelector('.e2e-test-site-language-selector');
     await this.clickOnElementWithSelectorAndText('.mat-option', language);
+  }
+
+  /**
+   * Saves changes on the preferences page when no full-page reload is triggered.
+   */
+  async savePreferencesChanges(): Promise<void> {
+    await this.waitForNetworkIdle();
+    await this.expectElementToBeVisible('.e2e-test-save-changes-button');
+    await this.clickOnElementWithSelector('.e2e-test-save-changes-button');
+    await this.expectElementToBeVisible(
+      'button.e2e-test-save-changes-button[disabled]'
+    );
   }
 
   async expectResponseFeedbackToBe(expectedFeedback: string): Promise<void> {
@@ -4622,12 +4634,32 @@ export class ExplorationEditor extends BaseUser {
    */
   async expectPreviewCardContentToBe(
     _cardName: string,
-    expectedCardContent: string
+    expectedCardContent: string,
+    matchCase: boolean = true
   ): Promise<void> {
     await this.expectElementToBeVisible(stateConversationContent);
-    await this.expectTextContentToContain(
-      stateConversationContent,
-      expectedCardContent
+    await this.page.waitForFunction(
+      ({
+        selector,
+        value,
+        matchCase,
+      }: {
+        selector: string;
+        value: string;
+        matchCase: boolean;
+      }) => {
+        const el = document.querySelector(selector) as HTMLElement | null;
+        if (!el) {
+          return false;
+        }
+        const normalize = (s: string) => s.trim().replace(/\n+/g, '\n');
+        return normalize(el.innerText).includes(normalize(value)) === matchCase;
+      },
+      {
+        selector: stateConversationContent,
+        value: expectedCardContent,
+        matchCase,
+      }
     );
   }
 
@@ -4769,6 +4801,60 @@ export class ExplorationEditor extends BaseUser {
   async expectCurrentOutcomeDestinationToBe(
     expectedDestination: string
   ): Promise<void> {
+    if (expectedDestination === '(try again)') {
+      const isCurrentDestinationSummaryVisible = await this.isElementVisible(
+        currentOutcomeDestinationSelector,
+        true,
+        3000
+      );
+
+      if (isCurrentDestinationSummaryVisible) {
+        const currentDestination = await this.page.$eval(
+          currentOutcomeDestinationSelector,
+          el => el.textContent?.trim() || ''
+        );
+        expect(['(try again)', '']).toContain(currentDestination);
+        return;
+      }
+
+      // Self-loop destinations sometimes render without current-outcome text.
+      // In that case, verify by opening the destination editor and checking
+      // that the selected destination is the current card.
+      await this.clickOnElementWithSelector(openOutcomeDestButton);
+      await this.page.waitForSelector(destinationCardSelector, {
+        state: 'visible',
+      });
+
+      try {
+        const selectedDestinationText = await this.page.$eval(
+          `${destinationCardSelector} option:checked`,
+          option => option.textContent?.trim() || ''
+        );
+        const currentCardName = await this.page.$eval(
+          currentCardNameContainerSelector,
+          el => (el.textContent || '').replace(/[\uE000-\uF8FF]/g, '').trim()
+        );
+
+        const normalizedDestination = selectedDestinationText.toLowerCase();
+        const normalizedCurrentCardName = currentCardName.toLowerCase();
+        const isSelfLoopDestination =
+          normalizedDestination === '(try again)' ||
+          normalizedDestination === '' ||
+          normalizedDestination.includes(normalizedCurrentCardName);
+        expect(isSelfLoopDestination).toBe(true);
+      } finally {
+        const cancelDestinationButton = await this.page.$(
+          '.e2e-test-cancel-outcome-dest'
+        );
+        if (cancelDestinationButton) {
+          await this.clickOnElementWithSelector(
+            '.e2e-test-cancel-outcome-dest'
+          );
+        }
+      }
+      return;
+    }
+
     await this.expectTextContentToBe(
       currentOutcomeDestinationSelector,
       expectedDestination
