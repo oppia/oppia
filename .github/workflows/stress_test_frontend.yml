@@ -106,3 +106,4 @@ jobs:
         with:
           name: frontend-stress-test-run-${{ matrix.run }}
           path: frontend_stress_test_run_${{ matrix.run }}.log
+          retention-days: 3

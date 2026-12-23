@@ -50,7 +50,6 @@ mat-icon.unpin-icon {
   background-color: #6f817f;
   color: #fff;
   -webkit-transition: background-color 200ms ease-out;
-  -ms-transition: background-color 200ms ease-out;
   transition: background-color 200ms ease-out;
 }
 .oppia-opportunities-progress-bar {
@@ -150,7 +149,6 @@ mat-icon.unpin-icon {
 .oppia-animate-fadein {
   -webkit-animation: fadein 0.5s linear 1 normal forwards; /* Safari, Chrome and Opera > 12.1 */
   -moz-animation: fadein 0.5s linear 1 normal forwards; /* Firefox < 16 */
-  -ms-animation: fadein 0.5s linear 1 normal forwards; /* Internet Explorer */
   -o-animation: fadein 0.5s linear 1 normal forwards; /* Opera < 12.1 */
   animation: fadein 0.5s linear 1 normal forwards;
 }

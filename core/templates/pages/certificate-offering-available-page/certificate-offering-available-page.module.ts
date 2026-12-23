@@ -35,9 +35,5 @@ import {CertificateOfferingAvailablePageRoutingModule} from './certificate-offer
     AvailableCertificateOfferingPageRootComponent,
     AvailableCertificateOfferingPageComponent,
   ],
-  entryComponents: [
-    AvailableCertificateOfferingPageRootComponent,
-    AvailableCertificateOfferingPageComponent,
-  ],
 })
 export class CertificateOfferingAvailablePageModule {}
