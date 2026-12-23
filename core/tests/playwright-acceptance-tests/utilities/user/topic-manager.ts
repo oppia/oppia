@@ -2359,14 +2359,6 @@ export class TopicManager extends BaseUser {
   }
 
   /**
-   * Navigates to the skills tab in the topics and skills dashboard.
-   */
-  async navigateToSkillsTab(): Promise<void> {
-    await this.expectElementToBeVisible(skillsTab);
-    await this.clickOnElementWithSelector(skillsTab);
-  }
-
-  /**
    * Checks if the topic name field is disabled as a topic manager cannot edit
    * the topic name of unassigned topics.
    */
