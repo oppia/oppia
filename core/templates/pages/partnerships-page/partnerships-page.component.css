@@ -31,11 +31,17 @@
   color: #03655f;
   font-family: "Capriola", "Roboto", Arial, sans-serif;
   font-size: 1.6em;
+  font-weight: bold;
+  line-height: 1.1;
+  margin: 18px 0;
 }
 
 .oppia-partnerships-h4 {
   font-family: "Capriola", "Roboto", Arial, sans-serif;
   font-size: 1.3em;
+  font-weight: 500;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
 }
 
 .oppia-partnerships-list {

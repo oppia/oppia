@@ -49,6 +49,7 @@ import {UrlService} from 'services/contextual/url.service';
 import {ContentTranslationManagerService} from 'pages/exploration-player-page/services/content-translation-manager.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {FeedbackModalComponent} from '../../../base-components/feedback-modal.component';
+import enTranslations from '../../../../../assets/i18n/en.json';
 
 class MockPlatformFeatureService {
   status = {
@@ -991,7 +992,7 @@ describe('TopNavigationBarComponent', () => {
     expect(component.authStatusResolved).toBe(true);
   }));
 
-  it('should use currentLanguageCode in language dropdown aria-label when window is narrow', () => {
+  it('should interpolate the selected language in the language dropdown aria-label', () => {
     const translateCalls: {
       value: string;
       params?: {[key: string]: string};
@@ -1017,41 +1018,22 @@ describe('TopNavigationBarComponent', () => {
       languageDropdownButton.nativeElement.getAttribute('aria-label')
     ).toBe('I18N_TOPNAV_LANGUAGE_SELECTOR_LABEL');
 
-    const ariaLabelCall = translateCalls
+    const narrowAriaLabelCall = translateCalls
       .filter(call => call.value === 'I18N_TOPNAV_LANGUAGE_SELECTOR_LABEL')
       .pop();
-    expect(ariaLabelCall?.params?.language).toBe('en');
-  });
+    expect(narrowAriaLabelCall?.params?.language).toBe('en');
 
-  it('should use currentLanguageText in language dropdown aria-label when window is wide', () => {
-    const translateCalls: {
-      value: string;
-      params?: {[key: string]: string};
-    }[] = [];
-    spyOn(MockTranslatePipe.prototype, 'transform').and.callFake(
-      (value: string, params?: {[key: string]: string}) => {
-        translateCalls.push({value, params});
-        return value;
-      }
-    );
-
-    fixture.detectChanges();
     component.windowIsNarrow = false;
-    component.currentLanguageCode = 'en';
-    component.currentLanguageText = 'English';
     fixture.detectChanges();
 
-    const languageDropdownButton = fixture.debugElement.query(
-      By.css('.oppia-language-dropdown-button')
-    );
-    expect(languageDropdownButton).toBeTruthy();
-    expect(
-      languageDropdownButton.nativeElement.getAttribute('aria-label')
-    ).toBe('I18N_TOPNAV_LANGUAGE_SELECTOR_LABEL');
-
-    const ariaLabelCall = translateCalls
+    const wideAriaLabelCall = translateCalls
       .filter(call => call.value === 'I18N_TOPNAV_LANGUAGE_SELECTOR_LABEL')
       .pop();
-    expect(ariaLabelCall?.params?.language).toBe('English');
+    expect(wideAriaLabelCall?.params?.language).toBe('English');
+
+    // The aria-label translation must interpolate the selected language.
+    expect(enTranslations.I18N_TOPNAV_LANGUAGE_SELECTOR_LABEL).toContain(
+      '{{language}}'
+    );
   });
 });

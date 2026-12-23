@@ -221,32 +221,43 @@ describe('Android page', () => {
     // web carousel.
     expect(indicatorButtons.length).toBe(8);
 
-    const expectedLabels = carouselComponent.FEATURE_TEXT_KEYS;
-    [0, 4].forEach(groupStart => {
-      for (let i = 0; i < expectedLabels.length; i++) {
-        const button = indicatorButtons[groupStart + i];
-        expect(button.getAttribute('aria-label')).toBe(expectedLabels[i]);
-        expect(button.getAttribute('aria-pressed')).toBe(
-          i === carouselComponent.featuresShown ? 'true' : 'false'
-        );
-      }
+    // Both the tablet and web carousels render the same four feature keys.
+    const expectedLabels = [
+      'I18N_ANDROID_PAGE_FEATURE_TEXT_1',
+      'I18N_ANDROID_PAGE_FEATURE_TEXT_2',
+      'I18N_ANDROID_PAGE_FEATURE_TEXT_3',
+      'I18N_ANDROID_PAGE_FEATURE_TEXT_4',
+      'I18N_ANDROID_PAGE_FEATURE_TEXT_1',
+      'I18N_ANDROID_PAGE_FEATURE_TEXT_2',
+      'I18N_ANDROID_PAGE_FEATURE_TEXT_3',
+      'I18N_ANDROID_PAGE_FEATURE_TEXT_4',
+    ];
+    indicatorButtons.forEach((button, index) => {
+      expect(button.getAttribute('aria-label')).toBe(expectedLabels[index]);
+      expect(button.getAttribute('aria-pressed')).toBe(
+        index % 4 === carouselComponent.featuresShown ? 'true' : 'false'
+      );
     });
   });
 
-  it('should update carousel indicator aria-pressed when feature selection changes', () => {
+  it('should update featuresShown when a carousel indicator is clicked', () => {
     const fixture = TestBed.createComponent(AndroidPageComponent);
     const carouselComponent = fixture.componentInstance;
     fixture.detectChanges();
 
-    carouselComponent.changeFeaturesShown(2);
-    fixture.detectChanges();
-
     const indicatorButtons: NodeListOf<HTMLElement> =
       fixture.nativeElement.querySelectorAll('.oppia-android-carousel-item');
-    expect(indicatorButtons[2].getAttribute('aria-pressed')).toBe('true');
-    expect(indicatorButtons[3].getAttribute('aria-pressed')).toBe('false');
-    expect(indicatorButtons[6].getAttribute('aria-pressed')).toBe('true');
-    expect(indicatorButtons[7].getAttribute('aria-pressed')).toBe('false');
+    expect(indicatorButtons.length).toBe(8);
+
+    // Each carousel restarts its feature index at 0, so clicking the
+    // indicators in order cycles featuresShown through 0, 1, 2, 3 twice.
+    for (let i = 0; i < indicatorButtons.length; i++) {
+      indicatorButtons[i].click();
+      fixture.detectChanges();
+
+      expect(carouselComponent.featuresShown).toBe(i % 4);
+      expect(indicatorButtons[i].getAttribute('aria-pressed')).toBe('true');
+    }
   });
 
   it('should set aria-labels on carousel previous and next buttons', () => {

@@ -166,12 +166,13 @@ describe('CtaSectionComponent', () => {
         `#oppia-cta-accordion-panel-${index}`
       );
 
-    // Initially the volunteer panel (index 1) is open.
+    // Initially the volunteer panel (index 1) is open. Closed panels are not
+    // rendered at all, matching the lazy rendering of ngb-accordion.
     expect(component.openAccordionPanelIndex).toBe(1);
     expect(accordionToggle(1).getAttribute('aria-expanded')).toBe('true');
-    expect(accordionPanel(1).hasAttribute('hidden')).toBeFalse();
+    expect(accordionPanel(1)).not.toBeNull();
     expect(accordionToggle(0).getAttribute('aria-expanded')).toBe('false');
-    expect(accordionPanel(0).hasAttribute('hidden')).toBeTrue();
+    expect(accordionPanel(0)).toBeNull();
     expect(accordionToggle(0).getAttribute('aria-controls')).toBe(
       'oppia-cta-accordion-panel-0'
     );
@@ -180,14 +181,14 @@ describe('CtaSectionComponent', () => {
     fixture.detectChanges();
     expect(component.openAccordionPanelIndex).toBe(0);
     expect(accordionToggle(0).getAttribute('aria-expanded')).toBe('true');
-    expect(accordionPanel(0).hasAttribute('hidden')).toBeFalse();
+    expect(accordionPanel(0)).not.toBeNull();
     expect(accordionToggle(1).getAttribute('aria-expanded')).toBe('false');
-    expect(accordionPanel(1).hasAttribute('hidden')).toBeTrue();
+    expect(accordionPanel(1)).toBeNull();
 
     accordionToggle(0).click();
     fixture.detectChanges();
     expect(component.openAccordionPanelIndex).toBeNull();
     expect(accordionToggle(0).getAttribute('aria-expanded')).toBe('false');
-    expect(accordionPanel(0).hasAttribute('hidden')).toBeTrue();
+    expect(accordionPanel(0)).toBeNull();
   });
 });
