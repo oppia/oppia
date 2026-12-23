@@ -1085,6 +1085,81 @@ class VoiceoverRegenerationTests(test_utils.GenericTestBase):
         """
         pass
 
+    def test_rule_input_only_regeneration_completes_parent_task(
+        self,
+    ) -> None:
+        task_run_id = 'rule_input_only_task'
+        task_name = (
+            'projects/dev-project-id/locations/us-central/'
+            'queues/voiceover-regeneration/tasks/rule-input-only'
+        )
+        taskqueue_services.create_new_cloud_task_model(
+            task_run_id,
+            task_name,
+            'regenerate_voiceovers_on_exploration_update',
+        )
+
+        voiceover_services.regenerate_voiceovers_for_given_contents(
+            'exp_id_1',
+            2,
+            {'en': {'rule_input_141': 'answer'}},
+            task_run_id,
+            {'exploration_title': 'Test Exploration'},
+        )
+
+        parent_task = taskqueue_services.get_cloud_task_run_by_model_id(
+            task_run_id
+        )
+        assert parent_task is not None
+        self.assertEqual(parent_task.latest_job_state, 'SUCCEEDED')
+        self.assertDictEqual(
+            parent_task.additional_contextual_information,
+            {
+                'exploration_title': 'Test Exploration',
+                'language_accents': '',
+            },
+        )
+
+    def test_mixed_content_regeneration_keeps_parent_task_pending(
+        self,
+    ) -> None:
+        task_run_id = 'mixed_content_task'
+        task_name = (
+            'projects/dev-project-id/locations/us-central/'
+            'queues/voiceover-regeneration/tasks/mixed-content'
+        )
+        taskqueue_services.create_new_cloud_task_model(
+            task_run_id,
+            task_name,
+            'regenerate_voiceovers_on_exploration_update',
+        )
+
+        voiceover_services.regenerate_voiceovers_for_given_contents(
+            'exp_id_1',
+            2,
+            {
+                'en': {
+                    'rule_input_141': 'answer',
+                    'content_5': self.new_content_html,
+                },
+            },
+            task_run_id,
+            {},
+        )
+
+        parent_task = taskqueue_services.get_cloud_task_run_by_model_id(
+            task_run_id
+        )
+        assert parent_task is not None
+        self.assertEqual(parent_task.latest_job_state, 'PENDING')
+
+        child_tasks = [
+            task
+            for task in taskqueue_services.get_all_cloud_task_runs()
+            if task.function_id == 'regenerate_voiceovers_for_batch_contents'
+        ]
+        self.assertEqual(len(child_tasks), 2)
+
     def test_should_regenerate_voiceover_for_curated_exploration_content_update(
         self,
     ) -> None:
@@ -1316,6 +1391,8 @@ class VoiceoverRegenerationTests(test_utils.GenericTestBase):
         self.voiceover_autogeneration_policy_model.language_codes_mapping = {
             'en': {'en-US': False}
         }
+        self.voiceover_autogeneration_policy_model.update_timestamps()
+        self.voiceover_autogeneration_policy_model.put()
 
         entity_voiceovers_models = (
             voiceover_services.get_entity_voiceovers_for_given_exploration(
@@ -1362,6 +1439,12 @@ class VoiceoverRegenerationTests(test_utils.GenericTestBase):
         # Since the autogeneration is disabled for 'en-US', no voiceovers
         # should be regenerated.
         self.assertEqual(len(entity_voiceovers_models), 0)
+
+        parent_task = taskqueue_services.get_cloud_task_run_by_model_id(
+            parent_cloud_task_model_id
+        )
+        assert parent_task is not None
+        self.assertEqual(parent_task.latest_job_state, 'SUCCEEDED')
 
     @test_utils.set_platform_parameters(
         [

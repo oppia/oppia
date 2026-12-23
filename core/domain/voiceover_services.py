@@ -1050,6 +1050,27 @@ def regenerate_voiceovers_for_given_contents(
             language_accent_codes
         )
 
+    # Complete the parent task when there are no eligible contents
+    # to regenerate, since no child tasks will be enqueued.
+    if not any(
+        content_mapping
+        and language_code_to_autogeneratable_accent_codes.get(language_code)
+        for language_code, content_mapping in (
+            language_code_to_contents_mapping.items()
+        )
+    ):
+        parent_cloud_task_run = (
+            taskqueue_services.get_cloud_task_run_by_model_id(task_run_id)
+        )
+        assert parent_cloud_task_run is not None
+        parent_cloud_task_run.additional_contextual_information = {
+            **additional_contextual_information,
+            'language_accents': '',
+        }
+        parent_cloud_task_run.latest_job_state = 'SUCCEEDED'
+        taskqueue_services.update_cloud_task_run_model(parent_cloud_task_run)
+        return
+
     voiceover_regeneration_job = voiceover_cloud_task_services.create_voiceover_regeneration_task_with_status_generating(
         exploration_id,
         task_run_id,
