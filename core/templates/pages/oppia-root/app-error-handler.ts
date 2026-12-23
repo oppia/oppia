@@ -64,12 +64,10 @@ export class AppErrorHandler extends ErrorHandler {
   handleError(error: Error): void {
     // The firebase.auth.Error is not compatible with javascript's Error type.
     // That's why explicit type conversion is used here.
-    const errorWithCode = error as unknown as {code?: unknown};
+    const firebaseError: Error & {code?: string} = error;
     if (
-      typeof error === 'object' &&
-      error !== null &&
-      typeof errorWithCode.code === 'string' &&
-      AppErrorHandler.EXPECTED_ERROR_CODES.includes(errorWithCode.code)
+      typeof firebaseError.code === 'string' &&
+      AppErrorHandler.EXPECTED_ERROR_CODES.includes(firebaseError.code)
     ) {
       return;
     }
