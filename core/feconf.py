@@ -297,6 +297,11 @@ CURRENT_DASHBOARD_STATS_SCHEMA_VERSION = 1
 # The earliest supported version of the exploration states blob schema.
 EARLIEST_SUPPORTED_STATE_SCHEMA_VERSION = 41
 
+# The version number of a newly created versioned entity (such as an
+# exploration, collection, skill, story, topic, subtopic page, study guide
+# or question) before it is saved to the datastore for the first time.
+INITIAL_ENTITY_VERSION = 0
+
 # The current version of the exploration states blob schema. If any backward-
 # incompatible changes are made to the states blob schema in the data store,
 # this version number must be changed and the exploration migration job
@@ -344,6 +349,10 @@ CURRENT_LEARNER_ANSWER_INFO_SCHEMA_VERSION = 1
 # This value should be updated if the schema of PlatformParameterRule dict
 # schema changes.
 CURRENT_PLATFORM_PARAMETER_RULE_SCHEMA_VERSION = 1
+
+# This value should be updated if the schema of AndroidPlatformParameterRule dict
+# schema changes.
+CURRENT_ANDROID_PLATFORM_PARAMETER_RULE_SCHEMA_VERSION = 1
 
 # This value should be updated if the schema of FeedbackSessionLogModel
 # schema changes.
@@ -398,6 +407,10 @@ EXPLORATION_METADATA_CONTENT_ID_PREFIX = 'exploration_'
 EXPLORATION_TITLE_CONTENT_ID = 'exploration_title'
 EXPLORATION_OBJECTIVE_CONTENT_ID = 'exploration_objective'
 EXPLORATION_TAG_CONTENT_ID_PREFIX = 'exploration_tag'
+
+# Content IDs for topic metadata translations.
+TOPIC_NAME_CONTENT_ID = 'topic_name'
+TOPIC_DESCRIPTION_CONTENT_ID = 'topic_description'
 
 # Character limit for exploration title translation.
 EXPLORATION_TITLE_TRANSLATION_CHAR_LIMIT = 36
@@ -677,6 +690,9 @@ EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_CHAPTERS = (
     'notify_curriculum_admins_chapters'
 )
 EMAIL_INTENT_VOICEOVER_REGENERATION = 'voiceover_regeneration'
+EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED = (
+    'notify_curriculum_admins_story_temporarily_unpublished'
+)
 
 MESSAGE_TYPE_FEEDBACK = 'feedback'
 MESSAGE_TYPE_SUGGESTION = 'suggestion'
@@ -712,7 +728,9 @@ VALID_MODERATOR_ACTIONS: Dict[
 }
 
 # When the site terms were last updated, in UTC.
-TERMS_PAGE_LAST_UPDATED_UTC = datetime.datetime(2020, 10, 19)
+TERMS_PAGE_LAST_UPDATED_UTC = datetime.datetime(
+    2020, 10, 19, tzinfo=datetime.timezone.utc
+)
 
 # Format of string for dashboard statistics logs.
 # NOTE TO DEVELOPERS: This format should not be changed, since it is used in
@@ -722,7 +740,7 @@ DASHBOARD_STATS_DATETIME_STRING_FORMAT = '%Y-%m-%d'
 # Timestamp in sec since epoch for Mar 1 2021 12:00:00 UTC for the earliest
 # datetime that a report could be received.
 EARLIEST_APP_FEEDBACK_REPORT_DATETIME = datetime.datetime.fromtimestamp(
-    1614556800
+    1614556800, datetime.timezone.utc
 )
 
 # The minimum and maximum package version codes for Oppia Android.
