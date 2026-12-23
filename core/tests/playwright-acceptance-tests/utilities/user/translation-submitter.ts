@@ -1,10 +1,10 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//      http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS-IS" BASIS,
@@ -13,85 +13,78 @@
 // limitations under the License.
 
 /**
- * @fileoverview Utility class for translation submitter.
+ * @fileoverview Utility class for translation submitters.
  */
 
 import {expect, Page} from '@playwright/test';
-import {Contributor} from './contributor';
+import {BaseUser} from '../common/playwright-utils';
+import {
+  getTranslationOpportunityCard,
+  opportunityTranslateButtonSelector,
+} from './contributor';
 
-const opportunityItemSelector = '.e2e-test-opportunity-list-item';
-const opportunityItemHeadingSelector =
-  '.e2e-test-opportunity-list-item-heading';
-const opportunitySubHeadingSelector =
-  '.e2e-test-opportunity-list-item-subheading';
-const opportunityTranslateButtonSelector =
-  '.e2e-test-opportunity-list-item-button';
 const translateTextModalHeaderContainerSelector =
   '.e2e-test-translate-text-header-container';
-const textToTranslateContainerSelector = '.oppia-text-to-translate-container';
-const skipTranslationButtonSelector = '.e2e-test-skip-translation-button';
-const rteEditorBodySelector = '.e2e-test-rte';
 
-export class TranslationSubmitter extends Contributor {
+const textToTranslateContainerSelector = '.oppia-text-to-translate-container';
+
+const skipTranslationButtonSelector = '.e2e-test-skip-translation-button';
+
+const toastMessageSelector = '.e2e-test-toast-message';
+const translationSubmittedToastMessage = 'Submitted translation for review.';
+
+const translateButtonClickAttempts = 3;
+const translateModalTimeoutMsecs = 10000;
+
+export class TranslationSubmitter extends BaseUser {
+  /** Verifies the V2 submission confirmation toast. */
+  async expectTranslationSubmittedToast(): Promise<void> {
+    const submittedToast = this.page
+      .locator(toastMessageSelector)
+      .filter({hasText: translationSubmittedToastMessage})
+      .last();
+    await expect(submittedToast).toBeVisible();
+  }
+
   /**
-   * Opens a translation opportunity for the given chapter and story.
+   * Clicks the translate button for the specified chapter and story.
+   *
+   * The opportunity list can re-render after filtering, so the opportunity
+   * and translate button are located again on each attempt.
+   *
+   * @param chapterName - The name of the chapter.
+   * @param storyName - The name of the story.
    */
   async clickOnTranslateButtonInTranslateTextTab(
     chapterName: string,
     storyName: string
   ): Promise<void> {
-    const escapeRegex = (text: string): string =>
-      text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const heading = this.page
-      .locator(opportunityItemHeadingSelector)
-      .filter({
-        hasText: new RegExp(`^\\s*${escapeRegex(chapterName)}\\s*$`),
-      })
-      .or(
-        this.page.locator(
-          `${opportunityItemHeadingSelector}[title=${JSON.stringify(chapterName)}]`
-        )
+    for (let attempt = 1; attempt <= translateButtonClickAttempts; attempt++) {
+      const opportunityItem = await getTranslationOpportunityCard(
+        this.page,
+        chapterName,
+        storyName
       );
 
-    const subheading = this.page
-      .locator(opportunitySubHeadingSelector)
-      .filter({hasText: new RegExp(escapeRegex(storyName))})
-      .or(
-        this.page.locator(
-          `${opportunitySubHeadingSelector}[title*=${JSON.stringify(storyName)}]`
-        )
-      );
+      const translateButton = opportunityItem
+        .locator(opportunityTranslateButtonSelector)
+        .first();
 
-    const opportunity = this.page
-      .locator(opportunityItemSelector)
-      .filter({has: heading})
-      .filter({has: subheading});
-
-    const modal = this.page.locator(translateTextModalHeaderContainerSelector);
-
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      if (await modal.isVisible()) {
-        return;
-      }
-
-      await this.page.mouse.move(0, 0);
-
-      await expect(opportunity).toHaveCount(1, {
-        timeout: 30000,
-      });
-
-      const button = opportunity.locator(opportunityTranslateButtonSelector);
-
-      await expect(button).toBeVisible();
-      await button.evaluate(el => el.scrollIntoView({block: 'end'}));
-      await button.click();
+      await translateButton.waitFor({state: 'visible'});
+      await translateButton.scrollIntoViewIfNeeded();
+      await translateButton.click();
 
       try {
-        await expect(modal).toBeVisible({timeout: 10000});
+        await this.page
+          .locator(translateTextModalHeaderContainerSelector)
+          .waitFor({
+            state: 'visible',
+            timeout: translateModalTimeoutMsecs,
+          });
+
         return;
       } catch (error) {
-        if (attempt === 3) {
+        if (attempt === translateButtonClickAttempts) {
           throw error;
         }
       }
@@ -99,56 +92,26 @@ export class TranslationSubmitter extends Contributor {
   }
 
   /**
-   * Enters text into the rich text editor.
-   */
-  async typeTextForRTE(text: string): Promise<void> {
-    const editor = this.page.locator(rteEditorBodySelector);
-
-    await expect(editor).toBeVisible();
-
-    const isFocused = await editor.evaluate(el =>
-      el.contains(document.activeElement)
-    );
-
-    if (!isFocused) {
-      await editor.click();
-    }
-
-    await this.page.keyboard.insertText(text);
-    await this.page.keyboard.press('Enter');
-
-    await expect(editor).toContainText(text);
-  }
-
-  /**
-   * Skips the current translation and waits for the next item.
+   * Skips the current translation and loads the next translation.
    */
   async clickOnSkipTranslationButton(): Promise<void> {
-    const source = this.page.locator(textToTranslateContainerSelector);
+    const textToTranslate = this.page.locator(textToTranslateContainerSelector);
 
-    await expect(source).toBeVisible();
+    await textToTranslate.waitFor({state: 'visible'});
 
-    const previousContent = await source.textContent();
+    const previousContent = await textToTranslate.textContent();
 
     const skipButton = this.page.locator(skipTranslationButtonSelector);
 
-    await expect(skipButton).toBeVisible();
+    await skipButton.waitFor({state: 'visible'});
     await skipButton.click();
 
-    await this.page.waitForFunction(
-      ({selector, previousContent}) => {
-        const element = document.querySelector(selector);
-        return element !== null && element.textContent !== previousContent;
-      },
-      {
-        selector: textToTranslateContainerSelector,
-        previousContent,
-      }
-    );
-
-    await expect(source).toBeVisible();
+    await expect(textToTranslate).not.toHaveText(previousContent ?? '');
   }
 }
 
-export const TranslationSubmitterFactory = (page: Page): TranslationSubmitter =>
-  new TranslationSubmitter(page);
+export const TranslationSubmitterFactory = (
+  page: Page
+): TranslationSubmitter => {
+  return new TranslationSubmitter(page);
+};

@@ -13,52 +13,66 @@
 // limitations under the License.
 
 /**
- * @fileoverview Translation admin role utility file.
+ * @fileoverview Utility class for translation admins.
  */
 
-import {expect, Page} from '@playwright/test';
+import {Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
+import testConstants from '../common/test-constants';
+
+const ContributorDashboardAdminUrl =
+  testConstants.URLs.ContributorDashboardAdmin;
 
 const translationRightValue = 'translation';
 
+// "Add Contribution Rights" form elements.
 const addContributorUsernameInput = 'input#add-contribution-rights-user-input';
-const addContributionRightsCategorySelect =
+const addContributonRightsCategorySelect =
   'select#add-contribution-rights-category-select';
-const addContributionRightsLanguageDropdown =
+const addContributonRightsLanguageDropdown =
   'select#add-contribution-rights-language-select';
 const addContributionRightsSubmitButton =
   'button#add-contribution-rights-submit-button';
 
+const actionStatusMessageSelector = '.e2e-test-status-message';
+
 export class TranslationAdmin extends BaseUser {
   /**
-   * Grants translation review rights to a user.
+   * Navigates to the contributor dashboard admin page as translation admin.
+   */
+  async navigateToContributorDashboardAdminPageAsTranslationAdmin(): Promise<void> {
+    await this.goto(ContributorDashboardAdminUrl);
+  }
+
+  /**
+   * Adds translation review rights for a user in the given language.
+   *
    * @param username - The username of the user.
-   * @param languageCode - The language code of the language.
+   * @param languageCode - The language code (e.g. 'hi' for Hindi).
    */
   async addTranslationLanguageReviewRights(
     username: string,
     languageCode: string
   ): Promise<void> {
-    await this.page
-      .locator(addContributorUsernameInput)
-      .fill(username, {timeout: 15000});
+    await this.expectElementToBeVisible(addContributorUsernameInput);
+    await this.typeInInputField(addContributorUsernameInput, username);
+    await this.select(
+      addContributonRightsCategorySelect,
+      translationRightValue
+    );
+    await this.select(addContributonRightsLanguageDropdown, languageCode);
+    await this.clickOnElementWithSelector(addContributionRightsSubmitButton);
 
-    await this.page
-      .locator(addContributionRightsCategorySelect)
-      .selectOption(translationRightValue);
-
-    await this.page
-      .locator(addContributionRightsLanguageDropdown)
-      .selectOption(languageCode);
-
-    await this.page.locator(addContributionRightsSubmitButton).click();
-
-    await expect(this.page.locator('.e2e-test-status-message')).toContainText(
-      'Success.',
-      {timeout: 30000}
+    // The status message first shows 'Adding contribution rights...' and
+    // then changes to 'Success.' once the rights have been granted.
+    await this.waitForNetworkIdle();
+    await this.expectTextContentToContain(
+      actionStatusMessageSelector,
+      'Success.'
     );
   }
 }
 
-export const TranslationAdminFactory = (page: Page): TranslationAdmin =>
-  new TranslationAdmin(page);
+export const TranslationAdminFactory = (page: Page): TranslationAdmin => {
+  return new TranslationAdmin(page);
+};

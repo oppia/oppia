@@ -22,13 +22,19 @@
 import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
-import {Contributor} from '../../utilities/user/contributor';
+import {
+  Contributor,
+  ContributorFactory,
+} from '../../utilities/user/contributor';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
 import {ExplorationEditor} from '../../utilities/user/exploration-editor';
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
 import {TopicManager} from '../../utilities/user/topic-manager';
 import {TranslationReviewer} from '../../utilities/user/translation-reviewer';
-import {TranslationSubmitter} from '../../utilities/user/translation-submitter';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../../utilities/user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 test.describe.configure({mode: 'serial'});
@@ -44,7 +50,10 @@ test.describe('Translation Submitter', function () {
     translationSubmitter = await UserFactory.createNewUser(
       'translator',
       'translator@example.com',
-      browser
+      browser,
+      [],
+      undefined,
+      [ContributorFactory, TranslationSubmitterFactory]
     );
 
     curriculumAdm = await UserFactory.createNewUser(
@@ -59,13 +68,14 @@ test.describe('Translation Submitter', function () {
       'translation_reviewer@example.com',
       browser,
       [ROLES.TRANSLATION_REVIEWER],
-      'hi'
+      'hi',
+      [ContributorFactory]
     );
 
     // Create a curated exploration.
     const explorationId =
       await curriculumAdm.createAndPublishExplorationWithCards('Fair Share');
-    await curriculumAdm.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await curriculumAdm.navigateToTopicAndSkillsDashboardPage();
     await curriculumAdm.createAndPublishTopic(
       'Fractions',
       'Fraction Foundations',
@@ -89,7 +99,7 @@ test.describe('Translation Submitter', function () {
 
     await translationSubmitter.clickOnTranslateButtonInTranslateTextTab(
       'Cutting the Pies',
-      'Fractions - The Picnic Problem'
+      'The Picnic Problem'
     );
     await translationSubmitter.typeTextForRTE('सामग्री 0');
     await translationSubmitter.clickOnElementWithText(
