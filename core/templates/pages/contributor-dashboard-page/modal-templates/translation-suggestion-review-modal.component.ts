@@ -92,7 +92,7 @@ export interface ActiveSuggestionDict {
   suggestion_type: string;
   target_id: string;
   target_type: string;
-  new_image_filenames: string[];
+  new_image_filenames?: string[];
 }
 
 // Details are null if suggestion's corresponding opportunity is deleted.
