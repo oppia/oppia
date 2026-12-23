@@ -607,11 +607,13 @@ describe('Lesson Information card modal component', () => {
       );
       createAccountButton = saveProgressMenu.querySelector(
         '.create-account-btn'
-      );
-      signInButton = saveProgressMenu.querySelector('.sign-in-link');
+      ) as HTMLElement;
+      signInButton = saveProgressMenu.querySelector(
+        '.sign-in-link'
+      ) as HTMLElement;
       closeButton = saveProgressMenu.querySelector(
         '.save-progress-close-button'
-      );
+      ) as HTMLElement;
     });
 
     const pressTab = (
@@ -643,7 +645,7 @@ describe('Lesson Information card modal component', () => {
     });
 
     it('should mark the menu as a modal dialog named by its heading', () => {
-      const heading = saveProgressMenu.querySelector('h3');
+      const heading = saveProgressMenu.querySelector('h3') as HTMLElement;
 
       expect(saveProgressMenu.getAttribute('role')).toBe('dialog');
       expect(saveProgressMenu.getAttribute('aria-modal')).toBe('true');
@@ -658,7 +660,7 @@ describe('Lesson Information card modal component', () => {
       const event = pressTab(closeButton);
 
       expect(document.activeElement).toBe(createAccountButton);
-      expect(event.defaultPrevented).toBeTrue();
+      expect(event.defaultPrevented).toBe(true);
       expect(outsideKeydownListener).not.toHaveBeenCalled();
     });
 
@@ -668,7 +670,7 @@ describe('Lesson Information card modal component', () => {
       const event = pressTab(createAccountButton, true);
 
       expect(document.activeElement).toBe(closeButton);
-      expect(event.defaultPrevented).toBeTrue();
+      expect(event.defaultPrevented).toBe(true);
     });
 
     it('should let Tab move normally between elements inside the menu', () => {
@@ -677,7 +679,7 @@ describe('Lesson Information card modal component', () => {
       const event = pressTab(createAccountButton);
 
       expect(document.activeElement).toBe(createAccountButton);
-      expect(event.defaultPrevented).toBeFalse();
+      expect(event.defaultPrevented).toBe(false);
     });
 
     it('should let Shift+Tab move normally from a middle element', () => {
@@ -685,7 +687,7 @@ describe('Lesson Information card modal component', () => {
 
       const event = pressTab(signInButton, true);
 
-      expect(event.defaultPrevented).toBeFalse();
+      expect(event.defaultPrevented).toBe(false);
     });
 
     it('should ignore keys other than Tab', () => {
@@ -699,7 +701,7 @@ describe('Lesson Information card modal component', () => {
       closeButton.dispatchEvent(event);
 
       expect(document.activeElement).toBe(closeButton);
-      expect(event.defaultPrevented).toBeFalse();
+      expect(event.defaultPrevented).toBe(false);
     });
   });
 
