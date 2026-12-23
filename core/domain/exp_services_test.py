@@ -3985,6 +3985,97 @@ class UpdateStateTests(ExplorationServicesUnitTests):
                 ],
             )
 
+    def test_apply_change_list_raises_validation_error_for_rename_missing_state(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'State MissingState does not exist'
+        ):
+            exp_services.apply_change_list(
+                self.EXP_0_ID,
+                [
+                    exp_domain.ExplorationChange(
+                        {
+                            'cmd': exp_domain.CMD_RENAME_STATE,
+                            'old_state_name': 'MissingState',
+                            'new_state_name': 'NewState',
+                        }
+                    )
+                ],
+            )
+
+    def test_apply_change_list_raises_validation_error_for_duplicate_rename(
+        self,
+    ) -> None:
+        exploration = exp_fetchers.get_exploration_by_id(self.EXP_0_ID)
+        content_id_generator = translation_domain.ContentIdGenerator(
+            exploration.next_content_id_index
+        )
+        exp_services.update_exploration(
+            self.owner_id,
+            self.EXP_0_ID,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': exp_domain.CMD_ADD_STATE,
+                        'state_name': 'SecondState',
+                        'content_id_for_state_content': (
+                            content_id_generator.generate(
+                                translation_domain.ContentType.CONTENT
+                            )
+                        ),
+                        'content_id_for_default_outcome': (
+                            content_id_generator.generate(
+                                translation_domain.ContentType.DEFAULT_OUTCOME
+                            )
+                        ),
+                    }
+                ),
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': 'edit_exploration_property',
+                        'property_name': 'next_content_id_index',
+                        'new_value': content_id_generator.next_content_id_index,
+                    }
+                ),
+            ],
+            'Add second state',
+        )
+
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Duplicate state name: SecondState'
+        ):
+            exp_services.apply_change_list(
+                self.EXP_0_ID,
+                [
+                    exp_domain.ExplorationChange(
+                        {
+                            'cmd': exp_domain.CMD_RENAME_STATE,
+                            'old_state_name': self.init_state_name,
+                            'new_state_name': 'SecondState',
+                        }
+                    )
+                ],
+            )
+
+    def test_apply_change_list_raises_validation_error_for_delete_missing_state(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'State MissingState does not exist'
+        ):
+            exp_services.apply_change_list(
+                self.EXP_0_ID,
+                [
+                    exp_domain.ExplorationChange(
+                        {
+                            'cmd': exp_domain.CMD_DELETE_STATE,
+                            'state_name': 'MissingState',
+                        }
+                    )
+                ],
+            )
+
     def test_update_exploration_expected_version_concurrent_rename_conflict(
         self,
     ) -> None:
