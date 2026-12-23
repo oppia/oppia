@@ -178,6 +178,15 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is([])
 
+    def test_validators_skip_unrelated_model(self) -> None:
+        model = self.create_model(
+            config_models.FeatureFlagConfigModel, id='flag'
+        )
+        job = self.JOB_CLASS(self.pipeline)
+
+        self.assertEqual(list(job.validate_model_id(model)), [])
+        self.assertEqual(list(job.validate_domain_object(model)), [])
+
     def test_reports_mismatched_model_id(self) -> None:
         model = self.create_voiceover_model(model_id='incorrect-id')
         self.put_multi([model])

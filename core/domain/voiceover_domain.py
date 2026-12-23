@@ -245,7 +245,6 @@ class EntityVoiceovers:
                 )
 
             for token_audio_offset_dict in audio_offset_list:
-
                 if not isinstance(token_audio_offset_dict, dict):
                     raise voiceover_domain_errors.InvalidVoiceoverAudioOffsetError(
                         'Each audio offset must be a dictionary.'
