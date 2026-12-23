@@ -27,10 +27,7 @@ import {Interaction} from 'domain/exploration/interaction.model';
 import {InteractionSpecsService} from 'services/interaction-specs.service';
 import {Outcome} from 'domain/exploration/outcome.model';
 import {State} from 'domain/state/state.model';
-import {
-  InteractionRuleInputs,
-  TranslatableSetOfNormalizedString,
-} from 'interactions/rule-input-defs';
+import {TranslatableSetOfNormalizedString} from 'interactions/rule-input-defs';
 import isEqual from 'lodash/isEqual';
 import type {
   InteractionRuleAnswer,

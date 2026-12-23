@@ -61,7 +61,7 @@ import {SetInputRulesService} from 'interactions/SetInput/directives/set-input-r
 import {TextInputRulesService} from 'interactions/TextInput/directives/text-input-rules.service';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
 
-export type InteractionRulesServiceRegistry = {
+export interface InteractionRulesServiceRegistry {
   AlgebraicExpressionInput: AlgebraicExpressionInputRulesService;
   CodeRepl: CodeReplRulesService;
   Continue: ContinueRulesService;
@@ -82,7 +82,7 @@ export type InteractionRulesServiceRegistry = {
   RatioExpressionInput: RatioExpressionInputRulesService;
   SetInput: SetInputRulesService;
   TextInput: TextInputRulesService;
-};
+}
 
 export type InteractionRulesServiceName =
   keyof InteractionRulesServiceRegistry & InteractionSpecsKey;

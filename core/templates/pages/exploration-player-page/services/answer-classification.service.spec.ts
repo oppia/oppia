@@ -106,7 +106,8 @@ describe('Answer Classification Service', () => {
         executeInteractionRule(
           'NumericInput',
           numericInputRulesService,
-          // @ts-expect-error UnknownRule is not a NumericInput rule.
+          // This throws "TS2345". We need to suppress this error because UnknownRule is not a valid NumericInput rule.
+          // @ts-expect-error
           'UnknownRule',
           5,
           {x: 5}
@@ -117,7 +118,8 @@ describe('Answer Classification Service', () => {
           'NumericInput',
           numericInputRulesService,
           'Equals',
-          // @ts-expect-error NumericInput Equals requires a numeric answer.
+          // This throws "TS2345". We need to suppress this error because NumericInput Equals requires a numeric answer.
+          // @ts-expect-error
           '5',
           {x: 5}
         );
@@ -128,14 +130,16 @@ describe('Answer Classification Service', () => {
           numericInputRulesService,
           'Equals',
           5,
-          // @ts-expect-error Equals requires NumericInputEqualRuleInputs.
+          // This throws "TS2345". We need to suppress this error because Equals requires NumericInputEqualRuleInputs.
+          // @ts-expect-error
           {a: 1, b: 2}
         );
       };
       const invalidServiceCheck = () => {
         executeInteractionRule(
           'NumericInput',
-          // @ts-expect-error TextInputRulesService does not match NumericInput.
+          // This throws "TS2345". We need to suppress this error because TextInputRulesService does not match NumericInput.
+          // @ts-expect-error
           textInputRulesService,
           'Equals',
           5,

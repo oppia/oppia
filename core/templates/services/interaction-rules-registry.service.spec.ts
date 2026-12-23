@@ -17,7 +17,7 @@
  */
 
 import {TestBed} from '@angular/core/testing';
-import {AssertFalse, AssertTrue, IsExact} from 'conditional-type-checks';
+import {assert, IsExact} from 'conditional-type-checks';
 
 import {
   AlgebraicExpressionInputRulesService,
@@ -81,34 +81,6 @@ import {
 } from 'services/interaction-rules-registry.service';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
 
-type NumericEqualsAnswerIsExact = AssertTrue<
-  IsExact<InteractionRuleAnswer<'NumericInput', 'Equals'>, NumericInputAnswer>
->;
-type NumericEqualsInputsAreExact = AssertTrue<
-  IsExact<
-    InteractionRuleInputs<'NumericInput', 'Equals'>,
-    NumericInputEqualRuleInputs
-  >
->;
-type NumericToleranceInputsAreExact = AssertTrue<
-  IsExact<
-    InteractionRuleInputs<'NumericInput', 'IsWithinTolerance'>,
-    NumericInputIsWithinToleranceRuleInputs
-  >
->;
-type TextEqualsAnswerIsExact = AssertTrue<
-  IsExact<InteractionRuleAnswer<'TextInput', 'Equals'>, TextInputAnswer>
->;
-type TextEqualsInputsAreExact = AssertTrue<
-  IsExact<InteractionRuleInputs<'TextInput', 'Equals'>, TextInputRuleInputs>
->;
-type UnknownNumericRuleIsRejected = AssertFalse<
-  IsExact<'UnknownRule', InteractionRuleName<'NumericInput'>>
->;
-type RegistryKeysMatchInteractionSpecs = AssertTrue<
-  IsExact<keyof InteractionRulesServiceRegistry, InteractionSpecsKey>
->;
-
 describe('Interaction Rules Registry Service', () => {
   let interactionRulesRegistryService: InteractionRulesRegistryService;
   let algebraicExpressionInputRulesService: AlgebraicExpressionInputRulesService;
@@ -131,6 +103,37 @@ describe('Interaction Rules Registry Service', () => {
   let ratioExpressionInputRulesService: RatioExpressionInputRulesService;
   let setInputRulesService: SetInputRulesService;
   let textInputRulesService: TextInputRulesService;
+
+  it('should preserve exact typed rule mappings', () => {
+    assert<
+      IsExact<
+        InteractionRuleAnswer<'NumericInput', 'Equals'>,
+        NumericInputAnswer
+      >
+    >(true);
+    assert<
+      IsExact<
+        InteractionRuleInputs<'NumericInput', 'Equals'>,
+        NumericInputEqualRuleInputs
+      >
+    >(true);
+    assert<
+      IsExact<
+        InteractionRuleInputs<'NumericInput', 'IsWithinTolerance'>,
+        NumericInputIsWithinToleranceRuleInputs
+      >
+    >(true);
+    assert<
+      IsExact<InteractionRuleAnswer<'TextInput', 'Equals'>, TextInputAnswer>
+    >(true);
+    assert<
+      IsExact<InteractionRuleInputs<'TextInput', 'Equals'>, TextInputRuleInputs>
+    >(true);
+    assert<IsExact<'UnknownRule', InteractionRuleName<'NumericInput'>>>(false);
+    assert<IsExact<keyof InteractionRulesServiceRegistry, InteractionSpecsKey>>(
+      true
+    );
+  });
 
   beforeEach(() => {
     TestBed.configureTestingModule({
