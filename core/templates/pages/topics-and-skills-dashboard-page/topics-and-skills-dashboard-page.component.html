@@ -28,18 +28,26 @@
     <div class="dashboard-content">
       <div class="dashboard-content-primary">
         <div>
-          <ul class="dashboard-tabs e2e-test-topics-tab">
-            <li [ngClass]="{'dashboard-tabs-active': activeTab === TAB_NAME_TOPICS}">
-              <a class="dashboard-tabs-text e2e-test-topics-tab"
-                 (click)="setActiveTab(TAB_NAME_TOPICS)">
+          <ul class="dashboard-tabs" role="tablist">
+            <li role="presentation"
+                [ngClass]="{'dashboard-tabs-active': activeTab === TAB_NAME_TOPICS}">
+              <button type="button"
+                      role="tab"
+                      [attr.aria-selected]="activeTab === TAB_NAME_TOPICS"
+                      class="dashboard-tabs-text e2e-test-topics-tab"
+                      (click)="setActiveTab(TAB_NAME_TOPICS)">
                 Topics
-              </a>
+              </button>
             </li>
-            <li [ngClass]="{'dashboard-tabs-active': activeTab === TAB_NAME_SKILLS}">
-              <a class="dashboard-tabs-text e2e-test-skills-tab"
-                 (click)="setActiveTab(TAB_NAME_SKILLS)">
+            <li role="presentation"
+                [ngClass]="{'dashboard-tabs-active': activeTab === TAB_NAME_SKILLS}">
+              <button type="button"
+                      role="tab"
+                      [attr.aria-selected]="activeTab === TAB_NAME_SKILLS"
+                      class="dashboard-tabs-text e2e-test-skills-tab"
+                      (click)="setActiveTab(TAB_NAME_SKILLS)">
                 Skills
-              </a>
+              </button>
             </li>
           </ul>
         </div>

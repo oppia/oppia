@@ -49,6 +49,7 @@ export class TopicsListComponent {
   // This is to ensure that the edit options are not shown for the topic that
   // is being deleted.
   selectedIndex: string | null = null;
+  activeEditOptionsTrigger: HTMLElement | null = null;
   partiallyPublishedStoriesCounts: number[] = [];
   fullyPublishedStoriesCounts: number[] = [];
   publishedChaptersInPartiallyPublishedStories: number[] = [];
@@ -98,8 +99,21 @@ export class TopicsListComponent {
   /**
    * @param {String} topicId - ID of the topic.
    */
-  changeEditOptions(topicId: string): void {
+  changeEditOptions(topicId: string, event?: Event): void {
     this.selectedIndex = this.selectedIndex ? null : topicId;
+    if (this.selectedIndex && event?.currentTarget) {
+      this.activeEditOptionsTrigger = event.currentTarget as HTMLElement;
+    } else if (!this.selectedIndex) {
+      this.activeEditOptionsTrigger = null;
+    }
+  }
+
+  closeEditOptions(): void {
+    this.selectedIndex = null;
+    if (this.activeEditOptionsTrigger) {
+      this.activeEditOptionsTrigger.focus();
+      this.activeEditOptionsTrigger = null;
+    }
   }
 
   /**

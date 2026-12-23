@@ -71,8 +71,8 @@ const serverModeSelector = '.e2e-test-server-mode-selector';
 const addTopicButton = '.e2e-test-add-topic-button';
 const justifyContentDiv = 'div.justify-content-between';
 const selectTopicForAssignmentSelector = '.e2e-test-select-topic';
-const skillsTab = 'a.e2e-test-skills-tab';
-const topicsTab = 'a.e2e-test-topics-tab';
+const skillsTab = 'button.e2e-test-skills-tab';
+const topicsTab = 'button.e2e-test-topics-tab';
 
 // Collections.
 const reloadCollectionButton = '.e2e-test-reload-collection-button';

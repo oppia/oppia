@@ -48,7 +48,7 @@ const photoUploadModal = 'edit-thumbnail-modal, oppia-image-uploader-modal';
 const removeQuestionConfirmationButton =
   '.e2e-test-remove-question-confirmation-button';
 
-const topicsTab = 'a.e2e-test-topics-tab';
+const topicsTab = 'button.e2e-test-topics-tab';
 const desktopTopicSelector = 'a.e2e-test-topic-name';
 const topicNameField = 'input.e2e-test-new-topic-name-field';
 const topicUrlFragmentField =
@@ -114,7 +114,7 @@ const mobileSubtopicContentSelector = '.e2e-test-mobile-subtopic-content';
 const topicEditorContainerSelector = '.e2e-test-topic-editor-container';
 const assignSubtopicButton = '.e2e-test-assign-subtopic';
 
-const skillsTab = 'a.e2e-test-skills-tab';
+const skillsTab = 'button.e2e-test-skills-tab';
 const desktopSkillSelector = '.e2e-test-skill-description';
 const skillDescriptionField = 'input.e2e-test-new-skill-description-field';
 const skillReviewMaterialHeader = 'div.e2e-test-open-concept-card';

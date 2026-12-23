@@ -35,7 +35,7 @@ const uploadPhotoButton = 'button.e2e-test-photo-upload-submit';
 const photoUploadModal = 'edit-thumbnail-modal, oppia-image-uploader-modal';
 
 // Topic and Skills Dashboard Page.
-const topicsTab = 'a.e2e-test-topics-tab';
+const topicsTab = 'button.e2e-test-topics-tab';
 const desktopTopicSelector = 'a.e2e-test-topic-name';
 const mobileOptionsSelector = '.e2e-test-mobile-options-base';
 const mobileTopicSelector = 'div.e2e-test-mobile-topic-name a';
@@ -57,7 +57,7 @@ const topicNameSelector = '.e2e-test-topic-name-in-topic-select-modal';
 const confirmMoveButton = '.e2e-test-confirm-move-button';
 const mergeSkillsButtonMobile = '.e2e-test-mobile-merge-skills-button';
 const mergeSkillsButtonDesktop = '.e2e-test-merge-skills-button';
-const skillsTab = 'a.e2e-test-skills-tab';
+const skillsTab = 'button.e2e-test-skills-tab';
 const skillsAssignmentSelector = '.e2e-test-skill-assignments';
 const discardChangesInMobileNavSelector =
   '.e2e-test-mobile-discard-changes-direct';

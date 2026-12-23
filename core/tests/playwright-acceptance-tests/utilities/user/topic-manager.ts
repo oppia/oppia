@@ -56,7 +56,7 @@ const solutionFloatTextField =
 const saveQuestionButton = 'button.e2e-test-save-question-button';
 const mobileSkillSelector = 'span.e2e-test-mobile-skill-name';
 const desktopSkillSelector = '.e2e-test-skill-description';
-const skillsTab = 'a.e2e-test-skills-tab';
+const skillsTab = 'button.e2e-test-skills-tab';
 const skillEditorCollapsibleCard = '.e2e-test-skill-editor-collapsible-card';
 
 const modalDiv = 'div.modal-content';
@@ -64,7 +64,7 @@ const mobileSaveTopicButton =
   'div.navbar-mobile-options .e2e-test-mobile-save-topic-button';
 const mobileOptionsSelector = '.e2e-test-mobile-options-base';
 const mobileTopicSelector = 'div.e2e-test-mobile-topic-name a';
-const topicsTab = 'a.e2e-test-topics-tab';
+const topicsTab = 'button.e2e-test-topics-tab';
 const closeSaveModalButton = '.e2e-test-close-save-modal-button';
 const desktopTopicSelector = 'a.e2e-test-topic-name';
 const storyTitleSelector = '.e2e-test-story-title';
@@ -190,9 +190,10 @@ const desktopCreateNewSkillButtonCircle =
   '.e2e-test-create-skill-button-circle';
 const mobileCreateNewSkillButton =
   '.e2e-test-mobile-create-skill-button-secondary';
-const desktopSkillEditBox = '.e2e-test-skill-edit-box p.skill-edit-box-icon';
+const desktopSkillEditBox =
+  '.e2e-test-skill-edit-box button.skill-edit-box-icon';
 const mobileSkillEditBox =
-  '.e2e-test-mobile-skills-option p.skill-edit-box-icon';
+  '.e2e-test-mobile-skills-option button.skill-edit-box-icon';
 const desktopDeleteSkillButton = '.e2e-test-delete-skill-button';
 const mobileDeleteSkillButton = '.e2e-test-mobile-delete-skill-button';
 const insertWorkedExampleButton = '.cke_button__oppiaworkedexample';

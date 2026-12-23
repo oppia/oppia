@@ -510,4 +510,111 @@ describe('Skills List Component', () => {
       'The skill has been assigned to the topic.'
     );
   }));
+
+  it('should support keyboard-accessible More options menus and return focus on Escape across desktop and compact views', () => {
+    const skillOne = AugmentedSkillSummary.createFromBackendDict({
+      ...augmentedSkillSummaryBackendDict,
+      id: 'skill_1',
+      description: 'Add fractions',
+      topic_names: [],
+    });
+    const skillTwo = AugmentedSkillSummary.createFromBackendDict({
+      ...augmentedSkillSummaryBackendDict,
+      id: 'skill_2',
+      description: 'Multiply decimals',
+      topic_names: ['Math'],
+    });
+    componentInstance.skillSummaries = [skillOne, skillTwo];
+    componentInstance.editableTopicSummaries = [
+      CreatorTopicSummary.createFromBackendDict({
+        topic_model_created_on: 1,
+        uncategorized_skill_count: 0,
+        canonical_story_count: 0,
+        id: 'topic_1',
+        is_published: true,
+        total_skill_count: 1,
+        total_published_node_count: 0,
+        can_edit_topic: true,
+        can_edit_question: true,
+        topic_model_last_updated: 1,
+        additional_story_count: 0,
+        name: 'Math',
+        classroom: 'math',
+        version: 1,
+        description: 'Desc',
+        subtopic_count: 0,
+        language_code: 'en',
+        url_fragment: 'math',
+        thumbnail_filename: 'img.svg',
+        thumbnail_bg_color: '#C6DCDA',
+        total_upcoming_chapters_count: 0,
+        total_overdue_chapters_count: 0,
+        total_chapter_counts_for_each_story: [],
+        published_chapter_counts_for_each_story: [],
+      }),
+    ];
+    componentInstance.mergeableSkillSummaries = [skillTwo];
+    componentInstance.userCanDeleteSkill = true;
+    fixture.detectChanges();
+
+    const unassignedBtn: HTMLButtonElement =
+      fixture.nativeElement.querySelector('.skill-topic-unassigned');
+    expect(unassignedBtn.tagName).toEqual('BUTTON');
+
+    const desktopTriggers: NodeListOf<HTMLButtonElement> =
+      fixture.nativeElement.querySelectorAll(
+        '.e2e-test-skill-edit-box button.skill-edit-box-icon'
+      );
+    const mobileTriggers: NodeListOf<HTMLButtonElement> =
+      fixture.nativeElement.querySelectorAll(
+        '.e2e-test-mobile-skills-option button.skill-edit-box-icon'
+      );
+    expect(desktopTriggers.length).toEqual(2);
+    expect(mobileTriggers.length).toEqual(2);
+    expect(desktopTriggers[0].getAttribute('aria-label')).toEqual(
+      'More options for skill Add fractions'
+    );
+    expect(desktopTriggers[1].getAttribute('aria-label')).toEqual(
+      'More options for skill Multiply decimals'
+    );
+    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
+
+    const desktopFocusSpy = spyOn(
+      desktopTriggers[0],
+      'focus'
+    ).and.callThrough();
+    const mobileFocusSpy = spyOn(mobileTriggers[1], 'focus').and.callThrough();
+
+    desktopTriggers[0].click();
+    fixture.detectChanges();
+    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('true');
+    expect(desktopTriggers[1].getAttribute('aria-expanded')).toEqual('false');
+
+    const desktopMenu = fixture.nativeElement.querySelector(
+      '.e2e-test-skill-edit-box .skill-edit-options'
+    );
+    const desktopItems = desktopMenu.querySelectorAll(
+      'button[role="menuitem"]'
+    );
+    expect(desktopItems.length).toEqual(3);
+    desktopItems[0].focus();
+    desktopMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    fixture.detectChanges();
+    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
+    expect(desktopFocusSpy).toHaveBeenCalled();
+
+    mobileTriggers[1].click();
+    fixture.detectChanges();
+    expect(mobileTriggers[1].getAttribute('aria-expanded')).toEqual('true');
+    const mobileMenu = fixture.nativeElement.querySelector(
+      '.e2e-test-mobile-skills-option .skill-edit-options'
+    );
+    const mobileItems = mobileMenu.querySelectorAll('button[role="menuitem"]');
+    expect(mobileItems.length).toEqual(4);
+    mobileItems[3].focus();
+    mobileMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    fixture.detectChanges();
+    expect(mobileTriggers[1].getAttribute('aria-expanded')).toEqual('false');
+    expect(mobileFocusSpy).toHaveBeenCalled();
+  });
 });
