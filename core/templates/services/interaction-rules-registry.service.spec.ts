@@ -16,9 +16,8 @@
  * @fileoverview Unit tests for interaction rules registry service.
  */
 
-// @ts-nocheck
-
 import {TestBed} from '@angular/core/testing';
+import {AssertFalse, AssertTrue, IsExact} from 'conditional-type-checks';
 
 import {
   AlgebraicExpressionInputRulesService,
@@ -68,6 +67,47 @@ import {
 } from 'interactions/RatioExpressionInput/directives/ratio-expression-input-rules.service';
 import {SetInputRulesService} from 'interactions/SetInput/directives/set-input-rules.service';
 import {TextInputRulesService} from 'interactions/TextInput/directives/text-input-rules.service';
+import {NumericInputAnswer, TextInputAnswer} from 'interactions/answer-defs';
+import {
+  NumericInputEqualRuleInputs,
+  NumericInputIsWithinToleranceRuleInputs,
+  TextInputRuleInputs,
+} from 'interactions/rule-input-defs';
+import {
+  InteractionRuleAnswer,
+  InteractionRuleInputs,
+  InteractionRuleName,
+  InteractionRulesServiceRegistry,
+} from 'services/interaction-rules-registry.service';
+import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+
+type NumericEqualsAnswerIsExact = AssertTrue<
+  IsExact<InteractionRuleAnswer<'NumericInput', 'Equals'>, NumericInputAnswer>
+>;
+type NumericEqualsInputsAreExact = AssertTrue<
+  IsExact<
+    InteractionRuleInputs<'NumericInput', 'Equals'>,
+    NumericInputEqualRuleInputs
+  >
+>;
+type NumericToleranceInputsAreExact = AssertTrue<
+  IsExact<
+    InteractionRuleInputs<'NumericInput', 'IsWithinTolerance'>,
+    NumericInputIsWithinToleranceRuleInputs
+  >
+>;
+type TextEqualsAnswerIsExact = AssertTrue<
+  IsExact<InteractionRuleAnswer<'TextInput', 'Equals'>, TextInputAnswer>
+>;
+type TextEqualsInputsAreExact = AssertTrue<
+  IsExact<InteractionRuleInputs<'TextInput', 'Equals'>, TextInputRuleInputs>
+>;
+type UnknownNumericRuleIsRejected = AssertFalse<
+  IsExact<'UnknownRule', InteractionRuleName<'NumericInput'>>
+>;
+type RegistryKeysMatchInteractionSpecs = AssertTrue<
+  IsExact<keyof InteractionRulesServiceRegistry, InteractionSpecsKey>
+>;
 
 describe('Interaction Rules Registry Service', () => {
   let interactionRulesRegistryService: InteractionRulesRegistryService;

@@ -32,13 +32,80 @@ import {
   TranslatableSetOfNormalizedString,
 } from 'interactions/rule-input-defs';
 import isEqual from 'lodash/isEqual';
+import type {
+  InteractionRuleAnswer,
+  InteractionRuleInputs as TypedInteractionRuleInputs,
+  InteractionRuleName,
+  InteractionRulesService,
+  InteractionRulesServiceName,
+  InteractionRulesServiceRegistry,
+} from 'services/interaction-rules-registry.service';
+import {isInteractionRulesServiceRegistryKey} from 'services/interaction-rules-registry.service';
 
-export interface InteractionRulesService {
-  [ruleName: string]: (
-    answer: InteractionAnswer,
-    ruleInputs: InteractionRuleInputs
-  ) => boolean;
-}
+export type {InteractionRulesService};
+
+export const executeInteractionRule = <
+  I extends InteractionRulesServiceName,
+  R extends InteractionRuleName<I>,
+>(
+  interactionId: I,
+  rulesService: InteractionRulesServiceRegistry[I],
+  ruleName: R,
+  answer: InteractionRuleAnswer<I, R>,
+  ruleInputs: TypedInteractionRuleInputs<I, R>
+): boolean => {
+  void interactionId;
+  const ruleFunction: unknown = Reflect.get(rulesService, ruleName);
+  if (typeof ruleFunction !== 'function') {
+    throw new Error(
+      'Unknown rule type ' + ruleName + ' for the interaction rules service.'
+    );
+  }
+  const result: unknown = Reflect.apply(ruleFunction, rulesService, [
+    answer,
+    ruleInputs,
+  ]);
+  if (typeof result !== 'boolean') {
+    throw new Error('Rule ' + ruleName + ' did not return a boolean result.');
+  }
+  return result;
+};
+
+export const executeInteractionRuleFromBackend = (
+  interactionId: string,
+  rulesService: InteractionRulesService,
+  ruleName: string,
+  answer: unknown,
+  ruleInputs: unknown
+): boolean => {
+  if (!isInteractionRulesServiceRegistryKey(interactionId)) {
+    throw new Error('Unknown interaction ID: ' + interactionId);
+  }
+  const ruleFunction: unknown = Reflect.get(rulesService, ruleName);
+  if (typeof ruleFunction !== 'function') {
+    throw new Error(
+      'Unknown rule type ' +
+        ruleName +
+        ' for interaction ' +
+        interactionId +
+        '.'
+    );
+  }
+  const result: unknown = Reflect.apply(ruleFunction, rulesService, [
+    answer,
+    ruleInputs,
+  ]);
+  if (typeof result !== 'boolean') {
+    throw new Error(
+      'Rule ' +
+        ruleName +
+        ' on interaction ' +
+        interactionId +
+        ' did not return a boolean result.'
+    );
+  }
+  return result;
+};
 
 @Injectable({providedIn: 'root'})
 export class AnswerClassificationService {
@@ -60,6 +127,7 @@ export class AnswerClassificationService {
    * @return AnswerClassificationResult domain object.
    */
   private classifyAnswer(
+    interactionId: InteractionRulesServiceName,
     answer: InteractionAnswer,
     answerGroups: AnswerGroup[],
     defaultOutcome: Outcome | null,
@@ -71,7 +139,15 @@ export class AnswerClassificationService {
       const answerGroup = answerGroups[i];
       for (var j = 0; j < answerGroup.rules.length; ++j) {
         const rule = answerGroup.rules[j];
-        if (interactionRulesService[rule.type](answer, rule.inputs)) {
+        if (
+          executeInteractionRuleFromBackend(
+            interactionId,
+            interactionRulesService,
+            rule.type,
+            answer,
+            rule.inputs
+          )
+        ) {
           return new AnswerClassificationResult(
             answerGroup.outcome,
             i,
@@ -126,7 +202,16 @@ export class AnswerClassificationService {
     const answerGroups = interactionInOldState.answerGroups;
     const defaultOutcome = interactionInOldState.defaultOutcome;
     if (interactionRulesService) {
+      if (
+        interactionInOldState.id === null ||
+        !isInteractionRulesServiceRegistryKey(interactionInOldState.id)
+      ) {
+        throw new Error(
+          'Cannot classify an answer for an unknown interaction ID.'
+        );
+      }
       answerClassificationResult = this.classifyAnswer(
+        interactionInOldState.id,
         answer,
         answerGroups,
         defaultOutcome,

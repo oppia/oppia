@@ -22,7 +22,8 @@ import {TestBed} from '@angular/core/testing';
 import {AnswerClassificationResult} from '../../../domain/classifier/answer-classification-result.model';
 import {
   AnswerClassificationService,
-  InteractionRulesService,
+  executeInteractionRule,
+  executeInteractionRuleFromBackend,
 } from './answer-classification.service';
 import {CamelCaseToHyphensPipe} from '../../../filters/string-utility-filters/camel-case-to-hyphens.pipe';
 import {ExplorationPlayerConstants} from '../current-lesson-player/exploration-player-page.constants';
@@ -30,6 +31,8 @@ import {InteractionSpecsService} from '../../../services/interaction-specs.servi
 import {Outcome} from '../../../domain/exploration/outcome.model';
 import {State, StateBackendDict} from '../../../domain/state/state.model';
 import {TextInputRulesService} from '../../../../../extensions/interactions/TextInput/directives/text-input-rules.service';
+import {NumericInputRulesService} from 'interactions/NumericInput/directives/numeric-input-rules.service';
+import {TextInputRuleInputs} from 'interactions/rule-input-defs';
 import {AlertsService} from '../../../services/alerts.service';
 
 describe('Answer Classification Service', () => {
@@ -38,7 +41,8 @@ describe('Answer Classification Service', () => {
   let alertsService: AlertsService;
   let answerClassificationService: AnswerClassificationService;
   let interactionSpecsService: InteractionSpecsService;
-  let textInputRulesService: InteractionRulesService;
+  let textInputRulesService: TextInputRulesService;
+  let numericInputRulesService: NumericInputRulesService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -49,30 +53,145 @@ describe('Answer Classification Service', () => {
     alertsService = TestBed.inject(AlertsService);
     answerClassificationService = TestBed.inject(AnswerClassificationService);
     interactionSpecsService = TestBed.inject(InteractionSpecsService);
-    const injectedTextInputRulesService = TestBed.inject(TextInputRulesService);
-    textInputRulesService = {
-      Equals: (answer, inputs) => {
-        const equalsFn: Function = injectedTextInputRulesService.Equals;
-        return equalsFn.call(injectedTextInputRulesService, answer, inputs);
-      },
-      FuzzyEquals: (answer, inputs) => {
-        const fuzzyEqualsFn: Function =
-          injectedTextInputRulesService.FuzzyEquals;
-        return fuzzyEqualsFn.call(
-          injectedTextInputRulesService,
-          answer,
-          inputs
+    textInputRulesService = TestBed.inject(TextInputRulesService);
+    numericInputRulesService = TestBed.inject(NumericInputRulesService);
+  });
+
+  describe('typed interaction rule dispatch', () => {
+    it('should dispatch NumericInput Equals with exact inputs', () => {
+      expect(
+        executeInteractionRule(
+          'NumericInput',
+          numericInputRulesService,
+          'Equals',
+          5,
+          {x: 5}
+        )
+      ).toBeTrue();
+    });
+
+    it('should dispatch NumericInput tolerance with exact inputs', () => {
+      expect(
+        executeInteractionRule(
+          'NumericInput',
+          numericInputRulesService,
+          'IsWithinTolerance',
+          5,
+          {x: 5, tol: 0}
+        )
+      ).toBeTrue();
+    });
+
+    it('should dispatch TextInput Equals with exact inputs', () => {
+      const textInputs: TextInputRuleInputs = {
+        contentId: null,
+        x: {
+          contentId: null,
+          normalizedStrSet: ['answer'],
+        },
+      };
+      expect(
+        executeInteractionRule(
+          'TextInput',
+          textInputRulesService,
+          'Equals',
+          'answer',
+          textInputs
+        )
+      ).toBeTrue();
+    });
+
+    it('should reject invalid rule mappings at compile time', () => {
+      const invalidRuleNameCheck = () => {
+        executeInteractionRule(
+          'NumericInput',
+          numericInputRulesService,
+          // @ts-expect-error UnknownRule is not a NumericInput rule.
+          'UnknownRule',
+          5,
+          {x: 5}
         );
-      },
-      StartsWith: (answer, inputs) => {
-        const startsWithFn: Function = injectedTextInputRulesService.StartsWith;
-        return startsWithFn.call(injectedTextInputRulesService, answer, inputs);
-      },
-      Contains: (answer, inputs) => {
-        const containsFn: Function = injectedTextInputRulesService.Contains;
-        return containsFn.call(injectedTextInputRulesService, answer, inputs);
-      },
-    };
+      };
+      const invalidAnswerCheck = () => {
+        executeInteractionRule(
+          'NumericInput',
+          numericInputRulesService,
+          'Equals',
+          // @ts-expect-error NumericInput Equals requires a numeric answer.
+          '5',
+          {x: 5}
+        );
+      };
+      const invalidInputsCheck = () => {
+        executeInteractionRule(
+          'NumericInput',
+          numericInputRulesService,
+          'Equals',
+          5,
+          // @ts-expect-error Equals requires NumericInputEqualRuleInputs.
+          {a: 1, b: 2}
+        );
+      };
+      const invalidServiceCheck = () => {
+        executeInteractionRule(
+          'NumericInput',
+          // @ts-expect-error TextInputRulesService does not match NumericInput.
+          textInputRulesService,
+          'Equals',
+          5,
+          {x: 5}
+        );
+      };
+      void invalidRuleNameCheck;
+      void invalidAnswerCheck;
+      void invalidInputsCheck;
+      void invalidServiceCheck;
+    });
+
+    it('should reject unknown interactions at the backend boundary', () => {
+      expect(() =>
+        executeInteractionRuleFromBackend(
+          'UnknownInput',
+          textInputRulesService,
+          'Equals',
+          'answer',
+          {}
+        )
+      ).toThrowError('Unknown interaction ID: UnknownInput');
+    });
+
+    it('should reject unknown rules at the backend boundary', () => {
+      expect(() =>
+        executeInteractionRuleFromBackend(
+          'TextInput',
+          textInputRulesService,
+          'UnknownRule',
+          'answer',
+          {}
+        )
+      ).toThrowError(
+        'Unknown rule type UnknownRule for interaction TextInput.'
+      );
+    });
+
+    it('should reject non-boolean rule results', () => {
+      const originalEquals = Reflect.get(numericInputRulesService, 'Equals');
+      Reflect.set(numericInputRulesService, 'Equals', () => 'not boolean');
+      expect(() =>
+        executeInteractionRuleFromBackend(
+          'NumericInput',
+          numericInputRulesService,
+          'Equals',
+          5,
+          {x: 5}
+        )
+      ).toThrowError(
+        'Rule Equals on interaction NumericInput did not return a boolean result.'
+      );
+      if (typeof originalEquals === 'function') {
+        Reflect.set(numericInputRulesService, 'Equals', originalEquals);
+      }
+    });
   });
 
   describe('with string classifier disabled', () => {

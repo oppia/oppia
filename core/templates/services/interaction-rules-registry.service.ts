@@ -59,19 +59,93 @@ import {
 } from 'interactions/RatioExpressionInput/directives/ratio-expression-input-rules.service';
 import {SetInputRulesService} from 'interactions/SetInput/directives/set-input-rules.service';
 import {TextInputRulesService} from 'interactions/TextInput/directives/text-input-rules.service';
-import {InteractionAnswer} from 'interactions/answer-defs';
-import {InteractionRuleInputs} from 'interactions/rule-input-defs';
+import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
 
-interface InteractionRulesService {
-  [ruleName: string]: (
-    answer: InteractionAnswer,
-    ruleInputs: InteractionRuleInputs
-  ) => boolean;
-}
+export type InteractionRulesServiceRegistry = {
+  AlgebraicExpressionInput: AlgebraicExpressionInputRulesService;
+  CodeRepl: CodeReplRulesService;
+  Continue: ContinueRulesService;
+  DragAndDropSortInput: DragAndDropSortInputRulesService;
+  EndExploration: EndExplorationRulesService;
+  FractionInput: FractionInputRulesService;
+  GraphInput: GraphInputRulesService;
+  ImageClickInput: ImageClickInputRulesService;
+  InteractiveMap: InteractiveMapRulesService;
+  ItemSelectionInput: ItemSelectionInputRulesService;
+  MathEquationInput: MathEquationInputRulesService;
+  MultipleChoiceInput: MultipleChoiceInputRulesService;
+  MusicNotesInput: MusicNotesInputRulesService;
+  NumberWithUnits: NumberWithUnitsRulesService;
+  NumericExpressionInput: NumericExpressionInputRulesService;
+  NumericInput: NumericInputRulesService;
+  PencilCodeEditor: PencilCodeEditorRulesService;
+  RatioExpressionInput: RatioExpressionInputRulesService;
+  SetInput: SetInputRulesService;
+  TextInput: TextInputRulesService;
+};
+
+export type InteractionRulesServiceName =
+  keyof InteractionRulesServiceRegistry & InteractionSpecsKey;
+
+export type InteractionRulesService =
+  InteractionRulesServiceRegistry[InteractionRulesServiceName];
+
+export type InteractionRuleName<I extends InteractionRulesServiceName> =
+  Extract<keyof InteractionRulesServiceRegistry[I], string>;
+
+export type InteractionRuleMethod<
+  I extends InteractionRulesServiceName,
+  R extends InteractionRuleName<I>,
+> = Extract<
+  InteractionRulesServiceRegistry[I][R],
+  (...args: never[]) => boolean
+>;
+
+export type InteractionRuleAnswer<
+  I extends InteractionRulesServiceName,
+  R extends InteractionRuleName<I>,
+> = Parameters<InteractionRuleMethod<I, R>>[0];
+
+export type InteractionRuleInputs<
+  I extends InteractionRulesServiceName,
+  R extends InteractionRuleName<I>,
+> = Parameters<InteractionRuleMethod<I, R>>[1];
+
+export const isInteractionRulesServiceRegistryKey = (
+  interactionId: string
+): interactionId is InteractionRulesServiceName => {
+  return Object.prototype.hasOwnProperty.call(
+    INTERACTION_SERVICE_NAMES,
+    interactionId
+  );
+};
+
+const INTERACTION_SERVICE_NAMES: Record<InteractionSpecsKey, true> = {
+  AlgebraicExpressionInput: true,
+  CodeRepl: true,
+  Continue: true,
+  DragAndDropSortInput: true,
+  EndExploration: true,
+  FractionInput: true,
+  GraphInput: true,
+  ImageClickInput: true,
+  InteractiveMap: true,
+  ItemSelectionInput: true,
+  MathEquationInput: true,
+  MultipleChoiceInput: true,
+  MusicNotesInput: true,
+  NumberWithUnits: true,
+  NumericExpressionInput: true,
+  NumericInput: true,
+  PencilCodeEditor: true,
+  RatioExpressionInput: true,
+  SetInput: true,
+  TextInput: true,
+};
 
 @Injectable({providedIn: 'root'})
 export class InteractionRulesRegistryService {
-  private rulesServiceRegistry: Map<string, object>;
+  private rulesServiceRegistry: InteractionRulesServiceRegistry;
 
   constructor(
     private algebraicExpressionInputRulesService: AlgebraicExpressionInputRulesService,
@@ -95,46 +169,45 @@ export class InteractionRulesRegistryService {
     private setInputRulesService: SetInputRulesService,
     private textInputRulesService: TextInputRulesService
   ) {
-    this.rulesServiceRegistry = new Map(
-      Object.entries({
-        AlgebraicExpressionInputRulesService:
-          this.algebraicExpressionInputRulesService,
-        CodeReplRulesService: this.codeReplRulesService,
-        ContinueRulesService: this.continueRulesService,
-        DragAndDropSortInputRulesService: this.dragAndDropSortInputRulesService,
-        EndExplorationRulesService: this.endExplorationRulesService,
-        FractionInputRulesService: this.fractionInputRulesService,
-        GraphInputRulesService: this.graphInputRulesService,
-        ImageClickInputRulesService: this.imageClickInputRulesService,
-        InteractiveMapRulesService: this.interactiveMapRulesService,
-        ItemSelectionInputRulesService: this.itemSelectionInputRulesService,
-        MathEquationInputRulesService: this.mathEquationInputRulesService,
-        MultipleChoiceInputRulesService: this.multipleChoiceInputRulesService,
-        MusicNotesInputRulesService: this.musicNotesInputRulesService,
-        NumberWithUnitsRulesService: this.numberWithUnitsRulesService,
-        NumericExpressionInputRulesService:
-          this.numericExpressionInputRulesService,
-        NumericInputRulesService: this.numericInputRulesService,
-        PencilCodeEditorRulesService: this.pencilCodeEditorRulesService,
-        RatioExpressionInputRulesService: this.ratioExpressionInputRulesService,
-        SetInputRulesService: this.setInputRulesService,
-        TextInputRulesService: this.textInputRulesService,
-      })
-    );
+    this.rulesServiceRegistry = {
+      AlgebraicExpressionInput: this.algebraicExpressionInputRulesService,
+      CodeRepl: this.codeReplRulesService,
+      Continue: this.continueRulesService,
+      DragAndDropSortInput: this.dragAndDropSortInputRulesService,
+      EndExploration: this.endExplorationRulesService,
+      FractionInput: this.fractionInputRulesService,
+      GraphInput: this.graphInputRulesService,
+      ImageClickInput: this.imageClickInputRulesService,
+      InteractiveMap: this.interactiveMapRulesService,
+      ItemSelectionInput: this.itemSelectionInputRulesService,
+      MathEquationInput: this.mathEquationInputRulesService,
+      MultipleChoiceInput: this.multipleChoiceInputRulesService,
+      MusicNotesInput: this.musicNotesInputRulesService,
+      NumberWithUnits: this.numberWithUnitsRulesService,
+      NumericExpressionInput: this.numericExpressionInputRulesService,
+      NumericInput: this.numericInputRulesService,
+      PencilCodeEditor: this.pencilCodeEditorRulesService,
+      RatioExpressionInput: this.ratioExpressionInputRulesService,
+      SetInput: this.setInputRulesService,
+      TextInput: this.textInputRulesService,
+    };
   }
 
+  getRulesServiceByInteractionId<I extends InteractionRulesServiceName>(
+    interactionId: I
+  ): InteractionRulesServiceRegistry[I];
+  getRulesServiceByInteractionId(
+    interactionId: string
+  ): InteractionRulesService;
   getRulesServiceByInteractionId(
     interactionId: string
   ): InteractionRulesService {
     if (!interactionId) {
       throw new Error('Interaction ID must not be empty');
     }
-    const rulesServiceName = interactionId + 'RulesService';
-    if (!this.rulesServiceRegistry.has(rulesServiceName)) {
+    if (!isInteractionRulesServiceRegistryKey(interactionId)) {
       throw new Error('Unknown interaction ID: ' + interactionId);
     }
-    return this.rulesServiceRegistry.get(
-      rulesServiceName
-    ) as InteractionRulesService;
+    return this.rulesServiceRegistry[interactionId];
   }
 }
