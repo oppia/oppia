@@ -16,33 +16,99 @@
  * @fileoverview Helpers for submitting translations from the contributor dashboard.
  */
 
-import {Page, expect} from '@playwright/test';
-import {Contributor} from './contributor';
-import testConstants from '../common/test-constants';
+import {expect, Page} from '@playwright/test';
+import {BaseUser} from '../common/playwright-utils';
+import {
+  getTranslationOpportunityCard,
+  opportunityTranslateButtonSelector,
+} from './contributor';
 
-const sourceSelector = '.oppia-text-to-translate-container';
 const instructionSelector = '.oppia-translatable-text-section strong';
-const skipSelector = '.e2e-test-skip-translation-button';
-const modalSelector = '.e2e-test-translate-text-header-container';
 
-export class TranslationSubmitter extends Contributor {
+const translateTextModalHeaderContainerSelector =
+  '.e2e-test-translate-text-header-container';
+
+const textToTranslateContainerSelector = '.oppia-text-to-translate-container';
+
+const skipTranslationButtonSelector = '.e2e-test-skip-translation-button';
+
+const toastMessageSelector = '.e2e-test-toast-message';
+const translationSubmittedToastMessage = 'Submitted translation for review.';
+
+const translateButtonClickAttempts = 3;
+const translateModalTimeoutMsecs = 10000;
+
+export class TranslationSubmitter extends BaseUser {
+  /** Verifies the V2 submission confirmation toast. */
+  async expectTranslationSubmittedToast(): Promise<void> {
+    const submittedToast = this.page
+      .locator(toastMessageSelector)
+      .filter({hasText: translationSubmittedToastMessage})
+      .last();
+    await expect(submittedToast).toBeVisible();
+  }
+
   /**
-   * Opens the translation tab and selects its language, topic and entity type.
+   * Clicks the translate button for the specified chapter and story.
+   *
+   * The opportunity list can re-render after filtering, so the opportunity
+   * and translate button are located again on each attempt.
+   *
+   * @param chapterName - The name of the chapter.
+   * @param storyName - The name of the story.
    */
-  async navigateToTranslateTextTab(
-    language: string,
-    topicName: string,
-    contentType: 'Lessons' | 'Skills'
+  async clickOnTranslateButtonInTranslateTextTab(
+    chapterName: string,
+    storyName: string
   ): Promise<void> {
-    // Keep the pointer clear of navigation menus when the page changes.
-    await this.page.mouse.move(0, 0);
-    if (!this.page.url().includes('/contributor-dashboard')) {
-      await this.goto(testConstants.URLs.ContributorDashboard);
+    for (let attempt = 1; attempt <= translateButtonClickAttempts; attempt++) {
+      const opportunityItem = await getTranslationOpportunityCard(
+        this.page,
+        chapterName,
+        storyName
+      );
+
+      const translateButton = opportunityItem
+        .locator(opportunityTranslateButtonSelector)
+        .first();
+
+      await translateButton.waitFor({state: 'visible'});
+      await translateButton.scrollIntoViewIfNeeded();
+      await translateButton.click();
+
+      try {
+        await this.page
+          .locator(translateTextModalHeaderContainerSelector)
+          .waitFor({
+            state: 'visible',
+            timeout: translateModalTimeoutMsecs,
+          });
+
+        return;
+      } catch (error) {
+        if (attempt === translateButtonClickAttempts) {
+          throw error;
+        }
+      }
     }
-    await this.switchToTabInContributionDashboard('Translate Text');
-    await this.selectLanguageFilter(language);
-    await this.filterContentByTopic(topicName);
-    await this.selectContentTypeFilter(contentType);
+  }
+
+  /**
+   * Skips the current translation and loads the next translation.
+   */
+  async clickOnSkipTranslationButton(): Promise<void> {
+    const textToTranslate = this.page.locator(textToTranslateContainerSelector);
+
+    await textToTranslate.waitFor({state: 'visible'});
+
+    const previousContent = await textToTranslate.textContent();
+
+    const skipButton = this.page.locator(skipTranslationButtonSelector);
+
+    await skipButton.waitFor({state: 'visible'});
+    await skipButton.click();
+
+    await expect(textToTranslate).not.toHaveText(previousContent ?? '');
   }
 
   /**
@@ -67,14 +133,16 @@ export class TranslationSubmitter extends Contributor {
         }),
       });
     await opportunity.locator('.e2e-test-opportunity-list-item-button').click();
-    await expect(this.page.locator(modalSelector)).toBeVisible();
+    await expect(
+      this.page.locator(translateTextModalHeaderContainerSelector)
+    ).toBeVisible();
   }
 
   /**
    * Finds a content type without depending on the order of translation items.
    */
   async skipToTranslationItemOfContentType(contentType: string): Promise<void> {
-    const source = this.page.locator(sourceSelector);
+    const source = this.page.locator(textToTranslateContainerSelector);
     const instruction = this.page.locator(instructionSelector);
     const instructionsSeen: string[] = [];
     for (let skips = 0; skips <= 15; skips++) {
@@ -87,12 +155,12 @@ export class TranslationSubmitter extends Contributor {
       instructionsSeen.push(text);
       if (
         skips === 15 ||
-        !(await this.page.locator(skipSelector).isVisible())
+        !(await this.page.locator(skipTranslationButtonSelector).isVisible())
       ) {
         break;
       }
       const previousSource = await source.textContent();
-      await this.page.locator(skipSelector).click();
+      await this.page.locator(skipTranslationButtonSelector).click();
       await expect(source).toBeVisible();
       await expect(source).not.toHaveText(previousSource ?? '');
     }
@@ -109,9 +177,11 @@ export class TranslationSubmitter extends Contributor {
     text: string,
     html: boolean = false
   ): Promise<boolean> {
-    const source = this.page.locator(sourceSelector);
+    const source = this.page.locator(textToTranslateContainerSelector);
     const previousSource = await source.textContent();
-    const moreItemsRemain = await this.page.locator(skipSelector).isVisible();
+    const moreItemsRemain = await this.page
+      .locator(skipTranslationButtonSelector)
+      .isVisible();
     if (html) {
       await this.page.locator('.e2e-test-rte').fill(text);
       await this.page.keyboard.press('Enter');
@@ -126,7 +196,9 @@ export class TranslationSubmitter extends Contributor {
       await expect(source).toBeVisible();
       await expect(source).not.toHaveText(previousSource ?? '');
     } else {
-      await expect(this.page.locator(modalSelector)).toBeHidden();
+      await expect(
+        this.page.locator(translateTextModalHeaderContainerSelector)
+      ).toBeHidden();
     }
     return moreItemsRemain;
   }
@@ -136,7 +208,9 @@ export class TranslationSubmitter extends Contributor {
    */
   async closeTranslateTextModal(): Promise<void> {
     await this.page.locator('.e2e-test-close-modal-button').click();
-    await expect(this.page.locator(modalSelector)).toBeHidden();
+    await expect(
+      this.page.locator(translateTextModalHeaderContainerSelector)
+    ).toBeHidden();
   }
 }
 

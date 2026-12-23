@@ -18,7 +18,7 @@
 
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {QuestionBackendApiService} from 'domain/question/question-backend-api.service';
-import {QuestionBackendDict, Question} from 'domain/question/question.model';
+import {Question} from 'domain/question/question.model';
 import {Skill} from 'domain/skill/skill.model';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {ExplorationPlayerConstants} from 'pages/exploration-player-page/current-lesson-player/exploration-player-page.constants';
@@ -58,11 +58,11 @@ export class SkillPreviewTabComponent implements OnInit, OnDestroy {
   questionsFetched!: boolean;
   skill!: Skill;
   htmlData!: string;
-  questionDicts: QuestionBackendDict[] = [];
+  questions: Question[] = [];
   totalPageCount: number = 0;
   currentPage: number = 0;
   // The page whose questions are currently displayed. It is only updated when
-  // a fetch response actually replaces questionDicts, so a failed request can
+  // a fetch response actually replaces questions, so a failed request can
   // be rolled back to the page whose questions are still shown.
   appliedPage: number = 0;
   // The highest page index whose questions have been applied, or -1 when no
@@ -78,7 +78,7 @@ export class SkillPreviewTabComponent implements OnInit, OnDestroy {
   // Questions matching the active filters. It starts empty rather than
   // undefined so the template can compare its length before the first page
   // has been fetched (for example when a skill has no questions).
-  displayedQuestions: QuestionBackendDict[] = [];
+  displayedQuestions: Question[] = [];
   displayCardIsInitialized: boolean = false;
   ALLOWED_QUESTION_INTERACTIONS: string[] = [];
   QUESTION_COUNT: number = 20;
@@ -197,7 +197,7 @@ export class SkillPreviewTabComponent implements OnInit, OnDestroy {
           this.totalPageCountIsKnown = true;
         }
         this.questionsFetched = true;
-        this.questionDicts = response;
+        this.questions = response;
         // Remember the page whose questions are now shown, so a later failed
         // request rolls back here instead of to a page whose fetch never
         // completed.
@@ -257,9 +257,10 @@ export class SkillPreviewTabComponent implements OnInit, OnDestroy {
   }
 
   applyFilters(): void {
-    this.displayedQuestions = this.questionDicts.filter(questionDict => {
-      var contentData = questionDict.question_state_data.content.html;
-      var interactionType = questionDict.question_state_data.interaction.id;
+    this.displayedQuestions = this.questions.filter(question => {
+      const stateData = question.getStateData();
+      var contentData = stateData.content.html;
+      var interactionType = stateData.interaction.id;
       var htmlContentIsMatching = Boolean(
         contentData
           .toLowerCase()
@@ -307,7 +308,7 @@ export class SkillPreviewTabComponent implements OnInit, OnDestroy {
     this.questionPlayerEngineService.clearQuestions();
     this.displayCardIsInitialized = false;
     this.questionPlayerEngineService.init(
-      [Question.createFromBackendDict(this.displayedQuestions[index])],
+      [this.displayedQuestions[index]],
       this.initializeQuestionCard.bind(this),
       () => {}
     );

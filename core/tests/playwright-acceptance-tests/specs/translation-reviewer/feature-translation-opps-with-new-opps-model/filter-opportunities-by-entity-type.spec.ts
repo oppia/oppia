@@ -30,8 +30,10 @@ import {ExplorationEditor} from '../../../utilities/user/exploration-editor';
 import {LoggedInUser} from '../../../utilities/user/logged-in-user';
 import {ReleaseCoordinator} from '../../../utilities/user/release-coordinator';
 import {TopicManager} from '../../../utilities/user/topic-manager';
-import {TranslationAdmin} from '../../../utilities/user/translation-admin';
-import {TranslationSubmitter} from '../../../utilities/user/translation-submitter';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../../../utilities/user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 
@@ -77,7 +79,10 @@ test.describe('Translation Reviewer: filter opportunities by entity type', funct
     translationSubmitter = await UserFactory.createNewUser(
       'translationSubmitter',
       'translation_submitter@example.com',
-      browser
+      browser,
+      [],
+      undefined,
+      [TranslationSubmitterFactory]
     );
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
@@ -96,12 +101,8 @@ test.describe('Translation Reviewer: filter opportunities by entity type', funct
       'enable_translation_opps_with_new_opp_models'
     );
 
-    const translationAdmin: TranslationAdmin = await UserFactory.createNewUser(
-      'translationAdm',
-      'translation_admin@example.com',
-      browser,
-      [ROLES.TRANSLATION_ADMIN]
-    );
+    const translationAdmin = await UserFactory.createNewSuperAdmin(browser);
+    await translationAdmin.navigateToContributorDashboardAdminPageAsTranslationAdmin();
     await translationAdmin.addTranslationLanguageReviewRights(
       'translationReviewer',
       'hi'
