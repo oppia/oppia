@@ -714,10 +714,17 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            [
+                'python',
+                '-m',
+                'scripts.run_portserver',
+                '--portserver_unix_socket_address',
+                common.PORTSERVER_SOCKET_FILEPATH,
+            ],
         )
+        # The portserver must not be wrapped in a shell, otherwise the SIGINT
+        # below is delivered to the shell and never reaches the portserver.
+        self.assertEqual(popen_calls[0].kwargs['shell'], False)
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(proc.terminate_count, 0)
         self.assertEqual(proc.kill_count, 0)
@@ -756,9 +763,13 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            [
+                'python',
+                '-m',
+                'scripts.run_portserver',
+                '--portserver_unix_socket_address',
+                common.PORTSERVER_SOCKET_FILEPATH,
+            ],
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(mock_os_remove.times_called, 1)
@@ -773,9 +784,13 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            [
+                'python',
+                '-m',
+                'scripts.run_portserver',
+                '--portserver_unix_socket_address',
+                common.PORTSERVER_SOCKET_FILEPATH,
+            ],
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(proc.terminate_count, 1)
@@ -795,9 +810,13 @@ class ManagedProcessTests(test_utils.TestBase):
         self.assertEqual(len(popen_calls), 1)
         self.assertEqual(
             popen_calls[0].program_args,
-            'python -m scripts.run_portserver '
-            '--portserver_unix_socket_address %s'
-            % (common.PORTSERVER_SOCKET_FILEPATH),
+            [
+                'python',
+                '-m',
+                'scripts.run_portserver',
+                '--portserver_unix_socket_address',
+                common.PORTSERVER_SOCKET_FILEPATH,
+            ],
         )
         self.assertEqual(proc.signals_received, [signal.SIGINT])
         self.assertEqual(proc.terminate_count, 1)
