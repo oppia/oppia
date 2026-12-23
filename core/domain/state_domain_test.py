@@ -1246,6 +1246,71 @@ class StateDomainUnitTests(test_utils.GenericTestBase):
 
         _verify_all_interaction_ids_checked(self)
 
+    def test_update_old_content_id_in_v54_states_keeps_invalid_content_id(
+        self,
+    ) -> None:
+        states_dict = {
+            'Introduction': {
+                'content': {'content_id': 'content_0', 'html': '<p>Hi</p>'},
+                'recorded_voiceovers': {
+                    'voiceovers_mapping': {
+                        'content_0': {},
+                        feconf.INVALID_CONTENT_ID: {},
+                    }
+                },
+                'written_translations': {
+                    'translations_mapping': {
+                        'content_0': {},
+                        feconf.INVALID_CONTENT_ID: {},
+                    }
+                },
+                'interaction': {
+                    'id': 'TextInput',
+                    'customization_args': {},
+                    'answer_groups': [],
+                    'default_outcome': {
+                        'dest': 'Introduction',
+                        'dest_if_really_stuck': None,
+                        'feedback': {
+                            'content_id': feconf.INVALID_CONTENT_ID,
+                            'html': '',
+                        },
+                        'labelled_as_correct': False,
+                        'param_changes': [],
+                        'refresher_exploration_id': None,
+                        'missing_attribute_values': {},
+                    },
+                    'hints': [],
+                    'solution': None,
+                },
+                'param_changes': [],
+                'solicit_answer_details': False,
+                'card_is_checkpoint': False,
+                'linked_skill_id': None,
+                'in_reply_to_skill_id': None,
+            }
+        }
+        with self.swap(
+            state_domain.interaction_registry,
+            'get_all_specs',
+            lambda: {'TextInput': {'name': 'catchMisspellings'}},
+        ):
+            updated_states, next_index = (
+                state_domain.State.update_old_content_id_to_new_content_id_in_v54_states(
+                    states_dict
+                )
+            )
+        self.assertEqual(
+            updated_states['Introduction']['content']['content_id'], 'content_0'
+        )
+        self.assertIn(
+            feconf.INVALID_CONTENT_ID,
+            updated_states['Introduction']['recorded_voiceovers'][
+                'voiceovers_mapping'
+            ],
+        )
+        self.assertIsInstance(next_index, int)
+
     def test_get_content_html_with_invalid_content_id_raise_error(self) -> None:
         exploration = exp_domain.Exploration.create_default_exploration('0')
         init_state = exploration.states[exploration.init_state_name]
