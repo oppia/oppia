@@ -17,7 +17,7 @@
  * publications in a serial-chapter curriculum.
  */
 
-import {expect, test} from '@playwright/test';
+import {expect, Response, test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants from '../../utilities/common/test-constants';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
@@ -49,9 +49,10 @@ const markReadyToPublishButton = '.e2e-test-mark-as-ready-to-publish-button';
 const mobileReadyToPublishButton = '.ready-to-publish-mobile-option';
 const mobileSaveStoryChangesDropdown =
   'div.navbar-mobile-options .e2e-test-mobile-changes-dropdown';
-const mobilePublishStoryButton =
+const mobilePublishStoryOption =
   'div.navbar-mobile-options .story-nav-dropdown-option.' +
-  'e2e-test-mobile-publish-button > div';
+  'e2e-test-mobile-publish-button';
+const mobilePublishStoryButton = `${mobilePublishStoryOption} > div`;
 const mobileOptionsSelector = '.e2e-test-mobile-options-base';
 const mobileCollapsibleCardHeaderSelector =
   '.oppia-mobile-collapsible-card-header';
@@ -210,26 +211,97 @@ test.describe('Topic Manager', function () {
       }
       await collapsibleCards.nth(1).click();
     }
-    await curriculumAdmin.page
-      .locator(publishUptoChaptersDropdownSelector)
-      .selectOption(dropdownValue);
+    const dropdown = curriculumAdmin.page.locator(
+      publishUptoChaptersDropdownSelector
+    );
+    await dropdown.selectOption(dropdownValue);
+    await expect(dropdown).toHaveValue(dropdownValue);
+    if (dropdownValue !== '-1' && !curriculumAdmin.isViewportAtMobileWidth()) {
+      await expect(
+        curriculumAdmin.page.locator(publishChapterButton)
+      ).toBeEnabled();
+    }
   };
 
   const publishChapterDraft = async function (): Promise<void> {
     if (curriculumAdmin.isViewportAtMobileWidth()) {
-      const publishButton = curriculumAdmin.page.locator(
-        mobilePublishStoryButton
+      const publishOption = curriculumAdmin.page.locator(
+        mobilePublishStoryOption
       );
-      if (!(await publishButton.isVisible())) {
+      if (!(await publishOption.isVisible())) {
         await curriculumAdmin.page.locator(mobileOptionsSelector).click();
         await curriculumAdmin.page
           .locator(mobileSaveStoryChangesDropdown)
           .click();
       }
-      await publishButton.click();
+      await expect(publishOption).toBeVisible();
+      await expect(publishOption).not.toHaveClass(/\bdisabled\b/);
+      await curriculumAdmin.page.locator(mobilePublishStoryButton).click();
       return;
     }
     await curriculumAdmin.page.locator(publishChapterButton).click();
+  };
+
+  const isPublishedChaptersSaveResponse = function (
+    response: Response
+  ): boolean {
+    if (
+      !response.url().includes('/story_editor_handler/data/') ||
+      response.request().method() !== 'PUT' ||
+      response.status() !== 200
+    ) {
+      return false;
+    }
+    const postData = response.request().postData();
+    if (!postData) {
+      return false;
+    }
+    // RequestInterceptor wraps PUT JSON bodies in multipart/form-data under
+    // the "payload" field, so extract that field before parsing JSON.
+    let payloadJson: string | null = null;
+    const trimmedPostData = postData.trimStart();
+    if (trimmedPostData.startsWith('{')) {
+      payloadJson = trimmedPostData;
+    } else {
+      const boundary = postData.split(/\r?\n/, 1)[0];
+      if (boundary.startsWith('--')) {
+        for (const part of postData.split(boundary)) {
+          if (
+            /Content-Disposition:\s*form-data;\s*name="payload"/i.test(part)
+          ) {
+            const headerEndMatch = /\r?\n\r?\n/.exec(part);
+            if (headerEndMatch) {
+              payloadJson = part
+                .slice(headerEndMatch.index + headerEndMatch[0].length)
+                .replace(/\r?\n$/, '');
+            }
+            break;
+          }
+        }
+      }
+    }
+    if (!payloadJson) {
+      return false;
+    }
+    try {
+      const parsedPayload = JSON.parse(payloadJson) as {
+        commit_message?: string;
+      };
+      return parsedPayload.commit_message === 'Published chapters';
+    } catch {
+      return false;
+    }
+  };
+
+  const publishChaptersUpTo = async function (
+    dropdownValue: string
+  ): Promise<void> {
+    await selectChaptersToPublish(dropdownValue);
+    const publishResponsePromise = curriculumAdmin.page.waitForResponse(
+      isPublishedChaptersSaveResponse
+    );
+    await publishChapterDraft();
+    await publishResponsePromise;
   };
 
   const expectChapterStatuses = async function (
@@ -425,8 +497,7 @@ test.describe('Topic Manager', function () {
     await expectStoryScreenshotToMatch('chapterMarkedAsReadyToPublish');
 
     await openStoryEditor();
-    await selectChaptersToPublish('0');
-    await publishChapterDraft();
+    await publishChaptersUpTo('0');
     await openStoryEditor();
     await selectChaptersToPublish('-1');
     await publishChapterDraft();
@@ -440,6 +511,9 @@ test.describe('Topic Manager', function () {
 
     await selectChaptersToPublish('-1');
     await publishChapterDraft();
+    await expect(
+      curriculumAdmin.page.locator(confirmUnpublishModalButton)
+    ).toBeVisible();
     await curriculumAdmin.page.locator(confirmUnpublishModalButton).click();
     await expect(curriculumAdmin.page.locator('ngb-modal-window')).toBeHidden();
     await openStoryEditor();
@@ -448,8 +522,7 @@ test.describe('Topic Manager', function () {
     await readyToPublishChapter(CHAPTER_TITLES[0], false);
     if (!curriculumAdmin.isViewportAtMobileWidth()) {
       await openStoryEditor();
-      await selectChaptersToPublish('0');
-      await publishChapterDraft();
+      await publishChaptersUpTo('0');
       await openStoryEditor();
       await dragChapter(CHAPTER_TITLES[1], CHAPTER_TITLES[0]);
       await expect(
@@ -481,9 +554,12 @@ test.describe('Topic Manager', function () {
     await readyToPublishChapter(CHAPTER_TITLES[3], true);
 
     await openStoryEditor();
-    await selectChaptersToPublish('3');
-    await publishChapterDraft();
+    await publishChaptersUpTo('3');
+    // Reopen the story to confirm the published chapter statuses persist
+    // after a fresh backend reload.
     await openStoryEditor();
+    await expectChapterStatuses(CHAPTER_TITLES, 'Published');
+    await curriculumAdmin.scrollToTopOfPage();
     await expectStoryScreenshotToMatch('allChaptersInPublishedState');
   });
 
