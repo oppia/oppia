@@ -1268,15 +1268,23 @@ describe('Preview Tab Component', () => {
 
         expect(summary).not.toBeNull();
         expect(summary.querySelectorAll('tr').length).toBe(80);
-        expect(window.getComputedStyle(summary).overflowY).toBe('auto');
-        expect(
-          parseFloat(window.getComputedStyle(summary).maxHeight)
-        ).toBeGreaterThan(0);
+        const summaryStyle = window.getComputedStyle(summary);
+        expect(summaryStyle.overflowY).toBe('auto');
+        const maxHeight = parseFloat(summaryStyle.maxHeight);
+        expect(maxHeight).toBeGreaterThan(0);
+
+        // Measure 30vh without relying on window dimensions mocked by other specs.
+        const viewportHeightProbe = document.createElement('div');
+        viewportHeightProbe.style.position = 'fixed';
+        viewportHeightProbe.style.height = '30vh';
+        document.body.appendChild(viewportHeightProbe);
+        const expectedMaxHeight =
+          viewportHeightProbe.getBoundingClientRect().height;
+        viewportHeightProbe.remove();
+        expect(maxHeight).toBeCloseTo(expectedMaxHeight, 1);
+
         const summaryRect = summary.getBoundingClientRect();
-        // The cap is 30vh, so the visible summary never exceeds that height.
-        expect(summaryRect.height).toBeLessThanOrEqual(
-          window.innerHeight * 0.3 + 1
-        );
+        expect(summaryRect.height).toBeLessThanOrEqual(maxHeight + 1);
         // Every parameter remains reachable by scrolling inside the summary.
         expect(summary.scrollHeight).toBeGreaterThan(summary.clientHeight);
         summary.scrollTop = summary.scrollHeight;
