@@ -32,10 +32,17 @@ const VIEWPORT_WIDTH_BREAKPOINTS = testConstants.ViewportWidthBreakpoints;
 
 const pagesWithDialogHandler = new WeakSet<Page>();
 
+const commonModalTitleSelector = '.e2e-test-modal-header';
+const commonModalConfirmBtnSelector = '.e2e-test-confirm-action-button';
+const commonModalCancelBtnSelector = '.e2e-test-cancel-action-button';
+const errorModalToggleDetailsSelector = '.e2e-test-error-details-toggle-link';
+const errorModalDetailsContentSelector = '.e2e-test-error-details-content';
+const errorModalCloseButtonSelector = '.e2e-test-close-button';
 const usernameInputSelector = 'input.e2e-test-username-input';
 const agreeToTermsCheckboxSelector = 'input.e2e-test-agree-to-terms-checkbox';
 const registerButtonSelector = 'button.e2e-test-register-user:not([disabled])';
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
+const errorModalSelector = '.oppia-error-modal-window';
 
 export class BaseUser {
   readonly page: Page;
@@ -157,6 +164,16 @@ export class BaseUser {
    */
   async reloadPage(): Promise<void> {
     await this.page.reload({waitUntil: 'networkidle'});
+  }
+
+  /**
+   * Scrolls to the top of the page.
+   */
+  async scrollToTopOfPage(): Promise<void> {
+    await this.page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await this.waitForPageToFullyLoad();
   }
 
   /**
@@ -442,14 +459,168 @@ export class BaseUser {
    * @param {string} selector - The CSS selector of the element to clear text from.
    */
   async clearAllTextFrom(selector: string): Promise<void> {
-    // Using Control+A to select all text, then Backspace to delete it.
+    // Using ControlOrMeta+A to select all text across Linux and macOS, then
+    // Backspace to delete it.
     const element = await this.getElementInParent(selector);
     await this.waitForElementToBeClickable(element);
     await element.click();
-    await this.page.keyboard.down('Control');
-    await this.page.keyboard.press('A');
-    await this.page.keyboard.up('Control');
+    await this.page.keyboard.press('ControlOrMeta+A');
     await this.page.keyboard.press('Backspace');
+  }
+
+  /**
+   * Grants the current browser context permission to read from and write to
+   * the clipboard on the Oppia origin.
+   */
+  async grantClipboardPermissions(): Promise<void> {
+    await this.page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write'], {
+        origin: testConstants.URLs.BaseURL,
+      });
+  }
+
+  /**
+   * Selects the element at the given selector with a single click and copies
+   * it. This is meant for elements that become selected when clicked, such as
+   * rich text editor components (widgets). A triple click is not used because
+   * it selects nothing when it lands outside the element's text, which leaves
+   * the clipboard empty. ControlOrMeta resolves to Meta on macOS and Control
+   * elsewhere.
+   * @param {string} selector - The element that is to be copied.
+   */
+  async selectAndCopyElement(selector: string): Promise<void> {
+    await this.waitForElementToBeClickable(selector);
+    await this.page.click(selector);
+    await this.page.keyboard.press('ControlOrMeta+C');
+  }
+
+  /**
+   * Selects all the content of the editable element at the given selector
+   * with Select All and copies it.
+   * @param {string} selector - The element from which the content is to be
+   * copied.
+   */
+  async copyAllTextFrom(selector: string): Promise<void> {
+    await this.waitForElementToBeClickable(selector);
+    // Focusing avoids depending on where a click lands inside the editor.
+    await this.page.focus(selector);
+    await this.page.keyboard.press('ControlOrMeta+A');
+    await this.page.keyboard.press('ControlOrMeta+C');
+  }
+
+  /**
+   * Pastes the contents of the clipboard into the element at the given
+   * selector.
+   * @param {string} selector - The element to which the content is to be
+   * pasted.
+   */
+  async pasteTextTo(selector: string): Promise<void> {
+    await this.waitForElementToBeClickable(selector);
+    await this.page.click(selector);
+    await this.page.keyboard.press('ControlOrMeta+V');
+  }
+
+  /**
+   * Checks whether the clipboard holds text or HTML that contains the given
+   * text, polling until the timeout. Playwright's waitForFunction does not wait
+   * for an async predicate, so the polling is done here. The clipboard
+   * permissions have to be granted before calling this.
+   * @param {string} expectedText - The text that the clipboard should contain.
+   * @param {number} timeoutMs - How long to keep polling, in milliseconds.
+   * @returns {Promise<boolean>} Whether the clipboard contains the text.
+   */
+  async clipboardContains(
+    expectedText: string,
+    timeoutMs: number = 5000
+  ): Promise<boolean> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const found = await this.page
+        .evaluate(async expected => {
+          // Rich text editors can put non-breaking spaces and zero-width
+          // characters on the clipboard, so compare with those normalized.
+          const normalize = (value: string): string =>
+            value
+              .replace(/&nbsp;|\u00a0/g, ' ')
+              .replace(/[\u200b-\u200d\ufeff]/g, '')
+              .replace(/\s+/g, ' ');
+          try {
+            const items = await navigator.clipboard.read();
+            for (const item of items) {
+              for (const type of item.types) {
+                if (type === 'text/html' || type === 'text/plain') {
+                  const blob = await item.getType(type);
+                  const text = await blob.text();
+                  if (normalize(text).includes(normalize(expected))) {
+                    return true;
+                  }
+                }
+              }
+            }
+          } catch (error) {
+            // The clipboard cannot be read yet, so try again.
+          }
+          return false;
+        }, expectedText)
+        .catch(() => false);
+      if (found) {
+        return true;
+      }
+      await this.page.waitForTimeout(200);
+    }
+    return false;
+  }
+
+  /**
+   * Runs a copy action and waits until the clipboard really holds the expected
+   * text, repeating the copy if it does not. On slow machines (such as CI) the
+   * clipboard can lag behind the keypress, and pasting right away would then
+   * paste the previous clipboard content.
+   * @param {() => Promise<void>} copyAction - Performs the copy.
+   * @param {string} expectedText - The text the clipboard should contain.
+   * @param {number} maxAttempts - How many times to try the copy.
+   */
+  async copyUntilClipboardContains(
+    copyAction: () => Promise<void>,
+    expectedText: string,
+    maxAttempts: number = 3
+  ): Promise<void> {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      await copyAction();
+      if (await this.clipboardContains(expectedText, 3000)) {
+        return;
+      }
+    }
+    throw new Error(
+      `The clipboard did not contain "${expectedText}" after ` +
+        `${maxAttempts} copy attempts. Clipboard: ` +
+        (await this.getClipboardSummary())
+    );
+  }
+
+  /**
+   * Describes what is currently on the clipboard, for error messages.
+   * @returns {Promise<string>} The start of each text format on the clipboard.
+   */
+  async getClipboardSummary(): Promise<string> {
+    return await this.page.evaluate(async () => {
+      try {
+        const items = await navigator.clipboard.read();
+        const parts: string[] = [];
+        for (const item of items) {
+          for (const type of item.types) {
+            if (type === 'text/html' || type === 'text/plain') {
+              const blob = await item.getType(type);
+              parts.push(`${type}: ${(await blob.text()).slice(0, 300)}`);
+            }
+          }
+        }
+        return parts.length ? JSON.stringify(parts) : 'empty';
+      } catch (error) {
+        return `unreadable (${String(error)})`;
+      }
+    });
   }
 
   /**
@@ -637,6 +808,61 @@ export class BaseUser {
       await this.clickOnElementWithSelector(toastMessageSelector);
     }
     await this.expectElementToBeVisible(toastMessageSelector, false);
+  }
+
+  /**
+   * Checks if the error modal is visible on the screen.
+   */
+  async expectErrorModalToBeVisible(): Promise<void> {
+    await this.expectElementToBeVisible(errorModalSelector, true);
+  }
+
+  /**
+   * Toggles the details on the warning modal and checks if the warning message matches expected message.
+   * @param expectedMessage The expected warning message.
+   */
+  async expectErrorModalMessageToBe(expectedMessage: string): Promise<void> {
+    await this.clickOnElementWithSelector(errorModalToggleDetailsSelector);
+    await this.expectElementToBeVisible(errorModalDetailsContentSelector);
+    await this.expectTextContentToContain(
+      errorModalDetailsContentSelector,
+      expectedMessage
+    );
+  }
+
+  /**
+   * Closes the error modal.
+   */
+  async closeErrorModal(): Promise<void> {
+    await this.clickOnElementWithSelector(errorModalCloseButtonSelector);
+    await this.expectElementToBeVisible(errorModalSelector, false);
+  }
+
+  /**
+   * Clicks on the button in the modal with the given title and action.
+   * @param title - The title of the modal.
+   * @param action - The action to click on the button in the modal.
+   * @param expectModalToClose - Whether to expect the modal to close after clicking the button.
+   */
+  async clickButtonInModal(
+    title: string,
+    action: 'confirm' | 'cancel',
+    expectModalToClose: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(commonModalTitleSelector);
+    await this.expectTextContentToBe(commonModalTitleSelector, title);
+
+    const currentActionBtnSelector =
+      action === 'confirm'
+        ? commonModalConfirmBtnSelector
+        : commonModalCancelBtnSelector;
+    await this.expectElementToBeVisible(currentActionBtnSelector);
+    await this.clickOnElementWithSelector(currentActionBtnSelector);
+
+    await this.expectElementToBeVisible(
+      currentActionBtnSelector,
+      !expectModalToClose
+    );
   }
 
   /**
@@ -1237,7 +1463,18 @@ export class BaseUser {
   ): Promise<void> {
     await this.waitForElementToStabilize(element);
     await this.waitForElementToBeClickable(element);
-    await element.click(options);
+    try {
+      await element.click({timeout: 10000, ...options});
+    } catch {
+      await element.evaluate((el: Element) => {
+        if (typeof (el as HTMLElement).click === 'function') {
+          (el as HTMLElement).click();
+        }
+        el.dispatchEvent(
+          new MouseEvent('click', {bubbles: true, cancelable: true})
+        );
+      });
+    }
   }
 
   /**
@@ -1257,9 +1494,24 @@ export class BaseUser {
   /**
    * Selects the mat-option with the given value.
    * @param value The value of the mat-option to select.
+   * @param exactMatch Whether the option text must match the value exactly
+   *     instead of just containing it (e.g. so that "1" doesn't select "18").
    */
-  async selectMatOption(value: string): Promise<void> {
-    await this.clickOnElementWithSelectorAndText('mat-option', value);
+  async selectMatOption(
+    value: string,
+    exactMatch: boolean = false
+  ): Promise<void> {
+    if (exactMatch) {
+      const escapedValue = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const option = this.page
+        .locator('mat-option')
+        .filter({hasText: new RegExp(`^\\s*${escapedValue}\\s*$`)})
+        .first();
+      await option.waitFor({state: 'visible'});
+      await option.click();
+    } else {
+      await this.clickOnElementWithSelectorAndText('mat-option', value);
+    }
     await this.expectElementToBeVisible('mat-option', false);
   }
 

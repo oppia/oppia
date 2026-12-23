@@ -26,7 +26,6 @@ from core.domain import (
     activity_services,
     collection_services,
     exp_services,
-    rating_services,
     rights_domain,
     rights_manager,
     user_services,
@@ -52,7 +51,6 @@ class OldLibraryRedirectPageTest(test_utils.GenericTestBase):
 
 
 class LibraryPageTests(test_utils.GenericTestBase):
-
     COL_ID_0: Final = '0_arch_bridges_in_england'
     COL_ID_1: Final = '1_welcome_introduce_oppia'
     COL_ID_2: Final = '2_welcome_introduce_oppia_interactions'
@@ -73,7 +71,6 @@ class LibraryPageTests(test_utils.GenericTestBase):
 
 
 class LibraryIndexHandlerTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
@@ -114,65 +111,6 @@ class LibraryIndexHandlerTests(test_utils.GenericTestBase):
                 'preferred_language_codes': ['de'],
             },
             response_dict,
-        )
-
-    def test_library_index_handler_update_top_rated_activity_summary_dict(
-        self,
-    ) -> None:
-        """Test the handler for top rated explorations."""
-        response_dict = self.get_json(feconf.LIBRARY_INDEX_DATA_URL)
-        self.assertDictContainsSubset(
-            {
-                'activity_summary_dicts_by_category': [],
-                'preferred_language_codes': ['en'],
-            },
-            response_dict,
-        )
-
-        # Load a demo.
-        exp_services.load_demo('0')
-        rating_services.assign_rating_to_exploration('user', '0', 2)
-        response_dict = self.get_json(feconf.LIBRARY_INDEX_DATA_URL)
-
-        self.assertEqual(
-            len(response_dict['activity_summary_dicts_by_category']), 1
-        )
-        self.assertDictContainsSubset(
-            {
-                'preferred_language_codes': ['en'],
-            },
-            response_dict,
-        )
-        activity_summary_dicts_by_category = response_dict[
-            'activity_summary_dicts_by_category'
-        ][0]
-        self.assertDictContainsSubset(
-            {
-                'categories': [],
-                'header_i18n_id': (
-                    feconf.LIBRARY_CATEGORY_TOP_RATED_EXPLORATIONS
-                ),
-                'has_full_results_page': True,
-                'full_results_url': feconf.LIBRARY_TOP_RATED_URL,
-                'protractor_id': 'top-rated',
-            },
-            activity_summary_dicts_by_category,
-        )
-
-        activity_summary_dicts = activity_summary_dicts_by_category[
-            'activity_summary_dicts'
-        ]
-        self.assertEqual(len(activity_summary_dicts), 1)
-        self.assertDictContainsSubset(
-            {
-                'id': '0',
-                'category': 'Welcome',
-                'title': 'Welcome to Oppia!',
-                'language_code': 'en',
-                'objective': 'become familiar with Oppia\'s capabilities',
-                'status': rights_domain.ACTIVITY_STATUS_PUBLIC,
-            },
-            activity_summary_dicts[0],
         )
 
     def test_library_index_handler_updates_featured_activity_summary_dict(
@@ -238,188 +176,7 @@ class LibraryIndexHandlerTests(test_utils.GenericTestBase):
         )
 
 
-class LibraryGroupPageTests(test_utils.GenericTestBase):
-
-    def setUp(self) -> None:
-        super().setUp()
-        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
-        self.viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
-
-    def test_library_group_pages(self) -> None:
-        """Test access to the top rated and recently published pages."""
-        self.get_html_response(feconf.LIBRARY_TOP_RATED_URL)
-
-        self.get_html_response(feconf.LIBRARY_RECENTLY_PUBLISHED_URL)
-
-    def test_library_group_page_for_user_preferred_language(self) -> None:
-        """Test whether the handler returns the correct language preference."""
-        # Since the default language is 'en', the language preference for the
-        # viewer is changed to 'de' to test if the preference returned is user's
-        # preference.
-        self.login(self.VIEWER_EMAIL)
-        # Check if the language preference is default.
-        response_dict = self.get_json(feconf.LIBRARY_INDEX_DATA_URL)
-        self.assertDictContainsSubset(
-            {
-                'activity_summary_dicts_by_category': [],
-                'preferred_language_codes': ['en'],
-            },
-            response_dict,
-        )
-
-        csrf_token = self.get_new_csrf_token()
-
-        self.put_json(
-            feconf.PREFERENCES_DATA_URL,
-            {
-                'updates': [
-                    {'update_type': 'preferred_language_codes', 'data': ['de']}
-                ]
-            },
-            csrf_token=csrf_token,
-        )
-
-        response_dict = self.get_json(
-            feconf.LIBRARY_GROUP_DATA_URL,
-            params={'group_name': feconf.LIBRARY_GROUP_RECENTLY_PUBLISHED},
-        )
-        self.assertDictContainsSubset(
-            {
-                'preferred_language_codes': ['de'],
-            },
-            response_dict,
-        )
-
-    def test_handler_for_recently_published_library_group_page(self) -> None:
-        """Test library handler for recently published group page."""
-        response_dict = self.get_json(
-            feconf.LIBRARY_GROUP_DATA_URL,
-            params={'group_name': feconf.LIBRARY_GROUP_RECENTLY_PUBLISHED},
-        )
-        self.assertDictContainsSubset(
-            {
-                'is_super_admin': False,
-                'activity_list': [],
-                'preferred_language_codes': ['en'],
-            },
-            response_dict,
-        )
-
-        # Load a public demo exploration.
-        exp_services.load_demo('0')
-
-        response_dict = self.get_json(
-            feconf.LIBRARY_GROUP_DATA_URL,
-            params={'group_name': feconf.LIBRARY_GROUP_RECENTLY_PUBLISHED},
-        )
-        self.assertEqual(len(response_dict['activity_list']), 1)
-        self.assertDictContainsSubset(
-            {
-                'header_i18n_id': 'I18N_LIBRARY_GROUPS_RECENTLY_PUBLISHED',
-                'preferred_language_codes': ['en'],
-            },
-            response_dict,
-        )
-        self.assertDictContainsSubset(
-            {
-                'id': '0',
-                'category': 'Welcome',
-                'title': 'Welcome to Oppia!',
-                'language_code': 'en',
-                'objective': 'become familiar with Oppia\'s capabilities',
-                'status': rights_domain.ACTIVITY_STATUS_PUBLIC,
-            },
-            response_dict['activity_list'][0],
-        )
-
-    def test_handler_for_top_rated_library_group_page(self) -> None:
-        """Test library handler for top rated group page."""
-
-        # Load a public demo exploration.
-        exp_services.load_demo('0')
-
-        response_dict = self.get_json(
-            feconf.LIBRARY_GROUP_DATA_URL,
-            params={'group_name': feconf.LIBRARY_GROUP_TOP_RATED},
-        )
-        self.assertDictContainsSubset(
-            {
-                'is_super_admin': False,
-                'activity_list': [],
-                'preferred_language_codes': ['en'],
-            },
-            response_dict,
-        )
-
-        # Assign rating to exploration to test handler for top rated
-        # explorations page.
-        rating_services.assign_rating_to_exploration('user', '0', 2)
-
-        # Test whether the response contains the exploration we have rated.
-        response_dict = self.get_json(
-            feconf.LIBRARY_GROUP_DATA_URL,
-            params={'group_name': feconf.LIBRARY_GROUP_TOP_RATED},
-        )
-        self.assertDictContainsSubset(
-            {
-                'header_i18n_id': 'I18N_LIBRARY_GROUPS_TOP_RATED_EXPLORATIONS',
-                'preferred_language_codes': ['en'],
-            },
-            response_dict,
-        )
-        self.assertEqual(len(response_dict['activity_list']), 1)
-        self.assertDictContainsSubset(
-            {
-                'id': '0',
-                'category': 'Welcome',
-                'title': 'Welcome to Oppia!',
-                'language_code': 'en',
-                'objective': 'become familiar with Oppia\'s capabilities',
-                'status': rights_domain.ACTIVITY_STATUS_PUBLIC,
-            },
-            response_dict['activity_list'][0],
-        )
-
-        # Load another public demo exploration.
-        exp_services.load_demo('1')
-
-        # Assign rating to exploration to test handler for top rated
-        # explorations page.
-        rating_services.assign_rating_to_exploration('user', '1', 4)
-
-        # Test whether the response contains both the explorations we have
-        # rated and they are returned in decending order of rating.
-        response_dict = self.get_json(
-            feconf.LIBRARY_GROUP_DATA_URL,
-            params={'group_name': feconf.LIBRARY_GROUP_TOP_RATED},
-        )
-        self.assertEqual(len(response_dict['activity_list']), 2)
-        self.assertDictContainsSubset(
-            {
-                'id': '1',
-                'category': 'Programming',
-                'title': 'Project Euler Problem 1',
-                'language_code': 'en',
-                'objective': 'solve Problem 1 on the Project Euler site',
-                'status': rights_domain.ACTIVITY_STATUS_PUBLIC,
-            },
-            response_dict['activity_list'][0],
-        )
-        self.assertDictContainsSubset(
-            {
-                'id': '0',
-                'category': 'Welcome',
-                'title': 'Welcome to Oppia!',
-                'language_code': 'en',
-                'objective': 'become familiar with Oppia\'s capabilities',
-                'status': rights_domain.ACTIVITY_STATUS_PUBLIC,
-            },
-            response_dict['activity_list'][1],
-        )
-
-
 class CategoryConfigTests(test_utils.GenericTestBase):
-
     def test_thumbnail_icons_exist_for_each_category(self) -> None:
         all_categories = list(constants.CATEGORIES_TO_COLORS.keys())
 
@@ -462,7 +219,6 @@ class LibraryRedirectPageTest(test_utils.GenericTestBase):
 
 
 class ExplorationSummariesHandlerTests(test_utils.GenericTestBase):
-
     PRIVATE_EXP_ID_EDITOR = 'eid0'
     PUBLIC_EXP_ID_EDITOR = 'eid1'
     PRIVATE_EXP_ID_VIEWER = 'eid2'

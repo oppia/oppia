@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import datetime
 import logging
 import os
 
@@ -26,8 +27,10 @@ from core.constants import constants
 from core.domain import (
     collection_domain,
     collection_services,
+    exp_services,
     rights_domain,
     rights_manager,
+    subscription_services,
     user_services,
 )
 from core.platform import models
@@ -90,12 +93,66 @@ class CollectionServicesUnitTests(test_utils.GenericTestBase):
 
 
 class MockCollectionModel(collection_models.CollectionModel):
-
     nodes = datastore_services.JsonProperty(repeated=True)
 
 
 class CollectionQueriesUnitTests(CollectionServicesUnitTests):
     """Tests query methods."""
+
+    def test_get_new_collection_id(self) -> None:
+        collection_id = collection_services.get_new_collection_id()
+
+        self.assertIsInstance(collection_id, str)
+        self.assertTrue(collection_id)
+
+    def test_get_collection_summaries_matching_ids(self) -> None:
+        self.save_new_default_collection('A', self.owner_id, title='TitleA')
+
+        summaries = collection_services.get_collection_summaries_matching_ids(
+            ['A', 'missing_collection']
+        )
+
+        self.assertEqual(len(summaries), 2)
+        summary = summaries[0]
+        assert summary is not None
+        self.assertEqual(summary.id, 'A')
+        self.assertEqual(summary.title, 'TitleA')
+        self.assertIsNone(summaries[1])
+
+    def test_get_collection_summaries_subscribed_to(self) -> None:
+        self.save_new_default_collection('A', self.owner_id, title='TitleA')
+        subscription_services.subscribe_to_collection(self.owner_id, 'A')
+        subscription_services.subscribe_to_collection(
+            self.owner_id, 'missing_collection'
+        )
+
+        summaries = collection_services.get_collection_summaries_subscribed_to(
+            self.owner_id
+        )
+
+        self.assertEqual(len(summaries), 1)
+        self.assertEqual(summaries[0].id, 'A')
+        self.assertEqual(summaries[0].title, 'TitleA')
+
+    def test_get_collection_summaries_where_user_has_role(self) -> None:
+        self.save_new_default_collection('A', self.owner_id, title='TitleA')
+
+        summaries = (
+            collection_services.get_collection_summaries_where_user_has_role(
+                self.owner_id
+            )
+        )
+
+        self.assertEqual(len(summaries), 1)
+        self.assertEqual(summaries[0].id, 'A')
+        self.assertEqual(summaries[0].title, 'TitleA')
+
+        self.assertEqual(
+            collection_services.get_collection_summaries_where_user_has_role(
+                self.viewer_id
+            ),
+            [],
+        )
 
     def test_get_collection_titles_and_categories(self) -> None:
         self.assertEqual(
@@ -329,10 +386,13 @@ class CollectionQueriesUnitTests(CollectionServicesUnitTests):
             collection_services, 'apply_change_list', lambda _, __: collection
         )
 
-        with apply_change_list_swap, self.assertRaisesRegex(
-            Exception,
-            'Unexpected error: received an invalid change list when trying to '
-            'save collection',
+        with (
+            apply_change_list_swap,
+            self.assertRaisesRegex(
+                Exception,
+                'Unexpected error: received an invalid change list when trying to '
+                'save collection',
+            ),
         ):
             # Here we use MyPy ignore because the argument `change_list`
             # of update_collection method can only accept values of type
@@ -340,7 +400,10 @@ class CollectionQueriesUnitTests(CollectionServicesUnitTests):
             # None which causes MyPy to throw incompatible argument type
             # error. Thus to avoid the error, we used ignore here.
             collection_services.update_collection(
-                self.owner_id, 'collection_id', None, 'commit message'  # type: ignore[arg-type]
+                self.owner_id,
+                'collection_id',
+                None,  # type: ignore[arg-type]
+                'commit message',
             )
 
     def test_save_collection_with_mismatch_of_versions_raises_error(
@@ -449,44 +512,44 @@ class CollectionQueriesUnitTests(CollectionServicesUnitTests):
 
     def test_get_explorations_completed_in_collections(self) -> None:
         collection = self.save_new_valid_collection(
-            'collection_id', self.owner_id, exploration_id='exp_id'
+            'collectionid', self.owner_id, exploration_id='expid'
         )
 
-        self.save_new_valid_exploration('exp_id_1', self.owner_id)
+        self.save_new_valid_exploration('expid1', self.owner_id)
 
-        collection.add_node('exp_id_1')
+        collection.add_node('expid1')
 
         completed_exp_ids = (
             collection_services.get_explorations_completed_in_collections(
-                self.owner_id, ['collection_id']
+                self.owner_id, ['collectionid']
             )
         )
 
         self.assertEqual(completed_exp_ids, [[]])
 
         collection_services.record_played_exploration_in_collection_context(
-            self.owner_id, 'collection_id', 'exp_id'
+            self.owner_id, 'collectionid', 'expid'
         )
 
         completed_exp_ids = (
             collection_services.get_explorations_completed_in_collections(
-                self.owner_id, ['collection_id']
+                self.owner_id, ['collectionid']
             )
         )
 
-        self.assertEqual(completed_exp_ids, [['exp_id']])
+        self.assertEqual(completed_exp_ids, [['expid']])
 
         collection_services.record_played_exploration_in_collection_context(
-            self.owner_id, 'collection_id', 'exp_id_1'
+            self.owner_id, 'collectionid', 'expid1'
         )
 
         completed_exp_ids = (
             collection_services.get_explorations_completed_in_collections(
-                self.owner_id, ['collection_id']
+                self.owner_id, ['collectionid']
             )
         )
 
-        self.assertEqual(completed_exp_ids, [['exp_id', 'exp_id_1']])
+        self.assertEqual(completed_exp_ids, [['expid', 'expid1']])
 
     def test_update_collection_by_swapping_collection_nodes(self) -> None:
         collection = self.save_new_valid_collection(
@@ -541,9 +604,12 @@ class CollectionQueriesUnitTests(CollectionServicesUnitTests):
 
         self.save_new_valid_collection('collection_id', self.owner_id)
 
-        with self.assertRaisesRegex(
-            Exception, 'Command invalid command is not allowed'
-        ), logging_swap:
+        with (
+            self.assertRaisesRegex(
+                Exception, 'Command invalid command is not allowed'
+            ),
+            logging_swap,
+        ):
             collection_services.update_collection(
                 self.owner_id,
                 'collection_id',
@@ -558,6 +624,24 @@ class CollectionQueriesUnitTests(CollectionServicesUnitTests):
             'collection_id [{\'cmd\': \'invalid command\'}]',
         )
 
+    def test_apply_change_list_ignores_legacy_skill_command(self) -> None:
+        collection = self.save_new_default_collection(
+            'A', self.owner_id, title='TitleA'
+        )
+        original_contents = collection.to_dict()
+
+        updated_collection = collection_services.apply_change_list(
+            'A',
+            [
+                {
+                    'cmd': collection_domain.CMD_ADD_COLLECTION_SKILL,
+                    'name': 'Legacy skill',
+                }
+            ],
+        )
+
+        self.assertEqual(updated_collection.to_dict(), original_contents)
+
 
 class CollectionProgressUnitTests(CollectionServicesUnitTests):
     """Tests functions which deal with any progress a user has made within a
@@ -565,11 +649,11 @@ class CollectionProgressUnitTests(CollectionServicesUnitTests):
     which are played in the context of the collection.
     """
 
-    COL_ID_0: Final = '0_collection_id'
-    COL_ID_1: Final = '1_collection_id'
-    EXP_ID_0: Final = '0_exploration_id'
-    EXP_ID_1: Final = '1_exploration_id'
-    EXP_ID_2: Final = '2_exploration_id'
+    COL_ID_0: Final = '0collectionid'
+    COL_ID_1: Final = '1collectionid'
+    EXP_ID_0: Final = '0explorationid'
+    EXP_ID_1: Final = '1explorationid'
+    EXP_ID_2: Final = '2explorationid'
 
     def _get_progress_model(
         self, user_id: str, collection_id: str
@@ -611,6 +695,55 @@ class CollectionProgressUnitTests(CollectionServicesUnitTests):
                 ],
                 'Added new exploration',
             )
+
+    def test_get_valid_completed_exploration_ids(self) -> None:
+        self._record_completion(self.owner_id, self.COL_ID_0, self.EXP_ID_0)
+        self._record_completion(self.owner_id, self.COL_ID_0, self.EXP_ID_1)
+
+        collection = collection_services.get_collection_by_id(self.COL_ID_0)
+        collection.delete_node(self.EXP_ID_1)
+
+        self.assertEqual(
+            collection_services.get_valid_completed_exploration_ids(
+                self.owner_id, collection
+            ),
+            [self.EXP_ID_0],
+        )
+
+    def test_get_and_save_collection_progress_domain_object(self) -> None:
+        self.assertIsNone(
+            collection_services.get_collection_progress(
+                self.owner_id, self.COL_ID_0
+            )
+        )
+        progress = collection_domain.CollectionProgress(
+            self.owner_id, self.COL_ID_0, [self.EXP_ID_0]
+        )
+        collection_services.save_collection_progress(progress)
+
+        stored_progress = collection_services.get_collection_progress(
+            self.owner_id, self.COL_ID_0
+        )
+        assert stored_progress is not None
+        self.assertIsInstance(
+            stored_progress, collection_domain.CollectionProgress
+        )
+        self.assertEqual(stored_progress.to_dict(), progress.to_dict())
+        progress_objects = collection_services.get_collection_progress_multi(
+            self.owner_id, [self.COL_ID_0, self.COL_ID_1]
+        )
+        assert progress_objects[0] is not None
+        self.assertEqual(progress_objects[0].to_dict(), progress.to_dict())
+        self.assertIsNone(progress_objects[1])
+
+    def test_save_collection_progress_rejects_invalid_ids(self) -> None:
+        progress = collection_domain.CollectionProgress(
+            self.owner_id, 'invalid-id', []
+        )
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Invalid collection ID'
+        ):
+            collection_services.save_collection_progress(progress)
 
     def test_get_completed_exploration_ids(self) -> None:
         # There should be no exception if the user or collection do not exist;
@@ -1178,6 +1311,40 @@ class CollectionCreateAndDeleteUnitTests(CollectionServicesUnitTests):
             self.COLLECTION_0_ID
         )
 
+    def test_publish_collection_skips_missing_contributor_profile(self) -> None:
+        self.save_new_valid_collection(self.COLLECTION_0_ID, self.owner_id)
+        summary = collection_services.get_collection_summary_by_id(
+            self.COLLECTION_0_ID
+        )
+        assert summary is not None
+        summary.contributor_ids.append('missing_user')
+
+        with self.swap_to_always_return(
+            collection_services, 'get_collection_summary_by_id', summary
+        ):
+            collection_services.publish_collection_and_update_user_profiles(
+                self.owner, self.COLLECTION_0_ID
+            )
+
+        self.assertTrue(
+            rights_manager.is_collection_public(self.COLLECTION_0_ID)
+        )
+        user_settings = user_services.get_user_settings(self.owner_id)
+        self.assertIsNotNone(user_settings.first_contribution_msec)
+
+    def test_publish_collection_and_update_user_profiles(self) -> None:
+        self.save_new_valid_collection(self.COLLECTION_0_ID, self.owner_id)
+
+        collection_services.publish_collection_and_update_user_profiles(
+            self.owner, self.COLLECTION_0_ID
+        )
+
+        self.assertTrue(
+            rights_manager.is_collection_public(self.COLLECTION_0_ID)
+        )
+        user_settings = user_services.get_user_settings(self.owner_id)
+        self.assertIsNotNone(user_settings.first_contribution_msec)
+
     def test_publish_collection_and_update_user_profiles_raises_when_no_summary(
         self,
     ) -> None:
@@ -1317,6 +1484,20 @@ class CollectionCreateAndDeleteUnitTests(CollectionServicesUnitTests):
 
 
 class LoadingAndDeletionOfCollectionDemosTests(CollectionServicesUnitTests):
+    def test_loading_demo_reuses_existing_explorations(self) -> None:
+        collection_id = next(iter(feconf.DEMO_COLLECTIONS))
+        collection_services.load_demo(collection_id)
+
+        with self.swap_to_always_raise(
+            exp_services,
+            'load_demo',
+            Exception('Existing explorations should not be reloaded.'),
+        ):
+            collection_services.load_demo(collection_id)
+
+        collection = collection_services.get_collection_by_id(collection_id)
+        self.assertEqual(collection.id, collection_id)
+        collection.validate()
 
     def test_loading_and_validation_and_deletion_of_demo_collections(
         self,
@@ -1450,8 +1631,7 @@ class UpdateCollectionNodeTests(CollectionServicesUnitTests):
         self.assertTrue(rights_manager.is_exploration_private(private_exp_id))
         with self.assertRaisesRegex(
             utils.ValidationError,
-            'Cannot reference a private exploration within a public '
-            'collection',
+            'Cannot reference a private exploration within a public collection',
         ):
             collection_services.update_collection(
                 self.owner_id,
@@ -1744,7 +1924,7 @@ class CommitMessageHandlingTests(CollectionServicesUnitTests):
         self.assertEqual(
             collection_services.get_collection_snapshots_metadata(
                 self.COLLECTION_0_ID
-            )[1]['commit_message'],
+            )[1].commit_message,
             'A message',
         )
 
@@ -1818,25 +1998,35 @@ class CollectionSnapshotUnitTests(CollectionServicesUnitTests):
             )
         )
         self.assertEqual(len(snapshots_metadata), 1)
-        self.assertDictContainsSubset(
-            {
-                'commit_cmds': [
-                    {
-                        'cmd': 'create_new',
-                        'title': 'A title',
-                        'category': 'A category',
-                    }
-                ],
-                'committer_id': self.owner_id,
-                'commit_message': (
-                    'New collection created with title \'A title\'.'
-                ),
-                'commit_type': 'create',
-                'version_number': 1,
-            },
-            snapshots_metadata[0],
+        self.assertEqual(
+            snapshots_metadata[0].collection_id, self.COLLECTION_0_ID
         )
-        self.assertIn('created_on_ms', snapshots_metadata[0])
+        self.assertEqual(
+            snapshots_metadata[0].commit_cmds,
+            [
+                {
+                    'cmd': 'create_new',
+                    'title': 'A title',
+                    'category': 'A category',
+                }
+            ],
+        )
+        self.assertEqual(snapshots_metadata[0].committer_id, self.owner_id)
+        self.assertEqual(
+            snapshots_metadata[0].commit_message,
+            'New collection created with title \'A title\'.',
+        )
+        self.assertEqual(snapshots_metadata[0].commit_type, 'create')
+        self.assertEqual(snapshots_metadata[0].version, 1)
+        self.assertEqual(snapshots_metadata[0].commit_cmds_user_ids, [])
+        self.assertEqual(snapshots_metadata[0].content_user_ids, [])
+        self.assertFalse(snapshots_metadata[0].deleted)
+        self.assertIsInstance(
+            snapshots_metadata[0].created_on, datetime.datetime
+        )
+        self.assertIsInstance(
+            snapshots_metadata[0].last_updated, datetime.datetime
+        )
 
         # Publish the collection and any explorations contained within it. This
         # does not affect the collection version history.
@@ -1849,25 +2039,35 @@ class CollectionSnapshotUnitTests(CollectionServicesUnitTests):
             )
         )
         self.assertEqual(len(snapshots_metadata), 1)
-        self.assertDictContainsSubset(
-            {
-                'commit_cmds': [
-                    {
-                        'cmd': 'create_new',
-                        'title': 'A title',
-                        'category': 'A category',
-                    }
-                ],
-                'committer_id': self.owner_id,
-                'commit_message': (
-                    'New collection created with title \'A title\'.'
-                ),
-                'commit_type': 'create',
-                'version_number': 1,
-            },
-            snapshots_metadata[0],
+        self.assertEqual(
+            snapshots_metadata[0].collection_id, self.COLLECTION_0_ID
         )
-        self.assertIn('created_on_ms', snapshots_metadata[0])
+        self.assertEqual(
+            snapshots_metadata[0].commit_cmds,
+            [
+                {
+                    'cmd': 'create_new',
+                    'title': 'A title',
+                    'category': 'A category',
+                }
+            ],
+        )
+        self.assertEqual(snapshots_metadata[0].committer_id, self.owner_id)
+        self.assertEqual(
+            snapshots_metadata[0].commit_message,
+            'New collection created with title \'A title\'.',
+        )
+        self.assertEqual(snapshots_metadata[0].commit_type, 'create')
+        self.assertEqual(snapshots_metadata[0].version, 1)
+        self.assertEqual(snapshots_metadata[0].commit_cmds_user_ids, [])
+        self.assertEqual(snapshots_metadata[0].content_user_ids, [])
+        self.assertFalse(snapshots_metadata[0].deleted)
+        self.assertIsInstance(
+            snapshots_metadata[0].created_on, datetime.datetime
+        )
+        self.assertIsInstance(
+            snapshots_metadata[0].last_updated, datetime.datetime
+        )
 
         # Modify the collection. This affects the collection version history.
         change_list = [
@@ -1887,38 +2087,56 @@ class CollectionSnapshotUnitTests(CollectionServicesUnitTests):
             )
         )
         self.assertEqual(len(snapshots_metadata), 2)
-        self.assertIn('created_on_ms', snapshots_metadata[0])
-        self.assertDictContainsSubset(
-            {
-                'commit_cmds': [
-                    {
-                        'cmd': 'create_new',
-                        'title': 'A title',
-                        'category': 'A category',
-                    }
-                ],
-                'committer_id': self.owner_id,
-                'commit_message': (
-                    'New collection created with title \'A title\'.'
-                ),
-                'commit_type': 'create',
-                'version_number': 1,
-            },
-            snapshots_metadata[0],
+        self.assertEqual(
+            snapshots_metadata[0].collection_id, self.COLLECTION_0_ID
         )
-        self.assertDictContainsSubset(
-            {
-                'commit_cmds': change_list,
-                'committer_id': self.owner_id,
-                'commit_message': 'Changed title.',
-                'commit_type': 'edit',
-                'version_number': 2,
-            },
-            snapshots_metadata[1],
+        self.assertEqual(
+            snapshots_metadata[0].commit_cmds,
+            [
+                {
+                    'cmd': 'create_new',
+                    'title': 'A title',
+                    'category': 'A category',
+                }
+            ],
+        )
+        self.assertEqual(snapshots_metadata[0].committer_id, self.owner_id)
+        self.assertEqual(
+            snapshots_metadata[0].commit_message,
+            'New collection created with title \'A title\'.',
+        )
+        self.assertEqual(snapshots_metadata[0].commit_type, 'create')
+        self.assertEqual(snapshots_metadata[0].version, 1)
+        self.assertEqual(snapshots_metadata[0].commit_cmds_user_ids, [])
+        self.assertEqual(snapshots_metadata[0].content_user_ids, [])
+        self.assertFalse(snapshots_metadata[0].deleted)
+        self.assertIsInstance(
+            snapshots_metadata[0].created_on, datetime.datetime
+        )
+        self.assertIsInstance(
+            snapshots_metadata[0].last_updated, datetime.datetime
+        )
+
+        self.assertEqual(
+            snapshots_metadata[1].collection_id, self.COLLECTION_0_ID
+        )
+        self.assertEqual(snapshots_metadata[1].commit_cmds, change_list)
+        self.assertEqual(snapshots_metadata[1].committer_id, self.owner_id)
+        self.assertEqual(snapshots_metadata[1].commit_message, 'Changed title.')
+        self.assertEqual(snapshots_metadata[1].commit_type, 'edit')
+        self.assertEqual(snapshots_metadata[1].version, 2)
+        self.assertEqual(snapshots_metadata[1].commit_cmds_user_ids, [])
+        self.assertEqual(snapshots_metadata[1].content_user_ids, [])
+        self.assertFalse(snapshots_metadata[1].deleted)
+        self.assertIsInstance(
+            snapshots_metadata[1].created_on, datetime.datetime
+        )
+        self.assertIsInstance(
+            snapshots_metadata[1].last_updated, datetime.datetime
         )
         self.assertLess(
-            snapshots_metadata[0]['created_on_ms'],
-            snapshots_metadata[1]['created_on_ms'],
+            snapshots_metadata[0].created_on,
+            snapshots_metadata[1].created_on,
         )
 
         # Using the old version of the collection should raise an error.
@@ -1951,47 +2169,76 @@ class CollectionSnapshotUnitTests(CollectionServicesUnitTests):
             )
         )
         self.assertEqual(len(snapshots_metadata), 3)
-        self.assertDictContainsSubset(
-            {
-                'commit_cmds': [
-                    {
-                        'cmd': 'create_new',
-                        'title': 'A title',
-                        'category': 'A category',
-                    }
-                ],
-                'committer_id': self.owner_id,
-                'commit_message': (
-                    'New collection created with title \'A title\'.'
-                ),
-                'commit_type': 'create',
-                'version_number': 1,
-            },
-            snapshots_metadata[0],
+        self.assertEqual(
+            snapshots_metadata[0].collection_id, self.COLLECTION_0_ID
         )
-        self.assertDictContainsSubset(
-            {
-                'commit_cmds': change_list,
-                'committer_id': self.owner_id,
-                'commit_message': 'Changed title.',
-                'commit_type': 'edit',
-                'version_number': 2,
-            },
-            snapshots_metadata[1],
+        self.assertEqual(
+            snapshots_metadata[0].commit_cmds,
+            [
+                {
+                    'cmd': 'create_new',
+                    'title': 'A title',
+                    'category': 'A category',
+                }
+            ],
         )
-        self.assertDictContainsSubset(
-            {
-                'commit_cmds': new_change_list,
-                'committer_id': second_committer_id,
-                'commit_message': 'Second commit.',
-                'commit_type': 'edit',
-                'version_number': 3,
-            },
-            snapshots_metadata[2],
+        self.assertEqual(snapshots_metadata[0].committer_id, self.owner_id)
+        self.assertEqual(
+            snapshots_metadata[0].commit_message,
+            'New collection created with title \'A title\'.',
+        )
+        self.assertEqual(snapshots_metadata[0].commit_type, 'create')
+        self.assertEqual(snapshots_metadata[0].version, 1)
+        self.assertEqual(snapshots_metadata[0].commit_cmds_user_ids, [])
+        self.assertEqual(snapshots_metadata[0].content_user_ids, [])
+        self.assertFalse(snapshots_metadata[0].deleted)
+        self.assertIsInstance(
+            snapshots_metadata[0].created_on, datetime.datetime
+        )
+        self.assertIsInstance(
+            snapshots_metadata[0].last_updated, datetime.datetime
+        )
+
+        self.assertEqual(
+            snapshots_metadata[1].collection_id, self.COLLECTION_0_ID
+        )
+        self.assertEqual(snapshots_metadata[1].commit_cmds, change_list)
+        self.assertEqual(snapshots_metadata[1].committer_id, self.owner_id)
+        self.assertEqual(snapshots_metadata[1].commit_message, 'Changed title.')
+        self.assertEqual(snapshots_metadata[1].commit_type, 'edit')
+        self.assertEqual(snapshots_metadata[1].version, 2)
+        self.assertEqual(snapshots_metadata[1].commit_cmds_user_ids, [])
+        self.assertEqual(snapshots_metadata[1].content_user_ids, [])
+        self.assertFalse(snapshots_metadata[1].deleted)
+        self.assertIsInstance(
+            snapshots_metadata[1].created_on, datetime.datetime
+        )
+        self.assertIsInstance(
+            snapshots_metadata[1].last_updated, datetime.datetime
+        )
+
+        self.assertEqual(
+            snapshots_metadata[2].collection_id, self.COLLECTION_0_ID
+        )
+        self.assertEqual(snapshots_metadata[2].commit_cmds, new_change_list)
+        self.assertEqual(
+            snapshots_metadata[2].committer_id, second_committer_id
+        )
+        self.assertEqual(snapshots_metadata[2].commit_message, 'Second commit.')
+        self.assertEqual(snapshots_metadata[2].commit_type, 'edit')
+        self.assertEqual(snapshots_metadata[2].version, 3)
+        self.assertEqual(snapshots_metadata[2].commit_cmds_user_ids, [])
+        self.assertEqual(snapshots_metadata[2].content_user_ids, [])
+        self.assertFalse(snapshots_metadata[2].deleted)
+        self.assertIsInstance(
+            snapshots_metadata[2].created_on, datetime.datetime
+        )
+        self.assertIsInstance(
+            snapshots_metadata[2].last_updated, datetime.datetime
         )
         self.assertLess(
-            snapshots_metadata[1]['created_on_ms'],
-            snapshots_metadata[2]['created_on_ms'],
+            snapshots_metadata[1].created_on,
+            snapshots_metadata[2].created_on,
         )
 
     def test_versioning_with_add_and_delete_nodes(self) -> None:
@@ -2006,11 +2253,6 @@ class CollectionSnapshotUnitTests(CollectionServicesUnitTests):
             'Changed title.',
             _get_collection_change_list('title', 'First title'),
         )
-        commit_dict_2 = {
-            'committer_id': self.owner_id,
-            'commit_message': 'Changed title.',
-            'version_number': 2,
-        }
         snapshots_metadata = (
             collection_services.get_collection_snapshots_metadata(
                 self.COLLECTION_0_ID
@@ -2033,23 +2275,24 @@ class CollectionSnapshotUnitTests(CollectionServicesUnitTests):
             _get_added_exploration_change_list('new_exploration_id'),
         )
 
-        commit_dict_3 = {
-            'committer_id': 'committer_id_2',
-            'commit_message': 'Added new exploration',
-            'version_number': 3,
-        }
         snapshots_metadata = (
             collection_services.get_collection_snapshots_metadata(
                 self.COLLECTION_0_ID
             )
         )
         self.assertEqual(len(snapshots_metadata), 3)
-        self.assertDictContainsSubset(commit_dict_3, snapshots_metadata[2])
-        self.assertDictContainsSubset(commit_dict_2, snapshots_metadata[1])
+        self.assertEqual(snapshots_metadata[1].committer_id, self.owner_id)
+        self.assertEqual(snapshots_metadata[1].commit_message, 'Changed title.')
+        self.assertEqual(snapshots_metadata[1].version, 2)
+        self.assertEqual(snapshots_metadata[2].committer_id, 'committer_id_2')
+        self.assertEqual(
+            snapshots_metadata[2].commit_message, 'Added new exploration'
+        )
+        self.assertEqual(snapshots_metadata[2].version, 3)
         for ind in range(len(snapshots_metadata) - 1):
             self.assertLess(
-                snapshots_metadata[ind]['created_on_ms'],
-                snapshots_metadata[ind + 1]['created_on_ms'],
+                snapshots_metadata[ind].created_on,
+                snapshots_metadata[ind + 1].created_on,
             )
 
         # Perform an invalid action: delete an exploration that does not exist.
@@ -2068,24 +2311,29 @@ class CollectionSnapshotUnitTests(CollectionServicesUnitTests):
             _get_deleted_exploration_change_list('new_exploration_id'),
         )
 
-        commit_dict_4 = {
-            'committer_id': 'committer_id_3',
-            'commit_message': 'Deleted exploration',
-            'version_number': 4,
-        }
         snapshots_metadata = (
             collection_services.get_collection_snapshots_metadata(
                 self.COLLECTION_0_ID
             )
         )
         self.assertEqual(len(snapshots_metadata), 4)
-        self.assertDictContainsSubset(commit_dict_4, snapshots_metadata[3])
-        self.assertDictContainsSubset(commit_dict_3, snapshots_metadata[2])
-        self.assertDictContainsSubset(commit_dict_2, snapshots_metadata[1])
+        self.assertEqual(snapshots_metadata[3].committer_id, 'committer_id_3')
+        self.assertEqual(
+            snapshots_metadata[3].commit_message, 'Deleted exploration'
+        )
+        self.assertEqual(snapshots_metadata[3].version, 4)
+        self.assertEqual(snapshots_metadata[2].committer_id, 'committer_id_2')
+        self.assertEqual(
+            snapshots_metadata[2].commit_message, 'Added new exploration'
+        )
+        self.assertEqual(snapshots_metadata[2].version, 3)
+        self.assertEqual(snapshots_metadata[1].committer_id, self.owner_id)
+        self.assertEqual(snapshots_metadata[1].commit_message, 'Changed title.')
+        self.assertEqual(snapshots_metadata[1].version, 2)
         for ind in range(len(snapshots_metadata) - 1):
             self.assertLess(
-                snapshots_metadata[ind]['created_on_ms'],
-                snapshots_metadata[ind + 1]['created_on_ms'],
+                snapshots_metadata[ind].created_on,
+                snapshots_metadata[ind + 1].created_on,
             )
 
         # The final collection should have exactly one collection node.
@@ -2093,6 +2341,63 @@ class CollectionSnapshotUnitTests(CollectionServicesUnitTests):
             self.COLLECTION_0_ID
         )
         self.assertEqual(len(collection.nodes), 1)
+
+    def test_get_collection_snapshots_metadata_raises_error_for_missing_model(
+        self,
+    ) -> None:
+        self.save_new_valid_collection(self.COLLECTION_0_ID, self.owner_id)
+        with self.swap_to_always_return(
+            collection_models.CollectionSnapshotMetadataModel,
+            'get_multi',
+            [None],
+        ):
+            with self.assertRaisesRegex(
+                Exception,
+                'Invalid version number 1 for collection with id %s'
+                % self.COLLECTION_0_ID,
+            ):
+                collection_services.get_collection_snapshots_metadata(
+                    self.COLLECTION_0_ID
+                )
+
+    def test_get_collection_snapshot_metadata_from_model(self) -> None:
+        self.save_new_valid_collection(self.COLLECTION_0_ID, self.owner_id)
+        snapshot_id = collection_models.CollectionModel.get_snapshot_id(
+            self.COLLECTION_0_ID, 1
+        )
+        model = collection_models.CollectionSnapshotMetadataModel.get_by_id(
+            snapshot_id
+        )
+        self.assertIsNotNone(model)
+        assert model is not None
+        domain_obj = (
+            collection_services.get_collection_snapshot_metadata_from_model(
+                model
+            )
+        )
+        self.assertEqual(domain_obj.collection_id, self.COLLECTION_0_ID)
+        self.assertEqual(domain_obj.version, 1)
+        self.assertEqual(domain_obj.committer_id, self.owner_id)
+        self.assertEqual(domain_obj.commit_type, 'create')
+        self.assertEqual(
+            domain_obj.commit_message,
+            'New collection created with title \'A title\'.',
+        )
+        self.assertEqual(
+            domain_obj.commit_cmds,
+            [
+                {
+                    'cmd': 'create_new',
+                    'title': 'A title',
+                    'category': 'A category',
+                }
+            ],
+        )
+        self.assertEqual(domain_obj.commit_cmds_user_ids, [])
+        self.assertEqual(domain_obj.content_user_ids, [])
+        self.assertEqual(domain_obj.created_on, model.created_on)
+        self.assertEqual(domain_obj.last_updated, model.last_updated)
+        self.assertFalse(domain_obj.deleted)
 
 
 class CollectionSummaryTests(CollectionServicesUnitTests):
@@ -2324,7 +2629,6 @@ class CollectionSummaryTests(CollectionServicesUnitTests):
 
 
 class GetCollectionAndCollectionRightsTests(CollectionServicesUnitTests):
-
     def test_get_collection_and_collection_rights_object(self) -> None:
         collection_id = self.COLLECTION_0_ID
         self.save_new_valid_collection(
