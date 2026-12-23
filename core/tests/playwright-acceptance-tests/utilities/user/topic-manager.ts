@@ -117,11 +117,11 @@ const newChapterErrorMessageSelector =
 const chapterTitleSelector = '.e2e-test-chapter-title';
 const chapterTitleField = '.e2e-test-chapter-title-field';
 const chapterDescriptionField = '.e2e-test-add-chapter-description';
-const chapterOutlineEditorContainer =
-  '.e2e-test-chapter-outline-editor-container';
-const rteSelector = '.e2e-test-rte';
-const nodeOutlineSaveButton = '.e2e-test-node-outline-save-button';
 const chapterPhotoBoxButton = '.e2e-test-photo-button';
+const editExplorationIdButton = '.e2e-test-edit-exploration-id-button';
+const explorationIdInput = '.e2e-test-exploration-id-input';
+const explorationIdSaveButton = '.e2e-test-exploration-id-save-button';
+const explorationIdLink = '.e2e-test-exploration-id-link';
 const resetChapterThumbnailButton = '.e2e-test-thumbnail-reset-button';
 const showChapterPreviewButton = '.show-chapter-preview-button';
 const chapterPreviewContainerSelector = '.e2e-test-thumbnail-container';
@@ -1351,20 +1351,15 @@ export class TopicManager extends BaseUser {
     }
 
     await this.page.waitForSelector(storyTitleSelector);
-    const storyTitles = await this.page.$$(storyTitleSelector);
+    const storyTitles = this.page.locator(storyTitleSelector);
+    const count = await storyTitles.count();
 
-    for (const titleElement of storyTitles) {
-      const title = await this.page.evaluate(
-        el => el.textContent?.trim(),
-        titleElement
-      );
+    for (let i = 0; i < count; i++) {
+      const titleLocator = storyTitles.nth(i);
+      const title = (await titleLocator.textContent())?.trim();
 
       if (title === storyName) {
-        await Promise.all([
-          titleElement.click(),
-          this.page.waitForNavigation({waitUntil: 'networkidle'}),
-        ]);
-
+        await titleLocator.click();
         await this.expectElementToBeVisible(storyEditorContainerSelector);
         return;
       }
@@ -1391,7 +1386,10 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(mobileChapterCollapsibleCard);
       }
     }
-    await this.page.waitForSelector(chapterTitleSelector, {state: 'visible'});
+    await this.page.waitForSelector(chapterTitleSelector, {
+      state: 'visible',
+      timeout: 60000,
+    });
   }
 
   /**
@@ -1411,49 +1409,22 @@ export class TopicManager extends BaseUser {
 
     await this.expectChapterListIsVisible();
 
-    await this.page.waitForSelector(chapterTitleSelector, {timeout: 60000});
-    const chapterTitles = await this.page.$$(chapterTitleSelector);
+    const chapterTitles = this.page.locator(chapterTitleSelector);
+    const count = await chapterTitles.count();
     const availableChapterNames: string[] = [];
 
-    for (const titleElement of chapterTitles) {
-      const title = await this.page.evaluate(
-        el => el.textContent?.trim() ?? '',
-        titleElement
-      );
+    for (let i = 0; i < count; i++) {
+      const titleLocator = chapterTitles.nth(i);
+      const title = (await titleLocator.textContent())?.trim() ?? '';
       availableChapterNames.push(title);
 
       if (title === chapterName) {
-        await this.page.waitForTimeout(500);
-        await titleElement.evaluate(element =>
-          element.scrollIntoView({block: 'center'})
-        );
-        await titleElement.evaluate(element =>
-          (element as HTMLElement).click()
-        );
-        await this.waitForStaticAssetsToLoad();
-        const editorVisible = await this.isElementVisible(
-          chapterEditorContainerSelector,
-          true,
-          5000
-        );
-        if (!editorVisible) {
-          const chapterContainerHandle = await titleElement.evaluateHandle(
-            element =>
-              element.closest('.story-node') ||
-              element.closest('.story-editor-node')
-          );
-          const chapterContainer = chapterContainerHandle.asElement();
-          if (chapterContainer) {
-            await chapterContainer.evaluate(element =>
-              (element as HTMLElement).click()
-            );
-            await this.waitForStaticAssetsToLoad();
-          }
-          await this.page.waitForSelector(chapterEditorContainerSelector, {
-            state: 'visible',
-            timeout: 60000,
-          });
-        }
+        await titleLocator.scrollIntoViewIfNeeded();
+        await titleLocator.click();
+        await this.page.waitForSelector(chapterEditorContainerSelector, {
+          state: 'visible',
+          timeout: 60000,
+        });
         showMessage(`Chapter ${chapterName} opened in chapter editor.`);
 
         // Collapsing all collapsible cards of chapter editor in mobile viewport.
@@ -1538,23 +1509,23 @@ export class TopicManager extends BaseUser {
   async editChapterDetails(
     chapterName: string,
     description: string,
-    outline: string,
+    explorationId: string,
     thumbnailImage: string
   ): Promise<void> {
     await this.clearAllTextFrom(chapterTitleField);
     await this.typeInInputField(chapterTitleField, chapterName);
     await this.typeInInputField(chapterDescriptionField, description);
 
-    // Update outline.
-    await this.page.waitForSelector(chapterOutlineEditorContainer);
-    const outlineEditor = await this.page.$(
-      `${chapterOutlineEditorContainer} ${rteSelector}`
+    // Update exploration ID.
+    await this.clickOnElementWithSelector(editExplorationIdButton);
+    const expIdInputLocator = this.page.locator(explorationIdInput);
+    await expIdInputLocator.fill(explorationId);
+    await expIdInputLocator.press('Tab');
+    await this.page.waitForSelector(
+      `${explorationIdSaveButton}:not([disabled])`
     );
-    if (outlineEditor) {
-      await outlineEditor.click();
-      await outlineEditor.type(outline);
-      await this.clickOnElementWithSelector(nodeOutlineSaveButton);
-    }
+    await this.clickOnElementWithSelector(explorationIdSaveButton);
+    await this.expectElementToBeVisible(explorationIdLink);
 
     await this.clickOnElementWithSelector(chapterPhotoBoxButton);
     await this.clickOnElementWithSelector(resetChapterThumbnailButton);
@@ -1562,6 +1533,21 @@ export class TopicManager extends BaseUser {
     await this.page.waitForSelector(`${uploadPhotoButton}:not([disabled])`);
     await this.clickOnElementWithSelector(uploadPhotoButton);
     await this.expectElementToBeVisible(uploadPhotoButton, false);
+  }
+
+  /**
+   * Verifies that the chapter's displayed Exploration ID matches the expected ID.
+   */
+  async expectChapterExplorationIdToBe(explorationId: string): Promise<void> {
+    await this.expectElementToBeVisible(explorationIdLink);
+    const actualExplorationId = (
+      await this.page.locator(explorationIdLink).textContent()
+    )?.trim();
+    if (actualExplorationId !== explorationId) {
+      throw new Error(
+        `Expected chapter exploration ID to be "${explorationId}", but found "${actualExplorationId}".`
+      );
+    }
   }
 
   /**
@@ -1675,19 +1661,12 @@ export class TopicManager extends BaseUser {
     await this.expectElementToBeVisible(createChapterButton);
     await this.clickOnElementWithSelector(createChapterButton);
 
-    const saveChapterButtonHidden = await this.isElementVisible(
-      createChapterButton,
-      false
-    );
-    const errorSpanShown = await this.isElementVisible(
-      newChapterErrorMessageSelector
-    );
-    if (saveChapterButtonHidden || errorSpanShown) {
-      return;
-    }
-    throw new Error(
-      'Save chapter button is not visible, nor error span is shown.'
-    );
+    await Promise.race([
+      this.page.waitForSelector(createChapterButton, {state: 'hidden'}),
+      this.page.waitForSelector(newChapterErrorMessageSelector, {
+        state: 'visible',
+      }),
+    ]);
   }
 
   /**

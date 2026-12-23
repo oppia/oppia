@@ -120,6 +120,7 @@ test.describe('Topic Manager', function () {
       testConstants.data.curriculumAdminThumbnailImage
     );
     await topicManager.saveStoryDraft();
+    await topicManager.expectChapterExplorationIdToBe(explorationId2 as string);
 
     // Check preview card and expect updated values.
     await topicManager.previewChapterCard();

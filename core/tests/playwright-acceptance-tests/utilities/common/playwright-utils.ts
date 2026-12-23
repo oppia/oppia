@@ -45,14 +45,18 @@ const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const errorModalSelector = '.oppia-error-modal-window';
 
 export class BaseUser {
-  page: Page;
+  private _page: Page;
   userHasAcceptedCookies: boolean = false;
   username: string | null = null;
   email: string | null = null;
   static instances: BaseUser[] = [];
 
+  get page(): Page {
+    return this._page;
+  }
+
   constructor(page: Page) {
-    this.page = page;
+    this._page = page;
     BaseUser.instances.push(this);
     if (!pagesWithDialogHandler.has(page)) {
       this.installPageDialogHandler();
@@ -126,7 +130,7 @@ export class BaseUser {
       pagesWithDialogHandler.add(newPage);
     }
     await newPage.bringToFront();
-    this.page = newPage;
+    this._page = newPage;
     return newPage;
   }
 
