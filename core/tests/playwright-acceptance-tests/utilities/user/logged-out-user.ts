@@ -150,6 +150,7 @@ const collectionSummaryTileTitleSelector =
 const collectionPlayerTitleSelector = '.oppia-collection-player-title-font';
 const collectionExplorationLinkSelector =
   '.oppia-collection-path-section > a[href*="/explore/"]';
+const mobilePathSegmentLinkSelector = '.mobile-path-segment a';
 const backToCollectionButtonSelector = '.conversation-skin-back-to-collection';
 const shareCollectionFooterSelector = '.e2e-test-share-collection-footer';
 const youtubePlayerSelector = '.e2e-test-youtube-player iframe';
@@ -576,10 +577,48 @@ export class LoggedOutUser extends BaseUser {
       languageDropdown,
       el => el.textContent
     );
+    const rtlLanguageCodes = ['ar', 'azb', 'fa', 'he', 'ur'];
+    const targetDirection = rtlLanguageCodes.includes(langCode) ? 'rtl' : 'ltr';
+    const initialDirection = await this.page.evaluate(
+      () => document.documentElement.dir || 'ltr'
+    );
+    const directionWillChange = initialDirection !== targetDirection;
+
     await this.clickOnElement(languageDropdownElement);
+
+    // For logged-in users, the language is saved asynchronously before
+    // the language code is set. Wait for that save (or, for logged-out
+    // users, for the lang attribute to change) before reloading, so
+    // the reload does not abort the save.
+    const savePromise = this.page
+      .waitForResponse(
+        response =>
+          response.url().includes('/save_site_language') &&
+          response.request().method() === 'PUT',
+        {timeout: 10000}
+      )
+      .then(() => true)
+      .catch(() => false);
+    const languageAppliedPromise = this.page
+      .waitForFunction(
+        (code: string) => document.documentElement.lang === code,
+        langCode,
+        {timeout: 10000}
+      )
+      .then(() => true)
+      .catch(() => false);
+
     await this.clickOnElementWithSelector(languageOption);
-    // Here we need to reload the page again to confirm the language change.
-    await this.reloadPage();
+    await Promise.race([savePromise, languageAppliedPromise]);
+
+    if (directionWillChange) {
+      // The app reloads itself when the direction changes.
+      await this.page.waitForLoadState('load').catch(() => {});
+    } else {
+      // Here we need to reload the page again to confirm the
+      // language change.
+      await this.reloadPage();
+    }
 
     await this.page.waitForFunction(
       ({selector, textContent}: {selector: string; textContent: string}) => {
@@ -2398,13 +2437,16 @@ export class LoggedOutUser extends BaseUser {
   /**
    * Verifies that a collection with the given title is visible in the
    * community library.
+   * @param {string} collectionTitle - The exact collection title.
    */
   async expectCollectionToBeVisibleInLibrary(
     collectionTitle: string
   ): Promise<void> {
     const collectionTitleLocator = this.page
       .locator(collectionSummaryTileTitleSelector)
-      .filter({hasText: collectionTitle});
+      .filter({
+        has: this.page.getByText(collectionTitle, {exact: true}),
+      });
     await expect(collectionTitleLocator).toBeVisible();
     await expect(collectionTitleLocator).toHaveText(collectionTitle);
   }
@@ -2412,11 +2454,14 @@ export class LoggedOutUser extends BaseUser {
   /**
    * Navigates to the named collection from the community library and stores
    * its URL for later navigation after changing the site language.
+   * @param {string} collectionName - The exact collection name.
    */
   async navigateToCollectionFromLibrary(collectionName: string): Promise<void> {
     const collectionTitleLocator = this.page
       .locator(collectionSummaryTileTitleSelector)
-      .filter({hasText: collectionName});
+      .filter({
+        has: this.page.getByText(collectionName, {exact: true}),
+      });
     await expect(collectionTitleLocator).toBeVisible();
     await expect(collectionTitleLocator).toHaveText(collectionName);
 
@@ -2431,12 +2476,13 @@ export class LoggedOutUser extends BaseUser {
     }
 
     this.storedCollectionUrl = new URL(href, this.page.url());
-    await this.page.goto(this.storedCollectionUrl.toString());
+    await collectionLink.click();
     await this.waitForPageToFullyLoad();
   }
 
   /**
    * Expects the collection page to show its begin button.
+   * @param {string} collectionName - The exact collection name.
    */
   async expectBeginCollectionButtonToBePresent(
     collectionName: string
@@ -2448,41 +2494,65 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Expects the given exploration to be listed in the open collection.
+   * @param {string} explorationTitle - The exact exploration title.
    */
   async expectExplorationToBeListedInCollection(
     explorationTitle: string
   ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      // On mobile, the title is stored as "1. <title>" in title-data,
+      // and the desktop section is hidden at widths <= 942px.
+      const mobileLink = this.page.locator(
+        mobilePathSegmentLinkSelector +
+          `[title-data$=${JSON.stringify('. ' + explorationTitle)}]`
+      );
+      await expect(mobileLink).toBeVisible();
+      return;
+    }
     const explorationLink = this.page
       .locator(collectionExplorationLinkSelector)
-      .filter({hasText: explorationTitle});
+      .filter({
+        has: this.page.getByText(explorationTitle, {exact: true}),
+      });
     await expect(explorationLink).toBeVisible();
   }
 
   /**
    * Navigates to the named exploration from the open collection.
+   * @param {string} explorationTitle - The exact exploration title.
    */
   async navigateToExplorationFromCollection(
     explorationTitle: string
   ): Promise<void> {
-    const explorationLink = this.page
-      .locator(collectionExplorationLinkSelector)
-      .filter({hasText: explorationTitle});
-    await expect(explorationLink).toBeVisible();
-
-    const href = await explorationLink.getAttribute('href');
-    if (!href) {
-      throw new Error(
-        `Could not find a link for exploration "${explorationTitle}".`
+    if (this.isViewportAtMobileWidth()) {
+      const mobileLink = this.page.locator(
+        mobilePathSegmentLinkSelector +
+          `[title-data$=${JSON.stringify('. ' + explorationTitle)}]`
       );
+      await expect(mobileLink).toBeVisible();
+      await mobileLink.click();
+      const previewLink = this.page
+        .locator('.oppia-card-preview-panel a[href*="/explore/"]')
+        .first();
+      await expect(previewLink).toBeVisible();
+      await previewLink.click();
+    } else {
+      const explorationLink = this.page
+        .locator(collectionExplorationLinkSelector)
+        .filter({
+          has: this.page.getByText(explorationTitle, {exact: true}),
+        });
+      await expect(explorationLink).toBeVisible();
+      await explorationLink.click();
     }
-
-    await this.page.goto(new URL(href, this.page.url()).toString());
     await this.waitForPageToFullyLoad();
     await expect(this.page).toHaveURL(/\/explore\//);
   }
 
   /**
    * Accepts either of the known completion toast messages.
+   * @param {string} primaryMessage - The primary toast message.
+   * @param {string} fallbackMessage - The fallback toast message.
    */
   async expectExplorationCompletionToastMessageWithFallback(
     primaryMessage: string,
@@ -2538,6 +2608,7 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Verifies the share-collection footer text.
+   * @param {string} expectedText - The expected footer text.
    */
   async expectShareCollectionFooterText(expectedText: string): Promise<void> {
     if (this.isViewportAtMobileWidth()) {

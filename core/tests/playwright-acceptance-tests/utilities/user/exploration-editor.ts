@@ -2078,24 +2078,31 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementToBeVisible(createExplorationButtonSelector);
     await this.clickOnElementWithSelector(createExplorationButtonSelector);
 
-    const isCreationModalVisible = await this.page
+    const modalPromise = this.page
       .locator(creationModalSelector)
-      .waitFor({state: 'visible', timeout: 5000})
-      .then(() => true)
-      .catch(error => {
-        if (error instanceof Error && error.name === 'TimeoutError') {
-          return false;
-        }
-        throw error;
-      });
+      .waitFor({state: 'visible', timeout: 10000})
+      .then(() => 'modal' as const)
+      .catch(() => 'timeout' as const);
+    const urlPromise = this.page
+      .waitForURL(url => url.href.includes(`${baseUrl}/create/`), {
+        timeout: 10000,
+      })
+      .then(() => 'url' as const)
+      .catch(() => 'timeout' as const);
 
-    if (isCreationModalVisible) {
+    const result = await Promise.race([modalPromise, urlPromise]);
+
+    if (result === 'modal') {
       await this.page.locator(createExplorationFromModalSelector).click();
+      await this.page.waitForURL(
+        url => url.href.includes(`${baseUrl}/create/`),
+        {timeout: 10000}
+      );
+    } else if (result === 'timeout') {
+      throw new Error(
+        'Neither creation modal nor exploration editor page appeared.'
+      );
     }
-
-    await this.page.waitForURL(url => url.href.includes(`${baseUrl}/create/`), {
-      timeout: 10000,
-    });
   }
 
   /**

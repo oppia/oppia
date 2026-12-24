@@ -102,7 +102,7 @@ export class CollectionEditor extends BaseUser {
     await collectionTitleInput.fill(title);
     await this.page.locator(collectionObjectiveInputSelector).fill(objective);
     await this.page.locator(collectionCategoryDropdownSelector).click();
-    await this.page.getByText(category, {exact: true}).click();
+    await this.selectMatOption(category, true);
 
     const saveChangesButton = this.page.locator(
       collectionSaveChangesButtonSelector
@@ -110,7 +110,10 @@ export class CollectionEditor extends BaseUser {
     await expect(saveChangesButton).toBeEnabled();
     await saveChangesButton.click();
     await expect(saveChangesButton).toBeHidden();
-    await this.waitForPageToFullyLoad();
+    await expect(
+      this.page.locator(publishCollectionButtonSelector)
+    ).toBeHidden();
+    await expect(this.page.locator(saveDraftButtonSelector)).toBeDisabled();
 
     showMessage(
       `Collection "${title}" created and published with ID: ${collectionId}`

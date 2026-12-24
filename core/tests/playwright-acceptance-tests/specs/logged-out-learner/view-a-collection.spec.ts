@@ -22,10 +22,8 @@
 import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants from '../../utilities/common/test-constants';
-import {showMessage} from '../../utilities/common/show-message';
 import {CollectionEditor} from '../../utilities/user/collection-editor';
 import {ExplorationEditor} from '../../utilities/user/exploration-editor';
-import {LoggedInUser} from '../../utilities/user/logged-in-user';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 
 const ROLES = testConstants.Roles;
@@ -35,23 +33,22 @@ const EXPLORATION_COMPLETION_TOAST_MESSAGE =
   'Congratulations! You have finished!';
 const ALTERNATE_EXPLORATION_COMPLETION_TOAST_MESSAGE =
   'Congratulations for completing this lesson!';
-const LONG_SETUP_TIMEOUT_MSECS = 12 * 60 * 1000;
 
 test.describe.configure({mode: 'serial'});
 
 test.describe('Logged-Out Learner', function () {
+  // TODO(#26642): On mobile the collection editor's Save Draft button is not
+  // visible. Once fixed, allow testing for mobile viewport.
+  test.skip(
+    () => process.env.MOBILE === 'true',
+    'Skipping on mobile, see issue #26642'
+  );
+
   let loggedOutLearner: LoggedOutUser;
-  let lessonCreator: ExplorationEditor & LoggedInUser & CollectionEditor;
+  let lessonCreator: ExplorationEditor & CollectionEditor;
 
   test.beforeAll(async function ({browser}) {
-    test.setTimeout(LONG_SETUP_TIMEOUT_MSECS);
     loggedOutLearner = await UserFactory.createLoggedOutUser(browser);
-    // TODO(#26642): On mobile the collection editor's Save Draft button is not
-    // visible. Once fixed, allow testing for mobile viewport.
-    if (loggedOutLearner.isViewportAtMobileWidth()) {
-      showMessage('Skipping the test setup, see issue #26642)');
-      return;
-    }
     lessonCreator = await UserFactory.createNewUser(
       'lessonCreator',
       'lessoncreator@example.com',
@@ -74,23 +71,11 @@ test.describe('Logged-Out Learner', function () {
   });
 
   test('should find the collection in the community library', async function () {
-    // TODO(#26642): On mobile the collection editor's Save Draft button is not
-    // visible. Once fixed, allow testing for mobile viewport.
-    if (loggedOutLearner.isViewportAtMobileWidth()) {
-      showMessage('Skipping the test, see issue #26642)');
-      return;
-    }
     await loggedOutLearner.navigateToCommunityLibraryPage();
     await loggedOutLearner.expectCollectionToBeVisibleInLibrary('Numbers');
   });
 
   test('should display both explorations on the collection page', async function () {
-    // TODO(#26642): On mobile the collection editor's Save Draft button is not
-    // visible. Once fixed, allow testing for mobile viewport.
-    if (loggedOutLearner.isViewportAtMobileWidth()) {
-      showMessage('Skipping the test, see issue #26642)');
-      return;
-    }
     await loggedOutLearner.navigateToCollectionFromLibrary('Numbers');
 
     // Verify the collection begin button and both explorations are visible.
@@ -104,12 +89,6 @@ test.describe('Logged-Out Learner', function () {
   });
 
   test('should complete an exploration started from the collection', async function () {
-    // TODO(#26642): On mobile the collection editor's Save Draft button is not
-    // visible. Once fixed, allow testing for mobile viewport.
-    if (loggedOutLearner.isViewportAtMobileWidth()) {
-      showMessage('Skipping the test, see issue #26642)');
-      return;
-    }
     // Open the first exploration from the collection page.
     await loggedOutLearner.navigateToExplorationFromCollection(
       FIRST_EXPLORATION_TITLE
@@ -126,25 +105,12 @@ test.describe('Logged-Out Learner', function () {
   });
 
   test('should return to the collection after completing the exploration', async function () {
-    // TODO(#26642): On mobile the collection editor's Save Draft button is not
-    // visible. Once fixed, allow testing for mobile viewport.
-    if (loggedOutLearner.isViewportAtMobileWidth()) {
-      showMessage('Skipping the test, see issue #26642)');
-      return;
-    }
-
     await loggedOutLearner.clickBackToCollectionButton();
 
     await loggedOutLearner.expectToBeOnPageAsLoggedOutUser('/collection/');
   });
 
   test('should display "COMPARTIR ESTA COLECCIÓN" when language is changed to Spanish', async function () {
-    // TODO(#26642): On mobile the collection editor's Save Draft button is not
-    // visible. Once fixed, allow testing for mobile viewport.
-    if (loggedOutLearner.isViewportAtMobileWidth()) {
-      showMessage('Skipping the test, see issue #26642)');
-      return;
-    }
     // Change the site language to Spanish and reload the collection page.
     await loggedOutLearner.changeSiteLanguage('es');
     await loggedOutLearner.navigateToCollectionPage();
