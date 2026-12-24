@@ -14,7 +14,7 @@
 
 /**
  * @fileoverview Acceptance test for reviewing exploration metadata and skill
- * translations. Only exists when ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS is on.
+ * translations.
  *
  * TR.2 Review exploration metadata translations.
  * TR.2 Review skill translations.

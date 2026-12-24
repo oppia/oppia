@@ -14,8 +14,7 @@
 
 /**
  * @fileoverview Acceptance test for translating exploration metadata and
- * skills, and for the "Content Type" filter that selects between them. Both
- * only exist when ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS is on.
+ * skills, and for the "Content Type" filter that selects between them.
  *
  * TS.1 Filter opportunities by Entity Type.
  * TS.2 Translate exploration metadata.

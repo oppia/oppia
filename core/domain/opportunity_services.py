@@ -122,7 +122,9 @@ def _compute_incomplete_translation_languages(
     return sorted(list(incomplete_translation_language_codes))
 
 
-def get_entity_by_type_and_id(entity_type: str, entity_id: str) -> Union[
+def get_entity_by_type_and_id(
+    entity_type: str, entity_id: str
+) -> Union[
     exp_domain.Exploration,
     story_domain.Story,
     skill_domain.Skill,
@@ -354,9 +356,7 @@ def _build_opportunity_for_non_exploration_entity(
     Returns:
         TranslationOpportunity. The constructed opportunity domain object.
     """
-    # Story and Topic do not extend BaseTranslatableObject, so
-    # get_content_count() is not available for them. Content count defaults
-    # to 0 for non-translatable entities.
+    # Entities without translatable content have a zero content count.
     content_count = (
         entity.get_content_count()
         if isinstance(entity, translation_domain.BaseTranslatableObject)
@@ -898,8 +898,8 @@ def delete_exp_opportunities_corresponding_to_story(story_id: str) -> None:
 
 def get_translation_opportunities(
     entity_type: Optional[str],
-    language_code: Optional[str] = None,
-    topic_name: Optional[str] = None,
+    language_code: str,
+    topic_id: Optional[str] = None,
     cursor: Optional[str] = None,
 ) -> Tuple[
     List[opportunity_domain.TranslationOpportunityCardInfo],
@@ -907,13 +907,14 @@ def get_translation_opportunities(
     bool,
 ]:
     """Returns a list of translation opportunity card info objects for the given
-    entity type, filtered by topic name and language code.
+    entity type, filtered by topic ID and language code.
 
     Args:
         entity_type: str or None. The entity type to fetch opportunities for.
             If None, opportunities for all entity types are returned.
         language_code: str. The language code to filter by.
-        topic_name: str or None. The name of the topic to filter by.
+        topic_id: str or None. The ID of the topic to filter by. If None or
+            empty, opportunities from all topics are returned.
         cursor: str or None. The datastore cursor for pagination.
 
     Returns:
@@ -925,27 +926,6 @@ def get_translation_opportunities(
             more: bool. If True, there are (probably) more results after this
                 batch.
     """
-    valid_entity_types = (
-        None,
-        feconf.ENTITY_TYPE_EXPLORATION,
-        feconf.ENTITY_TYPE_SKILL,
-        feconf.ENTITY_TYPE_STORY,
-        feconf.ENTITY_TYPE_TOPIC,
-    )
-    if entity_type not in valid_entity_types:
-        cursor = topic_name
-        topic_name = language_code
-        language_code = entity_type
-        entity_type = None
-
-    assert language_code is not None
-    topic_id = None
-    if topic_name:
-        topic = topic_fetchers.get_topic_by_name(topic_name, strict=False)
-        if topic is None:
-            return [], None, False
-        topic_id = topic.id
-
     page_size = constants.OPPORTUNITIES_PAGE_SIZE
     opportunity_models_list, cursor, more = (
         opportunity_models.TranslationOpportunityModel.get_by_entity_type_and_topic(
@@ -965,41 +945,22 @@ def get_translation_opportunities(
 
 def get_translation_opportunities_count(
     entity_type: Optional[str],
-    language_code: Optional[str] = None,
-    topic_name: Optional[str] = None,
+    language_code: str,
+    topic_id: Optional[str] = None,
 ) -> int:
     """Returns the total count of translation opportunities for the given
-    entity type, filtered by topic name and language code.
+    entity type, filtered by topic ID and language code.
 
     Args:
         entity_type: str or None. The entity type to count opportunities
             for. If None, all entity types are included.
         language_code: str. The language code to filter by.
-        topic_name: str or None. The name of the topic to filter by.
+        topic_id: str or None. The ID of the topic to filter by. If None or
+            empty, opportunities from all topics are counted.
 
     Returns:
         int. The total number of matching translation opportunities.
     """
-    valid_entity_types = (
-        None,
-        feconf.ENTITY_TYPE_EXPLORATION,
-        feconf.ENTITY_TYPE_SKILL,
-        feconf.ENTITY_TYPE_STORY,
-        feconf.ENTITY_TYPE_TOPIC,
-    )
-    if entity_type not in valid_entity_types:
-        topic_name = language_code
-        language_code = entity_type
-        entity_type = None
-
-    assert language_code is not None
-    topic_id = None
-    if topic_name:
-        topic = topic_fetchers.get_topic_by_name(topic_name, strict=False)
-        if topic is None:
-            return 0
-        topic_id = topic.id
-
     return opportunity_models.TranslationOpportunityModel.count_by_entity_type_and_topic(
         entity_type, topic_id, language_code
     )
@@ -1107,11 +1068,13 @@ def _get_translation_opportunity_cards_from_models(
             if exp_summary is not None:
                 exp_summary_map[exp_summary.id] = exp_summary
 
-    exp_and_skill_entity_ids = exp_entity_ids + skill_entity_ids
-    if exp_and_skill_entity_ids:
+    translatable_entity_ids = (
+        exp_entity_ids + skill_entity_ids + topic_entity_ids
+    )
+    if translatable_entity_ids:
         in_review_counts = (
             _build_entity_id_to_translation_suggestion_in_review_count(
-                exp_and_skill_entity_ids, language_code
+                translatable_entity_ids, language_code
             )
         )
 
@@ -1667,6 +1630,16 @@ def regenerate_opportunities_related_to_topic(
     create_translation_opportunity(
         {feconf.ENTITY_TYPE_EXPLORATION: exp_ids}, topic_ids=[topic_id]
     )
+
+    if feature_flag_services.is_feature_flag_enabled(
+        feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+        None,
+    ):
+        topic_rights = topic_fetchers.get_topic_rights(topic_id, strict=False)
+        if topic_rights is not None and topic_rights.topic_is_published:
+            create_translation_opportunity(
+                {feconf.ENTITY_TYPE_TOPIC: [topic_id]}, topic_ids=[topic_id]
+            )
 
     return len(exp_ids)
 

@@ -104,6 +104,9 @@ class FeatureNames(enum.Enum):
     )
     STORY_EDITOR_ARCS = 'story_editor_arcs'
     ENABLE_DROPDOWN_PAGINATION = 'enable_dropdown_pagination'
+    ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES = (
+        'enable_topic_metadata_translation_opportunities'
+    )
 
 
 # Names of feature objects defined in FeatureNames should be added
@@ -128,6 +131,7 @@ class FeatureNames(enum.Enum):
 DEV_FEATURES_LIST = [
     FeatureNames.ENABLE_CERTIFICATE_ASSESSMENT,
     FeatureNames.ENABLE_DROPDOWN_PAGINATION,
+    FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
 ]
 
 # Names of features in test stage, the corresponding feature flag instances must
@@ -156,7 +160,6 @@ PROD_FEATURES_LIST: List[FeatureNames] = [
     FeatureNames.LEARNER_GROUPS_ARE_ENABLED,
     FeatureNames.EXPLORATION_EDITOR_CAN_MODIFY_TRANSLATIONS,
     FeatureNames.EXPLORATION_EDITOR_CAN_TAG_MISCONCEPTIONS,
-    FeatureNames.SHOW_REDESIGNED_LEARNER_DASHBOARD,
     FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES,
     FeatureNames.ENABLE_FINANCIAL_LITERACY_CAMPAIGN_BANNER,
     FeatureNames.AUTOMATIC_VOICEOVER_REGENERATION_FROM_EXP,
@@ -181,6 +184,7 @@ DEPRECATED_FEATURE_NAMES: List[FeatureNames] = [
     FeatureNames.ADD_VOICEOVER_WITH_ACCENT,
     FeatureNames.ENABLE_MULTIPLE_CLASSROOMS,
     FeatureNames.ENABLE_WORKED_EXAMPLES_RTE_COMPONENT,
+    FeatureNames.SHOW_REDESIGNED_LEARNER_DASHBOARD,
 ]
 
 FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE = {
@@ -202,12 +206,6 @@ FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE = {
             'This flag is for serial chapter launch feature and making changes '
             'only in the learner view.',
             feature_flag_domain.ServerMode.TEST,
-        )
-    ),
-    FeatureNames.SHOW_REDESIGNED_LEARNER_DASHBOARD.value: (
-        (
-            'This flag is to show redesigned learner dashboard.',
-            feature_flag_domain.ServerMode.PROD,
         )
     ),
     FeatureNames.CD_ADMIN_DASHBOARD_NEW_UI.value: (
@@ -364,6 +362,13 @@ FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE = {
             'This flag enables dropdown-based page navigation on the '
             'Contributor Dashboard, replacing the simple Previous/Next '
             'pagination buttons with a page selector dropdown.',
+            feature_flag_domain.ServerMode.DEV,
+        )
+    ),
+    FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value: (
+        (
+            'This flag enables topic name and description translation '
+            'opportunities on the contributor dashboard.',
             feature_flag_domain.ServerMode.DEV,
         )
     ),

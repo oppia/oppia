@@ -22,6 +22,7 @@ import {expect} from '@playwright/test';
 import {BaseUser} from './playwright-utils';
 import testConstants from './test-constants';
 
+const baseURL = testConstants.URLs.BaseURL;
 const learnerDashboardUrl = testConstants.URLs.LearnerDashboard;
 const moderatorPageUrl = testConstants.URLs.ModeratorPage;
 const releaseCoordinatorPageUrl = testConstants.URLs.ReleaseCoordinator;
@@ -43,12 +44,21 @@ export class NavigationUtils {
    */
   async expectToBeOnPage(expectedPage: string): Promise<void> {
     await this.userInstance.waitForStaticAssetsToLoad();
-    const url = this.userInstance.page.url();
-
     // Replace spaces in the expectedPage with hyphens.
     const expectedPageInUrl = expectedPage.replace(/\s+/g, '-');
 
-    if (!url.toLowerCase().includes(expectedPageInUrl.toLowerCase())) {
+    try {
+      await this.userInstance.page.waitForFunction(
+        (expected: string) => {
+          return window.location.href
+            .toLowerCase()
+            .includes(expected.toLowerCase());
+        },
+        expectedPageInUrl,
+        {timeout: 10000}
+      );
+    } catch {
+      const url = this.userInstance.page.url();
       throw new Error(
         `Expected to be on page ${expectedPage}, but found ${url}`
       );
@@ -67,6 +77,20 @@ export class NavigationUtils {
         homeTabSectionInLearnerDashboard
       );
     }
+  }
+
+  /**
+   * Function to navigate to exploration editor.
+   * @param {string | null} explorationId - The ID of the exploration to navigate.
+   */
+  async navigateToExplorationEditor(
+    explorationId: string | null
+  ): Promise<void> {
+    if (!explorationId) {
+      throw new Error('Cannot navigate to editor: explorationId is null');
+    }
+    const editorUrl = `${baseURL}/create/${explorationId}#/`;
+    await this.userInstance.goto(editorUrl);
   }
 
   /**

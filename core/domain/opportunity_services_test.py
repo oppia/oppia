@@ -244,7 +244,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
     ) -> None:
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 0)
@@ -253,7 +253,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -266,7 +266,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
     ) -> None:
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 0)
@@ -275,7 +275,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
 
@@ -288,7 +288,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
     ) -> None:
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 0)
@@ -296,7 +296,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
 
@@ -311,7 +311,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -332,7 +332,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 0)
@@ -342,7 +342,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -351,7 +351,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 0)
@@ -361,7 +361,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -370,7 +370,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 0)
@@ -380,7 +380,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -405,9 +405,11 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
             'Change topic title.',
         )
 
+        # Opportunities are filtered by topic ID, so renaming the topic does
+        # not affect which opportunities are returned for it.
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'A new topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -416,12 +418,20 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
         self.assertEqual(opportunity.story_title, 'A story')
         self.assertEqual(opportunity.topic_name, 'A new topic')
 
+        # The topic's name is not a valid topic ID filter.
+        translation_opportunities, _, _ = (
+            opportunity_services.get_translation_opportunities(
+                None, 'hi', 'A new topic', None
+            )
+        )
+        self.assertEqual(len(translation_opportunities), 0)
+
     def test_opportunities_updates_with_updating_story_title(self) -> None:
         self.add_exploration_0_to_story()
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -447,7 +457,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -460,7 +470,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -487,7 +497,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -500,7 +510,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -639,7 +649,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
         )
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -767,7 +777,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
         )
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -818,7 +828,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
         # after translation completion.
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 0)
@@ -841,7 +851,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
         )
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -975,7 +985,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
         )
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 0)
@@ -986,7 +996,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -1002,7 +1012,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
         topic_services.unpublish_topic(self.TOPIC_ID, self.admin_id)
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 0)
@@ -1013,7 +1023,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -1022,7 +1032,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
         self.add_exploration_0_to_story()
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 1)
@@ -1033,7 +1043,7 @@ class OpportunityServicesIntegrationTest(test_utils.GenericTestBase):
 
         translation_opportunities, _, _ = (
             opportunity_services.get_translation_opportunities(
-                'hi', 'topic', None
+                None, 'hi', self.TOPIC_ID, None
             )
         )
         self.assertEqual(len(translation_opportunities), 0)
@@ -1778,6 +1788,7 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
         self.assertEqual(len(cards), 1)
         self.assertEqual(cards[0].entity_id, 'topic_id_1')
         self.assertEqual(cards[0].entity_description, 'Topic 1')
+        self.assertEqual(cards[0].content_count, 2)
         self.assertTrue(cards[0].currently_available_to_learners)
 
         # Delete.
@@ -1822,11 +1833,29 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
         assert model is not None
         self.assertEqual(model.topic_ids, ['topic_id_1'])
 
-    def test_get_translation_opportunities_with_nonexistent_topic_name_returns_empty(
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+        ]
+    )
+    def test_regenerate_opportunities_related_to_topic_recreates_topic_metadata_opportunity(
+        self,
+    ) -> None:
+        opportunity_services.regenerate_opportunities_related_to_topic(
+            'topic_id_1', delete_existing_opportunities=True
+        )
+
+        topic_model = opportunity_models.TranslationOpportunityModel.get(
+            'topic.topic_id_1', strict=False
+        )
+        assert topic_model is not None
+        self.assertEqual(topic_model.topic_ids, ['topic_id_1'])
+
+    def test_get_translation_opportunities_with_nonexistent_topic_id_returns_empty(
         self,
     ) -> None:
         cards, _, _ = opportunity_services.get_translation_opportunities(
-            feconf.ENTITY_TYPE_EXPLORATION, 'hi', topic_name='Nonexistent'
+            feconf.ENTITY_TYPE_EXPLORATION, 'hi', topic_id='nonexistent'
         )
         self.assertEqual(len(cards), 0)
 
@@ -2168,7 +2197,7 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
                 'nonexistent_exp', 'hi'
             )
 
-    def test_get_translation_opportunities_with_valid_topic_name_filter(
+    def test_get_translation_opportunities_with_valid_topic_id_filter(
         self,
     ) -> None:
         entity_types_and_ids = {
@@ -2180,10 +2209,18 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
         cards, _, _ = opportunity_services.get_translation_opportunities(
             feconf.ENTITY_TYPE_EXPLORATION,
             'hi',
-            topic_name='Topic 1',
+            topic_id='topic_id_1',
         )
         self.assertEqual(len(cards), 1)
         self.assertEqual(cards[0].entity_id, 'exp_1')
+
+        # The topic's name is not a valid topic ID filter.
+        cards, _, _ = opportunity_services.get_translation_opportunities(
+            feconf.ENTITY_TYPE_EXPLORATION,
+            'hi',
+            topic_id='Topic 1',
+        )
+        self.assertEqual(len(cards), 0)
 
     def test_get_translation_opportunities_with_translations_in_review(
         self,
@@ -2526,14 +2563,17 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
         self.assertIn('hi', model.incomplete_translation_language_codes)
 
         mock_translation = unittest.mock.MagicMock()
-        with self.swap(
-            translation_fetchers,
-            'get_entity_translation',
-            lambda *args: mock_translation,
-        ), self.swap(
-            exp_domain.Exploration,
-            'get_translation_count',
-            lambda self, _: model.content_count,
+        with (
+            self.swap(
+                translation_fetchers,
+                'get_entity_translation',
+                lambda *args: mock_translation,
+            ),
+            self.swap(
+                exp_domain.Exploration,
+                'get_translation_count',
+                lambda self, _: model.content_count,
+            ),
         ):
             opportunity_services.update_translation_opportunity_with_accepted_suggestion(
                 'exp_1', 'hi'
@@ -2603,7 +2643,7 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
     def test_get_translation_opportunities_count(self) -> None:
         self.assertEqual(
             opportunity_services.get_translation_opportunities_count(
-                feconf.ENTITY_TYPE_EXPLORATION, 'hi', 'Topic 1'
+                feconf.ENTITY_TYPE_EXPLORATION, 'hi', 'topic_id_1'
             ),
             1,
         )
@@ -2619,7 +2659,7 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
 
         self.assertEqual(
             opportunity_services.get_translation_opportunities_count(
-                feconf.ENTITY_TYPE_EXPLORATION, 'hi', 'Topic 1'
+                feconf.ENTITY_TYPE_EXPLORATION, 'hi', 'topic_id_1'
             ),
             2,
         )
@@ -2631,19 +2671,27 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
         )
         self.assertEqual(
             opportunity_services.get_translation_opportunities_count(
-                feconf.ENTITY_TYPE_EXPLORATION, 'en', 'Topic 1'
+                feconf.ENTITY_TYPE_EXPLORATION, 'en', 'topic_id_1'
             ),
             0,
         )
         self.assertEqual(
             opportunity_services.get_translation_opportunities_count(
-                feconf.ENTITY_TYPE_SKILL, 'hi', 'Topic 1'
+                feconf.ENTITY_TYPE_SKILL, 'hi', 'topic_id_1'
             ),
             0,
         )
         self.assertEqual(
             opportunity_services.get_translation_opportunities_count(
                 feconf.ENTITY_TYPE_EXPLORATION, 'hi', 'invalid_topic'
+            ),
+            0,
+        )
+
+        # A topic name is not a valid topic ID filter.
+        self.assertEqual(
+            opportunity_services.get_translation_opportunities_count(
+                feconf.ENTITY_TYPE_EXPLORATION, 'hi', 'Topic 1'
             ),
             0,
         )

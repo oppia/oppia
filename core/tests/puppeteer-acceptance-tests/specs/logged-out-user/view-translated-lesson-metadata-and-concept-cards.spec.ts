@@ -15,8 +15,6 @@
 /**
  * @fileoverview Acceptance test for the translated lesson metadata and
  * translated concept cards a learner sees once a translation is accepted.
- * Both only exist when ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
- * is on.
  *
  * LO.4 View translated lesson metadata and concept cards in the player.
  *

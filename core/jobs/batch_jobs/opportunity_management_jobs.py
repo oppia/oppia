@@ -199,8 +199,7 @@ class GenerateSkillOpportunityModelJob(base_jobs.JobBase):
             | 'Merge by skill ID' >> beam.CoGroupByKey()
             # Pylint disable is needed because pylint is not able to correctly
             # detect that the value is passed through the pipe.
-            | 'Remove skill IDs'
-            >> beam.Values()  # pylint: disable=no-value-for-parameter
+            | 'Remove skill IDs' >> beam.Values()  # pylint: disable=no-value-for-parameter
             # We are using itertools.chain.from_iterable to flatten
             # question_skill_links from a 2D list into a 1D list.
             | 'Flatten skill and question_skill_links'
@@ -221,9 +220,11 @@ class GenerateSkillOpportunityModelJob(base_jobs.JobBase):
         )
 
         opportunities_results = skills_with_question_counts | beam.Map(
-            lambda skills_with_question_counts_object: self._create_skill_opportunity_model(
-                skills_with_question_counts_object['skill'],
-                skills_with_question_counts_object['question_skill_links'],
+            lambda skills_with_question_counts_object: (
+                self._create_skill_opportunity_model(
+                    skills_with_question_counts_object['skill'],
+                    skills_with_question_counts_object['question_skill_links'],
+                )
             )
         )
 

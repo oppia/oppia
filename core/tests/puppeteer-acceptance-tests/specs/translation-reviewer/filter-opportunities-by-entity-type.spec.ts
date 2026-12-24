@@ -14,7 +14,6 @@
 
 /**
  * @fileoverview Acceptance test for the "Content Type" filter on the review tab.
- * Only exists when ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS is on.
  *
  * TR.1 Filter opportunities by Entity Type.
  *
