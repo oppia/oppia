@@ -13,20 +13,19 @@
 // limitations under the License.
 
 /**
- * @fileoverview Utility class for translation reviewer.
+ * @fileoverview Utility class for translation reviewers.
  */
 
-import {ElementHandle, Page} from '@playwright/test';
-import {Contributor} from './contributor';
+import {expect, Page} from '@playwright/test';
+import {BaseUser} from '../common/playwright-utils';
 import {showMessage} from '../common/show-message';
+import {
+  Contributor,
+  getTranslationOpportunityCard,
+  opportunityItemSelector,
+  opportunityTranslateButtonSelector,
+} from './contributor';
 
-const opportunityItemSelector = '.e2e-test-opportunity-list-item';
-const opportunityItemHeadingSelector =
-  '.e2e-test-opportunity-list-item-heading';
-const opportunitySubHeadingSelector =
-  '.e2e-test-opportunity-list-item-subheading';
-const opportunityTranslateButtonSelector =
-  '.e2e-test-opportunity-list-item-button';
 const translateTextModalHeaderContainerSelector =
   '.e2e-test-translate-text-header-container';
 const backToLessonButtonSelector = '.e2e-test-back-to-lesson-button';
@@ -35,145 +34,201 @@ const reviewCommentInputSelector = '.e2e-test-suggestion-review-message';
 const acceptTranslationButtonSelector = '.e2e-test-translation-accept-button';
 const rejectTranslationButtonSelector = '.e2e-test-translation-reject-button';
 const reviewContentContainerSelector = '.e2e-test-review-content-container';
-const reviewModalContainerSelector = '.e2e-test-translation-review-modal';
+const pinIconSelector = '.e2e-test-pin-icon';
+const translatedContentSelector = '.e2e-test-translated-content';
+const reviewModalSelector = '.e2e-test-translation-review-modal';
+const updateTranslationButtonSelector = '.e2e-test-update-translation-button';
 
 // How long to wait when checking whether the review modal is still open after
 // a suggestion has been resolved. The modal closes without a request of its
 // own, so this only has to cover a render.
 const reviewModalProbeTimeoutMsecs = 2000;
 
-// The suggestion list reloads itself shortly after it first renders, which
-// detaches the rows a search was holding. The search is therefore retried, and
-// three attempts spaced by the delay below comfortably outlast that reload
-// while still failing quickly when the row genuinely is not there.
-const opportunityCardSearchAttempts = 3;
-const opportunityCardSearchRetryDelayMsecs = 1000;
+export class TranslationReviewer extends BaseUser {
+  /** Verifies that the pin icon is visible in the review dashboard. */
+  async expectPinIconToBeVisible(): Promise<void> {
+    await expect(this.page.locator(pinIconSelector)).toBeVisible();
+  }
 
-export class TranslationReviewer extends Contributor {
   /**
-   * Clicks on the translate button in the translation modal.
-   * @param {string} chapterName - The name of the chapter.
-   * @param {string} storyName - The name of the story.
+   * Clicks on the translate button of the given chapter in the translation
+   * review interface.
+   *
+   * @param chapterName - The name of the chapter.
+   * @param storyName - The name of the story.
    */
   async clickOnTranslateButtonInTranslateTextTabInTranslationReview(
     chapterName: string,
     storyName: string
   ): Promise<void> {
     const initBackToLessonButtonVisible = await this.isElementVisible(
-      backToLessonButtonSelector,
-      true,
-      2000
+      backToLessonButtonSelector
     );
 
-    const opportunityItem = await this.getTranslationOpportunityCard(
+    const opportunityItem = await getTranslationOpportunityCard(
+      this.page,
       chapterName,
       storyName
     );
     // Click on translate button in the opportunity item.
-    const translateButton = await opportunityItem.waitForSelector(
+    const translateButton = opportunityItem.locator(
       opportunityTranslateButtonSelector
     );
-    if (!translateButton) {
-      throw new Error(
-        `Translate button for chapter ${chapterName} and story ${storyName} not found.`
-      );
-    }
-    await translateButton.evaluate(el => (el as HTMLElement).click());
+    await translateButton.waitFor({state: 'visible'});
+    await translateButton.click();
 
     // Verify that the translation editor is opened.
-    const backToLessonButtonVisible = await this.isElementVisible(
-      backToLessonButtonSelector,
-      true,
-      2000
+    await this.page.waitForFunction(
+      ({
+        backToLessonSelector,
+        modalHeader,
+        translateTextHeader,
+        wasBackToLessonVisible,
+      }: {
+        backToLessonSelector: string;
+        modalHeader: string;
+        translateTextHeader: string;
+        wasBackToLessonVisible: boolean;
+      }) => {
+        const isVisible = (selector: string): boolean => {
+          const element = document.querySelector(selector);
+          if (!element) {
+            return false;
+          }
+          const style = window.getComputedStyle(element);
+          return (
+            style.display !== 'none' &&
+            style.visibility !== 'hidden' &&
+            element.getBoundingClientRect().width > 0 &&
+            element.getBoundingClientRect().height > 0
+          );
+        };
+        return (
+          isVisible(backToLessonSelector) !== wasBackToLessonVisible ||
+          isVisible(modalHeader) ||
+          isVisible(translateTextHeader)
+        );
+      },
+      {
+        backToLessonSelector: backToLessonButtonSelector,
+        modalHeader: modalHeaderSelector,
+        translateTextHeader: translateTextModalHeaderContainerSelector,
+        wasBackToLessonVisible: initBackToLessonButtonVisible,
+      }
     );
-    const commonModalHeaderVisible = await this.isElementVisible(
-      modalHeaderSelector,
-      true,
-      2000
-    );
-    const translateTextModalHeaderVisible = await this.isElementVisible(
-      translateTextModalHeaderContainerSelector,
-      true,
-      2000
-    );
-    if (
-      backToLessonButtonVisible === initBackToLessonButtonVisible &&
-      !commonModalHeaderVisible &&
-      !translateTextModalHeaderVisible
-    ) {
-      throw new Error('Translate/Review button not clicked properly.');
-    }
   }
 
   /**
-   * Returns the opportunity card for the given chapter and story.
-   * @param {string} heading - The name of the chapter.
-   * @param {string} subheading - The subheading of the opportunity.
-   * @returns {Promise<ElementHandle<Element>>} A promise that resolves to the opportunity card element.
+   * Starts reviewing the translation for the given content.
+   *
+   * @param content - The content to review.
+   * @param subheading - The subheading of the review opportunity.
    */
-  async getTranslationOpportunityCard(
-    heading: string,
+  async startTranslationReview(
+    content: string,
     subheading: string
-  ): Promise<ElementHandle<Element>> {
-    let opportunityItem: ElementHandle<Element> | null = null;
+  ): Promise<void> {
+    const opportunityItem = await getTranslationOpportunityCard(
+      this.page,
+      content,
+      subheading
+    );
 
-    for (let attempt = 1; attempt <= opportunityCardSearchAttempts; attempt++) {
-      try {
-        await this.expectElementToBeVisible(opportunityItemSelector);
-        const opportunityItems = await this.page.$$(opportunityItemSelector);
-
-        for (const opportunityItemElement of opportunityItems) {
-          const {headingTitle, headingText, subheadingTitle, subheadingText} =
-            await opportunityItemElement.evaluate(
-              (el: Element, [headingSel, subheadingSel]: [string, string]) => {
-                const headingEl = el.querySelector(headingSel);
-                const subheadingEl = el.querySelector(subheadingSel);
-                return {
-                  headingTitle: headingEl?.getAttribute('title')?.trim(),
-                  headingText: headingEl?.textContent?.trim(),
-                  subheadingTitle: subheadingEl?.getAttribute('title')?.trim(),
-                  subheadingText: subheadingEl?.textContent?.trim(),
-                };
-              },
-              [
-                opportunityItemHeadingSelector,
-                opportunitySubHeadingSelector,
-              ] as [string, string]
-            );
-
-          const matchesHeading =
-            headingTitle === heading || headingText === heading;
-          const matchesSubheading = Boolean(
-            (subheadingTitle && subheadingTitle.includes(subheading)) ||
-              (subheadingText && subheadingText.includes(subheading))
-          );
-
-          if (matchesHeading && matchesSubheading) {
-            opportunityItem = opportunityItemElement;
-            break;
-          }
-        }
-        if (opportunityItem) {
-          break;
-        }
-      } catch (error) {
-        // A row that the reload detached mid-search is retried rather than
-        // reported, since the list is about to render the same row again.
-        if (error instanceof Error && error.message.includes('detached')) {
-          continue;
-        }
-        throw error;
-      }
-
-      await this.page.waitForTimeout(opportunityCardSearchRetryDelayMsecs);
-    }
-
-    if (!opportunityItem) {
-      throw new Error(
-        `Opportunity item for chapter ${heading} and story ${subheading} not found.`
+    if (this.isViewportAtMobileWidth()) {
+      await opportunityItem.click();
+    } else {
+      // Click on translate button in the opportunity item.
+      const translateButton = opportunityItem.locator(
+        opportunityTranslateButtonSelector
       );
+      await translateButton.waitFor({state: 'visible'});
+      await translateButton.click();
     }
-    return opportunityItem;
+
+    await this.expectTextContentToContain(
+      modalHeaderSelector,
+      'Review Translation Contributions'
+    );
+  }
+
+  /**
+   * Submits a translation review.
+   *
+   * @param reviewType - The type of the review to submit.
+   * @param reviewMessage - The message to add to the review (optional).
+   */
+  async submitTranslationReview(
+    reviewType: 'accept' | 'reject',
+    reviewMessage?: string
+  ): Promise<void> {
+    const buttonSelector =
+      reviewType === 'accept'
+        ? acceptTranslationButtonSelector
+        : rejectTranslationButtonSelector;
+    if (reviewMessage) {
+      await this.expectElementToBeVisible(reviewCommentInputSelector);
+      await this.typeInInputField(reviewCommentInputSelector, reviewMessage);
+    }
+
+    await this.expectElementToBeVisible(reviewContentContainerSelector);
+    const initialReviewContent = await this.page
+      .locator(reviewContentContainerSelector)
+      .textContent();
+
+    await this.clickOnElementWithSelector(buttonSelector);
+
+    // Verify that the next translation is loaded after submitting the review.
+    await this.page.waitForFunction(
+      ({
+        selector,
+        initialContent,
+      }: {
+        selector: string;
+        initialContent: string;
+      }) => {
+        const element = document.querySelector(selector);
+        return element?.textContent !== initialContent;
+      },
+      {
+        selector: reviewContentContainerSelector,
+        initialContent: initialReviewContent ?? '',
+      }
+    );
+  }
+
+  /** Verifies the translation shown in the current review card. */
+  async expectCardContentToBeInTranslationReview(
+    expectedContent: string
+  ): Promise<void> {
+    await expect(this.page.locator(translatedContentSelector)).toContainText(
+      expectedContent
+    );
+  }
+
+  /** Verifies whether the review modal is present. */
+  async expectReviewModalToBePresent(present: boolean = true): Promise<void> {
+    if (present) {
+      await expect(this.page.locator(reviewModalSelector)).toBeVisible();
+    } else {
+      await expect(this.page.locator(reviewModalSelector)).toBeHidden();
+    }
+  }
+
+  /** Verifies the reject action is disabled until a message is entered. */
+  async expectRejectReviewButtonToBeDisabled(): Promise<void> {
+    await expect(
+      this.page.locator(rejectTranslationButtonSelector)
+    ).toBeDisabled();
+  }
+
+  /**
+   * Clicks on the update translation button and waits for the editor to close.
+   */
+  async clickOnUpdateTranslationButton(): Promise<void> {
+    await this.clickOnElementWithSelector(updateTranslationButtonSelector);
+    await expect(
+      this.page.locator(updateTranslationButtonSelector)
+    ).toBeHidden();
   }
 
   /**
@@ -203,7 +258,9 @@ export class TranslationReviewer extends Contributor {
       await reviewButton.evaluate(el => (el as HTMLElement).click());
     }
 
-    await this.expectModalTitleToBe('Review Translation Contributions');
+    await new Contributor(this.page).expectModalTitleToBe(
+      'Review Translation Contributions'
+    );
   }
 
   /**
@@ -275,7 +332,7 @@ export class TranslationReviewer extends Contributor {
     }
 
     const modalIsStillOpen = await this.isElementVisible(
-      reviewModalContainerSelector,
+      reviewModalSelector,
       true,
       reviewModalProbeTimeoutMsecs
     );
