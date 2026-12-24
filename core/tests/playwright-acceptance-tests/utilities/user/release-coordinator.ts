@@ -82,20 +82,20 @@ export class ReleaseCoordinator extends BaseUser {
     await this.clickOnElementWithSelector(startNewBeamJobButton);
     await this.expectElementToBeVisible(confirmStartNewBeamJobButton);
 
-    const jobRunResponse = this.page.waitForResponse(
-      response =>
-        new URL(response.url()).pathname === beamJobRunHandlerPath &&
-        response.request().method() === 'PUT',
-      // A dummy job takes a few seconds, but leave room for slow CI machines.
-      {timeout: 120000}
-    );
-    await this.clickOnElementWithSelector(confirmStartNewBeamJobButton);
-    const response = await jobRunResponse;
-    if (!response.ok()) {
-      throw new Error(
-        `Starting the job "${jobName}" failed with status ${response.status()}.`
-      );
-    }
+    const [jobRunResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === beamJobRunHandlerPath &&
+          response.request().method() === 'PUT',
+        // A dummy job takes a few seconds, but leave room for slow CI machines.
+        {timeout: 120000}
+      ),
+      this.clickOnElementWithSelector(confirmStartNewBeamJobButton),
+    ]);
+    expect(
+      jobRunResponse.ok(),
+      `Starting the job "${jobName}" failed with status ${jobRunResponse.status()}.`
+    ).toBe(true);
 
     // The dialog closes once the job run is returned, and the run is then
     // added to the top of the table.
@@ -134,13 +134,14 @@ export class ReleaseCoordinator extends BaseUser {
       .getByRole('button', {name: 'View Output'});
     await expect(viewOutputButton).toBeEnabled();
 
-    const outputResponse = this.page.waitForResponse(
-      response =>
-        new URL(response.url()).pathname === beamJobRunResultHandlerPath &&
-        response.ok()
-    );
-    await viewOutputButton.click();
-    await outputResponse;
+    const [outputResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === beamJobRunResultHandlerPath
+      ),
+      viewOutputButton.click(),
+    ]);
+    expect(outputResponse.ok()).toBe(true);
     await this.expectElementToBeVisible(beamJobRunOutputDialog);
   }
 
