@@ -131,8 +131,6 @@ const submitResponseToInteractionInput = 'oppia-interaction-display input';
 const submitResponseToInteractionTextArea =
   'oppia-interaction-display textarea';
 
-const previousConversationToggleSelector = '.e2e-test-previous-responses-text';
-const formErrorContainer = '.e2e-test-form-error-container';
 const checkpointModalSelector = '.lesson-info-tooltip-add-ons';
 const closeLessonInfoTooltipSelector = '.e2e-test-close-lesson-info-tooltip';
 const progressRemainderModalSelector = '.oppia-progress-reminder-modal';
@@ -691,76 +689,6 @@ export class LoggedOutUser extends BaseUser {
 
     await this.clickAndWaitForNavigation(startHereButtonSelector, true);
     await this.expectElementToBeVisible(startHereButtonSelector, false);
-  }
-
-  /**
-   * Click on the submit answer button.
-   */
-  async clickOnSubmitAnswerButton(): Promise<void> {
-    const feedbackSelector = '.e2e-test-conversation-feedback-latest';
-
-    await this.expectElementToBeClickable(submitAnswerButton);
-
-    // Get current status of old and latest responses to use it later.
-    // Handle cases where elements might not exist.
-    const initialPreviousResponses = await this.page
-      .$eval(
-        previousConversationToggleSelector,
-        element => element?.textContent?.trim() || null
-      )
-      .catch(() => null);
-
-    const initialLatestResponse = await this.page
-      .$eval(feedbackSelector, element => element?.textContent?.trim() || null)
-      .catch(() => null);
-
-    // Wait for 1s to ensure the selected answer is updated in Angular component.
-    await this.page.waitForTimeout(1000);
-    // Click on Submit Answer button.
-    await this.clickOnElementWithSelector(submitAnswerButton);
-
-    // Wait for either element to change content.
-    await this.page.waitForFunction(
-      ({
-        submitButtonSelector,
-        formErrorContainer,
-        selector1,
-        value1,
-        selector2,
-        value2,
-      }: {
-        submitButtonSelector: string;
-        formErrorContainer: string;
-        selector1: string;
-        value1: string | null;
-        selector2: string;
-        value2: string | null;
-      }) => {
-        const submitButton = document.querySelector(submitButtonSelector);
-        const element1 = document.querySelector(selector1);
-        const element2 = document.querySelector(selector2);
-
-        const currentValue1 = element1?.textContent?.trim() || null;
-        const currentValue2 = element2?.textContent?.trim() || null;
-
-        return (
-          (submitButton as HTMLButtonElement)?.disabled ||
-          document.querySelector(formErrorContainer)?.textContent?.trim() !==
-            null ||
-          currentValue1 !== value1 ||
-          currentValue2 !== value2
-        );
-      },
-      {
-        submitButtonSelector: submitAnswerButton,
-        formErrorContainer,
-        selector1: previousConversationToggleSelector,
-        value1: initialPreviousResponses,
-        selector2: feedbackSelector,
-        value2: initialLatestResponse,
-      },
-      {timeout: 10000}
-    );
   }
 
   /**

@@ -112,22 +112,46 @@ export class ImageAreaSelection {
       }
     }
 
-    await this.page.waitForSelector(learnerImageSelector, {state: 'visible'});
-    const image = await this.page.$(learnerImageSelector);
-    if (!image) {
-      throw new Error('Image not found.');
-    }
+    const image = this.page
+      .locator(learnerImageSelector)
+      .filter({visible: true})
+      .first();
+    await image.waitFor({state: 'visible'});
 
-    // Scroll the image into view first; a scrolled-off image has negative
-    // coordinates.
-    await image.scrollIntoViewIfNeeded();
-    const box = await image.boundingBox();
+    // Center the image in the window, so the point isn't hidden under the
+    // sticky navbar at the top. Then wait until scrolling has finished, since
+    // the click position is taken from the image's on-screen position.
+    await image.evaluate(element =>
+      element.scrollIntoView({block: 'center', inline: 'center'})
+    );
+    let box = await image.boundingBox();
+    for (let attempt = 0; attempt < 20; attempt++) {
+      await this.page.waitForTimeout(100);
+      const currentBox = await image.boundingBox();
+      const isStable =
+        box !== null &&
+        currentBox !== null &&
+        Math.abs(box.x - currentBox.x) < 1 &&
+        Math.abs(box.y - currentBox.y) < 1;
+      box = currentBox;
+      if (isStable) {
+        break;
+      }
+    }
     if (!box) {
       throw new Error('Image not found.');
     }
 
     const x = box.x + (box.width * xInPercentage) / 100;
     const y = box.y + (box.height * yInPercentage) / 100;
+
+    // The Image Region interaction draws a dot under the mouse
+    // (.oppia-select-image-region-cursor) and takes the answer from mousemove.
+    // The dot has its own click handler that submits it, so a real click
+    // lands on the dot, not the image, and Locator.click() would report the
+    // dot as blocking. Move the mouse first, then click at the same point,
+    // like a user does.
+    await this.page.mouse.move(x, y);
     await this.page.mouse.click(x, y);
   }
 }

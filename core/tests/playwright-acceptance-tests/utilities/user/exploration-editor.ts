@@ -233,7 +233,6 @@ const averageRatingsCardSelector = '.average-ratings';
 const usersCountInRatingSelector = '.e2e-test-oppia-total-users';
 const lessonInfoCardSelector = '.e2e-test-lesson-info-card';
 const multipleChoiceOptionSelector = '.e2e-test-multiple-choice-option';
-const previousConversationToggleSelector = '.e2e-test-previous-responses-text';
 const formErrorContainer = '.e2e-test-form-error-container';
 const textAreaInputSelector = 'textarea.e2e-test-description-box';
 const feedbackResponseRemoveSelector = '.e2e-test-close-help-card-button';
@@ -790,68 +789,7 @@ export class ExplorationEditor extends BaseUser {
       throw new Error(`Option ${option} not found.`);
     }
     await this.waitForNetworkIdle();
-    await this.clickOnSubmitAnswerButtonInExplorationEditorPage();
-  }
-
-  async clickOnSubmitAnswerButtonInExplorationEditorPage(): Promise<void> {
-    const feedbackSelector = '.e2e-test-conversation-feedback-latest';
-
-    await this.expectElementToBeClickable(submitAnswerButton);
-
-    // Get current status of old and latest responses to use it later.
-    // Handle cases where elements might not exist.
-    const initialPreviousResponses = await this.page
-      .$eval(
-        previousConversationToggleSelector,
-        element => element?.textContent?.trim() || null
-      )
-      .catch(() => null);
-
-    const initialLatestResponse = await this.page
-      .$eval(feedbackSelector, element => element?.textContent?.trim() || null)
-      .catch(() => null);
-
-    // Wait for 1s to ensure the selected answer is updated in Angular component.
-    await this.page.waitForTimeout(1000);
-    // Click on Submit Answer button.
-    await this.clickOnElementWithSelector(submitAnswerButton);
-    await this.page.waitForFunction(
-      ({
-        submitButtonSelector,
-        formErrorContainer,
-        selector1,
-        value1,
-        selector2,
-        value2,
-      }) => {
-        const submitButton = document.querySelector(submitButtonSelector);
-        const element1 = document.querySelector(selector1);
-        const element2 = document.querySelector(selector2);
-
-        const currentValue1 = element1?.textContent?.trim() || null;
-        const currentValue2 = element2?.textContent?.trim() || null;
-
-        // Return true if either: submit button is disabled, or if number of
-        // previous responses has increased, or if there was no previous
-        // response and we got the first response.
-        return (
-          (submitButton as HTMLButtonElement)?.disabled ||
-          document.querySelector(formErrorContainer)?.textContent?.trim() !==
-            null ||
-          currentValue1 !== value1 ||
-          currentValue2 !== value2
-        );
-      },
-      {
-        submitButtonSelector: submitAnswerButton,
-        formErrorContainer: formErrorContainer,
-        selector1: previousConversationToggleSelector,
-        value1: initialPreviousResponses,
-        selector2: feedbackSelector,
-        value2: initialLatestResponse,
-      },
-      {timeout: 10000}
-    );
+    await this.clickOnSubmitAnswerButton();
   }
 
   async expectAnswerErrorMessageToBe(expectedError: string): Promise<void> {
@@ -868,7 +806,7 @@ export class ExplorationEditor extends BaseUser {
     await this.typeInInputField(textAreaInputSelector, answer);
     await this.expectElementValueToBe(textAreaInputSelector, answer);
 
-    await this.clickOnSubmitAnswerButtonInExplorationEditorPage();
+    await this.clickOnSubmitAnswerButton();
   }
 
   /**
@@ -893,14 +831,9 @@ export class ExplorationEditor extends BaseUser {
    */
   async removeFeedbackResponseInPreviewTab(): Promise<void> {
     await this.expectElementToBeVisible(feedbackResponseRemoveSelector);
-    // Wait for the response modal animation to finish, else it causes flakiness.
-    await this.page.locator(feedbackResponseRemoveSelector).waitFor({
-      state: 'visible',
-    });
-    // Dispatch the click on the element itself, like Puppeteer's element.click(); an overlay can otherwise take a mouse click.
-    await this.page
-      .locator(feedbackResponseRemoveSelector)
-      .dispatchEvent('click');
+    // Wait for the response card animation to finish, else it causes flakiness.
+    await this.waitForElementToStabilize(feedbackResponseRemoveSelector);
+    await this.clickOnElementWithSelector(feedbackResponseRemoveSelector);
     await this.expectElementToBeVisible(feedbackResponseRemoveSelector, false);
   }
 
@@ -1007,6 +940,11 @@ export class ExplorationEditor extends BaseUser {
 
       const sourceElement = optionElements.nth(sourceIndex);
 
+      // Make sure both items are inside the viewport, so the drag works at
+      // the default window size.
+      await sourceElement.scrollIntoViewIfNeeded();
+      await destinationElement.scrollIntoViewIfNeeded();
+
       // Ensure that elements have stabilized before we start dragging.
       await this.waitForElementToStabilize(sourceElement);
       await this.waitForElementToStabilize(destinationElement);
@@ -1031,7 +969,7 @@ export class ExplorationEditor extends BaseUser {
       await this.page.waitForTimeout(500);
     }
 
-    await this.clickOnSubmitAnswerButtonInExplorationEditorPage();
+    await this.clickOnSubmitAnswerButton();
   }
 
   /**
@@ -2073,10 +2011,21 @@ export class ExplorationEditor extends BaseUser {
       await this.clickOnElementWithSelector(commitMessageSelector);
       await this.typeInInputField(commitMessageSelector, commitMessage);
     }
+    // The success toast can appear and vanish before a visibility check
+    // starts, so check the save request's response instead.
+    const saveResponsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes('/createhandler/data/') &&
+        response.request().method() === 'PUT'
+    );
     await this.clickOnElementWithSelector(saveDraftButton);
+    const saveResponse = await saveResponsePromise;
+    if (!saveResponse.ok()) {
+      throw new Error(
+        `Saving the exploration failed with status ${saveResponse.status()}.`
+      );
+    }
     await this.expectElementToBeVisible(saveDraftButton, false);
-
-    // The toast can appear and vanish before a visibility check starts, so wait for the save request to finish instead.
     await this.waitForNetworkIdle();
     showMessage('Exploration is saved successfully.');
     await this.waitForPageToFullyLoad();
