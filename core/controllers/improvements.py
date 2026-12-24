@@ -152,7 +152,10 @@ class ExplorationImprovementsHandler(
                     utils.get_current_utc_datetime(),
                 )
             )
-        improvements_services.put_tasks(task_entries_to_put)
+        try:
+            improvements_services.put_tasks(task_entries_to_put)
+        except utils.ValidationError as e:
+            raise self.InvalidInputException(e) from e
         self.render_json({})
 
 
