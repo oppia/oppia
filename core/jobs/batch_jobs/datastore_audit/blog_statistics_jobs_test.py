@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from concurrent import futures
 
+from core.domain import blog_services
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import blog_statistics_jobs
 from core.jobs.types import base_validation_errors, blog_validation_errors
@@ -202,18 +203,27 @@ class BlogPostReadsAggregatedStatsModelValidationJobTests(
             ]
         )
 
+    def test_permanently_deleted_post_is_informational(self) -> None:
+        blog_models.BlogAuthorDetailsModel.create('author', 'blogger', '')
+        post_id = blog_services.create_new_blog_post('author').id
+        blog_stats_models.BlogPostReadsAggregatedStatsModel.create(post_id)
+
+        blog_services.delete_blog_post(post_id)
+
+        self.assertIsNone(blog_models.BlogPostModel.get_by_id(post_id))
+        self.assert_job_output_is(
+            [{'MissingReadsPostInfo': ['Missing blog post: %s' % post_id]}]
+        )
+
     def test_missing_post_and_bad_count_are_both_reported(self) -> None:
         self.summary.reads_by_month = {'2024': {'1': -1}}
         self.put_multi([self.summary])
-        missing = blog_validation_errors.MissingReadsPostError(
-            'Blog post is missing', self.summary
-        )
         invalid = base_validation_errors.ModelDomainObjectValidateError(
             self.summary, 'InvalidReadCountError: reads_by_month'
         )
         self.assert_job_output_is(
             [
-                {'MissingReadsPostError': [missing.stderr]},
+                {'MissingReadsPostInfo': ['Missing blog post: sampleId2345']},
                 {'ModelDomainObjectValidateError': [invalid.stderr]},
             ]
         )

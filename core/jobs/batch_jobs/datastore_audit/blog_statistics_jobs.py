@@ -132,6 +132,12 @@ class BlogPostReadingTimeModelValidationJob(
             )
 
 
+class MissingReadsPostInfo(job_run_result.JobRunResult):
+    """Read statistics have no matching post, possibly due to deletion."""
+
+    pass
+
+
 class SoftDeletedReadsPostInfo(job_run_result.JobRunResult):
     """Informational result for retained statistics after post deletion."""
 
@@ -156,13 +162,13 @@ class BlogPostReadsAggregatedStatsModelValidationJob(
     def validate_parent(
         self, model: base_models.BaseModel
     ) -> Iterator[job_run_result.JobRunResult]:
-        """Reports missing posts and identifies expected retained rows.
+        """Reports missing and soft-deleted posts as separate notices.
 
         Args:
             model: BaseModel. Read statistics keyed by post ID.
 
         Yields:
-            JobRunResult. A missing parent error or a deletion notice.
+            JobRunResult. An informational notice if the post is absent or deleted.
         """
         if not isinstance(
             model, blog_stats_models.BlogPostReadsAggregatedStatsModel
@@ -173,8 +179,10 @@ class BlogPostReadsAggregatedStatsModelValidationJob(
                 [model.id], include_deleted=True
             )
         if post is None:
-            yield blog_validation_errors.MissingReadsPostError(
-                'Blog post is missing', model
+            # delete_blog_post() removes the post entirely. A missing key
+            # cannot distinguish normal deletion from a never-created post.
+            yield MissingReadsPostInfo(
+                stdout='Missing blog post: %s' % model.id
             )
         elif post.deleted:
             yield SoftDeletedReadsPostInfo(
