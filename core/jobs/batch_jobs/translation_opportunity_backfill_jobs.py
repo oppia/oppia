@@ -721,8 +721,10 @@ class BackfillTopicTranslationOpportunityModelJob(
             )
             | 'Filter topic translations'
             >> beam.Filter(
-                lambda model: model.entity_type
-                == feconf.TranslatableEntityType.TOPIC.value
+                lambda model: (
+                    model.entity_type
+                    == feconf.TranslatableEntityType.TOPIC.value
+                )
             )
             | 'Map topic translation to topic ID'
             >> beam.Map(lambda model: (model.entity_id, model))

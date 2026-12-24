@@ -1604,9 +1604,7 @@ class BackfillTopicTranslationOpportunityModelJobTests(
 ):
     """Tests the topic translation opportunity backfill."""
 
-    JOB_CLASS = (
-        translation_opportunity_backfill_jobs.BackfillTopicTranslationOpportunityModelJob
-    )
+    JOB_CLASS = translation_opportunity_backfill_jobs.BackfillTopicTranslationOpportunityModelJob
 
     def setUp(self) -> None:
         super().setUp()
@@ -1642,9 +1640,7 @@ class AuditBackfillTopicTranslationOpportunityModelJobTests(
 ):
     """Checks that the topic backfill audit does not write models."""
 
-    JOB_CLASS = (
-        translation_opportunity_backfill_jobs.AuditBackfillTopicTranslationOpportunityModelJob
-    )
+    JOB_CLASS = translation_opportunity_backfill_jobs.AuditBackfillTopicTranslationOpportunityModelJob
 
     def test_creates_topic_opportunity_with_metadata_fields(self) -> None:
         self.assert_job_output_is(
