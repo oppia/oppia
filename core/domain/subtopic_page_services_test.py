@@ -910,3 +910,31 @@ class SubtopicPageServicesUnitTests(test_utils.GenericTestBase):
             results[0].page_contents_schema_version,
             feconf.CURRENT_SUBTOPIC_PAGE_CONTENTS_SCHEMA_VERSION,
         )
+
+    def test_get_subtopic_page_snapshot_metadata_from_model(self) -> None:
+        snapshot_id = subtopic_models.SubtopicPageModel.get_snapshot_id(
+            self.subtopic_page_id, 1
+        )
+        model = subtopic_models.SubtopicPageSnapshotMetadataModel.get_by_id(
+            snapshot_id
+        )
+        self.assertIsNotNone(model)
+        assert model is not None
+
+        snapshot_metadata = subtopic_page_services.get_subtopic_page_snapshot_metadata_from_model(
+            model
+        )
+
+        self.assertEqual(
+            snapshot_metadata.subtopic_page_id, self.subtopic_page_id
+        )
+        self.assertEqual(snapshot_metadata.version, 1)
+        self.assertEqual(snapshot_metadata.committer_id, self.user_id)
+        self.assertEqual(snapshot_metadata.commit_type, 'create')
+        self.assertEqual(snapshot_metadata.commit_message, 'Added subtopic')
+        self.assertEqual(snapshot_metadata.commit_cmds, model.commit_cmds)
+        self.assertEqual(snapshot_metadata.commit_cmds_user_ids, [])
+        self.assertEqual(snapshot_metadata.content_user_ids, [])
+        self.assertEqual(snapshot_metadata.created_on, model.created_on)
+        self.assertEqual(snapshot_metadata.last_updated, model.last_updated)
+        self.assertFalse(snapshot_metadata.deleted)
