@@ -3964,6 +3964,37 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
             ),
             [suggestion],
         )
+        suggestion.target_type = 'non_translatable_entity'
+        self.assertEqual(
+            suggestion_services.filter_already_translated_suggestions(
+                [suggestion]
+            ),
+            [suggestion],
+        )
+
+    def test_get_reviewable_translation_suggestions_by_offset_with_no_limit(
+        self,
+    ) -> None:
+        self._create_translation_suggestion_with_language_code('hi')
+        self._create_translation_suggestion_with_language_code(
+            'hi', content_id='content_1'
+        )
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id_1, 'hi'
+        )
+
+        suggestions, next_offset = (
+            suggestion_services.get_reviewable_translation_suggestions_by_offset(
+                self.reviewer_id_1,
+                self.opportunity_summary_ids,
+                None,
+                0,
+                None,
+                language='hi',
+            )
+        )
+        self.assertEqual(len(suggestions), 2)
+        self.assertEqual(next_offset, 2)
 
     def test_get_reviewable_translation_suggestions_by_offset_pagination_with_already_translated(  # pylint: disable=line-too-long
         self,
