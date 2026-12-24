@@ -32,7 +32,7 @@ import {MatAutocompleteHarness} from '@angular/material/autocomplete/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatButtonHarness} from '@angular/material/button/testing';
 import {MatCardModule} from '@angular/material/card';
-import {MatDialogModule} from '@angular/material/dialog';
+import {MatDialog, MatDialogModule} from '@angular/material/dialog';
 import {MatDialogHarness} from '@angular/material/dialog/testing';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
@@ -62,6 +62,7 @@ describe('Beam Jobs Tab Component', () => {
   let loader: HarnessLoader;
 
   let backendApiService: jasmine.SpyObj<ReleaseCoordinatorBackendApiService>;
+  let matDialog: MatDialog;
 
   const fooJob = new BeamJob('FooJob');
   const barJob = new BeamJob('BarJob');
@@ -120,6 +121,7 @@ describe('Beam Jobs Tab Component', () => {
     backendApiService = TestBed.inject(
       ReleaseCoordinatorBackendApiService
     ) as unknown as jasmine.SpyObj<ReleaseCoordinatorBackendApiService>;
+    matDialog = TestBed.inject(MatDialog);
     backendApiService.getBeamJobs.and.returnValue(of(beamJobs));
     backendApiService.getBeamJobRuns.and.returnValue(of(beamJobRuns));
     backendApiService.startNewBeamJob.and.returnValue(
@@ -138,6 +140,13 @@ describe('Beam Jobs Tab Component', () => {
     // within the dialog components won't be found.
     loader = TestbedHarnessEnvironment.documentRootLoader(fixture);
   }));
+
+  // Dialogs are attached to the shared overlay container, so a dialog left
+  // open by one spec can make MatDialogHarness lookups in a later spec flaky
+  // when Karma randomizes the execution order.
+  afterEach(() => {
+    matDialog.closeAll();
+  });
 
   it(
     'should wait until both jobs and runs are emitted',
@@ -349,6 +358,10 @@ describe('Beam Jobs Tab Component', () => {
       })
     );
     await viewOutputButton.click();
+    // Wait for the dialog overlay to stabilize before querying it; the harness
+    // lookup assumes the dialog is already attached and would otherwise fail
+    // intermittently depending on the test order.
+    await fixture.whenStable();
 
     const dialog = await loader.getHarness(MatDialogHarness);
     const dialogHost = await dialog.host();

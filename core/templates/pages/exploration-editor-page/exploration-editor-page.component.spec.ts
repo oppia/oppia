@@ -154,7 +154,11 @@ describe('Exploration editor page component', () => {
   let mockPlatformFeatureService = new MockPlatformFeatureService();
 
   let explorationId = 'exp1';
-  let explorationData = {
+
+  // Each spec mutates the returned exploration data (for example, by setting
+  // version to null), so create a fresh copy per test to prevent state from
+  // leaking across specs when Karma randomizes their order.
+  const createExplorationData = () => ({
     exploration_is_linked_to_story: true,
     states: {
       Introduction: {
@@ -223,7 +227,8 @@ describe('Exploration editor page component', () => {
     is_version_of_draft_valid: false,
     show_state_editor_tutorial_on_load: true,
     show_state_translation_tutorial_on_load: true,
-  };
+  });
+  let explorationData: ReturnType<typeof createExplorationData>;
 
   class MockWindowRef {
     location = {path: '/create/2234'};
@@ -268,6 +273,7 @@ describe('Exploration editor page component', () => {
   }
 
   beforeEach(() => {
+    explorationData = createExplorationData();
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       declarations: [
@@ -565,7 +571,9 @@ describe('Exploration editor page component', () => {
     it('should keep the preview available if improvements fail to load', fakeAsync(() => {
       flushMicrotasks();
       spyOn(as, 'addWarning');
-      eis.initAsync.and.returnValue(
+      // Create the rejected promise at call time so its rejection handler is
+      // always attached before the promise is rejected.
+      eis.initAsync.and.callFake(() =>
         Promise.reject(new Error('Improvements unavailable.'))
       );
       spyOn(component, 'getActiveTabName').and.returnValue('preview');
@@ -588,7 +596,7 @@ describe('Exploration editor page component', () => {
 
     it('should leave the improvements tab disabled when its check fails', fakeAsync(() => {
       flushMicrotasks();
-      spyOn(eis, 'isImprovementsTabEnabledAsync').and.returnValue(
+      spyOn(eis, 'isImprovementsTabEnabledAsync').and.callFake(() =>
         Promise.reject(new Error('Improvements unavailable.'))
       );
 
