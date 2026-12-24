@@ -434,9 +434,18 @@ export class SuperAdmin extends LoggedInUser {
     const saveButton = this.getPlatformParameterLocator(parameterName).locator(
       savePlatformParameterButtonSelector
     );
+    // The status message isn't cleared between saves, so wait for the save
+    // request to succeed before checking the message.
+    const responsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes('/adminhandler') &&
+        response.request().method() === 'POST' &&
+        response.status() === 200
+    );
     // The commit message prompt opened by this click is accepted by the page
     // dialog handler.
     await saveButton.click();
+    await responsePromise;
     await this.expectActionStatusMessageToBe('Saved successfully.');
     await expect(saveButton).toBeDisabled();
   }
