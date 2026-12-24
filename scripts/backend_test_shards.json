@@ -176,6 +176,7 @@
     ],
     "3": [
         "core.domain.role_domain_test",
+        "core.domain.role_domain_errors_test",
         "core.controllers.incoming_app_feedback_report_test",
         "core.domain.app_feedback_report_domain_test",
         "core.domain.object_registry_test",
@@ -391,6 +392,7 @@
         "core.jobs.batch_jobs.missing_translation_images_repair_jobs_test",
         "core.jobs.batch_jobs.blog_validation_jobs_test",
         "core.jobs.batch_jobs.datastore_audit.base_validation_jobs_test",
+        "core.jobs.batch_jobs.datastore_audit.audit_jobs_test",
         "core.jobs.batch_jobs.datastore_audit.config_jobs_test",
         "core.jobs.types.config_validation_errors_test",
         "core.domain.feature_flag_domain_errors_test",
