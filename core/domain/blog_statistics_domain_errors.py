@@ -55,3 +55,21 @@ class NegativeReadingTimeCountError(BlogStatisticsDomainError):
     """Raised when a reading-time count is negative."""
 
     pass
+
+
+class InvalidReadBucketError(BlogStatisticsDomainError):
+    """The stored read buckets are not nested dictionaries."""
+
+    pass
+
+
+class InvalidReadPeriodError(BlogStatisticsDomainError):
+    """A bucket key is not a valid UTC period."""
+
+    pass
+
+
+class InvalidReadCountError(BlogStatisticsDomainError):
+    """A read count is not a non-negative integer."""
+
+    pass

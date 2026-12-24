@@ -360,6 +360,57 @@ class BlogPostsReadsStatsDomainUnitTests(test_utils.GenericTestBase):
             'Blog Post ID must be a string, but got 1234'
         )
 
+    def test_independent_read_windows_allow_zero_and_leap_day(self) -> None:
+        self.blog_stats.reads_by_hour = {'2024-02-29': {'0': 0, '23': 1}}
+        self.blog_stats.reads_by_date = {'2024-02': {'29': 2}}
+        self.blog_stats.reads_by_month = {'2024': {'02': 9}}
+        self.blog_stats.validate()
+
+    def test_invalid_calendar_keys_are_rejected(self) -> None:
+        for period, hour in [
+            ('2023-02-29', '1'),
+            ('2024-02-29', '24'),
+            ('bad', '00'),
+            ('2024-02-29', 'abc'),
+            ('2024-02-29', '000'),
+        ]:
+            self.blog_stats.reads_by_hour = {period: {hour: 1}}
+            with self.assertRaisesRegex(
+                errors.InvalidReadPeriodError, 'reads_by_'
+            ):
+                self.blog_stats.validate()
+        self.blog_stats.reads_by_hour = {}
+        self.blog_stats.reads_by_date = {'2024-04': {'31': 2}}
+        with self.assertRaisesRegex(errors.InvalidReadPeriodError, 'reads_by_'):
+            self.blog_stats.validate()
+        self.blog_stats.reads_by_date = {}
+        self.blog_stats.reads_by_month = {'2024': {'13': 1}}
+        with self.assertRaisesRegex(errors.InvalidReadPeriodError, 'reads_by_'):
+            self.blog_stats.validate()
+
+    def test_non_string_period_keys_are_invalid(self) -> None:
+        with self.swap(self.blog_stats, 'reads_by_month', {2024: {}}):
+            with self.assertRaisesRegex(
+                errors.InvalidReadPeriodError, 'reads_by_month'
+            ):
+                self.blog_stats.validate()
+
+    def test_invalid_bucket_and_counts_are_rejected(self) -> None:
+        for count in (-1, True, False, 1.5, '3', None):
+            with self.swap(
+                self.blog_stats, 'reads_by_month', {'2024': {'1': count}}
+            ):
+                with self.assertRaisesRegex(
+                    errors.InvalidReadCountError, 'reads_by_month'
+                ):
+                    self.blog_stats.validate()
+        for invalid in ('bad', {'2024': 'bad'}):
+            with self.swap(self.blog_stats, 'reads_by_month', invalid):
+                with self.assertRaisesRegex(
+                    errors.InvalidReadBucketError, 'reads_by_month'
+                ):
+                    self.blog_stats.validate()
+
 
 class BlogPostsViewsStatsDomainUnitTests(test_utils.GenericTestBase):
     """Tests for blog post views stats domain object."""

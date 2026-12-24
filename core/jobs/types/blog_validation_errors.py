@@ -149,3 +149,9 @@ class DeletedReadingTimePostError(base_validation_errors.BaseValidationError):
     """A reading-time summary refers to a soft-deleted blog post."""
 
     pass
+
+
+class MissingReadsPostError(base_validation_errors.BaseValidationError):
+    """A read statistics record has no corresponding blog post."""
+
+    pass

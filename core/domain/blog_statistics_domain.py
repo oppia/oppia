@@ -118,25 +118,63 @@ class BlogPostReadsAggregatedStats:
         self.created_on = created_on
 
     def validate(self) -> None:
-        """Checks whether the blog post id is a valid one.
+        """Validates the post ID and each independent read window.
 
         Raises:
-            ValidationError. No blog_post_id specified.
-            ValidationError. The blog_post_id is not a string.
-            ValidationError. The blog_post_id is invalid.
+            BlogStatisticsDomainError. Invalid ID, period, bucket or count.
         """
-        if not self.blog_post_id:
-            raise utils.ValidationError('No blog_post_id specified')
+        if self.blog_post_id == '':
+            raise errors.MissingBlogPostIdError('No blog_post_id specified')
 
         if not isinstance(self.blog_post_id, str):
-            raise utils.ValidationError(
+            raise errors.InvalidBlogPostIdTypeError(
                 'Blog Post ID must be a string, but got %r' % self.blog_post_id
             )
 
         if len(self.blog_post_id) != constants.BLOG_POST_ID_LENGTH:
-            raise utils.ValidationError(
+            raise errors.InvalidBlogPostIdLengthError(
                 'Blog ID %s is invalid' % self.blog_post_id
             )
+
+        # The retention periods differ, so totals need not agree.
+        for field, buckets, date_format in (
+            ('reads_by_hour', self.reads_by_hour, '%Y-%m-%d-%H'),
+            ('reads_by_date', self.reads_by_date, '%Y-%m-%d'),
+            ('reads_by_month', self.reads_by_month, '%Y-%m'),
+        ):
+            if not isinstance(buckets, dict):
+                raise errors.InvalidReadBucketError(field)
+            for period, values in buckets.items():
+                if not isinstance(values, dict):
+                    raise errors.InvalidReadBucketError(field)
+                if not isinstance(period, str):
+                    raise errors.InvalidReadPeriodError(field)
+                try:
+                    datetime.datetime.strptime(
+                        period, date_format.rsplit('-', 1)[0]
+                    )
+                except ValueError as error:
+                    raise errors.InvalidReadPeriodError(field) from error
+                for key, count in values.items():
+                    if (
+                        not isinstance(key, str)
+                        or not key.isascii()
+                        or not key.isdigit()
+                        or len(key) > 2
+                    ):
+                        raise errors.InvalidReadPeriodError(field)
+                    try:
+                        datetime.datetime.strptime(
+                            '%s-%s' % (period, key), date_format
+                        )
+                    except ValueError as error:
+                        raise errors.InvalidReadPeriodError(field) from error
+                    if (
+                        isinstance(count, bool)
+                        or not isinstance(count, int)
+                        or count < 0
+                    ):
+                        raise errors.InvalidReadCountError(field)
 
 
 class BlogPostReadingTime:

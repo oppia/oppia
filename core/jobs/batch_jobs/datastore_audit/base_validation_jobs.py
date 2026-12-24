@@ -112,9 +112,9 @@ class BaseValidationJob(base_jobs.JobBase):
             | 'Extract Error Messages'
             >> beam.Map(
                 lambda group: {
-                    group[0]: sorted([error.stderr for error in group[1]])[
-                        :ERROR_TRUNCATION_LIMIT
-                    ]
+                    group[0]: sorted(
+                        [result.stderr or result.stdout for result in group[1]]
+                    )[:ERROR_TRUNCATION_LIMIT]
                 }
             )
         )

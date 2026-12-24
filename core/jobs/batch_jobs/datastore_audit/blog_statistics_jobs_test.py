@@ -148,3 +148,77 @@ class BlogPostReadingTimeModelValidationJobTests(job_test_utils.JobTestBase):
         job = self.JOB_CLASS(self.pipeline)
         self.assertEqual(list(job.validate_parent(self.post)), [])
         self.assertEqual(list(job.validate_domain_object(self.post)), [])
+
+
+class BlogPostReadsAggregatedStatsModelValidationJobTests(
+    job_test_utils.JobTestBase
+):
+    """Tests the audit against stored summaries and their parent posts."""
+
+    JOB_CLASS: Type[
+        blog_statistics_jobs.BlogPostReadsAggregatedStatsModelValidationJob
+    ] = blog_statistics_jobs.BlogPostReadsAggregatedStatsModelValidationJob
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.create_post_and_summary('sampleId2345')
+
+    def create_post_and_summary(self, post_id: str) -> None:
+        """Creates an unsaved post and its read count summary.
+
+        Args:
+            post_id: str. The key for both models.
+        """
+        self.post = self.create_model(
+            blog_models.BlogPostModel,
+            id=post_id,
+            author_id='author',
+            title='Reading time',
+            content='Post content',
+            url_fragment='read-count',
+        )
+        self.summary = self.create_model(
+            blog_stats_models.BlogPostReadsAggregatedStatsModel,
+            id=self.post.id,
+            reads_by_hour={},
+            reads_by_date={},
+            reads_by_month={},
+        )
+
+    def test_empty_windows_are_valid(self) -> None:
+        self.put_multi([self.post, self.summary])
+        self.assert_job_output_is_empty()
+
+    def test_deleted_post_is_informational(self) -> None:
+        self.post.deleted = True
+        self.put_multi([self.post, self.summary])
+        self.assert_job_output_is(
+            [
+                {
+                    'SoftDeletedReadsPostInfo': [
+                        'Soft-deleted blog post: sampleId2345'
+                    ]
+                }
+            ]
+        )
+
+    def test_missing_post_and_bad_count_are_both_reported(self) -> None:
+        self.summary.reads_by_month = {'2024': {'1': -1}}
+        self.put_multi([self.summary])
+        missing = blog_validation_errors.MissingReadsPostError(
+            'Blog post is missing', self.summary
+        )
+        invalid = base_validation_errors.ModelDomainObjectValidateError(
+            self.summary, 'InvalidReadCountError: reads_by_month'
+        )
+        self.assert_job_output_is(
+            [
+                {'MissingReadsPostError': [missing.stderr]},
+                {'ModelDomainObjectValidateError': [invalid.stderr]},
+            ]
+        )
+
+    def test_other_models_are_ignored(self) -> None:
+        job = self.JOB_CLASS(self.pipeline)
+        self.assertEqual(list(job.validate_parent(self.post)), [])
+        self.assertEqual(list(job.validate_domain_object(self.post)), [])

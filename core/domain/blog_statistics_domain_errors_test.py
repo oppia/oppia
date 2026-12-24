@@ -33,6 +33,9 @@ class BlogStatisticsDomainErrorsTests(test_utils.GenericTestBase):
             errors.InvalidBlogPostIdLengthError,
             errors.InvalidReadingTimeCountTypeError,
             errors.NegativeReadingTimeCountError,
+            errors.InvalidReadBucketError,
+            errors.InvalidReadPeriodError,
+            errors.InvalidReadCountError,
         ):
             with self.subTest(error_type=error_type):
                 error = error_type('Invalid summary')

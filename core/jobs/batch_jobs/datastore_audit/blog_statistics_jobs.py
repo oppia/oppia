@@ -130,3 +130,89 @@ class BlogPostReadingTimeModelValidationJob(
             yield base_validation_errors.ModelDomainObjectValidateError(
                 model, '%s: %s' % (type(error).__name__, error)
             )
+
+
+class SoftDeletedReadsPostInfo(job_run_result.JobRunResult):
+    """Informational result for retained statistics after post deletion."""
+
+    pass
+
+
+class BlogPostReadsAggregatedStatsModelValidationJob(
+    base_validation_jobs.BaseValidationJob
+):
+    """Audits read counts without rewriting stored statistics."""
+
+    def get_model_query(self) -> datastore_services.Query:
+        return blog_stats_models.BlogPostReadsAggregatedStatsModel.query()
+
+    def get_validation_fns(
+        self,
+    ) -> List[
+        Callable[[base_models.BaseModel], Iterator[job_run_result.JobRunResult]]
+    ]:
+        return [self.validate_parent]
+
+    def validate_parent(
+        self, model: base_models.BaseModel
+    ) -> Iterator[job_run_result.JobRunResult]:
+        """Reports missing posts and identifies expected retained rows.
+
+        Args:
+            model: BaseModel. Read statistics keyed by post ID.
+
+        Yields:
+            JobRunResult. A missing parent error or a deletion notice.
+        """
+        if not isinstance(
+            model, blog_stats_models.BlogPostReadsAggregatedStatsModel
+        ):
+            return
+        with datastore_services.get_ndb_context():
+            [post] = blog_models.BlogPostModel.get_multi(
+                [model.id], include_deleted=True
+            )
+        if post is None:
+            yield blog_validation_errors.MissingReadsPostError(
+                'Blog post is missing', model
+            )
+        elif post.deleted:
+            yield SoftDeletedReadsPostInfo(
+                stdout='Soft-deleted blog post: %s' % model.id
+            )
+
+    def get_validate_domain_object_fn(
+        self,
+    ) -> Callable[
+        [base_models.BaseModel], Iterator[job_run_result.JobRunResult]
+    ]:
+        return self.validate_domain_object
+
+    def validate_domain_object(
+        self, model: base_models.BaseModel
+    ) -> Iterator[base_validation_errors.ModelDomainObjectValidateError]:
+        """Validates read buckets independently of post availability.
+
+        Args:
+            model: BaseModel. Stored read statistics.
+
+        Yields:
+            ModelDomainObjectValidateError. A domain validation failure.
+        """
+        if not isinstance(
+            model, blog_stats_models.BlogPostReadsAggregatedStatsModel
+        ):
+            return
+        stats = blog_statistics_domain.BlogPostReadsAggregatedStats(
+            model.id,
+            model.reads_by_hour,
+            model.reads_by_date,
+            model.reads_by_month,
+            model.created_on,
+        )
+        try:
+            stats.validate()
+        except blog_statistics_domain_errors.BlogStatisticsDomainError as error:
+            yield base_validation_errors.ModelDomainObjectValidateError(
+                model, '%s: %s' % (type(error).__name__, error)
+            )
