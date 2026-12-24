@@ -369,7 +369,6 @@ def managed_cloud_datastore_emulator(
 @contextlib.contextmanager
 def managed_redis_server() -> Iterator[psutil.Process]:
     """Run the redis server within a context manager that ends it gracefully."""
-
     # Check if a redis dump file currently exists. This file contains residual
     # data from a previous run of the redis server. If it exists, removes the
     # dump file so that the redis server starts with a clean slate.

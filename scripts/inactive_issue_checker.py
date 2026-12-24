@@ -472,7 +472,6 @@ def main() -> None:
     """Main function for collecting all inactive issues
     and deassigning them.
     """
-
     github_token = os.environ['GITHUB_TOKEN']
 
     gh_service = GitHubService(github_token, REPO_OWNER, REPO_NAME)

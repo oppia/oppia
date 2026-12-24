@@ -481,7 +481,6 @@ def sync_angular_css_hashes() -> None:
     This should only be called during production builds where
     Angular generates hashed filenames.
     """
-
     dist_dir = 'build'
 
     if not os.path.exists(dist_dir):
@@ -712,7 +711,6 @@ def generate_hashes() -> None:
     """Generates hashes for frontend asset files and writes them to
     assets/hashes.json.
     """
-
     # The keys for hashes are filepaths relative to the subfolders of the future
     # /build folder. This is so that the replacing inside the HTML files works
     # correctly.
@@ -740,7 +738,6 @@ def generate_hashes() -> None:
 
 def generate_python_package() -> None:
     """Generates Python package using setup.py."""
-
     # We first remove this dev dependencies because they should not be needed
     # for the package build and we need to verify that they are actually not
     # needed.

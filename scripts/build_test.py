@@ -845,7 +845,6 @@ class BuildTests(test_utils.GenericTestBase):
             build.main(args=['--maintenance_mode'])
 
     def test_build_using_ng_command(self) -> None:
-
         @contextlib.contextmanager
         def mock_managed_ng_build(  # pylint: disable=unused-argument
             use_prod_env: bool, watch_mode: bool
@@ -874,7 +873,6 @@ class BuildTests(test_utils.GenericTestBase):
     def test_build_using_ng_command_with_incorrect_filecount_fails(
         self,
     ) -> None:
-
         @contextlib.contextmanager
         def mock_managed_ng_build(  # pylint: disable=unused-argument
             use_prod_env: bool, watch_mode: bool

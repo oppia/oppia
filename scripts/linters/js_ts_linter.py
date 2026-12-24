@@ -81,7 +81,6 @@ class ThirdPartyJsTsLintChecksManager(linter_utils.BaseLinter):
         Returns:
             str. A string with the trimmed messages.
         """
-
         trimmed_error_messages = []
         # Extract the message from list and split the message by newline
         # so that we can use them and remove last four lines from the end.

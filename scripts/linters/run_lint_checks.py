@@ -547,7 +547,6 @@ def _print_summary_of_error_messages(lint_messages: List[str]) -> None:
     Args:
         lint_messages: list(str). List of linter error messages.
     """
-
     if lint_messages:
         error_message_lines = [
             '----------------------------------------',
