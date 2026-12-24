@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for for GoalsTabComponent.
  */
 
-// @ts-nocheck
-
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {MaterialModule} from 'modules/material.module';
 import {FormsModule} from '@angular/forms';
@@ -266,7 +264,7 @@ describe('Goals tab Component', () => {
     fixture.detectChanges();
   });
 
-  it('should open add-goals-modal when add goal button is clicked', () => {
+  it('should open add-goals-modal when add goal button is clicked', async () => {
     fixture.detectChanges();
 
     const dialogConfig = new MatDialogConfig();
@@ -278,6 +276,12 @@ describe('Goals tab Component', () => {
     dialogConfig.panelClass = 'oppia-learner-dash-goals-modal';
     matDialogSpy.open.and.returnValue(matDialogRefSpy);
     matDialogRefSpy.afterClosed.and.returnValue(of(new Set()));
+
+    spyOn(
+      learnerDashboardActivityBackendApiService,
+      'removeActivityModalAsync'
+    ).and.returnValue(Promise.resolve());
+
     spyOn(component, 'openModal').and.callThrough();
 
     const addGoalsButton = fixture.debugElement.query(
@@ -285,6 +289,7 @@ describe('Goals tab Component', () => {
     );
     addGoalsButton.triggerEventHandler('click', null);
 
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(component.openModal).toHaveBeenCalled();
@@ -339,7 +344,7 @@ describe('Goals tab Component', () => {
     const removeActivityModalAsyncSpy = spyOn(
       learnerDashboardActivityBackendApiService,
       'removeActivityModalAsync'
-    ).and.returnValue(Promise.resolve(true));
+    ).and.returnValue(Promise.resolve());
 
     component.openModal();
 
@@ -389,7 +394,7 @@ describe('Goals tab Component', () => {
     const removeActivityModalAsyncSpy = spyOn(
       learnerDashboardActivityBackendApiService,
       'removeActivityModalAsync'
-    ).and.returnValue(Promise.resolve(true));
+    ).and.returnValue(Promise.resolve());
 
     component.removeGoal('sample_topic_2', 'Topic Name 2');
     await fixture.whenStable();
@@ -406,7 +411,7 @@ describe('Goals tab Component', () => {
     const removeActivityModalAsyncSpy = spyOn(
       learnerDashboardActivityBackendApiService,
       'removeActivityModalAsync'
-    ).and.returnValue(Promise.resolve(true));
+    ).and.returnValue(Promise.resolve());
 
     await component.removeGoal('unknown_topic_id', 'Unknown Topic');
 

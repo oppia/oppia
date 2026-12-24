@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for learner dashboard parge.
  */
 
-// @ts-nocheck
-
 import {
   LearnerExplorationSummary,
   LearnerExplorationSummaryBackendDict,
@@ -74,6 +72,12 @@ import {
   LessonFeedbackSummary,
 } from '../../domain/feedback/feedback.model';
 
+import {
+  FeatureNames,
+  FeatureStatusChecker,
+  FeatureStatusSummary,
+} from 'domain/feature-flag/feature-status-summary.model';
+
 @Pipe({name: 'slice'})
 class MockSlicePipe implements PipeTransform {
   transform(value: string, params: Object | undefined): string {
@@ -103,19 +107,34 @@ class MockTranslateService {
   }
 }
 
+const createFeatureStatus = (
+  certificateAssessmentEnabled: boolean,
+  suggestionsEnabled: boolean,
+  learnerGroupsEnabled: boolean
+): FeatureStatusChecker => {
+  const summary = FeatureStatusSummary.createDefault();
+
+  summary.featureNameToFlag.set(
+    FeatureNames.EnableCertificateAssessment,
+    certificateAssessmentEnabled
+  );
+
+  summary.featureNameToFlag.set(
+    FeatureNames.ExplorationEditorNewCreatorFeedbackTab,
+    suggestionsEnabled
+  );
+
+  summary.featureNameToFlag.set(
+    FeatureNames.LearnerGroupsAreEnabled,
+    learnerGroupsEnabled
+  );
+
+  return summary.toStatusChecker();
+};
+
 class MockPlatformFeatureService {
-  get status(): object {
-    return {
-      EnableCertificateAssessment: {
-        isEnabled: false,
-      },
-      ExplorationEditorNewCreatorFeedbackTab: {
-        isEnabled: false,
-      },
-      LearnerGroupsAreEnabled: {
-        isEnabled: true,
-      },
-    };
+  get status(): FeatureStatusChecker {
+    return createFeatureStatus(false, false, true);
   }
 }
 
@@ -252,6 +271,9 @@ describe('Learner dashboard page', () => {
     getUsername: () => 'username1',
     getEmail: () => 'tester@example.org',
     isLoggedIn: () => true,
+    isVoiceoverAdmin: () => false,
+    isReleaseCoordinator: () => false,
+    isTechTeamLead: () => false,
   };
 
   describe('when successfully fetching learner dashboard data', () => {
@@ -966,17 +988,9 @@ describe('Learner dashboard page', () => {
     }));
 
     it('should set active section to my suggestions when my suggestions tab is active', fakeAsync(() => {
-      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-        EnableCertificateAssessment: {
-          isEnabled: false,
-        },
-        ExplorationEditorNewCreatorFeedbackTab: {
-          isEnabled: true,
-        },
-        LearnerGroupsAreEnabled: {
-          isEnabled: true,
-        },
-      });
+      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue(
+        createFeatureStatus(false, true, true)
+      );
 
       (urlService.getUrlParams as jasmine.Spy).and.returnValue({
         active_tab: 'my-suggestions',
@@ -1109,6 +1123,11 @@ describe('Learner dashboard page', () => {
         untrackedTopics: {},
         allTopicsList: [],
         learntToPartiallyLearntTopics: [],
+        completedToIncompleteStories: [],
+        numberOfNonexistentTopicsAndStories:
+          NonExistentTopicsAndStories.createFromBackendDict(
+            learnerDashboardTopicAndStoriesData.number_of_nonexistent_topics_and_stories
+          ),
       });
 
       const fetchExplorationsSpy = spyOn(
@@ -1175,17 +1194,9 @@ describe('Learner dashboard page', () => {
     });
 
     it('should return certificates greeting when my certificates tab is active and certificate assessment is enabled', () => {
-      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-        EnableCertificateAssessment: {
-          isEnabled: true,
-        },
-        ExplorationEditorNewCreatorFeedbackTab: {
-          isEnabled: false,
-        },
-        LearnerGroupsAreEnabled: {
-          isEnabled: true,
-        },
-      });
+      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue(
+        createFeatureStatus(true, false, true)
+      );
 
       component.setActiveSection(
         'I18N_LEARNER_DASHBOARD_MY_CERTIFICATES_SECTION'
@@ -1198,17 +1209,9 @@ describe('Learner dashboard page', () => {
     });
 
     it('should return suggestions greeting when my suggestions tab is active and exploration new creator feedback tab is enabled', () => {
-      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-        EnableCertificateAssessment: {
-          isEnabled: false,
-        },
-        ExplorationEditorNewCreatorFeedbackTab: {
-          isEnabled: true,
-        },
-        LearnerGroupsAreEnabled: {
-          isEnabled: true,
-        },
-      });
+      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue(
+        createFeatureStatus(false, true, true)
+      );
 
       component.setActiveSection(
         'I18N_LEARNER_DASHBOARD_MY_SUGGESTIONS_SECTION'
@@ -1221,17 +1224,9 @@ describe('Learner dashboard page', () => {
     });
 
     it('should keep the current tab when my certificates is disabled', () => {
-      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-        EnableCertificateAssessment: {
-          isEnabled: false,
-        },
-        ExplorationEditorNewCreatorFeedbackTab: {
-          isEnabled: false,
-        },
-        LearnerGroupsAreEnabled: {
-          isEnabled: true,
-        },
-      });
+      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue(
+        createFeatureStatus(false, false, true)
+      );
 
       component.activeSection =
         component.LEARNER_DASHBOARD_SECTION_I18N_IDS.HOME;
@@ -1246,17 +1241,9 @@ describe('Learner dashboard page', () => {
     });
 
     it('should keep the current tab when my suggestions is disabled', () => {
-      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-        EnableCertificateAssessment: {
-          isEnabled: false,
-        },
-        ExplorationEditorNewCreatorFeedbackTab: {
-          isEnabled: false,
-        },
-        LearnerGroupsAreEnabled: {
-          isEnabled: true,
-        },
-      });
+      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue(
+        createFeatureStatus(false, false, true)
+      );
 
       component.activeSection =
         component.LEARNER_DASHBOARD_SECTION_I18N_IDS.HOME;
