@@ -88,6 +88,29 @@ const attributionHtmlSectionSelector = '.attribution-html-section';
 const attributionHtmlCodeSelector = '.attribution-html-code';
 const attributionPrintTextSelector = '.attribution-print-text';
 const closeAttributionModalButton = '.attribution-modal button';
+const commonModalBodySelector = '.e2e-test-modal-body';
+const lessonPlayerSideBarToggleButton = '.e2e-test-player-sidebar-toggle';
+const mobileOpenOptionsButton = '.e2e-test-mobile-open-options-button';
+const lessonFeedbackButtonSelector = '.e2e-test-lesson-feedback-button';
+const desktopLessonReportButtonSelector =
+  '.e2e-test-lesson-desktop-report-button';
+const mobileLessonReportButtonSelector =
+  '.e2e-test-lesson-mobile-report-button';
+const feedbackModaltextarea = '.e2e-test-feedback-modal-textarea';
+const feedbackCharacterCount = '.e2e-test-feedback-text-count';
+const lessonSpecificCategoryChips = '.e2e-test-flag-category-chips';
+const screenshotDropZoneSelector = '.e2e-test-screenshot-dropzone-text';
+const reportIssueTypoChipSelector = '.e2e-test-report-issue-typo-chip';
+const reportIssueConfusingOrIncorrectChipSelector =
+  '.e2e-test-report-issue-confusing-or-incorrect-chip';
+const reportIssueBrokenLayoutChipSelector =
+  '.e2e-test-report-issue-broken-layout-chip';
+const reportIssueOtherChipSelector = '.e2e-test-report-issue-other-chip';
+const technicalLogsSelector = '.e2e-test-technical-logs';
+const technicalLogsLabelSelector = '.e2e-test-technical-logs-label';
+const imageRecieverFeedbackComponentSelector = '.e2e-test-photo-upload-input';
+const feedbackModalSubHeader = '.e2e-test-modal-subHeader';
+const feedbackModalMicrocopy = '.e2e-test-lesson-feedback-microcopy';
 const shareExplorationButtonSelector = '.e2e-test-share-exploration-button';
 const lessonCardSelector = '.e2e-test-exploration-dashboard-card';
 const mobileLessonCardSelector = '.mobile-activity-summary-card';
@@ -5378,6 +5401,187 @@ export class LoggedOutUser extends BaseUser {
       `${buttonName} opened the ${expectedDestinationPageName} page.`
     );
     await newTab.close();
+  }
+
+  /**
+   * Navigates to and plays a lesson by exploration ID.
+   * @param {string | null} explorationId - The ID of the exploration to play.
+   */
+  async playLesson(explorationId: string | null): Promise<void> {
+    await this.goto(`${baseUrl}/lesson/${explorationId as string}`);
+  }
+
+  /**
+   * Selects a report issue chip in feedback modal.
+   * @param {string} chipName - The name of the chip to select.
+   */
+  async selectReportIssueChip(chipName: string): Promise<void> {
+    switch (chipName) {
+      case 'typo':
+        await this.clickOnElementWithSelector(reportIssueTypoChipSelector);
+        break;
+      case 'confusing or incorrect answer':
+        await this.clickOnElementWithSelector(
+          reportIssueConfusingOrIncorrectChipSelector
+        );
+        break;
+      case 'broken layout':
+        await this.clickOnElementWithSelector(
+          reportIssueBrokenLayoutChipSelector
+        );
+        break;
+      case 'other':
+        await this.clickOnElementWithSelector(reportIssueOtherChipSelector);
+        break;
+      default:
+        throw new Error('Invalid chip name: ' + chipName);
+    }
+  }
+
+  /**
+   * Expects the technical log to be present in the feedback modal.
+   * @param {boolean} shouldBePresent - Whether the technical log should be present.
+   */
+  async expectIncludeTechnicalLogToBePresent(
+    shouldBePresent: boolean
+  ): Promise<void> {
+    await this.expectElementToBeVisible(technicalLogsSelector, shouldBePresent);
+    if (shouldBePresent) {
+      await this.expectTextContentInElementWithSelectorToBe(
+        technicalLogsLabelSelector,
+        'Include technical error logs to help the team fix this faster (highly recommended).'
+      );
+    }
+  }
+
+  /**
+   * Opens 'Options' in the new lesson player page.
+   */
+  async toggleOptionsSidebar(): Promise<void> {
+    const isMobileViewport = this.isViewportAtMobileWidth();
+    if (isMobileViewport) {
+      await this.clickOnElementWithSelector(mobileOpenOptionsButton);
+      return;
+    }
+    await this.clickOnElementWithSelector(lessonPlayerSideBarToggleButton);
+  }
+
+  /**
+   * Opens the Send a Lesson Feedback modal of the new lesson player.
+   * @param {boolean} isUserLoggedIn - Whether the user is logged in or not.
+   */
+  async clickLessonFeedbackButton(isUserLoggedIn: boolean): Promise<void> {
+    await this.clickOnElementWithSelector(lessonFeedbackButtonSelector);
+    isUserLoggedIn
+      ? await this.expectModalTitleToBe('Send Feedback to the Lessons Team')
+      : await this.expectModalTitleToBe('Want to chat with our Lessons Team?');
+    await this.expectElementToBeVisible(commonModalBodySelector);
+    if (isUserLoggedIn) {
+      await this.expectElementToBeVisible(feedbackModaltextarea);
+    }
+  }
+
+  /**
+   * Opens the Report an Issue feedback modal of the new lesson player.
+   * @param {boolean} isUserLoggedIn - Whether the user is logged in or not.
+   */
+  async clickReportLessonButton(isUserLoggedIn: boolean): Promise<void> {
+    const isMobileViewport = this.isViewportAtMobileWidth();
+
+    const selector = isMobileViewport
+      ? mobileLessonReportButtonSelector
+      : desktopLessonReportButtonSelector;
+    await this.clickOnElementWithSelector(selector);
+    await this.expectModalTitleToBe('Report an Issue');
+    await this.expectElementToBeVisible(commonModalBodySelector);
+    await this.expectElementToBeVisible(feedbackModaltextarea);
+    if (!isUserLoggedIn) {
+      throw new Error(
+        'Logged-out report issue captcha flow is not supported in this helper.'
+      );
+    }
+  }
+
+  /**
+   * Submits feedback text in the feedback textarea.
+   * @param {string} feedback - The feedback to submit.
+   */
+  async submitFeedbackInTextArea(feedback: string): Promise<void> {
+    await this.clickOnElementWithSelector(feedbackModaltextarea);
+    await this.typeInInputField(feedbackModaltextarea, feedback);
+  }
+
+  /**
+   * Adds a screenshot to the feedback form.
+   * @param {string} picturePath - The path to the screenshot to add.
+   */
+  async addFeedbackScreenshot(picturePath: string): Promise<void> {
+    await this.expectElementToBeVisible(imageRecieverFeedbackComponentSelector);
+    await this.uploadFile(picturePath);
+  }
+
+  /**
+   * Checks if the sub-header of the feedback modal matches the expected text.
+   * @param {string} expectedText - The expected text of the sub-header.
+   */
+  async expectFeedbackModalSubHeaderToBe(expectedText: string): Promise<void> {
+    await this.expectElementToBeVisible(feedbackModalSubHeader);
+    await this.expectTextContentToContain(feedbackModalSubHeader, expectedText);
+  }
+
+  /**
+   * Checks if the microcopy of the lesson feedback modal matches the expected text.
+   * @param {string} expectedText - The expected text of the microcopy.
+   */
+  async expectLessonFeedbackModalmicrocopyToBe(
+    expectedText: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(feedbackModalMicrocopy);
+    await this.expectTextContentToContain(feedbackModalMicrocopy, expectedText);
+  }
+
+  /**
+   * Checks if the feedback textarea placeholder matches the expected text.
+   * @param {string} expectedPlaceholder - Expected placeholder text of the textarea.
+   */
+  async expectFeedbackTextareaPlaceholderToBe(
+    expectedPlaceholder: string
+  ): Promise<void> {
+    await this.page.waitForFunction(
+      ([selector, expected]: [string, string]) => {
+        const el = document.querySelector(selector);
+        return el && el.getAttribute('placeholder') === expected;
+      },
+      [feedbackModaltextarea, expectedPlaceholder] as [string, string],
+      {timeout: 30000}
+    );
+
+    await this.expectTextContentToContain(feedbackCharacterCount, '0 / 2500');
+  }
+
+  /**
+   * Checks if the lesson specific category chips are present.
+   * @param {boolean} shouldBePresent - Whether the lesson specific category chips should be present.
+   */
+  async expectLessonSpecificCategoryChipsToBePresent(
+    shouldBePresent: boolean
+  ): Promise<void> {
+    await this.expectElementToBeVisible(
+      lessonSpecificCategoryChips,
+      shouldBePresent
+    );
+  }
+
+  /**
+   * Checks if the screenshot drop zone text matches the expected text.
+   * @param {string} expectedText - The expected text.
+   */
+  async expectScreenshotDropZoneTextToBe(expectedText: string): Promise<void> {
+    await this.expectElementToBeVisible(screenshotDropZoneSelector);
+    await this.expectTextContentToContain(
+      screenshotDropZoneSelector,
+      expectedText
+    );
   }
 }
 

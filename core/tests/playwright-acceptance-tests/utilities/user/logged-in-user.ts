@@ -113,6 +113,64 @@ const contributorDashboardContainerSelector =
   '.e2e-test-oppia-contributor-home';
 const learnerDashboardMenuLink = '.e2e-test-learner-dashboard-menu-link';
 const blogDashboardMenuLink = '.e2e-test-blog-dashboard-link';
+const reportSiteProblemLink = '.e2e-test-report-site-problem-link';
+
+// Web User Feedback.
+const feedbackFilterBar = '.e2e-test-feedback-filter-bar';
+const feedbackFilterStatus = '.e2e-test-feedback-filter-status-select';
+const feedbackFilterSearchInput = '.e2e-test-feedback-filter-search-input';
+const feedbackFilterFromDateInput = '.e2e-test-feedback-filter-from-date-input';
+const feedbackFilterToDateInput = '.e2e-test-feedback-filter-to-date-input';
+const feedbackFilterApplyButton = '.e2e-test-feedback-filter-apply';
+const feedbackFilterClearButton = '.e2e-test-feedback-filter-clear';
+const feedbackTableDiv = '.e2e-test-feedback-table';
+const feedbackTableStatus = '.e2e-test-feedback-table-status';
+const feedbackTableDescription = '.e2e-test-feedback-table-description';
+const feedbackTableRowDescription = '.e2e-test-feedback-table-row-description';
+const feedbackTableMySuggestionsNotificationSummary =
+  '.e2e-test-my-suggestions-notification-summary';
+const feedbackTableMySuggestionsUnread = '.e2e-test-my-suggestions-unread';
+const feedbackTableMySuggestionsSource = '.e2e-test-my-suggestions-source';
+const feedbackTableMySuggestionsLessonTitle =
+  '.e2e-test-my-suggestions-lesson-title';
+const feedbackTableCategoryChip = '.e2e-test-my-suggestions-category';
+const mySuggestionsTabTotalUnreadCount =
+  '.e2e-test-my-suggestions-total-unread-count';
+const mySuggestionsTabBackButton = '.e2e-test-my-suggestions-back-button';
+const mySuggestionsTabFollowUpButton =
+  '.e2e-test-my-suggestions-follow-up-button';
+const mySuggestionsTabLessonContext = '.e2e-test-my-suggestions-lesson-context';
+const mySuggestionsTabExpLink = '.e2e-test-my-suggestions-exp-link';
+const mySuggestionsTabDetailStatusLabel =
+  '.e2e-test-my-suggestions-details-status-label';
+const mySuggestionsTabDetailStatusValue =
+  '.e2e-test-my-suggestions-details-status-value';
+const mySuggestionsTabDetailSubmittedOnLabel =
+  '.e2e-test-my-suggestions-details-submitted-on-label';
+const mySuggestionsTabDetailSubmittedOnValue =
+  '.e2e-test-my-suggestions-details-submitted-on-value';
+const mySuggestionsTabLearnerThreadHeader =
+  '.e2e-test-my-suggestions-learner-thread-header';
+const mySuggestionsTabLearnerThreadText =
+  '.e2e-test-my-suggestions-learner-thread-text';
+const feedbackTableRow = '.e2e-test-feedback-table-row';
+const feedbackDetailActionStatusOpenBtn =
+  '.e2e-test-feedback-detail-action-open-status-btn';
+const feedbackDetailActionStatusComplimentBtn =
+  '.e2e-test-feedback-detail-action-compliment-status-btn';
+const feedbackDetailActionStatusFixedBtn =
+  '.e2e-test-feedback-detail-action-fixed-status-btn';
+const feedbackDetailActionStatusNotActionableBtn =
+  '.e2e-test-feedback-detail-action-not_actionable-status-btn';
+
+interface FeedbackTableRowExpectation {
+  description: string;
+  status?: string;
+  lessonTitle?: string;
+  categoryChip?: string;
+  notificationNo?: string;
+  notificationText?: string;
+}
 const learnerDashboardContainerSelector = '.e2e-test-learner-dashboard-page';
 const progressTabSectionInLearnerDashboard =
   '.e2e-test-learner-dash-progress-tab';
@@ -166,6 +224,7 @@ const tabSelectorMap: Record<string, string> = {
   Home: '.e2e-test-home-section',
   Goals: '.e2e-test-goals-section',
   Progress: '.e2e-test-progress-section',
+  My_Suggestions: '.e2e-test-my-suggestions-section',
 };
 const continueFromWhereLeftOffSectionInRedesignedDashboardSelector =
   '.e2e-test-continue-where-you-left-off';
@@ -2606,6 +2665,350 @@ export class LoggedInUser extends BaseUser {
     } else {
       throw new Error(`Exploration with title ${title} is not present.`);
     }
+  }
+
+  /**
+   * Opens the Report a Site Issue Modal from the Profile Dropdown.
+   */
+  async openReportASiteIssueModal(): Promise<void> {
+    if (!(await this.isElementVisible(reportSiteProblemLink, true, 2000))) {
+      await this.expectElementToBeVisible(profileDropdown);
+      await this.clickOnElementWithSelector(profileDropdown);
+    }
+
+    await this.page.waitForSelector(reportSiteProblemLink, {
+      state: 'visible',
+    });
+    await this.clickOnElementWithSelector(reportSiteProblemLink);
+    await this.expectModalTitleToBe('Report a Website Issue');
+    await this.waitForNetworkIdle();
+  }
+
+  /**
+   * Navigates to the My Suggestions tab.
+   */
+  async navigateToMySuggestionsTab(): Promise<void> {
+    await this.navigateToLearnerDashboardAsLoggedInUser();
+    await this.clickOnElementWithSelector(tabSelectorMap.My_Suggestions);
+  }
+
+  /**
+   * Verifies the default Feedback Tab filter.
+   * @param {string} expectedStatus - The expected status of the filter.
+   * @param {string} additionalFilterSelector - The selector for the additional filter.
+   * @param {string} expectedAdditionalFilterValue - The expected value of the additional filter.
+   */
+  async verifyDefaultFeedbackTabFilter(
+    expectedStatus: string,
+    additionalFilterSelector?: string,
+    expectedAdditionalFilterValue?: string
+  ): Promise<void> {
+    await this.expectElementValueToBe(feedbackFilterStatus, expectedStatus);
+
+    if (additionalFilterSelector && expectedAdditionalFilterValue) {
+      await this.expectElementValueToBe(
+        additionalFilterSelector,
+        expectedAdditionalFilterValue
+      );
+    }
+
+    await this.expectElementValueToBe(feedbackFilterSearchInput, '');
+    await this.expectElementValueToBe(feedbackFilterFromDateInput, '');
+    await this.expectElementValueToBe(feedbackFilterToDateInput, '');
+  }
+
+  /**
+   * Verifies the feedback filter row contents, used by My Suggestions Tab,
+   * Exploration Editor feedback tab and Technical Feedback Dashboard.
+   * @param {string} additionalFilterSelector - The selector of the additional filter, based on the dashboards.
+   */
+  async verifyFeedbackFilterRowContents(
+    additionalFilterSelector?: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(feedbackFilterBar, true);
+
+    if (additionalFilterSelector) {
+      await this.expectElementToBeVisible(additionalFilterSelector, true);
+    }
+
+    await this.expectElementToBeVisible(feedbackFilterStatus, true);
+    await this.expectElementToBeVisible(feedbackFilterSearchInput, true);
+    await this.expectElementToBeVisible(feedbackFilterFromDateInput, true);
+    await this.expectElementToBeVisible(feedbackFilterToDateInput, true);
+    await this.expectElementToBeVisible(feedbackFilterApplyButton, true);
+    await this.expectElementToBeVisible(feedbackFilterClearButton, true);
+  }
+
+  /**
+   * Verifies the feedback list's columns, used in My Suggestions Tab,
+   * Exploration Editor feedback tab, Technical Feedback Dashboard.
+   * @param {string[]} additionalSelectors - A list of additional selectors to verify.
+   */
+  async verifyFeedbackListColumns(
+    additionalSelectors: string[] = []
+  ): Promise<void> {
+    await this.expectElementToBeVisible(feedbackTableDiv, true);
+    await this.expectElementToBeVisible(feedbackTableStatus, true);
+    await this.expectElementToBeVisible(feedbackTableDescription, true);
+    await this.expectElementToBeVisible(feedbackTableMySuggestionsSource, true);
+
+    for (const selector of additionalSelectors) {
+      await this.expectElementToBeVisible(selector, true);
+    }
+  }
+
+  /**
+   * Expects the total notification number on the My Suggestions tab.
+   * @param {boolean} shouldBeVisible - Whether the total notification number should be visible.
+   * @param {string} expectedNotificationNo - The expected notification number.
+   */
+  async expectMySuggestionsTabTotalNotification(
+    shouldBeVisible: boolean,
+    expectedNotificationNo?: string
+  ): Promise<void> {
+    if (shouldBeVisible && expectedNotificationNo) {
+      await this.expectElementToBeVisible(
+        mySuggestionsTabTotalUnreadCount,
+        true
+      );
+      await this.expectTextContentToBe(
+        mySuggestionsTabTotalUnreadCount,
+        expectedNotificationNo
+      );
+    } else {
+      await this.expectElementToBeVisible(
+        mySuggestionsTabTotalUnreadCount,
+        false
+      );
+    }
+  }
+
+  /**
+   * Expects that the feedback table contains the expected entry.
+   * @param {FeedbackTableRowExpectation} expected - The expected entry.
+   */
+  async expectFeedbackTableEntry(
+    expected: FeedbackTableRowExpectation
+  ): Promise<void> {
+    const row = await this.findFeedbackTableRow(expected.description);
+    const description = await row.$eval(
+      feedbackTableRowDescription,
+      el => el.textContent?.trim() || ''
+    );
+
+    expect(description).toBe(expected.description);
+
+    if (expected.status !== undefined) {
+      const status = await row.$eval(
+        feedbackTableStatus,
+        el => el.textContent?.trim() || ''
+      );
+      expect(status).toBe(expected.status);
+    }
+
+    if (expected.lessonTitle !== undefined) {
+      const lessonTitle = await row.$eval(
+        feedbackTableMySuggestionsLessonTitle,
+        el => el.textContent?.trim() || ''
+      );
+      expect(lessonTitle).toBe(expected.lessonTitle);
+    }
+
+    if (expected.categoryChip !== undefined) {
+      const categoryChip = await row.$eval(
+        feedbackTableCategoryChip,
+        el => el.textContent?.trim() || ''
+      );
+      expect(categoryChip).toBe(expected.categoryChip);
+    }
+
+    if (expected.notificationNo !== undefined) {
+      const notificationNo = await row.$eval(
+        feedbackTableMySuggestionsUnread,
+        el => el.textContent?.trim() || ''
+      );
+      expect(notificationNo).toBe(expected.notificationNo);
+    }
+
+    if (expected.notificationText !== undefined) {
+      const notificationText = await row.$eval(
+        feedbackTableMySuggestionsNotificationSummary,
+        el => el.textContent?.trim() || ''
+      );
+      expect(notificationText).toContain(expected.notificationText);
+    }
+  }
+
+  /**
+   * Finds the feedback list entry with the given description.
+   * @param {string} description - The description of the feedback list entry to find.
+   * @returns {Promise<ElementHandle<Element>>} The feedback list entry.
+   */
+  async findFeedbackTableRow(
+    description: string
+  ): Promise<ElementHandle<Element>> {
+    await this.expectElementToBeVisible(feedbackTableRow, true);
+    const rows = await this.page.$$(feedbackTableRow);
+    for (const row of rows) {
+      const rowDescription = await row.$eval(
+        feedbackTableRowDescription,
+        el => el.textContent?.trim() || ''
+      );
+
+      if (rowDescription === description) {
+        return row;
+      }
+    }
+
+    throw new Error(
+      `Feedback row with description "${description}" not found.`
+    );
+  }
+
+  /**
+   * Clicks on the feedback list entry with the given description.
+   * @param {string} givenDescription - The description of the feedback list entry to click on.
+   */
+  async clickOnFeedbackListEntryWithDescription(
+    givenDescription: string
+  ): Promise<void> {
+    const row = await this.findFeedbackTableRow(givenDescription);
+    await row.click();
+  }
+
+  /**
+   * Clicks the feedback detail status button.
+   * @param {string} status - The status to be clicked.
+   */
+  async clickFeedbackDetailStatusButton(status: string): Promise<void> {
+    let selector: string;
+
+    switch (status) {
+      case 'open':
+        selector = feedbackDetailActionStatusOpenBtn;
+        break;
+      case 'fixed':
+        selector = feedbackDetailActionStatusFixedBtn;
+        break;
+      case 'compliment':
+        selector = feedbackDetailActionStatusComplimentBtn;
+        break;
+      case 'not_actionable':
+        selector = feedbackDetailActionStatusNotActionableBtn;
+        break;
+      default:
+        throw new Error(`Invalid feedback status: ${status}`);
+    }
+
+    await this.expectElementToBeClickable(selector, true);
+    await this.clickOnElementWithSelector(selector);
+  }
+
+  /**
+   * Verifies the My Suggestions tab detail view.
+   * @param {boolean} followUpNoteClickable - Whether the follow-up note button is clickable.
+   */
+  async verifyMySuggestionsFeedbackDetailView(
+    followUpNoteClickable: boolean
+  ): Promise<void> {
+    await this.expectTextContentToBe(
+      mySuggestionsTabBackButton,
+      'Back to my suggestions'
+    );
+    await this.expectTextContentToBe(
+      mySuggestionsTabFollowUpButton,
+      'Add a follow-up note'
+    );
+    await this.expectElementToBeClickable(
+      mySuggestionsTabFollowUpButton,
+      followUpNoteClickable
+    );
+    await this.expectElementToBeVisible(mySuggestionsTabLessonContext, true);
+    await this.expectElementToBeVisible(mySuggestionsTabExpLink, true);
+    await this.expectTextContentToBe(
+      mySuggestionsTabDetailStatusLabel,
+      'Status:'
+    );
+    await this.expectElementToBeVisible(
+      mySuggestionsTabDetailStatusValue,
+      true
+    );
+    await this.expectTextContentToBe(
+      mySuggestionsTabDetailSubmittedOnLabel,
+      'Submitted on:'
+    );
+    await this.expectElementToBeVisible(
+      mySuggestionsTabDetailSubmittedOnValue,
+      true
+    );
+    await this.expectTextContentToBe(
+      mySuggestionsTabLearnerThreadHeader,
+      'Your feedback'
+    );
+    await this.expectElementToBeVisible(
+      mySuggestionsTabLearnerThreadText,
+      true
+    );
+  }
+
+  /**
+   * Verifies the My Suggestions tab detail view.
+   * @param {string} expectedStatus - The expected status.
+   * @param {string} expectedFeedback - The expected feedback.
+   * @param {string} expectedLessonContext - The expected lesson context.
+   */
+  async expectMySuggestionsFeedbackDetail(
+    expectedStatus: string,
+    expectedFeedback: string,
+    expectedLessonContext: string
+  ): Promise<void> {
+    await this.expectTextContentToBe(
+      mySuggestionsTabDetailStatusValue,
+      expectedStatus
+    );
+
+    await this.expectTextContentToBe(
+      mySuggestionsTabLearnerThreadText,
+      expectedFeedback
+    );
+
+    await this.expectTextContentToBe(
+      mySuggestionsTabLessonContext,
+      expectedLessonContext
+    );
+  }
+
+  /**
+   * Clicks the My Suggestions tab lesson context link.
+   * @param {string} expId - The exploration id.
+   */
+  async clickOnMySuggestionsFeedbackLessonContextLink(
+    expId: string
+  ): Promise<void> {
+    await this.expectTextContentToBe(mySuggestionsTabExpLink, 'this lesson');
+    await this.clickOnElementWithSelector(mySuggestionsTabExpLink);
+    await this.expectPageURLToContain('lesson/' + expId);
+  }
+
+  /**
+   * Navigates back to the My Suggestions tab list.
+   */
+  async goBackToMySuggestionsTabList(): Promise<void> {
+    await this.clickOnElementWithSelector(mySuggestionsTabBackButton);
+    showMessage('Navigated back to My Suggestions tab list.');
+    await this.verifyFeedbackFilterRowContents();
+    await this.verifyFeedbackListColumns([
+      feedbackTableMySuggestionsLessonTitle,
+    ]);
+  }
+
+  /**
+   * Clicks the Add a follow-up note button.
+   */
+  async clickOnAddAFollowUpNote(): Promise<void> {
+    await this.clickOnElementWithSelector(mySuggestionsTabFollowUpButton);
+    await this.expectModalTitleToBe('Add a follow-up note');
+    await this.waitForNetworkIdle();
   }
 }
 
