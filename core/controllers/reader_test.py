@@ -139,6 +139,70 @@ class ReaderPermissionsTest(test_utils.GenericTestBase):
         )
 
 
+class ExplorationHandlerTest(test_utils.GenericTestBase):
+    """Tests for the ExplorationHandler GET endpoint."""
+
+    EXP_ID: Final = 'exp_id_1'
+
+    def setUp(self) -> None:
+        super().setUp()
+
+        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
+        self.exploration = self.save_new_valid_exploration(
+            self.EXP_ID,
+            self.editor_id,
+            title='Title',
+            category='Category',
+        )
+        rights_manager.publish_exploration(
+            user_services.get_user_actions_info(self.editor_id), self.EXP_ID
+        )
+
+    def test_get_exploration_returns_correct_fields(self) -> None:
+        """Logged-out user can fetch a published exploration's JSON data."""
+        response = self.get_json(
+            '%s/%s' % (feconf.EXPLORATION_INIT_URL_PREFIX, self.EXP_ID)
+        )
+        self.assertEqual(response['exploration_id'], self.EXP_ID)
+        self.assertFalse(response['is_logged_in'])
+        self.assertIn('exploration', response)
+        self.assertIn('exploration_metadata', response)
+        self.assertIn('version', response)
+        self.assertIn('session_id', response)
+
+    def test_get_exploration_with_valid_version(self) -> None:
+        """Fetching with ?v=<version> returns that version."""
+        response = self.get_json(
+            '%s/%s?v=1' % (feconf.EXPLORATION_INIT_URL_PREFIX, self.EXP_ID)
+        )
+        self.assertEqual(response['version'], 1)
+
+    def test_get_exploration_with_invalid_version_raises_404(self) -> None:
+        """Fetching with ?v=<nonexistent version> returns 404."""
+        self.get_json(
+            '%s/%s?v=9999' % (feconf.EXPLORATION_INIT_URL_PREFIX, self.EXP_ID),
+            expected_status_int=404,
+        )
+
+    def test_get_exploration_with_invalid_pid_raises_404(self) -> None:
+        """A nonexistent pid returns 404."""
+        self.get_json(
+            '%s/%s?pid=nonexistent123'
+            % (feconf.EXPLORATION_INIT_URL_PREFIX, self.EXP_ID),
+            expected_status_int=404,
+        )
+
+    def test_logged_in_user_can_fetch_exploration(self) -> None:
+        """Logged-in user gets is_logged_in=True."""
+        self.login(self.EDITOR_EMAIL)
+        response = self.get_json(
+            '%s/%s' % (feconf.EXPLORATION_INIT_URL_PREFIX, self.EXP_ID)
+        )
+        self.assertTrue(response['is_logged_in'])
+        self.logout()
+
+
 class FeedbackIntegrationTest(test_utils.GenericTestBase):
     """Test the handler for giving feedback."""
 
@@ -2625,6 +2689,36 @@ class AnswerSubmittedEventHandlerTest(test_utils.GenericTestBase):
         )
         self.logout()
 
+    def test_submit_answer_with_nonexistent_state_raises_error(
+        self,
+    ) -> None:
+        """An old_state_name that is not in the exploration raises an error."""
+        exp_id = '6'
+        exp_services.delete_demo(exp_id)
+        exp_services.load_demo(exp_id)
+        version = 1
+
+        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        self.login(self.VIEWER_EMAIL)
+
+        response = self.post_json(
+            '/explorehandler/answer_submitted_event/%s' % exp_id,
+            {
+                'old_state_name': 'NonExistentState',
+                'answer': 'This is an answer.',
+                'version': version,
+                'client_time_spent_in_secs': 0,
+                'session_id': '1PZTCw9JY8y-8lqBeuoJS2ILZMxa5m8N',
+                'answer_group_index': 0,
+                'rule_spec_index': 0,
+                'classification_categorization': (
+                    exp_domain.EXPLICIT_CLASSIFICATION
+                ),
+            },
+            expected_status_int=400,
+        )
+        self.logout()
+
 
 class StateHitEventHandlerTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
@@ -3823,6 +3917,47 @@ class SaveTransientCheckpointProgressHandlerTests(test_utils.GenericTestBase):
             updated_exp_user_data.most_recently_reached_checkpoint_state_name,
             'What language',
         )
+
+    def test_update_progress_rejects_pid_from_different_exploration(
+        self,
+    ) -> None:
+        """A pid from exploration A cannot be used to save progress for B."""
+        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
+
+        exp_id_a = '0'
+        exp_id_b = '1'
+        exp_services.delete_demo(exp_id_a)
+        exp_services.load_demo(exp_id_a)
+        exp_services.delete_demo(exp_id_b)
+        exp_services.load_demo(exp_id_b)
+
+        # Create a pid for exploration A.
+        csrf_token = self.get_new_csrf_token()
+        response = self.post_json(
+            '/explorehandler/checkpoint_reached_by_logged_out_user/%s'
+            % exp_id_a,
+            {
+                'most_recently_reached_checkpoint_exp_version': 1,
+                'most_recently_reached_checkpoint_state_name': 'Welcome!',
+            },
+            csrf_token=csrf_token,
+        )
+        pid_from_a = response['unique_progress_url_id']
+
+        # Try to use A's pid to save progress for exploration B -> should error.
+        self.put_json(
+            '/explorehandler/checkpoint_reached_by_logged_out_user/%s'
+            % exp_id_b,
+            {
+                'unique_progress_url_id': pid_from_a,
+                'most_recently_reached_checkpoint_state_name': 'SomeState',
+                'most_recently_reached_checkpoint_exp_version': 1,
+            },
+            csrf_token=self.get_new_csrf_token(),
+            expected_status_int=400,
+        )
+        self.logout()
 
 
 class TransientCheckpointUrlPageTests(test_utils.GenericTestBase):

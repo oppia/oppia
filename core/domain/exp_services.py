@@ -3842,6 +3842,14 @@ def update_logged_out_user_progress(
         checkpoint_url_model = exp_models.TransientCheckpointUrlModel.create(
             exploration_id, unique_progress_url_id
         )
+    else:
+        # Validate that the pid belongs to the requested exploration.
+        if checkpoint_url_model.exploration_id != exploration_id:
+            raise ValueError(
+                'The unique_progress_url_id belongs to exploration %s, '
+                'not %s.'
+                % (checkpoint_url_model.exploration_id, exploration_id)
+            )
 
     current_exploration = exp_fetchers.get_exploration_by_id(
         exploration_id, strict=True, version=exp_version

@@ -203,6 +203,11 @@ class ExplorationHandler(
                 unique_progress_url_id, strict=True
             )
 
+            if logged_out_user_data.exploration_id != exploration_id:
+                raise self.NotFoundException(
+                    'The progress URL ID does not belong to this exploration.'
+                )
+
             synced_exp_user_data = None
             # If the latest exploration version is ahead of the most recently
             # interacted exploration version.
@@ -651,6 +656,12 @@ class AnswerSubmittedEventHandler(
         exploration = exp_fetchers.get_exploration_by_id(
             exploration_id, version=version
         )
+
+        if old_state_name not in exploration.states:
+            raise self.InvalidInputException(
+                'The state %s does not exist in this exploration.'
+                % old_state_name
+            )
 
         old_interaction = exploration.states[old_state_name].interaction
 
