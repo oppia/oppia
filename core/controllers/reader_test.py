@@ -185,11 +185,50 @@ class ExplorationHandlerTest(test_utils.GenericTestBase):
             expected_status_int=404,
         )
 
-    def test_get_exploration_with_invalid_pid_raises_404(self) -> None:
-        """A nonexistent pid returns 404."""
+    def test_get_exploration_with_invalid_pid_raises_error(self) -> None:
+        """An overlong pid is rejected by schema validation with a 400 error."""
         self.get_json(
             '%s/%s?pid=nonexistent123'
             % (feconf.EXPLORATION_INIT_URL_PREFIX, self.EXP_ID),
+            expected_status_int=400,
+        )
+
+    def test_get_exploration_with_nonexistent_pid_raises_404(self) -> None:
+        """A valid-length nonexistent pid returns 404."""
+        self.get_json(
+            '%s/%s?pid=abc123'
+            % (feconf.EXPLORATION_INIT_URL_PREFIX, self.EXP_ID),
+            expected_status_int=404,
+        )
+
+    def test_get_exploration_with_pid_from_different_exploration_raises_404(
+        self,
+    ) -> None:
+        """A pid belonging to another exploration returns 404."""
+        other_exp_id = 'exp_id_2'
+        self.save_new_valid_exploration(
+            other_exp_id,
+            self.editor_id,
+            title='Other Title',
+            category='Category',
+        )
+        rights_manager.publish_exploration(
+            user_services.get_user_actions_info(self.editor_id), other_exp_id
+        )
+        response = self.post_json(
+            '/explorehandler/checkpoint_reached_by_logged_out_user/%s'
+            % other_exp_id,
+            {
+                'most_recently_reached_checkpoint_exp_version': 1,
+                'most_recently_reached_checkpoint_state_name': 'Introduction',
+            },
+            csrf_token=self.get_new_csrf_token(),
+        )
+        other_pid = response['unique_progress_url_id']
+
+        self.get_json(
+            '%s/%s?pid=%s'
+            % (feconf.EXPLORATION_INIT_URL_PREFIX, self.EXP_ID, other_pid),
             expected_status_int=404,
         )
 
@@ -2717,6 +2756,10 @@ class AnswerSubmittedEventHandlerTest(test_utils.GenericTestBase):
             },
             expected_status_int=400,
         )
+        self.assertEqual(
+            response['error'],
+            'The state NonExistentState does not exist in this exploration.',
+        )
         self.logout()
 
 
@@ -3922,9 +3965,6 @@ class SaveTransientCheckpointProgressHandlerTests(test_utils.GenericTestBase):
         self,
     ) -> None:
         """A pid from exploration A cannot be used to save progress for B."""
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
-        owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
-
         exp_id_a = '0'
         exp_id_b = '1'
         exp_services.delete_demo(exp_id_a)
@@ -3946,7 +3986,7 @@ class SaveTransientCheckpointProgressHandlerTests(test_utils.GenericTestBase):
         pid_from_a = response['unique_progress_url_id']
 
         # Try to use A's pid to save progress for exploration B -> should error.
-        self.put_json(
+        error_response = self.put_json(
             '/explorehandler/checkpoint_reached_by_logged_out_user/%s'
             % exp_id_b,
             {
@@ -3957,7 +3997,11 @@ class SaveTransientCheckpointProgressHandlerTests(test_utils.GenericTestBase):
             csrf_token=self.get_new_csrf_token(),
             expected_status_int=400,
         )
-        self.logout()
+        self.assertEqual(
+            error_response['error'],
+            'The unique_progress_url_id belongs to exploration %s, not %s.'
+            % (exp_id_a, exp_id_b),
+        )
 
 
 class TransientCheckpointUrlPageTests(test_utils.GenericTestBase):

@@ -200,8 +200,11 @@ class ExplorationHandler(
 
         if not self.user_id and unique_progress_url_id is not None:
             logged_out_user_data = exp_fetchers.get_logged_out_user_progress(
-                unique_progress_url_id, strict=True
+                unique_progress_url_id, strict=False
             )
+
+            if logged_out_user_data is None:
+                raise self.NotFoundException()
 
             if logged_out_user_data.exploration_id != exploration_id:
                 raise self.NotFoundException(
@@ -2116,12 +2119,15 @@ class SaveTransientCheckpointProgressHandler(
             'most_recently_reached_checkpoint_exp_version'
         ]
 
-        exp_services.update_logged_out_user_progress(
-            exploration_id,
-            unique_progress_url_id,
-            most_recently_reached_checkpoint_state_name,
-            most_recently_reached_checkpoint_exp_version,
-        )
+        try:
+            exp_services.update_logged_out_user_progress(
+                exploration_id,
+                unique_progress_url_id,
+                most_recently_reached_checkpoint_state_name,
+                most_recently_reached_checkpoint_exp_version,
+            )
+        except ValueError as e:
+            raise self.InvalidInputException(e) from e
 
         self.render_json(self.values)
 

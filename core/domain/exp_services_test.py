@@ -11437,6 +11437,21 @@ title: Title
             logged_out_user_data.most_recently_reached_checkpoint_state_name
         )
 
+    def test_update_logged_out_user_progress_rejects_mismatched_exp_id(
+        self,
+    ) -> None:
+        exp_services.update_logged_out_user_progress(
+            self.EXP_ID, self.UNIQUE_PROGRESS_URL_ID, 'Introduction', 1
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            'The unique_progress_url_id belongs to exploration %s, not other.'
+            % self.EXP_ID,
+        ):
+            exp_services.update_logged_out_user_progress(
+                'other', self.UNIQUE_PROGRESS_URL_ID, 'Introduction', 1
+            )
+
 
 class SyncLoggedInAndLoggedOutProgressTests(test_utils.GenericTestBase):
     """Tests whether logged-in user progress is synced correctly"""

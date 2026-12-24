@@ -3831,6 +3831,10 @@ def update_logged_out_user_progress(
             reached checkpoint in the exploration.
         exp_version: int. Exploration version in which a
             checkpoint was most recently reached.
+
+    Raises:
+        ValueError. The unique_progress_url_id already exists for a
+            different exploration.
     """
     # Fetch the model associated with the unique_progress_url_id.
     checkpoint_url_model = exp_models.TransientCheckpointUrlModel.get(
