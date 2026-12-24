@@ -18,8 +18,8 @@
 
 from __future__ import annotations
 
-from core import utils
-from core.domain import blog_domain, blog_services
+from core import feconf, utils
+from core.domain import blog_domain, blog_domain_errors, blog_services
 from core.platform import models
 from core.tests import test_utils
 
@@ -801,10 +801,81 @@ class BlogAuthorDetailsTests(test_utils.GenericTestBase):
     ) -> None:
         """Checks that author name passes validation."""
         with self.assertRaisesRegex(
-            utils.ValidationError, expected_error_substring
+            blog_domain_errors.InvalidDisplayedAuthorNameError,
+            expected_error_substring,
         ):
             blog_domain.BlogAuthorDetails.require_valid_displayed_author_name(
                 author_name
+            )
+
+    def test_instance_id_validation_for_author_details(self) -> None:
+        self.assertIsNone(
+            blog_domain.BlogAuthorDetails.require_valid_instance_id(
+                self.author_details.id
+            )
+        )
+        with self.assertRaisesRegex(
+            blog_domain_errors.InvalidBlogAuthorDetailsIdError,
+            'Expected blog author details ID to be a non-empty string, '
+            'received: .',
+        ):
+            blog_domain.BlogAuthorDetails.require_valid_instance_id('')
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        with self.assertRaisesRegex(
+            blog_domain_errors.InvalidBlogAuthorDetailsIdError,
+            'Expected blog author details ID to be a non-empty string, '
+            'received: 123.',
+        ):
+            blog_domain.BlogAuthorDetails.require_valid_instance_id(
+                123  # type: ignore[arg-type]
+            )
+        with self.assertRaisesRegex(
+            blog_domain_errors.InvalidBlogAuthorDetailsIdError,
+            'Blog author details ID short_id should have length 12.',
+        ):
+            blog_domain.BlogAuthorDetails.require_valid_instance_id('short_id')
+
+    def test_author_id_validation_for_author_details(self) -> None:
+        valid_pid = 'pid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH)
+        self.assertIsNone(
+            blog_domain.BlogAuthorDetails.require_valid_author_id(
+                self.author_details.author_id
+            )
+        )
+        self.assertIsNone(
+            blog_domain.BlogAuthorDetails.require_valid_author_id(valid_pid)
+        )
+        for invalid_author_id in (
+            '',
+            'pid_',
+            'pid_%s' % ('a' * (feconf.USER_ID_RANDOM_PART_LENGTH - 1)),
+            'pid_%s' % ('a' * (feconf.USER_ID_RANDOM_PART_LENGTH + 1)),
+            'pid_%s' % ('A' * feconf.USER_ID_RANDOM_PART_LENGTH),
+            'pid_%s' % ('1' * feconf.USER_ID_RANDOM_PART_LENGTH),
+            'uid_%s' % ('a' * (feconf.USER_ID_RANDOM_PART_LENGTH - 1)),
+            'uid_%s' % ('a' * (feconf.USER_ID_RANDOM_PART_LENGTH + 1)),
+            'invalid_user_id',
+        ):
+            with self.assertRaisesRegex(
+                blog_domain_errors.InvalidAuthorIdError,
+                'Expected author ID to be a non-empty string'
+                if not invalid_author_id
+                else 'Invalid author ID: %s.' % invalid_author_id,
+            ):
+                blog_domain.BlogAuthorDetails.require_valid_author_id(
+                    invalid_author_id
+                )
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        with self.assertRaisesRegex(
+            blog_domain_errors.InvalidAuthorIdError,
+            'Expected author ID to be a non-empty string, received: 123.',
+        ):
+            blog_domain.BlogAuthorDetails.require_valid_author_id(
+                123  # type: ignore[arg-type]
             )
 
     def test_author_username_validation_for_author_details(self) -> None:
@@ -854,6 +925,26 @@ class BlogAuthorDetailsTests(test_utils.GenericTestBase):
 
         self.author_details.validate()
 
+    def test_author_details_model_raises_error_for_invalid_id(self) -> None:
+        assert self.author_details is not None
+        self.author_details.id = 'short'
+        with self.assertRaisesRegex(
+            blog_domain_errors.InvalidBlogAuthorDetailsIdError,
+            'Blog author details ID short should have length 12.',
+        ):
+            self.author_details.validate()
+
+    def test_author_details_model_raises_error_for_invalid_author_id(
+        self,
+    ) -> None:
+        assert self.author_details is not None
+        self.author_details.author_id = 'pid_invalid'
+        with self.assertRaisesRegex(
+            blog_domain_errors.InvalidAuthorIdError,
+            'Invalid author ID: pid_invalid.',
+        ):
+            self.author_details.validate()
+
     # TODO(#13059): Here we use MyPy ignore because after we fully type
     # the codebase we plan to get rid of the tests that intentionally
     # test wrong inputs that we can normally catch by typing.
@@ -863,7 +954,7 @@ class BlogAuthorDetailsTests(test_utils.GenericTestBase):
         self.author_details.displayed_author_name = 'Sample Name'
         self.author_details.author_bio = 123  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            blog_domain_errors.InvalidAuthorBioError,
             'Expected Author Bio to be a string,'
             ' received %s' % self.author_details.author_bio,
         ):

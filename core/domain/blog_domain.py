@@ -23,12 +23,18 @@ import re
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import html_cleaner  # pylint: disable=invalid-import-from
+from core.domain import (  # pylint: disable=invalid-import-from
+    blog_domain_errors,
+    html_cleaner,
+)
 
 from typing import Final, List, Optional, TypedDict
 
 # TODO(#14537): Refactor this file and remove imports marked
 # with 'invalid-import-from'.
+
+# Matches base_models.ID_LENGTH (domain modules cannot import core.platform).
+BLOG_AUTHOR_DETAILS_ID_LENGTH: Final = 12
 
 MAX_CHARS_IN_BLOG_POST_URL_FRAGMENT: Final = (
     constants.MAX_CHARS_IN_BLOG_POST_TITLE
@@ -775,6 +781,55 @@ class BlogAuthorDetails:
         )
 
     @classmethod
+    def require_valid_instance_id(cls, instance_id: str) -> None:
+        """Checks whether the blog author details ID is valid.
+
+        Args:
+            instance_id: str. The model instance ID to validate.
+
+        Raises:
+            InvalidBlogAuthorDetailsIdError. The given ID is not a non-empty
+                string of length BLOG_AUTHOR_DETAILS_ID_LENGTH.
+        """
+        if not isinstance(instance_id, str) or not instance_id:
+            raise blog_domain_errors.InvalidBlogAuthorDetailsIdError(
+                'Expected blog author details ID to be a non-empty string, '
+                'received: %s.' % instance_id
+            )
+        if len(instance_id) != BLOG_AUTHOR_DETAILS_ID_LENGTH:
+            raise blog_domain_errors.InvalidBlogAuthorDetailsIdError(
+                'Blog author details ID %s should have length %d.'
+                % (instance_id, BLOG_AUTHOR_DETAILS_ID_LENGTH)
+            )
+
+    @classmethod
+    def require_valid_author_id(cls, author_id: str) -> None:
+        """Checks whether the blog author user ID is valid.
+
+        Accepts either a regular user ID matching feconf.USER_ID_REGEX or a
+        pseudonymized user ID matching feconf.PSEUDONYMOUS_ID_REGEX.
+
+        Args:
+            author_id: str. The author user ID to validate.
+
+        Raises:
+            InvalidAuthorIdError. The given author ID is not a non-empty string
+                matching a valid regular or pseudonymized user ID format.
+        """
+        if not isinstance(author_id, str) or not author_id:
+            raise blog_domain_errors.InvalidAuthorIdError(
+                'Expected author ID to be a non-empty string, received: %s.'
+                % author_id
+            )
+        if not (
+            re.fullmatch(feconf.USER_ID_REGEX, author_id)
+            or re.fullmatch(feconf.PSEUDONYMOUS_ID_REGEX, author_id)
+        ):
+            raise blog_domain_errors.InvalidAuthorIdError(
+                'Invalid author ID: %s.' % author_id
+            )
+
+    @classmethod
     def require_valid_displayed_author_name(cls, author_name: str) -> None:
         """Checks if the given author name is valid or not.
 
@@ -782,29 +837,32 @@ class BlogAuthorDetails:
             author_name: str. The author name to validate.
 
         Raises:
-            ValidationError. An empty author name is supplied.
-            ValidationError. The given author name falls short of the minimum
-                allowed number of characters.
-            ValidationError. The given author name exceeds the maximum allowed
-                number of characters.
-            ValidationError. The given author name contains non-alphanumeric
-                characters.
-            ValidationError. The given author name contains reserved substrings.
+            InvalidDisplayedAuthorNameError. An empty author name is supplied.
+            InvalidDisplayedAuthorNameError. The given author name falls short
+                of the minimum allowed number of characters.
+            InvalidDisplayedAuthorNameError. The given author name exceeds the
+                maximum allowed number of characters.
+            InvalidDisplayedAuthorNameError. The given author name contains
+                non-alphanumeric characters.
+            InvalidDisplayedAuthorNameError. The given author name contains
+                reserved substrings.
         """
         if not author_name:
-            raise utils.ValidationError('Empty author name supplied.')
+            raise blog_domain_errors.InvalidDisplayedAuthorNameError(
+                'Empty author name supplied.'
+            )
         if len(author_name) < constants.MIN_AUTHOR_NAME_LENGTH:
-            raise utils.ValidationError(
+            raise blog_domain_errors.InvalidDisplayedAuthorNameError(
                 'Author name should have at least %s characters.'
                 % constants.MIN_AUTHOR_NAME_LENGTH
             )
         if len(author_name) > constants.MAX_AUTHOR_NAME_LENGTH:
-            raise utils.ValidationError(
+            raise blog_domain_errors.InvalidDisplayedAuthorNameError(
                 'Author name can have at most %s characters.'
                 % constants.MAX_AUTHOR_NAME_LENGTH
             )
         if not re.match(constants.VALID_AUTHOR_NAME_REGEX, author_name):
-            raise utils.ValidationError(
+            raise blog_domain_errors.InvalidDisplayedAuthorNameError(
                 'Author name can only have alphanumeric characters and spaces.'
             )
 
@@ -813,7 +871,7 @@ class BlogAuthorDetails:
         reserved_usernames = set(feconf.SYSTEM_USERS.values()) | {'admin'}
         for reserved_username in reserved_usernames:
             if reserved_username in author_name.lower().strip():
-                raise utils.ValidationError(
+                raise blog_domain_errors.InvalidDisplayedAuthorNameError(
                     'This name contains reserved username. Please use some '
                     'other name'
                 )
@@ -839,12 +897,15 @@ class BlogAuthorDetails:
         """Validates various properties of the blog author details object.
 
         Raises:
-            ValidationError. One or more attributes of blog post are invalid.
+            BlogAuthorDetailsDomainError. One or more attributes of blog
+                author details are invalid.
         """
+        self.require_valid_instance_id(self.id)
+        self.require_valid_author_id(self.author_id)
         self.require_valid_displayed_author_name(self.displayed_author_name)
 
         if not isinstance(self.author_bio, str):
-            raise utils.ValidationError(
+            raise blog_domain_errors.InvalidAuthorBioError(
                 'Expected Author Bio to be a string,'
                 ' received %s' % self.author_bio
             )
