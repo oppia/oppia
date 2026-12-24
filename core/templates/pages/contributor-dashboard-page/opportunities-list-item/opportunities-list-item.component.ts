@@ -16,7 +16,13 @@
  * @fileoverview Component for the item view of an opportunity.
  */
 
-import {Component, Input, Output, EventEmitter} from '@angular/core';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  SimpleChanges,
+} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {ContributorDashboardConstants} from 'pages/contributor-dashboard-page/contributor-dashboard-page.constants';
@@ -36,7 +42,10 @@ export interface ExplorationOpportunity {
   actionButtonTitle?: string;
   translationWordCount?: number;
   isPinned?: boolean;
+  topicId: string;
   topicName: string;
+  reviewerOnlyContentCount?: number;
+  userIsReviewer?: boolean;
 }
 
 @Component({
@@ -77,25 +86,25 @@ export class OpportunitiesListItemComponent {
   @Output() clickActionButton: EventEmitter<string> = new EventEmitter();
 
   @Output() clickPinButton: EventEmitter<{
-    topic_name: string;
+    topic_id: string;
     exploration_id: string;
   }> = new EventEmitter();
 
   @Output() clickUnpinButton: EventEmitter<{
-    topic_name: string;
+    topic_id: string;
     exploration_id: string;
   }> = new EventEmitter();
 
   pinOpportunity(): void {
     this.clickPinButton.emit({
-      topic_name: this.opportunity.topicName,
+      topic_id: this.opportunity.topicId,
       exploration_id: this.opportunity.id,
     });
   }
 
   unpinOpportunity(): void {
     this.clickUnpinButton.emit({
-      topic_name: this.opportunity.topicName,
+      topic_id: this.opportunity.topicId,
       exploration_id: this.opportunity.id,
     });
   }
@@ -105,6 +114,7 @@ export class OpportunitiesListItemComponent {
   translationProgressBar: boolean = false;
   skillProgressBar: boolean = false;
   opportunityButtonDisabled: boolean = false;
+  tooltipText: string = 'All available translations are currently in review.';
 
   ngOnInit(): void {
     this.onMobile =
@@ -116,6 +126,17 @@ export class OpportunitiesListItemComponent {
           this.windowDimensionsService.getWidth() <= this.mobileBreakpoint;
       });
 
+    this.initOpportunityData();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.opportunity) {
+      this.initOpportunityData();
+    }
+  }
+
+  initOpportunityData(): void {
+    this.correspondingOpportunityDeleted = false;
     if (this.opportunity && this.labelRequired) {
       this.labelText = this.opportunity.labelText;
       this.labelStyle = {
@@ -150,20 +171,32 @@ export class OpportunitiesListItemComponent {
           ) {
             this.skillProgressBar = true;
           }
-          const translatedPercentage = Math.min(
-            (this.opportunity.translationsCount / this.opportunity.totalCount) *
-              100,
-            100
-          );
-          const inReviewTranslationsPercentage = Math.min(
-            (this.opportunity.inReviewCount / this.opportunity.totalCount) *
-              100,
-            100 - translatedPercentage
-          );
-          const untranslatedPercentage = Math.max(
-            100 - (translatedPercentage + inReviewTranslationsPercentage),
-            0
-          );
+
+          let translatedPercentage = 100;
+          let inReviewTranslationsPercentage = 0;
+          let untranslatedPercentage = 0;
+
+          // If totalCount is 0, there is no content to translate, so we default
+          // the progress to 100% and avoid division by zero (NaN).
+          if (this.opportunity.totalCount > 0) {
+            translatedPercentage = Math.min(
+              (this.opportunity.translationsCount /
+                this.opportunity.totalCount) *
+                100,
+              100
+            );
+            inReviewTranslationsPercentage = Math.min(
+              (this.opportunity.inReviewCount / this.opportunity.totalCount) *
+                100,
+              100 - translatedPercentage
+            );
+            untranslatedPercentage = Math.max(
+              100 - (translatedPercentage + inReviewTranslationsPercentage),
+              0
+            );
+          } else {
+            this.progressPercentage = '100%';
+          }
 
           this.cardsAvailable = Math.max(
             this.opportunity.totalCount -
@@ -179,11 +212,31 @@ export class OpportunitiesListItemComponent {
           this.inReviewProgressStyle = {
             width: inReviewTranslationsPercentage + '%',
           };
+          let maxTranslatableCards = this.opportunity.totalCount;
+
+          let onlyReviewerCardsRemaining =
+            !this.opportunity.userIsReviewer &&
+            this.opportunity.reviewerOnlyContentCount !== undefined &&
+            this.opportunity.reviewerOnlyContentCount > 0 &&
+            this.cardsAvailable <= this.opportunity.reviewerOnlyContentCount;
+
           this.opportunityButtonDisabled =
             this.disableButtonOnComplete &&
-            this.opportunity.translationsCount +
+            (this.opportunity.translationsCount +
               this.opportunity.inReviewCount ===
-              this.opportunity.totalCount;
+              maxTranslatableCards ||
+              onlyReviewerCardsRemaining);
+
+          if (this.opportunityButtonDisabled) {
+            if (onlyReviewerCardsRemaining && this.cardsAvailable > 0) {
+              this.tooltipText =
+                'There are no more cards available for translation. The ' +
+                'remaining cards require reviewer privileges to translate.';
+            } else {
+              this.tooltipText =
+                'All available translations are currently in review.';
+            }
+          }
         } else {
           this.progressBarStyle = {width: this.progressPercentage};
         }

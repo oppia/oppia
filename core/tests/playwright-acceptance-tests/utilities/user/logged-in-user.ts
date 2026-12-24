@@ -27,6 +27,8 @@ const contributorDashboardAdminUrl =
   testConstants.URLs.ContributorDashboardAdmin;
 const learnerDashboardUrl = testConstants.URLs.LearnerDashboard;
 const profilePageUrlPrefix = testConstants.URLs.ProfilePagePrefix;
+const wikiPrivilegesToFirebaseAccount =
+  testConstants.URLs.WikiPrivilegesToFirebaseAccount;
 const loginPageUrl = testConstants.URLs.Login;
 const signUpEmailField = testConstants.SignInDetails.inputField;
 const siteAdminPageUrl = testConstants.URLs.AdminPage;
@@ -37,10 +39,11 @@ const loginPage = '.e2e-test-login-page';
 const signUpUsernameField = 'input.e2e-test-username-input';
 const agreeToTermsCheckbox = 'input.e2e-test-agree-to-terms-checkbox';
 const registerNewUserButton = 'button.e2e-test-register-user:not([disabled])';
+const signInButton = '.e2e-test-sign-in-button';
 
 const errorContainerSelector = '.e2e-test-error-container';
 const errorPageHeadingSelector = '.e2e-test-error-page-heading';
-const invalidEmailErrorContainer = '#mat-error-1';
+const invalidEmailErrorContainer = 'mat-error';
 const invalidUsernameErrorContainer = '.oppia-warning-text';
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 
@@ -69,10 +72,7 @@ const unsubscribeLabel = '.e2e-test-unsubscribe-label';
 const angularRootElementSelector = 'oppia-angular-root';
 const homeTabSectionInLearnerDashboard = '.e2e-test-learner-dash-home-tab';
 const lessonCardTitleSelector = '.e2e-test-exploration-tile-title';
-const mobileCommunityLessonSectionButton = '.e2e-test-mobile-lessons-section';
-const communityLessonsSectionButton = '.e2e-test-community-lessons-section';
 const progressSectionSelector = '.e2e-test-progress-section';
-const greetingSelector = '.e2e-learner-dashboard-greeting';
 const exportButtonSelector = '.e2e-test-export-account-button';
 
 const addProfilePictureButton = '.e2e-test-photo-upload-submit';
@@ -106,10 +106,13 @@ const ratingStarSelector = '.e2e-test-rating-star';
 const filledRatingStarSelector = '.fas.fa-star';
 
 // Learner dashboard selectors.
-const communityLessonsSectionInLearnerDashboard =
-  '.e2e-test-community-lessons-section';
 const profileDropdown = '.e2e-test-profile-dropdown';
+const contributorDashboardMenuLink =
+  '.e2e-test-contributor-dashboard-menu-link';
+const contributorDashboardContainerSelector =
+  '.e2e-test-oppia-contributor-home';
 const learnerDashboardMenuLink = '.e2e-test-learner-dashboard-menu-link';
+const blogDashboardMenuLink = '.e2e-test-blog-dashboard-link';
 const learnerDashboardContainerSelector = '.e2e-test-learner-dashboard-page';
 const progressTabSectionInLearnerDashboard =
   '.e2e-test-learner-dash-progress-tab';
@@ -208,8 +211,6 @@ const closeModalButton = '.e2e-test-close-modal-btn';
 const profileDropdownToggleSelector = '.oppia-navbar-dropdown-toggle';
 const profileDropdownContainerSelector = '.e2e-test-profile-dropdown-container';
 const profileDropdownAnchorSelector = `${profileDropdownContainerSelector} .nav-link`;
-const continueWhereYouLeftOffSection = '.e2e-test-continue-section';
-const nonEmptySectionSelector = '.e2e-test-non-empty-section';
 
 // Exploration player selectors.
 const explorationSuccessfullyFlaggedMessage =
@@ -368,30 +369,89 @@ export class LoggedInUser extends BaseUser {
   }
 
   /**
-   * Function to enter email and proceed to the next page (username page).
-   * This will click "Sign In" and verify the username field is visible.
+   * Clicks the Oppia Wiki link that explains admin access and verifies its
+   * destination.
+   */
+  async clickAdminAccessInfoLink(): Promise<void> {
+    await this.clickAndVerifyAnchorWithInnerText(
+      'Oppia Wiki',
+      wikiPrivilegesToFirebaseAccount
+    );
+  }
+
+  /**
+   * Verifies the validation error shown for an invalid email address.
+   * @param {string} expectedError - The expected validation error.
+   */
+  async expectValidationError(expectedError: string): Promise<void> {
+    await this.expectElementToBeVisible(invalidEmailErrorContainer);
+    const errorMessage = await this.page.$eval(
+      invalidEmailErrorContainer,
+      el => el.textContent
+    );
+    const trimmedErrorMessage = errorMessage?.trim();
+
+    if (trimmedErrorMessage !== expectedError) {
+      throw new Error(
+        `Validation error does not match. Expected: ${expectedError}, but got: ${trimmedErrorMessage}`
+      );
+    }
+  }
+
+  /**
+   * Verifies the admin email suggestion shown in the sign-in email field.
+   * @param {string} expectedSuggestion - The expected email suggestion.
+   */
+  async expectAdminEmailSuggestion(expectedSuggestion: string): Promise<void> {
+    await this.expectElementToBeVisible(signUpEmailField);
+    await this.clickOnElementWithSelector(signUpEmailField);
+    await this.expectElementToBeVisible(optionText);
+    const suggestion = await this.page.$eval(optionText, el => el.textContent);
+
+    if (suggestion?.trim() !== expectedSuggestion) {
+      throw new Error(
+        `Suggestion does not match. Expected: ${expectedSuggestion}, but got: ${suggestion}`
+      );
+    }
+
+    // Click anywhere on the page to remove focus from the email field.
+    await this.page.click('body');
+  }
+
+  /**
+   * Enters the given email in the sign-in email field.
+   * @param {string} email - The email to enter.
+   */
+  async enterEmail(email: string): Promise<void> {
+    await this.expectElementToBeVisible(signUpEmailField);
+    await this.page.locator(signUpEmailField).clear();
+    await this.typeInInputField(signUpEmailField, email);
+  }
+
+  /**
+   * Enters an email and proceeds to the username page.
    * @param {string} email - The email to enter.
    */
   async enterEmailAndProceedToNextPage(email: string): Promise<void> {
-    await this.expectElementToBeVisible(signUpEmailField);
-
-    await this.clearAllTextFrom(signUpEmailField);
-    await this.typeInInputField(signUpEmailField, email);
+    await this.enterEmail(email);
 
     await this.waitForPageToFullyLoad();
-    const invalidEmailErrorContainerElement = await this.page.$(
-      invalidEmailErrorContainer
-    );
-    if (!invalidEmailErrorContainerElement) {
-      await this.clickOnElementWithText('Sign In');
-      await this.page.waitForNavigation({waitUntil: 'networkidle'});
-
-      // Post Check: Check if the login page is closed. We can't check if user
-      // is redirected to the home page it is dependent to "redirects" in URL.
-      await this.expectElementToBeVisible(signUpEmailField, false);
-
-      await this.expectElementToBeVisible(signUpUsernameField);
+    await this.expectElementToBeVisible(signInButton);
+    const signInButtonElement = this.page.locator(signInButton);
+    if (await signInButtonElement.isDisabled()) {
+      throw new Error(
+        `Unable to proceed to the username page with email: ${email}`
+      );
     }
+
+    await this.clickOnElementWithSelector(signInButton);
+    await this.page.waitForNavigation({waitUntil: 'networkidle'});
+
+    // Post Check: Check if the login page is closed. We can't check if user
+    // is redirected to the home page it is dependent to "redirects" in URL.
+    await this.expectElementToBeVisible(signUpEmailField, false);
+
+    await this.expectElementToBeVisible(signUpUsernameField);
   }
 
   /**
@@ -1078,19 +1138,6 @@ export class LoggedInUser extends BaseUser {
   }
 
   /**
-   * Checks if the continue from where you left off section in Learner Dashboard is present.
-   * @param {boolean} visible - Whether the section should be visible or not.
-   */
-  async expectContinueWhereYouLeftOffSectionInLDToBePresent(
-    visible: boolean = true
-  ): Promise<void> {
-    await this.expectElementToBeVisible(
-      `${continueWhereYouLeftOffSection}${nonEmptySectionSelector}`,
-      visible
-    );
-  }
-
-  /**
    * Function to verify the goal in the current goals section in the
    * redesigned learner dashboard.
    * @param {string} goal - The goal to check for.
@@ -1131,26 +1178,11 @@ export class LoggedInUser extends BaseUser {
    * @param {string} userName - The name of the user to check for in the greeting.
    */
   async expectGreetingToHaveNameOfUser(userName: string): Promise<void> {
-    // Check for redesigned dashboard greeting first.
-    const isRedesignedGreetingVisible = await this.isElementVisible(
-      learnerGreetingsSelector,
-      true
+    await this.expectElementToBeVisible(learnerGreetingsSelector);
+    const greetingText = await this.page.$eval(learnerGreetingsSelector, el =>
+      el.textContent?.trim()
     );
-    if (isRedesignedGreetingVisible) {
-      const greetingText = await this.page.$eval(learnerGreetingsSelector, el =>
-        el.textContent?.trim()
-      );
-      expect(greetingText).toContain(userName);
-    } else {
-      // Fall back to old dashboard greeting selector.
-      await this.expectElementToBeVisible(greetingSelector);
-      const greetingElement = await this.page.$(greetingSelector);
-      const greetingText = await this.page.evaluate(
-        el => el?.textContent || '',
-        greetingElement
-      );
-      expect(greetingText).toContain(userName);
-    }
+    expect(greetingText).toContain(userName);
   }
 
   /**
@@ -1243,6 +1275,38 @@ export class LoggedInUser extends BaseUser {
   ): Promise<void> {
     const navigationUtils = new NavigationUtils(this);
     await navigationUtils.navigateToModeratorPage(verifyUrl);
+  }
+
+  /**
+   * Navigates to the Blog Dashboard using the profile dropdown in the navbar.
+   */
+  async navigateToBlogDashboardUsingProfileDropdown(): Promise<void> {
+    await this.scrollToTopOfPage();
+    await this.expectElementToBeVisible(profileDropdown);
+    await this.clickOnElementWithSelector(profileDropdown);
+
+    await this.expectElementToBeVisible(blogDashboardMenuLink);
+    await this.clickOnElementWithSelector(blogDashboardMenuLink);
+    await this.waitForPageToFullyLoad();
+  }
+
+  /**
+   * Navigates to the Contributor Dashboard using the profile dropdown menu.
+   */
+  async navigateToContributorDashboardUsingProfileDropdown(): Promise<void> {
+    await this.expectElementToBeVisible(profileDropdown);
+    await this.clickOnElementWithSelector(profileDropdown);
+
+    await this.expectElementToBeVisible(contributorDashboardMenuLink);
+    // The link always triggers a full page load (even if the user is already
+    // on the contributor dashboard), so we wait for the new page to load
+    // before checking its contents.
+    await Promise.all([
+      this.page.waitForEvent('load'),
+      this.clickOnElementWithSelector(contributorDashboardMenuLink),
+    ]);
+
+    await this.expectElementToBeVisible(contributorDashboardContainerSelector);
   }
 
   /**
@@ -1687,10 +1751,8 @@ export class LoggedInUser extends BaseUser {
       throw new Error('Goals tab button not found.');
     }
 
-    const isActive = await goalsTab.evaluate(
-      el =>
-        el.classList.contains('oppia-learner-dash-sidebar_btn--active') ||
-        el.classList.contains('oppia-learner-dashboard-section-active')
+    const isActive = await goalsTab.evaluate(el =>
+      el.classList.contains('oppia-learner-dash-sidebar_btn--active')
     );
 
     expect(isActive).toBe(true);
@@ -1865,36 +1927,6 @@ export class LoggedInUser extends BaseUser {
   }
 
   /**
-   * Navigates to the community library tab of the learner dashboard.
-   */
-  async navigateToCommunityLessonsSection(): Promise<void> {
-    await this.waitForPageToFullyLoad();
-    if (this.isViewportAtMobileWidth()) {
-      await this.expectElementToBeVisible(progressSectionSelector);
-      await this.clickOnElementWithSelector(progressSectionSelector);
-
-      try {
-        await this.expectElementToBeVisible(mobileCommunityLessonSectionButton);
-      } catch (error) {
-        if (error instanceof Error && error.message.includes('Timeout')) {
-          // Try clicking again if does not opens the expected page.
-          await this.clickOnElementWithSelector(progressSectionSelector);
-        } else {
-          throw error;
-        }
-      }
-      await this.clickOnElementWithSelector(mobileCommunityLessonSectionButton);
-    } else {
-      await this.expectElementToBeVisible(progressSectionSelector);
-      await this.clickOnElementWithSelector(communityLessonsSectionButton);
-    }
-
-    await this.expectElementToBeVisible(
-      communityLessonsSectionInLearnerDashboard
-    );
-  }
-
-  /**
    * Navigates to the login page.
    */
   async navigateToLoginPage(): Promise<void> {
@@ -1950,24 +1982,6 @@ export class LoggedInUser extends BaseUser {
     if (this.isViewportAtMobileWidth()) {
       await this.expectElementToBeVisible(progressSectionSelector);
       await this.clickOnElementWithSelector(progressSectionSelector);
-
-      try {
-        await this.expectElementToBeVisible(
-          mobileCommunityLessonSectionButton,
-          true,
-          this.page,
-          5000
-        );
-      } catch (error) {
-        if (error instanceof Error && error.message.includes('Timeout')) {
-          // Try clicking again if does not opens the expected page.
-          await this.clickOnElementWithSelector(progressSectionSelector);
-        } else {
-          throw error;
-        }
-      }
-
-      await this.expectElementToBeVisible(progressTabSectionInLearnerDashboard);
     } else {
       await this.expectElementToBeVisible(progressSectionSelector);
       const progressSection = await this.page.$(progressSectionSelector);
@@ -2149,7 +2163,7 @@ export class LoggedInUser extends BaseUser {
   ): Promise<void> {
     await this.waitForPageToFullyLoad();
     await this.expectElementToBeVisible(signUpUsernameField);
-    await this.clearAllTextFrom(signUpUsernameField);
+    await this.page.locator(signUpUsernameField).clear();
     await this.typeInInputField(signUpUsernameField, username);
     // Using blur() to remove focus from signUpUsernameField.
     await this.page.evaluate(selector => {
