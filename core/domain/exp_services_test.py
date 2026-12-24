@@ -5611,6 +5611,36 @@ class ExplorationSnapshotUnitTests(ExplorationServicesUnitTests):
             utils.get_time_in_millisecs(expected_timestamp),
         )
 
+    def test_get_last_updated_by_human_without_human_snapshots(
+        self,
+    ) -> None:
+        self.save_new_valid_exploration(
+            self.EXP_0_ID, self.owner_id, end_state_name='End'
+        )
+
+        snapshot_models = (
+            exp_models.ExplorationModel.get_snapshot_metadata_models(
+                self.EXP_0_ID, [1]
+            )
+        )
+        self.assertEqual(len(snapshot_models), 1)
+
+        snapshot_models[0].committer_id = feconf.MIGRATION_BOT_USER_ID
+
+        with self.swap_to_always_return(
+            exp_models.ExplorationModel,
+            'get_snapshot_metadata_models',
+            value=snapshot_models,
+        ):
+            self.assertEqual(
+                exp_services.get_last_updated_by_human(self.EXP_0_ID),
+                datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc),
+            )
+            self.assertEqual(
+                exp_services.get_last_updated_by_human_ms(self.EXP_0_ID),
+                0.0,
+            )
+
     def test_get_exploration_snapshots_metadata(self) -> None:
         self.signup(self.SECOND_EMAIL, self.SECOND_USERNAME)
         second_committer_id = self.get_user_id_from_email(self.SECOND_EMAIL)
