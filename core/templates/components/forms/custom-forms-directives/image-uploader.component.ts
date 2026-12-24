@@ -24,23 +24,7 @@ import {PageContextService} from 'services/page-context.service';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {ImageUploadHelperService} from 'services/image-upload-helper.service';
 import {ImageUploaderModalComponent} from './image-uploader-modal.component';
-
-export interface ImageUploaderParameters {
-  disabled: boolean;
-  maxImageSizeInKB: number;
-  imageName: string;
-  orientation: string;
-  bgColor: string;
-  allowedBgColors: string[];
-  allowedImageFormats: string[];
-  aspectRatio: string;
-  filename?: string;
-  previewTitle?: string;
-  previewDescription?: string;
-  previewDescriptionBgColor?: string;
-  previewFooter?: string;
-  previewImageUrl?: string;
-}
+import {ImageUploaderParameters} from './image-uploader-parameters.model';
 
 export interface ImageUploaderData {
   filename: string;

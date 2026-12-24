@@ -25,10 +25,8 @@ import {TopicEditorStateService} from 'pages/topic-editor-page/services/topic-ed
 import {PageContextService} from 'services/page-context.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
-import {
-  ImageUploaderData,
-  ImageUploaderParameters,
-} from 'components/forms/custom-forms-directives/image-uploader.component';
+import {ImageUploaderData} from 'components/forms/custom-forms-directives/image-uploader.component';
+import {ImageUploaderParameters} from 'components/forms/custom-forms-directives/image-uploader-parameters.model';
 import './create-new-topic-modal.component.css';
 
 @Component({
