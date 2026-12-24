@@ -717,19 +717,23 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
             '%s' % feconf.REVIEWABLE_OPPORTUNITIES_URL,
             params={'language_code': 'es'},
         )
-        # Should only return opportunities in Spanish.
-        self.assertItemsEqual(
-            response['opportunities'], [self.expected_opportunity_dict_2]
+        # Should only return opportunities in Spanish with in-review counts.
+        expected_es_opp = dict(
+            self.expected_opportunity_dict_2,
+            translation_in_review_counts={'es': 1},
         )
+        self.assertItemsEqual(response['opportunities'], [expected_es_opp])
 
         response = self.get_json(
             '%s' % feconf.REVIEWABLE_OPPORTUNITIES_URL,
             params={'language_code': 'hi'},
         )
-        # Should only return opportunities in Hindi.
-        self.assertItemsEqual(
-            response['opportunities'], [self.expected_opportunity_dict_1]
+        # Should only return opportunities in Hindi with in-review counts.
+        expected_hi_opp = dict(
+            self.expected_opportunity_dict_1,
+            translation_in_review_counts={'hi': 1},
         )
+        self.assertItemsEqual(response['opportunities'], [expected_hi_opp])
 
         response = self.get_json(
             '%s' % feconf.REVIEWABLE_OPPORTUNITIES_URL,
@@ -855,7 +859,7 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
                 'chapter_title': 'Node1',
                 'content_count': 2,
                 'translation_counts': {},
-                'translation_in_review_counts': {},
+                'translation_in_review_counts': {'hi': 1},
                 'reviewer_only_content_count': 0,
                 'is_pinned': False,
             }
@@ -961,7 +965,7 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
                 'chapter_title': 'Node1',
                 'content_count': 2,
                 'translation_counts': {},
-                'translation_in_review_counts': {},
+                'translation_in_review_counts': {'hi': 1},
                 'reviewer_only_content_count': 0,
                 'is_pinned': True,
             }
@@ -973,7 +977,7 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
                 'chapter_title': 'Node1',
                 'content_count': 2,
                 'translation_counts': {},
-                'translation_in_review_counts': {},
+                'translation_in_review_counts': {'hi': 1},
                 'reviewer_only_content_count': 0,
                 'is_pinned': False,
             }
@@ -1445,6 +1449,97 @@ class ContributionOpportunitiesHandlerTest(test_utils.GenericTestBase):
             params={'topic_id': 'topic'},
             expected_status_int=400,
         )
+
+    def test_get_reviewable_translation_opportunities_for_temporarily_unpublished_story(  # pylint: disable=line-too-long
+        self,
+    ) -> None:
+        change_dict = {
+            'cmd': 'add_translation',
+            'content_id': 'content_0',
+            'language_code': 'hi',
+            'content_html': 'Content',
+            'state_name': 'Introduction',
+            'translation_html': '<p>Translation for content.</p>',
+        }
+        suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '0',
+            1,
+            self.owner_id,
+            change_dict,
+            'description',
+        )
+
+        # Temporarily unpublishing the story preserves the
+        # ExplorationOpportunitySummaryModel and its in-review suggestions,
+        # while removing the story from published_story_exploration_mapping.
+        topic_services.unpublish_story(
+            self.topic_id,
+            'story_id_0',
+            self.admin_id,
+            unpublish_type=(
+                topic_domain.STORY_PUBLICATION_ACTION_TEMPORARY_UNPUBLISH
+            ),
+        )
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+
+        translate_response = self.get_json(
+            '%s/translation' % feconf.CONTRIBUTOR_OPPORTUNITIES_DATA_URL,
+            params={'topic_id': self.topic_id, 'language_code': 'hi'},
+        )
+        review_response = self.get_json(
+            '%s' % feconf.REVIEWABLE_OPPORTUNITIES_URL,
+            params={'topic_id': self.topic_id, 'language_code': 'hi'},
+        )
+
+        expected_opp = dict(
+            self.expected_opportunity_dict_1,
+            translation_in_review_counts={'hi': 1},
+        )
+        self.assertIn(expected_opp, translate_response['opportunities'])
+        self.assertItemsEqual(review_response['opportunities'], [expected_opp])
+
+    def test_get_reviewable_translation_opportunities_excludes_self_authored_suggestions(  # pylint: disable=line-too-long
+        self,
+    ) -> None:
+        reviewer_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
+        change_dict = {
+            'cmd': 'add_translation',
+            'content_id': 'content_0',
+            'language_code': 'hi',
+            'content_html': 'Content',
+            'state_name': 'Introduction',
+            'translation_html': '<p>Self-authored translation.</p>',
+        }
+        suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '0',
+            1,
+            reviewer_id,
+            change_dict,
+            'description',
+        )
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+
+        translate_response = self.get_json(
+            '%s/translation' % feconf.CONTRIBUTOR_OPPORTUNITIES_DATA_URL,
+            params={'topic_id': self.topic_id, 'language_code': 'hi'},
+        )
+        review_response = self.get_json(
+            '%s' % feconf.REVIEWABLE_OPPORTUNITIES_URL,
+            params={'topic_id': self.topic_id, 'language_code': 'hi'},
+        )
+
+        expected_translate_opp = dict(
+            self.expected_opportunity_dict_1,
+            translation_in_review_counts={'hi': 1},
+        )
+        self.assertIn(
+            expected_translate_opp, translate_response['opportunities']
+        )
+        self.assertEqual(review_response['opportunities'], [])
 
     def _publish_valid_topic(
         self, topic: topic_domain.Topic, uncategorized_skill_ids: List[str]
