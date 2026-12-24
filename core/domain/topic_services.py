@@ -1450,13 +1450,24 @@ def update_topic_and_subtopic_pages(
         )
 
     _save_topic(committer_id, updated_topic, commit_message, change_list)
-    # The following loop deletes those study guides that are already in the
-    # datastore, which are supposed to be deleted in the current changelist.
+    # Legacy pages and guides may coexist during migration.
     for subtopic_id in deleted_subtopic_ids:
         if subtopic_id not in newly_created_subtopic_ids:
-            study_guide_services.delete_study_guide(
-                committer_id, topic_id, subtopic_id
-            )
+            if (
+                subtopic_page_services.get_subtopic_page_by_id(
+                    topic_id, subtopic_id, strict=False
+                )
+                is not None
+            ):
+                subtopic_page_services.delete_subtopic_page(
+                    committer_id, topic_id, subtopic_id
+                )
+            if study_guide_services.does_study_guide_model_exist(
+                topic_id, subtopic_id
+            ):
+                study_guide_services.delete_study_guide(
+                    committer_id, topic_id, subtopic_id
+                )
 
     for (
         subtopic_page_id,
@@ -1929,9 +1940,15 @@ def delete_topic(
 
     topic_model = topic_models.TopicModel.get(topic_id)
     for subtopic in topic_model.subtopics:
-        subtopic_page_services.delete_subtopic_page(
-            committer_id, topic_id, subtopic['id']
-        )
+        if (
+            subtopic_page_services.get_subtopic_page_by_id(
+                topic_id, subtopic['id'], strict=False
+            )
+            is not None
+        ):
+            subtopic_page_services.delete_subtopic_page(
+                committer_id, topic_id, subtopic['id']
+            )
         if study_guide_services.does_study_guide_model_exist(
             topic_id, subtopic['id']
         ):

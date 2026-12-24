@@ -554,11 +554,13 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
         expected_dict = {
             'topic_id': 'topic_id_2',
             'sections': expected_sections_dicts_list,
-            # This empty payload is retained for legacy consumers.
+            # The stored legacy page remains available to older clients.
             'page_contents': {
-                'subtitled_html': {'content_id': '', 'html': ''},
-                'recorded_voiceovers': {'voiceovers_mapping': {}},
-                'written_translations': {'translations_mapping': {}},
+                'subtitled_html': {'content_id': 'content', 'html': ''},
+                'recorded_voiceovers': {'voiceovers_mapping': {'content': {}}},
+                'written_translations': {
+                    'translations_mapping': {'content': {}}
+                },
             },
             'subtopic_title': 'Subtopic Title',
             'current_subtopic_id': 1,
@@ -638,6 +640,9 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
 
     def test_cannot_get_with_deleted_study_guide(self) -> None:
         study_guide_services.delete_study_guide(
+            self.admin_id, self.topic_id_2, 1
+        )
+        subtopic_page_services.delete_subtopic_page(
             self.admin_id, self.topic_id_2, 1
         )
         response = self.get_json(

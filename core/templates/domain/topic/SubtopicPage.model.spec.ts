@@ -66,6 +66,7 @@ describe('Subtopic page Model', () => {
   it('should be able to update the id and page contents', () => {
     let subtopicPage = SubtopicPage.createDefault('topic_id', 2);
     let pageContents = SubtopicPageContents.createDefault();
+    pageContents.setHtml('<p>Updated content</p>');
 
     subtopicPage.setId('new_id');
     subtopicPage.setPageContents(pageContents);

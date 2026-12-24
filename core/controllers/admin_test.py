@@ -3727,18 +3727,14 @@ class DeleteStudyGuideModelsHandlerTest(test_utils.GenericTestBase):
 
         self.login(self.SUPER_ADMIN_EMAIL, is_super_admin=True)
 
-        # Order of function calls in expected_args should not
-        # matter for this test.
-        with self.swap(
-            study_guide_services,
-            'delete_study_guide_models',
-            study_guide_services.delete_study_guide_models,
-        ):
-            self.delete_json(
-                feconf.DELETE_STUDY_GUIDE_MODELS_URL,
-                {},
-                expected_status_int=200,
-            )
+        self.delete_json(
+            feconf.DELETE_STUDY_GUIDE_MODELS_URL,
+            {},
+            expected_status_int=400,
+        )
+        self.assertTrue(
+            study_guide_services.does_study_guide_model_exist(topic_id_1, 1)
+        )
 
 
 class VerifyStudyGuideModelsHandlerTest(test_utils.GenericTestBase):

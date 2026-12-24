@@ -3815,18 +3815,18 @@ class DeleteStudyGuideModelsHandler(
     @acl_decorators.can_access_admin_page
     def delete(self) -> None:
         """Deletes all study guide models."""
-
-        # Fetched topics are sorted only to make the backend tests pass.
-        topics = sorted(
-            topic_fetchers.get_all_topics(),
-            key=operator.attrgetter('created_on'),
-        )
-
-        for topic in topics:
-            study_guide_services.delete_study_guide_models(
-                topic.id, topic.subtopics
-            )
-
+        # Live guides may contain content and history that cannot be recovered
+        # from legacy pages. Never force-delete them through the bulk action.
+        for topic in topic_fetchers.get_all_topics():
+            if any(
+                study_guide_services.does_study_guide_model_exist(
+                    topic.id, subtopic.id
+                )
+                for subtopic in topic.subtopics
+            ):
+                raise self.InvalidInputException(
+                    'Cannot delete study guides referenced by topics.'
+                )
         self.render_json({})
 
 

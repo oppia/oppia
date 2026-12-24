@@ -456,6 +456,7 @@ def verify_study_guide_models(
     study_guide_snapshot_metadata_ids = []
     study_guide_snapshot_content_ids = []
     study_guide_commit_log_entry_ids = []
+    missing_study_guide_ids = []
 
     for subtopic in subtopics:
         if does_study_guide_model_exist(topic_id, subtopic.id):
@@ -470,6 +471,12 @@ def verify_study_guide_models(
 
                 commit_log_id = 'studyguide-%s-%d' % (study_guide_id, version)
                 study_guide_commit_log_entry_ids.append(commit_log_id)
+        else:
+            missing_study_guide_ids.append(
+                study_guide_domain.StudyGuide.get_study_guide_id(
+                    topic_id, subtopic.id
+                )
+            )
 
     snapshot_content_models = (
         subtopic_models.StudyGuideSnapshotContentModel.get_multi(
@@ -488,6 +495,10 @@ def verify_study_guide_models(
     )
 
     issues = []
+    if missing_study_guide_ids:
+        issues.append(
+            'Missing study guides: %s' % ', '.join(missing_study_guide_ids)
+        )
 
     # Check for missing snapshot content models.
     missing_snapshot_content_ids = [

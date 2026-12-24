@@ -43,6 +43,7 @@ from core.domain import (
     story_domain,
     story_fetchers,
     study_guide_services,
+    subtopic_page_services,
     suggestion_services,
     topic_domain,
     topic_fetchers,
@@ -4499,7 +4500,13 @@ def can_access_subtopic_viewer_page(
         study_guide = study_guide_services.get_study_guide_by_id(
             topic.id, subtopic_id, strict=False
         )
-        if study_guide is None:
+        if (
+            study_guide is None
+            and subtopic_page_services.get_subtopic_page_by_id(
+                topic.id, subtopic_id, strict=False
+            )
+            is None
+        ):
             _redirect_based_on_return_type(
                 self,
                 '/learn/%s/%s/studyguide'

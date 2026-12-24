@@ -656,6 +656,17 @@ class StudyGuideServicesUnitTests(test_utils.GenericTestBase):
         )
         self.assertFalse(existence)
 
+    def test_verify_study_guide_models_reports_missing_guide(self) -> None:
+        subtopic = topic_domain.Subtopic.create_default_subtopic(
+            1, 'Subtopic Title', 'url-frag-one'
+        )
+        self.assertEqual(
+            study_guide_services.verify_study_guide_models(
+                'topic_id_1', [subtopic]
+            ),
+            ['Missing study guides: topic_id_1-1'],
+        )
+
     def test_verify_study_guide_models_for_valid_model(self) -> None:
         topic_id_1 = 'topic_id_1'
         subtopic_1 = topic_domain.Subtopic.create_default_subtopic(
