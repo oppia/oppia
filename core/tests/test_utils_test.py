@@ -78,12 +78,15 @@ class ScalabilityTestDecoratorTests(test_utils.GenericTestBase):
     """Tests for test_utils.scalability_test."""
 
     def test_scalability_test_runs_when_env_var_is_not_set(self) -> None:
+        was_called = []
+
         @test_utils.scalability_test
-        def sample_test() -> str:
-            return 'ran'
+        def sample_test() -> None:
+            was_called.append(True)
 
         self.assertFalse(getattr(sample_test, '__unittest_skip__', False))
-        self.assertEqual(sample_test(), 'ran')
+        sample_test()
+        self.assertEqual(was_called, [True])
 
     def test_scalability_test_is_skipped_when_env_var_is_set(self) -> None:
         with mock.patch.dict(
