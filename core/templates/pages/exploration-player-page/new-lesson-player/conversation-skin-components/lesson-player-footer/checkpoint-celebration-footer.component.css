@@ -1,21 +1,13 @@
 .inner-container {
   -webkit-animation-delay: 0.5s;
-  -ms-animation-delay: 0.5s;
   -webkit-animation-direction: normal;
-  -ms-animation-direction: normal;
   -webkit-animation-duration: 2s;
-  -ms-animation-duration: 2s;
   -webkit-animation-fill-mode: forwards;
-  -ms-animation-fill-mode: forwards;
   -webkit-animation-iteration-count: 1;
-  -ms-animation-iteration-count: 1;
   -webkit-animation-name: fadein;
 
-  -ms-animation-name: fadein;
   -webkit-animation-play-state: running;
-  -ms-animation-play-state: running;
   -webkit-animation-timing-function: linear;
-  -ms-animation-timing-function: linear;
   background-color: rgb(224, 245, 236);
   border: 2px;
   border-color: #00b269;
