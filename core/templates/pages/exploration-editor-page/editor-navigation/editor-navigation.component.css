@@ -66,7 +66,6 @@ editor-navigation > ul > li.nav-link {
   text-align: left;
   text-decoration: none;
   top: 50%;
-  -ms-transform: translateY(-50%);
   -webkit-transform: translateY(-50%);
   transform: translateY(-50%);
 }
@@ -86,7 +85,6 @@ editor-navigation > ul > li.nav-link {
   margin: 0;
   position: absolute;
   top: 50%;
-  -ms-transform: translateY(-50%);
   -webkit-transform: translateY(-50%);
   transform: translateY(-50%);
 }
