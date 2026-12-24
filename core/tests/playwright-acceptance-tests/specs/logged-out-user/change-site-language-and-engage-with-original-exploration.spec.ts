@@ -105,12 +105,12 @@ test.describe('Logged-out User', function () {
     await loggedOutUser.expectPageLanguageToMatch('hi');
 
     await loggedOutUser.playLessonFromSearchResults('Positive Numbers');
-    await loggedOutUser.continueToNextCard();
+    await loggedOutUser.continueToNextCardAsLoggedOutUser();
 
     // Check if the content of the card is in the original language (en).
     await loggedOutUser.expectCardContentToMatch(CONCEPT_CARD_CONTENT_EN);
 
-    await loggedOutUser.continueToNextCard();
+    await loggedOutUser.continueToNextCardAsLoggedOutUser();
     await loggedOutUser.expectExplorationCompletionToastMessage(
       'इस पाठ को पूरा करने के लिए बधाई! अब आप अगली बार जब वापस आएंगे तो पाठ को शुरू से ' +
         'शुरू करेंगे।'
