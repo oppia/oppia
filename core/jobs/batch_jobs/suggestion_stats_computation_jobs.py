@@ -85,6 +85,189 @@ class ContributionStatsDict(TypedDict):
     created_on_date: datetime.date
 
 
+# TODO(#15613): Here we use MyPy ignore because Apache Beam lacks type hints.
+class GetTopicIdsOfTranslationTargets(beam.PTransform):  # type: ignore[misc]
+    """Returns the topic that each translation target (e.g.
+    'exploration.<exp_id>' or 'skill.<skill_id>') belongs to.
+
+    The topic is taken from the TranslationOpportunityModel of the target when
+    one exists. Otherwise, the older ExplorationOpportunitySummaryModel is used,
+    since explorations that were published before the new opportunity models were
+    introduced only have the older model.
+
+    This is shared by the jobs that generate the contribution stats and the
+    total contribution stats, so that both of them count the same suggestions.
+    """
+
+    def expand(
+        self, pbegin: beam.pvalue.PBegin
+    ) -> beam.PCollection[Tuple[str, str]]:
+        """Returns the translation targets and their topic IDs.
+
+        Args:
+            pbegin: PValue. The initial pipeline.
+
+        Returns:
+            PCollection[tuple(str, str)]. The translation targets, in the form
+            '<entity_type>.<entity_id>', and their topic IDs. Targets that are
+            not part of any topic are not included.
+        """
+        exp_opportunity_topic_ids = (
+            pbegin
+            | 'Get all non-deleted opportunity models'
+            >> ndb_io.GetModels(
+                opportunity_models.ExplorationOpportunitySummaryModel.get_all(
+                    include_deleted=False
+                )
+            )
+            | 'Key exploration opportunity topics by target'
+            >> beam.Map(
+                lambda model: (
+                    '%s.%s' % (feconf.ENTITY_TYPE_EXPLORATION, model.id),
+                    model.topic_id,
+                )
+            )
+        )
+        translation_opportunity_topic_ids = (
+            pbegin
+            | 'Get all non-deleted translation opportunity models'
+            >> ndb_io.GetModels(
+                opportunity_models.TranslationOpportunityModel.get_all(
+                    include_deleted=False
+                )
+            )
+            | 'Key translation opportunity topics by target'
+            >> beam.Map(lambda model: (model.id, model.topic_ids))
+        )
+        # TranslationOpportunityModels can still point to a topic that was
+        # deleted, so only topics that still exist are used for them.
+        existing_topic_ids = (
+            pbegin
+            | 'Get all non-deleted topic models'
+            >> ndb_io.GetModels(
+                topic_models.TopicModel.get_all(include_deleted=False)
+            )
+            | 'Get topic IDs' >> beam.Map(lambda model: model.id)
+            | 'Combine topic IDs into a set' >> beam.combiners.ToSet()
+        )
+        return (
+            {
+                'new': translation_opportunity_topic_ids,
+                'legacy': exp_opportunity_topic_ids,
+            }
+            | 'Merge topics of translation targets' >> beam.CoGroupByKey()
+            | 'Choose topic of each translation target'
+            >> beam.Map(
+                lambda target_and_topic_ids, topic_ids_that_exist: (
+                    self._choose_topic_id_of_translation_target(
+                        target_and_topic_ids[0],
+                        target_and_topic_ids[1],
+                        topic_ids_that_exist,
+                    )
+                ),
+                beam.pvalue.AsSingleton(existing_topic_ids),
+            )
+            # Targets that are not part of any topic (e.g. a skill whose only
+            # topic was deleted) do not get any stats.
+            | 'Remove translation targets without a topic'
+            >> beam.Filter(
+                lambda target_and_topic: target_and_topic[1] is not None
+            )
+        )
+
+    @staticmethod
+    def _choose_topic_id_of_translation_target(
+        target: str,
+        topic_ids: Dict[str, Iterable[Union[str, List[str]]]],
+        existing_topic_ids: Set[str],
+    ) -> Tuple[str, Optional[str]]:
+        """Chooses the topic ID that the stats of a translation target belong
+        to.
+
+        Args:
+            target: str. The translation target, in the form
+                '<entity_type>.<entity_id>'.
+            topic_ids: dict(str, iterable(str|list(str))). The topic IDs of
+                the target, keyed by the opportunity model they come from:
+                'new' for TranslationOpportunityModel (a list of topic IDs) and
+                'legacy' for ExplorationOpportunitySummaryModel (one topic ID).
+            existing_topic_ids: set(str). The IDs of all topics that exist.
+
+        Returns:
+            tuple(str, str|None). The target and its topic ID. The topic ID is
+            None if the target should not get any stats.
+        """
+        new_topic_id_lists = list(topic_ids['new'])
+        if new_topic_id_lists:
+            # When a topic is deleted, the TranslationOpportunityModels of its
+            # explorations still keep the deleted topic's ID, so only topics
+            # that still exist are used. If none is left, the target gets no
+            # stats.
+            for topic_id in new_topic_id_lists[0]:
+                if topic_id in existing_topic_ids:
+                    return (target, topic_id)
+            return (target, None)
+        # Every target comes from at least one of the two opportunity models,
+        # so a target without a TranslationOpportunityModel has a legacy one.
+        # The legacy model is deleted together with its topic, so its topic
+        # always exists.
+        return (target, str(list(topic_ids['legacy'])[0]))
+
+
+# TODO(#15613): Here we use MyPy ignore because Apache Beam lacks type hints.
+class GetTranslationSuggestionsWithTopic(beam.PTransform):  # type: ignore[misc]
+    """Returns the translation suggestions whose target belongs to a topic, i.e.
+    the ones that GenerateContributionStatsJob generates stats for.
+    """
+
+    def expand(
+        self,
+        suggestions: beam.PCollection[suggestion_models.GeneralSuggestionModel],
+    ) -> beam.PCollection[suggestion_models.GeneralSuggestionModel]:
+        """Filters the translation suggestions whose target belongs to a topic.
+
+        Args:
+            suggestions: PCollection[GeneralSuggestionModel]. The suggestion
+                models, of any suggestion type.
+
+        Returns:
+            PCollection[GeneralSuggestionModel]. The translation suggestion
+            models whose target belongs to a topic.
+        """
+        suggestions_by_target = (
+            suggestions
+            | 'Filter translation suggestions'
+            >> beam.Filter(
+                lambda m: (
+                    m.suggestion_type
+                    == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT
+                )
+            )
+            | 'Key translation suggestions by target'
+            >> beam.Map(lambda m: ('%s.%s' % (m.target_type, m.target_id), m))
+        )
+        topic_ids_by_target = (
+            suggestions.pipeline
+            | 'Get topics of translation targets'
+            >> GetTopicIdsOfTranslationTargets()
+        )
+        return (
+            {
+                'suggestions': suggestions_by_target,
+                'topic_id': topic_ids_by_target,
+            }
+            | 'Merge translation suggestions and topics' >> beam.CoGroupByKey()
+            | 'Filter translation targets with a topic'
+            >> beam.Filter(
+                lambda target_and_data: len(target_and_data[1]['topic_id']) > 0
+            )
+            | 'Extract translation suggestions'
+            >> beam.FlatMap(
+                lambda target_and_data: target_and_data[1]['suggestions']
+            )
+        )
+
+
 class GenerateContributionStatsJob(base_jobs.JobBase):
     """Job that generates contributor stats."""
 
@@ -172,73 +355,10 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
             >> (beam.GroupBy(lambda m: m.target_id))
         )
 
-        # The topic of a translation target (e.g. 'exploration.<exp_id>' or
-        # 'skill.<skill_id>') is taken from its TranslationOpportunityModel
-        # when one exists. Otherwise, the older
-        # ExplorationOpportunitySummaryModel is used, since explorations that
-        # were published before the new opportunity models were introduced
-        # only have the older model.
-        exp_opportunity_topic_ids = (
-            self.pipeline
-            | 'Get all non-deleted opportunity models'
-            >> ndb_io.GetModels(
-                opportunity_models.ExplorationOpportunitySummaryModel.get_all(
-                    include_deleted=False
-                )
-            )
-            | 'Key exploration opportunity topics by target'
-            >> beam.Map(
-                lambda model: (
-                    '%s.%s' % (feconf.ENTITY_TYPE_EXPLORATION, model.id),
-                    model.topic_id,
-                )
-            )
-        )
-        translation_opportunity_topic_ids = (
-            self.pipeline
-            | 'Get all non-deleted translation opportunity models'
-            >> ndb_io.GetModels(
-                opportunity_models.TranslationOpportunityModel.get_all(
-                    include_deleted=False
-                )
-            )
-            | 'Key translation opportunity topics by target'
-            >> beam.Map(lambda model: (model.id, model.topic_ids))
-        )
-        # TranslationOpportunityModels can still point to a topic that was
-        # deleted, so only topics that still exist are used for them.
-        existing_topic_ids = (
-            self.pipeline
-            | 'Get all non-deleted topic models'
-            >> ndb_io.GetModels(
-                topic_models.TopicModel.get_all(include_deleted=False)
-            )
-            | 'Get topic IDs' >> beam.Map(lambda model: model.id)
-            | 'Combine topic IDs into a set' >> beam.combiners.ToSet()
-        )
         translation_target_topic_ids = (
-            {
-                'new': translation_opportunity_topic_ids,
-                'legacy': exp_opportunity_topic_ids,
-            }
-            | 'Merge topics of translation targets' >> beam.CoGroupByKey()
-            | 'Choose topic of each translation target'
-            >> beam.Map(
-                lambda target_and_topic_ids, topic_ids_that_exist: (
-                    self._choose_topic_id_of_translation_target(
-                        target_and_topic_ids[0],
-                        target_and_topic_ids[1],
-                        topic_ids_that_exist,
-                    )
-                ),
-                beam.pvalue.AsSingleton(existing_topic_ids),
-            )
-            # Targets that are not part of any topic (e.g. a skill whose only
-            # topic was deleted) do not get any stats.
-            | 'Remove translation targets without a topic'
-            >> beam.Filter(
-                lambda target_and_topic: target_and_topic[1] is not None
-            )
+            self.pipeline
+            | 'Get topics of translation targets'
+            >> GetTopicIdsOfTranslationTargets()
         )
         skill_opportunities_by_id = (
             self.pipeline
@@ -684,44 +804,6 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
             | 'Get stale %s stats models' % stats_name
             >> beam.FlatMap(lambda id_and_models: id_and_models[1]['existing'])
         )
-
-    @staticmethod
-    def _choose_topic_id_of_translation_target(
-        target: str,
-        topic_ids: Dict[str, Iterable[Union[str, List[str]]]],
-        existing_topic_ids: Set[str],
-    ) -> Tuple[str, Optional[str]]:
-        """Chooses the topic ID that the stats of a translation target belong
-        to.
-
-        Args:
-            target: str. The translation target, in the form
-                '<entity_type>.<entity_id>'.
-            topic_ids: dict(str, iterable(str|list(str))). The topic IDs of
-                the target, keyed by the opportunity model they come from:
-                'new' for TranslationOpportunityModel (a list of topic IDs) and
-                'legacy' for ExplorationOpportunitySummaryModel (one topic ID).
-            existing_topic_ids: set(str). The IDs of all topics that exist.
-
-        Returns:
-            tuple(str, str|None). The target and its topic ID. The topic ID is
-            None if the target should not get any stats.
-        """
-        new_topic_id_lists = list(topic_ids['new'])
-        if new_topic_id_lists:
-            # When a topic is deleted, the TranslationOpportunityModels of its
-            # explorations still keep the deleted topic's ID, so only topics
-            # that still exist are used. If none is left, the target gets no
-            # stats.
-            for topic_id in new_topic_id_lists[0]:
-                if topic_id in existing_topic_ids:
-                    return (target, topic_id)
-            return (target, None)
-        # Every target comes from at least one of the two opportunity models,
-        # so a target without a TranslationOpportunityModel has a legacy one.
-        # The legacy model is deleted together with its topic, so its topic
-        # always exists.
-        return (target, str(list(topic_ids['legacy'])[0]))
 
     @staticmethod
     def _generate_translation_stats(

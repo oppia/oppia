@@ -23,10 +23,12 @@ import datetime
 from core import feconf, utils
 from core.domain import (
     change_domain,
+    contribution_stats_services,
     skill_domain,
     state_domain,
     topic_domain,
     topic_services,
+    user_services,
 )
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs import contributor_admin_stats_jobs
@@ -38,6 +40,7 @@ from typing import Any, Final, List, Mapping, Type
 MYPY = False
 if MYPY:  # pragma: no cover
     from mypy_imports import (
+        base_models,
         exp_models,
         opportunity_models,
         story_models,
@@ -46,6 +49,7 @@ if MYPY:  # pragma: no cover
     )
 
 (
+    base_models,
     exp_models,
     opportunity_models,
     story_models,
@@ -53,6 +57,7 @@ if MYPY:  # pragma: no cover
     topic_models,
 ) = models.Registry.import_models(
     [
+        models.Names.BASE_MODEL,
         models.Names.EXPLORATION,
         models.Names.OPPORTUNITY,
         models.Names.STORY,
@@ -1223,6 +1228,158 @@ class ContributorDashboardTest(job_test_utils.JobTestBase):
             question_count=2,
         )
 
+    def _create_total_stats_models(
+        self, language_code: str, user_id: str
+    ) -> List[base_models.BaseModel]:
+        """Creates one total stats model of each type for the given user.
+
+        Args:
+            language_code: str. The language code of the translation totals.
+            user_id: str. The ID of the user that the totals belong to.
+
+        Returns:
+            list(BaseModel). The total stats models, not yet put into the
+            datastore.
+        """
+        total_stats_models: List[base_models.BaseModel] = [
+            self.create_model(
+                suggestion_models.TranslationSubmitterTotalContributionStatsModel,
+                id='%s.%s' % (language_code, user_id),
+                language_code=language_code,
+                contributor_id=user_id,
+                topic_ids_with_translation_submissions=['topic1'],
+                recent_review_outcomes=[],
+                recent_performance=0,
+                overall_accuracy=0.0,
+                submitted_translations_count=1,
+                submitted_translation_word_count=1,
+                accepted_translations_count=0,
+                accepted_translations_without_reviewer_edits_count=0,
+                accepted_translation_word_count=0,
+                rejected_translations_count=0,
+                rejected_translation_word_count=0,
+                first_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+                last_contribution_date=self.LAST_CONTRIBUTION_DATE,
+            ),
+            self.create_model(
+                suggestion_models.TranslationReviewerTotalContributionStatsModel,
+                id='%s.%s' % (language_code, user_id),
+                language_code=language_code,
+                contributor_id=user_id,
+                topic_ids_with_translation_reviews=['topic1'],
+                reviewed_translations_count=1,
+                accepted_translations_count=1,
+                accepted_translations_with_reviewer_edits_count=0,
+                accepted_translation_word_count=1,
+                rejected_translations_count=0,
+                first_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+                last_contribution_date=self.LAST_CONTRIBUTION_DATE,
+            ),
+            self.create_model(
+                suggestion_models.QuestionSubmitterTotalContributionStatsModel,
+                id=user_id,
+                contributor_id=user_id,
+                topic_ids_with_question_submissions=['topic1'],
+                recent_review_outcomes=[],
+                recent_performance=0,
+                overall_accuracy=0.0,
+                submitted_questions_count=1,
+                accepted_questions_count=0,
+                accepted_questions_without_reviewer_edits_count=0,
+                rejected_questions_count=0,
+                first_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+                last_contribution_date=self.LAST_CONTRIBUTION_DATE,
+            ),
+            self.create_model(
+                suggestion_models.QuestionReviewerTotalContributionStatsModel,
+                id=user_id,
+                contributor_id=user_id,
+                topic_ids_with_question_reviews=['topic1'],
+                reviewed_questions_count=1,
+                accepted_questions_count=1,
+                accepted_questions_with_reviewer_edits_count=0,
+                rejected_questions_count=0,
+                first_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+                last_contribution_date=self.LAST_CONTRIBUTION_DATE,
+            ),
+        ]
+        for total_stats_model in total_stats_models:
+            total_stats_model.update_timestamps()
+        return total_stats_models
+
+    def _create_models_for_skill_translations(
+        self,
+    ) -> List[base_models.BaseModel]:
+        """Creates the models for a user who translated two skills, which only
+        have the new TranslationOpportunityModel. One of the skills is in a
+        topic that exists, and the topic of the other one was deleted.
+
+        Returns:
+            list(BaseModel). The models, not yet put into the datastore.
+        """
+        skill_translation_models: List[base_models.BaseModel] = [
+            self.create_model(
+                suggestion_models.TranslationContributionStatsModel,
+                id='hi.skill_translator.topic1',
+                language_code='hi',
+                contributor_user_id='skill_translator',
+                topic_id='topic1',
+                submitted_translations_count=2,
+                submitted_translation_word_count=2,
+                accepted_translations_count=1,
+                accepted_translations_without_reviewer_edits_count=1,
+                accepted_translation_word_count=1,
+                rejected_translations_count=1,
+                rejected_translation_word_count=1,
+                contribution_dates=[self.FIRST_CONTRIBUTION_DATE],
+            )
+        ]
+        for skill_id, topic_id in (
+            ('skill_in_topic', 'topic1'),
+            ('skill_of_deleted_topic', 'deleted_topic'),
+        ):
+            skill_translation_models.append(
+                self.create_model(
+                    opportunity_models.TranslationOpportunityModel,
+                    id='skill.%s' % skill_id,
+                    entity_type=feconf.ENTITY_TYPE_SKILL,
+                    entity_id=skill_id,
+                    topic_ids=[topic_id],
+                    content_count=2,
+                    incomplete_translation_language_codes=[],
+                    translation_counts={},
+                )
+            )
+        for day, (skill_id, status) in enumerate(
+            (
+                ('skill_in_topic', suggestion_models.STATUS_ACCEPTED),
+                ('skill_in_topic', suggestion_models.STATUS_REJECTED),
+                ('skill_of_deleted_topic', suggestion_models.STATUS_ACCEPTED),
+            ),
+            start=1,
+        ):
+            skill_translation_models.append(
+                self.create_model(
+                    suggestion_models.GeneralSuggestionModel,
+                    id='skill_translation_%s' % day,
+                    suggestion_type=feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                    target_type=feconf.ENTITY_TYPE_SKILL,
+                    target_id=skill_id,
+                    target_version_at_submission=1,
+                    status=status,
+                    author_id='skill_translator',
+                    final_reviewer_id='reviewer',
+                    change_cmd={},
+                    score_category='translation.hi',
+                    language_code='hi',
+                    edited_by_reviewer=False,
+                    created_on=datetime.datetime(2023, 4, day),
+                )
+            )
+        for skill_translation_model in skill_translation_models:
+            skill_translation_model.update_timestamps()
+        return skill_translation_models
+
 
 class GenerateContributorAdminStatsJobTests(ContributorDashboardTest):
     JOB_CLASS: Type[
@@ -1704,6 +1861,264 @@ class GenerateContributorAdminStatsJobTests(ContributorDashboardTest):
 
         self.assert_job_output_is_empty()
 
+    def test_deletes_total_stats_that_are_not_regenerated(self) -> None:
+        # The user 'old_user' has total stats but no stats that they could be
+        # generated from, e.g. because their only stats were for a topic that
+        # has since been deleted.
+        self.translation_contribution_model_1.update_timestamps()
+        self.put_multi(
+            self._create_total_stats_models('hi', 'old_user')
+            # The totals of 'user1' are regenerated, so they are kept.
+            + self._create_total_stats_models('hi', 'user1')[:1]
+            + [self.translation_contribution_model_1]
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='Translation Submitter Models SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Stale Translation Submitter Models SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Stale Translation Reviewer Models SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Stale Question Submitter Models SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Stale Question Reviewer Models SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNone(
+            suggestion_models.TranslationSubmitterTotalContributionStatsModel.get(
+                'hi', 'old_user'
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.TranslationReviewerTotalContributionStatsModel.get(
+                'hi', 'old_user'
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.QuestionSubmitterTotalContributionStatsModel.get_by_id(
+                'old_user'
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.QuestionReviewerTotalContributionStatsModel.get_by_id(
+                'old_user'
+            )
+        )
+        self.assertIsNotNone(
+            suggestion_models.TranslationSubmitterTotalContributionStatsModel.get(
+                'hi', 'user1'
+            )
+        )
+
+    def test_keeps_total_stats_whose_generation_failed(self) -> None:
+        # Stats with no submissions make the accuracy calculation fail.
+        translation_contribution_model = self.create_model(
+            suggestion_models.TranslationContributionStatsModel,
+            id='hi.user_with_error.topic1',
+            language_code='hi',
+            contributor_user_id='user_with_error',
+            topic_id='topic1',
+            submitted_translations_count=0,
+            submitted_translation_word_count=0,
+            accepted_translations_count=0,
+            accepted_translations_without_reviewer_edits_count=0,
+            accepted_translation_word_count=0,
+            rejected_translations_count=0,
+            rejected_translation_word_count=0,
+            contribution_dates=[self.FIRST_CONTRIBUTION_DATE],
+        )
+        question_contribution_model = self.create_model(
+            suggestion_models.QuestionContributionStatsModel,
+            id='user_with_error.topic1',
+            contributor_user_id='user_with_error',
+            topic_id='topic1',
+            submitted_questions_count=0,
+            accepted_questions_count=0,
+            accepted_questions_without_reviewer_edits_count=0,
+            first_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+            last_contribution_date=self.LAST_CONTRIBUTION_DATE,
+        )
+        translation_contribution_model.update_timestamps()
+        question_contribution_model.update_timestamps()
+        total_stats_models = self._create_total_stats_models(
+            'hi', 'user_with_error'
+        )
+        self.put_multi(
+            [
+                translation_contribution_model,
+                question_contribution_model,
+                # Only the submitter totals, whose generation fails.
+                total_stats_models[0],
+                total_stats_models[2],
+            ]
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stderr=(
+                        'ERROR: "Unable to create total translation '
+                        'contribution stats for contributor '
+                        'id(user_with_error) and language code(hi): division '
+                        'by zero": 1'
+                    )
+                ),
+                job_run_result.JobRunResult(
+                    stderr=(
+                        'ERROR: "Unable to create total question contribution '
+                        'stats for contributor id(user_with_error): division '
+                        'by zero": 1'
+                    )
+                ),
+            ]
+        )
+
+        self.assertIsNotNone(
+            suggestion_models.TranslationSubmitterTotalContributionStatsModel.get(
+                'hi', 'user_with_error'
+            )
+        )
+        self.assertIsNotNone(
+            suggestion_models.QuestionSubmitterTotalContributionStatsModel.get_by_id(
+                'user_with_error'
+            )
+        )
+
+    def test_skip_generation_if_reviewers_are_deleted(self) -> None:
+        translation_review_model = self.create_model(
+            suggestion_models.TranslationReviewStatsModel,
+            id='hi.pid_reviewer.topic1',
+            language_code='hi',
+            reviewer_user_id='pid_reviewer',
+            topic_id='topic1',
+            reviewed_translations_count=1,
+            reviewed_translation_word_count=1,
+            accepted_translations_count=1,
+            accepted_translations_with_reviewer_edits_count=0,
+            accepted_translation_word_count=1,
+            first_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+            last_contribution_date=self.LAST_CONTRIBUTION_DATE,
+        )
+        question_review_model = self.create_model(
+            suggestion_models.QuestionReviewStatsModel,
+            id='pid_reviewer.topic1',
+            reviewer_user_id='pid_reviewer',
+            topic_id='topic1',
+            reviewed_questions_count=1,
+            accepted_questions_count=1,
+            accepted_questions_with_reviewer_edits_count=0,
+            first_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+            last_contribution_date=self.LAST_CONTRIBUTION_DATE,
+        )
+        translation_review_model.update_timestamps()
+        question_review_model.update_timestamps()
+        self.put_multi([translation_review_model, question_review_model])
+
+        self.assert_job_output_is_empty()
+
+    def test_keeps_total_stats_of_question_reviewers_without_reviews(
+        self,
+    ) -> None:
+        # This total is created when a user is given question review rights.
+        contribution_stats_services.create_question_reviewer_total_stats_if_absent(
+            'new_reviewer'
+        )
+
+        self.assert_job_output_is_empty()
+
+        self.assertIsNotNone(
+            suggestion_models.QuestionReviewerTotalContributionStatsModel.get_by_id(
+                'new_reviewer'
+            )
+        )
+
+    def test_resets_total_stats_of_question_reviewers_who_have_rights(
+        self,
+    ) -> None:
+        # The totals of both users are only for a topic that does not exist, but
+        # only the first user can still review questions.
+        user_services.allow_user_to_review_question('reviewer')
+        user_services.allow_user_to_review_question('former_reviewer')
+        user_services.remove_question_review_rights('former_reviewer')
+        self.put_multi(
+            self._create_total_stats_models('hi', 'reviewer')[3:]
+            + self._create_total_stats_models('hi', 'former_reviewer')[3:]
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='Reset Question Reviewer Models SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Stale Question Reviewer Models SUCCESS: 1'
+                ),
+            ]
+        )
+
+        total = (
+            suggestion_models.QuestionReviewerTotalContributionStatsModel.get(
+                'reviewer'
+            )
+        )
+        self.assertEqual(total.topic_ids_with_question_reviews, [])
+        self.assertEqual(total.reviewed_questions_count, 0)
+        self.assertEqual(total.accepted_questions_count, 0)
+        self.assertEqual(total.accepted_questions_with_reviewer_edits_count, 0)
+        self.assertEqual(total.rejected_questions_count, 0)
+        self.assertIsNone(
+            suggestion_models.QuestionReviewerTotalContributionStatsModel.get_by_id(
+                'former_reviewer'
+            )
+        )
+
+    def test_job_counts_review_outcomes_of_skill_translations(self) -> None:
+        self.put_multi(self._create_models_for_skill_translations())
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='Translation Submitter Models SUCCESS: 1'
+                )
+            ]
+        )
+
+        total_stats = suggestion_models.TranslationSubmitterTotalContributionStatsModel.get(
+            'hi', 'skill_translator'
+        )
+        # Ruling out the possibility of None for mypy type checking.
+        assert total_stats is not None
+        # The translation of the skill whose topic was deleted is not counted,
+        # in the same way as in GenerateContributionStatsJob.
+        self.assertEqual(
+            total_stats.recent_review_outcomes, ['accepted', 'rejected']
+        )
+        self.assertEqual(total_stats.recent_performance, -1)
+        self.assertEqual(total_stats.overall_accuracy, 50.0)
+
+    def test_skip_generation_if_reviews_only_have_invalid_topics(
+        self,
+    ) -> None:
+        self.translation_review_model_with_invalid_topic.update_timestamps()
+        self.question_review_model_with_invalid_topic.update_timestamps()
+        self.put_multi(
+            [
+                self.translation_review_model_with_invalid_topic,
+                self.question_review_model_with_invalid_topic,
+            ]
+        )
+
+        self.assert_job_output_is_empty()
+
 
 class AuditGenerateContributorAdminStatsJobTests(ContributorDashboardTest):
     JOB_CLASS: Type[
@@ -1887,6 +2302,60 @@ class AuditGenerateContributorAdminStatsJobTests(ContributorDashboardTest):
         ).put()
 
         self.assert_job_output_is_empty()
+
+    def test_audit_reports_stale_total_stats_without_deleting_them(
+        self,
+    ) -> None:
+        self.put_multi(self._create_total_stats_models('hi', 'old_user'))
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='Stale Translation Submitter Models SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Stale Translation Reviewer Models SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Stale Question Submitter Models SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Stale Question Reviewer Models SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNotNone(
+            suggestion_models.TranslationSubmitterTotalContributionStatsModel.get(
+                'hi', 'old_user'
+            )
+        )
+        self.assertIsNotNone(
+            suggestion_models.QuestionReviewerTotalContributionStatsModel.get_by_id(
+                'old_user'
+            )
+        )
+
+    def test_audit_reports_reset_total_stats_without_changing_them(
+        self,
+    ) -> None:
+        user_services.allow_user_to_review_question('reviewer')
+        self.put_multi(self._create_total_stats_models('hi', 'reviewer')[3:])
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='Reset Question Reviewer Models SUCCESS: 1'
+                )
+            ]
+        )
+
+        self.assertEqual(
+            suggestion_models.QuestionReviewerTotalContributionStatsModel.get(
+                'reviewer'
+            ).reviewed_questions_count,
+            1,
+        )
 
 
 class AuditAndLogIncorretDataInContributorAdminStatsJobTests(
@@ -3054,7 +3523,7 @@ class ValidateTotalContributionStatsJobTests(ContributorDashboardTest):
             id=101,
             contributor_user_id='u1',
             language_code='lang1',
-            topic_id='topic_missing',
+            topic_id='topic1',
             submitted_translations_count=2,
             submitted_translation_word_count=20,
             accepted_translations_count=1,
@@ -3107,6 +3576,265 @@ class ValidateTotalContributionStatsJobTests(ContributorDashboardTest):
             ]
         )
 
+    def _create_review_stats_models(
+        self, user_id: str, topic_id: str
+    ) -> List[base_models.BaseModel]:
+        """Creates the review stats models that match the reviewer totals
+        created by _create_total_stats_models.
+
+        Args:
+            user_id: str. The ID of the reviewer.
+            topic_id: str. The ID of the topic of the review stats.
+
+        Returns:
+            list(BaseModel). The translation and the question review stats
+            models, not yet put into the datastore.
+        """
+        review_stats_models: List[base_models.BaseModel] = [
+            self.create_model(
+                suggestion_models.TranslationReviewStatsModel,
+                id='hi.%s.%s' % (user_id, topic_id),
+                language_code='hi',
+                reviewer_user_id=user_id,
+                topic_id=topic_id,
+                reviewed_translations_count=1,
+                reviewed_translation_word_count=1,
+                accepted_translations_count=1,
+                accepted_translations_with_reviewer_edits_count=0,
+                accepted_translation_word_count=1,
+                first_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+                last_contribution_date=self.LAST_CONTRIBUTION_DATE,
+            ),
+            self.create_model(
+                suggestion_models.QuestionReviewStatsModel,
+                id='%s.%s' % (user_id, topic_id),
+                reviewer_user_id=user_id,
+                topic_id=topic_id,
+                reviewed_questions_count=1,
+                accepted_questions_count=1,
+                accepted_questions_with_reviewer_edits_count=0,
+                first_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+                last_contribution_date=self.LAST_CONTRIBUTION_DATE,
+            ),
+        ]
+        for review_stats_model in review_stats_models:
+            review_stats_model.update_timestamps()
+        return review_stats_models
+
+    def test_matching_reviewer_totals_are_valid(self) -> None:
+        # Only the reviewer totals are needed.
+        self.put_multi(
+            self._create_total_stats_models('hi', 'reviewer')[1::2]
+            + self._create_review_stats_models('reviewer', 'topic1')
+            # Stats for a deleted topic are not part of the totals.
+            + self._create_review_stats_models('reviewer', 'deleted_topic')
+        )
+        # A new question reviewer has a total, but no review stats.
+        contribution_stats_services.create_question_reviewer_total_stats_if_absent(
+            'new_reviewer'
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='Valid Translation Reviewer Models SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Valid Question Reviewer Models SUCCESS: 2'
+                ),
+            ]
+        )
+
+    def test_missing_reviewer_totals_are_reported(self) -> None:
+        self.put_multi(self._create_review_stats_models('reviewer', 'topic1'))
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='Missing Total Translation Reviewer Models FAILED: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stderr=(
+                        'ERROR: "Missing translation reviewer total '
+                        'hi.reviewer for review stats: hi.reviewer.topic1": 1'
+                    )
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Missing Total Question Reviewer Models FAILED: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stderr=(
+                        'ERROR: "Missing question reviewer total reviewer for '
+                        'review stats: reviewer.topic1": 1'
+                    )
+                ),
+            ]
+        )
+
+    def test_wrong_reviewer_totals_are_reported(self) -> None:
+        # The totals only include 'topic1', but there are also stats for
+        # 'topic2'.
+        self.put_multi(
+            self._create_total_stats_models('hi', 'reviewer')[1::2]
+            + self._create_review_stats_models('reviewer', 'topic1')
+            + self._create_review_stats_models('reviewer', 'topic2')
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='Invalid Total Translation Reviewer Models FAILED: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stderr=(
+                        'ERROR: "Invalid translation reviewer total '
+                        'hi.reviewer: field reviewed_translations_count '
+                        'expected 2 != total 1; field '
+                        'accepted_translations_count expected 2 != total 1; '
+                        'field accepted_translation_word_count expected 2 != '
+                        'total 1; missing topic_ids [\'topic2\']": 1'
+                    )
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Invalid Total Question Reviewer Models FAILED: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stderr=(
+                        'ERROR: "Invalid question reviewer total reviewer: '
+                        'field reviewed_questions_count expected 2 != total 1; '
+                        'field accepted_questions_count expected 2 != total 1; '
+                        'missing topic_ids [\'topic2\']": 1'
+                    )
+                ),
+            ]
+        )
+
+    def test_reviewers_that_should_have_no_total_are_skipped(self) -> None:
+        self.put_multi(
+            self._create_review_stats_models('reviewer', 'deleted_topic')
+            + self._create_review_stats_models('pid_reviewer', 'topic1')
+        )
+
+        self.assert_job_output_is_empty()
+
+    def test_total_of_skill_translations_is_valid(self) -> None:
+        total_stats = self.create_model(
+            suggestion_models.TranslationSubmitterTotalContributionStatsModel,
+            id='hi.skill_translator',
+            language_code='hi',
+            contributor_id='skill_translator',
+            topic_ids_with_translation_submissions=['topic1'],
+            recent_review_outcomes=['accepted', 'rejected'],
+            recent_performance=-1,
+            overall_accuracy=50.0,
+            submitted_translations_count=2,
+            submitted_translation_word_count=2,
+            accepted_translations_count=1,
+            accepted_translations_without_reviewer_edits_count=1,
+            accepted_translation_word_count=1,
+            rejected_translations_count=1,
+            rejected_translation_word_count=1,
+            first_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+            last_contribution_date=self.FIRST_CONTRIBUTION_DATE,
+        )
+        total_stats.update_timestamps()
+        self.put_multi(
+            self._create_models_for_skill_translations() + [total_stats]
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='Valid Translation Submitter Models SUCCESS: 1'
+                )
+            ]
+        )
+
+    def test_translation_group_without_valid_contribution_stats_is_skipped(
+        self,
+    ) -> None:
+        # GenerateContributorAdminStatsJob does not generate a total for
+        # contribution stats whose topic was deleted, so no total is expected.
+        exp_opportunity = self.create_model(
+            opportunity_models.ExplorationOpportunitySummaryModel,
+            id='exp_of_deleted_topic',
+            topic_id='deleted_topic',
+            chapter_title='A chapter',
+            content_count=1,
+            story_id='story_of_deleted_topic',
+            story_title='A story',
+            topic_name='A topic',
+        )
+        exp_opportunity.update_timestamps()
+        contrib = self.create_model(
+            suggestion_models.TranslationContributionStatsModel,
+            id='hi.translation_author.deleted_topic',
+            contributor_user_id='translation_author',
+            language_code='hi',
+            topic_id='deleted_topic',
+            submitted_translations_count=1,
+            submitted_translation_word_count=10,
+            accepted_translations_count=1,
+            accepted_translations_without_reviewer_edits_count=1,
+            accepted_translation_word_count=10,
+            rejected_translations_count=0,
+            rejected_translation_word_count=0,
+            contribution_dates=self.CONTRIBUTION_DATES,
+        )
+        contrib.update_timestamps()
+        suggestion = self.create_model(
+            suggestion_models.GeneralSuggestionModel,
+            id='translation_suggestion_of_deleted_topic',
+            suggestion_type=feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            target_type=feconf.ENTITY_TYPE_EXPLORATION,
+            target_id='exp_of_deleted_topic',
+            target_version_at_submission=1,
+            status=suggestion_models.STATUS_ACCEPTED,
+            author_id='translation_author',
+            final_reviewer_id='reviewer',
+            change_cmd={},
+            score_category='translation.hi',
+            language_code='hi',
+            edited_by_reviewer=False,
+            created_on=utils.get_current_utc_datetime(),
+        )
+        self.put_multi([exp_opportunity, contrib, suggestion])
+
+        self.assert_job_output_is([])
+
+    def test_question_group_without_contribution_stats_is_skipped(
+        self,
+    ) -> None:
+        # GenerateContributorAdminStatsJob does not generate a total without
+        # contribution stats, e.g. for questions on a skill that is not in any
+        # topic, so no total is expected.
+        skill_opportunity = self.create_model(
+            opportunity_models.SkillOpportunityModel,
+            id='skill_without_topic',
+            skill_description='A skill without a topic',
+            question_count=1,
+        )
+        skill_opportunity.update_timestamps()
+        suggestion = self.create_model(
+            suggestion_models.GeneralSuggestionModel,
+            id='question_suggestion_without_stats',
+            suggestion_type=feconf.SUGGESTION_TYPE_ADD_QUESTION,
+            target_type=feconf.ENTITY_TYPE_SKILL,
+            target_id='skill_without_topic',
+            target_version_at_submission=1,
+            status=suggestion_models.STATUS_IN_REVIEW,
+            author_id='question_author',
+            final_reviewer_id=None,
+            change_cmd={},
+            score_category='question.skill_without_topic',
+            language_code=None,
+            edited_by_reviewer=False,
+            created_on=utils.get_current_utc_datetime(),
+        )
+        self.put_multi([skill_opportunity, suggestion])
+
+        self.assert_job_output_is([])
+
     def test_question_missing_total_emits_missing_log(self) -> None:
         # Test missing QuestionSubmitterTotalContributionStatsModel.
 
@@ -3129,7 +3857,7 @@ class ValidateTotalContributionStatsJobTests(ContributorDashboardTest):
             suggestion_models.QuestionContributionStatsModel,
             id=202,
             contributor_user_id='uq',
-            topic_id='topic_q_missing',
+            topic_id='topic1',
             submitted_questions_count=1,
             accepted_questions_count=1,
             accepted_questions_without_reviewer_edits_count=0,

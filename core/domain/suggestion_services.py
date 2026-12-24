@@ -3176,6 +3176,23 @@ def _update_question_review_stats_models(
     suggestion_models.QuestionReviewStatsModel.put_multi(stats_models_to_update)
 
 
+def get_overall_accuracy(accepted_count: int, submitted_count: int) -> float:
+    """Returns the overall accuracy of a submitter, i.e. the percentage of
+    their submitted suggestions that were accepted.
+
+    The same formula is used by GenerateContributorAdminStatsJob, so that the
+    total stats that are updated here match the ones that the job generates.
+
+    Args:
+        accepted_count: int. The number of accepted suggestions.
+        submitted_count: int. The number of submitted suggestions.
+
+    Returns:
+        float. The overall accuracy, rounded to 2 decimal places.
+    """
+    return round(accepted_count / submitted_count * 100, 2)
+
+
 def _update_translation_submitter_total_stats_model(
     translation_submitter_total_stats: suggestion_registry.TranslationSubmitterTotalContributionStats,
 ) -> None:
@@ -3520,6 +3537,12 @@ def update_translation_contribution_stats_at_submission(
         translation_submitter_total_stat.submitted_translations_count += 1
         translation_submitter_total_stat.submitted_translation_word_count += (
             content_word_count
+        )
+        translation_submitter_total_stat.overall_accuracy = (
+            get_overall_accuracy(
+                translation_submitter_total_stat.accepted_translations_count,
+                translation_submitter_total_stat.submitted_translations_count,
+            )
         )
         translation_submitter_total_stat.last_contribution_date = (
             suggestion.last_updated.date()
@@ -3998,6 +4021,10 @@ def update_question_contribution_stats_at_submission(
                 question_submitter_total_stat.topic_ids_with_question_submissions
             ).append(topic.topic_id)
         question_submitter_total_stat.submitted_questions_count += 1
+        question_submitter_total_stat.overall_accuracy = get_overall_accuracy(
+            question_submitter_total_stat.accepted_questions_count,
+            question_submitter_total_stat.submitted_questions_count,
+        )
         question_submitter_total_stat.last_contribution_date = (
             suggestion.last_updated.date()
         )
@@ -4366,17 +4393,6 @@ def increment_translation_submitter_total_stats_at_review(
         translation_submitter_total_stat.accepted_translation_word_count += (
             content_word_count
         )
-        translation_submitter_total_stat.overall_accuracy = (
-            round(
-                (
-                    translation_submitter_total_stat.accepted_translations_count
-                    / translation_submitter_total_stat.submitted_translations_count
-                ),
-                3,
-            )
-            * 100
-        )
-
         if (
             len(translation_submitter_total_stat.recent_review_outcomes)
             >= RECENT_REVIEW_OUTCOMES_LIMIT
@@ -4414,6 +4430,13 @@ def increment_translation_submitter_total_stats_at_review(
         translation_submitter_total_stat.recent_review_outcomes.append(
             suggestion_models.REVIEW_OUTCOME_REJECTED
         )
+
+    # The accuracy is updated for both accepted and rejected suggestions, so
+    # that it always matches the counts above.
+    translation_submitter_total_stat.overall_accuracy = get_overall_accuracy(
+        translation_submitter_total_stat.accepted_translations_count,
+        translation_submitter_total_stat.submitted_translations_count,
+    )
 
     if suggestion_is_accepted and not edited_by_reviewer:
         translation_submitter_total_stat.accepted_translations_without_reviewer_edits_count += 1  # pylint: disable=line-too-long
@@ -4483,17 +4506,6 @@ def increment_question_submitter_total_stats_at_review(
     # 100 contributions.
     if suggestion_is_accepted:
         question_submitter_total_stat.accepted_questions_count += 1
-        question_submitter_total_stat.overall_accuracy = (
-            round(
-                (
-                    question_submitter_total_stat.accepted_questions_count
-                    / question_submitter_total_stat.submitted_questions_count
-                ),
-                3,
-            )
-            * 100
-        )
-
         if (
             len(question_submitter_total_stat.recent_review_outcomes)
             >= RECENT_REVIEW_OUTCOMES_LIMIT
@@ -4528,6 +4540,13 @@ def increment_question_submitter_total_stats_at_review(
         question_submitter_total_stat.recent_review_outcomes.append(
             suggestion_models.REVIEW_OUTCOME_REJECTED
         )
+
+    # The accuracy is updated for both accepted and rejected suggestions, so
+    # that it always matches the counts above.
+    question_submitter_total_stat.overall_accuracy = get_overall_accuracy(
+        question_submitter_total_stat.accepted_questions_count,
+        question_submitter_total_stat.submitted_questions_count,
+    )
 
     if suggestion_is_accepted and not edited_by_reviewer:
         question_submitter_total_stat.accepted_questions_without_reviewer_edits_count += 1  # pylint: disable=line-too-long
