@@ -943,7 +943,7 @@ describe('Questions List Component', () => {
           editableQuestionBackendApiService,
           'fetchQuestionAsync'
         ).and.returnValue(
-                    Promise.resolve({
+          Promise.resolve({
             associatedSkills: [skill],
             questionObject: question,
           })
