@@ -505,7 +505,6 @@ const blogSuggestedForYouHeadingSelector = '.post-to-recommend-section-heading';
 
 // Get Started page.
 const getStartedUrl = testConstants.URLs.GetStarted;
-const contactUrl = testConstants.URLs.Contact;
 const welcomeToOppiaUrl = testConstants.URLs.WelcomeToOppia;
 const electromagnetismUrl = testConstants.URLs.Electromagnetism;
 const programmingWithCarlaUrl = testConstants.URLs.ProgrammingWithCarla;
