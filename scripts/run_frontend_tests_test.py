@@ -568,6 +568,38 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         self.assertIn('Running test in production environment', self.print_arr)
         self.assertIn(['--prod_env', '--skip_ng_build'], self.build_args)
 
+    def test_frontend_tests_with_skip_build_skips_build(self) -> None:
+        with self.swap_success_Popen, self.print_swap, self.swap_build:
+            with self.swap_install_third_party_libs, self.swap_common:
+                with self.swap_check_frontend_coverage:
+                    run_frontend_tests.main(args=['--skip_build'])
+
+        self.assertEqual(self.build_args, [])
+        self.assertEqual(len(self.sys_exit_message), 0)
+
+    def test_frontend_tests_skip_build_with_run_minified_tests(self) -> None:
+        with self.swap_success_Popen, self.print_swap, self.swap_build:
+            with self.swap_install_third_party_libs, self.swap_common:
+                with self.swap_check_frontend_coverage:
+                    run_frontend_tests.main(
+                        args=['--run_minified_tests', '--skip_build']
+                    )
+
+        cmd = [
+            common.NODE_BIN_PATH,
+            '--max-old-space-size=5120',
+            os.path.join(
+                common.NODE_MODULES_PATH, '@angular', 'cli', 'bin', 'ng'
+            ),
+            'test',
+            '--karma-config=core/tests/karma.conf.ts',
+            '--watch=false',
+            '--configuration=production',
+        ]
+        self.assertEqual(self.build_args, [])
+        self.assertIn(cmd, self.cmd_token_list)
+        self.assertIn('Running test in production environment', self.print_arr)
+
     def test_coverage_checks_are_not_run_when_frontend_tests_fail(self) -> None:
         with self.swap_failed_Popen, self.print_swap, self.swap_build:
             with self.swap_install_third_party_libs, self.swap_common:

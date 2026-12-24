@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import unittest
 from unittest import mock
 
 from core import feature_flag_list
@@ -33,6 +34,7 @@ from core.domain import (
 )
 from core.platform import models
 from core.tests import test_utils
+from scripts import common
 
 import webapp2
 from typing import Callable, Final, List, OrderedDict, Tuple
@@ -70,6 +72,34 @@ class EnableFeatureFlagTests(test_utils.GenericTestBase):
         self.assertTrue(
             feature_flag_services.is_feature_flag_enabled('blog_pages', None)
         )
+
+
+class ScalabilityTestDecoratorTests(test_utils.GenericTestBase):
+    """Tests for test_utils.scalability_test."""
+
+    def test_scalability_test_runs_when_env_var_is_not_set(self) -> None:
+        @test_utils.scalability_test
+        def sample_test() -> str:
+            return 'ran'
+
+        self.assertFalse(getattr(sample_test, '__unittest_skip__', False))
+        self.assertEqual(sample_test(), 'ran')
+
+    def test_scalability_test_is_skipped_when_env_var_is_set(self) -> None:
+        with mock.patch.dict(
+            os.environ, {common.SKIP_SCALABILITY_TESTS_ENV_VAR: '1'}
+        ):
+
+            @test_utils.scalability_test
+            def sample_test() -> None:
+                return None
+
+            self.assertTrue(getattr(sample_test, '__unittest_skip__', False))
+            with self.assertRaisesRegex(
+                unittest.SkipTest,
+                'Scalability tests are excluded from this test run.',
+            ):
+                sample_test()
 
 
 class FunctionWrapperTests(test_utils.GenericTestBase):

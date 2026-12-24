@@ -278,6 +278,25 @@ class RunBackendTestsTests(test_utils.GenericTestBase):
             os.path.join(_LOAD_TESTS_DIR, 'new_test.py'), test_modules
         )
 
+    def test_dist_directory_is_excluded_from_test_targets(self) -> None:
+        walked_paths: List[str] = []
+
+        def mock_listdir(unused_path: str) -> List[str]:
+            return ['dist', 'root_test.py']
+
+        def mock_walk(path: str) -> List[Tuple[str, List[str], List[str]]]:
+            walked_paths.append(path)
+            return []
+
+        with (
+            self.swap(os, 'listdir', mock_listdir),
+            self.swap(os, 'walk', mock_walk),
+        ):
+            test_targets = run_backend_tests.get_all_test_targets_from_path()
+
+        self.assertEqual(test_targets, ['root_test'])
+        self.assertNotIn(os.path.join(os.getcwd(), 'dist'), walked_paths)
+
     def test_subprocess_error_while_execution_throws_error(self) -> None:
 
         test_cmd = 'python -m scripts.run_backend_tests'
@@ -1121,6 +1140,49 @@ class RunBackendTestsTests(test_utils.GenericTestBase):
                     with swap_coverage, self.swap_execute_task:
                         run_backend_tests.main(args=['--skip_install'])
             mock_third_party_install.assert_not_called()
+
+    def test_exclude_scalability_tests_sets_env_var_before_running_tests(
+        self,
+    ) -> None:
+        swap_check_results = self.swap(
+            run_backend_tests,
+            'check_test_results',
+            lambda *_: (100, 0, 0, {}),
+        )
+        swap_coverage = self.swap(
+            run_backend_tests, 'check_coverage', lambda *_: ('', 100.0)
+        )
+        with unittest.mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(common.SKIP_SCALABILITY_TESTS_ENV_VAR, None)
+            with self.swap_redis_server:
+                with self.swap_cloud_datastore_emulator, swap_check_results:
+                    with swap_coverage, self.swap_execute_task:
+                        run_backend_tests.main(
+                            args=[
+                                '--skip_install',
+                                '--exclude_scalability_tests',
+                            ]
+                        )
+            self.assertEqual(
+                os.environ.get(common.SKIP_SCALABILITY_TESTS_ENV_VAR), '1'
+            )
+
+    def test_scalability_tests_are_not_excluded_by_default(self) -> None:
+        swap_check_results = self.swap(
+            run_backend_tests,
+            'check_test_results',
+            lambda *_: (100, 0, 0, {}),
+        )
+        swap_coverage = self.swap(
+            run_backend_tests, 'check_coverage', lambda *_: ('', 100.0)
+        )
+        with unittest.mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(common.SKIP_SCALABILITY_TESTS_ENV_VAR, None)
+            with self.swap_redis_server:
+                with self.swap_cloud_datastore_emulator, swap_check_results:
+                    with swap_coverage, self.swap_execute_task:
+                        run_backend_tests.main(args=['--skip_install'])
+            self.assertNotIn(common.SKIP_SCALABILITY_TESTS_ENV_VAR, os.environ)
 
     def test_third_party_install_with_skip_flag_not_set(self) -> None:
         with unittest.mock.patch(
