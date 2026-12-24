@@ -61,12 +61,5 @@ import {InteractionExtensionsModule} from 'interactions/interactions.module';
     AssessmentInstructionPanelComponent,
     CertificateAssessmentConversationSkinComponent,
   ],
-  entryComponents: [
-    CertificateAssessmentPlayerPageRootComponent,
-    CertificateAssessmentPlayerPageComponent,
-    AssessmentIntroductionCardComponent,
-    AssessmentInstructionPanelComponent,
-    CertificateAssessmentConversationSkinComponent,
-  ],
 })
 export class CertificateAssessmentPlayerPageModule {}

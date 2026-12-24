@@ -136,7 +136,7 @@ class UserExplorationDataDict(TypedDict):
     show_state_editor_tutorial_on_load: bool
     show_state_translation_tutorial_on_load: bool
     is_version_of_draft_valid: Optional[bool]
-    draft_changes: Dict[str, str]
+    draft_changes: Optional[List[Dict[str, Optional[str]]]]
     email_preferences: user_domain.UserExplorationPrefsDict
     next_content_id_index: int
     exploration_metadata: exp_domain.ExplorationMetadataDict
@@ -2094,6 +2094,47 @@ def validate_exploration_for_story(
     return validation_error_messages
 
 
+def _update_exp_summary_model_last_updated(
+    models_to_put: Sequence[base_models.BaseModel],
+    committer_id: str,
+) -> None:
+    """Updates the summary with the latest human exploration-edit timestamp.
+
+    The exploration model's timestamp must already have been assigned before
+    this function is called.
+
+    Args:
+        models_to_put: Sequence[base_models.BaseModel]. Sequence of models to
+            be saved for the exploration.
+        committer_id: str. ID of the user who made the exploration update.
+
+    Raises:
+        AssertionError. A human update's models do not include an exploration
+            model and a summary model, or the exploration model has no
+            last_updated timestamp.
+    """
+
+    if committer_id == feconf.MIGRATION_BOT_USER_ID:
+        return
+
+    exploration_model = None
+    exp_summary_model = None
+
+    for model in models_to_put:
+        if isinstance(model, exp_models.ExplorationModel):
+            exploration_model = model
+        elif isinstance(model, exp_models.ExpSummaryModel):
+            exp_summary_model = model
+
+    assert exploration_model is not None
+    assert exp_summary_model is not None
+    assert exploration_model.last_updated is not None
+
+    exp_summary_model.exploration_model_last_updated = (
+        exploration_model.last_updated
+    )
+
+
 def update_exploration(
     committer_id: str,
     exploration_id: str,
@@ -2135,6 +2176,7 @@ def update_exploration(
     )
 
     datastore_services.update_timestamps_multi(models_to_put)
+    _update_exp_summary_model_last_updated(models_to_put, committer_id)
     datastore_services.put_multi(models_to_put)
     # Explicitly clear the cache for explorations after putting the new
     # version.
@@ -4371,9 +4413,9 @@ def to_exploration_dict_for_android(
             state_domain.StateDictForAndroid, state.to_dict()
         )
 
-        voiceovers_mapping: Dict[str, Dict[str, state_domain.VoiceoverDict]] = (
-            {}
-        )
+        voiceovers_mapping: Dict[
+            str, Dict[str, state_domain.VoiceoverDict]
+        ] = {}
 
         for content_id in content_ids:
             if content_id not in voiceovers_mapping:
@@ -4383,13 +4425,12 @@ def to_exploration_dict_for_android(
                 language_code,
                 content_id_to_voiceover,
             ) in language_code_to_content_voiceover_mapping.items():
-
                 voiceover_dict = content_id_to_voiceover.get(content_id)
 
                 if voiceover_dict is not None:
-                    voiceovers_mapping[content_id][
-                        language_code
-                    ] = voiceover_dict
+                    voiceovers_mapping[content_id][language_code] = (
+                        voiceover_dict
+                    )
         state_name_to_state_dict[state_name]['recorded_voiceovers'] = {
             'voiceovers_mapping': voiceovers_mapping
         }

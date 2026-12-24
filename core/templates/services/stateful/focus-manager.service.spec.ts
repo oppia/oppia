@@ -62,6 +62,19 @@ describe('Focus Manager Service', () => {
     expect(focusOnSpy).toHaveBeenCalledWith(focusLabel);
   }));
 
+  it('should not broadcast an empty focus label', fakeAsync(() => {
+    focusManagerService.setFocus('');
+    flush();
+    expect(focusOnSpy).not.toHaveBeenCalled();
+  }));
+
+  it('should still set a valid focus label after an empty one is ignored', fakeAsync(() => {
+    focusManagerService.setFocus('');
+    focusManagerService.setFocus(focusLabel);
+    flush();
+    expect(focusOnSpy).toHaveBeenCalledOnceWith(focusLabel);
+  }));
+
   it('should not be able to reset focus label', fakeAsync(() => {
     focusManagerService.setFocus(focusLabel);
     expect(focusManagerService.setFocus(focusLabelTwo)).toEqual(undefined);
@@ -113,4 +126,16 @@ describe('Focus Manager Service', () => {
       expect(windowRef.nativeWindow.scrollTo).not.toHaveBeenCalledWith(0, 0);
     })
   );
+
+  it('should neither set focus nor scroll when the focus label is empty', fakeAsync(() => {
+    spyOn(focusManagerService, 'setFocus');
+    spyOn(windowRef.nativeWindow, 'scrollTo');
+    focusManagerService.schemaBasedListEditorIsActive = false;
+
+    focusManagerService.setFocusWithoutScroll('');
+    flush();
+
+    expect(focusManagerService.setFocus).not.toHaveBeenCalled();
+    expect(windowRef.nativeWindow.scrollTo).not.toHaveBeenCalled();
+  }));
 });

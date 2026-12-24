@@ -34,9 +34,5 @@ import {TechnicalFeedbackDashboardPageRoutingModule} from './technical-feedback-
     TechnicalFeedbackDashboardPageRootComponent,
     TechnicalFeedbackDashboardPageComponent,
   ],
-  entryComponents: [
-    TechnicalFeedbackDashboardPageRootComponent,
-    TechnicalFeedbackDashboardPageComponent,
-  ],
 })
 export class TechnicalFeedbackDashboardPageModule {}

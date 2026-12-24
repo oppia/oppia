@@ -54,13 +54,9 @@ EXCLUDED_DIRECTORIES: Final = [
 NOT_FULLY_COVERED_FILES_FOR_UNREACHABLE_CODE: Final = [
     'extensions/objects/models/objects.py',
     'core/schema_utils.py',
-    'core/storage/user/gae_models.py',
-    'core/storage/suggestion/gae_models.py',
-    'core/storage/blog/gae_models.py',
     'core/domain/email_services.py',
     'core/domain/user_services.py',
     'core/jobs/transforms/validation/base_validation.py',
-    'core/storage/base_model/gae_models_test.py',
     'core/domain/user_services_test.py',
     'core/domain/takeout_service_test.py',
     'core/domain/event_services_test.py',
