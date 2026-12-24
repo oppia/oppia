@@ -29,7 +29,6 @@ import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
 import {
   EditableQuestionBackendApiService,
-  FetchQuestionResponse,
   SkillLinkageModificationsArray,
 } from 'domain/question/editable-question-backend-api.service';
 import {QuestionSummaryForOneSkill} from 'domain/question/question-summary-for-one-skill-object.model';
@@ -947,8 +946,7 @@ describe('Questions List Component', () => {
           Promise.resolve({
             associatedSkills: [skill],
             questionObject: question,
-          } as FetchQuestionResponse)
-        );
+          });
 
         component.editQuestion(
           questionSummaryForOneSkill,
@@ -968,6 +966,7 @@ describe('Questions List Component', () => {
         ]);
       })
     );
+    
     it('should display warning if fetching from backend fails', fakeAsync(() => {
       component.editorIsOpen = false;
 
