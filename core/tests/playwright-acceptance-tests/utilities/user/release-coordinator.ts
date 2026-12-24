@@ -16,7 +16,7 @@
  * @fileoverview Release coordinator users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -37,8 +37,8 @@ const featureFlagDiv = '.e2e-test-feature-flag';
 const enableFeatureSelector = '.e2e-test-value-selector';
 
 // Selectors for the Misc tab.
-// The desktop tab buttons have no e2e class of their own, so the Misc tab is
-// found by its text among the desktop navbar buttons.
+// The desktop Misc tab button has no e2e class of its own, so it is found by
+// its text among the desktop navbar buttons.
 const desktopNavbarTab = '.oppia-clickable-navbar-element button';
 const mobileMiscTab = '.e2e-test-misc-tab-mobile';
 const miscTabContainer = '.e2e-test-release-coordiator-misc-tab-container';
@@ -141,14 +141,15 @@ export class ReleaseCoordinator extends BaseUser {
    */
   async getMemoryCacheProfile(): Promise<void> {
     await this.expectElementToBeVisible(getMemoryCacheProfileButton);
-    const responsePromise = this.page.waitForResponse(
-      response =>
-        new URL(response.url()).pathname === memoryCacheHandlerPath &&
-        response.request().method() === 'GET' &&
-        response.ok()
-    );
-    await this.clickOnElementWithSelector(getMemoryCacheProfileButton);
-    await responsePromise;
+    const [profileResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === memoryCacheHandlerPath &&
+          response.request().method() === 'GET'
+      ),
+      this.clickOnElementWithSelector(getMemoryCacheProfileButton),
+    ]);
+    expect(profileResponse.ok()).toBe(true);
 
     await this.expectElementToBeVisible(memoryCacheProfileTable);
   }
@@ -158,17 +159,18 @@ export class ReleaseCoordinator extends BaseUser {
    * page to show the success message.
    */
   async flushMemoryCache(): Promise<void> {
-    const responsePromise = this.page.waitForResponse(
-      response =>
-        new URL(response.url()).pathname === memoryCacheHandlerPath &&
-        response.request().method() === 'DELETE' &&
-        response.ok()
-    );
-    await this.clickOnElementWithSelectorAndText(
-      miscTabActionButton,
-      'Flush Cache'
-    );
-    await responsePromise;
+    const [flushResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === memoryCacheHandlerPath &&
+          response.request().method() === 'DELETE'
+      ),
+      this.clickOnElementWithSelectorAndText(
+        miscTabActionButton,
+        'Flush Cache'
+      ),
+    ]);
+    expect(flushResponse.ok()).toBe(true);
 
     await this.expectTextContentToBe(
       actionStatusMessage,
