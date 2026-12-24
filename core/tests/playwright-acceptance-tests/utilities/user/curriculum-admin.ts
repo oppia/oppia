@@ -399,7 +399,7 @@ export class CurriculumAdmin extends TopicManager {
     const skillButtonSelector = this.isViewportAtMobileWidth()
       ? createNewSkillMobileButton
       : addNewSkillButton;
-    await this.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await this.navigateToTopicAndSkillsDashboardPage();
     await this.clickOnElementWithSelector(skillsTab);
     await this.expectElementToBeVisible(skillButtonSelector);
     await this.clickOnElementWithSelector(skillButtonSelector);

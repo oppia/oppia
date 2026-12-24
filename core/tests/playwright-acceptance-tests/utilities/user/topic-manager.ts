@@ -262,10 +262,7 @@ const subtopicEditorUrlFragmentField =
 const editSubtopicExplanationSelector = '.e2e-test-edit-html-content';
 const saveSubtopicExplanationButtonSelector =
   '.e2e-test-save-subtopic-content-button';
-const topicPreviewTab = '.e2e-test-topic-preview-button';
-const topicMobilePreviewTab = '.e2e-test-mobile-preview-tab';
-const mobileNavbarDropdown =
-  'div.navbar-mobile-options .e2e-test-mobile-navbar-dropdown';
+const topicPreviewButton = '.e2e-test-topic-preview-button';
 const subtopicPreviewContainerSelector = '.e2e-test-subtopic-preview-container';
 const previewContentTitle = '.content-title';
 const previewHtmlContent = '.html-content';
@@ -1473,8 +1470,8 @@ export class TopicManager extends BaseUser {
       await this.clickOnElementWithSelector(mobileNavbarDropdown);
       await this.clickOnElementWithSelector(topicMobilePreviewTab);
     } else {
-      await this.expectElementToBeVisible(topicPreviewTab);
-      await this.clickOnElementWithSelector(topicPreviewTab);
+      await this.expectElementToBeVisible(topicPreviewButton);
+      await this.clickOnElementWithSelector(topicPreviewButton);
     }
 
     await this.expectElementToBeVisible(subtopicPreviewContainerSelector);
