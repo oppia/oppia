@@ -166,11 +166,7 @@ class TranslatableContent:
             bool. Whether the content is effectively empty.
         """
         if self.is_data_format_list():
-            assert isinstance(self.content_value, list)
-            return all(
-                item.replace('\u200b', '').strip() == ''
-                for item in self.content_value
-            )
+            return False
 
         assert isinstance(self.content_value, str)
         if self.content_value.replace('\u200b', '').strip() == '':

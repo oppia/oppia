@@ -496,8 +496,8 @@ class BaseTranslatableObjectUnitTest(test_utils.GenericTestBase):
             )
             self.assertFalse(content.is_content_empty())
 
-        empty_list_values: List[List[str]] = [[], ['', '   ', '\u200b']]
-        for list_val in empty_list_values:
+        list_values: List[List[str]] = [[], ['', '   ', '\u200b'], ['answer']]
+        for list_val in list_values:
             content = translation_domain.TranslatableContent(
                 'rule_input_0',
                 translation_domain.ContentType.RULE,
@@ -506,7 +506,7 @@ class BaseTranslatableObjectUnitTest(test_utils.GenericTestBase):
                 ),
                 list_val,
             )
-            self.assertTrue(content.is_content_empty())
+            self.assertFalse(content.is_content_empty())
 
         non_empty_set_content = translation_domain.TranslatableContent(
             'rule_input_1',

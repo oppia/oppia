@@ -26,7 +26,6 @@ import {
   TranslatableTexts,
 } from 'domain/opportunity/translatable-texts.model';
 import {
-  TRANSLATION_DATA_FORMAT_HTML,
   TRANSLATION_DATA_FORMAT_SET_OF_NORMALIZED_STRING,
   TRANSLATION_DATA_FORMAT_SET_OF_UNICODE_STRING,
 } from 'domain/exploration/written-translation.model';
@@ -181,34 +180,6 @@ export class TranslateTextService {
     );
   }
 
-  private _isContentEmpty(
-    content: string | string[],
-    dataFormat: string
-  ): boolean {
-    if (Array.isArray(content)) {
-      return content.every(item => item.replace(/\u200B/g, '').trim() === '');
-    }
-    const trimmedContent = content.replace(/\u200B/g, '').trim();
-    if (trimmedContent === '') {
-      return true;
-    }
-    if (dataFormat !== TRANSLATION_DATA_FORMAT_HTML) {
-      return false;
-    }
-    const doc = new DOMParser().parseFromString(content, 'text/html');
-    const hasRteComponent = Array.from(doc.body.querySelectorAll('*')).some(
-      element =>
-        element.tagName.toLowerCase().startsWith('oppia-noninteractive-')
-    );
-    if (hasRteComponent) {
-      return false;
-    }
-    const plainText = (doc.body.textContent ?? '')
-      .replace(/\u200B/g, '')
-      .trim();
-    return plainText === '';
-  }
-
   private _getUpdatedTextToTranslate(
     text: string | string[],
     more: boolean,
@@ -270,12 +241,7 @@ export class TranslateTextService {
           const contentIdToContentMapping = this.stateWiseContents[stateName];
           for (const contentId in contentIdToContentMapping) {
             const translatableItem = contentIdToContentMapping[contentId];
-            if (
-              this._isContentEmpty(
-                translatableItem.content,
-                translatableItem.dataFormat
-              )
-            ) {
+            if (translatableItem.content === '') {
               continue;
             }
             contentIds.push(contentId);
