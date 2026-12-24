@@ -777,6 +777,97 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Adds the basic RTE components used in the exploration description.
+   */
+  async addExplorationDescriptionContainingBasicRTEComponents(): Promise<void> {
+    await this.expectElementToBeVisible(stateEditSelector);
+    await this.clickOnElementWithSelector(stateEditSelector);
+
+    const rteEditor = new RTEEditor(this);
+    await rteEditor.clickOnRTEOptionWithTitle('Bold');
+    await this.typeInInputField(stateContentInputField, 'Bold text');
+    await this.page.keyboard.press('Enter');
+    await rteEditor.clickOnRTEOptionWithTitle('Bold');
+
+    await rteEditor.clickOnRTEOptionWithTitle('Italic');
+    await this.typeInInputField(stateContentInputField, 'Italic text');
+    await this.page.keyboard.press('Enter');
+    await rteEditor.clickOnRTEOptionWithTitle('Italic');
+
+    await rteEditor.clickOnRTEOptionWithTitle('Numbered List');
+    await this.typeInInputField(stateContentInputField, 'Numbered List Item 1');
+    await this.page.keyboard.press('Enter');
+    await this.typeInInputField(stateContentInputField, 'Numbered List Item 2');
+    await this.page.keyboard.press('Enter');
+    await this.page.keyboard.press('Enter');
+
+    await rteEditor.clickOnRTEOptionWithTitle('Bulleted List');
+    await this.typeInInputField(stateContentInputField, 'Bulleted List Item 1');
+    await this.page.keyboard.press('Enter');
+    await this.typeInInputField(stateContentInputField, 'Bulleted List Item 2');
+    await this.page.keyboard.press('Enter');
+    await this.page.keyboard.press('Enter');
+
+    await rteEditor.clickOnRTEOptionWithTitle('Pre');
+    await this.typeInInputField(stateContentInputField, 'Pre formatted text');
+    await rteEditor.clickOnRTEOptionWithTitle('Pre');
+    await this.page.keyboard.press('Enter');
+
+    await rteEditor.clickOnRTEOptionWithTitle('Block Quote');
+    await this.typeInInputField(stateContentInputField, 'Block Quote text');
+    await this.page.keyboard.press('Enter');
+    await rteEditor.clickOnRTEOptionWithTitle('Block Quote');
+
+    await rteEditor.addImageRTE(
+      testConstants.data.profilePicture,
+      'Test Image',
+      'Test Image Caption'
+    );
+    await this.page.keyboard.press('ArrowRight');
+
+    await rteEditor.clickOnRTEOptionWithTitle('Insert mathematical formula');
+    const mathFormulaInput = this.page.locator(
+      'textarea[placeholder*="Enter a math expression using LaTeX"]'
+    );
+    await expect(mathFormulaInput).toBeVisible();
+    await mathFormulaInput.fill('x^2 + y^2 = z^2');
+    await this.clickOnElementWithSelector(closeButtonForExtraModel);
+    await expect(this.page.locator(closeButtonForExtraModel)).toBeHidden();
+    await this.page.keyboard.press('Enter');
+
+    await rteEditor.clickOnRTEOptionWithTitle('Insert Concept Card Link');
+    await this.page.locator(skillNameInput).fill('Math');
+    await this.expectElementToBeVisible(skillItemInRTESelector);
+    await this.clickOnElementWithSelector(skillItemInRTESelector);
+    await this.page.keyboard.press('Enter');
+    await this.clickOnElementWithSelector(closeButtonForExtraModel);
+    await expect(this.page.locator(closeButtonForExtraModel)).toBeHidden();
+    await this.page.keyboard.press('Enter');
+
+    await this.clickOnElementWithSelector(saveContentButton);
+    await expect(this.page.locator(saveContentButton)).toBeHidden();
+  }
+
+  /**
+   * Adds an image RTE component to the currently selected card.
+   */
+  async addImageRTEToCardContent(
+    imageFilePath: string,
+    imageDescription: string,
+    imageCaption: string | null
+  ): Promise<void> {
+    await this.expectElementToBeVisible(stateEditSelector);
+    await this.clickOnElementWithSelector(stateEditSelector);
+    await new RTEEditor(this).addImageRTE(
+      imageFilePath,
+      imageDescription,
+      imageCaption
+    );
+    await this.clickOnElementWithSelector(saveContentButton);
+    await expect(this.page.locator(stateContentInputField)).toBeHidden();
+  }
+
+  /**
    * Updates an exploration description containing all RTE elements.
    */
   async addExplorationDescriptionContainingAllRTEComponents(): Promise<void> {

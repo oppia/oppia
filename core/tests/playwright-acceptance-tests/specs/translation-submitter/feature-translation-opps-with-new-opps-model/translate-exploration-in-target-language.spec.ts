@@ -19,7 +19,11 @@
  * TS.CD.01 Translate exploration in target language.
  */
 
-import {RTE_BUTTON_TITLES} from '../../../utilities/common/rte-editor';
+import {expect, test} from '@playwright/test';
+import {
+  RTE_BUTTON_TITLES,
+  RTEEditor,
+} from '../../../utilities/common/rte-editor';
 import testConstants from '../../../utilities/common/test-constants';
 import {UserFactory} from '../../../utilities/common/user-factory';
 import {Contributor} from '../../../utilities/user/contributor';
@@ -31,11 +35,12 @@ import {
 import {LoggedInUser} from '../../../utilities/user/logged-in-user';
 import {ReleaseCoordinator} from '../../../utilities/user/release-coordinator';
 import {TopicManager} from '../../../utilities/user/topic-manager';
-import {TranslationSubmitter} from '../../../utilities/user/translation-submitter';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../../../utilities/user/translation-submitter';
 
 const ROLES = testConstants.Roles;
-
-Error.stackTraceLimit = 20;
 
 const FEATURED_LANGUAGES = [
   'português (Portuguese)',
@@ -49,25 +54,34 @@ const FEATURED_LANGUAGES = [
   'Èdè Yoùbá (Yoruba)',
 ];
 
-describe('Translation Submitter V2', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Translation Submitter V2', function () {
   let translationSubmitter: TranslationSubmitter & Contributor & LoggedInUser;
   let curriculumAdm: CurriculumAdmin & ExplorationEditor & TopicManager;
   let releaseCoordinator: ReleaseCoordinator;
 
-  beforeAll(async function () {
-    // Create users.
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(2100000);
+
     translationSubmitter = await UserFactory.createNewUser(
       'translator',
-      'translator@example.com'
+      'translator@example.com',
+      browser,
+      [],
+      undefined,
+      [TranslationSubmitterFactory]
     );
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculumAdm@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
     releaseCoordinator = await UserFactory.createNewUser(
       'releaseCoordinator',
       'releaseCoordinator@example.com',
+      browser,
       [ROLES.RELEASE_COORDINATOR]
     );
 
@@ -79,10 +93,10 @@ describe('Translation Submitter V2', function () {
     await curriculumAdm.createAndPublishTopic(
       'Fractions',
       'Fraction Foundations',
-      'Math'
+      'Math',
+      true
     );
 
-    // Create an exploration.
     await curriculumAdm.navigateToCreatorDashboardPage();
     await curriculumAdm.navigateToExplorationEditorFromCreatorDashboard();
     await curriculumAdm.dismissWelcomeModal();
@@ -99,7 +113,6 @@ describe('Translation Submitter V2', function () {
       'Profile Photo',
       'Profile Photo'
     );
-
     await curriculumAdm.saveExplorationDraft();
     const explorationId = await curriculumAdm.publishExplorationWithMetadata(
       'Fair Shares',
@@ -115,16 +128,32 @@ describe('Translation Submitter V2', function () {
       'Fractions'
     );
 
-    const explorationIds =
-      await curriculumAdm.createAndPublishExplorationsWithCards(10);
+    // Ten other opportunities ensure a second page while allowing the target
+    // opportunity to be checked on the first page. Keeping them under another
+    // topic lets the Fractions filter isolate the target opportunity.
+    const explorationIds: string[] = [];
+    for (let index = 1; index <= 10; index++) {
+      explorationIds.push(
+        await curriculumAdm.createAndPublishAMinimalExplorationWithTitle(
+          `Quick Exploration ${index}`,
+          'Algebra',
+          false
+        )
+      );
+    }
+    const firstExplorationId = explorationIds[0];
+    if (!firstExplorationId) {
+      throw new Error(
+        'Expected to create an exploration for the first chapter.'
+      );
+    }
 
     await curriculumAdm.createTopic('States of Matter', 'states-of-matter');
-
     await curriculumAdm.createAndPublishStoryWithChapter(
       'The Mystery of the Melting Ice',
       'melting-ice',
       'The Foggy Window',
-      explorationIds[0] as string,
+      firstExplorationId,
       'States of Matter'
     );
     for (const id of explorationIds.slice(1)) {
@@ -135,21 +164,17 @@ describe('Translation Submitter V2', function () {
       await curriculumAdm.addChapter(`Chapter ${id}`, id);
       await curriculumAdm.saveStoryDraft();
     }
-  }, 2100000);
+  });
 
-  it('should be able to navigate to contribution page', async function () {
-    // Navigate to the contributor dashboard.
+  test('should be able to navigate to contribution page', async function () {
     await translationSubmitter.navigateToContributorDashboardUsingProfileDropdown();
-    // Username is only visible in desktop view.
     if (!translationSubmitter.isViewportAtMobileWidth()) {
-      await translationSubmitter.expectUsernameToBe('translator');
+      await expect(
+        translationSubmitter.page.locator('.e2e-test-username')
+      ).toHaveText('translator');
     }
-    await translationSubmitter.expectScreenshotToMatch(
-      'contributorDashboard',
-      __dirname
-    );
+    await translationSubmitter.expectScreenshotToMatch('contributorDashboard');
 
-    // Switch to the translation tab.
     await translationSubmitter.switchToTabInContributionDashboard(
       'Translate Text'
     );
@@ -159,127 +184,98 @@ describe('Translation Submitter V2', function () {
     );
     await translationSubmitter.expectTranslationOpportunitiesToBePresent(false);
     await translationSubmitter.expectScreenshotToMatch(
-      'translationTabInContributionDashboard',
-      __dirname
+      'translationTabInContributionDashboard'
     );
 
-    // Should be able to show correct featured languages.
     await translationSubmitter.clickOnLanguageFilterDropdown();
     await translationSubmitter.expectFeaturedLanguagesToContain(
       FEATURED_LANGUAGES
     );
-
-    // Verify featured language tooltip.
     await translationSubmitter.mouseOverFeaturedLanguageTooltip(
       0,
       'For learners in Brazil, Angola and Mozambique.'
     );
 
-    // Change the translation language to hindi.
     await translationSubmitter.selectLanguageFilter('हिन्दी (Hindi)');
     await translationSubmitter.expectTranslationOpportunitiesToBePresent();
-
     await translationSubmitter.expectOpportunityToBePresent(
       'Cutting the Pies',
       'Exploration - Fractions'
     );
 
-    // Check if pagination works properly.
-    await translationSubmitter.expectPaginationButtonToBeVisible('next');
-    await translationSubmitter.expectPaginationButtonToBeVisible(
+    await translationSubmitter.expectOpportunityPaginationButtonToBeVisible(
+      'next'
+    );
+    await translationSubmitter.expectOpportunityPaginationButtonToBeVisible(
       'previous',
       false
     );
-
-    // Navigate to the next page.
-    await translationSubmitter.clickOnPaginationButtonInTranslationSubmitterPage(
-      'next'
+    await translationSubmitter.clickOnOpportunityPaginationButton('next');
+    await translationSubmitter.expectOpportunityPaginationButtonToBeVisible(
+      'next',
+      false
     );
-    await translationSubmitter.expectPaginationButtonToBeVisible('next', false);
-    await translationSubmitter.expectPaginationButtonToBeVisible('previous');
+    await translationSubmitter.expectOpportunityPaginationButtonToBeVisible(
+      'previous'
+    );
     await translationSubmitter.expectOpportunityToBePresent(
       'Cutting the Pies',
       'Exploration - Fractions',
       false
     );
 
-    // Change the subject.
-    await translationSubmitter.clickOnPaginationButtonInTranslationSubmitterPage(
-      'previous'
-    );
+    await translationSubmitter.clickOnOpportunityPaginationButton('previous');
     await translationSubmitter.selectSubjectInTranslateTextTab('Fractions');
-    await translationSubmitter.expectPaginationButtonToBeVisible('next', false);
+    await translationSubmitter.expectOpportunityPaginationButtonToBeVisible(
+      'next',
+      false
+    );
     await translationSubmitter.expectOpportunityToBePresent(
       'Cutting the Pies',
       'Exploration - Fractions'
     );
   });
 
-  it('should be able to use RTE', async function () {
+  test('should be able to use RTE', async function () {
     await translationSubmitter.clickOnTranslateButtonInTranslateTextTab(
       'Cutting the Pies',
       'Exploration - Fractions'
     );
-
-    // Skip Exploration Title and Objective cards to reach state content RTE.
     await translationSubmitter.clickOnSkipTranslationButton();
     await translationSubmitter.clickOnSkipTranslationButton();
 
-    // Bold Text.
-    await translationSubmitter.clickOnRTEOptionContainingTitle('बोल्ड');
+    const rteEditor = new RTEEditor(translationSubmitter);
+    await rteEditor.clickOnRTEOptionWithTitle('बोल्ड');
     await translationSubmitter.typeTextForRTE('बोल्ड टेक्स्ट');
-    await translationSubmitter.clickOnRTEOptionContainingTitle('बोल्ड');
+    await rteEditor.clickOnRTEOptionWithTitle('बोल्ड');
 
-    // Italic Text.
-    await translationSubmitter.clickOnRTEOptionContainingTitle('इटैलिक');
+    await rteEditor.clickOnRTEOptionWithTitle('इटैलिक');
     await translationSubmitter.typeTextForRTE('इटैलिक टेक्स्ट');
-    await translationSubmitter.clickOnRTEOptionContainingTitle('इटैलिक');
+    await rteEditor.clickOnRTEOptionWithTitle('इटैलिक');
 
-    // Numbered List, Increase Indent, and Decrease Indent.
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
-      RTE_BUTTON_TITLES.NUM_LIST.HI
-    );
+    await rteEditor.clickOnRTEOptionWithTitle(RTE_BUTTON_TITLES.NUM_LIST.HI);
     await translationSubmitter.typeTextForRTE('अंकीय सूची टेक्स्ट');
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
-      RTE_BUTTON_TITLES.INCR_INDENT.HI
-    );
+    await rteEditor.clickOnRTEOptionWithTitle(RTE_BUTTON_TITLES.INCR_INDENT.HI);
     await translationSubmitter.typeTextForRTE('इन्डॅन्ट बढ़ायें');
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
-      RTE_BUTTON_TITLES.DECR_INDENT.HI
-    );
+    await rteEditor.clickOnRTEOptionWithTitle(RTE_BUTTON_TITLES.DECR_INDENT.HI);
     await translationSubmitter.typeTextForRTE('इन्डॅन्ट कम करें');
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
-      RTE_BUTTON_TITLES.NUM_LIST.HI
-    );
+    await rteEditor.clickOnRTEOptionWithTitle(RTE_BUTTON_TITLES.NUM_LIST.HI);
 
-    // Bulleted List.
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
+    await rteEditor.clickOnRTEOptionWithTitle(
       RTE_BUTTON_TITLES.BULLETED_LIST.HI
     );
     await translationSubmitter.typeTextForRTE('बुलॅट सूची टेक्स्ट');
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
+    await rteEditor.clickOnRTEOptionWithTitle(
       RTE_BUTTON_TITLES.BULLETED_LIST.HI
     );
 
-    // Pre formatted Text.
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
-      RTE_BUTTON_TITLES.PRE.HI
-    );
+    await rteEditor.clickOnRTEOptionWithTitle(RTE_BUTTON_TITLES.PRE.HI);
     await translationSubmitter.typeTextForRTE('Pre स्वरूपित पाठ');
-
-    // Block Quote.
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
-      RTE_BUTTON_TITLES.BLOCK_QUOTE.HI
-    );
+    await rteEditor.clickOnRTEOptionWithTitle(RTE_BUTTON_TITLES.BLOCK_QUOTE.HI);
     await translationSubmitter.typeTextForRTE('ब्लॉक-कोट टेक्स्ट');
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
-      RTE_BUTTON_TITLES.BLOCK_QUOTE.HI
-    );
+    await rteEditor.clickOnRTEOptionWithTitle(RTE_BUTTON_TITLES.BLOCK_QUOTE.HI);
 
-    // Image.
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
-      RTE_BUTTON_TITLES.IMAGE.HI
-    );
+    await rteEditor.clickOnRTEOptionWithTitle(RTE_BUTTON_TITLES.IMAGE.HI);
     await translationSubmitter.clickOnElementWithText('UPLOAD');
     await translationSubmitter.uploadFile(testConstants.data.profilePicture);
     await translationSubmitter.clickOnElementWithText('Use This Image');
@@ -294,8 +290,7 @@ describe('Translation Submitter V2', function () {
     await translationSubmitter.clickOnSaveButtonInCustomizeRTEModal();
     await translationSubmitter.page.keyboard.press('ArrowRight');
 
-    // Math Formula.
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
+    await rteEditor.clickOnRTEOptionWithTitle(
       RTE_BUTTON_TITLES.MATH_FORMULA.HI
     );
     await translationSubmitter.fillValueInTranslateTextCustomizeComponent(
@@ -305,8 +300,7 @@ describe('Translation Submitter V2', function () {
     await translationSubmitter.clickOnSaveButtonInCustomizeRTEModal();
     await translationSubmitter.page.keyboard.press('Enter');
 
-    // Concept Card.
-    await translationSubmitter.clickOnRTEOptionContainingTitle(
+    await rteEditor.clickOnRTEOptionWithTitle(
       RTE_BUTTON_TITLES.CONCEPT_CARD.HI
     );
     await translationSubmitter.fillValueInTranslateTextCustomizeComponent(
@@ -318,9 +312,8 @@ describe('Translation Submitter V2', function () {
     await translationSubmitter.page.keyboard.press('Enter');
   });
 
-  it('should be able to use copy tool', async function () {
-    // Check if anchor text for copy tool works properly.
-    await translationSubmitter.clickOnElementWithText(
+  test('should be able to use copy tool', async function () {
+    await translationSubmitter.saveTranslationAndMoveToNextItem(
       'Save and translate another'
     );
     await translationSubmitter.clickOnSkipTranslationButton();
@@ -334,16 +327,14 @@ describe('Translation Submitter V2', function () {
     );
   });
 
-  it('should be able to submit the translation', async function () {
-    // Submitting the translation saves the suggestion for review. On the final
-    // card, clicking "Save and close" saves the translation and closes the modal.
-    await translationSubmitter.clickOnElementWithText('Save and close');
-    await translationSubmitter.expectToastMessage(
+  test('should be able to submit the translation', async function () {
+    await translationSubmitter.saveTranslationAndMoveToNextItem(
+      'Save and close',
       'Submitted translation for review.'
     );
   });
 
-  it('should be able to presist selected translation language', async function () {
+  test('should be able to persist selected translation language', async function () {
     await translationSubmitter.page.reload();
     await translationSubmitter.switchToTabInContributionDashboard(
       'Translate Text'
@@ -353,12 +344,10 @@ describe('Translation Submitter V2', function () {
     );
   });
 
-  it('should be able to check status of the translations', async function () {
+  test('should be able to check status of the translations', async function () {
     await translationSubmitter.switchToTabInContributionDashboard(
       'My Contributions'
     );
-
-    // Check for awaiting review.
     await translationSubmitter.expectContributionStatusToBe(
       'बोल्ड टेक्स्ट इटैलिक टेक्स्...',
       'Fractions / Cutting the Pies',
@@ -366,7 +355,7 @@ describe('Translation Submitter V2', function () {
     );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
