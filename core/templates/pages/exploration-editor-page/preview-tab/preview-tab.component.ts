@@ -17,7 +17,13 @@
  * editor page.
  */
 
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  OnDestroy,
+  ViewChild,
+} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import isEqual from 'lodash/isEqual';
 import cloneDeep from 'lodash/cloneDeep';
@@ -58,6 +64,12 @@ import {EntityTranslationsService} from 'services/entity-translations.services';
   styleUrls: ['./preview-tab.component.css'],
 })
 export class PreviewTabComponent implements OnInit, OnDestroy {
+  @ViewChild('dismissGuidanceButton')
+  private dismissGuidanceButton?: ElementRef<HTMLButtonElement>;
+
+  @ViewChild('restartButton')
+  private restartButton?: ElementRef<HTMLButtonElement>;
+
   directiveSubscriptions = new Subscription();
 
   previewWarning!: string;
@@ -201,6 +213,13 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
   dismissPreviewEmptyStateMessage(): void {
     this.previewEmptyStateMessage = '';
     this.previewEmptyStateMessageDismissed = true;
+    const dismissButton = this.dismissGuidanceButton?.nativeElement;
+    if (
+      dismissButton &&
+      dismissButton.ownerDocument.activeElement === dismissButton
+    ) {
+      this.restartButton?.nativeElement.focus();
+    }
   }
 
   updatePreviewEmptyStateMessage(): void {

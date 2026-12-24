@@ -1173,6 +1173,36 @@ describe('Preview Tab Component', () => {
 
     for (const newPlayerIsEnabled of [false, true]) {
       it(
+        'should transfer focus to restart when dismissing guidance with new skin ' +
+          newPlayerIsEnabled,
+        () => {
+          mockPlatformFeatureService.status.NewLessonPlayer.isEnabled =
+            newPlayerIsEnabled;
+          fixture.detectChanges();
+          component.isExplorationPopulated = true;
+          component.voiceoversAreLoaded = true;
+          playerPositionService.onActiveCardChanged.emit();
+          fixture.detectChanges();
+
+          const element: HTMLElement = fixture.nativeElement;
+          const dismissButton = element.querySelector<HTMLButtonElement>(
+            '.e2e-test-dismiss-preview-guidance'
+          );
+          const restartButton = element.querySelector<HTMLButtonElement>(
+            '.e2e-test-preview-restart-button'
+          );
+          dismissButton.focus();
+          expect(document.activeElement).toBe(dismissButton);
+
+          dismissButton.click();
+          fixture.detectChanges();
+
+          expect(dismissButton.isConnected).toBeFalse();
+          expect(document.activeElement).toBe(restartButton);
+        }
+      );
+
+      it(
         'should keep restart clear after dismissing guidance with new skin ' +
           newPlayerIsEnabled,
         () => {

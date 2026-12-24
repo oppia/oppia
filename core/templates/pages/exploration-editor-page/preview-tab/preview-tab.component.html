@@ -11,7 +11,8 @@
            class="oppia-preview-guidance e2e-test-preview-empty-state-message">
         <!-- The live region above is the accessible copy of this text. -->
         <span aria-hidden="true" [attr.dir]="'auto'">{{ previewEmptyStateMessage | translate }}</span>
-        <button type="button"
+        <button #dismissGuidanceButton
+                type="button"
                 class="btn-close oppia-preview-guidance-dismiss e2e-test-dismiss-preview-guidance"
                 [attr.aria-label]="'I18N_PREVIEW_TAB_DISMISS_GUIDANCE' | translate"
                 (click)="dismissPreviewEmptyStateMessage()">
@@ -40,7 +41,9 @@
         </tr>
       </table>
     </div>
-    <button class="btn-lg e2e-test-preview-restart-button" (click)="resetPreview()">
+    <button #restartButton
+            class="btn-lg e2e-test-preview-restart-button"
+            (click)="resetPreview()">
       <i class="fas fa-redo oppia-reload-icon"></i>
       <span class="oppia-restart-text">Restart From Beginning</span>
     </button>
