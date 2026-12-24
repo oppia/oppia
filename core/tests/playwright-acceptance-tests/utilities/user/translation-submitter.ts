@@ -45,7 +45,6 @@ const selectedTopicSelector = '.e2e-test-topic-selector-selected';
 const topicOptionSelector = '.e2e-test-topic-selector-option';
 const closeModalButtonSelector = '.e2e-test-close-modal-button';
 const textInputSelector = '.e2e-test-text-input';
-const rteEditorBodySelector = '.e2e-test-rte';
 
 // The instruction line naming the content type being translated and the single
 // save button whose label depends on whether more items remain.
@@ -186,39 +185,6 @@ export class TranslationSubmitter extends BaseUser {
 
     // Verify subject is selected.
     await this.expectTextContentToContain(selectedTopicSelector, subject);
-  }
-
-  /**
-   * Types the given text by simulating keyboard events. Only clicks on the
-   * RTE editor if it is not already focused.
-   * @param {string} text - The text to type in the RTE editor.
-   */
-  async typeTextForRTE(text: string): Promise<void> {
-    await this.expectElementToBeVisible(rteEditorBodySelector);
-    const initialHTMLContent = await this.page.$eval(
-      rteEditorBodySelector,
-      el => (el as HTMLElement).textContent
-    );
-    const isRTEFocused = await this.isElementVisible(
-      `${rteEditorBodySelector}.cke_focus`,
-      true,
-      5000
-    );
-    if (!isRTEFocused) {
-      await this.clickOnElementWithSelector(rteEditorBodySelector);
-    }
-
-    // Type the text in the RTE editor.
-    await this.page.keyboard.type(`${text}\n`);
-
-    // Post-checks.
-    await this.page.waitForFunction(
-      ([selector, initialContent]: [string, string]) => {
-        const element = document.querySelector(selector);
-        return element?.textContent !== initialContent;
-      },
-      [rteEditorBodySelector, initialHTMLContent ?? ''] as [string, string]
-    );
   }
 
   /**
@@ -448,7 +414,7 @@ export class TranslationSubmitter extends BaseUser {
       );
       await this.skipToTranslationItemOfContentType(item.type, 15);
       if (item.html) {
-        await this.typeTextForRTE(item.text);
+        await new Contributor(this.page).typeTextForRTE(item.text);
       } else {
         await this.typeTextInTranslationInput(item.text);
       }
