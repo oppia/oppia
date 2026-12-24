@@ -967,7 +967,7 @@ describe('Questions List Component', () => {
         ]);
       })
     );
-    
+
     it('should display warning if fetching from backend fails', fakeAsync(() => {
       component.editorIsOpen = false;
 
