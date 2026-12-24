@@ -16,7 +16,9 @@
 
 from __future__ import annotations
 
-from core import feconf
+import datetime
+
+from core import feconf, utils
 from core.constants import constants
 from core.domain import blog_services
 from core.platform import models
@@ -414,6 +416,7 @@ class BlogPostDataHandlerTest(test_utils.GenericTestBase):
         )
 
     def test_recommendations_when_matching_tag_posts_exceed_limit(self) -> None:
+        base_time = utils.get_current_utc_datetime()
         created_post_ids = []
         for idx in range(3):
             new_post_id = blog_services.create_new_blog_post(
@@ -426,7 +429,11 @@ class BlogPostDataHandlerTest(test_utils.GenericTestBase):
                 'tags': ['Newsletter'],
             }
             blog_services.update_blog_post(new_post_id, change_dict)
-            blog_services.publish_blog_post(new_post_id)
+            published_on = base_time + datetime.timedelta(seconds=idx + 1)
+            with self.swap_to_always_return(
+                utils, 'get_current_utc_datetime', published_on
+            ):
+                blog_services.publish_blog_post(new_post_id)
             created_post_ids.append(new_post_id)
 
         viewed_post = blog_services.get_blog_post_by_id(created_post_ids[2])
@@ -436,16 +443,8 @@ class BlogPostDataHandlerTest(test_utils.GenericTestBase):
         recommended_ids = [
             summary['id'] for summary in json_response['summary_dicts']
         ]
-        self.assertEqual(len(recommended_ids), 2)
-        self.assertNotIn(created_post_ids[2], recommended_ids)
-        self.assertTrue(
-            set(recommended_ids).issubset(
-                {
-                    self.blog_post_one.id,
-                    created_post_ids[0],
-                    created_post_ids[1],
-                }
-            )
+        self.assertEqual(
+            recommended_ids, [self.blog_post_one.id, created_post_ids[0]]
         )
 
 
