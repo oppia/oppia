@@ -228,8 +228,8 @@ def main(args: Optional[Sequence[str]] = None) -> None:
     elif not parsed_args.skip_build:
         build.main(args=[])
     else:
-        # build.main() sets DEV_MODE and EMULATOR_MODE in constants.ts, so
-        # keep those values in sync when the build is skipped.
+        # Build.main() sets DEV_MODE and EMULATOR_MODE in constants.ts, so
+        # Keep those values in sync when the build is skipped.
         common.modify_constants(prod_env=False, emulator_mode=True)
 
     if parsed_args.verbose:

@@ -1127,7 +1127,10 @@ class RunBackendTestsTests(test_utils.GenericTestBase):
     ) -> None:
         env_var_values_at_execution: List[Optional[str]] = []
 
-        def mock_execute_tasks_with_env_check(*unused_args: object) -> None:
+        def mock_execute_tasks_with_env_check(
+            unused_tasks: List[concurrent_task_utils.TaskThread],
+            unused_semaphore: threading.Semaphore,
+        ) -> None:
             env_var_values_at_execution.append(
                 os.environ.get(common.SKIP_SCALABILITY_TESTS_ENV_VAR)
             )
