@@ -138,6 +138,31 @@ class VoiceoverLanguageCodesMappingHandlerTests(test_utils.GenericTestBase):
             mapping,
         )
 
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BACKGROUND_VOICEOVER_SYNTHESIS]
+    )
+    def test_only_newly_enabled_accent_starts_generation(self) -> None:
+        voiceover_services.save_language_accent_support(
+            {'en': {'en-US': False, 'en-ZZ': True}}
+        )
+        mapping = {'en': {'en-US': True, 'en-ZZ': True}}
+
+        with mock.patch.object(beam_job_services, 'run_beam_job') as run_job:
+            self.put_json(
+                feconf.VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL,
+                {'language_codes_mapping': mapping},
+                csrf_token=self.get_new_csrf_token(),
+            )
+
+        run_job.assert_called_once_with(
+            job_class=synthesize_voiceover_by_language_accent_jobs.VoiceoverSynthesisByAccentJob,
+            parameterized_args={'language_accent_code': 'en-US'},
+        )
+        self.assertDictEqual(
+            voiceover_services.get_all_language_accent_codes_for_voiceovers(),
+            mapping,
+        )
+
     @test_utils.enable_feature_flags([])
     def test_no_generation_when_background_synthesis_is_disabled(self) -> None:
         with mock.patch.object(beam_job_services, 'run_beam_job') as run_job:
