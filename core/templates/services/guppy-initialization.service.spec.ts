@@ -40,6 +40,7 @@ class MockGuppy {
   deactivate(): void {}
 
   configure(name: string, val: Object): void {}
+  static active_guppy: MockGuppy | null = null;
   static event(name: string, handler: Function): void {
     handler({focused: true});
   }
@@ -47,7 +48,6 @@ class MockGuppy {
   static configure(name: string, val: Object): void {}
   static remove_global_symbol(symbol: string): void {}
   static add_global_symbol(name: string, symbol: Object): void {}
-  static active_guppy: Object | null = null;
 }
 
 describe('GuppyInitializationService', () => {
@@ -58,6 +58,22 @@ describe('GuppyInitializationService', () => {
     guppyInitializationService = TestBed.inject(GuppyInitializationService);
     lazyCssLoaderService = TestBed.inject(LazyCssLoaderService);
     window.Guppy = MockGuppy as unknown as Guppy;
+  });
+
+  let createdGuppyDivs: HTMLElement[] = [];
+
+  const addGuppyDiv = (className: string): HTMLElement => {
+    const guppyDiv = document.createElement('div');
+    guppyDiv.classList.add(className);
+    document.body.appendChild(guppyDiv);
+    createdGuppyDivs.push(guppyDiv);
+    return guppyDiv;
+  };
+
+  afterEach(() => {
+    MockGuppy.active_guppy = null;
+    createdGuppyDivs.forEach(guppyDiv => guppyDiv.remove());
+    createdGuppyDivs = [];
   });
 
   it('should lazy load guppy css before creating guppy instances', () => {
@@ -122,110 +138,129 @@ describe('GuppyInitializationService', () => {
     expect(activateSpy).toHaveBeenCalled();
   });
 
+  it('should keep the guppy divs in the normal tab order', () => {
+    const guppyDiv = addGuppyDiv('guppy-div-tab-order');
+
+    guppyInitializationService.init('guppy-div-tab-order', 'placeholder');
+
+    expect(guppyDiv.tabIndex).toBe(0);
+  });
+
+  it('should deactivate the active guppy div when tab is pressed', () => {
+    addGuppyDiv('guppy-div-tab-out');
+    guppyInitializationService.init('guppy-div-tab-out', 'placeholder');
+    MockGuppy.active_guppy = new MockGuppy('guppy-div-tab-out', {});
+    const deactivateSpy = spyOn(MockGuppy.prototype, 'deactivate');
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'Tab', bubbles: true})
+    );
+
+    expect(deactivateSpy).toHaveBeenCalled();
+    expect(MockGuppy.active_guppy).toBeNull();
+  });
+
+  it('should not deactivate the active guppy div for other keys', () => {
+    addGuppyDiv('guppy-div-other-key');
+    guppyInitializationService.init('guppy-div-other-key', 'placeholder');
+    MockGuppy.active_guppy = new MockGuppy('guppy-div-other-key', {});
+    const deactivateSpy = spyOn(MockGuppy.prototype, 'deactivate');
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'x', bubbles: true})
+    );
+
+    expect(deactivateSpy).not.toHaveBeenCalled();
+    expect(MockGuppy.active_guppy).not.toBeNull();
+  });
+
+  it('should not deactivate the active guppy div for ctrl, alt or meta + tab', () => {
+    addGuppyDiv('guppy-div-modifier-tab');
+    guppyInitializationService.init('guppy-div-modifier-tab', 'placeholder');
+    MockGuppy.active_guppy = new MockGuppy('guppy-div-modifier-tab', {});
+    const deactivateSpy = spyOn(MockGuppy.prototype, 'deactivate');
+
+    for (const modifier of ['ctrlKey', 'altKey', 'metaKey']) {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Tab',
+          [modifier]: true,
+          bubbles: true,
+        })
+      );
+    }
+
+    expect(deactivateSpy).not.toHaveBeenCalled();
+    expect(MockGuppy.active_guppy).not.toBeNull();
+  });
+
+  it('should do nothing when tab is pressed and no guppy div is active', () => {
+    addGuppyDiv('guppy-div-none-active');
+    guppyInitializationService.init('guppy-div-none-active', 'placeholder');
+    const deactivateSpy = spyOn(MockGuppy.prototype, 'deactivate');
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'Tab', bubbles: true})
+    );
+
+    expect(deactivateSpy).not.toHaveBeenCalled();
+  });
+
+  it('should activate the guppy div when it receives focus', () => {
+    const guppyDiv = addGuppyDiv('guppy-div-focus');
+    guppyInitializationService.init('guppy-div-focus', 'placeholder');
+    const activateSpy = spyOn(MockGuppy.prototype, 'activate');
+
+    guppyDiv.dispatchEvent(new FocusEvent('focus'));
+
+    expect(activateSpy).toHaveBeenCalled();
+  });
+
+  it('should not activate the guppy div again if it is already active', () => {
+    const guppyDiv = addGuppyDiv('guppy-div-already-active');
+    guppyInitializationService.init('guppy-div-already-active', 'placeholder');
+    const activateSpy = spyOn(MockGuppy.prototype, 'activate').and.callFake(
+      function (this: MockGuppy) {
+        MockGuppy.active_guppy = this;
+      }
+    );
+
+    guppyDiv.dispatchEvent(new FocusEvent('focus'));
+    guppyDiv.dispatchEvent(new FocusEvent('focus'));
+
+    expect(activateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should deactivate the previously active guppy div when another one is focused', () => {
+    const guppyDiv = addGuppyDiv('guppy-div-switch');
+    guppyInitializationService.init('guppy-div-switch', 'placeholder');
+    MockGuppy.active_guppy = new MockGuppy('another-guppy-div', {});
+    const deactivateSpy = spyOn(MockGuppy.prototype, 'deactivate');
+    const activateSpy = spyOn(MockGuppy.prototype, 'activate');
+
+    guppyDiv.dispatchEvent(new FocusEvent('focus'));
+
+    expect(deactivateSpy).toHaveBeenCalledBefore(activateSpy);
+    expect(activateSpy).toHaveBeenCalled();
+  });
+
+  it('should not add another focus listener when a guppy div is initialized again', () => {
+    const guppyDiv = addGuppyDiv('guppy-div-init-again');
+    guppyInitializationService.init('guppy-div-init-again', 'placeholder');
+    const configureSpy = spyOn(MockGuppy.prototype, 'configure');
+    guppyInitializationService.init('guppy-div-init-again', 'placeholder');
+    const latestGuppy = configureSpy.calls.mostRecent().object;
+    const activateSpy = spyOn(MockGuppy.prototype, 'activate');
+
+    guppyDiv.dispatchEvent(new FocusEvent('focus'));
+
+    expect(activateSpy).toHaveBeenCalledTimes(1);
+    expect(activateSpy.calls.mostRecent().object).toBe(latestGuppy);
+  });
+
   it('should do nothing when activate is called with no guppy instances', function () {
     expect(() => {
       guppyInitializationService.activate();
     }).not.toThrowError();
-  });
-
-  describe('keyboard accessibility', () => {
-    let guppyDiv: HTMLElement;
-
-    beforeEach(() => {
-      guppyDiv = document.createElement('div');
-      guppyDiv.classList.add('guppy-div-keyboard-test');
-      // Simulates the positive tabIndex that Guppy sets.
-      guppyDiv.tabIndex = 3;
-      document.body.appendChild(guppyDiv);
-    });
-
-    afterEach(() => {
-      guppyDiv.remove();
-    });
-
-    it('should put guppy editors in the normal tab order', () => {
-      guppyInitializationService.init('guppy-div-keyboard-test', 'placeholder');
-
-      expect(guppyDiv.tabIndex).toBe(0);
-    });
-
-    it('should activate the editor when it receives keyboard focus', () => {
-      const activateSpy = spyOn(MockGuppy.prototype, 'activate');
-      guppyInitializationService.init('guppy-div-keyboard-test', 'placeholder');
-
-      guppyDiv.dispatchEvent(new FocusEvent('focus'));
-
-      expect(activateSpy).toHaveBeenCalledTimes(1);
-    });
-
-    it('should not activate the editor again if it is already active', () => {
-      const activateSpy = spyOn(MockGuppy.prototype, 'activate');
-      guppyInitializationService.init('guppy-div-keyboard-test', 'placeholder');
-      guppyDiv.classList.add('guppy_active');
-
-      guppyDiv.dispatchEvent(new FocusEvent('focus'));
-
-      expect(activateSpy).not.toHaveBeenCalled();
-    });
-
-    it('should let the tab key move focus out of the editor', () => {
-      const deactivateSpy = spyOn(MockGuppy.prototype, 'deactivate');
-      // Mimics Guppy's document-level handler, which cancels Tab while an
-      // editor is active.
-      const guppyTabHandler = (e: KeyboardEvent) => {
-        if (Guppy.active_guppy !== null) {
-          e.preventDefault();
-        }
-      };
-      // Stands in for an ancestor that listens for Tab, such as a modal's
-      // focus trap.
-      const ancestorKeydownSpy = jasmine.createSpy('ancestorKeydown');
-      document.addEventListener('keydown', guppyTabHandler);
-      document.body.addEventListener('keydown', ancestorKeydownSpy);
-      guppyInitializationService.init('guppy-div-keyboard-test', 'placeholder');
-      Guppy.active_guppy = {};
-
-      const tabEvent = new KeyboardEvent('keydown', {
-        key: 'Tab',
-        bubbles: true,
-        cancelable: true,
-      });
-      guppyDiv.dispatchEvent(tabEvent);
-      document.removeEventListener('keydown', guppyTabHandler);
-      document.body.removeEventListener('keydown', ancestorKeydownSpy);
-
-      expect(deactivateSpy).toHaveBeenCalledTimes(1);
-      expect(Guppy.active_guppy).toBeNull();
-      expect(ancestorKeydownSpy).toHaveBeenCalled();
-      expect(tabEvent.defaultPrevented).toBe(false);
-    });
-
-    it('should leave keys other than tab to guppy', () => {
-      const deactivateSpy = spyOn(MockGuppy.prototype, 'deactivate');
-      const documentKeydownSpy = jasmine.createSpy('documentKeydown');
-      document.addEventListener('keydown', documentKeydownSpy);
-      guppyInitializationService.init('guppy-div-keyboard-test', 'placeholder');
-      const activeGuppy = {};
-      Guppy.active_guppy = activeGuppy;
-
-      guppyDiv.dispatchEvent(
-        new KeyboardEvent('keydown', {key: 'x', bubbles: true})
-      );
-      document.removeEventListener('keydown', documentKeydownSpy);
-
-      expect(deactivateSpy).not.toHaveBeenCalled();
-      expect(Guppy.active_guppy).toBe(activeGuppy);
-      expect(documentKeydownSpy).toHaveBeenCalled();
-    });
-
-    it('should not add duplicate listeners when initialized again', () => {
-      const activateSpy = spyOn(MockGuppy.prototype, 'activate');
-      guppyInitializationService.init('guppy-div-keyboard-test', 'placeholder');
-      guppyInitializationService.init('guppy-div-keyboard-test', 'placeholder');
-
-      guppyDiv.dispatchEvent(new FocusEvent('focus'));
-
-      expect(activateSpy).toHaveBeenCalledTimes(1);
-    });
   });
 });

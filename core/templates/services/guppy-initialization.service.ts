@@ -41,9 +41,13 @@ export class GuppyObject {
 })
 export class GuppyInitializationService {
   private guppyInstances: GuppyObject[] = [];
+  // The latest Guppy instance created for each div, so that re-initializing
+  // a div doesn't add another focus listener to it.
+  private guppyInstanceForDiv = new WeakMap<HTMLElement, Guppy>();
   private onScreenKeyboardShown = false;
   static interactionType: string;
   private static allowedVariables: string[] = [];
+  private static tabKeyListenerIsAdded = false;
 
   constructor(private lazyCssLoaderService: LazyCssLoaderService) {}
 
@@ -53,9 +57,7 @@ export class GuppyInitializationService {
     initialValue = ''
   ): void {
     this.onScreenKeyboardShown = false;
-    let guppyDivs = document.querySelectorAll<HTMLElement>(
-      '.' + guppyDivClassName
-    );
+    let guppyDivs = document.querySelectorAll('.' + guppyDivClassName);
     let divId, guppyInstance;
     let mathInteractionsService = new MathInteractionsService();
     // Guppy editors can be rendered on any page that embeds a math
@@ -70,7 +72,6 @@ export class GuppyInitializationService {
       guppyDivs[i].setAttribute('id', divId);
       // Create a new guppy instance for that div.
       guppyInstance = new Guppy(divId, {});
-      this.makeEditorKeyboardAccessible(guppyDivs[i], guppyInstance);
 
       guppyInstance.configure(
         'empty_content',
@@ -98,47 +99,65 @@ export class GuppyInitializationService {
         guppyInstance.engine.end();
         guppyInstance.render(true);
       }
+      const guppyDiv = guppyDivs[i];
+      if (guppyDiv instanceof HTMLElement) {
+        this.makeEditorKeyboardAccessible(guppyDiv, guppyInstance);
+      }
       this.guppyInstances.push(new GuppyObject(divId, guppyInstance));
     }
   }
 
-  /**
-   * Lets keyboard users tab into, type in, and tab out of a Guppy editor.
-   * @param guppyDiv - The element that Guppy turned into an editor.
-   * @param guppyInstance - The Guppy instance attached to guppyDiv.
-   */
+  // Guppy uses a positive tabindex, which skips the normal tab order. Also
+  // re-activate the editor when it is tabbed back into (#27768).
   private makeEditorKeyboardAccessible(
     guppyDiv: HTMLElement,
     guppyInstance: Guppy
   ): void {
-    // Guppy sets an increasing tabIndex per editor, and any positive value
-    // takes the editor out of the normal Tab order.
-    guppyDiv.tabIndex = 0;
-
-    // Avoid adding duplicate listeners if init() runs again on this div.
-    if (guppyDiv.dataset.keyboardAccessible === 'true') {
+    const divIsInitialized = this.guppyInstanceForDiv.has(guppyDiv);
+    this.guppyInstanceForDiv.set(guppyDiv, guppyInstance);
+    if (divIsInitialized) {
       return;
     }
-    guppyDiv.dataset.keyboardAccessible = 'true';
-
-    // Guppy only activates on mouse/touch, so also activate on focus.
+    guppyDiv.tabIndex = 0;
     guppyDiv.addEventListener('focus', () => {
-      if (!guppyDiv.classList.contains('guppy_active')) {
-        guppyInstance.activate();
-      }
-    });
-
-    guppyDiv.addEventListener('keydown', (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') {
+      const focusedGuppy = this.guppyInstanceForDiv.get(guppyDiv);
+      if (!focusedGuppy || Guppy.active_guppy === focusedGuppy) {
         return;
       }
-      // Guppy's document-level handler swallows Tab while active_guppy is
-      // set, and deactivate() does not clear it. Clearing it here, before
-      // the event bubbles, lets Tab move focus out of the editor while
-      // still reaching ancestors such as a modal's focus trap.
-      Guppy.active_guppy = null;
-      guppyInstance.deactivate();
+      // Guppy's activate() doesn't deactivate the previous editor.
+      if (Guppy.active_guppy) {
+        Guppy.active_guppy.deactivate();
+      }
+      focusedGuppy.activate();
     });
+    GuppyInitializationService.letTabKeyLeaveGuppy();
+  }
+
+  // Guppy cancels Tab while an editor is active, trapping focus (#27768).
+  // Deactivate the editor first so Tab moves focus as usual.
+  private static letTabKeyLeaveGuppy(): void {
+    if (GuppyInitializationService.tabKeyListenerIsAdded) {
+      return;
+    }
+    document.addEventListener(
+      'keydown',
+      (event: KeyboardEvent) => {
+        // Ignore shortcuts like Ctrl+Tab that switch browser tabs.
+        if (
+          event.key !== 'Tab' ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.metaKey ||
+          !Guppy.active_guppy
+        ) {
+          return;
+        }
+        Guppy.active_guppy.deactivate();
+        Guppy.active_guppy = null;
+      },
+      true
+    );
+    GuppyInitializationService.tabKeyListenerIsAdded = true;
   }
 
   findActiveGuppyObject(): GuppyObject | undefined {

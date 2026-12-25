@@ -20,12 +20,12 @@ import 'zone.js';
 // Modules.
 import {CommonModule} from '@angular/common';
 import {NgModule} from '@angular/core';
-import {AngularFireModule} from '@angular/fire';
+import {AngularFireModule} from '@angular/fire/compat';
 import {
   AngularFireAuth,
   AngularFireAuthModule,
   USE_EMULATOR,
-} from '@angular/fire/auth';
+} from '@angular/fire/compat/auth';
 import {CustomFormsComponentsModule} from './forms/custom-forms-directives/custom-form-components.module';
 import {DynamicContentModule} from './interaction-display/dynamic-content.module';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
@@ -97,7 +97,6 @@ import {HintAndSolutionButtonsComponent} from './button-directives/hint-and-solu
 import {SubtopicSummaryTileComponent} from './summary-tile/subtopic-summary-tile.component';
 import {FilteredChoicesFieldComponent} from './filter-fields/filtered-choices-field/filtered-choices-field.component';
 import {MultiSelectionFieldComponent} from './filter-fields/multi-selection-field/multi-selection-field.component';
-import {ConceptCardComponent} from './concept-card/concept-card.component';
 import {ScoreRingComponent} from './score-ring/score-ring.component';
 import {CompletionGraphComponent} from './statistics-directives/completion-graph.component';
 import {TutorCardComponent} from 'pages/exploration-player-page/current-lesson-player/learner-experience/tutor-card.component';
@@ -162,8 +161,6 @@ import {VisualizationSortedTilesComponent} from '../../../extensions/visualizati
 import {OppiaVisualizationClickHexbinsComponent} from '../../../extensions/visualizations/oppia-visualization-click-hexbins.directive';
 import {OppiaVisualizationFrequencyTableComponent} from '../../../extensions/visualizations/oppia-visualization-frequency-table.directive';
 import {OppiaVisualizationEnumeratedFrequencyTableComponent} from '../../../extensions/visualizations/oppia-visualization-enumerated-frequency-table.directive';
-import {RandomSelectorComponent} from '../../../extensions/value_generators/templates/random-selector.component';
-import {CopierComponent} from '../../../extensions/value_generators/templates/copier.component';
 import {UndoSnackbarComponent} from './custom-snackbar/undo-snackbar.component';
 import {TranslationModalComponent} from 'pages/contributor-dashboard-page/modal-templates/translation-modal.component';
 import {OppiaCkEditorCopyToolBarModule} from 'components/ck-editor-helpers/ck-editor-copy-toolbar/ck-editor-copy-toolbar.module';
@@ -179,6 +176,7 @@ import {ExplorationTitleEditorComponent} from 'pages/exploration-editor-page/exp
 import {ConfirmTranslationExitModalComponent} from 'components/translation-suggestion-page/confirm-translation-exit-modal/confirm-translation-exit-modal.component';
 import {ConfirmFormulaAsTextModalComponent} from 'pages/contributor-dashboard-page/modal-templates/confirm-formula-as-text-modal.component';
 import {TranslationModalUneditedConfirmationModalComponent} from 'pages/contributor-dashboard-page/modal-templates/translation-modal-unedited-confirmation-modal.component';
+import {AutoTranslationConfirmationModalComponent} from 'pages/contributor-dashboard-page/modal-templates/auto-translation-confirmation-modal.component';
 
 // Pipes.
 import {StringUtilityPipesModule} from 'filters/string-utility-filters/string-utility-pipes.module';
@@ -226,9 +224,9 @@ import {PlayerHeaderComponent} from 'pages/exploration-player-page/new-lesson-pl
 import {ProgressBarComponent} from './progress-bar/progress-bar.component';
 import {ProgressTrackerComponent} from 'pages/exploration-player-page/new-lesson-player/conversation-skin-components/lesson-player-footer/progress-tracker.component';
 import {CheckpointBarComponent} from './checkpoint-bar/checkpoint-bar.component';
-import {SaveProgressModalComponent} from 'pages/exploration-player-page/new-lesson-player/conversation-skin-components/lesson-player-footer/save-progress-modal.component';
 import {CheckpointCelebrationFooterComponent} from 'pages/exploration-player-page/new-lesson-player/conversation-skin-components/lesson-player-footer/checkpoint-celebration-footer.component';
 import {NewRatingsAndRecommendationsComponent} from 'pages/exploration-player-page/new-lesson-player/conversation-skin-components/conversation-display-components/new-ratings-and-recommendations.component';
+import {LessonExitModalComponent} from 'pages/exploration-player-page/new-lesson-player/header-components/lesson-exit-modal.component';
 
 @NgModule({
   imports: [
@@ -296,6 +294,7 @@ import {NewRatingsAndRecommendationsComponent} from 'pages/exploration-player-pa
     EndChapterConfettiComponent,
     NewEndChapterConfettiComponent,
     PlayerHeaderComponent,
+    LessonExitModalComponent,
     CreateNewSkillModalComponent,
     CreateActivityModalComponent,
     CustomizeInteractionModalComponent,
@@ -315,7 +314,6 @@ import {NewRatingsAndRecommendationsComponent} from 'pages/exploration-player-pa
     FilteredChoicesFieldComponent,
     FeedbackPopupComponent,
     PracticeTabComponent,
-    SaveProgressModalComponent,
     CollectionSummaryTileComponent,
     ExplorationEmbedButtonModalComponent,
     CheckpointCelebrationModalComponent,
@@ -442,182 +440,7 @@ import {NewRatingsAndRecommendationsComponent} from 'pages/exploration-player-pa
     ErrorModalComponent,
     ConfirmFormulaAsTextModalComponent,
     TranslationModalUneditedConfirmationModalComponent,
-  ],
-
-  entryComponents: [
-    AudioBarComponent,
-    AudioFileUploaderComponent,
-    CompletionGraphComponent,
-    CorrectnessFooterComponent,
-    NewCorrectnessFooterComponent,
-    CheckpointCelebrationFooterComponent,
-    ConfirmLeaveModalComponent,
-    PlayerHeaderComponent,
-    ConfirmQuestionExitModalComponent,
-    ContinueButtonComponent,
-    ConceptCardComponent,
-    ContentLanguageSelectorComponent,
-    ConversationSkinComponent,
-    ConversationDisplayComponent,
-    CardNavigationControlComponent,
-    CardInteractionControlsComponent,
-    ProgressTrackerComponent,
-    CheckpointBarComponent,
-    NewConversationSkinComponent,
-    EndChapterCheckMarkComponent,
-    NewEndChapterCheckMarkComponent,
-    ProgressBarComponent,
-    EndChapterConfettiComponent,
-    NewEndChapterConfettiComponent,
-    CreateNewSkillModalComponent,
-    SaveProgressModalComponent,
-    CreateActivityModalComponent,
-    CustomizeInteractionModalComponent,
-    DeleteHintModalComponent,
-    DeleteInteractionModalComponent,
-    DeleteLastHintModalComponent,
-    DeleteSolutionModalComponent,
-    ExplorationFooterComponent,
-    ExplorationSummaryTileComponent,
-    FilteredChoicesFieldComponent,
-    FeedbackPopupComponent,
-    HintSolutionAndConceptCardDisplayComponent,
-    MultiSelectionFieldComponent,
-    PracticeTabComponent,
-    QuestionEditorSaveModalComponent,
-    CollectionSummaryTileComponent,
-    SharingLinksComponent,
-    ShareLessonModalComponent,
-    SkillMasteryViewerComponent,
-    AttributionGuideComponent,
-    LazyLoadingComponent,
-    OnScreenKeyboardComponent,
-    ProfileLinkImageComponent,
-    ProfileLinkTextComponent,
-    // These elements will remain here even after migration.
-    DeleteAnswerGroupModalComponent,
-    DisplaySolutionModalComponent,
-    DisplayNewSolutionModalComponent,
-    DisplaySolutionInterstititalModalComponent,
-    DisplayNewSolutionInterstititalModalComponent,
-    DisplayHintModalComponent,
-    DisplayNewHintModalComponent,
-    SelectSkillModalComponent,
-    SkillSelectorComponent,
-    TakeBreakModalComponent,
-    StateSkillEditorComponent,
-    ExplorationEmbedButtonModalComponent,
-    CheckpointCelebrationModalComponent,
-    LearnerAnswerInfoCard,
-    OutcomeDestinationEditorComponent,
-    OutcomeIfStuckDestinationEditorComponent,
-    OutcomeEditorComponent,
-    OutcomeFeedbackEditorComponent,
-    AddOutcomeModalComponent,
-    HintAndSolutionButtonsComponent,
-    HintEditorComponent,
-    InputResponsePairComponent,
-    NewInputResponsePairComponent,
-    ImageUploaderComponent,
-    ImageUploaderModalComponent,
-    KeyboardShortcutHelpModalComponent,
-    ProgressNavComponent,
-    PreviewThumbnailComponent,
-    QuestionDifficultySelectorComponent,
-    RatingDisplayComponent,
-    RatingsAndRecommendationsComponent,
-    NewRatingsAndRecommendationsComponent,
-    ResponseHeaderComponent,
-    RubricsEditorComponent,
-    StateContentEditorComponent,
-    StateHintsEditorComponent,
-    ScoreRingComponent,
-    StorySummaryTileComponent,
-    SubtopicSummaryTileComponent,
-    SummaryListHeaderComponent,
-    SupplementalCardComponent,
-    ThanksForDonatingModalComponent,
-    DonationBoxComponent,
-    DonationBoxModalComponent,
-    ThumbnailDisplayComponent,
-    TutorCardComponent,
-    ThumbnailUploaderComponent,
-    EditThumbnailModalComponent,
-    UploadActivityModalComponent,
-    ThreadTableComponent,
-    TopicsAndSkillsDashboardNavbarBreadcrumbComponent,
-    TagMisconceptionModalComponent,
-    PreviewThumbnailComponent,
-    AddOrUpdateSolutionModalComponent,
-    AddHintModalComponent,
-    QuestionMisconceptionSelectorComponent,
-    QuestionsOpportunitiesSelectDifficultyModalComponent,
-    QuestionsListSelectSkillAndDifficultyModalComponent,
-    DeleteInteractionModalComponent,
-    DeleteHintModalComponent,
-    DeleteLastHintModalComponent,
-    DeleteSolutionModalComponent,
-    SavePendingChangesModalComponent,
-    QuestionMisconceptionEditorComponent,
-    SolutionEditor,
-    SolutionExplanationEditor,
-    StateSolutionEditorComponent,
-    StateInteractionEditorComponent,
-    StaleTabInfoModalComponent,
-    UnsavedChangesStatusInfoModalComponent,
-    TrainingPanelComponent,
-    TrainingModalComponent,
-    TrainingDataEditorPanelComponent,
-    TestInteractionPanel,
-    RuleEditorComponent,
-    HtmlSelectComponent,
-    RuleTypeSelector,
-    AddAnswerGroupModalComponent,
-    AnswerGroupEditor,
-    StateResponsesComponent,
-    StateEditorComponent,
-    QuestionEditorComponent,
-    QuestionPlayerConceptCardModalComponent,
-    QuestionPlayerComponent,
-    QuestionsListComponent,
-    RemoveQuestionSkillLinkModalComponent,
-    SkillMasteryModalComponent,
-    StateGraphVisualization,
-    VersionDiffVisualizationComponent,
-    QuestionSuggestionEditorModalComponent,
-    QuestionSuggestionReviewModalComponent,
-    AnswerContentModalComponent,
-    OppiaVisualizationClickHexbinsComponent,
-    OppiaVisualizationEnumeratedFrequencyTableComponent,
-    OppiaVisualizationFrequencyTableComponent,
-    ComponentOverviewComponent,
-    VisualizationSortedTilesComponent,
-    CopierComponent,
-    RandomSelectorComponent,
-    RteHelperModalComponent,
-    UndoSnackbarComponent,
-    TranslationModalComponent,
-    FullExpandAccordionComponent,
-    UrlFragmentEditorComponent,
-    ExplorationSaveModalComponent,
-    ConfirmDiscardChangesModalComponent,
-    EditorReloadingModalComponent,
-    ExplorationMetadataModalComponent,
-    ExplorationPublishModalComponent,
-    PostPublishModalComponent,
-    ExplorationTitleEditorComponent,
-    ExplorationObjectiveEditorComponent,
-    PreviewSummaryTileModalComponent,
-    LostChangesModalComponent,
-    ChangesInHumanReadableFormComponent,
-    SaveVersionMismatchModalComponent,
-    ConfirmDeleteStateModalComponent,
-    SaveValidationFailModalComponent,
-    ModifyTranslationsModalComponent,
-    ConfirmTranslationExitModalComponent,
-    ErrorModalComponent,
-    ConfirmFormulaAsTextModalComponent,
-    TranslationModalUneditedConfirmationModalComponent,
+    AutoTranslationConfirmationModalComponent,
   ],
 
   exports: [
@@ -647,7 +470,6 @@ import {NewRatingsAndRecommendationsComponent} from 'pages/exploration-player-pa
     NewCorrectnessFooterComponent,
     ConfirmLeaveModalComponent,
     ConfirmQuestionExitModalComponent,
-    SaveProgressModalComponent,
     ProgressTrackerComponent,
     CheckpointBarComponent,
     ContinueButtonComponent,
@@ -790,6 +612,7 @@ import {NewRatingsAndRecommendationsComponent} from 'pages/exploration-player-pa
     ErrorModalComponent,
     ConfirmFormulaAsTextModalComponent,
     TranslationModalUneditedConfirmationModalComponent,
+    AutoTranslationConfirmationModalComponent,
   ],
 })
 export class SharedComponentsModule {}

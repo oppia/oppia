@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for TranslationSuggestionReviewModalComponent.
  */
 
-// @ts-nocheck
-
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {
   ComponentFixture,
@@ -654,7 +652,7 @@ describe('Translation Suggestion Review Modal Component', function () {
           suggestionId: string,
           translationHtml: string,
           successCallback: () => void,
-          errorCallback: () => void
+          errorCallback: (error: Error) => void
         ) => {
           isSubmittingInServiceCall = component.isSubmitting;
           return Promise.resolve(successCallback());
@@ -1086,6 +1084,7 @@ describe('Translation Suggestion Review Modal Component', function () {
           errorCallback
         ) => {
           errorCallback('Error');
+          return Promise.resolve();
         }
       );
       spyOn(alertsService, 'addWarning');
@@ -1117,6 +1116,7 @@ describe('Translation Suggestion Review Modal Component', function () {
           errorCallback
         ) => {
           errorCallback('Error');
+          return Promise.resolve();
         }
       );
       spyOn(alertsService, 'addWarning');
@@ -1489,7 +1489,7 @@ describe('Translation Suggestion Review Modal Component', function () {
           successCallback,
           errorCallback
         ) => {
-          successCallback();
+          successCallback(suggestionId);
           return Promise.resolve();
         }
       );
@@ -1731,7 +1731,7 @@ describe('Translation Suggestion Review Modal Component', function () {
           suggestionId: string,
           translationHtml: string,
           successCallback: () => void,
-          errorCallback: () => void
+          errorCallback: (error: Error) => void
         ) => {
           isSubmittingInServiceCall = component.isSubmitting;
           return Promise.resolve(successCallback());
@@ -2694,6 +2694,21 @@ describe('Translation Suggestion Review Modal Component', function () {
       });
     });
 
+    it('should allow worked examples when reviewing a skill translation', () => {
+      component.allContributions[
+        component.activeSuggestionId
+      ].suggestion.target_type = AppConstants.ENTITY_TYPE.SKILL;
+
+      component.refreshActiveContributionState();
+
+      expect(component.getHtmlSchema()).toEqual({
+        type: 'html',
+        ui_config: {
+          rte_component_config_id: 'SKILL_AND_STUDY_GUIDE_EDITOR_COMPONENTS',
+        },
+      });
+    });
+
     it('should get unicode schema', () => {
       expect(component.getUnicodeSchema()).toEqual({
         type: 'unicode',
@@ -2744,6 +2759,27 @@ describe('Translation Suggestion Review Modal Component', function () {
 
       component.translationHtml = translationWithoutTags;
       expect(component.doesTranslationContainTags()).toBe(false);
+    });
+
+    it('should tell the reviewer whether the translation was auto-generated', () => {
+      const changeCmd = component.activeSuggestion.change_cmd;
+
+      changeCmd.was_auto_generated = undefined;
+      expect(component.getAutoGenerationNote()).toBe('');
+
+      changeCmd.was_auto_generated = null;
+      expect(component.getAutoGenerationNote()).toBe('');
+
+      changeCmd.was_auto_generated = true;
+      changeCmd.was_edited = false;
+      expect(component.getAutoGenerationNote()).toBe(
+        '(Auto-generated, not edited)'
+      );
+
+      changeCmd.was_edited = true;
+      expect(component.getAutoGenerationNote()).toBe(
+        '(Auto-generated, edited by translator)'
+      );
     });
   });
 
