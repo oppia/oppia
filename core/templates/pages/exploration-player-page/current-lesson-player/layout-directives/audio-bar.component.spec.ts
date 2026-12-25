@@ -637,4 +637,78 @@ describe('Audio Bar Component', () => {
 
     expect(component.isAutoVoiceoversEnabled()).toEqual(false);
   });
+
+  describe('keyboard and screen reader support', () => {
+    const pressKey = (element: HTMLElement, key: string): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', {key, cancelable: true});
+      element.dispatchEvent(event);
+      return event;
+    };
+
+    beforeEach(() => {
+      component.languageAccentDecriptions = ['English (United States)'];
+    });
+
+    it('should expose the expand control as one labelled button', () => {
+      component.audioBarIsExpanded = false;
+      fixture.detectChanges();
+
+      const expandButton: HTMLElement = fixture.nativeElement.querySelector(
+        '.e2e-test-lp-audio-expand-button'
+      );
+      expect(expandButton.getAttribute('role')).toEqual('button');
+      expect(expandButton.getAttribute('tabindex')).toEqual('0');
+      expect(expandButton.getAttribute('aria-expanded')).toEqual('false');
+      // The visible text is hidden on small screens, so the button keeps
+      // its name through the aria-label.
+      expect(expandButton.getAttribute('aria-label')).toEqual(
+        'I18N_PLAYER_AUDIO_EXPAND_TEXT'
+      );
+
+      const icons: NodeListOf<HTMLElement> =
+        expandButton.querySelectorAll('.audio-expand-icon');
+      expect(icons.length).toEqual(2);
+      icons.forEach(icon => {
+        expect(icon.getAttribute('aria-hidden')).toEqual('true');
+        expect(icon.hasAttribute('tabindex')).toBeFalse();
+      });
+    });
+
+    it('should expand the audio bar on Enter and Space', () => {
+      component.audioBarIsExpanded = false;
+      fixture.detectChanges();
+      const expandSpy = spyOn(component, 'expandAudioBar');
+      const expandButton: HTMLElement = fixture.nativeElement.querySelector(
+        '.e2e-test-lp-audio-expand-button'
+      );
+
+      pressKey(expandButton, 'Enter');
+      expect(expandSpy).toHaveBeenCalledTimes(1);
+
+      const spaceEvent = pressKey(expandButton, ' ');
+      expect(expandSpy).toHaveBeenCalledTimes(2);
+      // The page should not scroll when Space is pressed on the button.
+      expect(spaceEvent.defaultPrevented).toBeTrue();
+    });
+
+    it('should let keyboard users collapse the audio bar', () => {
+      component.audioBarIsExpanded = true;
+      fixture.detectChanges();
+      const collapseSpy = spyOn(component, 'collapseAudioBar');
+      const collapseButton: HTMLElement = fixture.nativeElement.querySelector(
+        '.audio-collapse-button'
+      );
+
+      expect(collapseButton.getAttribute('role')).toEqual('button');
+      expect(collapseButton.getAttribute('tabindex')).toEqual('0');
+      expect(collapseButton.getAttribute('aria-expanded')).toEqual('true');
+
+      pressKey(collapseButton, 'Enter');
+      expect(collapseSpy).toHaveBeenCalledTimes(1);
+
+      const spaceEvent = pressKey(collapseButton, ' ');
+      expect(collapseSpy).toHaveBeenCalledTimes(2);
+      expect(spaceEvent.defaultPrevented).toBeTrue();
+    });
+  });
 });
