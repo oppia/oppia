@@ -416,6 +416,8 @@ describe('CheckpointProgressService', () => {
           exploration_id: 'exp_1',
           exp_summary_dict: {
             id: 'exp_1',
+            activity_type: 'exploration',
+            created_on_msec: 0,
             title: 'Exp 1',
             category: 'Algebra',
             objective: 'Obj',
@@ -431,8 +433,9 @@ describe('CheckpointProgressService', () => {
             tags: [],
           },
           completed: true,
-          thumbnail_filename: null,
-          thumbnail_bg_color: null,
+          status: 'Published',
+          thumbnail_filename: '',
+          thumbnail_bg_color: '',
         },
         {
           id: 'node_2',
@@ -446,6 +449,8 @@ describe('CheckpointProgressService', () => {
           exploration_id: 'exp_2',
           exp_summary_dict: {
             id: 'exp_2',
+            activity_type: 'exploration',
+            created_on_msec: 0,
             title: 'Exp 2',
             category: 'Algebra',
             objective: 'Obj',
@@ -461,12 +466,13 @@ describe('CheckpointProgressService', () => {
             tags: [],
           },
           completed: false,
-          thumbnail_filename: null,
-          thumbnail_bg_color: null,
+          status: 'Published',
+          thumbnail_filename: '',
+          thumbnail_bg_color: '',
         },
       ],
-      next_node_id: null,
-      completed_nodes: [],
+      topic_name: 'Topic',
+      meta_tag_content: '',
     });
     spyOn(storyViewerBackendApiService, 'fetchStoryDataAsync').and.resolveTo(
       mockStoryPlaythrough
