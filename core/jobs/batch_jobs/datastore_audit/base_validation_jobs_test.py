@@ -135,6 +135,10 @@ class MockChildValidationJob(base_validation_jobs.BaseValidationJob):
             yield base_validation_errors.BaseValidationError(
                 message='Mock validation error message', model=model
             )
+        if 'mock_info' in model.id:
+            yield job_run_result.JobRunResult.as_stdout(
+                'Mock info message for %s' % model.id
+            )
 
     def validate_domain_object(
         self, unused_model: base_models.BaseModel
@@ -266,6 +270,22 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
                     'Mock validation error message', model
                 ).stderr
             ),
+        )
+
+    def test_results_reported_as_information_keep_their_messages(
+        self,
+    ) -> None:
+        model1 = self.create_model(base_models.BaseModel, id='mock_info_1')
+        model2 = self.create_model(base_models.BaseModel, id='mock_info_2')
+        self.put_multi([model1, model2])
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'JobRunResult: Mock info message for mock_info_1\n'
+                    'Mock info message for mock_info_2'
+                )
+            ]
         )
 
     def test_get_validation_fns_not_implemented(self) -> None:

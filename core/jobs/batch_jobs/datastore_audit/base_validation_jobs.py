@@ -66,24 +66,31 @@ This class must implement the following methods:
 def _to_job_run_result(
     group: Tuple[str, Iterable[job_run_result.JobRunResult]],
 ) -> job_run_result.JobRunResult:
-    """Combines the errors of one type into a single job run result.
+    """Combines the results of one type into a single job run result.
 
     The job runner stores the job's output with JobRunResult.accumulate, so
     every element of the output must be a JobRunResult.
 
     Args:
-        group: tuple(str, iterable(JobRunResult)). The error type and the
-            errors of that type.
+        group: tuple(str, iterable(JobRunResult)). The result type and the
+            results of that type.
 
     Returns:
-        JobRunResult. A result whose stderr is the error type followed by the
-        first ERROR_TRUNCATION_LIMIT error messages, sorted, one per line.
+        JobRunResult. A result whose text is the result type followed by the
+        first ERROR_TRUNCATION_LIMIT messages, sorted, one per line. It is
+        written to stderr if any of the results has a stderr, and to stdout
+        otherwise, so that results a job reports as information keep their
+        messages.
     """
-    error_type, errors = group
-    messages = sorted(error.stderr for error in errors)[:ERROR_TRUNCATION_LIMIT]
-    return job_run_result.JobRunResult.as_stderr(
-        '%s: %s' % (error_type, '\n'.join(messages))
-    )
+    result_type, grouped_results = group
+    results = list(grouped_results)
+    messages = sorted(result.stderr or result.stdout for result in results)[
+        :ERROR_TRUNCATION_LIMIT
+    ]
+    output = '%s: %s' % (result_type, '\n'.join(messages))
+    if any(result.stderr for result in results):
+        return job_run_result.JobRunResult.as_stderr(output)
+    return job_run_result.JobRunResult.as_stdout(output)
 
 
 # TODO(oppia-web-developer-docs#464): Create wiki page for pointers on writing
