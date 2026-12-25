@@ -215,8 +215,8 @@ def main(args: Optional[Sequence[str]] = None) -> None:
         if not parsed_args.skip_build:
             build.main(args=['--prod_env', '--skip_ng_build'])
         else:
-            # build.main() sets DEV_MODE and EMULATOR_MODE in constants.ts, so
-            # keep those values in sync when the build is skipped.
+            # Build.main() sets DEV_MODE and EMULATOR_MODE in constants.ts, so
+            # Keep those values in sync when the build is skipped.
             common.modify_constants(prod_env=True, emulator_mode=True)
 
         # --configuration=production requires a matching
