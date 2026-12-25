@@ -635,6 +635,14 @@ describe('Topics and skills dashboard page component', () => {
     componentInstance.activeTab = componentInstance.TAB_NAME_TOPICS;
     fixture.detectChanges();
 
+    const tabListEl: HTMLUListElement = fixture.nativeElement.querySelector(
+      'ul.dashboard-tabs[role="tablist"]'
+    );
+    expect(tabListEl).not.toBeNull();
+    expect(
+      tabListEl.querySelectorAll('li[role="presentation"] > button[role="tab"]')
+        .length
+    ).toEqual(2);
     const topicsTabBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
       '.e2e-test-topics-tab'
     );
