@@ -1769,8 +1769,6 @@ export class TopicManager extends BaseUser {
 
   /**
    * Scrolls the story editor into position before capturing a screenshot.
-   * On desktop, scrolls to the top of the page where the story card and
-   * chapters list sit side-by-side. On mobile, ensures the chapters list is
    * Ensures the chapter list is expanded on mobile and scrolls the chapters
    * container or a specific chapter or adventure title into view. When
    * targetText is omitted on desktop, scrolls to the top of the page.
