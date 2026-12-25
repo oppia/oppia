@@ -16,7 +16,7 @@
  * @fileoverview Super Admin users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Locator, Page} from '@playwright/test';
 import {LoggedInUser} from './logged-in-user';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -26,6 +26,8 @@ const adminPageActivitiesTab = testConstants.URLs.AdminPageActivitiesTab;
 const generateBlogPostButton = '.e2e-test-generate-blog-post';
 const actionStatusMessageSelector = '.e2e-test-status-message';
 const adminPageMiscTab = testConstants.URLs.AdminPageMiscTab;
+const adminPagePlatformParametersTab =
+  testConstants.URLs.AdminPagePlatformParametersTab;
 
 const topicManagerRole = testConstants.Roles.TOPIC_MANAGER;
 
@@ -53,6 +55,23 @@ const saveAutogenerationToggleButtonSelector =
   '.e2e-test-save-autogeneration-toggle-button';
 const enableAutogenerationToggleSelector =
   '.e2e-test-cloud-service-autogeneration-toggle';
+
+// Platform Parameters.
+const platformParameterTabContainerSelector =
+  'oppia-admin-platform-parameters-tab';
+const platformParameterSelector = '.e2e-test-platform-param';
+const platformParameterNameSelector = '.e2e-test-parameter-name';
+const platformParameterDefaultValueSelector = '.e2e-test-param-default-value';
+const platformParameterDefaultValueContainerSelector =
+  '.e2e-test-platform-param-default-value-container';
+const platformParameterValueInputSelector = '.e2e-test-text-input';
+const editPlatformParameterButtonSelector = '.oppia-edit-param-button button';
+const savePlatformParameterButtonSelector = '.save-button-container button';
+const addRuleButtonSelector = '.e2e-test-parameter-add-rule-button';
+const addConditionButtonSelector = '.e2e-test-add-condition-button';
+const conditionValueDropdownSelector = '.e2e-test-server-mode-selector';
+const ruleItemSelector = '.oppia-rule-item';
+const ruleItemHeaderSelector = '.oppia-rule-item-header';
 
 export class SuperAdmin extends LoggedInUser {
   /**
@@ -334,6 +353,136 @@ export class SuperAdmin extends LoggedInUser {
     for (let i = 0; i < numBlogs; i++) {
       await this.generateDummyBlogPost();
     }
+  }
+
+  /**
+   * Navigates to the admin page platform parameters tab.
+   */
+  async navigateToAdminPagePlatformParametersTab(): Promise<void> {
+    await this.goto(adminPagePlatformParametersTab);
+    await this.expectElementToBeVisible(platformParameterTabContainerSelector);
+  }
+
+  /**
+   * Returns the locator for the card of the given platform parameter.
+   * @param {string} parameterName - The name of the platform parameter.
+   */
+  private getPlatformParameterLocator(parameterName: string): Locator {
+    return this.page.locator(platformParameterSelector).filter({
+      has: this.page
+        .locator(platformParameterNameSelector)
+        .getByText(parameterName, {exact: true}),
+    });
+  }
+
+  /**
+   * Changes the default value of a platform parameter, without saving it.
+   * @param {string} parameterName - The name of the platform parameter.
+   * @param {string} value - The new default value.
+   */
+  async changeDefaultValueOfPlatformParameter(
+    parameterName: string,
+    value: string
+  ): Promise<void> {
+    const platformParameter = this.getPlatformParameterLocator(parameterName);
+    await platformParameter
+      .locator(editPlatformParameterButtonSelector)
+      .click();
+
+    const defaultValueInput = platformParameter
+      .locator(platformParameterDefaultValueContainerSelector)
+      .locator(platformParameterValueInputSelector);
+    await defaultValueInput.fill(value);
+    await expect(defaultValueInput).toHaveValue(value);
+  }
+
+  /**
+   * Adds a rule with a single condition to a platform parameter, without
+   * saving it.
+   * @param {string} parameterName - The name of the platform parameter.
+   * @param {string} condition - The condition value to select (e.g. 'Web').
+   * @param {string} ruleValue - The parameter value when the rule matches.
+   */
+  async addRuleToPlatformParameter(
+    parameterName: string,
+    condition: string,
+    ruleValue: string
+  ): Promise<void> {
+    const platformParameter = this.getPlatformParameterLocator(parameterName);
+    await platformParameter
+      .locator(editPlatformParameterButtonSelector)
+      .click();
+    await platformParameter.locator(addRuleButtonSelector).click();
+
+    // New rules are always added below the existing ones.
+    const newRule = platformParameter.locator(ruleItemSelector).last();
+    await newRule.locator(addConditionButtonSelector).click();
+    await newRule
+      .locator(conditionValueDropdownSelector)
+      .selectOption(condition);
+
+    const ruleValueInput = newRule.locator(platformParameterValueInputSelector);
+    await ruleValueInput.fill(ruleValue);
+    await expect(ruleValueInput).toHaveValue(ruleValue);
+  }
+
+  /**
+   * Saves the changes made to a platform parameter.
+   * @param {string} parameterName - The name of the platform parameter.
+   */
+  async savePlatformParameterChanges(parameterName: string): Promise<void> {
+    const saveButton = this.getPlatformParameterLocator(parameterName).locator(
+      savePlatformParameterButtonSelector
+    );
+    // The status message isn't cleared between saves, so wait for the save
+    // request to succeed before checking the message.
+    const responsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes('/adminhandler') &&
+        response.request().method() === 'POST' &&
+        response.status() === 200
+    );
+    // The commit message prompt opened by this click is accepted by the page
+    // dialog handler.
+    await saveButton.click();
+    await responsePromise;
+    await this.expectActionStatusMessageToBe('Saved successfully.');
+    await expect(saveButton).toBeDisabled();
+  }
+
+  /**
+   * Checks if a platform parameter has the given default value.
+   * @param {string} parameterName - The name of the platform parameter.
+   * @param {string} expectedValue - The expected default value.
+   */
+  async expectPlatformParameterToHaveDefaultValue(
+    parameterName: string,
+    expectedValue: string
+  ): Promise<void> {
+    await expect(
+      this.getPlatformParameterLocator(parameterName).locator(
+        platformParameterDefaultValueSelector
+      )
+    ).toHaveText(expectedValue);
+  }
+
+  /**
+   * Checks if a platform parameter has a rule with the given condition and
+   * value.
+   * @param {string} parameterName - The name of the platform parameter.
+   * @param {string} expectedCondition - The expected condition.
+   * @param {string} expectedValue - The expected value.
+   */
+  async expectPlatformParameterToHaveRule(
+    parameterName: string,
+    expectedCondition: string,
+    expectedValue: string
+  ): Promise<void> {
+    const matchingRule = this.getPlatformParameterLocator(parameterName)
+      .locator(ruleItemHeaderSelector)
+      .filter({has: this.page.getByText(expectedCondition, {exact: true})})
+      .filter({has: this.page.getByText(expectedValue, {exact: true})});
+    await expect(matchingRule).toBeVisible();
   }
 }
 
