@@ -131,7 +131,7 @@ test.describe('Lesson Creator', function () {
       'confirm'
     );
 
-    await loggedInLearner.clickReportLessonButton(true);
+    await loggedInLearner.clickReportLessonButton();
     await loggedInLearner.selectReportIssueChip('typo');
     await loggedInLearner.submitFeedbackInTextArea(
       'There is a typo in the question text.'
@@ -217,7 +217,6 @@ test.describe('Lesson Creator', function () {
       'There is a typo in the question text.'
     );
 
-    await lessonCreator.expectScreenshotToMatch('reportEntryDetailedView');
     await lessonCreator.verifyExplorationFeedbackDetailView(
       'report',
       'Open',
@@ -231,6 +230,7 @@ test.describe('Lesson Creator', function () {
       'Typo'
     );
     await lessonCreator.verifyFeedbackDetailScreenshotSection();
+    await lessonCreator.expectScreenshotToMatch('reportEntryDetailedView');
 
     await lessonCreator.verifyFeedbackDetailPageLessonContextSection(
       expId,
@@ -270,7 +270,9 @@ test.describe('Lesson Creator', function () {
       'Feedback status updated to compliment.'
     );
 
-    await lessonCreator.page.evaluate(() => window.scrollTo(0, 0));
+    await lessonCreator.page
+      .locator('.e2e-test-feedback-detail-action-compliment-status-btn')
+      .evaluate(el => el.scrollIntoView({block: 'center'}));
     await lessonCreator.expectScreenshotToMatch('feedbackAfterStatusChange');
 
     await lessonCreator.verifyExplorationFeedbackDetailView(

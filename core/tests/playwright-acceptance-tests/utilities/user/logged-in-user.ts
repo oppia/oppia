@@ -2833,22 +2833,26 @@ export class LoggedInUser extends BaseUser {
   async findFeedbackTableRow(
     description: string
   ): Promise<ElementHandle<Element>> {
-    await this.expectElementToBeVisible(feedbackTableRow, true);
-    const rows = await this.page.$$(feedbackTableRow);
-    for (const row of rows) {
-      const rowDescription = await row.$eval(
-        feedbackTableRowDescription,
-        el => el.textContent?.trim() || ''
-      );
-
-      if (rowDescription === description) {
-        return row;
-      }
-    }
-
-    throw new Error(
-      `Feedback row with description "${description}" not found.`
+    const escapedDescription = description.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      '\\$&'
     );
+    const matchingRowLocator = this.page
+      .locator(feedbackTableRow)
+      .filter({
+        has: this.page.locator(feedbackTableRowDescription, {
+          hasText: new RegExp(`^\\s*${escapedDescription}\\s*$`),
+        }),
+      })
+      .first();
+    await expect(matchingRowLocator).toBeVisible();
+    const rowHandle = await matchingRowLocator.elementHandle();
+    if (!rowHandle) {
+      throw new Error(
+        `Feedback row with description "${description}" not found.`
+      );
+    }
+    return rowHandle;
   }
 
   /**
@@ -3229,7 +3233,7 @@ export class LoggedInUser extends BaseUser {
       );
     } else {
       await this.expectElementToBeVisible(
-        feedbackDetailPageEmptyReplyText,
+        feedbackDetailPageRepliesSection,
         false
       );
     }
@@ -3388,23 +3392,25 @@ export class LoggedInUser extends BaseUser {
   }
 
   /**
-   * Verifies clickability of the selected and other status action buttons.
+   * Verifies disabled and enabled state of the selected and other status action buttons.
    * @param {string} selectedStatus - The currently selected status.
-   * @param {string} otherStatus - Another status expected to remain clickable.
+   * @param {string} otherStatus - Another status expected to remain enabled.
    */
   async verifyFeedbackStatusActions(
     selectedStatus: string,
     otherStatus: string
   ): Promise<void> {
-    await this.expectElementToBeClickable(
-      `.e2e-test-feedback-detail-action-${selectedStatus}-status-btn`,
-      false
-    );
+    await expect(
+      this.page.locator(
+        `.e2e-test-feedback-detail-action-${selectedStatus}-status-btn`
+      )
+    ).toBeDisabled();
 
-    await this.expectElementToBeClickable(
-      `.e2e-test-feedback-detail-action-${otherStatus}-status-btn`,
-      true
-    );
+    await expect(
+      this.page.locator(
+        `.e2e-test-feedback-detail-action-${otherStatus}-status-btn`
+      )
+    ).toBeEnabled();
   }
 }
 

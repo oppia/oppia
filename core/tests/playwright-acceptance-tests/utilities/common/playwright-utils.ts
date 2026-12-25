@@ -1603,9 +1603,9 @@ export class BaseUser {
 
   /**
    * Clicks an anchor element matching the given visible text and returns the
-   * newly opened page after checking that its URL starts with the expected URL.
+   * newly opened page after checking that its URL matches the expected URL.
    * @param {string} anchorInnerText - The visible text of the anchor link.
-   * @param {string} expectedDestinationPageUrl - The expected URL prefix.
+   * @param {string} expectedDestinationPageUrl - The expected destination URL.
    * @param {boolean} closePage - Whether to close the new tab automatically.
    * @param {Page} context - The page containing the anchor link.
    */
@@ -1626,12 +1626,12 @@ export class BaseUser {
     await newTab.waitForLoadState('domcontentloaded');
 
     const finalUrl = newTab.url();
-    if (!finalUrl.startsWith(expectedDestinationPageUrl)) {
+    if (!doesDestinationUrlMatch(finalUrl, expectedDestinationPageUrl)) {
       if (closePage) {
         await newTab.close();
       }
       throw new Error(
-        `Expected new tab URL to start with "${expectedDestinationPageUrl}", ` +
+        `Expected new tab URL to match "${expectedDestinationPageUrl}", ` +
           `but got "${finalUrl}".`
       );
     }
@@ -1643,6 +1643,74 @@ export class BaseUser {
     return newTab;
   }
 }
+
+/**
+ * Compares an opened tab's URL against an expected destination URL, allowing
+ * the /explore/{expId} to /lesson/{expId} redirect while enforcing exact
+ * origin, path, hash, and query parameter matching.
+ * @param {string} actualUrl - The final URL observed in the new tab.
+ * @param {string} expectedUrl - The expected destination URL.
+ */
+export const doesDestinationUrlMatch = (
+  actualUrl: string,
+  expectedUrl: string
+): boolean => {
+  if (actualUrl === expectedUrl) {
+    return true;
+  }
+
+  let actual: URL;
+  let expected: URL;
+  try {
+    actual = new URL(actualUrl);
+    expected = new URL(expectedUrl);
+  } catch {
+    return false;
+  }
+
+  if (actual.origin !== expected.origin || actual.hash !== expected.hash) {
+    return false;
+  }
+
+  const expectedExplorePrefix = '/explore/';
+  const actualLessonPrefix = '/lesson/';
+  const isExploreToLessonRedirect =
+    expected.pathname.startsWith(expectedExplorePrefix) &&
+    actual.pathname.startsWith(actualLessonPrefix);
+
+  if (isExploreToLessonRedirect) {
+    const expectedExpId = expected.pathname.slice(expectedExplorePrefix.length);
+    const actualExpId = actual.pathname.slice(actualLessonPrefix.length);
+    if (!expectedExpId || expectedExpId !== actualExpId) {
+      return false;
+    }
+  } else if (actual.pathname !== expected.pathname) {
+    return false;
+  }
+
+  const actualKeys = Array.from(new Set(actual.searchParams.keys())).sort();
+  const expectedKeys = Array.from(new Set(expected.searchParams.keys())).sort();
+  if (actualKeys.length !== expectedKeys.length) {
+    return false;
+  }
+
+  for (let i = 0; i < expectedKeys.length; i++) {
+    if (actualKeys[i] !== expectedKeys[i]) {
+      return false;
+    }
+    const key = expectedKeys[i];
+    const actualValues = actual.searchParams.getAll(key);
+    const expectedValues = expected.searchParams.getAll(key);
+    if (
+      actualValues.length !== expectedValues.length ||
+      actualValues.some((val, idx) => val !== expectedValues[idx])
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+};
 
 export const BaseUserFactory = (page: Page): BaseUser => {
   return new BaseUser(page);

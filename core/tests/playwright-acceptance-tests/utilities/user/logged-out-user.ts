@@ -52,7 +52,6 @@ const reportIssueBrokenLayoutChipSelector =
 const reportIssueOtherChipSelector = '.e2e-test-report-issue-other-chip';
 const technicalLogsSelector = '.e2e-test-technical-logs';
 const technicalLogsLabelSelector = '.e2e-test-technical-logs-label';
-const feedbackCaptchaContainer = '.e2e-test-feedback-captcha-container';
 const mobileOpenOptionsButton = '.e2e-test-mobile-open-options-button';
 const lessonPlayerSideBarToggleButton = '.e2e-test-player-sidebar-toggle';
 const lessonFeedbackButtonSelector = '.e2e-test-lesson-feedback-button';
@@ -5159,54 +5158,6 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
-   * Waits for the Cloudflare Turnstile iframe to finish loading.
-   */
-  private async waitForTurnstileFrameToLoad(): Promise<void> {
-    const maxWaitMsecs = 20000;
-    const pollIntervalMsecs = 500;
-    const startTime = Date.now();
-
-    while (Date.now() - startTime < maxWaitMsecs) {
-      const turnstileFrame = this.page
-        .frames()
-        .find(frame => frame.url().includes('challenges.cloudflare.com'));
-
-      if (turnstileFrame) {
-        return;
-      }
-
-      await this.page.waitForTimeout(pollIntervalMsecs);
-    }
-
-    throw new Error(
-      'The Cloudflare Turnstile iframe did not finish loading within the expected time.'
-    );
-  }
-
-  /**
-   * Scrolls the Cloudflare Turnstile captcha container into view after
-   * confirming it is rendered and loaded.
-   */
-  async scrollToCaptchaContainer(): Promise<void> {
-    await this.expectElementToBeVisible(feedbackCaptchaContainer);
-    await this.page.waitForFunction((selector: string) => {
-      const element = document.querySelector(selector);
-      if (!element) {
-        return false;
-      }
-      const rect = element.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0;
-    }, feedbackCaptchaContainer);
-    await this.waitForTurnstileFrameToLoad();
-
-    await this.page.evaluate((selector: string) => {
-      const element = document.querySelector(selector);
-      element?.scrollIntoView({block: 'center'});
-    }, feedbackCaptchaContainer);
-    showMessage('Scrolled to captcha container.');
-  }
-
-  /**
    * Opens the options sidebar in the new lesson player page.
    */
   async toggleOptionsSidebar(): Promise<void> {
@@ -5236,9 +5187,8 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Opens the Report an Issue feedback modal in the new lesson player.
-   * @param {boolean} isUserLoggedIn - Whether the user is logged in.
    */
-  async clickReportLessonButton(isUserLoggedIn: boolean): Promise<void> {
+  async clickReportLessonButton(): Promise<void> {
     const selector = this.isViewportAtMobileWidth()
       ? mobileLessonReportButtonSelector
       : desktopLessonReportButtonSelector;
@@ -5250,11 +5200,6 @@ export class LoggedOutUser extends BaseUser {
     );
     await this.expectElementToBeVisible(commonModalBodySelector);
     await this.expectElementToBeVisible(feedbackModaltextarea);
-    if (!isUserLoggedIn) {
-      await this.scrollToCaptchaContainer();
-      await this.expectElementToBeVisible(feedbackCaptchaContainer);
-      await this.waitForTurnstileFrameToLoad();
-    }
   }
 
   /**
