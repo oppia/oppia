@@ -104,7 +104,7 @@ export class VoiceoverAdmin extends BaseUser {
             navigationDropdownInMobileVisibleSelector,
             {hidden: true, timeout: 10000}
           );
-        } catch (error) {
+        } catch {
           await this.page.click(mobileNavbarDropdown);
           await this.page.waitForSelector(
             navigationDropdownInMobileVisibleSelector,
@@ -246,7 +246,11 @@ export class VoiceoverAdmin extends BaseUser {
             {visible: true}
           );
           showMessage(voiceArtists[i] + ' has been added as a voice artist.');
-        } catch (error) {
+        } catch (errorValue) {
+          const error =
+            errorValue instanceof Error
+              ? errorValue
+              : new Error(String(errorValue));
           throw new Error(
             `${voiceArtists[i]} is not added.\n` +
               `Original Error: ${error.stack}`

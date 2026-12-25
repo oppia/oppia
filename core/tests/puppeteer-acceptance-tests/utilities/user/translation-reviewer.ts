@@ -148,7 +148,11 @@ export class TranslationReviewer extends BaseUser {
         if (opportunityItem) {
           break;
         }
-      } catch (error) {
+      } catch (errorValue) {
+        const error =
+          errorValue instanceof Error
+            ? errorValue
+            : new Error(String(errorValue));
         // A row that the reload detached mid-search is retried rather than
         // reported, since the list is about to render the same row again.
         // Puppeteer only signals this in the message of the error it throws.

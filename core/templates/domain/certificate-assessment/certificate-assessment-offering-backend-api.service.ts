@@ -126,6 +126,14 @@ interface SubmitCertificateAssessmentBackendResponse {
 export class CertificateAssessmentOfferingBackendApiService {
   constructor(private http: HttpClient) {}
 
+  private getErrorMessage(errorResponse: unknown): string | undefined {
+    const errorObject = errorResponse as {
+      error?: {error?: string};
+      message?: string;
+    };
+    return errorObject?.error?.error || errorObject?.message;
+  }
+
   private getCertificateOfferingByIdHandlerUrl(certificateId: string): string {
     return CertificateAssessmentDomainConstants.CERTIFICATE_ASSESSMENT_OFFERING_BY_ID_HANDLER_URL.replace(
       '<certificate_id>',
@@ -225,7 +233,7 @@ export class CertificateAssessmentOfferingBackendApiService {
         version: response.certificate_offering.version,
       });
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      throw this.getErrorMessage(errorResponse);
     }
   }
 
@@ -252,7 +260,7 @@ export class CertificateAssessmentOfferingBackendApiService {
         .toPromise();
       return response.certificate_id;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      throw this.getErrorMessage(errorResponse);
     }
   }
 
@@ -280,7 +288,7 @@ export class CertificateAssessmentOfferingBackendApiService {
         .toPromise();
       return response.certificate_id;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      throw this.getErrorMessage(errorResponse);
     }
   }
 
@@ -292,7 +300,7 @@ export class CertificateAssessmentOfferingBackendApiService {
         .delete<void>(this.getCertificateOfferingByIdHandlerUrl(certificateId))
         .toPromise();
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      throw this.getErrorMessage(errorResponse);
     }
   }
 
@@ -312,7 +320,7 @@ export class CertificateAssessmentOfferingBackendApiService {
         .toPromise();
       return response;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      throw this.getErrorMessage(errorResponse);
     }
   }
 
@@ -334,7 +342,7 @@ export class CertificateAssessmentOfferingBackendApiService {
         )
       );
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      throw this.getErrorMessage(errorResponse);
     }
   }
 
@@ -349,7 +357,7 @@ export class CertificateAssessmentOfferingBackendApiService {
         .toPromise();
       return response;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      throw this.getErrorMessage(errorResponse);
     }
   }
 
@@ -364,7 +372,7 @@ export class CertificateAssessmentOfferingBackendApiService {
         .toPromise();
       return response.attempts;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      throw this.getErrorMessage(errorResponse);
     }
   }
 
@@ -386,15 +394,19 @@ export class CertificateAssessmentOfferingBackendApiService {
       // Propagate a structured backend error (with error_type and
       // remaining_minutes) so the caller can translate it; otherwise fall
       // back to the usual error string.
-      const backendError = errorResponse?.error;
+      const errorObject = errorResponse as {
+        error?: {error?: string; error_type?: string};
+        message?: string;
+      };
+      const backendError = errorObject?.error;
       if (
         backendError &&
         typeof backendError === 'object' &&
-        (backendError as {error_type?: string}).error_type !== undefined
+        backendError.error_type !== undefined
       ) {
         throw backendError;
       }
-      throw errorResponse?.error?.error || errorResponse?.message;
+      throw this.getErrorMessage(errorResponse);
     }
   }
 
@@ -411,7 +423,7 @@ export class CertificateAssessmentOfferingBackendApiService {
         .toPromise();
       return response;
     } catch (errorResponse) {
-      throw errorResponse?.error?.error || errorResponse.message;
+      throw this.getErrorMessage(errorResponse);
     }
   }
 }

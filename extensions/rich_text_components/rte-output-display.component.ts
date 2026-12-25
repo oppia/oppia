@@ -503,8 +503,11 @@ export class RteOutputDisplayComponent implements OnInit, AfterViewInit {
       this.node = this.oppiaHtmlParserService.constructFromDomParser(dom);
     } catch (e) {
       const additionalInfo = '\nRTE String: ' + this.rteString;
-      e.message += additionalInfo;
-      throw e;
+      if (e instanceof Error) {
+        e.message += additionalInfo;
+        throw e;
+      }
+      throw new Error(String(e) + additionalInfo);
     }
     const dfs = (node: OppiaRteNode | TextNode) => {
       const portal = this._getTemplatePortal(node);
