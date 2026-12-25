@@ -651,10 +651,16 @@ describe('AudioPlayerService', () => {
 
   it('should handle seek grace and buffered fallback', fakeAsync(() => {
     const howlHandlers: Record<string, () => void> = {};
+    let isPlaying = false;
     let currentSeek: unknown = 10;
     const seekSpy = jasmine.createSpy('seek').and.callFake(() => currentSeek);
-    const playSpy = jasmine.createSpy('play').and.returnValue(1);
-    const pauseSpy = jasmine.createSpy('pause');
+    const playSpy = jasmine.createSpy('play').and.callFake(() => {
+      isPlaying = true;
+      return 1;
+    });
+    const pauseSpy = jasmine.createSpy('pause').and.callFake(() => {
+      isPlaying = false;
+    });
     const mockNode = {
       currentTime: 25,
       buffered: {
@@ -680,7 +686,7 @@ describe('AudioPlayerService', () => {
       seek: seekSpy,
       play: playSpy,
       pause: pauseSpy,
-      playing: () => true,
+      playing: () => isPlaying,
       duration: () => 30,
       _sounds: [{_node: mockNode}],
     } as unknown as Howl);

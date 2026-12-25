@@ -452,6 +452,7 @@ describe('Audio preloader service', () => {
     expect(
       audioPreloaderService.getFilenamesOfAudioCurrentlyDownloading()
     ).toEqual(['b.mp3']);
+    audioPreloaderService.cancelPreloading();
   });
 
   it('should check whether an audio file is currently loading', () => {
