@@ -21,6 +21,7 @@ from __future__ import annotations
 import datetime
 
 from core import utils
+from core.domain import beam_job_domain_errors
 from core.jobs import base_jobs
 
 from typing import Dict, List, Optional, Type, Union
@@ -193,3 +194,55 @@ class AggregateBeamJobRunResult:
             'stdout': self.stdout,
             'stderr': self.stderr,
         }
+
+
+class BeamJobRunResult:
+    """Encapsulates a single result batch of an Apache Beam job run.
+
+    Attributes:
+        job_id: str. The ID of the BeamJobRunModel corresponding to the result.
+        stdout: str|None. The standard output produced by the job batch.
+        stderr: str|None. The error output produced by the job batch.
+    """
+
+    def __init__(
+        self,
+        job_id: str,
+        stdout: Optional[str] = None,
+        stderr: Optional[str] = None,
+        validate_on_init: bool = True,
+    ) -> None:
+        """Initializes a new instance of BeamJobRunResult.
+
+        Args:
+            job_id: str. The ID of the BeamJobRunModel.
+            stdout: str|None. The standard output produced by the job batch.
+            stderr: str|None. The error output produced by the job batch.
+            validate_on_init: bool. Whether to run validate() on initialization.
+        """
+        self.job_id = job_id
+        self.stdout = stdout
+        self.stderr = stderr
+        if validate_on_init:
+            self.validate()
+
+    def validate(self) -> None:
+        """Validates the BeamJobRunResult object.
+
+        Raises:
+            InvalidJobIdError. Raised when job_id is not a non-empty string.
+            InvalidOutputTypeError. Raised when stdout or stderr is neither a
+                string nor None.
+        """
+        if not isinstance(self.job_id, str) or not self.job_id:
+            raise beam_job_domain_errors.InvalidJobIdError(
+                'job_id must be a non-empty string.'
+            )
+        if self.stdout is not None and not isinstance(self.stdout, str):
+            raise beam_job_domain_errors.InvalidOutputTypeError(
+                'stdout must be a string or None.'
+            )
+        if self.stderr is not None and not isinstance(self.stderr, str):
+            raise beam_job_domain_errors.InvalidOutputTypeError(
+                'stderr must be a string or None.'
+            )

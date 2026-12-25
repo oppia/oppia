@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 from core import utils
-from core.domain import beam_job_domain
+from core.domain import beam_job_domain, beam_job_domain_errors
 from core.jobs.batch_jobs import model_validation_jobs
 from core.tests import test_utils
 
@@ -136,3 +136,46 @@ class AggregateBeamJobRunResultTests(test_utils.TestBase):
                 'stderr': '123',
             },
         )
+
+
+class BeamJobRunResultTests(test_utils.TestBase):
+    def test_valid_beam_job_run_result(self) -> None:
+        result = beam_job_domain.BeamJobRunResult('job-1', 'abc', '123')
+        self.assertEqual(result.job_id, 'job-1')
+        self.assertEqual(result.stdout, 'abc')
+        self.assertEqual(result.stderr, '123')
+
+    def test_optional_stdout_and_stderr_allow_none_and_empty_string(
+        self,
+    ) -> None:
+        result_none = beam_job_domain.BeamJobRunResult('job-1', None, None)
+        self.assertIsNone(result_none.stdout)
+        self.assertIsNone(result_none.stderr)
+
+        result_empty = beam_job_domain.BeamJobRunResult('job-1', '', '')
+        self.assertEqual(result_empty.stdout, '')
+        self.assertEqual(result_empty.stderr, '')
+
+    def test_invalid_job_id_raises_error(self) -> None:
+        with self.assertRaisesRegex(
+            beam_job_domain_errors.InvalidJobIdError,
+            'job_id must be a non-empty string.',
+        ):
+            beam_job_domain.BeamJobRunResult('', 'abc', '123')
+
+    def test_invalid_stdout_or_stderr_type_raises_error(self) -> None:
+        result = beam_job_domain.BeamJobRunResult('job-1', None, None)
+        setattr(result, 'stdout', 123)
+        with self.assertRaisesRegex(
+            beam_job_domain_errors.InvalidOutputTypeError,
+            'stdout must be a string or None.',
+        ):
+            result.validate()
+
+        result = beam_job_domain.BeamJobRunResult('job-1', None, None)
+        setattr(result, 'stderr', 456)
+        with self.assertRaisesRegex(
+            beam_job_domain_errors.InvalidOutputTypeError,
+            'stderr must be a string or None.',
+        ):
+            result.validate()
