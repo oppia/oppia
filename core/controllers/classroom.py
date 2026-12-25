@@ -555,15 +555,16 @@ class TopicsToClassroomsRelationHandler(
 
         for classroom in classrooms:
             for topic_id in classroom.get_topic_ids():
-                topics_classroom_info_dicts[topic_id].update(
-                    {
-                        'classroom_name': classroom.name,
-                        'classroom_url_fragment': classroom.url_fragment,
-                        'feedback_recipient_email': (
-                            classroom.feedback_recipient_email
-                        ),
-                    }
-                )
+                if topic_id in topics_classroom_info_dicts:
+                    topics_classroom_info_dicts[topic_id].update(
+                        {
+                            'classroom_name': classroom.name,
+                            'classroom_url_fragment': classroom.url_fragment,
+                            'feedback_recipient_email': (
+                                classroom.feedback_recipient_email
+                            ),
+                        }
+                    )
 
         self.render_json(
             {
