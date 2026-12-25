@@ -50,6 +50,8 @@ export default {
     CreatorGuidelines: 'http://localhost:8181/creator-guidelines',
     Donate: 'http://localhost:8181/donate',
     DonatePageThanksModalURL: 'http://localhost:8181/donate?thanks=',
+    DonatePageThanksModalWatchAVideoUrl:
+      'https://www.facebook.com/oppiaorg/videos/189487953721583/',
     AboutPageThanksModalURL: 'http://localhost:8181/about?thanks=',
     EmbeddingAnExploration: 'https://oppia.github.io/#/EmbeddingAnExploration',
     ExplorationDesignTips: 'http://oppia.github.io/#/DesignTips',
@@ -87,6 +89,10 @@ export default {
     PendingAccountDeletion: 'http://localhost:8181/pending-account-deletion',
     PrivacyPolicy: 'http://localhost:8181/privacy-policy',
     ReleaseCoordinator: 'http://localhost:8181/release-coordinator',
+    RobotsTxt: 'http://localhost:8181/robots.txt',
+    SitemapXml: 'http://localhost:8181/sitemap.xml',
+    Teachers: 'http://localhost:8181/teachers',
+    Parents: 'http://localhost:8181/parents',
     VoiceoverAdmin: 'http://localhost:8181/voiceover-admin',
     splash: 'http://localhost:8181/splash',
     Teach: 'http://localhost:8181/teach',
@@ -99,7 +105,7 @@ export default {
       'https://www.idealist.org/en/nonprofit/e436a3f9282f42439350aa6f0c335072-oppia-foundation-inc-sacramento',
     WelcomeToOppia: 'https://www.oppia.org/explore/0',
     WikiPrivilegesToFirebaseAccount:
-      'https://github.com/oppia/oppia/wiki/#2-add-custom-claims-to-a-firebase-account',
+      'https://github.com/oppia/oppia/wiki/How-to-access-Oppia-webpages#method-b--grant-super-admin-via-firebase-emulator-explicit',
     Preferences: 'http://localhost:8181/preferences',
     ProfilePagePrefix: 'http://localhost:8181/profile',
     OppiaAnnounceGoogleGroup: 'https://groups.google.com/g/oppia-announce',

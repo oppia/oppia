@@ -50,6 +50,7 @@ import {
   FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendApiService,
 } from '../../../domain/exploration/read-only-exploration-backend-api.service';
+import {StateObjectsBackendDict} from '../../../domain/exploration/states.model';
 import {Question} from '../../../domain/question/question.model';
 import {State} from '../../../domain/state/state.model';
 import {UrlService} from '../../../services/contextual/url.service';
@@ -1521,8 +1522,12 @@ describe('Conversation flow service', () => {
 
   it('should resume from the backend checkpoint when the in-memory one is not set yet', fakeAsync(() => {
     const card = createCard('First', 'TextInput');
-    const states = {First: {}, Mid: {}};
+    const states: StateObjectsBackendDict = {
+      First: createState('First', true).toBackendDict(),
+      Mid: createState('Mid', true).toBackendDict(),
+    };
     conversationFlowService.displayedCard = card;
+    playerPositionService.init(() => {});
 
     spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
       false
@@ -1545,18 +1550,19 @@ describe('Conversation flow service', () => {
     spyOn(i18nLanguageCodeService, 'setI18nLanguageCode').and.callFake(
       () => {}
     );
-    spyOn(conversationFlowService, '_addNewCard').and.callFake(() => {});
-    const changeCardSpy = spyOn(
-      conversationFlowService,
-      '_changeCard'
-    ).and.callFake(() => {});
+    spyOn(cardAnimationService, 'adjustPageHeight');
+    spyOn(windowRef.nativeWindow, 'scrollTo').and.callFake(() => {});
+    const setDisplayedCardIndexSpy = spyOn(
+      playerPositionService,
+      'setDisplayedCardIndex'
+    ).and.callThrough();
     spyOn(explorationEngineService, 'getShortestPathToState').and.returnValue([
       'First',
       'Mid',
     ]);
-    spyOn(explorationEngineService, 'getStateFromStateName').and.returnValue({
-      cardIsCheckpoint: true,
-    });
+    spyOn(explorationEngineService, 'getStateFromStateName').and.returnValue(
+      createState('Mid', true)
+    );
     spyOn(explorationEngineService, 'getStateCardByName').and.callFake(
       (name: string) => createCard(name)
     );
@@ -1570,16 +1576,14 @@ describe('Conversation flow service', () => {
     ).and.returnValue(false);
     spyOn(checkpointProgressService, 'setVisitedCheckpointStateNames');
     spyOn(playerPositionService.onLoadedMostRecentCheckpoint, 'next');
+    const mockResponse = createExplorationResponse(1);
+    mockResponse.exploration.states = states;
+    mockResponse.exploration.init_state_name = 'First';
+    mockResponse.most_recently_reached_checkpoint_state_name = 'Mid';
     spyOn(
       readOnlyExplorationBackendApiService,
       'loadLatestExplorationAsync'
-    ).and.returnValue(
-      Promise.resolve({
-        version: 1,
-        exploration: {states: states, init_state_name: 'First'},
-        most_recently_reached_checkpoint_state_name: 'Mid',
-      })
-    );
+    ).and.returnValue(Promise.resolve(mockResponse));
 
     // Nothing has set the in-memory checkpoint, so its getter throws.
     expect(() =>
@@ -1592,7 +1596,7 @@ describe('Conversation flow service', () => {
     expect(
       explorationEngineService.getShortestPathToState
     ).toHaveBeenCalledWith(states, 'Mid');
-    expect(changeCardSpy).toHaveBeenCalledWith(1);
+    expect(setDisplayedCardIndexSpy).toHaveBeenCalledWith(1);
     expect(checkpointProgressService.getMostRecentlyReachedCheckpoint()).toBe(
       'Mid'
     );

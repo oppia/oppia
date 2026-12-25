@@ -30,6 +30,11 @@ const baseUrl = testConstants.URLs.BaseURL;
 const classroomsPageUrl = testConstants.URLs.ClassroomsPage;
 const communityLibraryUrl = testConstants.URLs.CommunityLibrary;
 const homeUrl = testConstants.URLs.Home;
+const creatorDashboardUrl = testConstants.URLs.CreatorDashboard;
+const learnerDashboardUrl = testConstants.URLs.LearnerDashboard;
+const moderatorPageUrl = testConstants.URLs.ModeratorPage;
+const preferencesPageUrl = testConstants.URLs.Preferences;
+const topicsAndSkillsDashboardUrl = testConstants.URLs.TopicAndSkillsDashboard;
 const contactUrl = testConstants.URLs.Contact;
 const partnershipsUrl = testConstants.URLs.Partnerships;
 
@@ -152,6 +157,7 @@ const returnToLibraryButtonSelector = '.e2e-test-exploration-return-to-library';
 const backToClassroomBreadcrumbSelectorMobile =
   '.e2e-test-mobile-breadcrumbs-classroom';
 const backToClassroomLinkSelector = '.e2e-test-classroom-name';
+const classroomHeadingSelector = 'h1.e2e-test-classroom-name';
 
 const lessonInfoButton = '.oppia-lesson-info';
 const lessonInfoCardSelector = '.oppia-lesson-info-card';
@@ -213,6 +219,24 @@ const saveProgressCloseButtonSelector = '.e2e-test-save-progress-close-button';
 // Community Library.
 const communityLibraryHeading = '.e2e-test-library-main-header';
 const communityLibraryGroupHeader = '.e2e-test-library-group-header';
+
+// Creator Guidelines page.
+const creatorGuidelinesUrl = testConstants.URLs.CreatorGuidelines;
+// "Create an Exploration" opens /creator-dashboard?mode=create, which creates
+// a new exploration and redirects to its editor at /create/<exploration_id>.
+const newExplorationEditorUrlRegex = new RegExp(`^${baseUrl}/create/[\\w-]+`);
+const explorationDesignTipsUrl = testConstants.URLs.ExplorationDesignTips;
+// The "forum" link points to /forum, which the server redirects to the Oppia
+// Google Group (feconf.GOOGLE_GROUP_URL).
+const forumUrl = `${baseUrl}/forum`;
+const forumRedirectUrlPrefix = 'https://groups.google.com/forum/';
+const forumLinkInCreatorGuidelinesPage = 'a.inline-links:text-is("forum")';
+const designTipsLinkInCreatorGuidelinesPage =
+  'a.inline-links:text-is("Design Tips")';
+const createAnExplorationButtonInCreatorGuidelinesPage =
+  'a.oppia-about-button:text-is("Create an Exploration")';
+const browseOurExplorationsButtonInCreatorGuidelinesPage =
+  'a.oppia-about-button:text-is("Browse our Explorations")';
 
 // Home Page Selectors.
 const homePageHeadingSelector =
@@ -351,6 +375,12 @@ const ourNetworkSectionSelector = '.e2e-test-dp-our-network-section';
 const thanksForDonatingDismissButton =
   'i.e2e-test-thanks-for-donating-page-dismiss-button';
 const thanksForDonatingModalOpen = '.modal-open';
+const watchAVideoButtonInDonationModal =
+  'a.e2e-test-thanks-for-donating-page-watch-a-video-button';
+const readOurBlogButtonInDonationModal =
+  'a.e2e-test-thanks-for-donating-page-read-our-blog-button';
+const donateThanksWatchAVideoUrl =
+  testConstants.URLs.DonatePageThanksModalWatchAVideoUrl;
 
 // Navbar and sidebar selectors for Donate.
 const navbarGetInvolvedTab = 'a.e2e-test-navbar-get-involved-menu';
@@ -362,6 +392,18 @@ const mobileSidebarExpandGetInvolvedMenuButton =
   'div.e2e-mobile-test-sidebar-expand-get-involved-menu';
 const mobileSidebarGetInvolvedMenuDonateButton =
   'a.e2e-mobile-test-sidebar-get-involved-menu-donate-button';
+
+// SEO and sitemap selectors and URLs.
+const teachersUrl = testConstants.URLs.Teachers;
+const parentsUrl = testConstants.URLs.Parents;
+const robotsTxtUrl = testConstants.URLs.RobotsTxt;
+const sitemapXmlUrl = testConstants.URLs.SitemapXml;
+const sitemapXmlLocTag = '<loc>';
+const metaOgTitleSelector = 'meta[property="og:title"]';
+const metaDescriptionSelector =
+  'meta[name="description"], meta[itemprop="description"]';
+const metaOgDescriptionSelector = 'meta[property="og:description"]';
+const metaApplicationNameSelector = 'meta[name="application-name"]';
 
 // Navbar and sidebar selectors for Volunteer.
 const navbarGetInvolvedTabVolunteerButton =
@@ -402,6 +444,24 @@ const parentsTeachersGuideUrl = testConstants.URLs.ParentsTeachersGuideUrl;
 const blogPageLink = new URL(testConstants.URLs.Blog).pathname;
 const blogButtonInTeachPage = '.e2e-test-teach-page-blog-button';
 const guideButtonInTeachPage = '.e2e-test-teach-page-guide-button';
+const androidUrl = testConstants.URLs.Android;
+const exploreLessonsButtonAtTheTopInTeachPage =
+  '.e2e-test-teach-page-explore-lessons-button-at-the-top';
+const exploreLessonsButtonAtTheBottomInTeachPage =
+  '.e2e-test-teach-page-explore-lessons-button-at-the-bottom';
+const getAndroidAppButtonInTeachPage =
+  '.e2e-test-teach-page-download-android-app-button';
+const testimonialCarouselSelectorInTeachPage =
+  '.e2e-test-teach-page-testimonial-carousel';
+const testimonialCarouselNamesInTeachPage =
+  testConstants.TeachPageTestimonialsNames;
+const testimonialCarouselIndicatorsInTeachPage = '.carousel-indicators li';
+const testimonialCarouselNameInTeachPage =
+  '.carousel-item.active .e2e-test-teach-page-testimonial-name';
+const testimonialCarouselNextButton =
+  '.e2e-test-teach-page-testimonial-carousel-next-btn';
+const testimonialCarouselPrevButton =
+  '.e2e-test-teach-page-testimonial-carousel-prev-btn';
 const lessonCreatorLinkedInUrl = testConstants.URLs.LessonCreatorLinkedInUrl;
 const lessonCreatorLinkedinButtonInTeachPage =
   '.e2e-test-teach-page-linkedin-button';
@@ -459,6 +519,15 @@ const blogCardTagContainerSelector = '.blog-card-tag-container';
 const blogShareButtonSelector = '.share-blog-post-button';
 const blogSuggestedForYouSectionSelector = '.post-to-recommend-section';
 const blogSuggestedForYouHeadingSelector = '.post-to-recommend-section-heading';
+
+// Contact Us selectors and URLs.
+const navbarGetInvolvedTabContactUsButton =
+  'a.e2e-test-navbar-get-involved-menu-contact-us-button';
+const mobileSidebarGetInvolvedMenuContactUsButton =
+  'a.e2e-mobile-test-sidebar-get-involved-menu-contact-us-button';
+const contactUsSubheadingSelector = '.e2e-test-contact-subheading';
+const contactUsContentCard = '.e2e-test-contact-page-content';
+const contactUsContentCardHeadingSelector = `${contactUsContentCard} h2`;
 
 export class LoggedOutUser extends BaseUser {
   /**
@@ -2116,14 +2185,24 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Verifies that the current page URL matches the expected classroom page URL.
+   * @param {string} classroomURLFragment - The expected classroom URL fragment.
+   * @param {string} [expectedClassroomName] - The expected classroom heading.
    */
-  async expectToBeInClassroomPage(classroomURLFragment: string): Promise<void> {
+  async expectToBeInClassroomPage(
+    classroomURLFragment: string,
+    expectedClassroomName?: string
+  ): Promise<void> {
     const expectedUrl = `${testConstants.URLs.ClassroomsPage}/${classroomURLFragment}`;
 
     await this.page.waitForFunction(
       (url: string) => window.location.href === url,
       expectedUrl
     );
+    if (expectedClassroomName !== undefined) {
+      await expect(this.page.locator(classroomHeadingSelector)).toHaveText(
+        expectedClassroomName
+      );
+    }
   }
 
   /**
@@ -2355,6 +2434,71 @@ export class LoggedOutUser extends BaseUser {
     verifyURL: boolean = true
   ): Promise<void> {
     await this.goto(communityLibraryUrl, verifyURL);
+  }
+
+  /**
+   * Navigates to the Creator Guidelines page.
+   */
+  async navigateToCreatorGuidelinesPage(): Promise<void> {
+    await this.goto(creatorGuidelinesUrl);
+  }
+
+  /**
+   * Checks that the "forum" link on the Creator Guidelines page points to
+   * /forum, and that /forum redirects to the Oppia Google Group. The Google
+   * Group is not opened, since it is an external site.
+   */
+  async expectForumLinkOnCreatorGuidelinesPageToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(forumLinkInCreatorGuidelinesPage, '/forum');
+
+    const response = await this.page.request.get(forumUrl, {maxRedirects: 0});
+    expect(response.status()).toBe(302);
+    expect(response.headers().location).toContain(forumRedirectUrlPrefix);
+  }
+
+  /**
+   * Checks that the "Design Tips" link on the Creator Guidelines page points to
+   * the Design Tips page. The link is not opened, since it leads to an
+   * external site.
+   */
+  async expectDesignTipsLinkOnCreatorGuidelinesPageToBeCorrect(): Promise<void> {
+    await this.expectLinkToHaveHref(
+      designTipsLinkInCreatorGuidelinesPage,
+      explorationDesignTipsUrl
+    );
+  }
+
+  /**
+   * Clicks the "Create an Exploration" button on the Creator Guidelines page
+   * and checks that a new exploration is created and opened in the editor.
+   * The button opens /creator-dashboard?mode=create, which redirects to the
+   * editor of the new exploration. The editor keeps polling the server, so
+   * this waits for its URL instead of for the network to be idle.
+   */
+  async clickCreateAnExplorationLinkOnCreatorGuidelinesPage(): Promise<void> {
+    await this.expectElementToBeVisible(
+      createAnExplorationButtonInCreatorGuidelinesPage
+    );
+    await Promise.all([
+      this.page.waitForURL(newExplorationEditorUrlRegex),
+      this.clickOnElementWithSelector(
+        createAnExplorationButtonInCreatorGuidelinesPage
+      ),
+    ]);
+  }
+
+  /**
+   * Clicks the "Browse our Explorations" button on the Creator Guidelines page
+   * and checks that it opens the community library.
+   */
+  async clickBrowseOurExplorationsLinkOnCreatorGuidelinesPage(): Promise<void> {
+    await this.expectElementToBeVisible(
+      browseOurExplorationsButtonInCreatorGuidelinesPage
+    );
+    await this.clickButtonToNavigateToNewPage(
+      browseOurExplorationsButtonInCreatorGuidelinesPage,
+      communityLibraryUrl
+    );
   }
 
   /**
@@ -4200,6 +4344,40 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Checks that the "Watch a video" button in the donation thanks modal has
+   * the correct text and links to the Oppia video page.
+   */
+  async expectWatchAVideoButtonInDonationThanksModalToHaveCorrectLink(): Promise<void> {
+    await this.expectElementToBeVisible(watchAVideoButtonInDonationModal);
+    await this.expectTextContentToBe(
+      watchAVideoButtonInDonationModal,
+      'Watch a video'
+    );
+    await this.expectLinkToHaveHref(
+      watchAVideoButtonInDonationModal,
+      donateThanksWatchAVideoUrl
+    );
+    showMessage('The Watch A Video button has the right link.');
+  }
+
+  /**
+   * Clicks the "Read our blog" button in the donation thanks modal and verifies
+   * that it navigates to the blog page.
+   */
+  async clickReadOurBlogButtonInDonationThanksModalOnDonatePage(): Promise<void> {
+    await this.expectElementToBeVisible(readOurBlogButtonInDonationModal);
+    await this.expectTextContentToBe(
+      readOurBlogButtonInDonationModal,
+      'Read our blog'
+    );
+    await this.clickButtonToNavigateToNewPage(
+      readOurBlogButtonInDonationModal,
+      blogUrl
+    );
+    showMessage('The Read Our Blog button opens the blog page.');
+  }
+
+  /**
    * Checks that the "Watch a video" button shown after subscribing to the
    * newsletter has the correct link.
    */
@@ -4561,6 +4739,279 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Function to navigate to the Creator Dashboard.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToCreatorDashboard(verifyURL: boolean = true): Promise<void> {
+    await this.goto(creatorDashboardUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Learner Dashboard.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToLearnerDashboard(verifyURL: boolean = true): Promise<void> {
+    await this.goto(learnerDashboardUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Moderator Page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToModeratorPage(verifyURL: boolean = true): Promise<void> {
+    await this.goto(moderatorPageUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Preferences Page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToPreferencesPage(verifyURL: boolean = true): Promise<void> {
+    await this.goto(preferencesPageUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Topics and Skills Dashboard Page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToTopicsAndSkillsDashboardPage(
+    verifyURL: boolean = true
+  ): Promise<void> {
+    await this.goto(topicsAndSkillsDashboardUrl, verifyURL);
+  }
+
+  /**
+   * Navigates to the "For Parents/Teachers" (Teach) page.
+   */
+  async navigateToTeachPage(): Promise<void> {
+    await this.goto(teachUrl);
+  }
+
+  /**
+   * Clicks the "Explore Lessons" button at the top of the Teach page and
+   * checks that it opens the classrooms page. The button is only shown at
+   * mobile width, so this does nothing on desktop.
+   */
+  async clickExploreLessonsButtonAtTheTopInTeachPage(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickButtonToNavigateToNewPage(
+        exploreLessonsButtonAtTheTopInTeachPage,
+        classroomsPageUrl
+      );
+    }
+  }
+
+  /**
+   * Clicks the "Explore Lessons" button at the bottom of the Teach page and
+   * checks that it opens the classrooms page.
+   */
+  async clickExploreLessonsButtonAtTheBottomInTeachPage(): Promise<void> {
+    await this.clickButtonToNavigateToNewPage(
+      exploreLessonsButtonAtTheBottomInTeachPage,
+      classroomsPageUrl
+    );
+  }
+
+  /**
+   * Clicks the "Get Android App" button in the Teach page and checks that it
+   * opens the Android page.
+   */
+  async clickGetAndroidAppButtonInTeachPage(): Promise<void> {
+    await this.clickButtonToNavigateToNewPage(
+      getAndroidAppButtonInTeachPage,
+      androidUrl
+    );
+  }
+
+  /**
+   * Checks that the testimonials carousel in the Teach page moves to the next
+   * testimonial and back: with the next/previous buttons at mobile width, and
+   * with the slide indicators on desktop.
+   */
+  async expectTestimonialsCarouselToBeFunctionalInTeachPage(): Promise<void> {
+    await this.expectElementToBeVisible(testimonialCarouselSelectorInTeachPage);
+    const [firstName, secondName] = testimonialCarouselNamesInTeachPage;
+    const activeTestimonialName = this.page.locator(
+      testimonialCarouselNameInTeachPage
+    );
+    const carouselIndicators = this.page.locator(
+      testimonialCarouselIndicatorsInTeachPage
+    );
+
+    await expect(activeTestimonialName).toContainText(firstName);
+
+    // Move to the next testimonial.
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(testimonialCarouselNextButton);
+    } else {
+      await carouselIndicators.nth(1).click();
+    }
+    await expect(activeTestimonialName).toContainText(secondName);
+
+    // Move back to the previous testimonial.
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(testimonialCarouselPrevButton);
+    } else {
+      await carouselIndicators.nth(0).click();
+    }
+    await expect(activeTestimonialName).toContainText(firstName);
+    showMessage('The testimonial carousel in teach page is working correctly.');
+  }
+
+  /**
+   * Function to navigate to the Robots.txt page.
+   */
+  async navigateToRobotsTxt(): Promise<void> {
+    await this.goto(robotsTxtUrl, false);
+  }
+
+  /**
+   * Function to navigate to the Sitemap XML page.
+   */
+  async navigateToSitemapXml(): Promise<void> {
+    await this.goto(sitemapXmlUrl, false);
+  }
+
+  /**
+   * Function to navigate to the Donate page.
+   */
+  async navigateToDonatePage(): Promise<void> {
+    await this.goto(donateUrl);
+  }
+
+  /**
+   * Function to navigate to the Partnerships page.
+   */
+  async navigateToPartnershipsPage(): Promise<void> {
+    await this.goto(partnershipsUrl);
+  }
+
+  /**
+   * Function to navigate to the Teachers page.
+   */
+  async navigateToTeachersPage(): Promise<void> {
+    await this.goto(teachersUrl);
+  }
+
+  /**
+   * Function to navigate to the Parents page.
+   */
+  async navigateToParentsPage(): Promise<void> {
+    await this.goto(parentsUrl);
+  }
+
+  /**
+   * Verifies that the current page returns an HTTP 200 status code via a fetch request.
+   */
+  async verifyCurrentPageStatus200(): Promise<void> {
+    const url = this.page.url();
+    if (!url) {
+      throw new Error('Cannot verify status: current page URL is empty.');
+    }
+
+    const status: number | null = await this.page.evaluate(
+      async (u: string) => {
+        try {
+          const res = await fetch(u, {
+            method: 'GET',
+            credentials: 'same-origin',
+          });
+          return res.status;
+        } catch {
+          return null;
+        }
+      },
+      url
+    );
+
+    if (status !== 200) {
+      throw new Error(`Expected ${url} to return HTTP 200 but got ${status}`);
+    }
+  }
+
+  /**
+   * Verifies that sitemap.xml contains valid XML URL entries.
+   */
+  async verifySitemapXmlContent(): Promise<void> {
+    const content = await this.page.content();
+    if (!content.includes(sitemapXmlLocTag)) {
+      throw new Error(
+        `Expected sitemap.xml to contain "${sitemapXmlLocTag}" URL entries, but none were found.`
+      );
+    }
+  }
+
+  /**
+   * Function to verify SEO metadata on the current page.
+   */
+  async verifySEOMetadata(
+    expected: {
+      title?: string;
+      ogTitle?: string;
+      description?: string;
+      ogDescription?: string;
+      applicationName?: string;
+    } = {}
+  ): Promise<void> {
+    await this.page.waitForSelector('head title', {state: 'attached'});
+    await this.page.waitForSelector(metaOgTitleSelector, {state: 'attached'});
+
+    if (expected.title !== undefined) {
+      const title = (await this.page.title()).trim();
+      if (title !== expected.title) {
+        throw new Error(
+          `<title> mismatch. Expected: "${expected.title}", Found: "${title}"`
+        );
+      }
+    }
+
+    if (expected.ogTitle !== undefined) {
+      const ogTitle = await this.page
+        .locator(metaOgTitleSelector)
+        .getAttribute('content');
+      if (ogTitle !== expected.ogTitle) {
+        throw new Error(
+          `meta property='og:title' mismatch. Expected: "${expected.ogTitle}", Found: "${ogTitle}"`
+        );
+      }
+    }
+
+    if (expected.description !== undefined) {
+      const description = await this.page
+        .locator(metaDescriptionSelector)
+        .first()
+        .getAttribute('content');
+      if (description !== expected.description) {
+        throw new Error(
+          `meta description mismatch (name/itemprop). Expected: "${expected.description}", Found: "${description}"`
+        );
+      }
+    }
+
+    if (expected.ogDescription !== undefined) {
+      const ogDescription = await this.page
+        .locator(metaOgDescriptionSelector)
+        .getAttribute('content');
+      if (ogDescription !== expected.ogDescription) {
+        throw new Error(
+          `meta property='og:description' mismatch. Expected: "${expected.ogDescription}", Found: "${ogDescription}"`
+        );
+      }
+    }
+
+    if (expected.applicationName !== undefined) {
+      const appName = await this.page
+        .locator(metaApplicationNameSelector)
+        .getAttribute('content');
+      if (appName !== expected.applicationName) {
+        throw new Error(
+          `meta name='application-name' mismatch. Expected: "${expected.applicationName}", Found: "${appName}"`
+        );
+      }
+    }
+  }
+
+  /**
    * Selects and plays a chapter from a story page.
    * @param {string} chapterName - The name of the chapter to play.
    */
@@ -4638,6 +5089,84 @@ export class LoggedOutUser extends BaseUser {
     await this.page.evaluate(() => {
       (document.activeElement as HTMLElement)?.blur();
     });
+  }
+
+  /**
+   * Function to click the Contact Us button in the Get Involved Menu
+   * on navbar and check if it opens the Contact page.
+   */
+  async clickContactUsButtonInGetInvolvedMenuOnNavbar(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.openMobileSidebar();
+      await this.clickOnElementWithSelector(
+        mobileSidebarExpandGetInvolvedMenuButton
+      );
+      await this.expectElementToBeVisible(
+        mobileSidebarGetInvolvedMenuContactUsButton
+      );
+      await this.clickButtonToNavigateToNewPage(
+        mobileSidebarGetInvolvedMenuContactUsButton,
+        contactUrl
+      );
+    } else {
+      await this.expectElementToBeVisible(navbarGetInvolvedTab);
+      await this.clickOnElementWithSelector(navbarGetInvolvedTab);
+      await this.clickButtonToNavigateToNewPage(
+        navbarGetInvolvedTabContactUsButton,
+        contactUrl
+      );
+    }
+  }
+
+  /**
+   * Checks if the subheading in the contact us page matches the expected text.
+   * @param {string} subheading - The expected subheading text.
+   */
+  async verifyContactUsSubHeading(subheading: string): Promise<void> {
+    await this.expectElementToBeVisible(contactUsSubheadingSelector);
+    const actualSubheading = await this.page
+      .locator(contactUsSubheadingSelector)
+      .textContent();
+    const trimmedSubheading = actualSubheading ? actualSubheading.trim() : '';
+
+    if (trimmedSubheading !== subheading) {
+      throw new Error(
+        `Expected subheading to be "${subheading}", but found "${trimmedSubheading}"`
+      );
+    }
+  }
+
+  /**
+   * Checks if content card with given heading exists in contact us page.
+   * @param {string} heading - The heading to check for in content cards.
+   */
+  async expectContactUsPageToContainContentCardWithHeading(
+    heading: string
+  ): Promise<void> {
+    const headings = await this.page
+      .locator(contactUsContentCardHeadingSelector)
+      .allTextContents();
+    const trimmedHeadings = headings.map(h => h.trim());
+
+    if (trimmedHeadings.includes(heading)) {
+      showMessage(`Heading "${heading}" is present.`);
+    } else {
+      throw new Error(
+        `Heading "${heading}" is not present. Headings present: ${trimmedHeadings.join(', ')}`
+      );
+    }
+  }
+
+  /**
+   * Checks if content cards with given headings exist in contact us page.
+   * @param {string[]} headings - The headings to check for in content cards.
+   */
+  async expectContactUsPageToContainContentCardsWithHeading(
+    headings: string[]
+  ): Promise<void> {
+    for (const heading of headings) {
+      await this.expectContactUsPageToContainContentCardWithHeading(heading);
+    }
   }
 
   /**
