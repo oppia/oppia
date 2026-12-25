@@ -208,13 +208,20 @@ describe('GuppyInitializationService', () => {
   it('should do nothing when tab is pressed and Guppy is undefined', () => {
     addGuppyDiv('guppy-div-undefined');
     guppyInitializationService.init('guppy-div-undefined', 'placeholder');
+    const originalGuppy = window.Guppy;
     delete window.Guppy;
 
-    expect(() => {
-      document.body.dispatchEvent(
-        new KeyboardEvent('keydown', {key: 'Tab', bubbles: true})
-      );
-    }).not.toThrowError();
+    try {
+      // dispatchEvent does not rethrow listener errors; without the
+      // guard, the error surfaces through Jasmine's global error handler.
+      expect(() => {
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', {key: 'Tab', bubbles: true})
+        );
+      }).not.toThrowError();
+    } finally {
+      window.Guppy = originalGuppy;
+    }
   });
   it('should activate the guppy div when it receives focus', () => {
     const guppyDiv = addGuppyDiv('guppy-div-focus');
