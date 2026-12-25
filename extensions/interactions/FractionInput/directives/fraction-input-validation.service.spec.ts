@@ -45,6 +45,7 @@ describe('FractionInputValidationService', () => {
     HasFractionalPartExactlyEqualToNegativeValue: Rule,
     HasFractionalPartExactlyEqualToThreeHalfs: Rule,
     HasFractionalPartExactlyEqualToTwoFifthsRule: Rule,
+    HasFractionalPartExactlyEqualToTwoFourthsRule: Rule,
     HasNoFractionalPart: Rule,
     greaterThanMinusOneRule: Rule,
     integerPartEqualsOne: Rule,
@@ -252,6 +253,16 @@ describe('FractionInputValidationService', () => {
         rule_type: 'HasFractionalPartExactlyEqualTo',
         inputs: {
           f: createFractionDict(false, 0, 2, 5),
+        },
+      },
+      'FractionInput'
+    );
+
+    HasFractionalPartExactlyEqualToTwoFourthsRule = Rule.createFromBackendDict(
+      {
+        rule_type: 'HasFractionalPartExactlyEqualTo',
+        inputs: {
+          f: createFractionDict(false, 0, 2, 4),
         },
       },
       'FractionInput'
@@ -773,6 +784,36 @@ describe('FractionInputValidationService', () => {
           'Learner answer 1 from Oppia response 2 will never be ' +
           'matched because it is made redundant by ' +
           'answer 1 from Oppia response 1',
+      },
+    ]);
+  });
+
+  it('should catch fractional part not in simplest form if require simplest form', () => {
+    answerGroups[0].rules = [
+      HasFractionalPartExactlyEqualToTwoFifthsRule,
+      HasFractionalPartExactlyEqualToTwoFourthsRule,
+    ];
+    let warnings = validatorService.getAllWarnings(
+      currentState,
+      customizationArgs,
+      answerGroups,
+      goodDefaultOutcome
+    );
+    expect(warnings).toEqual([]);
+
+    customizationArgs.requireSimplestForm.value = true;
+    warnings = validatorService.getAllWarnings(
+      currentState,
+      customizationArgs,
+      answerGroups,
+      goodDefaultOutcome
+    );
+    expect(warnings).toEqual([
+      {
+        type: WARNING_TYPES.ERROR,
+        message:
+          'Learner answer 2 from Oppia response 1 will never be matched' +
+          ' because it is not in simplest form',
       },
     ]);
   });

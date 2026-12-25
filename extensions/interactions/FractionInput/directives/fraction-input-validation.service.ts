@@ -393,6 +393,25 @@ export class FractionInputValidationService {
                   ' is invalid as sign should be positive',
               });
             }
+            if (shouldBeInSimplestForm) {
+              const fractionalPart = this.normalizeFractionToDict(
+                rule.inputs.f as FractionAnswer
+              );
+              const simplestFractionalPart =
+                Fraction.fromDict(fractionalPart).convertToSimplestForm();
+              if (!isEqual(fractionalPart, simplestFractionalPart.toDict())) {
+                warningsList.push({
+                  type: AppConstants.WARNING_TYPES.ERROR,
+                  message:
+                    'Learner answer ' +
+                    (j + 1) +
+                    ' from Oppia response ' +
+                    (i + 1) +
+                    ' will never be matched because it is not ' +
+                    'in simplest form',
+                });
+              }
+            }
             if (!allowImproperFraction) {
               var fraction: Fraction = Fraction.fromDict(
                 rule.inputs.f as FractionAnswer
