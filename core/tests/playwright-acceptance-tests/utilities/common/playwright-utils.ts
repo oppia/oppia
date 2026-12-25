@@ -17,7 +17,7 @@
  */
 
 import {ViewportSize} from '@playwright/test';
-import test, {expect, Page, ElementHandle} from '@playwright/test';
+import test, {expect, Page, ElementHandle, Locator} from '@playwright/test';
 import isElementClickable from '../../functions/is-element-clickable';
 import testConstants from './test-constants';
 import {showMessage} from './show-message';
@@ -41,6 +41,10 @@ const errorModalCloseButtonSelector = '.e2e-test-close-button';
 const usernameInputSelector = 'input.e2e-test-username-input';
 const agreeToTermsCheckboxSelector = 'input.e2e-test-agree-to-terms-checkbox';
 const registerButtonSelector = 'button.e2e-test-register-user:not([disabled])';
+const submitAnswerButtonSelector = '.e2e-test-submit-answer-button';
+const previousResponsesTextSelector = '.e2e-test-previous-responses-text';
+const latestFeedbackSelector = '.e2e-test-conversation-feedback-latest';
+const answerFormErrorSelector = '.e2e-test-form-error-container';
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const errorModalSelector = '.oppia-error-modal-window';
 
@@ -1382,19 +1386,91 @@ export class BaseUser {
   }
 
   /**
-   * Gets a human-readable description of an element for logging purposes.
-   * If a string selector is provided, returns it directly.
-   * If an ElementHandle is provided, extracts tag name and key attributes.
-   * @param {string | ElementHandle<Element>} selector - The CSS selector or ElementHandle of the element to describe.
+   * Clicks the submit answer button and waits until the answer is processed:
+   * the button gets disabled, an error message appears, or the learner's
+   * previous or latest response changes.
+   */
+  async clickOnSubmitAnswerButton(): Promise<void> {
+    await this.expectElementToBeClickable(submitAnswerButtonSelector);
+
+    // Get current status of old and latest responses to use it later.
+    // Handle cases where elements might not exist.
+    const initialPreviousResponses = await this.page
+      .$eval(
+        previousResponsesTextSelector,
+        element => element?.textContent?.trim() || null
+      )
+      .catch(() => null);
+
+    const initialLatestResponse = await this.page
+      .$eval(
+        latestFeedbackSelector,
+        element => element?.textContent?.trim() || null
+      )
+      .catch(() => null);
+
+    // Wait for 1s to ensure the selected answer is updated in Angular component.
+    await this.page.waitForTimeout(1000);
+    await this.clickOnElementWithSelector(submitAnswerButtonSelector);
+
+    await this.page.waitForFunction(
+      ({
+        submitButtonSelector,
+        formErrorSelector,
+        previousSelector,
+        previousValue,
+        latestSelector,
+        latestValue,
+      }: {
+        submitButtonSelector: string;
+        formErrorSelector: string;
+        previousSelector: string;
+        previousValue: string | null;
+        latestSelector: string;
+        latestValue: string | null;
+      }) => {
+        const submitButton = document.querySelector(submitButtonSelector);
+        const currentPrevious =
+          document.querySelector(previousSelector)?.textContent?.trim() || null;
+        const currentLatest =
+          document.querySelector(latestSelector)?.textContent?.trim() || null;
+
+        // Done when the submit button is disabled, an error message is
+        // shown, or the previous or latest response has changed.
+        return (
+          Boolean((submitButton as HTMLButtonElement | null)?.disabled) ||
+          Boolean(
+            document.querySelector(formErrorSelector)?.textContent?.trim()
+          ) ||
+          currentPrevious !== previousValue ||
+          currentLatest !== latestValue
+        );
+      },
+      {
+        submitButtonSelector: submitAnswerButtonSelector,
+        formErrorSelector: answerFormErrorSelector,
+        previousSelector: previousResponsesTextSelector,
+        previousValue: initialPreviousResponses,
+        latestSelector: latestFeedbackSelector,
+        latestValue: initialLatestResponse,
+      },
+      {timeout: 10000}
+    );
+  }
+
+  /**
+   * Gets a description of an element.
+   * @param {string | ElementHandle<Element> | Locator} selector - The CSS selector, ElementHandle, or Locator of the element.
    */
   private async getElementDescription(
-    selector: string | ElementHandle<Element>
+    selector: string | ElementHandle<Element> | Locator
   ): Promise<string> {
     if (typeof selector === 'string') {
       return selector;
     }
+
     try {
-      const description = await selector.evaluate(el => {
+      const getDescription = (el: Element): string => {
         const tag = el.tagName.toLowerCase();
         const id = el.id ? `#${el.id}` : '';
         const classes = el.className
@@ -1404,8 +1480,18 @@ export class BaseUser {
         const textSuffix = text
           ? ` "${text}${el.textContent && el.textContent.trim().length > 30 ? '...' : ''}"`
           : '';
+
         return `<${tag}${id}${classes}>${textSuffix}`;
-      });
+      };
+
+      // Locator.evaluate and ElementHandle.evaluate have different
+      // overloads, so TypeScript cannot call evaluate on the union type
+      // (TS2349). Only Locator has 'first', so use it to narrow the type.
+      const description =
+        'first' in selector
+          ? await selector.evaluate(getDescription)
+          : await selector.evaluate(getDescription);
+
       return description;
     } catch {
       return '<detached element>';
@@ -1529,17 +1615,18 @@ export class BaseUser {
 
   /**
    * Waits for an element to stabilize.
-   * @param {string | ElementHandle<Element>} selector - The CSS selector or ElementHandle of the element.
+   * @param {string | ElementHandle<Element> | Locator} selector - The CSS selector, ElementHandle, or Locator of the element.
    * @param {number} timeout - The timeout in milliseconds.
    */
   async waitForElementToStabilize(
-    selector: string | ElementHandle<Element>,
+    selector: string | ElementHandle<Element> | Locator,
     timeout: number = 5000
   ): Promise<void> {
     let element =
       typeof selector === 'string'
         ? await this.page.waitForSelector(selector, {state: 'visible'})
         : selector;
+
     if (!element) {
       throw new Error('Element not found');
     }
@@ -1551,15 +1638,11 @@ export class BaseUser {
     while (Date.now() - startTime < timeout) {
       await this.page.waitForTimeout(100);
 
-      // If selector is given, try getting the latest attached element.
-      element =
-        (typeof selector === 'string'
-          ? await this.page.$(selector)
-          : element) ?? element;
-      if (!element) {
-        showMessage(`Element ${elementDesc} seems to have detached.`);
-        continue;
+      // If a selector is given, get the latest attached element.
+      if (typeof selector === 'string') {
+        element = (await this.page.$(selector)) ?? element;
       }
+
       const currentBox = await element.boundingBox();
 
       if (
@@ -1576,6 +1659,7 @@ export class BaseUser {
           `moved from (${previousBox?.x?.toFixed(0)}, ${previousBox?.y?.toFixed(0)}) ` +
           `to (${currentBox?.x?.toFixed(0)}, ${currentBox?.y?.toFixed(0)})`
       );
+
       previousBox = currentBox;
     }
 
