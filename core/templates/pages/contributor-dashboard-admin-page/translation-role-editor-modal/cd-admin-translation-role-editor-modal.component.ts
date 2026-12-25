@@ -40,6 +40,7 @@ export class CdAdminTranslationRoleEditorModal implements OnInit {
   // should be disabled.
   selectedLanguageId: string | null = null;
   languageIdInUpdate: string | null = null;
+  languageIdsInUpdate: Set<string> = new Set();
   languageIdsForSelection: string[] = [];
 
   constructor(
@@ -55,31 +56,39 @@ export class CdAdminTranslationRoleEditorModal implements OnInit {
     this.selectedLanguageId = this.languageIdsForSelection[0];
   }
 
+  private finishLanguageUpdate(languageId: string): void {
+    this.languageIdsInUpdate.delete(languageId);
+    this.languageIdInUpdate = Array.from(this.languageIdsInUpdate)[0] || null;
+  }
+
   addLanguage(): void {
     if (this.selectedLanguageId === null) {
       throw new Error('Expected selectedLanguageId to be non-null.');
     }
-    this.assignedLanguageIds.push(this.selectedLanguageId);
-    this.languageIdInUpdate = this.selectedLanguageId;
+    const languageIdToAdd = this.selectedLanguageId;
+    this.assignedLanguageIds.push(languageIdToAdd);
+    this.languageIdsInUpdate.add(languageIdToAdd);
+    this.languageIdInUpdate = languageIdToAdd;
     this.selectedLanguageId = null;
     this.contributorDashboardAdminBackendApiService
       .addContributionReviewerAsync(
         constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
         this.username,
-        this.languageIdInUpdate
+        languageIdToAdd
       )
       .then(
         () => {
-          this.languageIdInUpdate = null;
+          this.finishLanguageUpdate(languageIdToAdd);
           this.updateLanguageIdsForSelection();
         },
         errorMessage => {
-          if (this.languageIdInUpdate !== null) {
-            let languageIdIndex = this.assignedLanguageIds.indexOf(
-              this.languageIdInUpdate
-            );
+          const languageIdIndex =
+            this.assignedLanguageIds.indexOf(languageIdToAdd);
+          if (languageIdIndex !== -1) {
             this.assignedLanguageIds.splice(languageIdIndex, 1);
           }
+          this.finishLanguageUpdate(languageIdToAdd);
+          this.updateLanguageIdsForSelection();
           this.alertsService.addWarning(
             errorMessage || 'Error communicating with server.'
           );
@@ -88,7 +97,10 @@ export class CdAdminTranslationRoleEditorModal implements OnInit {
   }
 
   removeLanguageId(languageIdToRemove: string): void {
-    let languageIdIndex = this.assignedLanguageIds.indexOf(languageIdToRemove);
+    if (this.languageIdsInUpdate.has(languageIdToRemove)) {
+      return;
+    }
+    this.languageIdsInUpdate.add(languageIdToRemove);
     this.languageIdInUpdate = languageIdToRemove;
     this.contributorDashboardAdminBackendApiService
       .removeContributionReviewerAsync(
@@ -98,11 +110,18 @@ export class CdAdminTranslationRoleEditorModal implements OnInit {
       )
       .then(
         () => {
-          this.assignedLanguageIds.splice(languageIdIndex, 1);
-          this.languageIdInUpdate = null;
+          // Look up the current index on resolution so concurrent removals
+          // do not splice a shifted element.
+          const languageIdIndex =
+            this.assignedLanguageIds.indexOf(languageIdToRemove);
+          if (languageIdIndex !== -1) {
+            this.assignedLanguageIds.splice(languageIdIndex, 1);
+          }
+          this.finishLanguageUpdate(languageIdToRemove);
           this.updateLanguageIdsForSelection();
         },
         errorMessage => {
+          this.finishLanguageUpdate(languageIdToRemove);
           this.alertsService.addWarning(
             errorMessage || 'Error communicating with server.'
           );

@@ -113,7 +113,33 @@ describe('CdAdminTranslationRoleEditorModal', () => {
       tick();
 
       expect(alertsService.addWarning).toHaveBeenCalled();
+      expect(component.languageIdInUpdate).toBeNull();
     }));
+
+    it(
+      'should handle addLanguage failure if language was already removed',
+      fakeAsync(() => {
+        let rejectAdd!: () => void;
+        spyOn(
+          contributorDashboardAdminBackendApiService,
+          'addContributionReviewerAsync'
+        ).and.returnValue(
+          new Promise<void>((_resolve, reject) => {
+            rejectAdd = reject;
+          })
+        );
+        spyOn(alertsService, 'addWarning').and.callThrough();
+
+        component.selectedLanguageId = 'sk';
+        component.addLanguage();
+        component.assignedLanguageIds.pop();
+        rejectAdd();
+        tick();
+
+        expect(alertsService.addWarning).toHaveBeenCalled();
+        expect(component.assignedLanguageIds).toEqual(['en', 'hi', 'ak']);
+      })
+    );
 
     it('should throw error if no more language left', fakeAsync(() => {
       component.selectedLanguageId = null;
@@ -155,7 +181,66 @@ describe('CdAdminTranslationRoleEditorModal', () => {
       tick();
 
       expect(alertsService.addWarning).toHaveBeenCalled();
+      expect(component.languageIdInUpdate).toBeNull();
+      expect(component.languageIdsInUpdate.has('hi')).toBeFalse();
     }));
+
+    it(
+      'should remove the exact languages when multiple deletions overlap',
+      fakeAsync(() => {
+        let resolveFirst!: () => void;
+        let resolveSecond!: () => void;
+        const removeSpy = spyOn(
+          contributorDashboardAdminBackendApiService,
+          'removeContributionReviewerAsync'
+        ).and.callFake((_category, _username, languageId) => {
+          if (languageId === 'en') {
+            return new Promise<void>(resolve => {
+              resolveFirst = resolve;
+            });
+          }
+          return new Promise<void>(resolve => {
+            resolveSecond = resolve;
+          });
+        });
+
+        component.removeLanguageId('en');
+        // Duplicate click while removal is in flight should be ignored.
+        component.removeLanguageId('en');
+        component.removeLanguageId('hi');
+
+        expect(removeSpy).toHaveBeenCalledTimes(2);
+        expect(component.languageIdsInUpdate.has('en')).toBeTrue();
+        expect(component.languageIdsInUpdate.has('hi')).toBeTrue();
+
+        resolveFirst();
+        tick();
+        expect(component.assignedLanguageIds).toEqual(['hi', 'ak']);
+        expect(component.languageIdInUpdate).toEqual('hi');
+
+        resolveSecond();
+        tick();
+        expect(component.assignedLanguageIds).toEqual(['ak']);
+        expect(component.languageIdInUpdate).toBeNull();
+        expect(component.languageIdsInUpdate.size).toEqual(0);
+      })
+    );
+
+    it(
+      'should handle removal when language is already absent on resolution',
+      fakeAsync(() => {
+        spyOn(
+          contributorDashboardAdminBackendApiService,
+          'removeContributionReviewerAsync'
+        ).and.resolveTo();
+
+        component.removeLanguageId('missing');
+        tick();
+
+        expect(component.assignedLanguageIds).toEqual(['en', 'hi', 'ak']);
+        expect(component.languageIdInUpdate).toBeNull();
+      })
+    );
   });
 
   it('should close without returning anything', () => {

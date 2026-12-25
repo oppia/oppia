@@ -9,11 +9,11 @@
       <li *ngFor="let languageId of assignedLanguageIds">
         <div class="d-flex justify-content-between e2e-test-selected-language-container">
           <span class="e2e-test-selected-language">{{ languageIdToName[languageId] }}</span>
-          <div class="mat-icon-button oppia-progress-spinner" *ngIf="languageIdInUpdate === languageId">
+          <div class="mat-icon-button oppia-progress-spinner" *ngIf="languageIdsInUpdate.has(languageId)">
             <mat-spinner [diameter]="24"></mat-spinner>
           </div>
           <button mat-button matSuffix mat-icon-button
-                  *ngIf="languageIdInUpdate !== languageId"
+                  *ngIf="!languageIdsInUpdate.has(languageId)"
                   aria-label="Clear"
                   (click)="removeLanguageId(languageId)">
             <mat-icon matListIcon>close</mat-icon>
