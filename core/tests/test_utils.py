@@ -286,10 +286,11 @@ def scalability_test(
     Scalability tests intentionally create large amounts of data (e.g. hundreds
     of suggestions) to check that Oppia behaves correctly at scale, which makes
     them slow. They are skipped when the
-    common.SKIP_SCALABILITY_TESTS_ENV_VAR environment variable is set, which is
-    what the pre-push hook does via scripts/run_backend_tests.py. This keeps
-    pre-push checks fast while ensuring that the tests still run in CI and in
-    normal local test runs.
+    common.SKIP_SCALABILITY_TESTS_ENV_VAR environment variable is set. The
+    pre-push hook will set this variable through scripts/run_backend_tests.py
+    with the --exclude_scalability_tests flag in #28763; the pre-push hook does
+    not pass that flag in this PR yet. This keeps pre-push checks fast while
+    ensuring that the tests still run in CI and in normal local test runs.
 
     Args:
         test_method: callable. The test method to mark.

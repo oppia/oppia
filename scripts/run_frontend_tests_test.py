@@ -569,18 +569,45 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         self.assertIn(['--prod_env', '--skip_ng_build'], self.build_args)
 
     def test_frontend_tests_with_skip_build_skips_build(self) -> None:
+        modify_constants_args: List[Tuple[bool, bool]] = []
+
+        def mock_modify_constants(
+            prod_env: bool = False,
+            emulator_mode: bool = True,
+            unused_maintenance_mode: bool = False,
+            unused_version_info_must_be_set: bool = True,
+        ) -> None:
+            modify_constants_args.append((prod_env, emulator_mode))
+
+        swap_modify_constants = self.swap(
+            common, 'modify_constants', mock_modify_constants
+        )
         with self.swap_success_Popen, self.print_swap, self.swap_build:
             with self.swap_install_third_party_libs, self.swap_common:
-                with self.swap_check_frontend_coverage:
+                with self.swap_check_frontend_coverage, swap_modify_constants:
                     run_frontend_tests.main(args=['--skip_build'])
 
         self.assertEqual(self.build_args, [])
+        self.assertEqual(modify_constants_args, [(False, True)])
         self.assertEqual(len(self.sys_exit_message), 0)
 
     def test_frontend_tests_skip_build_with_run_minified_tests(self) -> None:
+        modify_constants_args: List[Tuple[bool, bool]] = []
+
+        def mock_modify_constants(
+            prod_env: bool = False,
+            emulator_mode: bool = True,
+            unused_maintenance_mode: bool = False,
+            unused_version_info_must_be_set: bool = True,
+        ) -> None:
+            modify_constants_args.append((prod_env, emulator_mode))
+
+        swap_modify_constants = self.swap(
+            common, 'modify_constants', mock_modify_constants
+        )
         with self.swap_success_Popen, self.print_swap, self.swap_build:
             with self.swap_install_third_party_libs, self.swap_common:
-                with self.swap_check_frontend_coverage:
+                with self.swap_check_frontend_coverage, swap_modify_constants:
                     run_frontend_tests.main(
                         args=['--run_minified_tests', '--skip_build']
                     )
@@ -597,6 +624,7 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
             '--configuration=production',
         ]
         self.assertEqual(self.build_args, [])
+        self.assertEqual(modify_constants_args, [(True, True)])
         self.assertIn(cmd, self.cmd_token_list)
         self.assertIn('Running test in production environment', self.print_arr)
 

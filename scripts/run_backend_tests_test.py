@@ -38,7 +38,7 @@ from scripts import (
     servers,
 )
 
-from typing import Callable, Final, List, Set, Tuple
+from typing import Callable, Final, List, Optional, Set, Tuple
 
 TEST_RUNNER_PATH: Final = os.path.join(
     os.getcwd(), 'core', 'tests', 'gae_suite.py'
@@ -1144,6 +1144,18 @@ class RunBackendTestsTests(test_utils.GenericTestBase):
     def test_exclude_scalability_tests_sets_env_var_before_running_tests(
         self,
     ) -> None:
+        env_var_values_at_execution: List[Optional[str]] = []
+
+        def mock_execute_tasks_with_env_check(*unused_args: object) -> None:
+            env_var_values_at_execution.append(
+                os.environ.get(common.SKIP_SCALABILITY_TESTS_ENV_VAR)
+            )
+
+        swap_execute_tasks = self.swap(
+            concurrent_task_utils,
+            'execute_tasks',
+            mock_execute_tasks_with_env_check,
+        )
         swap_check_results = self.swap(
             run_backend_tests,
             'check_test_results',
@@ -1156,13 +1168,14 @@ class RunBackendTestsTests(test_utils.GenericTestBase):
             os.environ.pop(common.SKIP_SCALABILITY_TESTS_ENV_VAR, None)
             with self.swap_redis_server:
                 with self.swap_cloud_datastore_emulator, swap_check_results:
-                    with swap_coverage, self.swap_execute_task:
+                    with swap_coverage, swap_execute_tasks:
                         run_backend_tests.main(
                             args=[
                                 '--skip_install',
                                 '--exclude_scalability_tests',
                             ]
                         )
+            self.assertEqual(env_var_values_at_execution, ['1'])
             self.assertEqual(
                 os.environ.get(common.SKIP_SCALABILITY_TESTS_ENV_VAR), '1'
             )

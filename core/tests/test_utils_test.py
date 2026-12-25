@@ -80,12 +80,18 @@ class ScalabilityTestDecoratorTests(test_utils.GenericTestBase):
     def test_scalability_test_runs_when_env_var_is_not_set(self) -> None:
         was_called = []
 
-        @test_utils.scalability_test
-        def sample_test() -> None:
-            was_called.append(True)
+        # The test subprocess may inherit OPPIA_SKIP_SCALABILITY_TESTS=1 when
+        # the suite is run with --exclude_scalability_tests, so clear it
+        # before applying the decorator.
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(common.SKIP_SCALABILITY_TESTS_ENV_VAR, None)
 
-        self.assertFalse(getattr(sample_test, '__unittest_skip__', False))
-        sample_test()
+            @test_utils.scalability_test
+            def sample_test() -> None:
+                was_called.append(True)
+
+            self.assertFalse(getattr(sample_test, '__unittest_skip__', False))
+            sample_test()
         self.assertEqual(was_called, [True])
 
     def test_scalability_test_is_skipped_when_env_var_is_set(self) -> None:

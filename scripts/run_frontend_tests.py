@@ -214,6 +214,10 @@ def main(args: Optional[Sequence[str]] = None) -> None:
         # CI overhead on par with the previous minify-third-party-only approach.
         if not parsed_args.skip_build:
             build.main(args=['--prod_env', '--skip_ng_build'])
+        else:
+            # build.main() sets DEV_MODE and EMULATOR_MODE in constants.ts, so
+            # keep those values in sync when the build is skipped.
+            common.modify_constants(prod_env=True, emulator_mode=True)
 
         # --configuration=production requires a matching
         # `configurations.production` block in angular.json's test target.
@@ -223,6 +227,10 @@ def main(args: Optional[Sequence[str]] = None) -> None:
         cmd.append('--configuration=production')
     elif not parsed_args.skip_build:
         build.main(args=[])
+    else:
+        # build.main() sets DEV_MODE and EMULATOR_MODE in constants.ts, so
+        # keep those values in sync when the build is skipped.
+        common.modify_constants(prod_env=False, emulator_mode=True)
 
     if parsed_args.verbose:
         os.environ['KARMA_TERMINAL_ENABLED'] = 'true'
