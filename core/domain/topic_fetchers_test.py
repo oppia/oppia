@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 from core import feconf
+from core.constants import constants
 from core.domain import (
     topic_domain,
     topic_fetchers,
@@ -32,9 +33,11 @@ from typing import List, Optional
 
 MYPY = False
 if MYPY:  # pragma: no cover
-    from mypy_imports import topic_models
+    from mypy_imports import base_models, topic_models
 
-(topic_models,) = models.Registry.import_models([models.Names.TOPIC])
+(base_models, topic_models) = models.Registry.import_models(
+    [models.Names.BASE_MODEL, models.Names.TOPIC]
+)
 
 
 class MockTopicObject(topic_domain.Topic):
@@ -847,3 +850,200 @@ class TopicFetchersUnitTests(test_utils.GenericTestBase):
         self.assertEqual(subtopics[1].id, 2)
         self.assertEqual(subtopics[1].title, 'Subtopic 2')
         self.assertEqual(subtopics[1].url_fragment, 'subtopic-two')
+
+
+class TopicCommitLogEntryFetchersTests(test_utils.GenericTestBase):
+    """Tests for the TopicCommitLogEntry fetchers."""
+
+    def _create_commit_log_entry_model(
+        self,
+        model_id: str,
+        topic_id: str,
+        version: Optional[int],
+    ) -> topic_models.TopicCommitLogEntryModel:
+        """Creates and stores a TopicCommitLogEntryModel.
+
+        Args:
+            model_id: str. The ID of the model.
+            topic_id: str. The topic ID stored in the model.
+            version: int|None. The version stored in the model.
+
+        Returns:
+            TopicCommitLogEntryModel. The stored model.
+        """
+        commit_log_entry_model = topic_models.TopicCommitLogEntryModel(
+            id=model_id,
+            topic_id=topic_id,
+            user_id='uid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH),
+            commit_type=feconf.COMMIT_TYPE_EDIT,
+            commit_message='A commit message.',
+            commit_cmds=[{'cmd': topic_domain.CMD_PUBLISH_TOPIC}],
+            version=version,
+            post_commit_status=constants.ACTIVITY_STATUS_PUBLIC,
+            post_commit_community_owned=False,
+            post_commit_is_private=False,
+        )
+        commit_log_entry_model.update_timestamps()
+        commit_log_entry_model.put()
+        return commit_log_entry_model
+
+    def test_get_topic_entry_from_model(self) -> None:
+        commit_log_entry_model = self._create_commit_log_entry_model(
+            'topic-topic_id_123-3', 'topic_id_123', 3
+        )
+
+        commit_log_entry = topic_fetchers.get_topic_commit_log_entry_from_model(
+            commit_log_entry_model
+        )
+
+        self.assertEqual(
+            commit_log_entry.commit_kind,
+            topic_domain.TopicCommitLogEntry.COMMIT_KIND_TOPIC,
+        )
+        self.assertEqual(commit_log_entry.topic_id, 'topic_id_123')
+        self.assertEqual(commit_log_entry.version, 3)
+        self.assertEqual(
+            commit_log_entry.user_id, commit_log_entry_model.user_id
+        )
+        self.assertEqual(
+            commit_log_entry.commit_type, commit_log_entry_model.commit_type
+        )
+        self.assertEqual(
+            commit_log_entry.commit_message,
+            commit_log_entry_model.commit_message,
+        )
+        self.assertEqual(
+            commit_log_entry.commit_cmds, commit_log_entry_model.commit_cmds
+        )
+        self.assertEqual(
+            commit_log_entry.post_commit_status,
+            commit_log_entry_model.post_commit_status,
+        )
+        self.assertFalse(commit_log_entry.post_commit_community_owned)
+        self.assertFalse(commit_log_entry.post_commit_is_private)
+        self.assertEqual(
+            commit_log_entry.created_on, commit_log_entry_model.created_on
+        )
+        self.assertEqual(
+            commit_log_entry.last_updated, commit_log_entry_model.last_updated
+        )
+
+    def test_get_rights_entry_reads_version_from_model_id(self) -> None:
+        commit_log_entry_model = self._create_commit_log_entry_model(
+            'rights-topic_id_123-4', 'topic_id_123', None
+        )
+
+        commit_log_entry = topic_fetchers.get_topic_commit_log_entry_from_model(
+            commit_log_entry_model
+        )
+
+        self.assertEqual(
+            commit_log_entry.commit_kind,
+            topic_domain.TopicCommitLogEntry.COMMIT_KIND_RIGHTS,
+        )
+        self.assertEqual(commit_log_entry.version, 4)
+        self.assertEqual(
+            commit_log_entry.get_storage_id(), 'rights-topic_id_123-4'
+        )
+
+    def test_get_entry_for_topic_id_containing_hyphens(self) -> None:
+        commit_log_entry_model = self._create_commit_log_entry_model(
+            'rights-ab-cd-ef-ghi-12', 'ab-cd-ef-ghi', None
+        )
+
+        commit_log_entry = topic_fetchers.get_topic_commit_log_entry_from_model(
+            commit_log_entry_model
+        )
+
+        self.assertEqual(commit_log_entry.topic_id, 'ab-cd-ef-ghi')
+        self.assertEqual(commit_log_entry.version, 12)
+
+    def test_unknown_id_prefix_raises_exception(self) -> None:
+        commit_log_entry_model = self._create_commit_log_entry_model(
+            'story-topic_id_123-1', 'topic_id_123', 1
+        )
+
+        with self.assertRaisesRegex(
+            Exception,
+            'Invalid TopicCommitLogEntryModel id: story-topic_id_123-1',
+        ):
+            topic_fetchers.get_topic_commit_log_entry_from_model(
+                commit_log_entry_model
+            )
+
+    def test_non_numeric_version_in_id_raises_exception(self) -> None:
+        commit_log_entry_model = self._create_commit_log_entry_model(
+            'rights-topic_id_123-abc', 'topic_id_123', None
+        )
+
+        with self.assertRaisesRegex(
+            Exception,
+            'Invalid TopicCommitLogEntryModel id: rights-topic_id_123-abc',
+        ):
+            topic_fetchers.get_topic_commit_log_entry_from_model(
+                commit_log_entry_model
+            )
+
+    def test_topic_entry_version_not_matching_id_raises_exception(
+        self,
+    ) -> None:
+        commit_log_entry_model = self._create_commit_log_entry_model(
+            'topic-topic_id_123-3', 'topic_id_123', 2
+        )
+
+        with self.assertRaisesRegex(
+            Exception,
+            'TopicCommitLogEntryModel topic-topic_id_123-3 has version 2, '
+            'which does not match its id.',
+        ):
+            topic_fetchers.get_topic_commit_log_entry_from_model(
+                commit_log_entry_model
+            )
+
+    def test_topic_id_not_matching_model_id_raises_exception(self) -> None:
+        commit_log_entry_model = self._create_commit_log_entry_model(
+            'rights-topic_id_123-1', 'other_topic1', None
+        )
+
+        with self.assertRaisesRegex(
+            Exception,
+            'TopicCommitLogEntryModel rights-topic_id_123-1 has topic_id '
+            'other_topic1, which does not match its id.',
+        ):
+            topic_fetchers.get_topic_commit_log_entry_from_model(
+                commit_log_entry_model
+            )
+
+    def test_get_topic_commit_log_entry(self) -> None:
+        self._create_commit_log_entry_model(
+            'topic-topic_id_123-1', 'topic_id_123', 1
+        )
+        self._create_commit_log_entry_model(
+            'rights-topic_id_123-1', 'topic_id_123', None
+        )
+
+        topic_entry = topic_fetchers.get_topic_commit_log_entry(
+            topic_domain.TopicCommitLogEntry.COMMIT_KIND_TOPIC,
+            'topic_id_123',
+            1,
+        )
+        rights_entry = topic_fetchers.get_topic_commit_log_entry(
+            topic_domain.TopicCommitLogEntry.COMMIT_KIND_RIGHTS,
+            'topic_id_123',
+            1,
+        )
+
+        self.assertEqual(topic_entry.get_storage_id(), 'topic-topic_id_123-1')
+        self.assertEqual(rights_entry.get_storage_id(), 'rights-topic_id_123-1')
+
+    def test_get_missing_topic_commit_log_entry_raises_error(self) -> None:
+        with self.assertRaisesRegex(
+            base_models.BaseModel.EntityNotFoundError,
+            'Entity for class TopicCommitLogEntryModel with id '
+            'topic-topic_id_123-1 not found',
+        ):
+            topic_fetchers.get_topic_commit_log_entry(
+                topic_domain.TopicCommitLogEntry.COMMIT_KIND_TOPIC,
+                'topic_id_123',
+                1,
+            )

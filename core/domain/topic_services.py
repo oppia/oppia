@@ -199,6 +199,50 @@ def save_new_topic(committer_id: str, topic: topic_domain.Topic) -> None:
     )
 
 
+def save_topic_commit_log_entry(
+    commit_log_entry: topic_domain.TopicCommitLogEntry,
+) -> None:
+    """Validates the given commit log entry and saves it to the datastore.
+
+    The entry is stored under the same ID it would have been written with
+    by TopicModel or TopicRightsModel. Rights entries are stored with their
+    version as None, matching what TopicRightsModel writes. The created_on
+    and last_updated times of the entry are kept.
+
+    Args:
+        commit_log_entry: TopicCommitLogEntry. The commit log entry to save.
+
+    Raises:
+        ValidationError. The commit log entry is invalid.
+    """
+    commit_log_entry.validate()
+    if (
+        commit_log_entry.commit_kind
+        == topic_domain.TopicCommitLogEntry.COMMIT_KIND_TOPIC
+    ):
+        stored_version: Optional[int] = commit_log_entry.version
+    else:
+        stored_version = None
+    commit_log_entry_model = topic_models.TopicCommitLogEntryModel(
+        id=commit_log_entry.get_storage_id(),
+        topic_id=commit_log_entry.topic_id,
+        user_id=commit_log_entry.user_id,
+        commit_type=commit_log_entry.commit_type,
+        commit_message=commit_log_entry.commit_message,
+        commit_cmds=commit_log_entry.commit_cmds,
+        version=stored_version,
+        post_commit_status=commit_log_entry.post_commit_status,
+        post_commit_community_owned=(
+            commit_log_entry.post_commit_community_owned
+        ),
+        post_commit_is_private=commit_log_entry.post_commit_is_private,
+        created_on=commit_log_entry.created_on,
+        last_updated=commit_log_entry.last_updated,
+    )
+    commit_log_entry_model.update_timestamps(update_last_updated_time=False)
+    commit_log_entry_model.put()
+
+
 def _handle_add_subtopic(
     topic: topic_domain.Topic,
     topic_id: str,
