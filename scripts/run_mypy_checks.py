@@ -56,7 +56,6 @@ NOT_FULLY_COVERED_FILES_FOR_UNREACHABLE_CODE: Final = [
     'core/schema_utils.py',
     'core/domain/email_services.py',
     'core/domain/user_services.py',
-    'core/jobs/transforms/validation/base_validation.py',
     'core/domain/user_services_test.py',
     'core/domain/takeout_service_test.py',
     'core/domain/event_services_test.py',
