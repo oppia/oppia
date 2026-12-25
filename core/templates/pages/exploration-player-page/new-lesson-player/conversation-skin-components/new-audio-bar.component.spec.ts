@@ -118,6 +118,30 @@ describe('NewAudioBarComponent', () => {
     expect(component).toBeDefined();
   });
 
+  it('should give both audio language dropdowns accessible names', () => {
+    component.languageAccentDescriptions = ['English (US)', 'English (UK)'];
+    spyOn(component, 'isAudioAvailableInCurrentLanguageAccent').and.returnValue(
+      true
+    );
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const desktopDropdown = element.querySelector(
+      '.desktop-mode select.audio-language-select'
+    );
+    const mobileDropdown = element.querySelector(
+      '.mobile-mode select.audio-language-select'
+    );
+    expect(desktopDropdown).not.toBeNull();
+    expect(mobileDropdown).not.toBeNull();
+    expect(desktopDropdown?.getAttribute('aria-label')).toBe(
+      'I18N_PLAYER_AUDIO_LANGUAGE_LABEL'
+    );
+    expect(mobileDropdown?.getAttribute('aria-label')).toBe(
+      'I18N_PLAYER_AUDIO_LANGUAGE_LABEL'
+    );
+  });
+
   it('should initialize component properties on init', () => {
     spyOn(
       voiceoverPlayerService,

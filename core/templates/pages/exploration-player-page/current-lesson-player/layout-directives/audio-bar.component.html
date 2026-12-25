@@ -48,6 +48,7 @@
 
         <div class="oppia-audio-header-select">
           <select class="audio-language-select e2e-test-audio-lang-select"
+                  [attr.aria-label]="'I18N_PLAYER_AUDIO_LANGUAGE_LABEL' | translate"
                   [(ngModel)]="selectedLanguageAccentDescription"
                   (change)="updateSelectedLanguageAccent()">
             <option *ngFor="let opt of languageAccentDecriptions" [value]="opt">{{ opt }}</option>
