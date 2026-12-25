@@ -320,10 +320,6 @@ export class TranslationReviewer extends BaseUser {
     }
 
     await this.expectElementToBeVisible(reviewContentContainerSelector);
-    const contentBeforeReview = await this.page.$eval(
-      reviewContentContainerSelector,
-      el => el.textContent
-    );
 
     await this.pressReviewButton(buttonSelector);
     await this.page.mouse.move(0, 0);
@@ -331,29 +327,26 @@ export class TranslationReviewer extends BaseUser {
       await this.expectToastMessage(expectedToastMessage);
     }
 
-    const modalIsStillOpen = await this.isElementVisible(
+    // Wait for the review action to finish: either the modal closes after the
+    // last suggestion, or resolvingSuggestion resets to false and re-enables
+    // the review button for the next suggestion.
+    await this.page.waitForFunction(
+      ([modalSel, btnSel]: [string, string]) => {
+        const modal = document.querySelector(modalSel);
+        if (modal === null) {
+          return true;
+        }
+        const btn = document.querySelector(btnSel) as HTMLButtonElement | null;
+        return btn !== null && !btn.disabled;
+      },
+      [reviewModalSelector, buttonSelector] as [string, string]
+    );
+
+    return await this.isElementVisible(
       reviewModalSelector,
       true,
       reviewModalProbeTimeoutMsecs
     );
-    if (!modalIsStillOpen) {
-      return false;
-    }
-
-    // The modal stays on the suggestion just reviewed until the next one has
-    // loaded, and its review buttons stay disabled for that whole time, so
-    // whatever follows waits for the content to change first.
-    await this.page.waitForFunction(
-      ([selector, previousContent]: [string, string]) => {
-        const element = document.querySelector(selector);
-        return element === null || element.textContent !== previousContent;
-      },
-      [reviewContentContainerSelector, contentBeforeReview ?? ''] as [
-        string,
-        string,
-      ]
-    );
-    return true;
   }
 
   /**

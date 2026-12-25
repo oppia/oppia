@@ -123,6 +123,7 @@ test.describe('Logged-out User', function () {
       storyTitle: 'The Picnic Problem',
       storyUrlFragment: 'the-picnic-problem',
       chapterTitle: CHAPTER_NAME,
+      isFirstTopic: true,
     });
 
     // Submit the three metadata items and the skill explanation from LO.4.

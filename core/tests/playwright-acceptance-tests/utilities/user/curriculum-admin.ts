@@ -566,16 +566,16 @@ export class CurriculumAdmin extends TopicManager {
   }
 
   /**
-   * Adds review material and an optional misconception to an existing skill
-   * and publishes the update.
+   * Adds optional review material and/or an optional misconception to an existing
+   * skill and publishes the update.
    * @param {string} skillName - The description of the skill.
-   * @param {string} skillExplanation - Review material for the skill.
+   * @param {string} skillExplanation - Optional review material for the skill.
    * @param {object} misconception - Optional misconception details for the skill.
    * @param {string} commitMessage - The commit message for publishing the skill.
    */
   async configureSkill(
     skillName: string,
-    skillExplanation: string,
+    skillExplanation?: string,
     misconception?: {
       name: string;
       notes: string;
@@ -583,9 +583,14 @@ export class CurriculumAdmin extends TopicManager {
     },
     commitMessage: string = 'Add translatable skill content.'
   ): Promise<void> {
+    if (skillExplanation === undefined && misconception === undefined) {
+      return;
+    }
     await this.openSkillEditor(skillName);
-    await this.updateReviewMaterial(skillExplanation);
-    if (misconception) {
+    if (skillExplanation !== undefined) {
+      await this.updateReviewMaterial(skillExplanation);
+    }
+    if (misconception !== undefined) {
       await this.addMisconception(
         misconception.name,
         misconception.notes,
@@ -596,12 +601,14 @@ export class CurriculumAdmin extends TopicManager {
   }
 
   /**
-   * Creates and publishes a topic with a subtopic and a fully configured skill.
+   * Creates and publishes a topic with a subtopic and an optional skill
+   * configuration.
    * @param {string} topicName - The name of the topic.
    * @param {string} subtopicName - The title of the subtopic.
    * @param {string} skillName - The description of the skill.
    * @param {string} skillExplanation - Optional review material for the skill.
    * @param {object} misconception - Optional misconception details for the skill.
+   * @param {boolean} isFirstTopic - Whether this is the first topic in the datastore.
    */
   async createAndPublishTopicWithSkill(
     topicName: string,
@@ -612,11 +619,17 @@ export class CurriculumAdmin extends TopicManager {
       name: string;
       notes: string;
       feedback: string;
-    }
+    },
+    isFirstTopic: boolean = false
   ): Promise<void> {
     await this.navigateToTopicAndSkillsDashboardPage();
-    await this.createAndPublishTopic(topicName, subtopicName, skillName, true);
-    if (skillExplanation) {
+    await this.createAndPublishTopic(
+      topicName,
+      subtopicName,
+      skillName,
+      isFirstTopic
+    );
+    if (skillExplanation !== undefined || misconception !== undefined) {
       await this.configureSkill(skillName, skillExplanation, misconception);
     }
   }
@@ -687,13 +700,15 @@ export class CurriculumAdmin extends TopicManager {
     storyTitle: string;
     storyUrlFragment: string;
     chapterTitle: string;
+    isFirstTopic?: boolean;
   }): Promise<string> {
     await this.createAndPublishTopicWithSkill(
       options.topicName,
       options.subtopicName,
       options.skillName,
       options.skillExplanation,
-      options.misconception
+      options.misconception,
+      options.isFirstTopic ?? false
     );
 
     const explorationId = await this.createAndPublishCuratedExploration(

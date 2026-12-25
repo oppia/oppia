@@ -614,22 +614,18 @@ export class LoggedOutUser extends BaseUser {
     if (!languageDropdownElement) {
       throw new Error('Language dropdown element not found');
     }
-    const initialLanguage = await this.page.$eval(
-      languageDropdown,
-      el => el.textContent
-    );
     await this.clickOnElement(languageDropdownElement);
     await this.clickOnElementWithSelector(languageOption);
-    await this.waitForNetworkIdle();
+    await this.page.waitForFunction(
+      (expectedLang: string) => document.documentElement.lang === expectedLang,
+      langCode
+    );
     // Here we need to reload the page again to confirm the language change.
     await this.reloadPage();
 
     await this.page.waitForFunction(
-      ({selector, textContent}: {selector: string; textContent: string}) => {
-        const element = document.querySelector(selector);
-        return element && element.textContent !== textContent;
-      },
-      {selector: languageOption, textContent: initialLanguage}
+      (expectedLang: string) => document.documentElement.lang === expectedLang,
+      langCode
     );
   }
 

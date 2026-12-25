@@ -95,6 +95,7 @@ export enum CONTENT_TYPE_FILTER {
   ALL = 'All',
   LESSONS = 'Lessons',
   SKILLS = 'Skills',
+  TOPICS = 'Topics',
 }
 
 export class Contributor extends ExplorationEditor {
@@ -593,7 +594,8 @@ export class Contributor extends ExplorationEditor {
 
     let previousElementIds: string[] = [];
     let opportunityItemListChanged = true;
-    const stabilizationTimeout = Date.now() + 30000;
+    const stabilizationDurationMsecs = 30000;
+    const stabilizationTimeout = Date.now() + stabilizationDurationMsecs;
 
     // TODO(#23395): Currently, the opportunity list is refreshed after the
     // page is loaded. This causes the test to fail. We are using a workaround
@@ -617,6 +619,13 @@ export class Contributor extends ExplorationEditor {
 
       previousElementIds = currentElementIds;
     } while (opportunityItemListChanged && Date.now() < stabilizationTimeout);
+
+    if (opportunityItemListChanged) {
+      throw new Error(
+        `Opportunity list did not stabilize within ${stabilizationDurationMsecs}ms ` +
+          `(${previousElementIds.length} items currently rendered).`
+      );
+    }
   }
 
   /**

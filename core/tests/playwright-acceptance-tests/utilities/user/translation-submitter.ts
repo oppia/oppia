@@ -16,7 +16,7 @@
  * @fileoverview Utility class for translation submitters.
  */
 
-import {ElementHandle, expect, Page} from '@playwright/test';
+import {expect, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import {showMessage} from '../common/show-message';
 import testConstants from '../common/test-constants';
@@ -40,9 +40,6 @@ const translationSubmittedToastMessage = 'Submitted translation for review.';
 const translateButtonClickAttempts = 3;
 const translateModalTimeoutMsecs = 10000;
 
-const topicSelector = '.e2e-test-topic-selector';
-const selectedTopicSelector = '.e2e-test-topic-selector-selected';
-const topicOptionSelector = '.e2e-test-topic-selector-option';
 const closeModalButtonSelector = '.e2e-test-close-modal-button';
 const textInputSelector = '.e2e-test-text-input';
 
@@ -160,31 +157,8 @@ export class TranslationSubmitter extends BaseUser {
    * @param {string} subject - The subject to select.
    */
   async selectSubjectInTranslateTextTab(subject: string): Promise<void> {
-    await this.expectElementToBeVisible(topicSelector);
-    await this.clickOnElementWithSelector(topicSelector);
-
-    // Find the subject option in the dropdown.
-    let subjectOption: ElementHandle<Element> | null = null;
-    await this.expectElementToBeVisible(topicOptionSelector);
-    for (const option of await this.page.$$(topicOptionSelector)) {
-      const optionText = await option.evaluate(el =>
-        el.querySelector('.e2e-test-topic-name')?.textContent?.trim()
-      );
-      if (optionText?.includes(subject)) {
-        subjectOption = option;
-        break;
-      }
-    }
-
-    if (!subjectOption) {
-      throw new Error(`Subject ${subject} not found.`);
-    }
-
-    // Click on the subject option.
-    await subjectOption.click();
-
-    // Verify subject is selected.
-    await this.expectTextContentToContain(selectedTopicSelector, subject);
+    const contributor = new Contributor(this.page);
+    await contributor.filterContentByTopic(subject);
   }
 
   /**
@@ -198,7 +172,7 @@ export class TranslationSubmitter extends BaseUser {
     maxSkips: number
   ): Promise<void> {
     const instructionsSeen: (string | undefined)[] = [];
-    for (let skips = 0; skips <= maxSkips; skips++) {
+    for (let skips = 0; skips < maxSkips; skips++) {
       // The source block is removed while an item is loading and while a
       // translation is uploading, so waiting for it back settles the modal
       // before the instruction is read.
@@ -231,6 +205,20 @@ export class TranslationSubmitter extends BaseUser {
       }
       await this.clickOnSkipTranslationButton();
     }
+
+    await this.expectElementToBeVisible(textToTranslateContainerSelector);
+    await this.expectElementToBeVisible(translationInstructionSelector);
+    const finalInstruction = await this.page.$eval(
+      translationInstructionSelector,
+      el => el.textContent?.trim()
+    );
+    if (
+      finalInstruction?.startsWith(`Please translate the given ${contentType} `)
+    ) {
+      showMessage(`Reached the ${contentType} item after ${maxSkips} skips.`);
+      return;
+    }
+    instructionsSeen.push(finalInstruction);
     throw new Error(
       `No ${contentType} item was reached within ${maxSkips} skips. ` +
         `Items seen: ${instructionsSeen.join(' | ')}.`
@@ -246,10 +234,6 @@ export class TranslationSubmitter extends BaseUser {
     expectedToastMessage?: string
   ): Promise<boolean> {
     await this.expectElementToBeVisible(textToTranslateContainerSelector);
-    const contentBeforeSave = await this.page.$eval(
-      textToTranslateContainerSelector,
-      el => el.textContent
-    );
     const moreItemsRemain = await this.isElementVisible(
       skipTranslationButtonSelector,
       true,
@@ -260,10 +244,20 @@ export class TranslationSubmitter extends BaseUser {
       `${saveTranslationButtonSelector} span:not([hidden])`,
       moreItemsRemain ? 'Save and translate another' : 'Save and close'
     );
+    // Wait for the translation submission POST to complete so we know the
+    // upload finished and Angular has transitioned to the next item or closed
+    // the modal, without relying on source-text comparison.
+    const suggestionResponsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes('/suggestionhandler/') &&
+        response.request().method() === 'POST'
+    );
     await this.clickOnElementWithSelector(saveTranslationButtonSelector);
     // Move the pointer away so it cannot hover over the toast and pause its
     // auto-dismiss timer.
     await this.page.mouse.move(0, 0);
+    const suggestionResponse = await suggestionResponsePromise;
+    expect(suggestionResponse.ok()).toBe(true);
 
     if (expectedToastMessage) {
       await this.expectToastMessage(expectedToastMessage);
@@ -277,18 +271,9 @@ export class TranslationSubmitter extends BaseUser {
       return false;
     }
 
-    // The source block is taken out of the DOM while the translation uploads,
-    // so requiring it back with different text proves the next item has
-    // arrived rather than the saved one still being on screen.
-    await this.page.waitForFunction(
-      ([selector, previousContent]: [string, string]) => {
-        const element = document.querySelector(selector);
-        return element !== null && element.textContent !== previousContent;
-      },
-      [textToTranslateContainerSelector, contentBeforeSave ?? ''] as [
-        string,
-        string,
-      ]
+    await this.expectElementToBeVisible(textToTranslateContainerSelector);
+    await this.expectElementToBeVisible(
+      `${saveTranslationButtonSelector} span:not([hidden])`
     );
     return true;
   }
