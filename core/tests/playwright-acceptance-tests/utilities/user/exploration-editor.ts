@@ -558,11 +558,7 @@ export class ExplorationEditor extends BaseUser {
     );
 
     if (isMobile) {
-      await this.clickOnElementWithSelector(closeModalButtonSelector);
-      await this.expectElementToBeVisible(
-        explorationStateGraphModalSelector,
-        false
-      );
+      await this.closeExplorationStateGraphModal();
     }
   }
 
@@ -1899,11 +1895,7 @@ export class ExplorationEditor extends BaseUser {
           explorationStateGraphModalSelector
         );
         if (await graphModal.isVisible().catch(() => false)) {
-          await this.clickOnElementWithSelector(closeModalButtonSelector);
-          await this.expectElementToBeVisible(
-            explorationStateGraphModalSelector,
-            false
-          );
+          await this.closeExplorationStateGraphModal();
         }
       }
       return;
@@ -1980,6 +1972,7 @@ export class ExplorationEditor extends BaseUser {
           explorationStateGraphModalSelector,
           false
         );
+        await this.waitForExplorationStateGraphModalToClose();
       }
     } catch (error) {
       if (retry) {
@@ -2992,28 +2985,11 @@ export class ExplorationEditor extends BaseUser {
    * @param {number} number - The expected total play count.
    */
   async expectTotalPlaysToBe(number: number): Promise<void> {
-    await this.expectElementToBeVisible(totalPlaysCardSelector);
-    const totalPlaysElements = await this.page.$$(
-      `${totalPlaysCardSelector} .stat-value-with-rating, ` +
-        `${totalPlaysCardSelector} .stat-value-without-rating`
+    const value = this.page.locator(
+      `${totalPlaysCardSelector} .stat-value-with-rating:visible, ` +
+        `${totalPlaysCardSelector} .stat-value-without-rating:visible`
     );
-    let numberOfTotalPlays = 0;
-    for (const el of totalPlaysElements) {
-      const rect = await el.boundingBox();
-      if (!rect || rect.width === 0 || rect.height === 0) {
-        continue;
-      }
-      const text = await el.evaluate(
-        element => (element as HTMLElement).innerText.trim() || '0'
-      );
-      numberOfTotalPlays = parseInt(text, 10) || 0;
-      break;
-    }
-    if (numberOfTotalPlays !== number) {
-      throw new Error(
-        `Expected total plays count to be ${number}, but found ${numberOfTotalPlays}.`
-      );
-    }
+    await expect(value).toHaveText(String(number));
   }
 
   /**
@@ -3074,16 +3050,9 @@ export class ExplorationEditor extends BaseUser {
    * @param {number} number - The expected count of total explorations.
    */
   async expectNumberOfExplorationsToBe(number: number): Promise<void> {
-    await this.expectElementToBeVisible(explorationSummaryTileTitleSelector);
-    const titlesOnPage = await this.page.$$eval(
-      explorationSummaryTileTitleSelector,
-      elements => elements.map(el => el.textContent?.trim() || '')
-    );
-    if (titlesOnPage.length !== number) {
-      throw new Error(
-        `Expected ${number} explorations, but found ${titlesOnPage.length} instead.`
-      );
-    }
+    await expect(
+      this.page.locator(explorationSummaryTileTitleSelector)
+    ).toHaveCount(number);
   }
 
   /**
@@ -3096,22 +3065,13 @@ export class ExplorationEditor extends BaseUser {
     explorationName: string,
     numberOfOccurrence: number = 1
   ): Promise<void> {
-    await this.expectElementToBeVisible(explorationSummaryTileTitleSelector);
-    const titlesOnPage = await this.page.$$eval(
-      explorationSummaryTileTitleSelector,
-      elements => elements.map(el => el.textContent?.trim() || '')
-    );
-    const count = titlesOnPage.filter(
-      title => title === explorationName
-    ).length;
-    if (numberOfOccurrence === 1 && count !== numberOfOccurrence) {
-      throw new Error(`Exploration "${explorationName}" not found.`);
-    } else if (count !== numberOfOccurrence) {
-      throw new Error(
-        `Exploration "${explorationName}" found ${count} times, ` +
-          `but expected ${numberOfOccurrence} times.`
-      );
-    }
+    await expect(
+      this.page.locator(explorationSummaryTileTitleSelector).filter({
+        hasText: new RegExp(
+          `^${explorationName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`
+        ),
+      })
+    ).toHaveCount(numberOfOccurrence);
   }
 
   /**
@@ -3125,49 +3085,17 @@ export class ExplorationEditor extends BaseUser {
     expectedRating: number | string,
     expectedUsers: number
   ): Promise<void> {
-    await this.expectElementToBeVisible(averageRatingsCardSelector);
-    const ratingElements = await this.page.$$(
-      `${averageRatingsCardSelector} .stat-value-with-rating, ` +
-        `${averageRatingsCardSelector} .stat-value-without-rating`
+    const rating = this.page.locator(
+      `${averageRatingsCardSelector} .stat-value-with-rating:visible, ` +
+        `${averageRatingsCardSelector} .stat-value-without-rating:visible`
     );
-    let ratingText = '';
-    for (const element of ratingElements) {
-      const rect = await element.boundingBox();
-      if (!rect || rect.width === 0 || rect.height === 0) {
-        continue;
-      }
-      ratingText = await element.evaluate(
-        el => (el as HTMLElement).innerText.trim() || ''
-      );
-      break;
-    }
-    // Handle "N/A" case.
-    if (expectedRating === 'N/A') {
-      if (ratingText !== 'N/A') {
-        throw new Error(
-          `Expected average rating to be "N/A", but found "${ratingText}".`
-        );
-      }
+    await expect(rating).toHaveText(String(expectedRating));
+    const users = this.page.locator(usersCountInRatingSelector);
+    if (expectedUsers === 0) {
+      await expect(users).toBeHidden();
     } else {
-      const ratingValue = parseFloat(ratingText);
-      if (ratingValue !== expectedRating) {
-        throw new Error(
-          `Expected average rating to be ${expectedRating}, ` +
-            `but found ${ratingValue}.`
-        );
-      }
-    }
-    const totalUsersText = await this.page.$eval(
-      usersCountInRatingSelector,
-      el => (el as HTMLElement).innerText.trim() || ''
-    );
-    // Extract number from text (e.g., "by 3 users" → 3).
-    const totalUsersMatch = totalUsersText.match(/\d+/);
-    const totalUsers = totalUsersMatch ? parseInt(totalUsersMatch[0], 10) : 0;
-    if (totalUsers !== expectedUsers) {
-      throw new Error(
-        `Expected ${expectedUsers} users to have submitted ratings, ` +
-          `but found ${totalUsers} instead.`
+      await expect(users).toHaveText(
+        `(by ${expectedUsers} ${expectedUsers === 1 ? 'user' : 'users'})`
       );
     }
   }
@@ -4088,6 +4016,26 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Wait for the modal and its backdrop to finish closing before interacting
+   * with the editor underneath.
+   */
+  private async closeExplorationStateGraphModal(): Promise<void> {
+    await this.page
+      .locator(explorationStateGraphModalSelector)
+      .locator(closeModalButtonSelector)
+      .click();
+    await this.waitForExplorationStateGraphModalToClose();
+  }
+
+  private async waitForExplorationStateGraphModalToClose(): Promise<void> {
+    await expect(
+      this.page.locator(explorationStateGraphModalSelector)
+    ).toBeHidden();
+    await expect(this.page.locator('ngb-modal-window')).toHaveCount(0);
+    await expect(this.page.locator('.modal-backdrop')).toHaveCount(0);
+  }
+
+  /**
    * Verifies that the exploration graph does not contain the specified card.
    * @param {string} cardName - The name of the card to check.
    */
@@ -4103,6 +4051,12 @@ export class ExplorationEditor extends BaseUser {
       ? `${explorationStateGraphModalSelector} ${stateNodeSelector}`
       : stateNodeSelector;
 
+    // An empty graph during rendering must not satisfy the absence check.
+    await this.expectElementToBeVisible(
+      isMobile
+        ? `${explorationStateGraphModalSelector} ${stateNodeGroupSelector}`
+        : stateNodeGroupSelector
+    );
     await this.page.waitForFunction(
       ({selector, value}: {selector: string; value: string}) => {
         return !Array.from(document.querySelectorAll(selector)).some(
@@ -4114,11 +4068,7 @@ export class ExplorationEditor extends BaseUser {
     );
 
     if (isMobile) {
-      await this.clickOnElementWithSelector(closeModalButtonSelector);
-      await this.expectElementToBeVisible(
-        explorationStateGraphModalSelector,
-        false
-      );
+      await this.closeExplorationStateGraphModal();
     }
   }
 
@@ -4259,14 +4209,7 @@ export class ExplorationEditor extends BaseUser {
     );
 
     if (isMobile) {
-      const closeBtn = await this.page.$(closeModalButtonSelector);
-      if (closeBtn) {
-        await this.clickOnElementWithSelector(closeModalButtonSelector);
-      }
-      await this.expectElementToBeVisible(
-        explorationStateGraphModalSelector,
-        false
-      );
+      await this.closeExplorationStateGraphModal();
     }
   }
 

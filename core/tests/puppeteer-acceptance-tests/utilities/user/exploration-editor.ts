@@ -5736,7 +5736,6 @@ export class ExplorationEditor extends BaseUser {
 
     await this.expectElementToBeVisible(voiceoverLanguageOptionSelector);
     const languageOptions = await this.page.$$(voiceoverLanguageOptionSelector);
-
     for (const option of languageOptions) {
       const textContent = await option.evaluate(
         el => el.textContent?.trim() || ''
@@ -5981,14 +5980,19 @@ export class ExplorationEditor extends BaseUser {
     await this.page.waitForSelector(voiceoverLanguageOptionSelector);
     const languageOptions = await this.page.$$(voiceoverLanguageOptionSelector);
 
+    let languageSelected = false;
     for (const option of languageOptions) {
       const textContent = await option.evaluate(
         el => el.textContent?.trim() || ''
       );
       if (textContent === language) {
         await option.click();
+        languageSelected = true;
         break;
       }
+    }
+    if (!languageSelected) {
+      throw new Error(`Voiceover language not found: ${language}`);
     }
 
     await this.clickOnElementWithSelector(voiceoverLanguageAccentSelector);
@@ -5997,21 +6001,34 @@ export class ExplorationEditor extends BaseUser {
       voiceoverLanguageAccentOptionSelector
     );
 
+    let accentSelected = false;
     for (const option of languageAccentOptions) {
       const textContent = await option.evaluate(
         el => el.textContent?.trim() || ''
       );
       if (textContent === languageAccent) {
         await option.click();
+        accentSelected = true;
         break;
       }
+    }
+    if (!accentSelected) {
+      throw new Error(`Voiceover language accent not found: ${languageAccent}`);
     }
 
     await this.clickOnElementWithSelector(addManualVoiceoverButton);
     await this.uploadFile(voiceoverFilePath);
-    await this.waitForElementToStabilize(saveUploadedAudioButton);
+    await this.page.waitForSelector(
+      `${saveUploadedAudioButton}:not([disabled])`,
+      {
+        visible: true,
+      }
+    );
     await this.clickOnElementWithSelector(saveUploadedAudioButton);
-    await this.waitForNetworkIdle();
+    const uploadError = await this.waitForAudioUploadResult();
+    if (uploadError) {
+      throw new Error(`Voiceover upload failed: ${uploadError}`);
+    }
 
     await this.page.waitForSelector(saveUploadedAudioButton, {
       hidden: true,

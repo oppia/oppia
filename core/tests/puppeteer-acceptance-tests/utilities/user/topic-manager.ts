@@ -3255,39 +3255,20 @@ export class TopicManager extends BaseUser {
       await this.waitForSaveStoryButtonToBeEnabled(saveStoryButton);
       await this.clickOnElementWithJsFallback(saveStoryButton);
     }
-    const saveModalVisible = await this.isElementVisible(
-      saveChangesMessageInput,
-      true,
-      5000
-    );
-    if (!saveModalVisible) {
-      if (this.isViewportAtMobileWidth()) {
-        const isMobileSaveButtonVisible = await this.isElementVisible(
-          mobileSaveStoryChangesButton
-        );
-        if (!isMobileSaveButtonVisible) {
-          await this.clickOnElementWithSelector(mobileOptionsSelector);
-        }
-        await this.clickOnElementWithJsFallback(mobileSaveStoryChangesButton);
-      } else {
-        await this.clickOnElementWithJsFallback(saveStoryButton);
-      }
-      await this.page.waitForSelector(saveChangesMessageInput, {
-        visible: true,
-        timeout: 15000,
-      });
-    }
+    // Opening the dialog can be delayed while the editor updates. Clicking
+    // again can open a second dialog over the first.
+    await this.page.waitForSelector(saveChangesMessageInput, {
+      visible: true,
+      timeout: 30000,
+    });
     await this.typeInInputField(
       saveChangesMessageInput,
       'Test saving story as topic manager.'
     );
     await this.page.waitForSelector(`${closeSaveModalButton}:not([disabled])`);
     await this.clickOnElementWithJsFallback(closeSaveModalButton);
-    const modalHidden = await this.isElementVisible(modalDiv, false, 30000);
-    if (!modalHidden) {
-      await this.page.keyboard.press('Escape');
-      await this.isElementVisible(modalDiv, false, 10000);
-    }
+    await this.page.waitForSelector(modalDiv, {hidden: true, timeout: 30000});
+    await this.page.waitForSelector('.modal-backdrop', {hidden: true});
   }
 
   /**
@@ -3807,37 +3788,23 @@ export class TopicManager extends BaseUser {
         availableChapterNames.push(title);
 
         if (title === chapterName) {
-          await this.page.waitForTimeout(500);
-          await titleElement.evaluate(element =>
+          // The title is inside the clickable chapter row in both layouts.
+          const chapterRow = await titleElement.evaluateHandle(
+            element =>
+              element.closest('.story-editor-node') || element.closest('tr')
+          );
+          const row = chapterRow.asElement();
+          if (!row) {
+            throw new Error(`Chapter row not found for ${chapterName}.`);
+          }
+          await row.evaluate(element =>
             element.scrollIntoView({block: 'center'})
           );
-          await titleElement.evaluate(element =>
-            (element as HTMLElement).click()
-          );
-          await this.waitForStaticAssetsToLoad();
-          const editorVisible = await this.isElementVisible(
-            chapterEditorContainerSelector,
-            true,
-            5000
-          );
-          if (!editorVisible) {
-            const chapterContainerHandle = await titleElement.evaluateHandle(
-              element =>
-                element.closest('.story-node') ||
-                element.closest('.story-editor-node')
-            );
-            const chapterContainer = chapterContainerHandle.asElement();
-            if (chapterContainer) {
-              await chapterContainer.evaluate(element =>
-                (element as HTMLElement).click()
-              );
-              await this.waitForStaticAssetsToLoad();
-            }
-            await this.page.waitForSelector(chapterEditorContainerSelector, {
-              visible: true,
-              timeout: 60000,
-            });
-          }
+          await row.click();
+          await this.page.waitForSelector(chapterEditorContainerSelector, {
+            visible: true,
+            timeout: 60000,
+          });
           showMessage(`Chapter ${chapterName} opened in chapter editor.`);
 
           // Collapsing all the collapsible card of chapter editor in the mobile viewport.
@@ -4010,6 +3977,7 @@ export class TopicManager extends BaseUser {
         (element as HTMLElement).click();
       });
       await this.filterAndSelectSkillInSkillSelector(skillName);
+      await this.waitForAcquiredSkill(skillName);
       return;
     }
 
@@ -4059,6 +4027,25 @@ export class TopicManager extends BaseUser {
       });
     }
     await this.filterAndSelectSkillInSkillSelector(skillName);
+    await this.waitForAcquiredSkill(skillName);
+  }
+
+  /**
+   * Wait for the selected skill to appear in the current chapter.
+   */
+  private async waitForAcquiredSkill(skillName: string): Promise<void> {
+    const selector = this.isViewportAtMobileWidth()
+      ? aquiredSkillSkillMobileSelector
+      : aquiredSkillSkillSelector;
+    await this.page.waitForFunction(
+      (cardSelector: string, name: string) =>
+        Array.from(document.querySelectorAll(cardSelector)).some(
+          card => card.querySelector('a')?.textContent?.trim() === name
+        ),
+      {},
+      selector,
+      skillName
+    );
   }
 
   /**
@@ -4069,93 +4056,40 @@ export class TopicManager extends BaseUser {
     if (this.isViewportAtMobileWidth()) {
       await this.expectMobileAcquiredSkillsSectionIsVisible();
     }
+    await this.waitForAcquiredSkill(skillName);
     const cardSelector = this.isViewportAtMobileWidth()
       ? aquiredSkillSkillMobileSelector
       : aquiredSkillSkillSelector;
-    await this.page.waitForSelector(cardSelector);
     const skillCards = await this.page.$$(cardSelector);
-
-    const waitForSkillRemoval = async (timeout: number): Promise<boolean> => {
-      try {
-        await this.page.waitForFunction(
-          (selector: string, targetSkill: string) => {
-            const cards = Array.from(document.querySelectorAll(selector));
-            return !cards.some(card => {
-              const link = card.querySelector('a');
-              return link?.textContent?.trim() === targetSkill;
-            });
-          },
-          {timeout},
-          cardSelector,
-          skillName
-        );
-        return true;
-      } catch {
-        return false;
-      }
-    };
-
     for (const skillCard of skillCards) {
-      const skillText = await this.page.evaluate(
-        el => el.querySelector('a')?.textContent?.trim(),
-        skillCard
+      const skillText = await skillCard.evaluate(element =>
+        element.querySelector('a')?.textContent?.trim()
       );
-
-      if (skillText === skillName) {
-        const removeButton = await skillCard.$(
-          removeAcquiredSkillButtonSelector
-        );
-        if (removeButton) {
-          await removeButton.evaluate(element => {
-            element.scrollIntoView({block: 'center'});
-            (element as HTMLElement).click();
-          });
-          let removed = await waitForSkillRemoval(10000);
-          if (!removed) {
-            await this.waitForPageToFullyLoad();
-            const retryCards = await this.page.$$(cardSelector);
-            for (const retryCard of retryCards) {
-              const retrySkillText = await this.page.evaluate(
-                el => el.querySelector('a')?.textContent?.trim(),
-                retryCard
-              );
-              if (retrySkillText === skillName) {
-                const retryRemoveButton = await retryCard.$(
-                  removeAcquiredSkillButtonSelector
-                );
-                if (retryRemoveButton) {
-                  await retryRemoveButton.evaluate(element => {
-                    element.scrollIntoView({block: 'center'});
-                    (element as HTMLElement).click();
-                  });
-                  removed = await waitForSkillRemoval(8000);
-                }
-                break;
-              }
-            }
-          }
-          if (!removed) {
-            const currentSkills = await this.page.$$eval(
-              cardSelector,
-              elements =>
-                elements
-                  .map(
-                    element =>
-                      element.querySelector('a')?.textContent?.trim() || ''
-                  )
-                  .filter(text => text.length > 0)
-            );
-            throw new Error(
-              `Failed to remove acquired skill ${skillName}. Current acquired skills: ${currentSkills.join(
-                ', '
-              )}`
-            );
-          }
-          await this.waitForPageToFullyLoad();
-          showMessage(`Removed acquired skill: ${skillName}`);
-          return;
-        }
+      if (skillText !== skillName) {
+        continue;
       }
+      const removeButton = await skillCard.$(removeAcquiredSkillButtonSelector);
+      if (!removeButton) {
+        throw new Error(
+          `Remove button not found for acquired skill ${skillName}.`
+        );
+      }
+      await removeButton.evaluate(element =>
+        element.scrollIntoView({block: 'center'})
+      );
+      await removeButton.click();
+      // A second click while Angular is updating can target a different card.
+      await this.page.waitForFunction(
+        (selector: string, name: string) =>
+          !Array.from(document.querySelectorAll(selector)).some(
+            card => card.querySelector('a')?.textContent?.trim() === name
+          ),
+        {},
+        cardSelector,
+        skillName
+      );
+      showMessage(`Removed acquired skill: ${skillName}`);
+      return;
     }
     throw new Error(`The acquired skill ${skillName} was not found.`);
   }
