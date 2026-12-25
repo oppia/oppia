@@ -220,13 +220,10 @@ const saveMisconceptionButton = '.e2e-test-confirm-add-misconception-button';
 const addMisconceptionModalSelector = '.e2e-test-add-misconception-modal';
 
 const saveOrPublishSkillSelector = '.e2e-test-save-or-publish-skill';
-const discardChangesInMobileNavSelector =
-  '.e2e-test-mobile-discard-changes-direct';
 const togglePrerequisiteSkillsDropdown =
   '.e2e-test-toggle-prereq-skills-dropdown';
 const addPrerequisiteSkillInSkillEditorButton =
   '.e2e-test-add-prerequisite-skill-in-skill-editor-button';
-const radioInnerCircleSelector = '.mat-radio-inner-circle';
 
 export class TopicManager extends BaseUser {
   /**
@@ -1760,29 +1757,20 @@ export class TopicManager extends BaseUser {
   async expectSaveChangesInSkillEditorToBe(
     status: 'enabled' | 'disabled'
   ): Promise<void> {
-    if (this.isViewportAtMobileWidth()) {
-      // On mobile, the button text is read directly from the DOM, so the
-      // navigation menu does not need to be opened for this check.
-      await this.page.waitForFunction(
-        ({selector, enabled}) => {
-          const element = document.querySelector(selector);
-          // If the button reads 'Discard Changes', there are no changes to
-          // save, so we treat it as disabled.
-          return (
-            (element?.textContent?.trim() !== 'Discard Changes') === enabled
-          );
-        },
-        {
-          selector: discardChangesInMobileNavSelector,
-          enabled: status === 'enabled',
-        }
-      );
-    } else {
-      await this.expectElementToBeClickable(
-        saveOrPublishSkillSelector,
-        status === 'enabled'
-      );
-    }
+    // Check the Publish Changes button itself. Its disabled state comes from
+    // isSkillSaveable(), which also checks validation warnings. The button is
+    // hidden with CSS on mobile, but it stays in the page and is kept up to
+    // date, so this check works on both desktop and mobile.
+    await this.page.waitForFunction(
+      ({selector, enabled}) => {
+        const button = document.querySelector(
+          selector
+        ) as HTMLButtonElement | null;
+        return button !== null && button.disabled === !enabled;
+      },
+      {selector: saveOrPublishSkillSelector, enabled: status === 'enabled'},
+      {timeout: 10000}
+    );
   }
 
   /**
@@ -1790,25 +1778,25 @@ export class TopicManager extends BaseUser {
    * @param {string} skillName - The name of the prerequisite skill.
    */
   async addPrerequisiteSkillInSkillEditor(skillName: string): Promise<void> {
-    if (this.isViewportAtMobileWidth()) {
+    // On mobile, the Prerequisite Skills card is collapsible. Open it only if
+    // the add button isn't shown yet, since clicking the header again would
+    // close it.
+    if (
+      !(await this.isElementVisible(
+        addPrerequisiteSkillInSkillEditorButton,
+        true,
+        2000
+      ))
+    ) {
       await this.clickOnElementWithSelector(togglePrerequisiteSkillsDropdown);
     }
     await this.clickOnElementWithSelector(
       addPrerequisiteSkillInSkillEditorButton
     );
-    await this.typeInInputField(skillNameInputSelector, skillName);
-
-    await this.waitForStaticAssetsToLoad();
-    await this.page
-      .locator(radioInnerCircleSelector)
-      .first()
-      .dispatchEvent('click');
-
-    await this.clickOnElementWithSelector(confirmSkillSelectionButtonSelector);
-    await this.expectElementToBeVisible(
-      confirmSkillSelectionButtonSelector,
-      false
-    );
+    await this.fillSkillNameInSkillSelectionModal(skillName);
+    // The search matches substrings, so pick the result whose name matches
+    // exactly instead of the first one.
+    await this.selectSkillAndClickOnDoneInSkillSelectionModal(skillName);
     showMessage(`Added prerequisite skill: ${skillName}`);
   }
 }

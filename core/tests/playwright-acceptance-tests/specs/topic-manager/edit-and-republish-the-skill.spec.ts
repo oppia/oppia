@@ -31,7 +31,7 @@ const ROLES = testConstants.Roles;
 test.describe.configure({mode: 'serial'});
 
 test.describe('Topic Manager', function () {
-  let topicManager: TopicManager;
+  let topicManager: TopicManager & CurriculumAdmin;
   let curriculumAdmin: CurriculumAdmin & ExplorationEditor;
 
   test.beforeAll(async function ({browser}) {
