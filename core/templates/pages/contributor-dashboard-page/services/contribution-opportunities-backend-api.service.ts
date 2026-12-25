@@ -22,7 +22,6 @@ import {Injectable} from '@angular/core';
 
 import {
   ExplorationOpportunitySummary,
-  ExplorationOpportunitySummaryBackendDict,
   TranslationOpportunityCardInfoBackendDict,
 } from 'domain/opportunity/exploration-opportunity-summary.model';
 import {
@@ -35,19 +34,12 @@ import {
   FeaturedTranslationLanguageBackendDict,
 } from 'domain/opportunity/featured-translation-language.model';
 import {UserService} from 'services/user.service';
-import {PlatformFeatureService} from 'services/platform-feature.service';
 
 import {AppConstants} from 'app.constants';
 import {ContributorDashboardConstants} from 'pages/contributor-dashboard-page/contributor-dashboard-page.constants';
 
 interface SkillContributionOpportunitiesBackendDict {
   opportunities: SkillOpportunityBackendDict[];
-  next_cursor: string;
-  more: boolean;
-}
-
-interface TranslationContributionOpportunitiesBackendDict {
-  opportunities: ExplorationOpportunitySummaryBackendDict[];
   next_cursor: string;
   more: boolean;
 }
@@ -60,10 +52,6 @@ interface TranslationContributionOpportunitiesBackendDictV2 {
 
 interface OpportunitiesCountBackendDict {
   total_count: number;
-}
-
-interface ReviewableTranslationOpportunitiesBackendDict {
-  opportunities: ExplorationOpportunitySummaryBackendDict[];
 }
 
 interface ReviewableTranslationOpportunitiesBackendDictV2 {
@@ -136,8 +124,7 @@ export class ContributionOpportunitiesBackendApiService {
   constructor(
     private urlInterpolationService: UrlInterpolationService,
     private http: HttpClient,
-    private userService: UserService,
-    private platformFeatureService: PlatformFeatureService
+    private userService: UserService
   ) {}
 
   private UPDATE_PINNED_OPPORTUNITY_HANDLER_URL = '/pinned-opportunities';
@@ -216,55 +203,24 @@ export class ContributionOpportunitiesBackendApiService {
     if (this.shouldFilterByTopic(topicId)) {
       params.topic_id = topicId;
     }
-
-    if (
-      this.platformFeatureService.status.EnableTranslationOppsWithNewOppModels
-        .isEnabled
-    ) {
-      if (this.shouldFilterByEntityType(entityType)) {
-        params.entity_type = entityType as string;
-      }
-
-      return this.http
-        .get<TranslationContributionOpportunitiesBackendDictV2>(
-          '/opportunitieshandlerv2',
-          {params}
-        )
-        .toPromise()
-        .then(
-          data => {
-            const opportunities = data.opportunities.map(dict => {
-              const summary =
-                ExplorationOpportunitySummary.createFromBackendDictV2(dict);
-              summary.languageCode = languageCode;
-              return summary;
-            });
-
-            return {
-              opportunities: opportunities,
-              nextCursor: data.next_cursor,
-              more: data.more,
-            };
-          },
-          errorResponse => {
-            throw new Error(errorResponse.error.error);
-          }
-        );
+    if (this.shouldFilterByEntityType(entityType)) {
+      params.entity_type = entityType as string;
     }
 
     return this.http
-      .get<TranslationContributionOpportunitiesBackendDict>(
-        this.urlInterpolationService.interpolateUrl(this.urlTemplate, {
-          opportunityType: AppConstants.OPPORTUNITY_TYPE_TRANSLATION,
-        }),
+      .get<TranslationContributionOpportunitiesBackendDictV2>(
+        '/opportunitieshandler',
         {params}
       )
       .toPromise()
       .then(
         data => {
-          const opportunities = data.opportunities.map(dict =>
-            ExplorationOpportunitySummary.createFromBackendDict(dict)
-          );
+          const opportunities = data.opportunities.map(dict => {
+            const summary =
+              ExplorationOpportunitySummary.createFromBackendDictV2(dict);
+            summary.languageCode = languageCode;
+            return summary;
+          });
 
           return {
             opportunities: opportunities,
@@ -320,43 +276,11 @@ export class ContributionOpportunitiesBackendApiService {
       params.language_code = languageCode;
     }
 
-    if (
-      this.platformFeatureService.status.EnableTranslationOppsWithNewOppModels
-        .isEnabled
-    ) {
-      if (this.shouldFilterByEntityType(entityType)) {
-        params.entity_type = entityType as string;
-      }
-      return this.http
-        .get<ReviewableTranslationOpportunitiesBackendDictV2>(
-          '/getreviewableopportunitieshandlerv2',
-          {
-            params,
-          } as Object
-        )
-        .toPromise()
-        .then(
-          data => {
-            const opportunities = data.opportunities.map(dict => {
-              const summary =
-                ExplorationOpportunitySummary.createFromBackendDictV2(dict);
-              if (languageCode) {
-                summary.languageCode = languageCode;
-              }
-              return summary;
-            });
-            return {
-              opportunities,
-            };
-          },
-          errorResponse => {
-            throw new Error(errorResponse.error.error);
-          }
-        );
+    if (this.shouldFilterByEntityType(entityType)) {
+      params.entity_type = entityType as string;
     }
-
     return this.http
-      .get<ReviewableTranslationOpportunitiesBackendDict>(
+      .get<ReviewableTranslationOpportunitiesBackendDictV2>(
         '/getreviewableopportunitieshandler',
         {
           params,
@@ -365,9 +289,14 @@ export class ContributionOpportunitiesBackendApiService {
       .toPromise()
       .then(
         data => {
-          const opportunities = data.opportunities.map(dict =>
-            ExplorationOpportunitySummary.createFromBackendDict(dict)
-          );
+          const opportunities = data.opportunities.map(dict => {
+            const summary =
+              ExplorationOpportunitySummary.createFromBackendDictV2(dict);
+            if (languageCode) {
+              summary.languageCode = languageCode;
+            }
+            return summary;
+          });
           return {
             opportunities,
           };

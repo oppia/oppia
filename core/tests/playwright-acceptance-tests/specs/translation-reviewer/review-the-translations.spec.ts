@@ -114,8 +114,12 @@ test.describe('Translation Reviewer', function () {
     await translationSubmitter.selectLanguageFilter('हिन्दी (Hindi)');
     await translationSubmitter.clickOnTranslateButtonInTranslateTextTab(
       'Cutting the Pies',
-      'The Picnic Problem'
+      'Exploration - Fractions'
     );
+    // The translation modal shows two metadata items before the four
+    // translatable cards. Skip those items before entering translations.
+    await translationSubmitter.clickOnSkipTranslationButton();
+    await translationSubmitter.clickOnSkipTranslationButton();
     await translationSubmitter.typeTextForRTE('सामग्री 0');
     await translationSubmitter.clickOnElementWithText(
       'Save and translate another'
@@ -133,13 +137,16 @@ test.describe('Translation Reviewer', function () {
     await translationSubmitter.clickOnSkipTranslationButton();
     await translationSubmitter.typeTextForRTE('सामग्री 3');
     await translationSubmitter.clickOnElementWithText('Save and close');
+    await translationSubmitter.expectTranslationSubmittedToast();
 
     // Add translations to "Trading Slices" in Akan.
     await translationSubmitter.selectLanguageFilter('Ákán (Akan)');
     await translationSubmitter.clickOnTranslateButtonInTranslateTextTab(
       'Trading Slices',
-      'The Picnic Problem'
+      'Exploration - Fractions'
     );
+    await translationSubmitter.clickOnSkipTranslationButton();
+    await translationSubmitter.clickOnSkipTranslationButton();
     await translationSubmitter.typeTextForRTE('सामग्री 0');
     await translationSubmitter.clickOnElementWithText(
       'Save and translate another'
@@ -147,6 +154,7 @@ test.describe('Translation Reviewer', function () {
     await translationSubmitter.clickOnSkipTranslationButton();
     await translationSubmitter.typeTextForRTE('सामग्री 1');
     await translationSubmitter.clickOnElementWithText('Save and close');
+    await translationSubmitter.expectTranslationSubmittedToast();
   });
 
   test('should be able to view all pending reviews', async function () {
@@ -160,11 +168,11 @@ test.describe('Translation Reviewer', function () {
   test('should be able to move between review cards', async function () {
     await translationReviewer.clickOnTranslateButtonInTranslateTextTabInTranslationReview(
       'Cutting the Pies',
-      'Fractions - The Picnic Problem'
+      'Exploration - Fractions'
     );
     await translationReviewer.startTranslationReview(
       'सामग्री 0',
-      'Fractions / The Picnic'
+      'Fractions / Cutting the Pies'
     );
     await translationReviewer.expectPaginationButtonToBeDisabled('previous');
     await translationReviewer.clickOnPaginationButton('next');
@@ -181,7 +189,6 @@ test.describe('Translation Reviewer', function () {
     await translationReviewer.expectCardContentToBeInTranslationReview(
       'सामग्री 1'
     );
-
     // Accept the translation with adding review comment.
     await translationReviewer.submitTranslationReview(
       'accept',
@@ -190,7 +197,6 @@ test.describe('Translation Reviewer', function () {
     await translationReviewer.expectCardContentToBeInTranslationReview(
       'सामग्री 2'
     );
-
     // Accept the translation with adding review comment.
     await translationReviewer.clickOnElementWithText('Edit');
     // TODO(#23250): RTE not usable. Once the issue is fixed, uncomment the following line.
