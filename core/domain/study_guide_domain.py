@@ -18,9 +18,16 @@
 
 from __future__ import annotations
 
-from core import feconf, utils
+import re
+
+from core import feconf
 from core.constants import constants
-from core.domain import change_domain, state_domain, translation_domain
+from core.domain import (
+    change_domain,
+    state_domain,
+    study_guide_domain_errors,
+    translation_domain,
+)
 
 from typing import (
     Any,
@@ -35,6 +42,9 @@ from typing import (
 )
 
 STUDY_GUIDE_PROPERTY_SECTIONS: Final = 'sections'
+SECTION_CONTENT_ID_REGEX: Final = re.compile(
+    r'\Asection_(?:heading|content)_([0-9]+)\Z'
+)
 
 # These will be deprecated once we shift to using just study guides.
 STUDY_GUIDE_PROPERTY_SECTIONS_HEADING: Final = 'sections_heading'
@@ -678,23 +688,42 @@ class StudyGuide:
         """Validates various properties of the StudyGuide object.
 
         Raises:
-            ValidationError. One or more attributes of the study guide are
-                invalid.
+            InvalidTopicIdError. The topic_id is not a non-empty string.
+            InvalidVersionError. The version is not a non-negative integer.
+            InvalidSectionsSchemaVersionError. The sections_schema_version is
+                not an integer matching the current schema version.
+            InvalidNextContentIdIndexError. The next_content_id_index is not a
+                non-negative integer or is not greater than existing section
+                content ID indices.
+            InvalidSectionsError. The sections field is not a list of
+                StudyGuideSection objects or contains duplicate content IDs.
+            InvalidLanguageCodeError. The language_code is not a supported
+                content language string.
+            ValidationError. One or more sections fail validation.
         """
         if not isinstance(self.topic_id, str):
-            raise utils.ValidationError(
+            raise study_guide_domain_errors.InvalidTopicIdError(
                 'Expected topic_id to be a string, received %s' % self.topic_id
             )
-        if not isinstance(self.version, int):
-            raise utils.ValidationError(
+        if not self.topic_id.strip():
+            raise study_guide_domain_errors.InvalidTopicIdError(
+                'Expected topic_id to be a non-empty string, received %r'
+                % (self.topic_id,)
+            )
+        if isinstance(self.version, bool) or not isinstance(self.version, int):
+            raise study_guide_domain_errors.InvalidVersionError(
                 'Expected version number to be an int, received %s'
                 % self.version
             )
-        for section in self.sections:
-            section.validate()
-
-        if not isinstance(self.sections_schema_version, int):
-            raise utils.ValidationError(
+        if self.version < 0:
+            raise study_guide_domain_errors.InvalidVersionError(
+                'Expected version number to be non-negative, received %s'
+                % self.version
+            )
+        if isinstance(self.sections_schema_version, bool) or not isinstance(
+            self.sections_schema_version, int
+        ):
+            raise study_guide_domain_errors.InvalidSectionsSchemaVersionError(
                 'Expected sections schema version to be an integer, '
                 'received %s' % self.sections_schema_version
             )
@@ -702,16 +731,67 @@ class StudyGuide:
             self.sections_schema_version
             != feconf.CURRENT_STUDY_GUIDE_SECTIONS_SCHEMA_VERSION
         ):
-            raise utils.ValidationError(
+            raise study_guide_domain_errors.InvalidSectionsSchemaVersionError(
                 'Expected sections schema version to be %s, received %s'
                 % (
                     feconf.CURRENT_STUDY_GUIDE_SECTIONS_SCHEMA_VERSION,
                     self.sections_schema_version,
                 )
             )
+        if isinstance(self.next_content_id_index, bool) or not isinstance(
+            self.next_content_id_index, int
+        ):
+            raise study_guide_domain_errors.InvalidNextContentIdIndexError(
+                'Expected next_content_id_index to be an int, received %s'
+                % self.next_content_id_index
+            )
+        if self.next_content_id_index < 0:
+            raise study_guide_domain_errors.InvalidNextContentIdIndexError(
+                'Expected next_content_id_index to be non-negative, received %s'
+                % self.next_content_id_index
+            )
+        if not isinstance(self.sections, list):
+            raise study_guide_domain_errors.InvalidSectionsError(
+                'Expected sections to be a list, received %r' % (self.sections,)
+            )
+        seen_content_ids = set()
+        next_index_str = str(self.next_content_id_index)
+        for section in self.sections:
+            if not isinstance(section, StudyGuideSection):
+                raise study_guide_domain_errors.InvalidSectionsError(
+                    'Expected each section to be a StudyGuideSection, '
+                    'received %r' % (section,)
+                )
+            section.validate()
+            for content_id in (
+                section.heading.content_id,
+                section.content.content_id,
+            ):
+                if content_id in seen_content_ids:
+                    raise study_guide_domain_errors.InvalidSectionsError(
+                        'Duplicate content_id %r found in study guide sections'
+                        % (content_id,)
+                    )
+                seen_content_ids.add(content_id)
+                match = SECTION_CONTENT_ID_REGEX.fullmatch(content_id)
+                if match is not None:
+                    # Compare normalized ASCII digit strings to avoid int()
+                    # conversion failures on excessively long digit strings.
+                    normalized_index = match.group(1).lstrip('0') or '0'
+                    if (len(normalized_index), normalized_index) >= (
+                        len(next_index_str),
+                        next_index_str,
+                    ):
+                        raise (
+                            study_guide_domain_errors.InvalidNextContentIdIndexError(
+                                'Expected next_content_id_index (%s) to be '
+                                'greater than content id index in %s'
+                                % (self.next_content_id_index, content_id)
+                            )
+                        )
 
         if not isinstance(self.language_code, str):
-            raise utils.ValidationError(
+            raise study_guide_domain_errors.InvalidLanguageCodeError(
                 'Expected language code to be a string, received %s'
                 % self.language_code
             )
@@ -719,7 +799,7 @@ class StudyGuide:
             self.language_code == lc['code']
             for lc in constants.SUPPORTED_CONTENT_LANGUAGES
         ):
-            raise utils.ValidationError(
+            raise study_guide_domain_errors.InvalidLanguageCodeError(
                 'Invalid language code: %s' % self.language_code
             )
 
