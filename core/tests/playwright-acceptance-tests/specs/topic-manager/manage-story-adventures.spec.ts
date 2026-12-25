@@ -39,11 +39,12 @@ test.describe('Topic Manager', function () {
   const explorationIds: string[] = [];
 
   test.beforeAll(async function ({browser}) {
-    test.setTimeout(2700000);
-    // TODO(#27082): Reduce the setup time for this spec while migrating to
-    // Playwright. The 45-minute timeout is needed because the beforeAll hook
-    // creates 11 published explorations, a topic, a classroom, and an
-    // 11-chapter story, which can take 30+ minutes on slow CI runners.
+    test.setTimeout(1800000);
+    // TODO(#27082): Confirm whether this timeout can be lowered further on CI.
+    // With single-card minimal explorations, local beforeAll takes ~8m 12s on
+    // desktop and ~9m 10s on mobile (11 published explorations, a topic, a
+    // classroom, and an 11-chapter story). 30 minutes leaves >3x headroom for
+    // slower CI runners.
 
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
@@ -63,10 +64,11 @@ test.describe('Topic Manager', function () {
     await UserFactory.closeBrowserForUser(releaseCoordinator);
 
     for (let i = 0; i < 11; i++) {
-      const id = await curriculumAdmin.createAndPublishExplorationWithCards(
-        `Exploration ${i + 1}`,
-        'Mathematics'
-      );
+      const id =
+        await curriculumAdmin.createAndPublishAMinimalExplorationWithTitle(
+          `Exploration ${i + 1}`,
+          'Mathematics'
+        );
       explorationIds.push(id);
     }
 
@@ -120,6 +122,8 @@ test.describe('Topic Manager', function () {
     await topicManager.splitIntoAdventure('Chapter 3');
     await topicManager.expectAdventureCount(2);
     await topicManager.expectAdventureHeaderToBeVisible('Module 2');
+    await topicManager.expectAdventureToHave('All Chapters', undefined, 3);
+    await topicManager.expectAdventureToHave('Module 2', undefined, 8);
 
     await topicManager.scrollToStoryEditorChaptersForScreenshot('Module 2');
 
@@ -140,9 +144,11 @@ test.describe('Topic Manager', function () {
 
     await topicManager.saveEditAdventureModal();
 
+    await topicManager.expectAdventureToHave('All Chapters', undefined, 3);
     await topicManager.expectAdventureToHave(
       'Part Two',
-      'The second part of the story'
+      'The second part of the story',
+      8
     );
 
     await topicManager.scrollToStoryEditorChaptersForScreenshot('Part Two');
@@ -158,9 +164,11 @@ test.describe('Topic Manager', function () {
       'Adventure Topic'
     );
 
+    await topicManager.expectAdventureToHave('All Chapters', undefined, 3);
     await topicManager.expectAdventureToHave(
       'Part Two',
-      'The second part of the story'
+      'The second part of the story',
+      8
     );
   });
 
@@ -186,6 +194,8 @@ test.describe('Topic Manager', function () {
   test('should save changes in the story with adventure groupings', async function () {
     await topicManager.splitIntoAdventure('Chapter 7');
     await topicManager.expectAdventureCount(2);
+    await topicManager.expectAdventureToHave('All Chapters', undefined, 7);
+    await topicManager.expectAdventureToHave('Module 2', undefined, 4);
 
     await topicManager.saveStoryDraft();
 
@@ -195,6 +205,8 @@ test.describe('Topic Manager', function () {
     );
 
     await topicManager.expectAdventureCount(2);
+    await topicManager.expectAdventureToHave('All Chapters', undefined, 7);
+    await topicManager.expectAdventureToHave('Module 2', undefined, 4);
 
     await topicManager.scrollToStoryEditorChaptersForScreenshot('Module 2');
 

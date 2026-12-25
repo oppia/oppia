@@ -221,10 +221,12 @@ const addMisconceptionModalSelector = '.e2e-test-add-misconception-modal';
 
 const storyTitleSelector = '.e2e-test-story-title';
 const chapterTitleSelector = '.e2e-test-chapter-title';
-const mobileCollapsibleCardHeaderSelector =
-  '.oppia-mobile-collapsible-card-header';
+const mobileStoriesCollapsibleCardHeaderSelector =
+  '.e2e-test-mobile-stories-collapsible-card-header';
 const storyEditorContainerSelector = '.e2e-test-story-editor';
 const navigationContainerSelector = '.e2e-test-mobile-navigation-bar-container';
+const saveOptionsDropdownSelector =
+  '.save-options-dropdown .story-nav-story-nav-dropdown-options';
 
 // Adventure (Arc) selectors.
 const arcEditButtonSelector = '.arc-edit-button';
@@ -1243,7 +1245,14 @@ export class TopicManager extends BaseUser {
     await this.expectElementToBeVisible(
       `${closeSaveModalButton}:not([disabled])`
     );
+    const saveResponsePromise = this.page.waitForResponse(
+      response =>
+        response.request().method() === 'PUT' &&
+        /\/story_editor_handler\/data\/[^/?]+/.test(response.url())
+    );
     await this.clickOnElementWithSelector(closeSaveModalButton);
+    const saveResponse = await saveResponsePromise;
+    expect(saveResponse.ok()).toBe(true);
     await this.expectElementToBeVisible(modalDiv, false);
   }
 
@@ -1762,16 +1771,16 @@ export class TopicManager extends BaseUser {
    * Scrolls the story editor into position before capturing a screenshot.
    * On desktop, scrolls to the top of the page where the story card and
    * chapters list sit side-by-side. On mobile, ensures the chapters list is
-   * expanded and scrolls the chapters container or a specific chapter or
-   * adventure title into view because the expanded story card fills the
-   * initial mobile viewport.
+   * Ensures the chapter list is expanded on mobile and scrolls the chapters
+   * container or a specific chapter or adventure title into view. When
+   * targetText is omitted on desktop, scrolls to the top of the page.
    * @param {string} targetText - Optional chapter or adventure title to
-   *     scroll into view on mobile.
+   *     scroll into view.
    */
   async scrollToStoryEditorChaptersForScreenshot(
     targetText?: string
   ): Promise<void> {
-    if (!this.isViewportAtMobileWidth()) {
+    if (!this.isViewportAtMobileWidth() && !targetText) {
       await this.scrollToTopOfPage();
       return;
     }
@@ -1819,16 +1828,11 @@ export class TopicManager extends BaseUser {
         );
         if (!storyListVisible) {
           await this.expectElementToBeVisible(
-            mobileCollapsibleCardHeaderSelector
+            mobileStoriesCollapsibleCardHeaderSelector
           );
-          const elements = await this.page.$$(
-            mobileCollapsibleCardHeaderSelector
+          await this.clickOnElementWithSelector(
+            mobileStoriesCollapsibleCardHeaderSelector
           );
-          if (elements.length < 4) {
-            throw new Error('Not enough collapsible cards found');
-          }
-          // 4th collapsible card is for stories.
-          await elements[3].click();
         }
       }
 
@@ -1840,8 +1844,8 @@ export class TopicManager extends BaseUser {
 
         if (title === storyName) {
           await Promise.all([
+            this.page.waitForURL(/\/story_editor\//),
             this.clickOnElement(titleElement),
-            this.page.waitForNavigation({waitUntil: 'networkidle'}),
           ]);
 
           await this.expectElementToBeVisible(storyEditorContainerSelector);
@@ -2031,6 +2035,10 @@ export class TopicManager extends BaseUser {
     if (!this.isViewportAtMobileWidth()) {
       return;
     }
+    if (await this.isElementVisible(saveOptionsDropdownSelector, true, 1000)) {
+      await this.clickOnElementWithSelector(mobileSaveStoryChangesDropdown);
+      await this.expectElementToBeVisible(saveOptionsDropdownSelector, false);
+    }
     if (await this.isElementVisible(navigationContainerSelector, true, 1000)) {
       await this.clickOnElementWithSelector(mobileOptionsSelector);
       await this.expectElementToBeVisible(navigationContainerSelector, false);
@@ -2062,23 +2070,15 @@ export class TopicManager extends BaseUser {
     visible: boolean = true
   ): Promise<void> {
     await this.expectChapterListIsVisible();
-    await this.page.waitForFunction(
-      ({
-        titleText,
-        shouldBeVisible,
-      }: {
-        titleText: string;
-        shouldBeVisible: boolean;
-      }) => {
-        const headers = document.querySelectorAll('.arc-boundary-title');
-        const found = Array.from(headers).some(
-          el => el.textContent?.trim() === titleText
-        );
-        return found === shouldBeVisible;
-      },
-      {titleText: title, shouldBeVisible: visible},
-      {timeout: 10000}
-    );
+    const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const headerLocator = this.page
+      .locator('.arc-boundary-title')
+      .filter({hasText: new RegExp(`^\\s*${escapedTitle}\\s*$`)});
+    if (visible) {
+      await expect(headerLocator).toBeVisible({timeout: 10000});
+    } else {
+      await expect(headerLocator).toBeHidden({timeout: 10000});
+    }
     showMessage(
       `Adventure header "${title}" is ${visible ? 'visible' : 'not visible'} ` +
         'as expected.'
@@ -2098,43 +2098,37 @@ export class TopicManager extends BaseUser {
   }
 
   /**
-   * Expects an adventure header to have the given title and description.
+   * Expects an adventure header to have the given title, description, and
+   * chapter count.
    * @param {string} title - The expected adventure title.
    * @param {string} description - The expected adventure description.
+   * @param {number} chapterCount - The expected number of chapters in the
+   *     adventure.
    */
   async expectAdventureToHave(
     title: string,
-    description?: string
+    description?: string,
+    chapterCount?: number
   ): Promise<void> {
     await this.expectChapterListIsVisible();
-    await this.page.waitForFunction(
-      (titleText: string) => {
-        const headers = document.querySelectorAll('.arc-boundary-header');
-        return Array.from(headers).some(header => {
-          const titleEl = header.querySelector('.arc-boundary-title');
-          return titleEl?.textContent?.trim() === titleText;
-        });
-      },
-      title,
-      {timeout: 10000}
-    );
+    const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const headerLocator = this.page.locator('.arc-boundary-header').filter({
+      has: this.page.locator('.arc-boundary-title', {
+        hasText: new RegExp(`^\\s*${escapedTitle}\\s*$`),
+      }),
+    });
+    await expect(headerLocator).toBeVisible({timeout: 10000});
 
     if (description !== undefined) {
-      await this.page.waitForFunction(
-        ({titleText, descText}: {titleText: string; descText: string}) => {
-          const headers = document.querySelectorAll('.arc-boundary-header');
-          return Array.from(headers).some(header => {
-            const titleEl = header.querySelector('.arc-boundary-title');
-            const descEl = header.querySelector('.arc-boundary-description');
-            return (
-              titleEl?.textContent?.trim() === titleText &&
-              descEl?.textContent?.trim() === descText
-            );
-          });
-        },
-        {titleText: title, descText: description},
-        {timeout: 10000}
-      );
+      await expect(
+        headerLocator.locator('.arc-boundary-description')
+      ).toHaveText(description, {timeout: 10000});
+    }
+
+    if (chapterCount !== undefined) {
+      await expect(
+        headerLocator.locator('.arc-boundary-chapter-count')
+      ).toHaveText(`${chapterCount} chapters`, {timeout: 10000});
     }
 
     showMessage(`Adventure "${title}" has the expected metadata.`);
