@@ -41,6 +41,63 @@ html, body {
   text-align: right;
 }
 
+/* Keep preview spacing from collapsing into the editor's header margin. */
+.oppia-preview-tab-container {
+  display: flow-root;
+}
+
+/*
+  The new lesson player expects to fill the viewport and scroll its own
+  content. Keep it in a single fixed preview region so that notices and the
+  restart controls can reserve their own rows, instead of switching the
+  player itself between fixed and in-flow positioning.
+*/
+.oppia-preview-tab-container-new-player {
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  left: 0;
+  overflow: hidden;
+  position: fixed;
+  right: 0;
+  /* The global navbar is 56px tall and the editor navbar adds another 70px. */
+  top: calc(56px + 70px);
+  z-index: 1010;
+}
+
+.oppia-preview-tab-container-new-player .oppia-preview-content {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+}
+
+.oppia-preview-tab-container-new-player .restart-btn {
+  /* Keep the restart controls in their own row above the notice and player. */
+  bottom: auto;
+  grid-column: 1;
+  grid-row: 1;
+  /* Mirror the 10px margin that the restart button already has above it. */
+  margin-bottom: 10px;
+  margin-left: auto;
+  position: static;
+  top: auto;
+  width: fit-content;
+}
+
+/*
+  Bound the parameter summary so a long parameter list cannot push the
+  restart control out of the viewport or leave the player with no room.
+  The cap includes the summary's padding so 30vh is the real visible height.
+*/
+.oppia-preview-tab-container-new-player .oppia-parameter-summary {
+  box-sizing: border-box;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
 .oppia-preview-state-warning {
   background-color: #fff;
   border: 1px solid #ccc;
@@ -48,14 +105,45 @@ html, body {
   display: block;
   font-size: 16px;
   font-weight: bold;
-  left: 6px;
-  max-width: 296px;
-  padding: 3px;
-  position: fixed;
-  text-align: left;
-  top: 130px;
+  margin: 0 auto;
+  max-width: min(720px, calc(100% - 28px));
+  padding: 6px 12px;
+  position: relative;
+  text-align: center;
   white-space: normal;
-  z-index: 1060;
+  width: fit-content;
+}
+
+.oppia-preview-tab-container-new-player .oppia-preview-state-warning {
+  flex-shrink: 0;
+}
+
+.oppia-preview-guidance {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.oppia-preview-guidance span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Provide a 24px tap target while keeping the close icon compact. */
+.oppia-preview-guidance-dismiss {
+  background-size: 12px 12px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  height: 24px;
+  min-height: 24px;
+  min-width: 24px;
+  padding: 6px;
+  width: 24px;
+}
+
+/* Reuse Oppia's blue focus indicator for keyboard focus. */
+.oppia-preview-guidance-dismiss:focus-visible {
+  outline: 2px solid rgb(23, 23, 255);
 }
 
 .oppia-param-column {
@@ -73,25 +161,16 @@ html, body {
 }
 
 .preview-conversation-skin {
-  bottom: 0;
-  left: 0;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  position: fixed;
-  right: 0;
-  top: 126px;
+  position: relative;
   z-index: 1010;
 }
 
-.restart-btn {
-  top: 116px;
-}
-
 @media (max-width: 768px) {
-  .restart-btn {
-    top: 46px;
-  }
-
-  .preview-conversation-skin {
-    top: 0;
+  .oppia-preview-tab-container-new-player {
+    /* The editor navbar is hidden at this width, so only the global navbar remains. */
+    top: 56px;
   }
 }
