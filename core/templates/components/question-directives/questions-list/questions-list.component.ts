@@ -36,8 +36,8 @@ import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
 import {SkillDifficulty} from 'domain/skill/skill-difficulty.model';
 import {SkillLinkageModificationsArray} from 'domain/question/editable-question-backend-api.service';
 import {
+  GroupedSkillSummaries,
   SkillSummary,
-  SkillSummaryBackendDict,
 } from 'domain/skill/skill-summary.model';
 import {
   Misconception,
@@ -69,11 +69,6 @@ import {WindowDimensionsService} from 'services/contextual/window-dimensions.ser
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {RemoveQuestionSkillLinkModalComponent} from '../modal-templates/remove-question-skill-link-modal.component';
 import INTERACTION_SPECS from 'interactions/interaction_specs.json';
-
-export interface GroupedSkillSummaries {
-  current: SkillSummaryBackendDict[];
-  others: SkillSummaryBackendDict[];
-}
 
 @Component({
   selector: 'oppia-questions-list',

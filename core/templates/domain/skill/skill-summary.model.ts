@@ -26,6 +26,13 @@ export interface SkillSummaryBackendDict {
   skill_model_last_updated: number;
 }
 
+export type SkillSummaryForSelection = Pick<SkillSummary, 'id' | 'description'>;
+
+export interface GroupedSkillSummaries {
+  current: SkillSummaryForSelection[];
+  others: SkillSummaryForSelection[];
+}
+
 export class SkillSummary {
   constructor(
     public id: string,
