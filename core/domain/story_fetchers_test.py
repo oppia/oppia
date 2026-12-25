@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from core import feconf
+from core.constants import constants
 from core.domain import (
     story_domain,
     story_fetchers,
@@ -823,3 +824,178 @@ class StoryFetchersUnitTests(test_utils.GenericTestBase):
             topic_fetchers.get_topic_by_id(self.TOPIC_ID)
         )
         self.assertEqual(len(arcs_with_stories), 0)
+
+
+class StoryCommitLogEntryFetchersTests(test_utils.GenericTestBase):
+    """Tests for the StoryCommitLogEntry fetchers."""
+
+    def _create_commit_log_entry_model(
+        self, model_id: str, story_id: str, version: int
+    ) -> story_models.StoryCommitLogEntryModel:
+        """Creates and stores a StoryCommitLogEntryModel.
+
+        Args:
+            model_id: str. The ID of the model.
+            story_id: str. The story ID stored in the model.
+            version: int. The version stored in the model.
+
+        Returns:
+            StoryCommitLogEntryModel. The stored model.
+        """
+        commit_log_entry_model = story_models.StoryCommitLogEntryModel(
+            id=model_id,
+            story_id=story_id,
+            user_id='uid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH),
+            commit_type=feconf.COMMIT_TYPE_EDIT,
+            commit_message='A commit message.',
+            commit_cmds=[
+                {
+                    'cmd': story_domain.CMD_ADD_STORY_NODE,
+                    'node_id': 'node_1',
+                    'title': 'Title 1',
+                }
+            ],
+            version=version,
+            post_commit_status=constants.ACTIVITY_STATUS_PUBLIC,
+            post_commit_community_owned=False,
+            post_commit_is_private=False,
+        )
+        commit_log_entry_model.update_timestamps()
+        commit_log_entry_model.put()
+        return commit_log_entry_model
+
+    def test_get_story_commit_log_entry_from_model(self) -> None:
+        commit_log_entry_model = self._create_commit_log_entry_model(
+            'story-abcdefghijkl-3', 'abcdefghijkl', 3
+        )
+
+        commit_log_entry = story_fetchers.get_story_commit_log_entry_from_model(
+            commit_log_entry_model
+        )
+
+        self.assertEqual(commit_log_entry.story_id, 'abcdefghijkl')
+        self.assertEqual(commit_log_entry.version, 3)
+        self.assertEqual(
+            commit_log_entry.user_id, commit_log_entry_model.user_id
+        )
+        self.assertEqual(
+            commit_log_entry.commit_type, commit_log_entry_model.commit_type
+        )
+        self.assertEqual(
+            commit_log_entry.commit_message,
+            commit_log_entry_model.commit_message,
+        )
+        self.assertEqual(
+            commit_log_entry.commit_cmds, commit_log_entry_model.commit_cmds
+        )
+        self.assertEqual(
+            commit_log_entry.post_commit_status,
+            commit_log_entry_model.post_commit_status,
+        )
+        self.assertFalse(commit_log_entry.post_commit_community_owned)
+        self.assertFalse(commit_log_entry.post_commit_is_private)
+        self.assertEqual(
+            commit_log_entry.created_on, commit_log_entry_model.created_on
+        )
+        self.assertEqual(
+            commit_log_entry.last_updated,
+            commit_log_entry_model.last_updated,
+        )
+        self.assertEqual(
+            commit_log_entry.get_storage_id(), commit_log_entry_model.id
+        )
+
+    def test_story_id_not_matching_model_id_raises_exception(self) -> None:
+        commit_log_entry_model = self._create_commit_log_entry_model(
+            'story-abcdefghijkl-1', 'otherstoryid', 1
+        )
+
+        with self.assertRaisesRegex(
+            Exception,
+            'StoryCommitLogEntryModel story-abcdefghijkl-1 has story_id '
+            'otherstoryid and version 1, which do not match its id.',
+        ):
+            story_fetchers.get_story_commit_log_entry_from_model(
+                commit_log_entry_model
+            )
+
+    def test_version_not_matching_model_id_raises_exception(self) -> None:
+        commit_log_entry_model = self._create_commit_log_entry_model(
+            'story-abcdefghijkl-3', 'abcdefghijkl', 2
+        )
+
+        with self.assertRaisesRegex(
+            Exception,
+            'StoryCommitLogEntryModel story-abcdefghijkl-3 has story_id '
+            'abcdefghijkl and version 2, which do not match its id.',
+        ):
+            story_fetchers.get_story_commit_log_entry_from_model(
+                commit_log_entry_model
+            )
+
+    def test_entries_written_by_story_commits_pass_validation(self) -> None:
+        self.signup('a@example.com', 'A')
+        user_id = self.get_user_id_from_email('a@example.com')
+        topic_id = topic_fetchers.get_new_topic_id()
+        self.save_new_topic(
+            topic_id,
+            user_id,
+            name='Topic',
+            description='A new topic',
+            canonical_story_ids=[],
+            additional_story_ids=[],
+            uncategorized_skill_ids=[],
+            subtopics=[],
+            next_subtopic_id=0,
+        )
+        story_id = story_services.get_new_story_id()
+        self.save_new_story(
+            story_id, user_id, topic_id, url_fragment='story-one'
+        )
+        topic_services.add_canonical_story(user_id, topic_id, story_id)
+        changelist = [
+            story_domain.StoryChange(
+                {
+                    'cmd': story_domain.CMD_ADD_STORY_NODE,
+                    'node_id': '%s1' % story_domain.NODE_ID_PREFIX,
+                    'title': 'Title 1',
+                }
+            ),
+            story_domain.StoryChange(
+                {
+                    'cmd': story_domain.CMD_UPDATE_STORY_NODE_PROPERTY,
+                    'property_name': (
+                        story_domain.STORY_NODE_PROPERTY_EXPLORATION_ID
+                    ),
+                    'node_id': '%s1' % story_domain.NODE_ID_PREFIX,
+                    'old_value': None,
+                    'new_value': 'exp_1',
+                }
+            ),
+        ]
+        story_services.update_story(
+            user_id, story_id, changelist, 'Added a node.'
+        )
+        story_services.delete_story(user_id, story_id)
+
+        expected_commit_types = {
+            1: feconf.COMMIT_TYPE_CREATE,
+            2: feconf.COMMIT_TYPE_EDIT,
+            3: feconf.COMMIT_TYPE_DELETE,
+        }
+        for version, expected_commit_type in expected_commit_types.items():
+            commit_log_entry_model = (
+                story_models.StoryCommitLogEntryModel.get_commit(
+                    story_id, version
+                )
+            )
+            assert commit_log_entry_model is not None
+            commit_log_entry = (
+                story_fetchers.get_story_commit_log_entry_from_model(
+                    commit_log_entry_model
+                )
+            )
+            self.assertEqual(commit_log_entry.story_id, story_id)
+            self.assertEqual(commit_log_entry.version, version)
+            self.assertEqual(commit_log_entry.commit_type, expected_commit_type)
+            commit_log_entry.validate()
