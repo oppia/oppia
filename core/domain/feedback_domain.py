@@ -18,7 +18,8 @@ from __future__ import annotations
 
 import datetime
 
-from core import utils
+from core import feconf, feedback_constants, utils
+from core.domain import feedback_domain_errors
 
 from typing import Dict, List, Optional, TypedDict
 
@@ -27,11 +28,11 @@ class FeedbackThreadDict(TypedDict):
     """Dict for FeedbackThread object."""
 
     last_updated_msecs: float
-    original_author_id: str
+    original_author_id: Optional[str]
     state_name: Optional[str]
     status: str
     subject: str
-    summary: str
+    summary: Optional[str]
     thread_id: str
     message_count: int
     last_nonempty_message_text: Optional[str]
@@ -60,11 +61,13 @@ class FeedbackThread:
         entity_id: str. The id of the entity.
         state_name: str|None. The name of the state associated with
             the feedback thread or None, if no state is associated.
-        original_author_id: str. The ID of the original author.
+        original_author_id: str|None. The ID of the original author, or None
+            when the feedback was submitted anonymously.
         status: str. The current status of the thread. Status should
             be one of core.storage.feedback.gae_models.STATUS_CHOICES.
         subject: str. The subject of the feedback thread.
-        summary: str. A summary of the feedback thread.
+        summary: str|None. A summary of the feedback thread, or None if no
+            summary is stored.
         has_suggestion: bool. Whether the feedback thread includes a
             suggestion.
         message_count: int. The number of messages posted onto the thread.
@@ -86,10 +89,10 @@ class FeedbackThread:
         entity_type: str,
         entity_id: str,
         state_name: Optional[str],
-        original_author_id: str,
+        original_author_id: Optional[str],
         status: str,
         subject: str,
-        summary: str,
+        summary: Optional[str],
         has_suggestion: bool,
         message_count: int,
         created_on: datetime.datetime,
@@ -114,6 +117,102 @@ class FeedbackThread:
         self.last_updated = last_updated
         self.last_nonempty_message_text = last_nonempty_message_text
         self.last_nonempty_message_author_id = last_nonempty_message_author_id
+
+    def validate(self) -> None:
+        """Validates the feedback thread domain object.
+
+        Raises:
+            InvalidFeedbackThreadIdError. The thread ID does not match its
+                entity fields.
+            InvalidFeedbackThreadEntityError. The entity type or ID is invalid.
+            InvalidFeedbackThreadAuthorError. An author ID is invalid.
+            InvalidFeedbackThreadStatusError. The status is unsupported.
+            InvalidFeedbackThreadPropertyError. A property has an invalid type
+                or value.
+        """
+        supported_entity_types = {
+            feconf.ENTITY_TYPE_BLOG_POST,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            feconf.ENTITY_TYPE_QUESTION,
+            feconf.ENTITY_TYPE_SKILL,
+            feconf.ENTITY_TYPE_TOPIC,
+        }
+        if self.entity_type not in supported_entity_types:
+            raise feedback_domain_errors.InvalidFeedbackThreadEntityError(
+                'Entity type %s is not supported.' % self.entity_type
+            )
+        if not isinstance(self.entity_id, str) or not self.entity_id:
+            raise feedback_domain_errors.InvalidFeedbackThreadEntityError(
+                'Entity ID must be a non-empty string.'
+            )
+
+        thread_id_parts = self.id.split('.', 2)
+        if (
+            len(thread_id_parts) != 3
+            or thread_id_parts[0] != self.entity_type
+            or thread_id_parts[1] != self.entity_id
+            or not thread_id_parts[2]
+        ):
+            raise feedback_domain_errors.InvalidFeedbackThreadIdError(
+                'Thread ID %s is inconsistent with its entity fields.' % self.id
+            )
+
+        for property_name, author_id in (
+            ('original_author_id', self.original_author_id),
+            (
+                'last_nonempty_message_author_id',
+                self.last_nonempty_message_author_id,
+            ),
+        ):
+            if author_id is not None and not utils.is_user_id_valid(
+                author_id,
+                allow_system_user_id=(
+                    property_name == 'last_nonempty_message_author_id'
+                ),
+                allow_pseudonymous_id=True,
+            ):
+                raise feedback_domain_errors.InvalidFeedbackThreadAuthorError(
+                    '%s must be a valid user or pseudonymous ID.'
+                    % property_name
+                )
+
+        if self.status not in feedback_constants.STATUS_CHOICES:
+            raise feedback_domain_errors.InvalidFeedbackThreadStatusError(
+                'Status %s is not supported.' % self.status
+            )
+        if not isinstance(self.subject, str):
+            raise feedback_domain_errors.InvalidFeedbackThreadPropertyError(
+                'Subject must be a string.'
+            )
+        if self.summary is not None and not isinstance(self.summary, str):
+            raise feedback_domain_errors.InvalidFeedbackThreadPropertyError(
+                'Summary must be a string or None.'
+            )
+        if not isinstance(self.has_suggestion, bool):
+            raise feedback_domain_errors.InvalidFeedbackThreadPropertyError(
+                'has_suggestion must be a bool.'
+            )
+        if (
+            isinstance(self.message_count, bool)
+            or not isinstance(self.message_count, int)
+            or self.message_count < 0
+        ):
+            raise feedback_domain_errors.InvalidFeedbackThreadPropertyError(
+                'message_count must be a non-negative integer.'
+            )
+        if self.last_nonempty_message_text is not None and not isinstance(
+            self.last_nonempty_message_text, str
+        ):
+            raise feedback_domain_errors.InvalidFeedbackThreadPropertyError(
+                'last_nonempty_message_text must be a string or None.'
+            )
+        if (
+            self.last_nonempty_message_text is None
+            and self.last_nonempty_message_author_id is not None
+        ):
+            raise feedback_domain_errors.InvalidFeedbackThreadPropertyError(
+                'A cached message author cannot exist without cached text.'
+            )
 
     def to_dict(self) -> FeedbackThreadDict:
         """Returns a dict representation of this FeedbackThread object.

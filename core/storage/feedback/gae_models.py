@@ -18,7 +18,7 @@
 
 from __future__ import annotations
 
-from core import feconf, utils
+from core import feconf, feedback_constants, utils
 
 # TODO(#13594): After the domain layer is refactored to be independent of
 # the storage layer, the disable=invalid-import will
@@ -53,18 +53,14 @@ if MYPY:  # pragma: no cover
 datastore_services = models.Registry.import_datastore_services()
 
 # Allowed feedback thread statuses.
-STATUS_CHOICES_OPEN: Final = 'open'
-STATUS_CHOICES_FIXED: Final = 'fixed'
-STATUS_CHOICES_IGNORED: Final = 'ignored'
-STATUS_CHOICES_COMPLIMENT: Final = 'compliment'
-STATUS_CHOICES_NOT_ACTIONABLE: Final = 'not_actionable'
-STATUS_CHOICES: Final = [
-    STATUS_CHOICES_OPEN,
-    STATUS_CHOICES_FIXED,
-    STATUS_CHOICES_IGNORED,
-    STATUS_CHOICES_COMPLIMENT,
-    STATUS_CHOICES_NOT_ACTIONABLE,
-]
+STATUS_CHOICES_OPEN: Final = feedback_constants.STATUS_CHOICES_OPEN
+STATUS_CHOICES_FIXED: Final = feedback_constants.STATUS_CHOICES_FIXED
+STATUS_CHOICES_IGNORED: Final = feedback_constants.STATUS_CHOICES_IGNORED
+STATUS_CHOICES_COMPLIMENT: Final = feedback_constants.STATUS_CHOICES_COMPLIMENT
+STATUS_CHOICES_NOT_ACTIONABLE: Final = (
+    feedback_constants.STATUS_CHOICES_NOT_ACTIONABLE
+)
+STATUS_CHOICES: Final = feedback_constants.STATUS_CHOICES
 
 # Constants used for generating new ids.
 _MAX_RETRIES: Final = 10
