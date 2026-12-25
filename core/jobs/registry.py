@@ -75,6 +75,7 @@ from core.jobs.batch_jobs import (  # pylint: disable=unused-import
     suggestion_stats_computation_jobs,
     synthesize_voiceover_by_language_accent_jobs,
     topic_migration_jobs,
+    topic_similarities_audit_jobs,
     translation_audit_jobs,
     translation_migration_jobs,
     translation_opportunity_backfill_jobs,

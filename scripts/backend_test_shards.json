@@ -286,6 +286,7 @@
         "core.jobs.types.improvements_validation_errors_test",
         "core.domain.moderator_services_test",
         "core.jobs.batch_jobs.exp_recommendation_computation_jobs_test",
+        "core.jobs.batch_jobs.topic_similarities_audit_jobs_test",
         "core.jobs.batch_jobs.suggestion_stats_computation_jobs_test",
         "core.jobs.batch_jobs.user_stats_computation_jobs_test",
         "core.jobs.batch_jobs.math_interactions_audit_jobs_test",
