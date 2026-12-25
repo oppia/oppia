@@ -1,0 +1,47 @@
+name: Require CodeRabbit
+
+# GitHub waits for this required check until a review is submitted. CodeRabbit
+# itself starts on each PR and each push. This avoids polling on every push.
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+  merge_group:
+    types: [checks_requested]
+
+permissions: read-all
+
+concurrency:
+  group: coderabbit-decision-${{ github.event.pull_request.number || github.run_id }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify CodeRabbit approval
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    # The queue has a synthetic SHA with no corresponding PR review.
+    # Require passing PR checks before queueing. Keep queue CI separate.
+    if: github.event_name != 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      # Use the verifier from the exact base commit, even for fork PRs.
+      - name: Load the verifier from the base repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/scripts/verify_coderabbit_approval.py?ref=$BASE_SHA" \
+            > "$RUNNER_TEMP/verify_coderabbit_approval.py"
+
+      - name: Verify the app check and current PR review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: python3 -I "$RUNNER_TEMP/verify_coderabbit_approval.py"

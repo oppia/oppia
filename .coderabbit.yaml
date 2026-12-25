@@ -1,66 +1,240 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Oppia uses V2 to keep review guidance in this file.
+# Require the checks in GitHub as well. Keep human CODEOWNERS review enabled.
 language: en-US
+tone_instructions: >-
+  Be direct and kind to contributors. Lead with the failing scenario and its
+  user impact. Cite the changed line and related caller, then suggest the
+  smallest fix and regression test. Avoid praise, repetition and style-only
+  comments covered by CI.
+
 reviews:
-  # Provide more detailed, quality-focused feedback.
   profile: assertive
   auto_review:
-    # Note: We'll only turn this on once we are happy with the review
-    # results. To generate a review manually, post a comment with the
-    # command "@coderabbitai review".
-    enabled: false
-    # Reviews every new push to an existing PR, keeping feedback up-to-date.
+    enabled: true
+    base_branches: [".*"]
+    drafts: false
     auto_incremental_review: true
-  # Always generate a clear, high-level summary of what the PR changes.
+    # Long-running contributor PRs often need more than five rounds.
+    auto_pause_after_reviewed_commits: 0
+    ignore_title_keywords: []
+    ignore_usernames: []
+    labels: []
+
+  # GitHub reports progress separately from the review decision.
+  review_progress: true
+  commit_status: true
+  fail_commit_status: true
+  review_status: true
+  review_info: true
+  auto_approvals:
+    enabled: true
+    min_blocking_severity: major
+    approve_on_skipped_review: false
+    allow_author_approval: false
+
+  # Preserve the contributor's PR template and Oppia's reviewer assignment.
   high_level_summary: true
-  # Generate a detailed file-by-file walkthrough in a collapsible section.
+  high_level_summary_in_walkthrough: true
+  high_level_summary_instructions: >-
+    Summarize the behavior change, affected users, and any migration,
+    compatibility or rollout risk. Identify evidence in the PR and the most
+    important unverified case. Never claim a test ran without a result.
   collapse_walkthrough: true
-  # By default, don't block the PR from merging. Leave that to reviewers.
-  request_changes_workflow: false 
-  # Paths to completely ignore from any review to reduce noise and focus the AI.
+  changed_files_summary: true
+  sequence_diagrams: true
+  assess_linked_issues: true
+  estimate_code_review_effort: true
+  related_prs: true
+  auto_assign_reviewers: false
+  auto_apply_labels: false
+  in_progress_fortune: false
+  poem: false
+
+  # Keep assets/constants.ts, release configuration, translations, handwritten
+  # type declarations, interaction specs, migration fixtures and tests in scope.
   path_filters:
-    - "!node_modules/**"
+    - "!**/node_modules/**"
     - "!third_party/**"
     - "!dist/**"
-    - "!**.min.js"
-    - "!**.map"
-    - "!**/*.d.ts"
     - "!build/**"
-    - "!assets/**" # Binary or non-code files
+    - "!**/*.min.js"
+    - "!**/*.map"
+
+  # Advisory checks complement the existing PR template and CI.
+  pre_merge_checks:
+    override_requested_reviewers_only: true
+    issue_assessment:
+      mode: warning
+    custom_checks:
+      - name: Regression evidence
+        mode: warning
+        instructions: |
+          For a bug fix, identify a test that exercises the reported failure
+          and asserts the corrected result. If absent, check for an explicit
+          explanation and repeatable manual steps. Warn once if neither
+          exists. Pass for changes that do not fix a bug.
+      - name: Production impact evidence
+        mode: warning
+        instructions: |
+          Apply the criteria in .github/PULL_REQUEST_TEMPLATE.md to changes
+          in Datastore queries, models, indexes, migrations, server data,
+          cron, infrastructure or external services. If affected, look for
+          the production impact section and a link to the testing or job
+          request document. Flag missing evidence once. Only a server admin
+          can attest backup-server testing. Pass for unrelated changes.
+
   tools:
+    github-checks:
+      enabled: true
+    actionlint:
+      enabled: true
     eslint:
       enabled: true
+    ruff:
+      enabled: true
     gitleaks:
-      enabled: true # Security check for accidental secrets in history
+      enabled: true
+    osvScanner:
+      enabled: true
 
-  # Path-specific instructions which provide targeted rules for Python
-  # (backend) and TypeScript/Angular (frontend).
   path_instructions:
-    # 🎯 Python Backend (core/domain and platform logic)
+    - path: "**/*"
+      instructions: |
+        Focus on regressions introduced or exposed by this diff. Trace one
+        concrete input through callers, storage or API, and the next consumer.
+        Check existing tests and safeguards before commenting. Group duplicate
+        symptoms by root cause. Mark uncertainty and state what would settle it.
+        Prioritize correctness, data integrity, accessibility and measurable
+        work. Respect partial fixes and avoid unrelated refactors.
+
+        Use AGENTS.md for project conventions, .github/PULL_REQUEST_TEMPLATE.md
+        for required evidence and .github/CODEOWNERS for path ownership.
+        Check the changed code against current callers, tests and CI rules.
+        For a bug fix, identify the input that failed before the change and
+        check that a regression test asserts the corrected behavior. For a
+        rename, look for stale imports, routes, build targets and documentation.
+        When stored user data changes, verify who can read it and whether
+        export (Takeout) and deletion (Wipeout) still cover the affected data.
     - path: "**/*.py"
       instructions: |
-        - Ensure all Python code adheres strictly to PEP 8 standards.
-        - Follow the style guidelines here: https://github.com/oppia/oppia/wiki/Coding-style-guide#python
-        - Consider the checks here: https://github.com/oppia/oppia/wiki/Oppia%27s-code-owners-and-checks-to-be-carried-out-by-developers
-        - Follow reviewer guidance here: https://github.com/oppia/oppia/wiki/Instructions-for-Reviewers#doing-the-review
-        - Verify functions and methods use type hints correctly and
-          consistently.
-        - Check for security vulnerabilities like SQL injection risks or
-          insecure defaults.
-        - Prioritize efficiency and performance, particularly in data-intensive
-          areas and `for` loops. For example, prefer use of get_multi() and
-          put_multi() when dealing with multiple Datastore entities, rather
-          than a `for` loop that deals with a single entity at a time.
-        - All new public functions must have comprehensive docstrings.
-
-    # 🎯 TypeScript & Angular Frontend
+        Use mypy.ini, .pylintrc and scripts/linters/pylint_extensions.py.
+        Leave formatting and import sorting to Ruff in pyproject.toml.
+        Compare annotations and public docstrings with actual arguments,
+        return values (including None) and exceptions callers must handle.
+        Check that each new `type: ignore` names the error code and explains
+        why a typed fix is impractical. Keep business logic in the domain layer.
+        Check for direct imports of storage or platform code in controllers.
+        Trace changed model reads inside loops. Prefer get_multi or put_multi
+        when equivalent, preserving missing rows and input order. A batch alone
+        does not make a read-modify-write operation atomic.
+    - path: "core/controllers/**/*.py"
+      instructions: |
+        Check request schemas, role and ownership checks, session and CSRF
+        conventions, and expected guest versus signed-in behavior. Compare
+        response fields, empty results, errors and status codes with Angular
+        clients and existing consumers. Flag unexpected writes on reads.
+        Recommend positive and negative tests for changed permissions.
+    - path: "core/domain/**/*.py"
+      instructions: |
+        Follow changes to explorations, drafts, stories, questions, progress
+        and mastery through a second read. Test replay, overlapping saves and
+        failed writes. Distinguish missing values from zero, empty or complete.
+        Check that model keys, payloads, snapshots, summaries and statistics
+        share the intended version. Defer external effects until commit and
+        make retries safe. Preserve stable IDs when labels or order change.
+    - path: "core/storage/**/*.py"
+      instructions: |
+        Verify old entities still load, new query shapes have the required
+        indexes, and partial or concurrent updates preserve unrelated fields.
+        Check batch limits, cache invalidation, deletion behavior and rollback.
+    - path: "core/jobs/**/*.py"
+      instructions: |
+        For Beam and migration changes, examine dry runs, partial failure,
+        reruns and concurrent online edits. Count successful writes separately
+        from candidates. Request fixtures with old, current and malformed rows.
     - path: "**/*.ts"
       instructions: |
-        - Enforce Angular best practices: check for changes that lead to poor
-          performance (e.g., in change detection).
-        - Follow the style guidelines here: https://github.com/oppia/oppia/wiki/Coding-style-guide#typescript
-        - Consider the checks here: https://github.com/oppia/oppia/wiki/Oppia%27s-code-owners-and-checks-to-be-carried-out-by-developers
-        - Follow reviewer guidance here: https://github.com/oppia/oppia/wiki/Instructions-for-Reviewers#doing-the-review
-        - Ensure good component encapsulation and separation of concerns.
-        - Validate HTML templates for accessibility (A11y) and security.
-        - All new/modified TypeScript must use interfaces and types correctly.
-        - Ensure proper use of Angular services and dependency injection.
+        Apply .eslintrc, scripts/linters/custom_eslint_checks/ and the
+        tsconfig that covers the file. Leave formatting to .prettierrc.json.
+        Check explicit types on exported functions and use interfaces for
+        object shapes. Compare API payloads with their consumers. Look for
+        `any`, `unknown` or non-null assertions that hide missing data or
+        type errors. Check how callers handle optional fields.
+        Keep HttpClient imports in *backend-api.service.ts files. Check
+        dependency injection, cancellation and cleanup of subscriptions.
+        Follow rapid user actions and out-of-order responses. Verify loading,
+        focus and retry recover on success, empty data, rejection and teardown.
+        Identify a concrete repeated computation before recommending a change
+        to Angular rendering or change detection.
+    - path: "core/templates/pages/exploration-player-page/**/*.ts"
+      instructions: |
+        Trace each answer through classifier, engine and conversation flow.
+        Check retries on the final question, feedback, double submissions,
+        checkpoint restoration, terminal events, timing and both lesson skins.
+        Verify completion is recorded once and an incorrect answer can retry.
+    - path: "core/templates/pages/exploration-editor-page/**/*.ts"
+      instructions: |
+        Trace overlapping autosaves, stale acknowledgements, reload, discard
+        and publish. Verify that failed saves keep the newest recoverable draft
+        and prevent publication of an unintended revision.
+    - path: "**/*.html"
+      instructions: |
+        Check keyboard operation, focus after changes, semantic controls,
+        accessible labels, translated text, Arabic RTL, mobile layouts and
+        slow-network states. Keep Angular's safe rendering conventions.
+    - path: "assets/**/*"
+      instructions: |
+        Check shared constants against Python parsing and TypeScript consumers.
+        For translation changes verify keys, placeholders, plural forms and
+        fallbacks. Respect generated translation workflows.
+    - path: "extensions/**/*"
+      instructions: |
+        Compare interaction schemas, defaults, rule templates, validation and
+        classification across the editor, player, saved explorations and
+        Android compatibility. Request migration evidence for format changes.
+    - path: "**/*_test.py"
+      instructions: |
+        Assert observable results and persisted state after failure and retry.
+        Check that mocks preserve actual return types and record IDs. Avoid
+        tests that merely repeat the implementation or patch out the decision.
+    - path: "**/*.spec.ts"
+      instructions: |
+        Require assertions on visible behavior or emitted data. Exercise the
+        next action after an error. Check async work is awaited and timers,
+        subscriptions and shared state are cleaned up. Prefer deterministic
+        signals over sleeps, retries, or weakened assertions to hide flakes.
+    - path: "core/tests/*-acceptance-tests/**/*.ts"
+      instructions: |
+        For Playwright and Puppeteer, check user roles, fixture isolation,
+        cleanup and waits for the actual UI or network event. Look for shared
+        state across parallel runs. A timeout increase or a retry alone does
+        not explain a flake. When fixing one, ask for the failing scenario
+        and stress-test evidence for the affected suite.
+    - path: "scripts/**/*.py"
+      instructions: |
+        Check clean and cached environments, interrupted installs, nonzero
+        subprocess exits, idempotent retry, and cleanup of live processes.
+        For selective testing, trace changed source paths to selected specs
+        and coverage records. Flag an empty selection reported as success.
+    - path: ".github/**/*.yml"
+      instructions: |
+        Check fork PRs, actual base and head SHAs, release branches, merge
+        groups, matrix selection and least-privilege permissions. Distinguish
+        zero planned work from failed prerequisites or skipped planned suites.
+        Confirm required outcomes and artifact keys match the tested commit.
+    - path: ".lighthouserc*.js"
+      instructions: |
+        Compare mobile and desktop assertion changes with the matching route
+        and shard. Request a measured baseline for relaxed budgets. Distinguish
+        configured limits from observed performance.
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - ".github/CONTRIBUTING.md"
+      - ".github/PULL_REQUEST_TEMPLATE.md"
+  learnings:
+    scope: local
