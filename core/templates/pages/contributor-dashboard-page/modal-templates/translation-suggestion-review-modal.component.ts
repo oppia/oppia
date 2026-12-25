@@ -18,6 +18,7 @@
 
 import {
   Component,
+  OnDestroy,
   OnInit,
   ChangeDetectorRef,
   ViewChild,
@@ -120,7 +121,9 @@ enum ExpansionTabType {
   templateUrl: './translation-suggestion-review-modal.component.html',
   styleUrls: ['./translation-suggestion-review-modal.component.css'],
 })
-export class TranslationSuggestionReviewModalComponent implements OnInit {
+export class TranslationSuggestionReviewModalComponent
+  implements OnInit, OnDestroy
+{
   // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
@@ -233,6 +236,11 @@ export class TranslationSuggestionReviewModalComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    // Reviewers editing a translation follow the same SVG-only rule as
+    // translators.
+    this.pageContextService.setRteImageFormatsOverride(
+      AppConstants.ALLOWED_TRANSLATION_IMAGE_FORMATS
+    );
     this.isUndoFeatureEnabled =
       this.platformFeatureService.status.CdAllowUndoingTranslationReview.isEnabled;
     this.activeSuggestionId = this.initialSuggestionId;
@@ -773,6 +781,10 @@ export class TranslationSuggestionReviewModalComponent implements OnInit {
     this.startedEditing = false;
     this.errorFound = false;
     this.editedContent.html = this.translationHtml;
+  }
+
+  ngOnDestroy(): void {
+    this.pageContextService.resetRteImageFormatsOverride();
   }
 
   cancel(): void {

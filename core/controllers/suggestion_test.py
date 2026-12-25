@@ -1116,6 +1116,12 @@ class SuggestionUnitTests(test_utils.GenericTestBase):
 
         self.login(self.TRANSLATOR_EMAIL)
         csrf_token = self.get_new_csrf_token()
+        with open(
+            os.path.join(feconf.TESTS_DATA_DIR, 'test_svg.svg'),
+            'rb',
+            encoding=None,
+        ) as f:
+            translation_raw_image = f.read()
 
         self.post_json(
             '%s/' % feconf.SUGGESTION_URL_PREFIX,
@@ -1132,7 +1138,7 @@ class SuggestionUnitTests(test_utils.GenericTestBase):
                     'content_html': text_to_translate,
                     'translation_html': (
                         '<oppia-noninteractive-image filepath-with-value='
-                        '"&quot;translation_image.png&quot;" '
+                        '"&quot;translation_image.svg&quot;" '
                         'caption-with-value="&quot;&quot;" '
                         'alt-with-value="&quot;Image&quot;">'
                         '</oppia-noninteractive-image>'
@@ -1141,8 +1147,8 @@ class SuggestionUnitTests(test_utils.GenericTestBase):
                 },
                 'description': 'test',
                 'files': {
-                    'translation_image.png': (
-                        base64.b64encode(raw_image).decode('utf-8')
+                    'translation_image.svg': (
+                        base64.b64encode(translation_raw_image).decode('utf-8')
                     )
                 },
             },
@@ -1155,7 +1161,7 @@ class SuggestionUnitTests(test_utils.GenericTestBase):
 
         self.assertTrue(fs.isfile('image/img.png'))
         self.assertTrue(fs.isfile('image/img_compressed.png'))
-        self.assertTrue(fs.isfile('image/translation_image.png'))
+        self.assertTrue(fs.isfile('image/translation_image.svg'))
         self.assertTrue(fs.isfile('image/img_compressed.png'))
 
     def test_copies_new_images_in_accepted_translation_to_target_exploration(
@@ -1251,6 +1257,12 @@ class SuggestionUnitTests(test_utils.GenericTestBase):
 
         self.login(self.TRANSLATOR_EMAIL)
         csrf_token = self.get_new_csrf_token()
+        with open(
+            os.path.join(feconf.TESTS_DATA_DIR, 'test_svg.svg'),
+            'rb',
+            encoding=None,
+        ) as f:
+            translation_raw_image = f.read()
 
         self.post_json(
             '%s/' % feconf.SUGGESTION_URL_PREFIX,
@@ -1267,7 +1279,7 @@ class SuggestionUnitTests(test_utils.GenericTestBase):
                     'content_html': text_to_translate,
                     'translation_html': (
                         '<oppia-noninteractive-image filepath-with-value='
-                        '"&quot;translation_image.png&quot;" '
+                        '"&quot;translation_image.svg&quot;" '
                         'caption-with-value="&quot;&quot;" '
                         'alt-with-value="&quot;Image&quot;">'
                         '</oppia-noninteractive-image>'
@@ -1276,8 +1288,8 @@ class SuggestionUnitTests(test_utils.GenericTestBase):
                 },
                 'description': 'test',
                 'files': {
-                    'translation_image.png': (
-                        base64.b64encode(raw_image).decode('utf-8')
+                    'translation_image.svg': (
+                        base64.b64encode(translation_raw_image).decode('utf-8')
                     )
                 },
             },
@@ -1314,8 +1326,73 @@ class SuggestionUnitTests(test_utils.GenericTestBase):
 
         fs = fs_services.GcsFileSystem(feconf.ENTITY_TYPE_EXPLORATION, exp_id)
         self.assertTrue(fs.isfile('image/img.png'))
-        self.assertTrue(fs.isfile('image/translation_image.png'))
+        self.assertTrue(fs.isfile('image/translation_image.svg'))
         self.assertTrue(fs.isfile('image/img_compressed.png'))
+
+    def test_rejects_non_svg_translation_image_without_creating_suggestion(
+        self,
+    ) -> None:
+        with open(
+            os.path.join(feconf.TESTS_DATA_DIR, 'img.png'), 'rb', encoding=None
+        ) as f:
+            raw_image = f.read()
+        suggestion_count_before = len(
+            suggestion_services.query_suggestions(
+                [('author_id', self.translator_id)]
+            )
+        )
+
+        self.login(self.TRANSLATOR_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+        response = self.post_json(
+            '%s/' % feconf.SUGGESTION_URL_PREFIX,
+            {
+                'suggestion_type': (feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT),
+                'target_type': feconf.ENTITY_TYPE_EXPLORATION,
+                'target_id': self.EXP_ID,
+                'target_version_at_submission': self.exploration.version,
+                'change_cmd': {
+                    'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                    'state_name': 'State 3',
+                    'content_id': (
+                        self.exploration.states['State 3'].content.content_id
+                    ),
+                    'language_code': 'hi',
+                    'content_html': '<p>old content html</p>',
+                    'translation_html': (
+                        '<oppia-noninteractive-image filepath-with-value='
+                        '"&quot;translation_image.png&quot;" '
+                        'caption-with-value="&quot;&quot;" '
+                        'alt-with-value="&quot;Image&quot;">'
+                        '</oppia-noninteractive-image>'
+                    ),
+                    'data_format': 'html',
+                },
+                'description': 'test',
+                'files': {
+                    'translation_image.png': (
+                        base64.b64encode(raw_image).decode('utf-8')
+                    )
+                },
+            },
+            csrf_token=csrf_token,
+            expected_status_int=400,
+        )
+        self.logout()
+
+        self.assertEqual(
+            response['error'],
+            'Image translation_image.png has format png, but translation '
+            'images must be in one of these formats: svg.',
+        )
+        self.assertEqual(
+            len(
+                suggestion_services.query_suggestions(
+                    [('author_id', self.translator_id)]
+                )
+            ),
+            suggestion_count_before,
+        )
 
     def test_raises_exception_if_new_contentless_image_in_translation(
         self,

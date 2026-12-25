@@ -18,7 +18,7 @@
   <input type="file" id="image-file-input" (click)="this.imageInputRef.nativeElement.value = null"
          (change)="handleFile()"
          class="image-receiver-file-input e2e-test-photo-upload-input"
-         accept=".jpg,.jpeg,.png,.svg"
+         [accept]="getAcceptedFileExtensions()"
          [ngClass]="fileInputClassName" #imageInput>
   <label for="image-file-input" class="image-receiver-upload-label-button e2e-test-image-upload-label">{{ 'I18N_DIRECTIVES_UPLOAD_A_FILE' | translate }}</label>
 </div>
