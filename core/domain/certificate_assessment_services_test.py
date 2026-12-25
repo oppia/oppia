@@ -897,6 +897,58 @@ class CertificateAssessmentServicesTest(test_utils.GenericTestBase):
             1,
         )
 
+    def test_start_checks_cooldown_even_when_attempt_query_is_stale(
+        self,
+    ) -> None:
+        owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
+        # 24 snapshots plus the attempt and its shared state would exceed
+        # the emulator's 25 entity group limit if read in one transaction.
+        skill_ids = ['skill_1', 'skill_2', 'skill_3']
+        for skill_id, difficulty in zip(skill_ids, [0.6, 0.3, 0.9]):
+            self.save_new_skill(skill_id, owner_id, description='Skill')
+            for _ in range(8):
+                question_id = question_services.get_new_question_id()
+                generator = translation_domain.ContentIdGenerator()
+                self.save_new_question(
+                    question_id,
+                    owner_id,
+                    self._create_valid_question_data('Answer', generator),
+                    [skill_id],
+                    generator.next_content_id_index,
+                )
+                question_services.create_new_question_skill_link(
+                    owner_id, question_id, skill_id, difficulty
+                )
+        topic_id = self._create_assessment_topic_with_skills(skill_ids)
+        offering = certificate_assessment_services.create_certificate_assessment_offering(
+            title='Arithmetic Check',
+            description='Checks arithmetic basics.',
+            classroom_id=self.classroom_id,
+            topic_ids=[topic_id],
+            total_questions=24,
+            demonstrates=['Arithmetic reasoning'],
+            async_status='Available',
+        )
+        # Both requests read the same history before either start commits.
+        with mock.patch.object(
+            certificate_assessment_services,
+            '_get_most_recent_attempt_for_learner_and_certificate',
+            return_value=None,
+        ):
+            _, questions = (
+                certificate_assessment_services.start_certificate_assessment_attempt(
+                    offering.certificate_id, owner_id
+                )
+            )
+            self.assertEqual(len(questions), 24)
+            with self.assertRaisesRegex(
+                certificate_assessment_services.CertificateAssessmentAttemptCooldownException,
+                'blocked by cooldown',
+            ):
+                certificate_assessment_services.start_certificate_assessment_attempt(
+                    offering.certificate_id, owner_id
+                )
+
     def test_start_certificate_assessment_attempt_allows_attempt_after_cooldown(
         self,
     ) -> None:
@@ -999,6 +1051,45 @@ class CertificateAssessmentServicesTest(test_utils.GenericTestBase):
             )
         )
         self.assertEqual(blocked_offering.async_status, 'Blocked')
+
+    def test_submissions_with_same_history_get_distinct_indexes(self) -> None:
+        now = utils.get_current_utc_datetime()
+        # Existing attempts may predate the shared state record.
+        self._create_attempt(
+            'learner',
+            'cert',
+            90.0,
+            3,
+            now - datetime.timedelta(hours=1),
+            now - datetime.timedelta(minutes=55),
+            True,
+        )
+        attempts = [
+            self._create_attempt(
+                'learner',
+                'cert',
+                0.0,
+                0,
+                now - datetime.timedelta(minutes=minutes),
+                None,
+                False,
+            )
+            for minutes in (30, 15)
+        ]
+        first = certificate_assessment_services.submit_certificate_assessment_attempt(
+            attempts[0].id, []
+        )
+        # Simulate a second request that queried the highest submitted index
+        # before the first transaction committed.
+        with mock.patch.object(
+            certificate_assessment_services,
+            '_get_next_attempt_index_for_certificate',
+            return_value=4,
+        ):
+            second = certificate_assessment_services.submit_certificate_assessment_attempt(
+                attempts[1].id, []
+            )
+        self.assertEqual((first.attempt_index, second.attempt_index), (4, 5))
 
     def test_submit_certificate_assessment_attempt_raises_for_missing_attempt(
         self,
@@ -1331,6 +1422,8 @@ class CertificateAssessmentServicesTest(test_utils.GenericTestBase):
         self,
     ) -> None:
         valid_model = mock.Mock()
+        valid_model.learner_id = 'learner_1'
+        valid_model.certificate_id = 'cert_1'
         valid_model.version_data = {
             'certificate_id': 'cert_1',
             'certificate_version': 1,
@@ -1474,9 +1567,9 @@ class CertificateAssessmentServicesTest(test_utils.GenericTestBase):
         started_at: datetime.datetime,
         finished_at: datetime.datetime | None,
         is_submitted: bool,
-    ) -> None:
+    ) -> gae_models.CertificateAssessmentAttemptModel:
         """Creates a certificate assessment attempt model for testing."""
-        gae_models.CertificateAssessmentAttemptModel.create(
+        return gae_models.CertificateAssessmentAttemptModel.create(
             learner_id=learner_id,
             certificate_id=certificate_id,
             total_score=total_score,

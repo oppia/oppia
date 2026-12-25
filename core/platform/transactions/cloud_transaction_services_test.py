@@ -16,50 +16,112 @@
 
 from __future__ import annotations
 
+import threading
+
+from core.platform import models
 from core.platform.transactions import cloud_transaction_services
 from core.tests import test_utils
+
+from typing import Callable, List
+
+(stats_models,) = models.Registry.import_models([models.Names.STATISTICS])
+datastore_services = models.Registry.import_datastore_services()
 
 
 class CloudTransactionServicesTests(test_utils.GenericTestBase):
     """Unit tests for the cloud_transaction_services.py"""
 
     def test_run_in_transaction_wrapper(self) -> None:
-        calls_made = {
-            'enter_context': False,
-            'exit_context': False,
-        }
-
-        class MockTransaction:
-            def __enter__(self) -> None:
-                calls_made['enter_context'] = True
-
-            def __exit__(self, *unused_args: str) -> None:
-                calls_made['exit_context'] = True
-
-        class MockClient:
-            def transaction(  # pylint: disable=missing-docstring
-                self,
-            ) -> MockTransaction:
-                return MockTransaction()
-
-        mock_client = MockClient()
-
-        def mock_get_client() -> MockClient:
-            return mock_client
-
-        swap_get_client = self.swap(
-            cloud_transaction_services, 'get_client', mock_get_client
-        )
-
         def add(x: int, y: int) -> int:
             return x + y
 
-        with swap_get_client:
-            wrapper_fn = cloud_transaction_services.run_in_transaction_wrapper(
-                add
-            )
-            result = wrapper_fn(1, 2)
+        wrapper_fn = cloud_transaction_services.run_in_transaction_wrapper(add)
 
-        self.assertEqual(result, 3)
-        self.assertTrue(calls_made['enter_context'])
-        self.assertTrue(calls_made['exit_context'])
+        self.assertEqual(wrapper_fn(1, 2), 3)
+
+    def test_changes_are_rolled_back_when_function_raises(self) -> None:
+        @cloud_transaction_services.run_in_transaction_wrapper
+        def create_model_and_fail() -> None:
+            stats_models.ExplorationStatsModel.create(
+                'exp_id', 1, 0, 0, 0, 0, 0, 0, {}
+            )
+            raise Exception('Failed')
+
+        with self.assertRaisesRegex(Exception, 'Failed'):
+            create_model_and_fail()
+
+        self.assertIsNone(
+            stats_models.ExplorationStatsModel.get_model('exp_id', 1)
+        )
+
+    def test_overlapping_updates_are_not_lost(self) -> None:
+        stats_models.ExplorationStatsModel.create(
+            'exp_id', 1, 0, 0, 0, 0, 0, 0, {}
+        )
+
+        @cloud_transaction_services.run_in_transaction_wrapper
+        def add_start(after_read: Callable[[], None]) -> None:
+            model = stats_models.ExplorationStatsModel.get_model('exp_id', 1)
+            assert model is not None
+            model.num_starts_v2 += 1
+            after_read()
+            model.update_timestamps()
+            model.put()
+
+        def run_other_update() -> None:
+            with datastore_services.get_ndb_context(namespace=self.namespace):
+                add_start(lambda: None)
+
+        other_update = threading.Thread(target=run_other_update)
+
+        def start_other_update_once() -> None:
+            if other_update.ident is None:
+                other_update.start()
+                other_update.join(timeout=5)
+
+        add_start(start_other_update_once)
+        other_update.join()
+
+        model = stats_models.ExplorationStatsModel.get_model('exp_id', 1)
+        assert model is not None
+        self.assertEqual(model.num_starts_v2, 2)
+
+    def test_call_on_commit_runs_callback_after_commit(self) -> None:
+        calls: List[str] = []
+
+        @cloud_transaction_services.run_in_transaction_wrapper
+        def register_callback() -> None:
+            cloud_transaction_services.call_on_commit(
+                lambda: calls.append('called')
+            )
+            self.assertEqual(calls, [])
+
+        register_callback()
+
+        self.assertEqual(calls, ['called'])
+
+    def test_call_on_commit_skips_callback_when_transaction_fails(
+        self,
+    ) -> None:
+        calls: List[str] = []
+
+        @cloud_transaction_services.run_in_transaction_wrapper
+        def register_callback_and_fail() -> None:
+            cloud_transaction_services.call_on_commit(
+                lambda: calls.append('called')
+            )
+            raise Exception('Failed')
+
+        with self.assertRaisesRegex(Exception, 'Failed'):
+            register_callback_and_fail()
+
+        self.assertEqual(calls, [])
+
+    def test_call_on_commit_runs_callback_outside_transaction(self) -> None:
+        calls: List[str] = []
+
+        cloud_transaction_services.call_on_commit(
+            lambda: calls.append('called')
+        )
+
+        self.assertEqual(calls, ['called'])
