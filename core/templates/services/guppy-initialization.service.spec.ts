@@ -205,7 +205,17 @@ describe('GuppyInitializationService', () => {
 
     expect(deactivateSpy).not.toHaveBeenCalled();
   });
+  it('should do nothing when tab is pressed and Guppy is undefined', () => {
+    addGuppyDiv('guppy-div-undefined');
+    guppyInitializationService.init('guppy-div-undefined', 'placeholder');
+    delete window.Guppy;
 
+    expect(() => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', {key: 'Tab', bubbles: true})
+      );
+    }).not.toThrowError();
+  });
   it('should activate the guppy div when it receives focus', () => {
     const guppyDiv = addGuppyDiv('guppy-div-focus');
     guppyInitializationService.init('guppy-div-focus', 'placeholder');

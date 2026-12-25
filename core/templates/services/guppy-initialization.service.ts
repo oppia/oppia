@@ -148,6 +148,7 @@ export class GuppyInitializationService {
           event.ctrlKey ||
           event.altKey ||
           event.metaKey ||
+          typeof Guppy === 'undefined' ||
           !Guppy.active_guppy
         ) {
           return;
