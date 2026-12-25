@@ -183,6 +183,7 @@ export class TopicEditorPageComponent implements OnInit, OnDestroy {
     if (
       focusedElement &&
       container.contains(focusedElement) &&
+      focusedElement.matches(':focus-visible') &&
       focusedElement.matches(
         '.oppia-editor-warnings-indicator, .topic-warning-container, ' +
           '.topic-warning-container *'

@@ -306,31 +306,60 @@ describe('Topic editor page', () => {
       outsideButton.remove();
     });
 
-    it('should retain warnings when the warning button is focused', () => {
+    it('should retain warnings when the warning button has keyboard focus', () => {
       warningButton.focus();
       expect(document.activeElement).toBe(warningButton);
 
+      spyOn(warningButton, 'matches').and.callThrough();
+      (warningButton.matches as jasmine.Spy)
+        .withArgs(':focus-visible')
+        .and.returnValue(true);
+
       component.onWarningsMouseLeave(container);
 
       expect(component.warningsAreShown).toBeTrue();
     });
 
-    it('should retain warnings when the warning list is focused', () => {
+    it('should retain warnings when the warning list has keyboard focus', () => {
       warningList.focus();
       expect(document.activeElement).toBe(warningList);
 
+      spyOn(warningList, 'matches').and.callThrough();
+      (warningList.matches as jasmine.Spy)
+        .withArgs(':focus-visible')
+        .and.returnValue(true);
+
       component.onWarningsMouseLeave(container);
 
       expect(component.warningsAreShown).toBeTrue();
     });
 
-    it('should retain warnings when a warning descendant is focused', () => {
+    it('should retain warnings when a warning descendant has keyboard focus', () => {
       warningChild.focus();
       expect(document.activeElement).toBe(warningChild);
+
+      spyOn(warningChild, 'matches').and.callThrough();
+      (warningChild.matches as jasmine.Spy)
+        .withArgs(':focus-visible')
+        .and.returnValue(true);
 
       component.onWarningsMouseLeave(container);
 
       expect(component.warningsAreShown).toBeTrue();
+    });
+
+    it('should hide warnings when the warning button has mouse focus', () => {
+      warningButton.focus();
+      expect(document.activeElement).toBe(warningButton);
+
+      spyOn(warningButton, 'matches').and.callThrough();
+      (warningButton.matches as jasmine.Spy)
+        .withArgs(':focus-visible')
+        .and.returnValue(false);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeFalse();
     });
 
     it('should hide warnings when focus is outside the container', () => {

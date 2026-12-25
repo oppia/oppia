@@ -59,7 +59,7 @@ button.oppia-editor-warnings-indicator {
   padding: 0;
 }
 button.oppia-editor-warnings-indicator:focus-visible {
-  outline: 2px solid #00609c;
+  outline: 2px solid #000;
   outline-offset: 2px;
 }
 
@@ -88,6 +88,7 @@ button.oppia-editor-warnings-indicator:focus-visible {
   background: transparent;
   border: 0;
   cursor: pointer;
+  height: 100%;
   width: 100%;
 }
 .nav-list-item {
