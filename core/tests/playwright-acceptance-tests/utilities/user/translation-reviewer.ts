@@ -279,11 +279,8 @@ export class TranslationReviewer extends BaseUser {
     await this.openFirstSuggestionForReview();
 
     for (let accepted = 1; accepted <= maxSuggestions; accepted++) {
-      const modalIsStillOpen = await this.reviewActiveSuggestion(
-        'accept',
-        undefined,
-        expectedToastMessage
-      );
+      const modalIsStillOpen =
+        await this.reviewActiveSuggestion(expectedToastMessage);
       if (!modalIsStillOpen) {
         showMessage(`Accepted ${accepted} suggestions.`);
         return;
@@ -297,31 +294,18 @@ export class TranslationReviewer extends BaseUser {
   }
 
   /**
-   * Submits a review on the active suggestion and waits for either the modal to
-   * close or the next suggestion to finish loading.
-   * @param {'accept' | 'reject'} reviewType - Whether to accept or reject.
-   * @param {string} reviewMessage - Optional review comment.
+   * Accepts the active suggestion and waits for either the modal to close
+   * or the next suggestion to finish loading.
    * @param {string} expectedToastMessage - Expected toast message.
    * @returns {Promise<boolean>} True if the modal remained open with a new
    *     suggestion, false if it closed.
    */
   private async reviewActiveSuggestion(
-    reviewType: 'accept' | 'reject',
-    reviewMessage?: string,
     expectedToastMessage?: string
   ): Promise<boolean> {
-    const buttonSelector =
-      reviewType === 'accept'
-        ? acceptTranslationButtonSelector
-        : rejectTranslationButtonSelector;
-    if (reviewMessage) {
-      await this.expectElementToBeVisible(reviewCommentInputSelector);
-      await this.typeInInputField(reviewCommentInputSelector, reviewMessage);
-    }
-
     await this.expectElementToBeVisible(reviewContentContainerSelector);
 
-    await this.pressReviewButton(buttonSelector);
+    await this.pressReviewButton(acceptTranslationButtonSelector);
     await this.page.mouse.move(0, 0);
     if (expectedToastMessage) {
       await this.expectToastMessage(expectedToastMessage);
@@ -329,7 +313,7 @@ export class TranslationReviewer extends BaseUser {
 
     // Wait for the review action to finish: either the modal closes after the
     // last suggestion, or resolvingSuggestion resets to false and re-enables
-    // the review button for the next suggestion.
+    // the accept button for the next suggestion.
     await this.page.waitForFunction(
       ([modalSel, btnSel]: [string, string]) => {
         const modal = document.querySelector(modalSel);
@@ -339,7 +323,7 @@ export class TranslationReviewer extends BaseUser {
         const btn = document.querySelector(btnSel) as HTMLButtonElement | null;
         return btn !== null && !btn.disabled;
       },
-      [reviewModalSelector, buttonSelector] as [string, string]
+      [reviewModalSelector, acceptTranslationButtonSelector] as [string, string]
     );
 
     return await this.isElementVisible(

@@ -114,17 +114,31 @@ export class TranslationSubmitter extends BaseUser {
    */
   async clickOnSkipTranslationButton(): Promise<void> {
     const textToTranslate = this.page.locator(textToTranslateContainerSelector);
-
     await textToTranslate.waitFor({state: 'visible'});
 
-    const previousContent = await textToTranslate.textContent();
+    // Skipping destroys and recreates <schema-based-editor> via resetEditor(),
+    // so waiting for the previous editor instance to detach confirms the
+    // transition even when two consecutive items have identical source text.
+    const editorLocator = this.page
+      .locator('.e2e-test-state-translation-editor schema-based-editor')
+      .first();
+    const previousEditorHandle =
+      (await editorLocator.count()) > 0
+        ? await editorLocator.elementHandle()
+        : null;
 
     const skipButton = this.page.locator(skipTranslationButtonSelector);
-
     await skipButton.waitFor({state: 'visible'});
     await skipButton.click();
 
-    await expect(textToTranslate).not.toHaveText(previousContent ?? '');
+    if (previousEditorHandle) {
+      await this.page.waitForFunction(
+        (el: Element) => !el.isConnected,
+        previousEditorHandle
+      );
+      await previousEditorHandle.dispose();
+    }
+    await textToTranslate.waitFor({state: 'visible'});
   }
 
   /**
