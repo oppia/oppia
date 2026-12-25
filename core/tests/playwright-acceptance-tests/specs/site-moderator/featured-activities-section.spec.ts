@@ -33,7 +33,7 @@ const INTERACTION_TYPES = {
 test.describe.configure({mode: 'serial'});
 
 test.describe('Site Moderator', function () {
-  let siteModerator: Moderator;
+  let siteModerator: Moderator & LoggedOutUser;
   let loggedOutUser: LoggedOutUser;
   let explorationId: string;
 

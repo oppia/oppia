@@ -18,7 +18,6 @@
 
 import {Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
-import {NavigationUtils} from '../common/navigation-utils';
 
 const featuredActivitiesTab = '.e2e-test-featured-activities-tab-link';
 const explorationIDField = 'input[aria-label="text input"]';
@@ -31,14 +30,6 @@ const toastMessageSelector = '.e2e-test-toast-message';
 const errorModalSelector = '.oppia-error-modal-window';
 
 export class Moderator extends BaseUser {
-  /**
-   * Navigates to the moderator page.
-   */
-  async navigateToModeratorPage(): Promise<void> {
-    const navigationUtils = new NavigationUtils(this);
-    await navigationUtils.navigateToModeratorPage();
-  }
-
   /**
    * Navigates to the Featured Activities tab on the moderator page.
    */
