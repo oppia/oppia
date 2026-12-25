@@ -208,6 +208,28 @@ describe('Editable topic backend API service', () => {
     expect(failHandler).toHaveBeenCalledWith(jasmine.any(String));
   }));
 
+  it('should use the rejection handler if building the topic throws a non-Error value', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+    spyOn(Topic, 'create').and.callFake(() => {
+      // The eslint error is suppressed since we need to throw a non-Error
+      // value to test how it is converted to a message.
+      // eslint-disable-next-line no-throw-literal
+      throw 'Invalid topic data';
+    });
+
+    editableTopicBackendApiService
+      .fetchTopicAsync('0')
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_handler/data/0');
+    req.flush(sampleDataResults);
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Invalid topic data');
+  }));
+
   it('should use the rejection handler if the backend request failed', fakeAsync(() => {
     let successHandler = jasmine.createSpy('success');
     let failHandler = jasmine.createSpy('fail');
@@ -268,6 +290,30 @@ describe('Editable topic backend API service', () => {
 
     expect(successHandler).not.toHaveBeenCalled();
     expect(failHandler).toHaveBeenCalledWith(jasmine.any(String));
+  }));
+
+  it('should use the rejection handler if building the subtopic page throws a non-Error value', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+    spyOn(SubtopicPage, 'createFromBackendDict').and.callFake(() => {
+      // The eslint error is suppressed since we need to throw a non-Error
+      // value to test how it is converted to a message.
+      // eslint-disable-next-line no-throw-literal
+      throw 'Invalid subtopic page data';
+    });
+
+    editableTopicBackendApiService
+      .fetchSubtopicPageAsync('topicId', 1)
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne(
+      '/subtopic_page_editor_handler/data/topicId/1'
+    );
+    req.flush(sampleDataResults);
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Invalid subtopic page data');
   }));
 
   it(
@@ -336,6 +382,30 @@ describe('Editable topic backend API service', () => {
 
     expect(successHandler).not.toHaveBeenCalled();
     expect(failHandler).toHaveBeenCalledWith(jasmine.any(String));
+  }));
+
+  it('should use the rejection handler if building the study guide throws a non-Error value', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+    spyOn(StudyGuide, 'createFromBackendDict').and.callFake(() => {
+      // The eslint error is suppressed since we need to throw a non-Error
+      // value to test how it is converted to a message.
+      // eslint-disable-next-line no-throw-literal
+      throw 'Invalid study guide data';
+    });
+
+    editableTopicBackendApiService
+      .fetchStudyGuideAsync('topicId', 1)
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne(
+      '/study_guide_editor_handler/data/topicId/1'
+    );
+    req.flush(sampleDataResults);
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Invalid study guide data');
   }));
 
   it(
@@ -423,6 +493,32 @@ describe('Editable topic backend API service', () => {
 
     expect(successHandler).not.toHaveBeenCalled();
     expect(failHandler).toHaveBeenCalledWith(jasmine.any(String));
+  }));
+
+  it('should use the rejection handler if building the updated topic throws a non-Error value', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+    spyOn(Topic, 'create').and.callFake(() => {
+      // The eslint error is suppressed since we need to throw a non-Error
+      // value to test how it is converted to a message.
+      // eslint-disable-next-line no-throw-literal
+      throw 'Invalid topic data';
+    });
+
+    editableTopicBackendApiService
+      .updateTopicAsync('0', 1, 'Name is updated', [])
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_handler/data/0');
+    req.flush({
+      topic_dict: sampleTopicDict,
+      skill_id_to_description_dict: {},
+      skill_id_to_rubrics_dict: {},
+    });
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Invalid topic data');
   }));
 
   it("should use the rejection handler if the topic to update doesn't exist", fakeAsync(() => {
@@ -549,6 +645,23 @@ describe('Editable topic backend API service', () => {
     expect(failHandler).not.toHaveBeenCalled();
   }));
 
+  it('should resolve with an empty list if the topic has no stories', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+
+    editableTopicBackendApiService
+      .fetchStoriesAsync('0')
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_story_handler/0');
+    expect(req.request.method).toEqual('GET');
+    req.flush({canonical_story_summary_dicts: []});
+
+    flushMicrotasks();
+
+    expect(successHandler).toHaveBeenCalledWith([]);
+    expect(failHandler).not.toHaveBeenCalled();
+  }));
+
   it('should use the rejection handler if the fetched stories are invalid', fakeAsync(() => {
     let successHandler = jasmine.createSpy('success');
     let failHandler = jasmine.createSpy('fail');
@@ -563,6 +676,28 @@ describe('Editable topic backend API service', () => {
 
     expect(successHandler).not.toHaveBeenCalled();
     expect(failHandler).toHaveBeenCalledWith(jasmine.any(String));
+  }));
+
+  it('should use the rejection handler if building the stories throws a non-Error value', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+    spyOn(StorySummary, 'createFromBackendDict').and.callFake(() => {
+      // The eslint error is suppressed since we need to throw a non-Error
+      // value to test how it is converted to a message.
+      // eslint-disable-next-line no-throw-literal
+      throw 'Invalid story data';
+    });
+
+    editableTopicBackendApiService
+      .fetchStoriesAsync('0')
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_story_handler/0');
+    req.flush(sampleDataResults);
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Invalid story data');
   }));
 
   it(

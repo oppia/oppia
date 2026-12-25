@@ -130,10 +130,6 @@ export class EditableTopicBackendApiService {
     private urlInterpolationService: UrlInterpolationService
   ) {}
 
-  private _getErrorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-  }
-
   private _fetchTopic(
     topicId: string,
     successCallback: (value: FetchTopicResponse) => void,
@@ -158,7 +154,9 @@ export class EditableTopicBackendApiService {
               response.skill_id_to_description_dict
             );
           } catch (error) {
-            errorCallback(this._getErrorMessage(error));
+            errorCallback(
+              error instanceof Error ? error.message : String(error)
+            );
             return;
           }
           if (successCallback) {
@@ -206,7 +204,9 @@ export class EditableTopicBackendApiService {
                 StorySummary.createFromBackendDict(storySummaryDict)
               );
           } catch (error) {
-            errorCallback(this._getErrorMessage(error));
+            errorCallback(
+              error instanceof Error ? error.message : String(error)
+            );
             return;
           }
           if (successCallback) {
@@ -244,7 +244,9 @@ export class EditableTopicBackendApiService {
               response.subtopic_page_dict
             );
           } catch (error) {
-            errorCallback(this._getErrorMessage(error));
+            errorCallback(
+              error instanceof Error ? error.message : String(error)
+            );
             return;
           }
           if (successCallback) {
@@ -282,7 +284,9 @@ export class EditableTopicBackendApiService {
               response.study_guide_dict
             );
           } catch (error) {
-            errorCallback(this._getErrorMessage(error));
+            errorCallback(
+              error instanceof Error ? error.message : String(error)
+            );
             return;
           }
           if (successCallback) {
@@ -355,7 +359,9 @@ export class EditableTopicBackendApiService {
               response.skill_id_to_description_dict
             );
           } catch (error) {
-            errorCallback(this._getErrorMessage(error));
+            errorCallback(
+              error instanceof Error ? error.message : String(error)
+            );
             return;
           }
           if (successCallback) {

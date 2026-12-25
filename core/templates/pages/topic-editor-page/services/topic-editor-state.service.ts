@@ -319,9 +319,6 @@ export class TopicEditorStateService {
         this._updateGroupedSkillSummaries(
           fetchTopicResponse.groupedSkillSummaries
         );
-        this._updateGroupedSkillSummaries(
-          fetchTopicResponse.groupedSkillSummaries
-        );
         this._updateSkillIdToRubricsObject(
           fetchTopicResponse.skillIdToRubricsDict
         );
