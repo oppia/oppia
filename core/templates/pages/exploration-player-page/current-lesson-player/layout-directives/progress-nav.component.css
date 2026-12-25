@@ -69,10 +69,10 @@
   flex-grow: 1;
 }
 .progress-nav-bar .row-item-next-card {
-  text-align: right;
+  text-align: end;
 }
 .progress-nav-bar .row-item-previous-card {
-  text-align: left;
+  text-align: start;
 }
 
 /*
