@@ -110,6 +110,21 @@ export class ItemSelectionInputValidationService {
     var minAllowedCount = customizationArgs.minAllowableSelectionCount.value;
     var maxAllowedCount = customizationArgs.maxAllowableSelectionCount.value;
 
+    // A cleared number field gives null. The comparisons below are all false
+    // for null, so without this check an empty count would be saved and the
+    // backend validation would crash on it (#19185).
+    if (
+      !Number.isInteger(minAllowedCount) ||
+      !Number.isInteger(maxAllowedCount)
+    ) {
+      warningsList.push({
+        type: AppConstants.WARNING_TYPES.CRITICAL,
+        message:
+          'Please enter whole numbers for the minimum and maximum number ' +
+          'of selections.',
+      });
+    }
+
     if (minAllowedCount < 0 || maxAllowedCount < 0) {
       warningsList.push({
         type: AppConstants.WARNING_TYPES.CRITICAL,
