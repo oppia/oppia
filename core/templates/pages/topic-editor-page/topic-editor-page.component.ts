@@ -178,6 +178,32 @@ export class TopicEditorPageComponent implements OnInit, OnDestroy {
     this.warningsAreShown = false;
   }
 
+  onWarningsMouseLeave(container: HTMLElement): void {
+    const focusedElement = container.ownerDocument.activeElement;
+    if (
+      focusedElement &&
+      container.contains(focusedElement) &&
+      focusedElement.matches(':focus-visible') &&
+      focusedElement.matches(
+        '.oppia-editor-warnings-indicator, .topic-warning-container, ' +
+          '.topic-warning-container *'
+      )
+    ) {
+      return;
+    }
+    this.hideWarnings();
+  }
+
+  onWarningsFocusOut(event: FocusEvent, container: HTMLElement): void {
+    const nextFocusedElement = event.relatedTarget;
+    if (
+      !(nextFocusedElement instanceof Node) ||
+      !container.contains(nextFocusedElement)
+    ) {
+      this.hideWarnings();
+    }
+  }
+
   isMainEditorTabSelected(): boolean {
     const activeTab = this.getActiveTabName();
     return activeTab === 'main' || activeTab === 'subtopic_editor';
