@@ -26,7 +26,6 @@ const feedbackDetailPageSessionInfoSection =
 const feedbackFilterTechnicalTeam =
   '.e2e-test-feedback-filter-technical-team-select';
 const feedbackTableCategoryChip = '.e2e-test-my-suggestions-category';
-const profileDropdown = '.e2e-test-profile-dropdown';
 const technicalFeedbackDashboardLink =
   '.e2e-test-technical-feedback-dashboard-link';
 const technicalFeedbackDashboardPageHeader =
@@ -87,9 +86,6 @@ export class TechTeamLead extends LoggedInUser {
    * Opens the Report a Site Issue Modal from the Profile Dropdown.
    */
   async navigateToTechnicalFeedbackDashboardThroughProfileDropdown(): Promise<void> {
-    await this.expectElementToBeVisible(profileDropdown);
-    await this.clickOnElementWithSelector(profileDropdown);
-
     await this.page.waitForSelector(technicalFeedbackDashboardLink, {
       visible: true,
     });
