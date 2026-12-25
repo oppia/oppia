@@ -53,16 +53,50 @@ describe('UsernameInputModal', () => {
     component.ngOnInit();
   });
 
-  it('should throw error when entered username is invaid', fakeAsync(() => {
+  it('should throw error when entered username is invalid', fakeAsync(() => {
     spyOn(
       signupPageBackendApiService,
       'checkUsernameAvailableAsync'
     ).and.returnValue(Promise.resolve({username_is_taken: false}));
+    component.username = 'nonexistent';
 
     component.saveAndClose();
     tick();
 
     expect(component.isInvalidUsername).toBeTrue();
+    expect(component.isChecking).toBeFalse();
+  }));
+
+  it(
+    'should mark username invalid without calling API when input is empty',
+    () => {
+    const checkSpy = spyOn(
+      signupPageBackendApiService,
+      'checkUsernameAvailableAsync'
+    );
+    component.username = '   ';
+
+    component.saveAndClose();
+
+    expect(checkSpy).not.toHaveBeenCalled();
+    expect(component.isInvalidUsername).toBeTrue();
+    expect(component.isChecking).toBeFalse();
+  });
+
+  it(
+    'should reset isChecking and mark invalid when API request fails',
+    fakeAsync(() => {
+    spyOn(
+      signupPageBackendApiService,
+      'checkUsernameAvailableAsync'
+    ).and.returnValue(Promise.reject(new Error('Bad Request')));
+    component.username = 'user1';
+
+    component.saveAndClose();
+    tick();
+
+    expect(component.isInvalidUsername).toBeTrue();
+    expect(component.isChecking).toBeFalse();
   }));
 
   it('should save and close with correct username', fakeAsync(() => {

@@ -45,19 +45,30 @@ export class UsernameInputModal implements OnInit {
   }
 
   saveAndClose(): void {
+    const trimmedUsername = this.username.trim();
+    if (!trimmedUsername) {
+      this.isInvalidUsername = true;
+      return;
+    }
     this.isChecking = true;
     this.isInvalidUsername = false;
     this.signupPageBackendApiService
-      .checkUsernameAvailableAsync(this.username)
-      .then(response => {
-        if (!response.username_is_taken) {
+      .checkUsernameAvailableAsync(trimmedUsername)
+      .then(
+        response => {
+          if (!response.username_is_taken) {
+            this.isInvalidUsername = true;
+            this.username = '';
+          } else {
+            this.activeModal.close(trimmedUsername);
+          }
+          this.isChecking = false;
+        },
+        () => {
           this.isInvalidUsername = true;
-          this.username = '';
-        } else {
-          this.activeModal.close(this.username);
+          this.isChecking = false;
         }
-        this.isChecking = false;
-      });
+      );
   }
 
   ngOnInit(): void {}

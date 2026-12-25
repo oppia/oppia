@@ -10,6 +10,6 @@
   </div>
   <div class="question-role-editor-footer">
     <button class="cancel-button" (click)="close()" autofocus>Cancel</button>
-    <button class="save-button e2e-test-add-rights-button" (click)="saveAndClose()">Add Rights</button>
+    <button class="save-button e2e-test-add-rights-button" [disabled]="!username.trim() || isChecking" (click)="saveAndClose()">Add Rights</button>
   </div>
 </div>
