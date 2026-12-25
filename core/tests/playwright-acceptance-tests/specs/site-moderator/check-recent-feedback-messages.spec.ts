@@ -81,7 +81,7 @@ test.describe('Site Moderator', function () {
   });
 
   test('should be able to validate feedback entries', async function () {
-    await siteModerator.navigateToModeratorPage();
+    await siteModerator.navigateToModeratorPageAsModerator();
     await siteModerator.navigateToRecentFeedbackMessagesTab();
     await siteModerator.expectScreenshotToMatch(
       'moderatorPageRecentFeedbackMessagesTab'
