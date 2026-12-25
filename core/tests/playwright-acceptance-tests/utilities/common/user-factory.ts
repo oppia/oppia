@@ -39,12 +39,6 @@ import {BlogAdmin, BlogAdminFactory} from '../user/blog-admin';
 import {BlogPostEditorFactory} from '../user/blog-post-editor';
 import {TopicManager, TopicManagerFactory} from '../user/topic-manager';
 import {Contributor, ContributorFactory} from '../user/contributor';
-import {TranslationSubmitter} from '../user/translation-submitter';
-import {TranslationReviewerFactory} from '../user/translation-reviewer';
-import {
-  TranslationAdmin,
-  TranslationAdminFactory,
-} from '../user/translation-admin';
 import {
   PracticeQuestionSubmitter,
   PracticeQuestionSubmitterFactory,
@@ -54,6 +48,15 @@ import {
   PracticeQuestionReviewerFactory,
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
+import {
+  TranslationAdmin,
+  TranslationAdminFactory,
+} from '../user/translation-admin';
+import {TranslationReviewerFactory} from '../user/translation-reviewer';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 const cookieBannerAcceptButton =
@@ -105,7 +108,8 @@ type BasicRolesUser = LoggedOutUser &
   TopicManager &
   Contributor &
   PracticeQuestionSubmitter &
-  PracticeQuestionReviewer;
+  PracticeQuestionReviewer &
+  TranslationSubmitter;
 
 /**
  * Test-only utilities that can be composed onto a user via createNewUser().
@@ -331,6 +335,7 @@ export class UserFactory {
       ContributorFactory(page),
       PracticeQuestionSubmitterFactory(page),
       PracticeQuestionReviewerFactory(page),
+      TranslationSubmitterFactory(page),
     ]);
 
     user.username = username;

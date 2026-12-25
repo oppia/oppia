@@ -18,8 +18,11 @@
 
 import {expect, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
+import {showMessage} from '../common/show-message';
 import {
+  Contributor,
   getTranslationOpportunityCard,
+  opportunityItemSelector,
   opportunityTranslateButtonSelector,
 } from './contributor';
 
@@ -35,6 +38,11 @@ const pinIconSelector = '.e2e-test-pin-icon';
 const translatedContentSelector = '.e2e-test-translated-content';
 const reviewModalSelector = '.e2e-test-translation-review-modal';
 const updateTranslationButtonSelector = '.e2e-test-update-translation-button';
+
+// How long to wait when checking whether the review modal is still open after
+// a suggestion has been resolved. The modal closes without a request of its
+// own, so this only has to cover a render.
+const reviewModalProbeTimeoutMsecs = 2000;
 
 export class TranslationReviewer extends BaseUser {
   /** Verifies that the pin icon is visible in the review dashboard. */
@@ -221,6 +229,130 @@ export class TranslationReviewer extends BaseUser {
     await expect(
       this.page.locator(updateTranslationButtonSelector)
     ).toBeHidden();
+  }
+
+  /**
+   * Opens the first suggestion in the list for review. The modal decides its
+   * button labels, and whether it closes or walks to the next suggestion, from
+   * the position of the row that was opened, so opening the first row keeps
+   * that behaviour the same no matter how the list happens to be sorted.
+   */
+  async openFirstSuggestionForReview(): Promise<void> {
+    await this.expectElementToBeVisible(opportunityItemSelector);
+    const [firstSuggestion] = await this.page.$$(opportunityItemSelector);
+    if (!firstSuggestion) {
+      throw new Error('There are no suggestions to review.');
+    }
+
+    if (this.isViewportAtMobileWidth()) {
+      // At mobile width the whole row is the button, and the click is
+      // dispatched on it so the sticky navigation bar cannot intercept it.
+      await firstSuggestion.evaluate(el => (el as HTMLElement).click());
+    } else {
+      const reviewButton = await firstSuggestion.waitForSelector(
+        opportunityTranslateButtonSelector
+      );
+      if (!reviewButton) {
+        throw new Error('The review button on the first suggestion is absent.');
+      }
+      await reviewButton.evaluate(el => (el as HTMLElement).click());
+    }
+
+    await new Contributor(this.page).expectModalTitleToBe(
+      'Review Translation Contributions'
+    );
+  }
+
+  /**
+   * Opens the first suggestion in the list and accepts every suggestion the
+   * modal then walks through. Opening the first row means the modal holds all
+   * of the suggestions, so one pass resolves the whole list without reading it
+   * again.
+   * @param {string} expectedToastMessage - The toast each accept raises.
+   * @param {number} maxSuggestions - Safety bound so a modal that stops closing fails
+   *     instead of looping forever.
+   */
+  async acceptAllSuggestionsInReviewModal(
+    expectedToastMessage: string,
+    maxSuggestions: number
+  ): Promise<void> {
+    await this.openFirstSuggestionForReview();
+
+    for (let accepted = 1; accepted <= maxSuggestions; accepted++) {
+      const modalIsStillOpen =
+        await this.reviewActiveSuggestion(expectedToastMessage);
+      if (!modalIsStillOpen) {
+        showMessage(`Accepted ${accepted} suggestions.`);
+        return;
+      }
+    }
+
+    throw new Error(
+      `The review modal was still open after accepting ${maxSuggestions} ` +
+        'suggestions.'
+    );
+  }
+
+  /**
+   * Accepts the active suggestion and waits for either the modal to close
+   * or the next suggestion to finish loading.
+   * @param {string} expectedToastMessage - Expected toast message.
+   * @returns {Promise<boolean>} True if the modal remained open with a new
+   *     suggestion, false if it closed.
+   */
+  private async reviewActiveSuggestion(
+    expectedToastMessage?: string
+  ): Promise<boolean> {
+    await this.expectElementToBeVisible(reviewContentContainerSelector);
+
+    await this.pressReviewButton(acceptTranslationButtonSelector);
+    await this.page.mouse.move(0, 0);
+    if (expectedToastMessage) {
+      await this.expectToastMessage(expectedToastMessage);
+    }
+
+    // Wait for the review action to finish: either the modal closes after the
+    // last suggestion, or resolvingSuggestion resets to false and re-enables
+    // the accept button for the next suggestion.
+    await this.page.waitForFunction(
+      ([modalSel, btnSel]: [string, string]) => {
+        const modal = document.querySelector(modalSel);
+        if (modal === null) {
+          return true;
+        }
+        const btn = document.querySelector(btnSel) as HTMLButtonElement | null;
+        return btn !== null && !btn.disabled;
+      },
+      [reviewModalSelector, acceptTranslationButtonSelector] as [string, string]
+    );
+
+    return await this.isElementVisible(
+      reviewModalSelector,
+      true,
+      reviewModalProbeTimeoutMsecs
+    );
+  }
+
+  /**
+   * Presses an accept or reject button in the review modal. The button is
+   * disabled while the previous review is still resolving, so this waits for
+   * it to come back, and dispatches the click on the element so that neither
+   * a toast nor the navigation bar can intercept it.
+   * @param {string} buttonSelector - The review button to press.
+   */
+  private async pressReviewButton(buttonSelector: string): Promise<void> {
+    await this.page.waitForFunction((selector: string) => {
+      const button = document.querySelector(
+        selector
+      ) as HTMLButtonElement | null;
+      return button !== null && !button.disabled;
+    }, buttonSelector);
+
+    const button = await this.page.waitForSelector(buttonSelector);
+    if (!button) {
+      throw new Error(`The review button ${buttonSelector} was not found.`);
+    }
+    await button.evaluate(el => (el as HTMLElement).click());
   }
 }
 

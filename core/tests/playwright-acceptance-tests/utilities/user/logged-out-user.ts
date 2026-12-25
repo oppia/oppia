@@ -76,6 +76,8 @@ const previousCardButton = '.e2e-test-back-button';
 const mainContentSelector = '.e2e-test-main-content';
 const lessonLanguageSelector = '.oppia-content-language-selector';
 const lessonInfoModalHeaderSelector = '.e2e-test-lesson-info-modal-header';
+const lessonInfoModalObjectiveSelector = '.oppia-exploration-description';
+const lessonInfoModalTagsSelector = '.exploration-tags';
 const saveProgressButton = '.save-progress-btn';
 const saveProgressBtnTooltipSelector = '.save-progress-btn-tooltip';
 const signInBoxInSaveProressModalSelector = '.sign-in-box';
@@ -612,22 +614,18 @@ export class LoggedOutUser extends BaseUser {
     if (!languageDropdownElement) {
       throw new Error('Language dropdown element not found');
     }
-    const initialLanguage = await this.page.$eval(
-      languageDropdown,
-      el => el.textContent
-    );
     await this.clickOnElement(languageDropdownElement);
-    // Capture the navigation the language click triggers before reloading.
-    await this.clickAndWaitForNavigation(languageOption, true);
+    await this.clickOnElementWithSelector(languageOption);
+    await this.page.waitForFunction(
+      (expectedLang: string) => document.documentElement.lang === expectedLang,
+      langCode
+    );
     // Here we need to reload the page again to confirm the language change.
     await this.reloadPage();
 
     await this.page.waitForFunction(
-      ({selector, textContent}: {selector: string; textContent: string}) => {
-        const element = document.querySelector(selector);
-        return element && element.textContent !== textContent;
-      },
-      {selector: languageOption, textContent: initialLanguage}
+      (expectedLang: string) => document.documentElement.lang === expectedLang,
+      langCode
     );
   }
 
@@ -5378,6 +5376,28 @@ export class LoggedOutUser extends BaseUser {
       `${buttonName} opened the ${expectedDestinationPageName} page.`
     );
     await newTab.close();
+  }
+
+  /**
+   * Checks if the exploration objective in the lesson info modal matches
+   * the expected objective.
+   * @param {string} objective - The expected objective.
+   */
+  async expectLessonInfoModalObjectiveToBe(objective: string): Promise<void> {
+    await this.expectElementToBeVisible(lessonInfoModalObjectiveSelector);
+    await this.expectTextContentToMatch(
+      lessonInfoModalObjectiveSelector,
+      objective
+    );
+  }
+
+  /**
+   * Checks if the lesson info modal tags section contains the expected text.
+   * @param {string} tagText - The expected tags text.
+   */
+  async expectLessonInfoModalTagsToBe(tagText: string): Promise<void> {
+    await this.expectElementToBeVisible(lessonInfoModalTagsSelector);
+    await this.expectTextContentToContain(lessonInfoModalTagsSelector, tagText);
   }
 }
 
