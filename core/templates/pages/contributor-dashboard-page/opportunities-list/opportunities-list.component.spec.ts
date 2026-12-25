@@ -617,11 +617,16 @@ describe('Opportunities List Component', () => {
     }));
 
     it('should not load opportunities before the active topic is set', fakeAsync(() => {
-      getActiveTopicIdSpy.and.returnValue(undefined);
-      const loadOpportunitiesSpy = spyOn(
-        component,
-        'loadOpportunities'
-      ).and.callThrough();
+      getActiveTopicIdSpy.and.returnValue('');
+      const loadOpportunitiesSpy = jasmine
+        .createSpy('loadOpportunities')
+        .and.returnValue(
+          Promise.resolve({
+            opportunitiesDicts: explorationOpportunitiesLoad1,
+            more: false,
+          })
+        );
+      component.loadOpportunities = loadOpportunitiesSpy;
 
       component.ngOnInit();
       tick();
@@ -631,11 +636,16 @@ describe('Opportunities List Component', () => {
     }));
 
     it('should load opportunities only once after the active topic is set', fakeAsync(() => {
-      getActiveTopicIdSpy.and.returnValue(undefined);
-      const loadOpportunitiesSpy = spyOn(
-        component,
-        'loadOpportunities'
-      ).and.callThrough();
+      getActiveTopicIdSpy.and.returnValue('');
+      const loadOpportunitiesSpy = jasmine
+        .createSpy('loadOpportunities')
+        .and.returnValue(
+          Promise.resolve({
+            opportunitiesDicts: explorationOpportunitiesLoad1,
+            more: false,
+          })
+        );
+      component.loadOpportunities = loadOpportunitiesSpy;
       component.init();
       component.ngOnInit();
       tick();

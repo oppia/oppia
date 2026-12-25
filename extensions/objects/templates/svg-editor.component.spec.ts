@@ -1014,8 +1014,19 @@ describe('SvgEditor', () => {
   });
 
   it('should handle undefined shape on selection', () => {
-    spyOn(component.canvas, 'getActiveObject').and.returnValue(undefined);
+    spyOn(component.canvas, 'getActiveObject').and.stub();
     component.canvas.fire('selection:created');
+  });
+
+  it('should preserve the layer number when selection has no shape', () => {
+    const layerNum = component.layerNum;
+    // Fabric can return null even though its type declares a non-null object.
+    spyOn(component.canvas, 'getActiveObject').and.returnValue(null as never);
+    component.drawMode = component.DRAW_MODE_NONE;
+
+    component.canvas.fire('selection:created');
+
+    expect(component.layerNum).toBe(layerNum);
   });
 
   it('should handle undefined strokeWidth on selection', () => {

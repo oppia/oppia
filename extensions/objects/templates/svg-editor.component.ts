@@ -1850,7 +1850,7 @@ export class SvgEditorComponent implements OnInit {
         this.drawMode === this.DRAW_MODE_PENCIL
       ) {
         var shape = this.canvas.getActiveObject();
-        if (shape === undefined) {
+        if (shape === undefined || shape === null) {
           return;
         }
         this.layerNum = this.canvas._objects.indexOf(shape) + 1;

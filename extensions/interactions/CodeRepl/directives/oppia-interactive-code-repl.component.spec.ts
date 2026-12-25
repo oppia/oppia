@@ -55,13 +55,6 @@ describe('InteractiveCodeReplComponent', () => {
     }
   }
 
-  interface SkulptConfigurationArgs {
-    output: Function;
-    read: Function;
-    timeoutMsg: Function;
-    execLimit: number;
-  }
-
   let mockCurrentInteractionService = {
     onSubmit: (
       answer: InteractionAnswer,
@@ -182,7 +175,10 @@ describe('InteractiveCodeReplComponent', () => {
 
   it('should update output when the code completes execution', () => {
     spyOn(currentInteractionService, 'registerCurrentInteraction').and.stub();
-    spyOn(Sk, 'configure').and.callFake((obj: SkulptConfigurationArgs) => {
+    spyOn(Sk, 'configure').and.callFake(obj => {
+      if (!obj.output) {
+        throw new Error('Missing Skulpt output callback');
+      }
       obj.output('hello');
     });
 
@@ -195,7 +191,10 @@ describe('InteractiveCodeReplComponent', () => {
   });
 
   it('should dispay a timeout message when the code takes too long to run', () => {
-    spyOn(Sk, 'configure').and.callFake((obj: SkulptConfigurationArgs) => {
+    spyOn(Sk, 'configure').and.callFake(obj => {
+      if (!obj.read || !obj.timeoutMsg) {
+        throw new Error('Missing Skulpt configuration callbacks');
+      }
       obj.read('src/builtin/sys.js');
       obj.timeoutMsg();
     });
@@ -207,7 +206,10 @@ describe('InteractiveCodeReplComponent', () => {
   });
 
   it('should throw error when builtin module is not found', () => {
-    spyOn(Sk, 'configure').and.callFake((obj: SkulptConfigurationArgs) => {
+    spyOn(Sk, 'configure').and.callFake(obj => {
+      if (!obj.read || !obj.timeoutMsg) {
+        throw new Error('Missing Skulpt configuration callbacks');
+      }
       obj.read('test');
       obj.timeoutMsg();
     });

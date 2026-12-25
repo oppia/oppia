@@ -842,7 +842,7 @@ describe('RTE display component', () => {
       } else if (className === 'highlightBlock2') {
         return 'New element';
       }
-      return null;
+      return undefined;
     });
 
     spyOn(document, 'getElementsByClassName').and.callFake(
@@ -907,7 +907,7 @@ describe('RTE display component', () => {
         } else if (className === 'highlightBlock2') {
           return 'New element';
         }
-        return null;
+        return undefined;
       });
 
       spyOn(document, 'getElementsByClassName').and.callFake(

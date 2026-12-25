@@ -89,10 +89,17 @@
     "target": "es6",
     "typeRoots": [
       "./node_modules/@types"
+    ],
+    "types": [
+      "jasmine",
+      "jasminewd2",
+      "node",
+      "ckeditor"
     ]
   },
   "exclude": [
-    "core/tests/playwright-acceptance-tests"
+    "core/tests/playwright-acceptance-tests",
+    "core/tests/puppeteer-acceptance-tests"
   ],
   "include": [
     "core",
