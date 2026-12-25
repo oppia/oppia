@@ -670,7 +670,7 @@ describe('Audio Bar Component', () => {
       expect(icons.length).toEqual(2);
       icons.forEach(icon => {
         expect(icon.getAttribute('aria-hidden')).toEqual('true');
-        expect(icon.hasAttribute('tabindex')).toBeFalse();
+        expect(icon.hasAttribute('tabindex')).toBe(false);
       });
     });
 
@@ -688,7 +688,7 @@ describe('Audio Bar Component', () => {
       const spaceEvent = pressKey(expandButton, ' ');
       expect(expandSpy).toHaveBeenCalledTimes(2);
       // The page should not scroll when Space is pressed on the button.
-      expect(spaceEvent.defaultPrevented).toBeTrue();
+      expect(spaceEvent.defaultPrevented).toBe(true);
     });
 
     it('should let keyboard users collapse the audio bar', () => {
@@ -708,7 +708,7 @@ describe('Audio Bar Component', () => {
 
       const spaceEvent = pressKey(collapseButton, ' ');
       expect(collapseSpy).toHaveBeenCalledTimes(2);
-      expect(spaceEvent.defaultPrevented).toBeTrue();
+      expect(spaceEvent.defaultPrevented).toBe(true);
     });
   });
 });
