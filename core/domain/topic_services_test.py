@@ -22,12 +22,11 @@ import logging
 import os
 from unittest import mock
 
-from core import feature_flag_list, feconf, utils
+from core import feconf, utils, web_feature_flag_list
 from core.constants import constants
 from core.domain import (
     exp_domain,
     exp_services,
-    feature_flag_services,
     fs_services,
     question_domain,
     question_services,
@@ -49,6 +48,7 @@ from core.domain import (
     translation_fetchers,
     translation_services,
     user_services,
+    web_feature_flag_services,
 )
 from core.platform import models
 from core.tests import test_utils
@@ -151,8 +151,8 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
+            web_feature_flag_list.WebFeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
         ]
     )
     def test_topic_edit_carries_forward_and_invalidates_changed_translation(
@@ -264,7 +264,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
         ]
     )
     def test_topic_edit_auto_rejects_pending_translation_suggestions(
@@ -342,8 +342,8 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
+            web_feature_flag_list.WebFeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
         ]
     )
     def test_new_topic_creates_metadata_translation_opportunity(self) -> None:
@@ -500,7 +500,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
+            web_feature_flag_list.WebFeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
         ]
     )
     def test_compute_summary_when_serial_chapter_launch_enabled(self) -> None:
@@ -734,7 +734,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
         with (
             self.swap_to_always_return(
-                feature_flag_services, 'is_feature_flag_enabled', True
+                web_feature_flag_services, 'is_feature_flag_enabled', True
             ),
             self.swap_with_checks(
                 topic_services,
@@ -773,7 +773,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
+            web_feature_flag_list.WebFeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
         ]
     )
     def test_generate_topic_summary_when_unpublishing_story_chapter(
@@ -842,7 +842,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
+            web_feature_flag_list.WebFeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
         ]
     )
     def test_generate_topic_summary_when_deleting_published_story_chapter(
@@ -907,7 +907,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
+            web_feature_flag_list.WebFeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
         ]
     )
     def test_generate_topic_summary_when_changing_exp_id_linked_to_published_story_chapter(  # pylint: disable=line-too-long
@@ -2423,7 +2423,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         self.assertIsNotNone(subtopic_page)
 
     @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
+        [web_feature_flag_list.WebFeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
     )
     def test_update_topic_and_study_guide(self) -> None:
         changelist: List[
@@ -2961,7 +2961,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+            web_feature_flag_list.WebFeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
         ]
     )
     def test_add_and_delete_uncategorized_skill_with_new_models(self) -> None:
@@ -2993,7 +2993,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+            web_feature_flag_list.WebFeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
         ]
     )
     def test_delete_uncategorized_skill_when_skill_in_another_topic_with_new_models(
@@ -3175,8 +3175,8 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
+            web_feature_flag_list.WebFeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
         ]
     )
     def test_delete_topic_with_new_models(self) -> None:
@@ -5041,7 +5041,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
+            web_feature_flag_list.WebFeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
         ]
     )
     def test_get_published_story_exploration_ids_from_published_chapters_when_serial_chapter_feature_enabled(  # pylint: disable=line-too-long
@@ -5065,7 +5065,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
+            web_feature_flag_list.WebFeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
         ]
     )
     def test_get_published_story_exploration_ids_in_all_topics_when_topic_id_not_given(  # pylint: disable=line-too-long

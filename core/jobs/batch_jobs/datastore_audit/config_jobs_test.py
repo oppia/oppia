@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import datetime
 
-from core import feature_flag_list
+from core import web_feature_flag_list
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import config_jobs
 from core.jobs.types import (
@@ -41,7 +41,7 @@ if MYPY:  # pragma: no cover
 )
 
 ACTIVE_FEATURE_NAME = (
-    feature_flag_list.FeatureNames.DUMMY_FEATURE_FLAG_FOR_E2E_TESTS.value
+    web_feature_flag_list.WebFeatureNames.DUMMY_FEATURE_FLAG_FOR_E2E_TESTS.value
 )
 
 
@@ -84,7 +84,7 @@ class FeatureFlagConfigModelValidationJobTests(job_test_utils.JobTestBase):
 
     def test_deprecated_feature_flag_config_produces_no_errors(self) -> None:
         model = self.create_feature_flag_config_model(
-            feature_flag_list.FeatureNames.ANDROID_BETA_LANDING_PAGE.value
+            web_feature_flag_list.WebFeatureNames.ANDROID_BETA_LANDING_PAGE.value
         )
         self.put_multi([model])
 

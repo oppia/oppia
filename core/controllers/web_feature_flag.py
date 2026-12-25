@@ -12,13 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Controllers for the feature flags handlers."""
+"""Controllers for the web feature flag handlers."""
 
 from __future__ import annotations
 
-from core import feature_flag_list, feconf
+from core import feconf, web_feature_flag_list
 from core.controllers import acl_decorators, base
-from core.domain import feature_flag_services
+from core.domain import web_feature_flag_services
 
 from typing import Dict
 
@@ -35,8 +35,10 @@ class FeatureFlagsEvaluationHandler(
     @acl_decorators.open_access
     def get(self) -> None:
         """Handles GET requests. Evaluates and returns all feature flags."""
-        result_dict = feature_flag_services.evaluate_all_feature_flag_configs(
-            self.user_id
+        result_dict = (
+            web_feature_flag_services.evaluate_all_web_feature_flag_configs(
+                self.user_id
+            )
         )
 
         self.render_json(result_dict)
@@ -55,11 +57,11 @@ class FeatureFlagDummyHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         # This handler is gated by the dummy_feature_flag_for_e2e_tests flag,
         # i.e. it's only visible when the dummy_feature_flag_for_e2e_tests
         # is enabled.
-        dummy_feature_flag_for_e2e_tests = feature_flag_list.FeatureNames.DUMMY_FEATURE_FLAG_FOR_E2E_TESTS.value
+        dummy_feature_flag_for_e2e_tests = web_feature_flag_list.WebFeatureNames.DUMMY_FEATURE_FLAG_FOR_E2E_TESTS.value
         self.render_json(
             {
                 'msg': 'ok',
-                'is_enabled': feature_flag_services.is_feature_flag_enabled(
+                'is_enabled': web_feature_flag_services.is_feature_flag_enabled(
                     dummy_feature_flag_for_e2e_tests, self.user_id
                 ),
             }
