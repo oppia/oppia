@@ -476,6 +476,8 @@ export class StoryNodeEditorComponent implements OnInit, OnDestroy {
       allowSkillsFromOtherTopics;
     modalRef.componentInstance.untriagedSkillSummaries =
       this._untriagedSkillSummaries;
+    modalRef.componentInstance.activeTopicId =
+      this.story.getCorrespondingTopicId();
 
     modalRef.result.then(
       summary => {
@@ -527,6 +529,8 @@ export class StoryNodeEditorComponent implements OnInit, OnDestroy {
       allowSkillsFromOtherTopics;
     modalRef.componentInstance.untriagedSkillSummaries =
       this._untriagedSkillSummaries;
+    modalRef.componentInstance.activeTopicId =
+      this.story.getCorrespondingTopicId();
 
     modalRef.result.then(
       summary => {

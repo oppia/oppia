@@ -1,7 +1,7 @@
 <div class="skill-selector">
   <div class="oppia-skill-selector-top-bar">
     <!-- Classroom context dropdown scoping all topics and skills below. -->
-    <div class="oppia-classroom-dropdown-row" *ngIf="classrooms.length > 0">
+    <div class="oppia-classroom-dropdown-row" *ngIf="canFilterByClassroom">
       <label for="oppia-classroom-select" class="oppia-classroom-label">Classroom:</label>
       <select id="oppia-classroom-select"
               class="form-control oppia-classroom-select e2e-test-classroom-select"
@@ -25,22 +25,32 @@
              autofocus>
       <select class="form-control oppia-sort-select e2e-test-skill-sort-select"
               aria-label="Sort skills"
-              [(ngModel)]="selectedSortOrder">
+              [(ngModel)]="selectedSortOrder"
+              (ngModelChange)="onSortOrderChange()">
         <option value="default">Sort: Default</option>
         <option value="asc">Sort: Name (A-Z)</option>
         <option value="desc">Sort: Name (Z-A)</option>
       </select>
     </div>
 
-    <!-- Active subtopic filter chip in Search mode. -->
-    <div class="oppia-filter-chip-bar" *ngIf="isSearchMode && searchSubtopicFilter">
+    <!-- Active subtopic or topic filter chip in Search mode. -->
+    <div class="oppia-filter-chip-bar" *ngIf="isSearchMode && (searchSubtopicFilter || searchTopicFilter)">
       <span class="oppia-filter-chip-label">Active Filter:</span>
-      <span class="oppia-filter-chip e2e-test-subtopic-filter-chip">
+      <span class="oppia-filter-chip e2e-test-subtopic-filter-chip" *ngIf="searchSubtopicFilter">
         Subtopic: {{ searchSubtopicFilter.subtopicDisplayName }}
         <button type="button"
                 class="oppia-filter-chip-remove e2e-test-remove-filter-chip"
                 aria-label="Remove subtopic filter"
                 (click)="removeSearchSubtopicFilter()">
+          &times;
+        </button>
+      </span>
+      <span class="oppia-filter-chip e2e-test-topic-filter-chip" *ngIf="!searchSubtopicFilter && searchTopicFilter">
+        Topic: {{ searchTopicFilter }}
+        <button type="button"
+                class="oppia-filter-chip-remove e2e-test-remove-topic-filter-chip"
+                aria-label="Remove topic filter"
+                (click)="removeSearchTopicFilter()">
           &times;
         </button>
       </span>
@@ -51,7 +61,7 @@
   <div class="skill-selector-parent skill-container oppia-skill-container e2e-test-skill-container">
     <!-- Left panel: topic/subtopic navigation (Browse) or match counts (Search). -->
     <div class="oppia-left-nav-panel" role="navigation" aria-label="Topics and subtopics">
-      <div *ngFor="let topic of getLeftPanelTopicNavItems(); trackBy: trackByTopicName"
+      <div *ngFor="let topic of leftPanelTopicNavItems; trackBy: trackByTopicName"
            class="oppia-topic-accordion"
            [class.oppia-active-topic-highlight]="topic.isActiveTopic">
         <div class="oppia-topic-nav-item"
@@ -60,8 +70,14 @@
              [attr.aria-expanded]="expandedTopics.has(topic.topicName)"
              [class.oppia-nav-last-clicked]="lastClickedNavKey === getTopicNavKey(topic.topicName)"
              (click)="onTopicClick(topic)"
-             (keydown)="onKeyActivate($event, onTopicClick.bind(this, topic))">
-          <span class="oppia-chevron">{{ expandedTopics.has(topic.topicName) ? '▾' : '▸' }}</span>
+             (keydown.enter)="onTopicClick(topic)"
+             (keydown.space)="$event.preventDefault(); onTopicClick(topic)">
+          <i *ngIf="expandedTopics.has(topic.topicName)"
+             class="fas fa-chevron-down oppia-chevron"
+             aria-hidden="true"></i>
+          <i *ngIf="!expandedTopics.has(topic.topicName)"
+             class="fas fa-chevron-right oppia-chevron oppia-collapsed-chevron"
+             aria-hidden="true"></i>
           <span class="oppia-topic-nav-name">{{ topic.topicName }}</span>
           <span class="oppia-match-count" *ngIf="isSearchMode">({{ topic.matchCount }})</span>
           <span class="oppia-active-dot" *ngIf="shouldShowTopicDot(topic.topicName)" aria-label="Active view"></span>
@@ -74,7 +90,8 @@
                role="button"
                [class.oppia-nav-last-clicked]="lastClickedNavKey === getSubtopicNavKey(topic.topicName, subtopic.rawName)"
                (click)="onSubtopicClick(topic.topicName, subtopic)"
-               (keydown)="onKeyActivate($event, onSubtopicClick.bind(this, topic.topicName, subtopic))">
+               (keydown.enter)="onSubtopicClick(topic.topicName, subtopic)"
+               (keydown.space)="$event.preventDefault(); onSubtopicClick(topic.topicName, subtopic)">
             <span class="oppia-subtopic-nav-name">{{ subtopic.displayName }}</span>
             <span class="oppia-match-count" *ngIf="isSearchMode">({{ subtopic.matchCount }})</span>
             <span class="oppia-active-dot" *ngIf="shouldShowSubtopicDot(topic.topicName, subtopic.rawName)" aria-label="Active view"></span>
@@ -83,16 +100,17 @@
       </div>
 
       <!-- Untriaged Skills navigation entry if any exist. -->
-      <div *ngIf="getVisibleUntriagedSkills().length > 0"
+      <div *ngIf="visibleUntriagedSkills.length > 0"
            class="oppia-topic-nav-item oppia-untriaged-nav-item"
            tabindex="0"
            role="button"
-           [class.oppia-nav-last-clicked]="lastClickedNavKey === getTopicNavKey('__untriaged__')"
+           [class.oppia-nav-last-clicked]="lastClickedNavKey === getTopicNavKey(untriagedTopicKey)"
            (click)="onUntriagedClick()"
-           (keydown)="onKeyActivate($event, onUntriagedClick.bind(this))">
+           (keydown.enter)="onUntriagedClick()"
+           (keydown.space)="$event.preventDefault(); onUntriagedClick()">
         <span class="oppia-topic-nav-name">Untriaged Skills</span>
-        <span class="oppia-match-count" *ngIf="isSearchMode">({{ getVisibleUntriagedSkills().length }})</span>
-        <span class="oppia-active-dot" *ngIf="shouldShowTopicDot('__untriaged__')" aria-label="Active view"></span>
+        <span class="oppia-match-count" *ngIf="isSearchMode">({{ visibleUntriagedSkills.length }})</span>
+        <span class="oppia-active-dot" *ngIf="shouldShowTopicDot(untriagedTopicKey)" aria-label="Active view"></span>
       </div>
     </div>
 
@@ -103,12 +121,13 @@
         <ng-container *ngIf="!isSearchMode">
           <div *ngIf="activeSubtopic; else selectSubtopicPrompt">
             <div class="oppia-right-panel-header e2e-test-browse-header">
-              {{ getBrowseHeader() }}
+              {{ browseHeader }}
             </div>
-            <div *ngFor="let skill of getBrowseSkills(); trackBy: trackBySkillId"
+            <div *ngFor="let skill of browseSkills; trackBy: trackBySkillId"
                  class="oppia-skill-row"
                  tabindex="0"
-                 (keydown)="onKeyActivate($event, selectSkillById.bind(this, skill.id))">
+                 (keydown.enter)="selectSkillById(skill.id)"
+                 (keydown.space)="$event.preventDefault(); selectSkillById(skill.id)">
               <mat-radio-button class="oppia-skills-list-item e2e-test-skills-list-item e2e-test-skill-selection-item"
                                 [value]="skill.id"
                                 [disabled]="!userCanEditSkills"
@@ -126,11 +145,12 @@
 
         <!-- Search mode view. -->
         <ng-container *ngIf="isSearchMode">
-          <ng-container *ngIf="getSearchResults().length > 0; else noSearchResults">
-            <div *ngFor="let result of getSearchResults(); trackBy: trackBySkillId"
+          <ng-container *ngIf="searchResults.length > 0; else noSearchResults">
+            <div *ngFor="let result of searchResults; trackBy: trackBySkillId"
                  class="oppia-search-result-card"
                  tabindex="0"
-                 (keydown)="onKeyActivate($event, selectSkillById.bind(this, result.id))">
+                 (keydown.enter)="selectSkillById(result.id)"
+                 (keydown.space)="$event.preventDefault(); selectSkillById(result.id)">
               <mat-radio-button class="oppia-skills-list-item e2e-test-skills-list-item e2e-test-skill-selection-item"
                                 [value]="result.id"
                                 [disabled]="!userCanEditSkills"
@@ -143,7 +163,9 @@
                         type="button"
                         class="oppia-more-paths-btn"
                         [title]="getAdditionalPathsTooltip(result)"
-                        (click)="toggleSkillTooltip(result.id, $event)">
+                        (click)="toggleSkillTooltip(result.id, $event)"
+                        (keydown.enter)="$event.stopPropagation()"
+                        (keydown.space)="$event.stopPropagation()">
                   +{{ result.paths.length - 1 }} other {{ result.paths.length - 1 === 1 ? 'topic' : 'topics' }}
                 </button>
                 <div class="oppia-more-paths-popover" *ngIf="expandedTooltipSkillId === result.id">
@@ -158,14 +180,17 @@
               <p *ngIf="searchSubtopicFilter">
                 No skills found in {{ searchSubtopicFilter.subtopicDisplayName }}.
               </p>
-              <p *ngIf="!searchSubtopicFilter">
+              <p *ngIf="!searchSubtopicFilter && searchTopicFilter">
+                No skills found in {{ searchTopicFilter }}.
+              </p>
+              <p *ngIf="!searchSubtopicFilter && !searchTopicFilter">
                 No skills found matching "{{ skillFilterText }}".
               </p>
               <div class="oppia-empty-actions">
                 <button type="button" class="btn btn-secondary btn-sm" (click)="clearSearch()">
                   Clear Search
                 </button>
-                <button *ngIf="searchSubtopicFilter"
+                <button *ngIf="searchSubtopicFilter && searchSubtopicFilter.topicName !== untriagedTopicKey"
                         type="button"
                         class="btn btn-outline-primary btn-sm"
                         (click)="viewAllTopicSkillsInSearch()">
