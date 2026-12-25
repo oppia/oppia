@@ -199,7 +199,16 @@ export class Exploration extends BaseTranslatableObject {
   }
 
   static createFromBackendDict(
-    explorationBackendDict: ExplorationBackendDict,
+    explorationBackendDict: Pick<
+      ExplorationBackendDict,
+      | 'init_state_name'
+      | 'param_changes'
+      | 'param_specs'
+      | 'states'
+      | 'title'
+      | 'language_code'
+      | 'next_content_id_index'
+    >,
     logger: LoggerService,
     urlInterpolationService: UrlInterpolationService
   ): Exploration {

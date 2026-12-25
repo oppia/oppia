@@ -56,6 +56,13 @@ import {ChangeListService} from '../services/change-list.service';
 import {VoiceoverBackendDict} from 'domain/exploration/voiceover.model';
 import {EntityTranslationsService} from 'services/entity-translations.services';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
+import {
+  createEditableExplorationFromBackendDict,
+  EditableExplorationBackendDict,
+  EditableExplorationBackendResponse,
+} from 'domain/exploration/editable-exploration.model';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
+import {LoggerService} from 'services/contextual/logger.service';
 
 class MockNgbModalRef {
   componentInstance!: {
@@ -107,7 +114,9 @@ describe('Preview Tab Component', () => {
   let explorationId = 'exp1';
   let stateName = 'State1';
   let changeObjectName = 'change';
-  let exploration = {
+  let exploration: EditableExplorationBackendResponse;
+  const explorationBackendDict: EditableExplorationBackendDict = {
+    exploration_id: 'exp1',
     auto_tts_enabled: false,
     draft_changes: [],
     is_version_of_draft_valid: false,
@@ -118,8 +127,10 @@ describe('Preview Tab Component', () => {
     title: 'Exploration Title',
     language_code: 'en',
     draft_change_list_id: 0,
+    version: 1,
+    next_content_id_index: 5,
     exploration_metadata: {
-      title: 'Exploration',
+      title: 'Exploration Title',
       category: 'Algebra',
       objective: 'To learn',
       language_code: 'en',
@@ -127,13 +138,35 @@ describe('Preview Tab Component', () => {
       blurb: '',
       author_notes: '',
       states_schema_version: 50,
-      init_state_name: 'Introduction',
+      init_state_name: stateName,
       param_specs: {},
       param_changes: [],
       auto_tts_enabled: false,
       edits_allowed: true,
     },
-    next_content_id_index: 5,
+    category: 'Algebra',
+    objective: 'To learn',
+    tags: [],
+    rights: {
+      owner_names: [],
+      editor_names: [],
+      voice_artist_names: [],
+      viewer_names: [],
+      status: 'private',
+      cloned_from: null,
+      community_owned: false,
+      viewable_if_private: true,
+    },
+    email_preferences: {
+      mute_feedback_notifications: false,
+      mute_suggestion_notifications: false,
+    },
+    exploration_is_linked_to_story: false,
+    show_state_editor_tutorial_on_load: false,
+    show_state_translation_tutorial_on_load: false,
+    displayable_language_codes: [],
+    preferred_language_codes: [],
+    edits_allowed: true,
   };
   let parameters = [
     {
@@ -162,20 +195,7 @@ describe('Preview Tab Component', () => {
         {
           provide: ExplorationDataService,
           useValue: {
-            getDataAsync: () =>
-              Promise.resolve({
-                param_changes: [
-                  ParamChange.createEmpty(changeObjectName).toBackendDict(),
-                ],
-                states: [
-                  State.createDefaultState(
-                    stateName,
-                    'content_0',
-                    'default_outcome_1'
-                  ),
-                ],
-                init_state_name: stateName,
-              }),
+            getDataAsync: () => Promise.resolve(exploration),
           },
         },
         {
@@ -188,6 +208,12 @@ describe('Preview Tab Component', () => {
   }));
 
   beforeEach(() => {
+    exploration = createEditableExplorationFromBackendDict(
+      explorationBackendDict,
+      TestBed.inject(LoggerService),
+      TestBed.inject(UrlInterpolationService)
+    );
+
     fixture = TestBed.createComponent(PreviewTabComponent);
     component = fixture.componentInstance;
     numberAttemptsService = TestBed.inject(NumberAttemptsService);
@@ -417,7 +443,7 @@ describe('Preview Tab Component', () => {
     flush();
 
     expect(explorationEngineService.init).toHaveBeenCalledWith(
-      explorationWithLanguages,
+      explorationWithLanguages.exploration,
       0,
       null,
       false,

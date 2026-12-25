@@ -63,7 +63,6 @@ import {UserEmailPreferencesService} from '../services/user-email-preferences.se
 import {UserExplorationPermissionsService} from '../services/user-exploration-permissions.service';
 import {ExplorationEditorPageConstants} from '../exploration-editor-page.constants';
 import {AppConstants} from 'app.constants';
-import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
 import {ParamSpec} from 'domain/exploration/param-spec.model';
 import {
   MetadataDiffData,
@@ -367,9 +366,7 @@ export class SettingsTabComponent implements OnInit, OnDestroy {
       () => {}
     );
 
-    const explorationMetadata = ExplorationMetadata.createFromBackendDict(
-      explorationData.exploration_metadata
-    );
+    const explorationMetadata = explorationData.exploration_metadata;
 
     this.versionHistoryService.insertMetadataVersionHistoryData(
       this.versionHistoryService.getLatestVersionOfExploration(),
@@ -452,7 +449,7 @@ export class SettingsTabComponent implements OnInit, OnDestroy {
 
   areParametersUsed(): boolean {
     if (this.hasPageLoaded) {
-      return this.explorationDataService.data.param_changes.length > 0;
+      return this.explorationDataService.data.exploration.paramChanges.length > 0;
     }
     return false;
   }

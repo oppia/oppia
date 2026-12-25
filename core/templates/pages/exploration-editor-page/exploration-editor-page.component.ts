@@ -24,11 +24,6 @@ import {HelpModalComponent} from './modal-templates/help-modal.component';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
-import {ParamChanges} from 'domain/exploration/param-changes.model';
-import {
-  ParamSpecsBackendDict,
-  ParamSpecs,
-} from 'domain/exploration/param-specs.model';
 import {AlertsService} from 'services/alerts.service';
 import {BottomNavbarStatusService} from 'services/bottom-navbar-status.service';
 import {PageContextService} from 'services/page-context.service';
@@ -70,7 +65,6 @@ import {UserExplorationPermissionsService} from './services/user-exploration-per
 import {EntityTranslationsService} from 'services/entity-translations.services';
 import {ExplorationNextContentIdIndexService} from './services/exploration-next-content-id-index.service';
 import {VersionHistoryService} from './services/version-history.service';
-import {ExplorationBackendDict} from 'domain/exploration/exploration.model';
 import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
 import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api.service';
 import {TranslatedContent} from 'domain/exploration/translated-content.model';
@@ -86,31 +80,6 @@ import {
   LazyCssLoaderService,
   KNOWN_CSS,
 } from 'services/lazy-css-loader.service';
-
-interface ExplorationData extends ExplorationBackendDict {
-  exploration_is_linked_to_story: boolean;
-  category: string;
-  objective: string;
-  tags: string;
-  user: string;
-  rights: {
-    owner_names: string[];
-    editor_names: string[];
-    voice_artist_names: string[];
-    viewer_names: string[];
-    status: string;
-    cloned_from: string;
-    community_owned: boolean;
-    viewable_if_private: boolean;
-  };
-  email_preferences: {
-    mute_feedback_notifications: boolean;
-    mute_suggestion_notifications: boolean;
-  };
-  show_state_editor_tutorial_on_load: boolean;
-  show_state_translation_tutorial_on_load: boolean;
-  next_content_id_index: number;
-}
 
 @Component({
   selector: 'exploration-editor-page',
@@ -241,16 +210,19 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
       this.threadDataBackendApiService.getFeedbackThreadsAsync(),
       this.userService.getUserInfoAsync(),
     ]).then(async ([explorationData, featuresData, _, userInfo]) => {
-      if ((explorationData as ExplorationData).exploration_is_linked_to_story) {
+      if (explorationData.exploration_is_linked_to_story) {
         this.explorationIsLinkedToStory = true;
         this.pageContextService.setExplorationIsLinkedToStory();
       }
 
-      this.explorationFeaturesService.init(explorationData, featuresData);
+      this.explorationFeaturesService.init(
+        explorationData.exploration,
+        featuresData
+      );
 
       this.explorationStatesService.init(
-        explorationData.states,
-        (explorationData as ExplorationData).exploration_is_linked_to_story
+        explorationData.exploration.getStates(),
+        explorationData.exploration_is_linked_to_story
       );
       const version = explorationData.version;
 
@@ -266,7 +238,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
 
       const languageCode =
         this.entityVoiceoversService.languageCode ||
-        explorationData.language_code;
+        explorationData.exploration.languageCode;
       this.entityVoiceoversService.init(
         this.explorationId,
         'exploration',
@@ -275,33 +247,31 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
       );
       this.entityVoiceoversService.fetchEntityVoiceovers();
 
-      this.explorationTitleService.init(explorationData.title);
+      this.explorationTitleService.init(explorationData.exploration.title);
       this.explorationCategoryService.init(
-        (explorationData as ExplorationData).category
+        explorationData.category
       );
       this.explorationObjectiveService.init(
-        (explorationData as ExplorationData).objective
+        explorationData.objective
       );
-      this.explorationLanguageCodeService.init(explorationData.language_code);
+      this.explorationLanguageCodeService.init(explorationData.exploration.languageCode);
       this.explorationInitStateNameService.init(
-        explorationData.init_state_name
+        explorationData.exploration.initStateName
       );
       this.explorationTagsService.init(
-        (explorationData as ExplorationData).tags
+        explorationData.tags
       );
       this.explorationParamSpecsService.init(
-        ParamSpecs.createFromBackendDict(
-          explorationData.param_specs as ParamSpecsBackendDict
-        )
+        explorationData.exploration.paramSpecs
       );
       this.explorationParamChangesService.init(
-        ParamChanges.createFromBackendList(explorationData.param_changes)
+        explorationData.exploration.paramChanges
       );
       this.explorationAutomaticTextToSpeechService.init(
         explorationData.auto_tts_enabled
       );
       this.explorationNextContentIdIndexService.init(
-        explorationData.next_content_id_index
+        explorationData.exploration.nextContentIdIndex
       );
       if (explorationData.edits_allowed) {
         this.editabilityService.lockExploration(false);
@@ -309,23 +279,23 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
 
       this.currentUserIsCurriculumAdmin = userInfo.isCurriculumAdmin();
       this.currentUserIsModerator = userInfo.isModerator();
-      this.currentUser = (explorationData as ExplorationData).user;
+      this.currentUser = userInfo.getUsername() ?? '';
       this.currentVersion = version;
 
       this.explorationRightsService.init(
-        (explorationData as ExplorationData).rights.owner_names,
-        (explorationData as ExplorationData).rights.editor_names,
-        (explorationData as ExplorationData).rights.voice_artist_names,
-        (explorationData as ExplorationData).rights.viewer_names,
-        (explorationData as ExplorationData).rights.status,
-        (explorationData as ExplorationData).rights.cloned_from,
-        (explorationData as ExplorationData).rights.community_owned,
-        (explorationData as ExplorationData).rights.viewable_if_private
+        explorationData.rights.owner_names,
+        explorationData.rights.editor_names,
+        explorationData.rights.voice_artist_names,
+        explorationData.rights.viewer_names,
+        explorationData.rights.status,
+        explorationData.rights.cloned_from,
+        explorationData.rights.community_owned,
+        explorationData.rights.viewable_if_private
       );
       this.userEmailPreferencesService.init(
-        (explorationData as ExplorationData).email_preferences
+        explorationData.email_preferences
           .mute_feedback_notifications,
-        (explorationData as ExplorationData).email_preferences
+        explorationData.email_preferences
           .mute_suggestion_notifications
       );
 
@@ -361,7 +331,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
       if (
         !this.routerService.isLocationSetToNonStateEditorTab() &&
         (!currentStateName ||
-          !explorationData.states.hasOwnProperty(currentStateName))
+          !explorationData.exploration.states.hasState(currentStateName))
       ) {
         if (this.threadDataBackendApiService.getOpenThreadsCount() > 0) {
           this.routerService.navigateToFeedbackTab();
@@ -448,13 +418,12 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
       }
 
       this.stateTutorialFirstTimeService.initEditor(
-        (explorationData as ExplorationData).show_state_editor_tutorial_on_load,
+        explorationData.show_state_editor_tutorial_on_load,
         this.explorationId
       );
 
       if (
-        (explorationData as ExplorationData)
-          .show_state_translation_tutorial_on_load
+        explorationData.show_state_translation_tutorial_on_load
       ) {
         this.stateTutorialFirstTimeService.markTranslationTutorialNotSeenBefore();
       }

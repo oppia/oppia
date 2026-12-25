@@ -21,7 +21,12 @@ import {TestBed, fakeAsync, tick, waitForAsync} from '@angular/core/testing';
 import {ExplorationInitializationService} from './exploration-initialization.service';
 import {PageContextService} from '../../../services/page-context.service';
 import {EditableExplorationBackendApiService} from '../../../domain/exploration/editable-exploration-backend-api.service';
-import {ExplorationBackendDict} from '../../../domain/exploration/exploration.model';
+import {
+  createEditableExplorationFromBackendDict,
+  EditableExplorationBackendDict,
+} from 'domain/exploration/editable-exploration.model';
+import {LoggerService} from 'services/contextual/logger.service';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {ExplorationMetadataBackendDict} from '../../../domain/exploration/exploration-metadata.model';
 import {
   ExplorationFeatures,
@@ -175,7 +180,7 @@ describe('ExplorationInitializationService', () => {
     pageContextService.isInExplorationEditorPage.and.returnValue(true);
     pageContextService.getExplorationId.and.returnValue('exp123');
 
-    const explorationDict: ExplorationBackendDict = {
+    const explorationBackendDict: EditableExplorationBackendDict = {
       auto_tts_enabled: false,
       draft_changes: [],
       is_version_of_draft_valid: true,
@@ -189,12 +194,40 @@ describe('ExplorationInitializationService', () => {
       version: 1,
       next_content_id_index: 0,
       exploration_metadata: explorationMetadata,
+      exploration_id: 'exp123',
+      category: 'Algebra',
+      objective: '',
+      tags: [],
+      rights: {
+        owner_names: [],
+        editor_names: [],
+        voice_artist_names: [],
+        viewer_names: [],
+        status: 'private',
+        cloned_from: null,
+        community_owned: false,
+        viewable_if_private: false,
+      },
+      email_preferences: {
+        mute_feedback_notifications: false,
+        mute_suggestion_notifications: false,
+      },
+      exploration_is_linked_to_story: false,
+      show_state_editor_tutorial_on_load: false,
+      show_state_translation_tutorial_on_load: false,
       displayable_language_codes: ['es'],
       preferred_language_codes: ['es'],
+      edits_allowed: true,
     };
 
+    const explorationData = createEditableExplorationFromBackendDict(
+      explorationBackendDict,
+      TestBed.inject(LoggerService),
+      TestBed.inject(UrlInterpolationService)
+    );
+
     editableBackendApi.fetchApplyDraftExplorationAsync.and.returnValue(
-      Promise.resolve(explorationDict)
+      Promise.resolve(explorationData)
     );
     featuresBackendApi.fetchExplorationFeaturesAsync.and.returnValue(
       Promise.resolve(explorationFeatures)
@@ -238,11 +271,11 @@ describe('ExplorationInitializationService', () => {
     tick();
 
     expect(explorationFeaturesService.init).toHaveBeenCalledWith(
-      {param_changes: [], states: {}},
+      explorationData.exploration,
       explorationFeatures
     );
     expect(explorationEngineService.init).toHaveBeenCalledWith(
-      explorationDict,
+      explorationData.exploration,
       0,
       null,
       false,

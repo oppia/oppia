@@ -77,7 +77,14 @@ import {EntityBulkTranslationsBackendApiService} from './services/entity-bulk-tr
 import {LanguageCodeToEntityTranslations} from '../../services/entity-translations.services';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {LostChange} from 'domain/exploration/lost-change.model';
-import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
+import {ExplorationChange} from
+  'domain/exploration/exploration-draft.model';
+import {
+  createEditableExplorationFromBackendDict,
+  EditableExplorationBackendDict,
+  EditableExplorationBackendResponse,
+} from 'domain/exploration/editable-exploration.model';
+import {LoggerService} from 'services/contextual/logger.service';
 import {InsertScriptService} from 'services/insert-script.service';
 
 class MockNgbModalRef {
@@ -154,7 +161,9 @@ describe('Exploration editor page component', () => {
   let mockPlatformFeatureService = new MockPlatformFeatureService();
 
   let explorationId = 'exp1';
-  let explorationData = {
+  let explorationData: EditableExplorationBackendResponse;
+  const explorationDataBackendDict: EditableExplorationBackendDict = {
+    exploration_id: 'exp1',
     exploration_is_linked_to_story: true,
     states: {
       Introduction: {
@@ -209,20 +218,51 @@ describe('Exploration editor page component', () => {
     category: 'Exploration Category',
     objective: 'Exploration Objective',
     language_code: 'en',
+    exploration_metadata: {
+      title: 'Exploration Title',
+      category: 'Exploration Category',
+      objective: 'Exploration Objective',
+      language_code: 'en',
+      tags: [],
+      blurb: '',
+      author_notes: '',
+      states_schema_version: 50,
+      init_state_name: 'Introduction',
+      param_specs: {},
+      param_changes: [],
+      auto_tts_enabled: false,
+      edits_allowed: true,
+    },
     init_state_name: 'Introduction',
     tags: [],
-    param_specs: [],
+    param_specs: {},
     param_changes: [],
-    auto_tts_enabled: {},
+    auto_tts_enabled: false,
     edits_allowed: true,
     user: {},
     version: 1,
-    rights: {},
-    email_preferences: {},
+    draft_change_list_id: 3,
+    next_content_id_index: 1,
+    rights: {
+      owner_names: [],
+      editor_names: [],
+      voice_artist_names: [],
+      viewer_names: [],
+      status: 'private',
+      cloned_from: null,
+      community_owned: false,
+      viewable_if_private: true,
+    },
+    email_preferences: {
+      mute_feedback_notifications: false,
+      mute_suggestion_notifications: false,
+    },
     draft_changes: [{}, {}, {}],
     is_version_of_draft_valid: false,
     show_state_editor_tutorial_on_load: true,
     show_state_translation_tutorial_on_load: true,
+    displayable_language_codes: [],
+    preferred_language_codes: [],
   };
 
   class MockWindowRef {
@@ -341,6 +381,12 @@ describe('Exploration editor page component', () => {
   });
 
   beforeEach(() => {
+    explorationData = createEditableExplorationFromBackendDict(
+      explorationDataBackendDict,
+      TestBed.inject(LoggerService),
+      TestBed.inject(UrlInterpolationService)
+    );
+
     fixture = TestBed.createComponent(ExplorationEditorPageComponent);
     component = fixture.componentInstance;
 
