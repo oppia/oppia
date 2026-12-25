@@ -30,6 +30,7 @@ import {
 import {TranslateService} from '@ngx-translate/core';
 import {MockTranslateService} from '../../../../components/forms/schema-based-editors/integration-tests/schema-based-editors.integration.spec';
 import {Collection} from '../../../../domain/collection/collection.model';
+import {CollectionSummary} from '../../../../domain/collection/collection-summary.model';
 import {GuestCollectionProgressService} from '../../../../domain/collection/guest-collection-progress.service';
 import {ReadOnlyCollectionBackendApiService} from '../../../../domain/collection/read-only-collection-backend-api.service';
 import {Interaction} from '../../../../domain/exploration/interaction.model';
@@ -853,14 +854,6 @@ describe('New Conversation skin component', () => {
 
     componentInstance._editorPreviewMode = true;
     expect(componentInstance.isInPreviewMode).toBe(true);
-  });
-
-  it('should report whether the skin should open in a new window', () => {
-    componentInstance.isIframed = false;
-    expect(componentInstance.openInNewWindow).toBe(false);
-
-    componentInstance.isIframed = true;
-    expect(componentInstance.openInNewWindow).toBe(true);
   });
 
   it('should initialize component', fakeAsync(() => {
@@ -2620,6 +2613,142 @@ describe('New Conversation skin component', () => {
     spyOn(explorationModeService, 'isInQuestionMode').and.returnValue(true);
 
     expect(componentInstance.isSupplementalNavShown()).toBe(false);
+  });
+
+  describe('next lesson bar', () => {
+    const isBarShown = (
+      isIframed: boolean,
+      isStory: boolean,
+      isCollection: boolean
+    ): boolean => {
+      // Keeps the async part of ngOnInit from running.
+      spyOn(userService, 'getUserInfoAsync').and.returnValue(
+        new Promise<UserInfo>(() => {})
+      );
+      spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
+        false
+      );
+      spyOn(urlService, 'getCollectionIdFromExplorationUrl').and.returnValue(
+        null
+      );
+      spyOn(urlService, 'getPidFromUrl').and.returnValue(null);
+      spyOn(pageContextService, 'getExplorationId').and.returnValue('exp_id');
+      spyOn(urlService, 'isIframed').and.returnValue(isIframed);
+      spyOn(loaderService, 'showLoadingScreen');
+      spyOn(componentInstance, 'getHasFullyLoaded').and.returnValue(true);
+      spyOn(componentInstance, 'getDisplayedCard').and.returnValue(
+        displayedCard
+      );
+      spyOn(
+        componentInstance,
+        'isCurrentSupplementalCardNonempty'
+      ).and.returnValue(false);
+      spyOn(
+        componentInstance,
+        'isDisplayedCardCompletedInPrevSession'
+      ).and.returnValue(false);
+      spyOn(componentInstance, 'isSubmitButtonDisabled').and.returnValue(true);
+      spyOn(componentInstance, 'isSubmitButtonShown').and.returnValue(false);
+      spyOn(componentInstance, 'isLearnAgainButton').and.returnValue(false);
+      spyOn(componentInstance, 'getExplorationLink').and.returnValue(
+        '/explore/1'
+      );
+      spyOn(componentInstance, 'isCorrectnessFooterEnabled').and.returnValue(
+        false
+      );
+      spyOn(
+        componentInstance,
+        'isCheckpointCelebrationFooterEnabled'
+      ).and.returnValue(false);
+      spyOn(componentInstance, 'isOnTerminalCard').and.returnValue(true);
+      spyOn(
+        componentInstance,
+        'isCurrentCardAtEndOfTranscript'
+      ).and.returnValue(true);
+      spyOn(
+        componentInstance,
+        'getRecommendationExplorationSummaries'
+      ).and.returnValue([createExplorationSummary('1')]);
+      spyOn(componentInstance, 'getIsInStoryMode').and.returnValue(isStory);
+      if (isCollection) {
+        componentInstance.collectionSummary = {} as CollectionSummary;
+      }
+      spyOn(componentInstance, 'canWindowShowTwoCards').and.returnValue(true);
+      spyOn(
+        componentInstance,
+        'isHackyExpTitleTranslationDisplayed'
+      ).and.returnValue(false);
+
+      fixture.detectChanges();
+
+      return (
+        fixture.nativeElement.querySelector(
+          '.new-conversation-skin-next-lesson-wrapper'
+        ) !== null
+      );
+    };
+
+    it('should be hidden for a non-iframed story lesson', () => {
+      expect(isBarShown(false, true, false)).toBeFalse();
+    });
+
+    it('should be shown for an iframed story lesson', () => {
+      expect(isBarShown(true, true, false)).toBeTrue();
+    });
+
+    it('should be shown for a collection', () => {
+      expect(isBarShown(false, false, true)).toBeTrue();
+    });
+  });
+
+  describe('isSubmitButtonShown', () => {
+    beforeEach(() => {
+      spyOn(
+        conversationFlowService,
+        'getAnswerIsBeingProcessed'
+      ).and.returnValue(false);
+      componentInstance.continueToReviseStateButtonIsVisible = false;
+    });
+
+    it('should show Submit for an incomplete card', () => {
+      spyOn(componentInstance, 'getDisplayedCard').and.returnValue(
+        displayedCard
+      );
+      spyOn(displayedCard, 'isCompleted').and.returnValue(false);
+
+      expect(componentInstance.isSubmitButtonShown()).toBeTrue();
+    });
+
+    it('should hide Submit for a completed card', () => {
+      spyOn(componentInstance, 'getDisplayedCard').and.returnValue(
+        displayedCard
+      );
+      spyOn(displayedCard, 'isCompleted').and.returnValue(true);
+
+      expect(componentInstance.isSubmitButtonShown()).toBeFalse();
+    });
+
+    it('should hide Submit while the continue-to-revise button is visible', () => {
+      spyOn(componentInstance, 'getDisplayedCard').and.returnValue(
+        displayedCard
+      );
+      spyOn(displayedCard, 'isCompleted').and.returnValue(false);
+      componentInstance.continueToReviseStateButtonIsVisible = true;
+
+      expect(componentInstance.isSubmitButtonShown()).toBeFalse();
+    });
+
+    it('should hide Submit while an answer is being processed', () => {
+      (
+        conversationFlowService.getAnswerIsBeingProcessed as jasmine.Spy
+      ).and.returnValue(true);
+      spyOn(componentInstance, 'getDisplayedCard').and.returnValue(
+        displayedCard
+      );
+      spyOn(displayedCard, 'isCompleted').and.returnValue(false);
+
+      expect(componentInstance.isSubmitButtonShown()).toBeFalse();
+    });
   });
 
   it('should call changeDetectorRef.detectChanges if submitButtonIsDisabled changes in ngAfterViewChecked', () => {

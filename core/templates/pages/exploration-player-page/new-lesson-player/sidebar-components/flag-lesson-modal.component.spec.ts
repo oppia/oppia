@@ -17,7 +17,13 @@
  */
 
 import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {TestBed, fakeAsync, tick, waitForAsync} from '@angular/core/testing';
+import {
+  ComponentFixture,
+  TestBed,
+  fakeAsync,
+  tick,
+  waitForAsync,
+} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
@@ -38,6 +44,7 @@ describe('Flag lesson modal', () => {
   let focusManagerService: FocusManagerService;
   let learnerLocalNavBackendApiService: LearnerLocalNavBackendApiService;
   let alertsService: AlertsService;
+  let fixture: ComponentFixture<NewFlagExplorationModalComponent>;
 
   class MockPlayerPositionService {
     getCurrentStateName(): string {
@@ -98,9 +105,8 @@ describe('Flag lesson modal', () => {
   }));
 
   const createComponent = (): void => {
-    component = TestBed.createComponent(
-      NewFlagExplorationModalComponent
-    ).componentInstance;
+    fixture = TestBed.createComponent(NewFlagExplorationModalComponent);
+    component = fixture.componentInstance;
     focusManagerService = TestBed.inject(FocusManagerService);
     learnerLocalNavBackendApiService = TestBed.inject(
       LearnerLocalNavBackendApiService
@@ -218,5 +224,16 @@ describe('Flag lesson modal', () => {
     component.closeModal();
 
     expect(ngbActiveModal.dismiss).toHaveBeenCalledWith('cancel');
+  });
+
+  it('should close modal when close icon button is clicked', () => {
+    createComponent();
+    spyOn(component, 'closeModal');
+    fixture.detectChanges();
+
+    const closeButton = fixture.nativeElement.querySelector('.close-modal-btn');
+    closeButton.click();
+
+    expect(component.closeModal).toHaveBeenCalled();
   });
 });
