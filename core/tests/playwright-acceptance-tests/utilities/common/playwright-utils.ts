@@ -45,14 +45,18 @@ const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const errorModalSelector = '.oppia-error-modal-window';
 
 export class BaseUser {
-  readonly page: Page;
+  private _page: Page;
   userHasAcceptedCookies: boolean = false;
   username: string | null = null;
   email: string | null = null;
   static instances: BaseUser[] = [];
 
+  get page(): Page {
+    return this._page;
+  }
+
   constructor(page: Page) {
-    this.page = page;
+    this._page = page;
     BaseUser.instances.push(this);
     if (!pagesWithDialogHandler.has(page)) {
       this.installPageDialogHandler();
@@ -97,7 +101,7 @@ export class BaseUser {
    * Installs a dialog handler on the page that automatically accepts known
    * browser alerts and throws on unexpected ones.
    */
-  private installPageDialogHandler(): void {
+  private installPageDialogHandler(targetPage: Page = this.page): void {
     const acceptedBrowserAlerts = [
       '',
       'Changes that you made may not be saved.',
@@ -106,7 +110,7 @@ export class BaseUser {
       'This action is irreversible. If you insist to proceed, please enter the commit message for the update',
     ];
 
-    this.page.on('dialog', async dialog => {
+    targetPage.on('dialog', async dialog => {
       const alertText = dialog.message();
       if (acceptedBrowserAlerts.includes(alertText)) {
         await dialog.accept();
@@ -114,6 +118,20 @@ export class BaseUser {
         throw new Error(`Unexpected alert: ${alertText}`);
       }
     });
+  }
+
+  /**
+   * Creates a new tab in the current browser context and switches to it.
+   */
+  async createAndSwitchToNewTab(): Promise<Page> {
+    const newPage = await this.page.context().newPage();
+    if (!pagesWithDialogHandler.has(newPage)) {
+      this.installPageDialogHandler(newPage);
+      pagesWithDialogHandler.add(newPage);
+    }
+    await newPage.bringToFront();
+    this._page = newPage;
+    return newPage;
   }
 
   /**

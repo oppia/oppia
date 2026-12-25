@@ -3878,6 +3878,62 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Creates and publishes a minimal exploration with a Set Input interaction
+   * (which is unsupported on mobile).
+   * @returns {Promise<string>} The exploration ID.
+   */
+  async createSimpleUnsupportedExploration(): Promise<string> {
+    await this.expectElementToBeVisible(stateEditSelector);
+
+    await this.createMinimalExploration(
+      'This is a test Math Exploration',
+      INTERACTION_TYPES.SET_INPUT
+    );
+
+    const lastInteraction = 'Last Card';
+    await this.waitForElementToBeClickable(destinationCardSelector);
+    await this.select(destinationCardSelector, '/');
+    await this.expectElementToBeVisible(addStateInput);
+    await this.typeInInputField(addStateInput, lastInteraction);
+    await this.clickOnElementWithSelector(addNewResponseButton);
+    await this.expectElementToBeVisible(correctAnswerInTheGroupSelector);
+    await this.clickOnElementWithSelector(correctAnswerInTheGroupSelector);
+
+    await this.editDefaultResponseFeedbackInExplorationEditorPage(
+      'Wrong Answer. Please try again'
+    );
+    await this.navigateToCard(lastInteraction);
+    await this.createMinimalExploration(
+      'This is last card',
+      INTERACTION_TYPES.END_EXPLORATION
+    );
+
+    await this.saveExplorationDraft();
+    const explorationId = await this.publishExplorationWithMetadata(
+      'Simple Math Exploration',
+      'This is goal here',
+      'Mathematics'
+    );
+
+    const publishButton = await this.page.$(saveChangesButton);
+    const isDisabled = await this.page.evaluate(
+      el => (el as HTMLButtonElement).disabled,
+      publishButton
+    );
+
+    if (isDisabled) {
+      showMessage('Publish Button is disabled, as expected');
+    } else {
+      showMessage(
+        'Publish Button is enabled and clickable, expected to be disabled'
+      );
+      throw new Error('Publish Button is enabled and clickable');
+    }
+
+    return explorationId;
+  }
+
+  /**
    * Fetches the exploration ID from the current URL of the exploration editor page.
    * The exploration ID is the string after '/create/' in the URL.
    */
