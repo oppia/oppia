@@ -176,7 +176,6 @@ const addSubtopicButton = 'button.e2e-test-add-subtopic-button';
 const subtopicTitleField = 'input.e2e-test-subtopic-title-field';
 const subtopicUrlFragmentField =
   '.e2e-test-create-new-subtopic .e2e-test-url-fragment-field';
-const subtopicDescriptionEditorToggle = 'div.e2e-test-show-schema-editor';
 const createSubtopicButton = '.e2e-test-confirm-subtopic-creation-button';
 const photoBoxButton = 'div.e2e-test-photo-button';
 const createNewTopicButton = '.e2e-test-create-topic-button';
@@ -769,10 +768,8 @@ export class TopicManager extends BaseUser {
   }
 
   /**
-   * Creates a subtopic whose study guide has one initial section. This
-   * requires the "show_restructured_study_guides" feature flag to be enabled,
-   * since the heading and content fields only exist in that version of the
-   * create subtopic modal. The topic draft is not saved.
+   * Creates a subtopic whose study guide has one initial section. The topic
+   * draft is not saved.
    * @param {string} title - The title of the subtopic.
    * @param {string} urlFragment - The url fragment of the subtopic.
    * @param {string} heading - The heading of the first study guide section.
@@ -1105,7 +1102,8 @@ export class TopicManager extends BaseUser {
     await this.expectElementToBeVisible(subtopicUrlFragmentField);
     await this.typeInInputField(subtopicUrlFragmentField, urlFragment);
 
-    await this.clickOnElementWithSelector(subtopicDescriptionEditorToggle);
+    await this.typeInInputField(subtopicStudyGuideHeadingField, title);
+    await this.clickOnElementWithSelector(subtopicStudyGuideContentField);
     await this.expectElementToBeVisible(richTextAreaField);
     await this.typeInInputField(
       richTextAreaField,

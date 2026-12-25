@@ -522,7 +522,7 @@ export class TopicEditorTabComponent implements OnInit, OnDestroy {
   }
 
   deleteSubtopic(subtopicId: number): void {
-    this.topicEditorStateService.deleteSubtopicPage(
+    this.topicEditorStateService.deleteStudyGuide(
       this.topic.getId(),
       subtopicId
     );

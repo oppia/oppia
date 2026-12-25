@@ -540,6 +540,27 @@ describe('Topic editor state service', () => {
     ]);
   }));
 
+  it('should preserve new guide IDs when deleting a saved subtopic', fakeAsync(() => {
+    spyOn(undoRedoService, 'hasChanges').and.returnValue(true);
+    spyOn(undoRedoService, 'getCommittableChangeList').and.returnValue([]);
+    topicEditorStateService.setTopic(Topic.create(topicDict, {}));
+    studyGuide.id = 'topic_id1234-1';
+    topicEditorStateService.setStudyGuide(
+      StudyGuide.createFromBackendDict(studyGuide)
+    );
+    topicEditorStateService.saveTopic('Commit Message', () => {});
+    tick();
+
+    studyGuide.id = 'topic_id1234-2';
+    topicEditorStateService.setStudyGuide(
+      StudyGuide.createFromBackendDict(studyGuide)
+    );
+    topicEditorStateService.deleteStudyGuide('topic_id1234', 1);
+    expect(
+      topicEditorStateService.getCachedStudyGuides().map(guide => guide.getId())
+    ).toEqual(['topic_id1234-2']);
+  }));
+
   it('should save topic when user saves a topic', fakeAsync(() => {
     spyOn(undoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(undoRedoService, 'clearChanges');

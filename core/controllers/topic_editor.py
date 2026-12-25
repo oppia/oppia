@@ -400,6 +400,19 @@ class EditableSubtopicPageDataHandler(
             topic_id: str. The ID of the topic.
             subtopic_id: str. The ID of the subtopic.
         """
+        try:
+            subtopic_id = int(subtopic_id)
+        except (TypeError, ValueError) as error:
+            raise self.NotFoundException('Invalid subtopic ID.') from error
+
+        topic = topic_fetchers.get_topic_by_id(topic_id, strict=False)
+        if topic is None or not any(
+            subtopic.id == subtopic_id for subtopic in topic.subtopics
+        ):
+            raise self.NotFoundException(
+                'The subtopic does not exist in this topic.'
+            )
+
         subtopic_page = subtopic_page_services.get_subtopic_page_by_id(
             topic_id, subtopic_id, strict=False
         )

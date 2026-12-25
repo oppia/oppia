@@ -680,10 +680,10 @@ describe('Topic editor tab directive', () => {
     'should call TopicEditorService and TopicUpdateService ' +
       'on to delete subtopic',
     () => {
-      let topicEditorSpy = spyOn(topicEditorStateService, 'deleteSubtopicPage');
+      let topicEditorSpy = spyOn(topicEditorStateService, 'deleteStudyGuide');
       let topicUpdateSpy = spyOn(topicUpdateService, 'deleteSubtopic');
       component.deleteSubtopic(2);
-      expect(topicEditorSpy).toHaveBeenCalled();
+      expect(topicEditorSpy).toHaveBeenCalledWith('id', 2);
       expect(topicUpdateSpy).toHaveBeenCalled();
     }
   );

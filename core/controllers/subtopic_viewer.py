@@ -16,12 +16,12 @@
 
 from __future__ import annotations
 
-from core import feature_flag_list, feconf
+from core import feconf
 from core.constants import constants
 from core.controllers import acl_decorators, base
 from core.domain import (
-    feature_flag_services,
     skill_fetchers,
+    study_guide_domain,
     study_guide_services,
     subtopic_page_domain,
     subtopic_page_services,
@@ -123,24 +123,39 @@ class SubtopicPageDataHandler(
             except Exception as e:
                 raise self.NotFoundException(e)
 
-        if feature_flag_services.is_feature_flag_enabled(
-            feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES.value,
-            self.user_id,
-        ):
-            study_guide_sections = (
-                study_guide_services.get_study_guide_sections_by_id(
-                    topic.id, subtopic_id
-                )
+        study_guide_sections = (
+            study_guide_services.get_study_guide_sections_by_id(
+                topic.id, subtopic_id, strict=False
             )
-            for section in study_guide_sections:
-                study_guide_sections_dicts_list.append(section.to_dict())
-        else:
-            subtopic_page_contents = (
-                subtopic_page_services.get_subtopic_page_contents_by_id(
-                    topic.id, subtopic_id
+        )
+        for section in study_guide_sections or []:
+            study_guide_sections_dicts_list.append(section.to_dict())
+        # Older clients still read page_contents while the migration is active.
+        legacy_page = subtopic_page_services.get_subtopic_page_by_id(
+            topic.id, subtopic_id, strict=False
+        )
+        if legacy_page is not None:
+            subtopic_page_contents_dict = legacy_page.page_contents.to_dict()
+            if study_guide_sections is None:
+                # Render legacy-only pages until their guides are backfilled.
+                study_guide_sections = (
+                    study_guide_domain.StudyGuide.create_study_guide(
+                        subtopic_id,
+                        topic.id,
+                        subtopic_title,
+                        legacy_page.page_contents.subtitled_html.html,
+                    ).sections
                 )
+                study_guide_sections_dicts_list = [
+                    section.to_dict() for section in study_guide_sections
+                ]
+        elif study_guide_sections:
+            # Guide-only subtopics still need readable HTML for older clients.
+            contents = subtopic_page_domain.SubtopicPageContents.create_default_subtopic_page_contents()
+            contents.subtitled_html.html = ''.join(
+                section.content.html for section in study_guide_sections
             )
-            subtopic_page_contents_dict = subtopic_page_contents.to_dict()
+            subtopic_page_contents_dict = contents.to_dict()
 
         self.values.update(
             {
