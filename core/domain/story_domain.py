@@ -20,6 +20,7 @@ import copy
 import datetime
 import functools
 import json
+import math
 import re
 
 from core import android_validation_constants, feconf, utils
@@ -655,9 +656,9 @@ class StoryNode:
         outline_is_finalized: bool,
         exploration_id: Optional[str],
         status: Optional[str],
-        planned_publication_date: Optional[datetime.datetime],
-        last_modified: Optional[datetime.datetime],
-        first_publication_date: Optional[datetime.datetime],
+        planned_publication_date_msecs: Optional[float],
+        last_modified_msecs: Optional[float],
+        first_publication_date_msecs: Optional[float],
         unpublishing_reason: Optional[str],
     ) -> None:
         """Initializes a StoryNode domain object.
@@ -688,12 +689,12 @@ class StoryNode:
                 has just created a story with the basic storyline (by providing
                 outlines) without linking an exploration to any node.
             status: str. It is the publication status of the node.
-            planned_publication_date: datetime.datetime | None. It is the
-                expected publication date for a node.
-            last_modified: datetime.datetime | None. The date time when a node
-                was last modified.
-            first_publication_date: datetime.datetime | None. The date when
-                the node was first published.
+            planned_publication_date_msecs: float | None. It is the
+                expected publication date for a node in UTC epoch milliseconds.
+            last_modified_msecs: float | None. The date time when a node
+                was last modified, in UTC epoch milliseconds.
+            first_publication_date_msecs: float | None. The date when
+                the node was first published, in UTC epoch milliseconds.
             unpublishing_reason: str or None. The reason for unpublishing this
                 node. It is None when the node is published.
         """
@@ -710,9 +711,9 @@ class StoryNode:
         self.outline_is_finalized = outline_is_finalized
         self.exploration_id = exploration_id
         self.status = status
-        self.planned_publication_date = planned_publication_date
-        self.last_modified = last_modified
-        self.first_publication_date = first_publication_date
+        self.planned_publication_date_msecs = planned_publication_date_msecs
+        self.last_modified_msecs = last_modified_msecs
+        self.first_publication_date_msecs = first_publication_date_msecs
         self.unpublishing_reason = unpublishing_reason
 
     @classmethod
@@ -831,21 +832,9 @@ class StoryNode:
             'outline_is_finalized': self.outline_is_finalized,
             'exploration_id': self.exploration_id,
             'status': self.status,
-            'planned_publication_date_msecs': (
-                utils.get_time_in_millisecs(self.planned_publication_date)
-                if self.planned_publication_date
-                else None
-            ),
-            'last_modified_msecs': (
-                utils.get_time_in_millisecs(self.last_modified)
-                if self.last_modified
-                else None
-            ),
-            'first_publication_date_msecs': (
-                utils.get_time_in_millisecs(self.first_publication_date)
-                if self.first_publication_date
-                else None
-            ),
+            'planned_publication_date_msecs': self.planned_publication_date_msecs,
+            'last_modified_msecs': self.last_modified_msecs,
+            'first_publication_date_msecs': self.first_publication_date_msecs,
             'unpublishing_reason': self.unpublishing_reason,
         }
 
@@ -859,23 +848,12 @@ class StoryNode:
         Returns:
             StoryNode. The corresponding StoryNode domain object.
         """
-        planned_publication_date_msecs = (
-            node_dict['planned_publication_date_msecs']
-            if 'planned_publication_date_msecs' in node_dict
-            and node_dict['planned_publication_date_msecs']
-            else None
+        planned_publication_date_msecs = node_dict.get(
+            'planned_publication_date_msecs'
         )
-        last_modified_msecs = (
-            node_dict['last_modified_msecs']
-            if 'last_modified_msecs' in node_dict
-            and node_dict['last_modified_msecs']
-            else None
-        )
-        first_publication_date_msecs = (
-            node_dict['first_publication_date_msecs']
-            if 'first_publication_date_msecs' in node_dict
-            and node_dict['first_publication_date_msecs']
-            else None
+        last_modified_msecs = node_dict.get('last_modified_msecs')
+        first_publication_date_msecs = node_dict.get(
+            'first_publication_date_msecs'
         )
         node = cls(
             node_dict['id'],
@@ -892,25 +870,22 @@ class StoryNode:
             node_dict['exploration_id'],
             node_dict['status'] if 'status' in node_dict else None,
             (
-                utils.convert_millisecs_time_to_datetime_object(
-                    planned_publication_date_msecs
-                )
-                if planned_publication_date_msecs
-                else None
+                None
+                if planned_publication_date_msecs == 0
+                and not isinstance(planned_publication_date_msecs, bool)
+                else planned_publication_date_msecs
             ),
             (
-                utils.convert_millisecs_time_to_datetime_object(
-                    last_modified_msecs
-                )
-                if last_modified_msecs
-                else None
+                None
+                if last_modified_msecs == 0
+                and not isinstance(last_modified_msecs, bool)
+                else last_modified_msecs
             ),
             (
-                utils.convert_millisecs_time_to_datetime_object(
-                    first_publication_date_msecs
-                )
-                if first_publication_date_msecs
-                else None
+                None
+                if first_publication_date_msecs == 0
+                and not isinstance(first_publication_date_msecs, bool)
+                else first_publication_date_msecs
             ),
             (
                 node_dict['unpublishing_reason']
@@ -1105,28 +1080,43 @@ class StoryNode:
                     'Chapter status cannot be %s ' % self.status
                 )
 
-        if self.planned_publication_date and (
-            not isinstance(self.planned_publication_date, datetime.datetime)
+        if self.planned_publication_date_msecs is not None and (
+            isinstance(self.planned_publication_date_msecs, bool)
+            or not isinstance(self.planned_publication_date_msecs, (int, float))
+            or (
+                isinstance(self.planned_publication_date_msecs, float)
+                and not math.isfinite(self.planned_publication_date_msecs)
+            )
         ):
             raise utils.ValidationError(
-                'Expected planned publication date to be a datetime, '
-                'received %s' % self.planned_publication_date
+                'Expected planned publication date to be a finite number, '
+                'received %s' % self.planned_publication_date_msecs
             )
 
-        if self.last_modified and (
-            not isinstance(self.last_modified, datetime.datetime)
+        if self.last_modified_msecs is not None and (
+            isinstance(self.last_modified_msecs, bool)
+            or not isinstance(self.last_modified_msecs, (int, float))
+            or (
+                isinstance(self.last_modified_msecs, float)
+                and not math.isfinite(self.last_modified_msecs)
+            )
         ):
             raise utils.ValidationError(
-                'Expected last modified to be a datetime, '
-                'received %s' % self.last_modified
+                'Expected last modified to be a finite number, '
+                'received %s' % self.last_modified_msecs
             )
 
-        if self.first_publication_date and (
-            not isinstance(self.first_publication_date, datetime.datetime)
+        if self.first_publication_date_msecs is not None and (
+            isinstance(self.first_publication_date_msecs, bool)
+            or not isinstance(self.first_publication_date_msecs, (int, float))
+            or (
+                isinstance(self.first_publication_date_msecs, float)
+                and not math.isfinite(self.first_publication_date_msecs)
+            )
         ):
             raise utils.ValidationError(
-                'Expected first publication date to be a datetime, '
-                'received %s' % self.first_publication_date
+                'Expected first publication date to be a finite number, '
+                'received %s' % self.first_publication_date_msecs
             )
 
         if self.unpublishing_reason:
@@ -1152,11 +1142,7 @@ class StoryNode:
             bool. True if the chapter is upcoming else false.
         """
         current_time_msecs = utils.get_current_time_in_millisecs()
-        planned_publication_date_msecs = (
-            utils.get_time_in_millisecs(self.planned_publication_date)
-            if self.planned_publication_date
-            else None
-        )
+        planned_publication_date_msecs = self.planned_publication_date_msecs
         if (
             self.status != constants.STORY_NODE_STATUS_PUBLISHED
             and planned_publication_date_msecs is not None
@@ -1179,11 +1165,7 @@ class StoryNode:
             bool. True if the chapter is behind-schedule else false.
         """
         current_time_msecs = utils.get_current_time_in_millisecs()
-        planned_publication_date_msecs = (
-            utils.get_time_in_millisecs(self.planned_publication_date)
-            if self.planned_publication_date
-            else None
-        )
+        planned_publication_date_msecs = self.planned_publication_date_msecs
         if (
             self.status != constants.STORY_NODE_STATUS_PUBLISHED
             and planned_publication_date_msecs is not None
@@ -2728,11 +2710,10 @@ class Story:
                 date of the node in miliseconds.
         """
         node_index = self.story_contents.get_node_index(node_id)
-        self.story_contents.nodes[node_index].planned_publication_date = (
-            utils.convert_millisecs_time_to_datetime_object(
-                new_planned_publication_date_msecs
-            )
-            if new_planned_publication_date_msecs
+        self.story_contents.nodes[node_index].planned_publication_date_msecs = (
+            new_planned_publication_date_msecs
+            if new_planned_publication_date_msecs != 0
+            or isinstance(new_planned_publication_date_msecs, bool)
             else None
         )
 
@@ -2747,13 +2728,10 @@ class Story:
                 of the node in miliseconds.
         """
         node_index = self.story_contents.get_node_index(node_id)
-        self.story_contents.nodes[node_index].last_modified = (
-            (
-                utils.convert_millisecs_time_to_datetime_object(
-                    new_last_modified_msecs
-                )
-            )
-            if new_last_modified_msecs
+        self.story_contents.nodes[node_index].last_modified_msecs = (
+            new_last_modified_msecs
+            if new_last_modified_msecs != 0
+            or isinstance(new_last_modified_msecs, bool)
             else None
         )
 
@@ -2768,11 +2746,10 @@ class Story:
                 of the node in miliseconds.
         """
         node_index = self.story_contents.get_node_index(node_id)
-        self.story_contents.nodes[node_index].first_publication_date = (
-            utils.convert_millisecs_time_to_datetime_object(
-                new_publication_date_msecs
-            )
-            if new_publication_date_msecs
+        self.story_contents.nodes[node_index].first_publication_date_msecs = (
+            new_publication_date_msecs
+            if new_publication_date_msecs != 0
+            or isinstance(new_publication_date_msecs, bool)
             else None
         )
 

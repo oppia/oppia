@@ -16,7 +16,6 @@
 
 from __future__ import annotations
 
-import datetime
 import logging
 import os
 
@@ -308,6 +307,49 @@ class StoryServicesUnitTests(test_utils.GenericTestBase):
         story = story_fetchers.get_story_by_id(self.STORY_ID)
         self.assertEqual(story.meta_tag_content, 'new meta tag')
 
+    def test_save_and_reload_planned_publication_date(self) -> None:
+        for timestamp in (1672617600000, 1672617600000.125):
+            with self.subTest(timestamp=timestamp):
+                story = story_fetchers.get_story_by_id(self.STORY_ID)
+                old_value = story.story_contents.nodes[
+                    0
+                ].planned_publication_date_msecs
+
+                changelist = [
+                    story_domain.StoryChange(
+                        {
+                            'cmd': (
+                                story_domain.CMD_UPDATE_STORY_NODE_PROPERTY
+                            ),
+                            'node_id': self.NODE_ID_1,
+                            'property_name': (
+                                story_domain.STORY_NODE_PROPERTY_PLANNED_PUBLICATION_DATE
+                            ),
+                            'old_value': old_value,
+                            'new_value': timestamp,
+                        }
+                    )
+                ]
+
+                story_services.update_story(
+                    self.USER_ID,
+                    self.STORY_ID,
+                    changelist,
+                    'Updated planned publication date.',
+                )
+
+                updated_story = story_fetchers.get_story_by_id(self.STORY_ID)
+                node = updated_story.story_contents.nodes[0]
+
+                self.assertEqual(
+                    node.planned_publication_date_msecs,
+                    timestamp,
+                )
+                self.assertEqual(
+                    node.to_dict()['planned_publication_date_msecs'],
+                    timestamp,
+                )
+
     def test_update_story_node_properties(self) -> None:
         changelist = [
             story_domain.StoryChange(
@@ -481,18 +523,18 @@ class StoryServicesUnitTests(test_utils.GenericTestBase):
             constants.STORY_NODE_STATUS_PUBLISHED,
         )
         self.assertEqual(
-            story.story_contents.nodes[1].planned_publication_date,
-            datetime.datetime(2023, 1, 2, 0, 0, tzinfo=datetime.timezone.utc),
+            story.story_contents.nodes[1].planned_publication_date_msecs,
+            1672617600000,
             msg='Incorrect planned publication date received.',
         )
         self.assertEqual(
-            story.story_contents.nodes[1].first_publication_date,
-            datetime.datetime(2023, 1, 1, 0, 0, tzinfo=datetime.timezone.utc),
+            story.story_contents.nodes[1].first_publication_date_msecs,
+            1672531200000,
             msg='Incorrect first publication date received.',
         )
         self.assertEqual(
-            story.story_contents.nodes[1].last_modified,
-            datetime.datetime(2023, 1, 1, 0, 0, tzinfo=datetime.timezone.utc),
+            story.story_contents.nodes[1].last_modified_msecs,
+            1672531200000,
             msg='Incorrect last modified date received.',
         )
 

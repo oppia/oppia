@@ -29,7 +29,7 @@ from core.domain import (
 )
 from core.tests import test_utils
 
-from typing import Final
+from typing import Any, Dict, Final, cast
 
 
 class StoryChangeTests(test_utils.GenericTestBase):
@@ -862,37 +862,175 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         self.assertEqual(self.story.story_contents.nodes[0].status, 'Published')
 
     def test_story_node_update_planned_publication_date(self) -> None:
-        self.story.story_contents.nodes[0].planned_publication_date = None
+        self.story.story_contents.nodes[0].planned_publication_date_msecs = None
         current_time = datetime.datetime.now(datetime.timezone.utc)
         current_time_msecs = utils.get_time_in_millisecs(current_time)
         self.story.update_node_planned_publication_date(
             'node_1', current_time_msecs
         )
         self.assertEqual(
-            self.story.story_contents.nodes[0].planned_publication_date,
-            current_time,
+            self.story.story_contents.nodes[0].planned_publication_date_msecs,
+            current_time_msecs,
         )
 
     def test_story_node_update_last_modified(self) -> None:
-        self.story.story_contents.nodes[0].last_modified = None
+        self.story.story_contents.nodes[0].last_modified_msecs = None
         current_time = datetime.datetime.now(datetime.timezone.utc)
         current_time_msecs = utils.get_time_in_millisecs(current_time)
         self.story.update_node_last_modified('node_1', current_time_msecs)
         self.assertEqual(
-            self.story.story_contents.nodes[0].last_modified, current_time
+            self.story.story_contents.nodes[0].last_modified_msecs,
+            current_time_msecs,
         )
 
     def test_story_node_update_first_publication_date(self) -> None:
-        self.story.story_contents.nodes[0].first_publication_date = None
+        self.story.story_contents.nodes[0].first_publication_date_msecs = None
         current_time = datetime.datetime.now(datetime.timezone.utc)
         current_time_msecs = utils.get_time_in_millisecs(current_time)
         self.story.update_node_first_publication_date(
             'node_1', current_time_msecs
         )
         self.assertEqual(
-            self.story.story_contents.nodes[0].first_publication_date,
-            current_time,
+            self.story.story_contents.nodes[0].first_publication_date_msecs,
+            current_time_msecs,
         )
+
+    def test_story_node_timestamp_round_trip(self) -> None:
+        node = self.story.story_contents.nodes[0]
+
+        for timestamp in (1672617600000, 1672617600000.125):
+            with self.subTest(timestamp=timestamp):
+                node.planned_publication_date_msecs = timestamp
+                node.last_modified_msecs = timestamp
+                node.first_publication_date_msecs = timestamp
+
+                node.validate()
+                node_dict = node.to_dict()
+
+                restored_node = story_domain.StoryNode.from_dict(node_dict)
+                restored_node.validate()
+
+                self.assertEqual(
+                    restored_node.planned_publication_date_msecs,
+                    timestamp,
+                )
+                self.assertEqual(restored_node.last_modified_msecs, timestamp)
+                self.assertEqual(
+                    restored_node.first_publication_date_msecs,
+                    timestamp,
+                )
+                self.assertEqual(restored_node.to_dict(), node_dict)
+
+    def test_story_node_missing_timestamp_round_trip(self) -> None:
+        node = self.story.story_contents.nodes[0]
+
+        node.planned_publication_date_msecs = None
+        node.last_modified_msecs = None
+        node.first_publication_date_msecs = None
+
+        node_dict = node.to_dict()
+        restored_node = story_domain.StoryNode.from_dict(node_dict)
+
+        self.assertIsNone(restored_node.planned_publication_date_msecs)
+        self.assertIsNone(restored_node.last_modified_msecs)
+        self.assertIsNone(restored_node.first_publication_date_msecs)
+        self.assertEqual(restored_node.to_dict(), node_dict)
+
+    def test_story_node_zero_timestamp_is_missing(self) -> None:
+        node = self.story.story_contents.nodes[0]
+
+        for timestamp in (0, 0.0):
+            with self.subTest(timestamp=timestamp):
+                node_dict = node.to_dict()
+                node_dict['planned_publication_date_msecs'] = timestamp
+                node_dict['last_modified_msecs'] = timestamp
+                node_dict['first_publication_date_msecs'] = timestamp
+
+                restored_node = story_domain.StoryNode.from_dict(node_dict)
+
+                self.assertIsNone(restored_node.planned_publication_date_msecs)
+                self.assertIsNone(restored_node.last_modified_msecs)
+                self.assertIsNone(restored_node.first_publication_date_msecs)
+
+                self.story.update_node_planned_publication_date(
+                    'node_1', timestamp
+                )
+                self.story.update_node_last_modified('node_1', timestamp)
+                self.story.update_node_first_publication_date(
+                    'node_1', timestamp
+                )
+
+                self.assertIsNone(node.planned_publication_date_msecs)
+                self.assertIsNone(node.last_modified_msecs)
+                self.assertIsNone(node.first_publication_date_msecs)
+
+    def test_story_node_rejects_invalid_numeric_timestamps(self) -> None:
+        node = self.story.story_contents.nodes[0]
+
+        fields = (
+            'planned_publication_date_msecs',
+            'last_modified_msecs',
+            'first_publication_date_msecs',
+        )
+
+        for field in fields:
+            original_value = getattr(node, field)
+
+            for invalid_value in (
+                True,
+                False,
+                float('nan'),
+                float('inf'),
+                float('-inf'),
+            ):
+                with self.subTest(field=field, invalid_value=invalid_value):
+                    setattr(node, field, invalid_value)
+
+                    try:
+                        with self.assertRaisesRegex(
+                            utils.ValidationError,
+                            'to be a finite number',
+                        ):
+                            node.validate()
+                    finally:
+                        setattr(node, field, original_value)
+
+    def test_story_node_rejects_invalid_deserialized_timestamps(
+        self,
+    ) -> None:
+        node = self.story.story_contents.nodes[0]
+
+        fields = (
+            'planned_publication_date_msecs',
+            'last_modified_msecs',
+            'first_publication_date_msecs',
+        )
+
+        for field in fields:
+            for invalid_value in (
+                True,
+                False,
+                '',
+                'invalid',
+                float('nan'),
+                float('inf'),
+                float('-inf'),
+            ):
+                with self.subTest(field=field, invalid_value=invalid_value):
+                    node_dict = node.to_dict()
+                    # Here we use type Any because invalid test values
+                    # intentionally have different types.
+                    # Here we use cast because TypedDict prevents injecting
+                    # invalid values through dynamically selected keys.
+                    cast(Dict[str, Any], node_dict)[field] = invalid_value
+
+                    restored_node = story_domain.StoryNode.from_dict(node_dict)
+
+                    with self.assertRaisesRegex(
+                        utils.ValidationError,
+                        'to be a finite number',
+                    ):
+                        restored_node.validate()
 
     def test_story_node_update_unpublishing_reason(self) -> None:
         self.story.story_contents.nodes[0].unpublishing_reason = None
@@ -1086,34 +1224,38 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         # TODO(#13059): Here we use MyPy ignore because after we fully type the
         # codebase we plan to get rid of the tests that intentionally test wrong
         # inputs that we can normally catch by typing.
-        self.story.story_contents.nodes[0].planned_publication_date = '10 July'  # type: ignore[assignment]
+        self.story.story_contents.nodes[
+            0
+        ].planned_publication_date_msecs = '10 July'  # type: ignore[assignment]
         self._assert_validation_error(
-            'Expected planned publication date to be a datetime, received '
+            'Expected planned publication date to be a finite number, received '
             '10 July'
         )
         self.story.story_contents.nodes[
             0
-        ].planned_publication_date = datetime.datetime.now()
+        ].planned_publication_date_msecs = utils.get_current_time_in_millisecs()
 
         # TODO(#13059): Here we use MyPy ignore because after we fully type the
         # codebase we plan to get rid of the tests that intentionally test wrong
         # inputs that we can normally catch by typing.
-        self.story.story_contents.nodes[0].last_modified = 1  # type: ignore[assignment]
+        self.story.story_contents.nodes[0].last_modified_msecs = 'invalid'  # type: ignore[assignment]
         self._assert_validation_error(
-            'Expected last modified to be a datetime, received 1'
+            'Expected last modified to be a finite number, received invalid'
         )
         self.story.story_contents.nodes[
             0
-        ].last_modified = datetime.datetime.now()
+        ].last_modified_msecs = utils.get_current_time_in_millisecs()
 
         # TODO(#13059): Here we use MyPy ignore because after we fully type the
         # codebase we plan to get rid of the tests that intentionally test wrong
         # inputs that we can normally catch by typing.
-        self.story.story_contents.nodes[0].first_publication_date = 1  # type: ignore[assignment]
+        self.story.story_contents.nodes[
+            0
+        ].first_publication_date_msecs = 'invalid'  # type: ignore[assignment]
         self._assert_validation_error(
-            'Expected first publication date to be a datetime, received 1'
+            'Expected first publication date to be a finite number, received invalid'
         )
-        self.story.story_contents.nodes[0].first_publication_date = None
+        self.story.story_contents.nodes[0].first_publication_date_msecs = None
 
     def test_node_is_upcoming(self) -> None:
         self.story.story_contents.nodes[
@@ -1121,13 +1263,13 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         ].status = constants.STORY_NODE_STATUS_DRAFT
         self.story.story_contents.nodes[
             0
-        ].planned_publication_date = datetime.datetime(2023, 1, 1)
+        ].planned_publication_date_msecs = 1672531200000
         self.story.story_contents.nodes[
             1
         ].status = constants.STORY_NODE_STATUS_READY_TO_PUBLISH
         self.story.story_contents.nodes[
             1
-        ].planned_publication_date = datetime.datetime(2022, 12, 29)
+        ].planned_publication_date_msecs = 1672272000000
 
         def _mock_get_current_time_in_millisecs() -> int:
             return 1672483686000
@@ -1150,13 +1292,13 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         ].status = constants.STORY_NODE_STATUS_DRAFT
         self.story.story_contents.nodes[
             0
-        ].planned_publication_date = datetime.datetime(2023, 1, 1)
+        ].planned_publication_date_msecs = 1672531200000
         self.story.story_contents.nodes[
             1
         ].status = constants.STORY_NODE_STATUS_READY_TO_PUBLISH
         self.story.story_contents.nodes[
             1
-        ].planned_publication_date = datetime.datetime(2022, 12, 29)
+        ].planned_publication_date_msecs = 1672272000000
 
         def _mock_get_current_time_in_millisecs() -> int:
             return 1672483686000
