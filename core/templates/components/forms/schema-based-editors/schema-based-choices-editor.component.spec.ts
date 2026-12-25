@@ -26,6 +26,7 @@ import {
   ComponentFixture,
   fakeAsync,
   TestBed,
+  tick,
   waitForAsync,
 } from '@angular/core/testing';
 import {SchemaBasedChoicesEditorComponent} from './schema-based-choices-editor.component';
@@ -92,6 +93,24 @@ describe('Schema Based Choices Editor Component', () => {
 
     expect(component.localValue).toEqual(value);
   });
+
+  it('should notify the parent form when the user selects another option', fakeAsync(() => {
+    const onChangeSpy = jasmine.createSpy('onChange');
+    component.choices = ['exploration', 'collection'];
+    component.writeValue('exploration');
+    component.registerOnChange(onChangeSpy);
+    fixture.detectChanges();
+    tick();
+
+    const selectElement: HTMLSelectElement =
+      fixture.nativeElement.querySelector('select');
+    selectElement.value = 'collection';
+    selectElement.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(component.localValue).toEqual('collection');
+    expect(onChangeSpy).toHaveBeenCalledWith('collection');
+  }));
 
   it('should expose itself as a control value accessor and validator', () => {
     expect(fixture.debugElement.injector.get(NG_VALUE_ACCESSOR)).toEqual([
