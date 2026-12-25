@@ -17,14 +17,17 @@
  * common to all the users of the contributor dashboard.
  */
 
-import {expect, ElementHandle, Locator, Page} from '@playwright/test';
+import {ElementHandle, expect, Locator, Page} from '@playwright/test';
 import {showMessage} from '../common/show-message';
 import {ExplorationEditor} from './exploration-editor';
 
+// Contributor dashboard selectors.
 const contributionTabSelector = '.e2e-test-contribution-tab';
 const activeTabNameSelector = '.e2e-test-active-tab-name';
 const activeTabDescriptionSelector = '.e2e-test-active-tab-description';
 const usernameSelector = '.e2e-test-username';
+
+// Contribution opportunities selectors shared by contributor roles.
 export const opportunityItemSelector = '.e2e-test-opportunity-list-item';
 export const opportunityItemHeadingSelector =
   '.e2e-test-opportunity-list-item-heading';
@@ -32,25 +35,24 @@ export const opportunitySubHeadingSelector =
   '.e2e-test-opportunity-list-item-subheading';
 export const opportunityTranslateButtonSelector =
   '.e2e-test-opportunity-list-item-button';
+
+// Contributor dashboard > My Contributions selectors.
 const contributionTabClass = 'e2e-test-contribution-tab';
 const activeElementClass = 'e2e-test-active';
 const activeNavbarButtonClass = 'oppia-contributions-active-navbar';
+
 const viewDropdownSelector = '.e2e-test-mobile-contribution-dropdown';
 const viewDropdownOptionClass = 'e2e-test-mobile-contribution-dropdown-option';
-const desktopBadgeContainerSelector = '.e2e-test-desktop-badge-container';
-const mobileBadgeContainerSelector = '.e2e-test-mobile-badge-container';
-const badgeSelector = '.e2e-test-badge';
-const badgeValueSelector = '.e2e-test-badge-value';
-const badgeCaptionSelector = '.e2e-test-badge-caption';
-const badgeLanguageSelector = '.e2e-test-badge-language';
+
+// Contribution dashboard filters.
 const topicSelector = '.e2e-test-topic-selector';
 const selectedTopicSelector = '.e2e-test-topic-selector-selected';
 const topicOptionSelector = '.e2e-test-topic-selector-option';
+
 const mobileElementSelector = '.e2e-test-mobile-element';
 const desktopElementSelector = '.e2e-test-desktop-element';
-const opportunityStatusLabelSelector = '.e2e-test-opportunity-list-item-label';
-const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
-const rteDisplaySelector = '.e2e-test-state-content-display';
+
+// Language filter selectors.
 const languageSelector = '.e2e-test-language-selector';
 const selectedLanguageSelector = '.e2e-test-language-selector-selected';
 const featuredLanguageOptionSelector = '.e2e-test-featured-language';
@@ -63,6 +65,27 @@ const featuredLanguageExplanationSelector =
 const languageDropdownToggleArrowSelector =
   '.e2e-test-language-dropdown-toggle-arrow';
 const languageDropdownSelector = '.e2e-test-language-selector-dropdown';
+
+// Badge selectors.
+const desktopBadgeContainerSelector = '.e2e-test-desktop-badge-container';
+const mobileBadgeContainerSelector = '.e2e-test-mobile-badge-container';
+const badgeSelector = '.e2e-test-badge';
+const badgeValueSelector = '.e2e-test-badge-value';
+const badgeCaptionSelector = '.e2e-test-badge-caption';
+const badgeLanguageSelector = '.e2e-test-badge-language';
+
+// Contribution statistics and review selectors.
+const desktopStatsRowSelector = 'tr';
+const desktopStatsCellSelector = 'td';
+const mobileStatsRowSelector = '.e2e-test-mobile-stats-row';
+const mobileStatsCellSelector = '.e2e-test-mobile-stats-cell';
+const rteEditorBodySelector = '.e2e-test-rte';
+const paginationButtonPreviousSelector = '.e2e-test-pagination-button-previous';
+const paginationButtonNextSelector = '.e2e-test-pagination-button-next';
+const reviewContentContainerSelector = '.e2e-test-review-content-container';
+const opportunityStatusLabelSelector = '.e2e-test-opportunity-list-item-label';
+const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
+const rteDisplaySelector = '.e2e-test-state-content-display';
 
 export class Contributor extends ExplorationEditor {
   /**
@@ -99,27 +122,6 @@ export class Contributor extends ExplorationEditor {
     } else {
       await expect(opportunities).toHaveCount(0);
     }
-  }
-
-  /** Opens the language filter dropdown. */
-  async clickOnLanguageFilterDropdown(): Promise<void> {
-    await this.clickOnElementWithSelector(languageSelector);
-    await this.waitForPageToFullyLoad();
-    await this.expectElementToBeVisible(languageOptionSelector);
-  }
-
-  /** Selects a language from the translation opportunity filter. */
-  async selectLanguageFilter(language: string): Promise<void> {
-    await this.clickOnLanguageFilterDropdown();
-
-    const languageOptions = this.page.locator(
-      `${featuredLanguageOptionSelector}, ${languageOptionSelector}`
-    );
-    const matchingOption = languageOptions.filter({hasText: language}).first();
-
-    await matchingOption.waitFor({state: 'visible'});
-    await matchingOption.click();
-    await this.expectTextContentToContain(selectedLanguageSelector, language);
   }
 
   /** Verifies the selected language filter. */
@@ -176,11 +178,94 @@ export class Contributor extends ExplorationEditor {
   }
 
   /**
+   * Verifies the enabled state of a review pagination button.
+   */
+  async expectPaginationButtonToBeDisabled(
+    button: 'previous' | 'next',
+    disabled: boolean = true
+  ): Promise<void> {
+    const selector =
+      button === 'previous'
+        ? paginationButtonPreviousSelector
+        : paginationButtonNextSelector;
+    const paginationButton = this.page.locator(selector);
+    await expect(paginationButton).toBeVisible();
+    if (disabled) {
+      await expect(paginationButton).toBeDisabled();
+    } else {
+      await expect(paginationButton).toBeEnabled();
+    }
+  }
+
+  /**
+   * Moves between review cards and waits for the card content to change.
+   */
+  async clickOnPaginationButton(button: 'previous' | 'next'): Promise<void> {
+    const content = this.page.locator(reviewContentContainerSelector);
+    const previousContent = await content.textContent();
+    const selector =
+      button === 'previous'
+        ? paginationButtonPreviousSelector
+        : paginationButtonNextSelector;
+    await this.page.locator(selector).click();
+    await expect(content).not.toHaveText(previousContent ?? '');
+  }
+
+  /**
+   * Types text into the rich-text editor and waits for it to be rendered.
+   *
+   * The translation editor is a contenteditable CKEditor surface, so using
+   * keyboard input keeps Angular's change detection and editor events intact.
+   * The editor is only clicked when it is not already focused, because a click
+   * moves the caret and discards the formatting toggled from the toolbar.
+   */
+  async typeTextForRTE(text: string): Promise<void> {
+    const editor = this.page.locator(rteEditorBodySelector).first();
+    await expect(editor).toBeVisible();
+    if (
+      !(await editor.evaluate(element => element === document.activeElement))
+    ) {
+      await editor.click();
+    }
+    await this.page.keyboard.type(`${text}\n`);
+    await expect(editor).toContainText(text);
+  }
+
+  /**
+   * Clicks the language filter dropdown.
+   */
+  async clickOnLanguageFilterDropdown(): Promise<void> {
+    await this.clickOnElementWithSelector(languageSelector);
+    await this.waitForPageToFullyLoad();
+    await this.expectElementToBeVisible(languageOptionSelector);
+  }
+
+  /**
+   * Selects the given language from the language filter.
+   *
+   * @param {string} language - The language to select.
+   */
+  async selectLanguageFilter(language: string): Promise<void> {
+    await this.clickOnLanguageFilterDropdown();
+
+    const languageOptions = this.page.locator(
+      `${featuredLanguageOptionSelector}, ${languageOptionSelector}`
+    );
+
+    const matchingOption = languageOptions.filter({hasText: language}).first();
+
+    await matchingOption.waitFor({state: 'visible'});
+    await matchingOption.click();
+
+    await this.expectTextContentToContain(selectedLanguageSelector, language);
+  }
+
+  /**
    * Checks if the opportunity is visible and matches the expected values.
    * @param {string} heading - The expected heading of the opportunity.
    * @param {string} subheading - The expected subheading of the opportunity.
    * @param {boolean} visible - Whether the opportunity should be visible or not.
-   * @returns {Promise<ElementHandle | null>} The opportunity element, if found.
+   * @returns {Promise<ElementHandle<Element> | null>} The opportunity element, if found.
    */
   async expectOpportunityToBePresent(
     heading: string,
@@ -193,48 +278,10 @@ export class Contributor extends ExplorationEditor {
     // timeout, we still check the list below.
     await this.isElementVisible(opportunityItemSelector);
 
-    // Sometimes, the opportunities refresh after they have been loaded.
-    // This causes the older nodes to get detached from the DOM. So, we
-    // ensure that the opportunity list hasn't changed for 200 ms.
-    let previousElementIds: string[] = [];
-    let opportunityItemListChanged = true;
-
-    // TODO(#23395): Currently, the opportunity list is refreshed after the
-    // page is loaded. This causes the test to fail. We are using a workaround
-    // for now, by waiting for the opportunity list to be loaded.
-    // Once the issue is fixed, remove the following do-while loop.
-    do {
-      await this.page.waitForTimeout(200);
-
-      let currentElementIds: string[];
-      try {
-        currentElementIds = await this.page.evaluate((selector: string) => {
-          const elements = document.querySelectorAll(selector);
-          return Array.from(elements).map((el, index) => {
-            return el.textContent?.trim() || `element-${index}`;
-          });
-        }, opportunityItemSelector);
-      } catch (error) {
-        // The page may still be navigating (e.g. after using the navbar to
-        // open the contributor dashboard), which destroys the execution
-        // context. In that case, we check the list again in the next
-        // iteration.
-        showMessage(`Opportunity list is not ready yet: ${error}`);
-        previousElementIds = [];
-        continue;
-      }
-
-      opportunityItemListChanged =
-        previousElementIds.length !== currentElementIds.length ||
-        !previousElementIds.every(
-          (id, index) => id === currentElementIds[index]
-        );
-
-      previousElementIds = currentElementIds;
-    } while (opportunityItemListChanged);
+    const opportunityItems = await this.page.$$(opportunityItemSelector);
 
     // Handle the case where no opportunity is present.
-    if (previousElementIds.length === 0) {
+    if (opportunityItems.length === 0) {
       if (visible) {
         throw new Error(
           `Opportunity for ${heading} in ${subheading} not found.`
@@ -247,7 +294,6 @@ export class Contributor extends ExplorationEditor {
     }
 
     // Get the opportunity item element.
-    const opportunityItems = await this.page.$$(opportunityItemSelector);
     for (const opportunityItemElement of opportunityItems) {
       const opportunityItemHeading = await opportunityItemElement.evaluate(
         (el: Element, sel: string) =>
@@ -519,11 +565,11 @@ export class Contributor extends ExplorationEditor {
     rowValues: (string | null)[]
   ): Promise<void> {
     const rowSelector = this.isViewportAtMobileWidth()
-      ? '.e2e-test-mobile-stats-row'
-      : 'tr';
+      ? mobileStatsRowSelector
+      : desktopStatsRowSelector;
     const cellSelector = this.isViewportAtMobileWidth()
-      ? '.e2e-test-mobile-stats-cell'
-      : 'td';
+      ? mobileStatsCellSelector
+      : desktopStatsCellSelector;
     await this.expectElementToBeVisible(rowSelector);
 
     const tableRows = await this.page.$$(rowSelector);
@@ -539,7 +585,7 @@ export class Contributor extends ExplorationEditor {
 
       let match = true;
       for (let i = 0; i < rowValues.length; i++) {
-        if (!rowValues[i]) {
+        if (rowValues[i] === null) {
           // If row cell from input is null, we skip comparing it.
           continue;
         }
@@ -611,7 +657,13 @@ export class Contributor extends ExplorationEditor {
   }
 }
 
-/** Returns an opportunity card matching the supplied heading and subheading. */
+/**
+ * Returns the opportunity card for the given heading and subheading.
+ *
+ * @param {Page} page - The page.
+ * @param {string} heading - The heading displayed on the opportunity card.
+ * @param {string} subheading - The subheading displayed on the opportunity card.
+ */
 export const getTranslationOpportunityCard = async function (
   page: Page,
   heading: string,

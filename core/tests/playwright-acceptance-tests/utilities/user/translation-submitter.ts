@@ -7,7 +7,7 @@
 //      http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
+// distributed under the License is distributed on an "AS-IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
@@ -55,7 +55,8 @@ const imageSelector = '.e2e-test-image';
 const savedImageContainerSelector =
   '.e2e-test-saved-diagram-container, .filepath-editor-saved-image-container';
 const mathEditorSelector = 'math-expression-content-editor';
-const translationSubmittedToastSelector = '.e2e-test-toast-message';
+const toastMessageSelector = '.e2e-test-toast-message';
+const translationSubmittedToastMessage = 'Submitted translation for review.';
 
 const translateButtonClickAttempts = 3;
 const translateModalTimeoutMsecs = 10000;
@@ -95,7 +96,15 @@ export class TranslationSubmitter extends BaseUser {
     ).not.toHaveText(previousHeading);
   }
 
-  /** Clicks the translate button for the specified chapter and story. */
+  /**
+   * Clicks the translate button for the specified chapter and story.
+   *
+   * The opportunity list can re-render after filtering, so the opportunity
+   * and translate button are located again on each attempt.
+   *
+   * @param chapterName - The name of the chapter.
+   * @param storyName - The name of the story.
+   */
   async clickOnTranslateButtonInTranslateTextTab(
     chapterName: string,
     storyName: string
@@ -311,9 +320,10 @@ export class TranslationSubmitter extends BaseUser {
    * toast timer.
    */
   async expectTranslationSubmittedToast(): Promise<void> {
-    const toasts = this.page.locator(translationSubmittedToastSelector);
-    const latestToast = toasts.last();
-    await expect(latestToast).toHaveText('Submitted translation for review.');
+    const toasts = this.page
+      .locator(toastMessageSelector)
+      .filter({hasText: translationSubmittedToastMessage});
+    await expect(toasts.last()).toBeVisible();
 
     const count = await toasts.count();
     for (let i = count - 1; i >= 0; i--) {
@@ -325,30 +335,6 @@ export class TranslationSubmitter extends BaseUser {
       }
     }
     await expect(toasts).toHaveCount(0);
-  }
-
-  /** Types the given text into the translation RTE. */
-  async typeTextForRTE(text: string): Promise<void> {
-    const rteEditor = this.page.locator(rteEditorBodySelector);
-    await rteEditor.waitFor({state: 'visible'});
-
-    if (
-      !(await rteEditor.evaluate(element => element === document.activeElement))
-    ) {
-      await rteEditor.click();
-    }
-
-    await this.page.keyboard.type(`${text}\n`);
-    await this.page.waitForFunction(
-      ({selector, expectedText}: {selector: string; expectedText: string}) => {
-        const element = document.querySelector(selector);
-        return element?.textContent?.includes(expectedText);
-      },
-      {
-        selector: rteEditorBodySelector,
-        expectedText: text,
-      }
-    );
   }
 }
 

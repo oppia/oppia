@@ -7,7 +7,7 @@
 //      http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
+// distributed under the License is distributed on an "AS-IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
@@ -39,6 +39,12 @@ import {BlogAdmin, BlogAdminFactory} from '../user/blog-admin';
 import {BlogPostEditorFactory} from '../user/blog-post-editor';
 import {TopicManager, TopicManagerFactory} from '../user/topic-manager';
 import {Contributor, ContributorFactory} from '../user/contributor';
+import {TranslationSubmitter} from '../user/translation-submitter';
+import {TranslationReviewerFactory} from '../user/translation-reviewer';
+import {
+  TranslationAdmin,
+  TranslationAdminFactory,
+} from '../user/translation-admin';
 import {
   PracticeQuestionSubmitter,
   PracticeQuestionSubmitterFactory,
@@ -48,7 +54,6 @@ import {
   PracticeQuestionReviewerFactory,
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
-import {TranslationSubmitter} from '../user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 const cookieBannerAcceptButton =
@@ -66,6 +71,7 @@ const USER_ROLE_MAPPING = {
   [ROLES.RELEASE_COORDINATOR]: ReleaseCoordinatorFactory,
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
   [ROLES.VOICEOVER_ADMIN]: VoiceoverAdminFactory,
+  [ROLES.TRANSLATION_REVIEWER]: TranslationReviewerFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
 } as const;
 
@@ -110,14 +116,16 @@ type TestUserUtilityFactory = (page: Page) => TestUserUtility;
 
 type TestUserUtilityIntersection<
   TUtilities extends readonly TestUserUtilityFactory[],
-> = TUtilities extends readonly []
+> = [TUtilities[number]] extends [never]
   ? {}
   : UnionToIntersection<ReturnType<TUtilities[number]>>;
 
 /**
  * Global user instances that are created and can be reused again.
  */
-let superAdminInstance: (SuperAdmin & VoiceoverAdmin & BlogAdmin) | null = null;
+let superAdminInstance:
+  | (SuperAdmin & VoiceoverAdmin & BlogAdmin & TranslationAdmin)
+  | null = null;
 // The blog admin role is only given to the super admin when a spec needs a
 // blog post editor, so that other specs don't pay for the extra setup.
 let superAdminIsBlogAdmin = false;
@@ -233,6 +241,23 @@ export class UserFactory {
             args as string
           );
           break;
+        case ROLES.TRANSLATION_REVIEWER: {
+          const languageCodes =
+            typeof args === 'string' ? [args] : (args as string[] | undefined);
+          if (!languageCodes || languageCodes.length === 0) {
+            throw new Error(
+              'Language code(s) are required to assign the translation reviewer role.'
+            );
+          }
+          await superAdminInstance.navigateToContributorDashboardAdminPageAsTranslationAdmin();
+          for (const languageCode of languageCodes) {
+            await superAdminInstance.addTranslationLanguageReviewRights(
+              user.username,
+              languageCode
+            );
+          }
+          break;
+        }
         default:
           await superAdminInstance.assignRoleToUser(user.username, role);
           break;
@@ -248,6 +273,21 @@ export class UserFactory {
     }
 
     return user as TUser & MultipleRoleIntersection<typeof roles>;
+  };
+
+  /**
+   * This function enables voiceover autogeneration using a cloud service
+   * through the super admin user.
+   * @param {Browser} browser - The Playwright browser instance.
+   */
+  static enableVoiceoverAutogenerationUsingCloudService = async function (
+    browser: Browser
+  ): Promise<void> {
+    if (superAdminInstance === null) {
+      superAdminInstance = await UserFactory.createNewSuperAdmin(browser);
+    }
+    await superAdminInstance.enableTextToSpeechSynthesisUsingCloudService();
+    showMessage('Enabled text to speech synthesis using cloud service.');
   };
 
   /**
@@ -352,7 +392,7 @@ export class UserFactory {
    */
   static createNewSuperAdmin = async function (
     browser: Browser
-  ): Promise<SuperAdmin & VoiceoverAdmin & BlogAdmin> {
+  ): Promise<SuperAdmin & VoiceoverAdmin & BlogAdmin & TranslationAdmin> {
     if (superAdminInstance !== null) {
       return superAdminInstance;
     }
@@ -367,7 +407,17 @@ export class UserFactory {
       SuperAdminFactory(user.page),
       VoiceoverAdminFactory(user.page),
       BlogAdminFactory(user.page),
+      TranslationAdminFactory(user.page),
     ]);
+
+    await superAdminInstance.assignRoleToUser(
+      'superAdm',
+      ROLES.TRANSLATION_ADMIN
+    );
+    await superAdminInstance.expectUserToHaveRole(
+      'superAdm',
+      ROLES.TRANSLATION_ADMIN
+    );
 
     showMessage('Super admin created successfully.');
     return superAdminInstance;
