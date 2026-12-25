@@ -18,6 +18,7 @@
 
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {By} from '@angular/platform-browser';
 import {RatingDisplayComponent} from './rating-display.component';
 
 describe('Rating display component', () => {
@@ -70,6 +71,53 @@ describe('Rating display component', () => {
     );
     expect(componentInstance.ratingValue).toEqual(4);
     expect(componentInstance.edit.emit).toHaveBeenCalled();
+  });
+
+  it('should allow the user to change their rating using the keyboard', () => {
+    componentInstance.isEditable = true;
+    componentInstance.ratingValue = 0;
+    spyOn(componentInstance.edit, 'emit');
+    fixture.detectChanges();
+
+    const stars = fixture.debugElement.queryAll(By.css('.oppia-rating-star'));
+    stars[2].triggerEventHandler('focus', null);
+    stars[2].triggerEventHandler(
+      'keydown.enter',
+      new KeyboardEvent('keydown', {key: 'Enter'})
+    );
+    expect(componentInstance.ratingValue).toEqual(3);
+    expect(componentInstance.edit.emit).toHaveBeenCalledWith(3);
+
+    stars[3].triggerEventHandler('focus', null);
+    stars[3].triggerEventHandler(
+      'keydown.enter',
+      new KeyboardEvent('keydown', {key: 'Enter'})
+    );
+    expect(componentInstance.ratingValue).toEqual(4);
+    expect(componentInstance.edit.emit).toHaveBeenCalledWith(4);
+
+    stars[4].triggerEventHandler('focus', null);
+    const spaceKeydownEvent = new KeyboardEvent('keydown', {
+      key: ' ',
+      cancelable: true,
+    });
+    stars[4].triggerEventHandler('keydown.space', spaceKeydownEvent);
+    expect(spaceKeydownEvent.defaultPrevented).toBeTrue();
+    expect(componentInstance.ratingValue).toEqual(5);
+    expect(componentInstance.edit.emit).toHaveBeenCalledWith(5);
+    expect(componentInstance.edit.emit).toHaveBeenCalledTimes(3);
+  });
+
+  it('should not update a rating when it is not editable', () => {
+    componentInstance.isEditable = false;
+    componentInstance.ratingValue = 3;
+    componentInstance.ngOnInit();
+    spyOn(componentInstance.edit, 'emit');
+
+    componentInstance.clickStar(4);
+
+    expect(componentInstance.ratingValue).toEqual(3);
+    expect(componentInstance.edit.emit).not.toHaveBeenCalled();
   });
 
   it('should highlight star when user hovers over it', () => {
