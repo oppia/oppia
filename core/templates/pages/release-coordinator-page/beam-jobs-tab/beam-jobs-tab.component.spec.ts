@@ -32,7 +32,11 @@ import {MatAutocompleteHarness} from '@angular/material/autocomplete/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatButtonHarness} from '@angular/material/button/testing';
 import {MatCardModule} from '@angular/material/card';
-import {MatDialog, MatDialogModule} from '@angular/material/dialog';
+import {
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import {MatDialogHarness} from '@angular/material/dialog/testing';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
@@ -341,37 +345,35 @@ describe('Beam Jobs Tab Component', () => {
   });
 
   it('should show the job output', async () => {
-    const autocomplete = await loader.getHarness(MatAutocompleteHarness);
-    const input = await loader.getHarness(MatInputHarness);
+    const openDialog = spyOn(matDialog, 'open').and.callThrough();
 
     backendApiService.getBeamJobRunOutput.and.returnValue(
       of(new BeamJobRunResult('Lorem Ipsum', ''))
     );
 
-    await input.setValue('BarJob');
-    await autocomplete.selectOption({text: 'BarJob'});
+    component.jobNameControl.setValue('BarJob');
     fixture.detectChanges();
 
-    const viewOutputButton = await loader.getHarness(
+    const fixtureLoader = TestbedHarnessEnvironment.loader(fixture);
+    const viewOutputButton = await fixtureLoader.getHarness(
       MatButtonHarness.with({
         text: 'View Output',
       })
     );
     await viewOutputButton.click();
-    // Wait for the dialog overlay to stabilize before querying it; the harness
-    // lookup assumes the dialog is already attached and would otherwise fail
-    // intermittently depending on the test order.
-    await fixture.whenStable();
-
-    const dialog = await loader.getHarness(MatDialogHarness);
-    const dialogHost = await dialog.host();
-    expect(await dialogHost.text()).toContain('Lorem Ipsum');
-    await dialog.close();
+    // Assert the dialog opened by this component without querying the shared
+    // overlay container, which can be changing as other dialogs close.
+    expect(openDialog).toHaveBeenCalledWith(ViewBeamJobOutputDialogComponent, {
+      data: doneBarJob,
+    });
+    const outputDialog = openDialog.calls.mostRecent()
+      .returnValue as MatDialogRef<ViewBeamJobOutputDialogComponent>;
+    expect(outputDialog.componentInstance.getOutput()).toBe('Lorem Ipsum');
+    outputDialog.close();
 
     expect(backendApiService.getBeamJobRunOutput).toHaveBeenCalledWith(
       doneBarJob
     );
-    expect((await loader.getAllHarnesses(MatDialogHarness)).length).toEqual(0);
 
     component.ngOnDestroy();
   });

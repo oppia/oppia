@@ -23,6 +23,12 @@ describe('Admin task manager service', () => {
 
   beforeEach(() => {
     adminTaskManagerService = new AdminTaskManagerService();
+    // The service stores task state statically across instances.
+    adminTaskManagerService.finishTask();
+  });
+
+  afterEach(() => {
+    adminTaskManagerService.finishTask();
   });
 
   it('should initially have no tasks running', () => {
