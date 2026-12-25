@@ -1125,6 +1125,11 @@ class RunBackendTestsTests(test_utils.GenericTestBase):
     def test_exclude_scalability_tests_sets_env_var_before_running_tests(
         self,
     ) -> None:
+        """Tests that scalability test exclusion is enabled before task execution.
+
+        When --exclude_scalability_tests is passed, the scalability-test
+        environment variable should be set to '1' when tasks are executed.
+        """
         env_var_values_at_execution: List[Optional[str]] = []
 
         def mock_execute_tasks_with_env_check(
@@ -1165,6 +1170,11 @@ class RunBackendTestsTests(test_utils.GenericTestBase):
             )
 
     def test_scalability_tests_are_not_excluded_by_default(self) -> None:
+        """Tests that scalability tests remain enabled without an exclusion flag.
+
+        Running backend tests without --exclude_scalability_tests should leave
+        the scalability-test environment variable unset.
+        """
         swap_check_results = self.swap(
             run_backend_tests,
             'check_test_results',

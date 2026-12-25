@@ -569,6 +569,11 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         self.assertIn(['--prod_env', '--skip_ng_build'], self.build_args)
 
     def test_frontend_tests_with_skip_build_skips_build(self) -> None:
+        """Tests that --skip_build bypasses the build in development mode.
+
+        The constants should be configured for development mode with emulator
+        mode enabled, and frontend test execution should complete successfully.
+        """
         modify_constants_args: List[Tuple[bool, bool]] = []
 
         def mock_modify_constants(
@@ -592,6 +597,12 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         self.assertEqual(len(self.sys_exit_message), 0)
 
     def test_frontend_tests_skip_build_with_run_minified_tests(self) -> None:
+        """Tests that --skip_build bypasses the build in production mode.
+
+        Running with --run_minified_tests should configure constants for
+        production mode with emulator mode enabled, run the production test
+        command, and avoid invoking the separate build step.
+        """
         modify_constants_args: List[Tuple[bool, bool]] = []
 
         def mock_modify_constants(
