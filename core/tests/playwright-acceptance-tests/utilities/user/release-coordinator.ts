@@ -16,7 +16,7 @@
  * @fileoverview Release coordinator users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -35,6 +35,19 @@ const saveButtonSelector = '.e2e-test-save-button';
 const featureFlagNameSelector = '.e2e-test-feature-name';
 const featureFlagDiv = '.e2e-test-feature-flag';
 const enableFeatureSelector = '.e2e-test-value-selector';
+
+// Selectors for the Misc tab.
+// The desktop Misc tab button has no e2e class of its own, so it is found by
+// its text among the desktop navbar buttons.
+const desktopNavbarTab = '.oppia-clickable-navbar-element button';
+const mobileMiscTab = '.e2e-test-misc-tab-mobile';
+const miscTabContainer = '.e2e-test-release-coordiator-misc-tab-container';
+const miscTabActionButton = `${miscTabContainer} button`;
+const actionStatusMessage = '.e2e-test-status-message';
+const getMemoryCacheProfileButton = '.e2e-test-get-memory-cache-profile';
+const memoryCacheProfileTable = '.view-results-table';
+const memoryCacheProfileTableCell = `${memoryCacheProfileTable} tbody td`;
+const memoryCacheHandlerPath = '/memorycachehandler';
 
 export class ReleaseCoordinator extends BaseUser {
   /**
@@ -104,6 +117,104 @@ export class ReleaseCoordinator extends BaseUser {
       );
       throw err;
     }
+  }
+
+  /**
+   * Opens the Misc tab of the release coordinator page.
+   */
+  async navigateToMiscTab(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(mobileNavBar);
+      await this.clickOnElementWithSelector(mobileNavBar);
+      await this.expectElementToBeVisible(mobileMiscTab);
+      await this.clickOnElementWithSelector(mobileMiscTab);
+    } else {
+      await this.clickOnElementWithSelectorAndText(desktopNavbarTab, 'Misc');
+    }
+
+    await this.expectElementToBeVisible(miscTabContainer);
+  }
+
+  /**
+   * Clicks "Get Memory Cache Profile" and waits for the profile to be fetched
+   * and shown in the results table.
+   */
+  async getMemoryCacheProfile(): Promise<void> {
+    await this.expectElementToBeVisible(getMemoryCacheProfileButton);
+    const [profileResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === memoryCacheHandlerPath &&
+          response.request().method() === 'GET'
+      ),
+      this.clickOnElementWithSelector(getMemoryCacheProfileButton),
+    ]);
+    expect(profileResponse.ok()).toBe(true);
+
+    await this.expectElementToBeVisible(memoryCacheProfileTable);
+  }
+
+  /**
+   * Clicks "Flush Cache" and waits for the backend to flush the cache and the
+   * page to show the success message.
+   */
+  async flushMemoryCache(): Promise<void> {
+    const [flushResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === memoryCacheHandlerPath &&
+          response.request().method() === 'DELETE'
+      ),
+      this.clickOnElementWithSelectorAndText(
+        miscTabActionButton,
+        'Flush Cache'
+      ),
+    ]);
+    expect(flushResponse.ok()).toBe(true);
+
+    await this.expectTextContentToBe(
+      actionStatusMessage,
+      'Success! Memory Cache Flushed.'
+    );
+    // Flushing the cache hides the profile fetched before it.
+    await this.expectElementToBeVisible(memoryCacheProfileTable, false);
+  }
+
+  /**
+   * Checks that the "Number of Keys Allocated" value in the memory cache
+   * profile table is strictly within the given bounds.
+   * @param {{min?: number, max?: number}} range - The exclusive lower and/or
+   *     upper bound for the number of keys.
+   */
+  async expectTotalKeysStoredToBeInRange(range: {
+    min?: number;
+    max?: number;
+  }): Promise<void> {
+    const totalKeysStoredCell = this.page
+      .locator(memoryCacheProfileTableCell)
+      .nth(2);
+    await totalKeysStoredCell.waitFor({state: 'visible'});
+    const totalKeysStoredText = (
+      (await totalKeysStoredCell.textContent()) ?? ''
+    ).trim();
+    const totalKeysStored = parseInt(totalKeysStoredText, 10);
+
+    if (isNaN(totalKeysStored)) {
+      throw new Error(
+        `Expected the number of keys stored to be a number, but it was "${totalKeysStoredText}".`
+      );
+    }
+    if (range.min !== undefined && totalKeysStored <= range.min) {
+      throw new Error(
+        `Expected more than ${range.min} keys stored, but found ${totalKeysStored}.`
+      );
+    }
+    if (range.max !== undefined && totalKeysStored >= range.max) {
+      throw new Error(
+        `Expected fewer than ${range.max} keys stored, but found ${totalKeysStored}.`
+      );
+    }
+    showMessage(`Memory cache has ${totalKeysStored} keys stored.`);
   }
 }
 
