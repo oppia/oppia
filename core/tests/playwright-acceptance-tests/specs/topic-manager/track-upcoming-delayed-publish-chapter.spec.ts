@@ -242,19 +242,20 @@ test.describe('Topic Manager', function () {
     await curriculumAdmin.page.locator(publishChapterButton).click();
   };
 
-  const isPublishedChaptersSaveResponse = function (
-    response: Response
-  ): boolean {
+  const parsePutRequestPayload = function (
+    response: Response,
+    urlSubstring: string
+  ): Record<string, unknown> | null {
     if (
-      !response.url().includes('/story_editor_handler/data/') ||
+      !response.url().includes(urlSubstring) ||
       response.request().method() !== 'PUT' ||
       response.status() !== 200
     ) {
-      return false;
+      return null;
     }
     const postData = response.request().postData();
     if (!postData) {
-      return false;
+      return null;
     }
     // RequestInterceptor wraps PUT JSON bodies in multipart/form-data under
     // the "payload" field, so extract that field before parsing JSON.
@@ -281,16 +282,40 @@ test.describe('Topic Manager', function () {
       }
     }
     if (!payloadJson) {
-      return false;
+      return null;
     }
     try {
-      const parsedPayload = JSON.parse(payloadJson) as {
-        commit_message?: string;
-      };
-      return parsedPayload.commit_message === 'Published chapters';
+      return JSON.parse(payloadJson) as Record<string, unknown>;
     } catch {
-      return false;
+      return null;
     }
+  };
+
+  const isPublishedChaptersSaveResponse = function (
+    response: Response
+  ): boolean {
+    const payload = parsePutRequestPayload(
+      response,
+      '/story_editor_handler/data/'
+    );
+    return payload?.commit_message === 'Published chapters';
+  };
+
+  const isUnpublishedChaptersSaveResponse = function (
+    response: Response
+  ): boolean {
+    const payload = parsePutRequestPayload(
+      response,
+      '/story_editor_handler/data/'
+    );
+    return payload?.commit_message === 'Unpublished chapters';
+  };
+
+  const isStoryPermanentUnpublishResponse = function (
+    response: Response
+  ): boolean {
+    const payload = parsePutRequestPayload(response, '/story_publish_handler/');
+    return payload?.story_publication_action === 'permanent_unpublish';
   };
 
   const publishChaptersUpTo = async function (
@@ -514,7 +539,17 @@ test.describe('Topic Manager', function () {
     await expect(
       curriculumAdmin.page.locator(confirmUnpublishModalButton)
     ).toBeVisible();
+    const unpublishSaveResponsePromise = curriculumAdmin.page.waitForResponse(
+      isUnpublishedChaptersSaveResponse
+    );
+    const unpublishStatusResponsePromise = curriculumAdmin.page.waitForResponse(
+      isStoryPermanentUnpublishResponse
+    );
     await curriculumAdmin.page.locator(confirmUnpublishModalButton).click();
+    await Promise.all([
+      unpublishSaveResponsePromise,
+      unpublishStatusResponsePromise,
+    ]);
     await expect(curriculumAdmin.page.locator('ngb-modal-window')).toBeHidden();
     await openStoryEditor();
     await expectChapterStatuses(CHAPTER_TITLES.slice(0, 2), 'Draft');
