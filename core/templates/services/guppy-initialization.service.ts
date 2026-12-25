@@ -56,8 +56,9 @@ export class GuppyInitializationService implements OnDestroy {
     document
       .querySelectorAll<HTMLElement>('.guppy_help')
       .forEach((helpPanel: HTMLElement) => {
-        helpPanel.style.display = 'none';
+        // The scroll position can't be changed once the panel is hidden.
         helpPanel.scrollTop = 0;
+        helpPanel.style.display = 'none';
       });
   }
 

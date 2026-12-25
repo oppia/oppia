@@ -324,7 +324,7 @@ describe('GuppyInitializationService', () => {
       expect(helpPanel.style.display).toBe('none');
     });
 
-    it('should scroll a hidden help panel back to its top', () => {
+    it('should reopen a hidden help panel at its top', () => {
       helpPanel.style.height = '20px';
       helpPanel.style.overflowY = 'auto';
       const tallContent = document.createElement('div');
@@ -334,6 +334,10 @@ describe('GuppyInitializationService', () => {
       expect(helpPanel.scrollTop).toBe(50);
 
       window.dispatchEvent(new Event('resize'));
+      expect(helpPanel.style.display).toBe('none');
+      // The scrollTop of a hidden element is always 0, so the panel is shown
+      // again before its scroll position is checked.
+      helpPanel.style.display = 'block';
 
       expect(helpPanel.scrollTop).toBe(0);
     });

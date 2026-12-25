@@ -5,6 +5,6 @@
   overscroll-behavior: contain;
   /* Keeps the text clear of the close button; overrides Guppy's inline padding. */
   padding-right: 30px !important;
-  /* Above Bootstrap modals (1055) and the editor's preview tab (1060). */
+  /* Above Bootstrap modals (1055) and the preview tab's warning badge (1060). */
   z-index: 1061;
 }
