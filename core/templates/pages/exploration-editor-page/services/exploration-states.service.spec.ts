@@ -258,5 +258,40 @@ describe('ExplorationStatesService', () => {
       // ...but keeps the non-empty "feedback_1" field.
       expect(nonEmptyContentIds).toContain('feedback_1');
     });
+
+    it(
+      'should exclude whitespace-only and empty-tag html but keep RTE ' +
+        'elements',
+      () => {
+      const state = explorationStatesService.getState('Hola');
+      spyOn(state, 'getAllContentIds').and.returnValue([
+        'empty_tags',
+        'nbsp_html',
+        'br_html',
+        'zero_width_html',
+        'rte_image_html',
+        'text_html',
+        'unmapped_rule_input',
+      ]);
+      spyOn(state, 'getContentIdToContents').and.returnValue({
+        empty_tags: '<p></p>',
+        nbsp_html: '<p><strong>&nbsp;</strong></p>',
+        br_html: '<br>',
+        zero_width_html: '<p>\u200b</p>',
+        rte_image_html:
+          '<p><oppia-noninteractive-image filepath-with-value="img.png">' +
+          '</oppia-noninteractive-image></p>',
+        text_html: '<p>Hello</p>',
+      });
+
+      const nonEmptyContentIds =
+        explorationStatesService.getAllNonEmptyContentIdsByStateName('Hola');
+
+      expect(nonEmptyContentIds).toEqual([
+        'rte_image_html',
+        'text_html',
+        'unmapped_rule_input',
+      ]);
+    });
   });
 });

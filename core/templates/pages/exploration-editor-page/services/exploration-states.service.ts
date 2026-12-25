@@ -623,6 +623,19 @@ export class ExplorationStatesService {
     return allContentIds.filter(contentId => contentId !== undefined);
   }
 
+  private _isHtmlContentEmpty(html: string): boolean {
+    // Keep any content containing an Oppia RTE element (e.g. image, math,
+    // video) even if it has no visible text outside the tag.
+    if (/<oppia-noninteractive-/i.test(html)) {
+      return false;
+    }
+    const strippedText = html
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;|&#160;|&#x0*a0;/gi, '')
+      .replace(/[\s\u200b-\u200d\ufeff]/g, '');
+    return strippedText.length === 0;
+  }
+
   getAllNonEmptyContentIdsByStateName(stateName: string): string[] {
     const state = this._getStates().getState(stateName);
     const contentIdToHtml = state.getContentIdToContents();
@@ -632,10 +645,12 @@ export class ExplorationStatesService {
     return allContentIds.filter(contentId => {
       // Content ids present in this map (card content, customization args
       // like choices, feedback, hints, solution) are dropped when their
-      // HTML is empty, since empty fields don't need a translation. Content
-      // ids not in the map (e.g. rule inputs) are left untouched.
+      // HTML is empty or whitespace-only, since empty fields don't need a
+      // translation. Content ids not in the map (e.g. rule inputs) are
+      // left untouched.
       return (
-        !(contentId in contentIdToHtml) || contentIdToHtml[contentId] !== ''
+        !(contentId in contentIdToHtml) ||
+        !this._isHtmlContentEmpty(contentIdToHtml[contentId])
       );
     });
   }
