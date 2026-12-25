@@ -261,14 +261,28 @@ def get_all_test_targets_from_path(
         'core/tests/data',
         'core/tests/build_sources',
         '.direnv',
+        'dist',
+        'build',
     ]
+
+    def _is_excluded_dir(dir_path: str) -> bool:
+        """Returns whether dir_path is inside any excluded directory."""
+        rel_path = os.path.relpath(dir_path, start=os.getcwd()).replace(
+            os.sep, '/'
+        )
+        return any(
+            rel_path == excluded_dir or rel_path.startswith(excluded_dir + '/')
+            for excluded_dir in excluded_dirs
+        )
+
     for root in os.listdir(base_path):
-        if any(s in root for s in excluded_dirs):
+        root_path = os.path.join(base_path, root)
+        if _is_excluded_dir(root_path):
             continue
         if root.endswith('_test.py'):
-            paths.append(os.path.join(base_path, root))
-        for subroot, _, files in os.walk(os.path.join(base_path, root)):
-            if any(s in subroot for s in excluded_dirs):
+            paths.append(root_path)
+        for subroot, _, files in os.walk(root_path):
+            if _is_excluded_dir(subroot):
                 continue
             if _LOAD_TESTS_DIR in subroot and not include_load_tests:
                 continue

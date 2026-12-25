@@ -278,6 +278,32 @@ class RunBackendTestsTests(test_utils.GenericTestBase):
             os.path.join(_LOAD_TESTS_DIR, 'new_test.py'), test_modules
         )
 
+    def test_tests_in_dist_and_build_dirs_are_excluded(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            dist_dir = os.path.join(
+                temp_dir, 'dist', 'oppia-angular', 'extensions'
+            )
+            build_dir = os.path.join(temp_dir, 'build', 'extensions')
+            scripts_dir = os.path.join(temp_dir, 'scripts')
+            os.makedirs(dist_dir)
+            os.makedirs(build_dir)
+            os.makedirs(scripts_dir)
+
+            for file_path in [
+                os.path.join(dist_dir, 'copied_test.py'),
+                os.path.join(build_dir, 'built_test.py'),
+                os.path.join(scripts_dir, 'build_test.py'),
+            ]:
+                with open(file_path, 'w', encoding='utf-8') as f:
+                    f.write('')
+
+            with self.swap(os, 'getcwd', lambda: temp_dir):
+                test_modules = (
+                    run_backend_tests.get_all_test_targets_from_path()
+                )
+
+            self.assertEqual(test_modules, ['scripts.build_test'])
+
     def test_subprocess_error_while_execution_throws_error(self) -> None:
 
         test_cmd = 'python -m scripts.run_backend_tests'
