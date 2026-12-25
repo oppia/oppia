@@ -35,6 +35,7 @@ from core.domain import (
     rights_manager,
     skill_services,
     state_domain,
+    story_domain,
     story_services,
     study_guide_domain,
     study_guide_services,
@@ -921,6 +922,267 @@ class PlayExplorationAsLoggedInUserTests(test_utils.GenericTestBase):
                 expected_status_int=404,
             )
         self.logout()
+
+
+class PlayExplorationInStoryChapterTests(test_utils.GenericTestBase):
+    """Tests that the play exploration decorators hide explorations of story
+    chapters that are not yet available to learners.
+    """
+
+    story_id = 'story_id'
+    node_id = 'node_1'
+    exp_id = 'exp_id_1'
+    play_exploration_url = '/mock_play_exploration/%s'
+    play_exploration_as_logged_in_user_url = (
+        '/mock_play_exploration_as_logged_in_user/%s'
+    )
+
+    class MockPlayHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
+        GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
+        URL_PATH_ARGS_SCHEMAS = {
+            'exploration_id': {'schema': {'type': 'basestring'}}
+        }
+        HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
+
+        @acl_decorators.can_play_exploration
+        def get(self, exploration_id: str) -> None:
+            """Handles GET requests."""
+            self.render_json({'exploration_id': exploration_id})
+
+    class MockLoggedInPlayHandler(
+        base.BaseHandler[Dict[str, str], Dict[str, str]]
+    ):
+        GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
+        URL_PATH_ARGS_SCHEMAS = {
+            'exploration_id': {'schema': {'type': 'basestring'}}
+        }
+        HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'GET': {}}
+
+        @acl_decorators.can_play_exploration_as_logged_in_user
+        def get(self, exploration_id: str) -> None:
+            """Handles GET requests."""
+            self.render_json({'exploration_id': exploration_id})
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.signup('learner@example.com', 'learner')
+        self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
+        self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
+        self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
+        self.mock_testapp = webtest.TestApp(
+            webapp2.WSGIApplication(
+                [
+                    webapp2.Route(
+                        '/mock_play_exploration/<exploration_id>',
+                        self.MockPlayHandler,
+                    ),
+                    webapp2.Route(
+                        '/mock_play_exploration_as_logged_in_user/'
+                        '<exploration_id>',
+                        self.MockLoggedInPlayHandler,
+                    ),
+                ],
+                debug=feconf.DEBUG,
+            )
+        )
+
+        self.save_new_valid_exploration(
+            self.exp_id, self.owner_id, end_state_name='End'
+        )
+        self.publish_exploration(self.owner_id, self.exp_id)
+
+        story = story_domain.Story.create_default_story(
+            self.story_id, 'Title', 'Description', 'topic_id', 'story-title'
+        )
+        story.story_contents.nodes = [
+            story_domain.StoryNode.from_dict(
+                {
+                    'id': self.node_id,
+                    'title': 'Chapter 1',
+                    'description': 'Description',
+                    'thumbnail_filename': 'image.svg',
+                    'thumbnail_bg_color': constants.ALLOWED_THUMBNAIL_BG_COLORS[
+                        'chapter'
+                    ][0],
+                    'thumbnail_size_in_bytes': 21131,
+                    'destination_node_ids': [],
+                    'acquired_skill_ids': [],
+                    'prerequisite_skill_ids': [],
+                    'outline': '',
+                    'outline_is_finalized': False,
+                    'exploration_id': self.exp_id,
+                    'status': None,
+                    'planned_publication_date_msecs': None,
+                    'last_modified_msecs': None,
+                    'first_publication_date_msecs': None,
+                    'unpublishing_reason': None,
+                }
+            )
+        ]
+        story.story_contents.initial_node_id = self.node_id
+        story.story_contents.next_node_id = 'node_2'
+        story_services.save_new_story(self.admin_id, story)
+        subtopic_1 = topic_domain.Subtopic.create_default_subtopic(
+            1, 'Subtopic Title 1', 'url-frag-one'
+        )
+        subtopic_1.skill_ids = ['skill_id_1']
+        subtopic_1.url_fragment = 'sub-one-frag'
+        self.topic_id = 'topic_id'
+        self.save_new_topic(
+            self.topic_id,
+            self.admin_id,
+            name='Topic',
+            abbreviated_name='topic',
+            url_fragment='topic',
+            canonical_story_ids=[self.story_id],
+            additional_story_ids=[],
+            uncategorized_skill_ids=[],
+            subtopics=[subtopic_1],
+            next_subtopic_id=2,
+        )
+        topic_services.publish_topic(self.topic_id, self.admin_id)
+        topic_services.publish_story(
+            self.topic_id, self.story_id, self.admin_id
+        )
+
+    def _set_node_status(self, new_status: str) -> None:
+        """Updates the status of the only node of the story."""
+        story_services.update_story(
+            self.admin_id,
+            self.story_id,
+            [
+                story_domain.StoryChange(
+                    {
+                        'cmd': story_domain.CMD_UPDATE_STORY_NODE_PROPERTY,
+                        'node_id': self.node_id,
+                        'property_name': (
+                            story_domain.STORY_NODE_PROPERTY_STATUS
+                        ),
+                        'old_value': None,
+                        'new_value': new_status,
+                    }
+                )
+            ],
+            'Update node status.',
+        )
+
+    def _assert_both_play_decorators_return_status(
+        self, email: str, expected_status_int: int
+    ) -> None:
+        """Checks the response of can_play_exploration and
+        can_play_exploration_as_logged_in_user for the given user.
+
+        Args:
+            email: str. The email of the user to log in as.
+            expected_status_int: int. The expected HTTP status code.
+        """
+        self.login(email)
+        with self.swap(self, 'testapp', self.mock_testapp):
+            self.get_json(
+                self.play_exploration_url % self.exp_id,
+                expected_status_int=expected_status_int,
+            )
+            self.get_json(
+                self.play_exploration_as_logged_in_user_url % self.exp_id,
+                expected_status_int=expected_status_int,
+            )
+        self.logout()
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
+    )
+    def test_learner_cannot_play_exploration_of_coming_soon_chapter(
+        self,
+    ) -> None:
+        self._set_node_status(constants.STORY_NODE_STATUS_READY_TO_PUBLISH)
+
+        self._assert_both_play_decorators_return_status(
+            'learner@example.com',
+            404,
+        )
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
+    )
+    def test_guest_cannot_play_exploration_of_coming_soon_chapter(self) -> None:
+        self._set_node_status(constants.STORY_NODE_STATUS_READY_TO_PUBLISH)
+
+        with self.swap(self, 'testapp', self.mock_testapp):
+            self.get_json(
+                self.play_exploration_url % self.exp_id,
+                expected_status_int=404,
+            )
+
+    def test_learner_cannot_play_exploration_of_draft_chapter(self) -> None:
+        self._set_node_status(constants.STORY_NODE_STATUS_DRAFT)
+
+        self._assert_both_play_decorators_return_status(
+            'learner@example.com',
+            404,
+        )
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
+    )
+    def test_learner_can_play_exploration_of_published_chapter(self) -> None:
+        self._set_node_status(constants.STORY_NODE_STATUS_PUBLISHED)
+
+        self._assert_both_play_decorators_return_status(
+            'learner@example.com',
+            200,
+        )
+
+    def test_learner_can_play_ready_to_publish_chapter_when_flag_is_off(
+        self,
+    ) -> None:
+        self._set_node_status(constants.STORY_NODE_STATUS_READY_TO_PUBLISH)
+
+        self._assert_both_play_decorators_return_status(
+            'learner@example.com',
+            200,
+        )
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
+    )
+    def test_curriculum_admin_can_play_exploration_of_coming_soon_chapter(
+        self,
+    ) -> None:
+        self._set_node_status(constants.STORY_NODE_STATUS_READY_TO_PUBLISH)
+
+        self._assert_both_play_decorators_return_status(
+            self.CURRICULUM_ADMIN_EMAIL,
+            200,
+        )
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
+    )
+    def test_exploration_owner_can_play_exploration_of_coming_soon_chapter(
+        self,
+    ) -> None:
+        self._set_node_status(constants.STORY_NODE_STATUS_READY_TO_PUBLISH)
+
+        self._assert_both_play_decorators_return_status(
+            self.OWNER_EMAIL,
+            200,
+        )
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_LEARNER_VIEW]
+    )
+    def test_learner_can_play_exploration_with_missing_story(self) -> None:
+        with self.swap_to_always_return(
+            exp_services,
+            'get_story_id_linked_to_exploration',
+            'missing_story_id',
+        ):
+            self._assert_both_play_decorators_return_status(
+                'learner@example.com',
+                200,
+            )
 
 
 class PlayCollectionDecoratorTests(test_utils.GenericTestBase):
