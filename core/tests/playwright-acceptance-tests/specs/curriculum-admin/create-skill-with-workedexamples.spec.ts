@@ -37,7 +37,7 @@ test.describe('Curriculum Admin', function () {
       [ROLES.CURRICULUM_ADMIN]
     );
 
-    await curriculumAdmin.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
   });
 
   test('should create a skill with multiple workedexamples.', async function () {
@@ -46,24 +46,24 @@ test.describe('Curriculum Admin', function () {
       'hello'
     );
     await curriculumAdmin.clickOnReviewMaterialEditButton();
-    await curriculumAdmin.addWorkedExampleRteComponent(
+    await curriculumAdmin.insertWorkedExampleInOpenRte(
       'Type the number two',
       '2'
     );
     await curriculumAdmin.saveReviewMaterial();
     await curriculumAdmin.clickOnRteAndPressEnter();
-    await curriculumAdmin.addWorkedExampleRteComponent(
+    await curriculumAdmin.insertWorkedExampleInOpenRte(
       'Type the number three',
       '3'
     );
     await curriculumAdmin.scrollToTopOfPage();
     await curriculumAdmin.expectScreenshotToMatch('workedExampleLimitError');
     await curriculumAdmin.clearRteAndCheckIfErrorDisappears();
-    await curriculumAdmin.addWorkedExampleRteComponent(
+    await curriculumAdmin.insertWorkedExampleInOpenRte(
       'Type the number one',
       '1'
     );
-    await curriculumAdmin.addWorkedExampleRteComponent(
+    await curriculumAdmin.insertWorkedExampleInOpenRte(
       'Type the number two',
       '2'
     );
