@@ -32,7 +32,6 @@
   border-radius: 4px;
   color: #fff;
   cursor: pointer;
-  display: inline-flex;
   font-size: 16px;
   font-weight: 500;
   gap: 8px;
@@ -63,6 +62,17 @@
   background: #9aa0a6;
   cursor: default;
 }
+
+.oppia-my-suggestions-tab-narrow
+.oppia-my-suggestions-back,
+.oppia-my-suggestions-tab-narrow
+.oppia-my-suggestions-follow-up-button {
+  font-size: 14px;
+  min-width: 0;
+  padding: 8px 12px;
+  width: 100%;
+}
+
 
 .oppia-my-suggestions-follow-up-button:hover:not(:disabled) {
   background: #00645c;
@@ -228,4 +238,13 @@
   margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.oppia-my-suggestions-tab-narrow
+.oppia-my-suggestions-detail-actions,
+.oppia-my-suggestions-tab-narrow
+.oppia-my-suggestions-detail-header {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 12px;
 }
