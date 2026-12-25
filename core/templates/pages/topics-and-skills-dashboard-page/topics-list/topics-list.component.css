@@ -56,7 +56,10 @@
   margin: 0 10%;
   padding: 2px 6px;
 }
-.topic-edit-box-icon:focus-visible,
+.topic-edit-box-icon:focus-visible {
+  outline: 2px solid #00645c;
+  outline-offset: 2px;
+}
 .topic-edit-options {
   background-color: #fff;
   border: 1px solid #000;
