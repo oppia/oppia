@@ -301,7 +301,14 @@ export class ContributorAdminStatsTable implements OnInit {
   }
 
   isMobileView(): boolean {
-    return this.windowRef.nativeWindow.innerWidth < 800;
+    const nativeWindow = this.windowRef.nativeWindow;
+    // On mobile devices, content wider than the screen can expand the layout
+    // viewport and make innerWidth exceed the screen width. Without the cap,
+    // this check oscillates and the table columns keep switching layouts.
+    return (
+      Math.min(nativeWindow.innerWidth, nativeWindow.screen.width) <
+      AppConstants.CONTRIBUTOR_ADMIN_DASHBOARD_MOBILE_BREAKPOINT
+    );
   }
 
   changesExist(changes: SimpleChanges): boolean {

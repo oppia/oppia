@@ -16,15 +16,20 @@
  * @fileoverview Utility class for translation submitters.
  */
 
-import {expect, Page} from '@playwright/test';
-import {BaseUser} from '../common/playwright-utils';
+import {expect, Locator, Page} from '@playwright/test';
+import {showMessage} from '../common/show-message';
 import {
-  getTranslationOpportunityCard,
+  Contributor,
+  opportunityItemHeadingSelector,
+  opportunityItemSelector,
+  opportunitySubHeadingSelector,
   opportunityTranslateButtonSelector,
 } from './contributor';
 
 const translateTextModalHeaderContainerSelector =
   '.e2e-test-translate-text-header-container';
+
+const textInputSelector = '.e2e-test-text-input';
 
 const textToTranslateContainerSelector = '.oppia-text-to-translate-container';
 
@@ -33,10 +38,13 @@ const skipTranslationButtonSelector = '.e2e-test-skip-translation-button';
 const toastMessageSelector = '.e2e-test-toast-message';
 const translationSubmittedToastMessage = 'Submitted translation for review.';
 
+// Number of times a translate button click is attempted before giving up, and
+// how long each attempt waits for the translation modal to open. The product of
+// the two is kept at the default 30 second selector timeout.
 const translateButtonClickAttempts = 3;
 const translateModalTimeoutMsecs = 10000;
 
-export class TranslationSubmitter extends BaseUser {
+export class TranslationSubmitter extends Contributor {
   /** Verifies the V2 submission confirmation toast. */
   async expectTranslationSubmittedToast(): Promise<void> {
     const submittedToast = this.page
@@ -47,7 +55,7 @@ export class TranslationSubmitter extends BaseUser {
   }
 
   /**
-   * Clicks the translate button for the specified chapter and story.
+   * Clicks on the translate button in the translation tab.
    *
    * The opportunity list can re-render after filtering, so the opportunity
    * and translate button are located again on each attempt.
@@ -59,36 +67,151 @@ export class TranslationSubmitter extends BaseUser {
     chapterName: string,
     storyName: string
   ): Promise<void> {
+    // The opportunity list re-renders whenever the language filter changes, so
+    // the opportunity is re-queried and clicked again if the modal does not
+    // open within the timeout.
     for (let attempt = 1; attempt <= translateButtonClickAttempts; attempt++) {
-      const opportunityItem = await getTranslationOpportunityCard(
-        this.page,
-        chapterName,
-        storyName
+      // The top navigation's menus open on mouseover and close only on
+      // mouseleave. Parking the pointer at the page origin fires the
+      // mouseleave that closes it.
+      await this.page.mouse.move(0, 0);
+
+      const opportunityItem =
+        await this.expectTranslationOpportunityToBePresentInTranslateTextTab(
+          chapterName,
+          storyName
+        );
+
+      if (!opportunityItem) {
+        throw new Error(
+          `Opportunity item for chapter ${chapterName} and story ${storyName} not found.`
+        );
+      }
+
+      const translateButton = opportunityItem.locator(
+        opportunityTranslateButtonSelector
       );
+      // On mobile layouts where the whole row is a button there is no inner
+      // button element, so the row itself is clicked instead. Scroll the
+      // button into view and make sure it is rendered before clicking. The
+      // button stays hidden while the opportunity data loads, and dispatching
+      // the click on the element itself prevents the sticky header from
+      // intercepting it.
+      const clickable =
+        (await translateButton.count()) > 0 ? translateButton : opportunityItem;
+      await clickable.scrollIntoViewIfNeeded();
+      await clickable.waitFor({
+        state: 'visible',
+        timeout: translateModalTimeoutMsecs,
+      });
+      await clickable.dispatchEvent('click');
 
-      const translateButton = opportunityItem
-        .locator(opportunityTranslateButtonSelector)
-        .first();
-
-      await translateButton.waitFor({state: 'visible'});
-      await translateButton.scrollIntoViewIfNeeded();
-      await translateButton.click();
-
+      // Verify that the translation editor is opened.
       try {
         await this.page
           .locator(translateTextModalHeaderContainerSelector)
-          .waitFor({
-            state: 'visible',
-            timeout: translateModalTimeoutMsecs,
-          });
-
+          .waitFor({state: 'visible', timeout: translateModalTimeoutMsecs});
+        showMessage(
+          `Element ${translateTextModalHeaderContainerSelector} is visible.`
+        );
         return;
       } catch (error) {
         if (attempt === translateButtonClickAttempts) {
           throw error;
         }
+        showMessage(
+          `Translation modal did not open for chapter ${chapterName} and ` +
+            `story ${storyName} on attempt ${attempt}. Retrying...`
+        );
       }
     }
+  }
+
+  /**
+   * Types text into the plain text input shown in the translation modal.
+   * @param text - The text to enter.
+   */
+  async typeTextInTranslationInput(text: string): Promise<void> {
+    await this.expectElementToBeVisible(textInputSelector);
+    await this.waitForElementToStabilize(textInputSelector);
+    await this.clearAllTextFrom(textInputSelector);
+    await this.typeInInputField(textInputSelector, text);
+  }
+
+  /**
+   * Checks if the translation opportunity is visible and matches the expected values.
+   * @param heading - The expected heading of the translation opportunity.
+   * @param subheading - The expected subheading of the translation opportunity.
+   * @param visible - Whether the translation opportunity should be visible or not.
+   */
+  async expectTranslationOpportunityToBePresentInTranslateTextTab(
+    heading: string,
+    subheading: string,
+    visible: boolean = true
+  ): Promise<Locator | null> {
+    const translationOpportunitiesPreset = await this.isElementVisible(
+      opportunityItemSelector
+    );
+
+    // Handle the case where the translation opportunity is not present.
+    if (!translationOpportunitiesPreset) {
+      if (visible) {
+        throw new Error(
+          `Translation opportunity for ${heading} in ${subheading} not found.`
+        );
+      } else {
+        showMessage(
+          `Success: Translation opportunity for ${heading} in ${subheading} not found.`
+        );
+        return null;
+      }
+    }
+
+    const opportunityItems = this.page.locator(opportunityItemSelector);
+    const itemCount = await opportunityItems.count();
+    for (let i = 0; i < itemCount; i++) {
+      const opportunityItem = opportunityItems.nth(i);
+      const headingElement = opportunityItem.locator(
+        opportunityItemHeadingSelector
+      );
+      const subheadingElement = opportunityItem.locator(
+        opportunitySubHeadingSelector
+      );
+
+      const headingTitle =
+        (await headingElement.getAttribute('title'))?.trim() ?? null;
+      const headingText = (await headingElement.textContent())?.trim() ?? null;
+      const subheadingTitle =
+        (await subheadingElement.getAttribute('title'))?.trim() ?? null;
+      const subheadingText =
+        (await subheadingElement.textContent())?.trim() ?? null;
+
+      const matchesHeading =
+        headingTitle === heading || headingText === heading;
+      const matchesSubheading = Boolean(
+        (subheadingTitle && subheadingTitle.includes(subheading)) ||
+          (subheadingText && subheadingText.includes(subheading))
+      );
+
+      if (matchesHeading && matchesSubheading) {
+        if (!visible) {
+          throw new Error(
+            `Failure: Translation opportunity for ${heading} in ${subheadingTitle || subheadingText} was found.`
+          );
+        }
+        return opportunityItem;
+      }
+    }
+
+    if (visible) {
+      throw new Error(
+        `Translation opportunity for ${heading} in ${subheading} not found.`
+      );
+    }
+    showMessage(
+      `Success: Translation opportunity for ${heading} in ${subheading} not found.`
+    );
+    return null;
   }
 
   /**

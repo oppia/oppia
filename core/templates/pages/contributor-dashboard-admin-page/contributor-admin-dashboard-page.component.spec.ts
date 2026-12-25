@@ -179,6 +179,13 @@ describe('Contributor dashboard Admin page', () => {
     Object.defineProperty($window.nativeWindow, 'innerWidth', {
       get: () => 1000,
     });
+    // Components detect mobile view via Math.min(innerWidth, screen.width),
+    // so screen.width is pinned high to keep the mocked innerWidth
+    // deterministic regardless of the test display size.
+    Object.defineProperty($window.nativeWindow.screen, 'width', {
+      get: () => 2000,
+      configurable: true,
+    });
 
     fetchAssignedLanguageIdsSpy = spyOn(
       contributorDashboardAdminStatsBackendApiService,
