@@ -16,7 +16,7 @@
  * @fileoverview Super Admin users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Page} from '@playwright/test';
 import {LoggedInUser} from './logged-in-user';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -335,6 +335,17 @@ export class SuperAdmin extends LoggedInUser {
     await this.expectTextContentToContain(
       actionStatusMessageSelector,
       statusMessage
+    );
+  }
+
+  /**
+   * Expects the action status message to be exactly the given text, apart
+   * from leading and trailing whitespace.
+   * @param {string} expectedMessage - The expected status message.
+   */
+  async expectActionSuccessMessage(expectedMessage: string): Promise<void> {
+    await expect(this.page.locator(actionStatusMessageSelector)).toHaveText(
+      expectedMessage
     );
   }
 

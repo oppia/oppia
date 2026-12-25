@@ -57,14 +57,14 @@ test.describe('Super Admin', function () {
 
   test('should be able to get number of users whose deletion is currently in progress', async function () {
     await superAdmin.getNumberOfPendingDeletionRequests();
-    await superAdmin.expectActionStatusMessageToBe(
+    await superAdmin.expectActionSuccessMessage(
       'The number of users that are being deleted is: 0'
     );
   });
 
   test('should be able to update Azure TTS service', async function () {
     await superAdmin.enableTextToSpeechSynthesisUsingCloudService();
-    await superAdmin.expectActionStatusMessageToBe('Success!');
+    await superAdmin.expectActionSuccessMessage('Success!');
   });
 
   test.afterAll(async function () {
