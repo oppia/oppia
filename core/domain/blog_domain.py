@@ -23,7 +23,7 @@ import re
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import html_cleaner  # pylint: disable=invalid-import-from
+from core.domain import blog_domain_errors, html_cleaner  # pylint: disable=invalid-import-from
 
 from typing import Final, List, Optional, TypedDict
 
@@ -480,21 +480,26 @@ class BlogPostSummary:
                 blog post is published or is going to be published.
 
         Raises:
-            ValidationErrors. Thumbnail filename provided is invalid.
+            BlogDomainError. Thumbnail filename provided is invalid.
         """
         if strict:
             if not isinstance(thumbnail_filename, str):
-                raise utils.ValidationError(
+                raise blog_domain_errors.InvalidThumbnailFilenameTypeError(
                     'Expected thumbnail filename to be a string, received: %s.'
                     % thumbnail_filename
                 )
 
         if thumbnail_filename == '':
-            raise utils.ValidationError(
+            raise blog_domain_errors.EmptyThumbnailFilenameError(
                 'Thumbnail filename should not be empty'
             )
 
-        utils.require_valid_image_filename(thumbnail_filename)
+        try:
+            utils.require_valid_image_filename(thumbnail_filename)
+        except utils.ValidationError as error:
+            raise blog_domain_errors.InvalidThumbnailFilenameError(
+                str(error)
+            ) from error
 
     def validate(self, strict: bool = False) -> None:
         """Validates various properties of the blog post summary object.
@@ -504,18 +509,18 @@ class BlogPostSummary:
                 blog post is published or is going to be published.
 
         Raises:
-            ValidationError. One or more attributes of blog post are invalid.
+            BlogDomainError. One or more attributes of the summary are invalid.
         """
         self.require_valid_title(self.title, strict)
         self.require_valid_tags(self.tags, strict)
         if strict:
             if not isinstance(self.url_fragment, str):
-                raise utils.ValidationError(
+                raise blog_domain_errors.InvalidUrlFragmentTypeError(
                     'Expected url fragment to be a string, received: %s.'
                     % self.url_fragment
                 )
             if not isinstance(self.thumbnail_filename, str):
-                raise utils.ValidationError(
+                raise blog_domain_errors.InvalidThumbnailFilenameTypeError(
                     'Expected thumbnail filename to be a string, received: %s.'
                     % self.thumbnail_filename
                 )
@@ -527,10 +532,12 @@ class BlogPostSummary:
             self.require_valid_url_fragment(self.url_fragment)
 
             if not self.summary:
-                raise utils.ValidationError('Summary can not be empty')
+                raise blog_domain_errors.EmptySummaryError(
+                    'Summary can not be empty'
+                )
 
         if not isinstance(self.summary, str):
-            raise utils.ValidationError(
+            raise blog_domain_errors.InvalidSummaryTypeError(
                 'Expected summary to be a string, received: %s' % self.summary
             )
 
@@ -542,27 +549,27 @@ class BlogPostSummary:
             url_fragment: str. The url fragment to validate.
 
         Raises:
-            ValidationErrors. URL fragment provided is invalid.
+            BlogDomainError. URL fragment provided is invalid.
         """
         if not isinstance(url_fragment, str):
-            raise utils.ValidationError(
+            raise blog_domain_errors.InvalidUrlFragmentTypeError(
                 'Blog Post URL Fragment field must be a string. '
                 'Received %s.' % (url_fragment)
             )
 
         if not url_fragment:
-            raise utils.ValidationError(
+            raise blog_domain_errors.EmptyUrlFragmentError(
                 'Blog Post URL Fragment field should not be empty.'
             )
 
         if len(url_fragment) > MAX_CHARS_IN_BLOG_POST_URL_FRAGMENT:
-            raise utils.ValidationError(
+            raise blog_domain_errors.UrlFragmentTooLongError(
                 'Blog Post URL Fragment field should not exceed %d characters.'
                 % MAX_CHARS_IN_BLOG_POST_URL_FRAGMENT
             )
 
         if not re.match(constants.VALID_URL_BLOG_FRAGMENT_REGEX, url_fragment):
-            raise utils.ValidationError(
+            raise blog_domain_errors.InvalidUrlFragmentCharactersError(
                 'Blog Post URL Fragment field contains invalid characters.'
                 'Only lowercase words, numbers separated by hyphens are'
                 ' allowed. Received %s.' % (url_fragment)
@@ -578,22 +585,24 @@ class BlogPostSummary:
                 blog post is published or is going to be published.
 
         Raises:
-            ValidationErrors. Title provided is invalid.
+            BlogDomainError. Title provided is invalid.
         """
         if not isinstance(title, str):
-            raise utils.ValidationError(
+            raise blog_domain_errors.InvalidTitleTypeError(
                 'Expected title to be a string, received: %s.' % title
             )
 
         if len(title) > constants.MAX_CHARS_IN_BLOG_POST_TITLE:
-            raise utils.ValidationError(
+            raise blog_domain_errors.TitleTooLongError(
                 'blog post title should at most have %d chars, received: %s'
                 % (constants.MAX_CHARS_IN_BLOG_POST_TITLE, title)
             )
 
         if strict:
             if not title:
-                raise utils.ValidationError('Title should not be empty')
+                raise blog_domain_errors.EmptyTitleError(
+                    'Title should not be empty'
+                )
 
     @classmethod
     def require_valid_tags(cls, tags: List[str], strict: bool) -> None:
@@ -605,44 +614,48 @@ class BlogPostSummary:
                 post is published or is going to be published.
 
         Raises:
-            ValidationErrors.One or more tags provided are invalid.
+            BlogDomainError. One or more tags provided are invalid.
         """
         for tag in tags:
             if not isinstance(tag, str):
-                raise utils.ValidationError(
+                raise blog_domain_errors.InvalidTagTypeError(
                     'Expected each tag in \'tags\' to be a string, received: '
                     '\'%s\'' % tag
                 )
 
             if not tag:
-                raise utils.ValidationError('Tag should not be empty.')
+                raise blog_domain_errors.EmptyTagError(
+                    'Tag should not be empty.'
+                )
 
             if not re.match(constants.BLOG_POST_TAG_REGEX, tag):
-                raise utils.ValidationError(
+                raise blog_domain_errors.InvalidTagCharactersError(
                     'Tags should only contain alphanumeric characters '
                     'and spaces, received: \'%s\'' % tag
                 )
 
             if not re.match(r'^[^\s]+(\s+[^\s]+)*$', tag):
-                raise utils.ValidationError(
+                raise blog_domain_errors.TagSurroundingWhitespaceError(
                     'Tags should not start or end with whitespace, received: '
                     '\'%s\'' % tag
                 )
 
             if re.search(r'\s\s+', tag):
-                raise utils.ValidationError(
+                raise blog_domain_errors.TagAdjacentWhitespaceError(
                     'Adjacent whitespace in tags should be collapsed, '
                     'received: \'%s\'' % tag
                 )
 
         if strict:
             if not tags:
-                raise utils.ValidationError(
+                raise blog_domain_errors.MissingTagsError(
                     'Atleast one tag should be selected'
                 )
 
         if len(set(tags)) != len(tags):
-            raise utils.ValidationError('Some tags duplicate each other')
+            raise blog_domain_errors.DuplicateTagsError(
+                'Some tags duplicate each other'
+            )
 
     def to_dict(self) -> BlogPostSummaryDict:
         """Returns a dict representing this blog post summary domain object.
