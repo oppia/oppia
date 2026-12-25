@@ -24,6 +24,7 @@ import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {AppConstants} from 'app.constants';
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
+import {SkillSummary} from 'domain/skill/skill-summary.model';
 import {Skill, SkillBackendDict} from 'domain/skill/skill.model';
 
 describe('Skill backend API service', () => {
@@ -118,7 +119,10 @@ describe('Skill backend API service', () => {
       version: 1,
     };
     const groupedSkillSummaries = {
-      topic: [skillSummaryBackendDict],
+      topic: [
+        skillSummaryBackendDict,
+        {...skillSummaryBackendDict, id: 'second'},
+      ],
     };
 
     const backendResponse = {
@@ -130,11 +134,19 @@ describe('Skill backend API service', () => {
     const expectedResponse = {
       skill: skill,
       assignedSkillTopicData: assignedSkillTopicData,
-      groupedSkillSummaries: groupedSkillSummaries,
+      groupedSkillSummaries: {
+        topic: groupedSkillSummaries.topic.map(summary =>
+          SkillSummary.createFromBackendDict(summary)
+        ),
+      },
     };
 
     skillBackendApiService.fetchSkillAsync('1').then(response => {
       expect(response).toEqual(expectedResponse);
+      response.groupedSkillSummaries.topic.forEach(summary => {
+        expect(summary).toEqual(jasmine.any(SkillSummary));
+      });
+      expect(response.groupedSkillSummaries.topic[0].languageCode).toBe('en');
     });
 
     let req = httpTestingController.expectOne('/skill_editor_handler/data/1');
