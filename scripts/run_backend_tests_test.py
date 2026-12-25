@@ -278,25 +278,6 @@ class RunBackendTestsTests(test_utils.GenericTestBase):
             os.path.join(_LOAD_TESTS_DIR, 'new_test.py'), test_modules
         )
 
-    def test_dist_directory_is_excluded_from_test_targets(self) -> None:
-        walked_paths: List[str] = []
-
-        def mock_listdir(unused_path: str) -> List[str]:
-            return ['dist', 'root_test.py']
-
-        def mock_walk(path: str) -> List[Tuple[str, List[str], List[str]]]:
-            walked_paths.append(path)
-            return []
-
-        with (
-            self.swap(os, 'listdir', mock_listdir),
-            self.swap(os, 'walk', mock_walk),
-        ):
-            test_targets = run_backend_tests.get_all_test_targets_from_path()
-
-        self.assertEqual(test_targets, ['root_test'])
-        self.assertNotIn(os.path.join(os.getcwd(), 'dist'), walked_paths)
-
     def test_subprocess_error_while_execution_throws_error(self) -> None:
 
         test_cmd = 'python -m scripts.run_backend_tests'

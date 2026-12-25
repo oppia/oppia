@@ -272,12 +272,8 @@ def get_all_test_targets_from_path(
         'core/tests/build_sources',
         '.direnv',
     ]
-    # The Angular build copies the entire `extensions/` directory, including
-    # its Python test files, into `dist/`. Those copies are build artifacts
-    # rather than test modules, so the top-level build output is skipped.
-    build_output_dirs = ['dist']
     for root in os.listdir(base_path):
-        if any(s in root for s in excluded_dirs) or root in build_output_dirs:
+        if any(s in root for s in excluded_dirs):
             continue
         if root.endswith('_test.py'):
             paths.append(os.path.join(base_path, root))
