@@ -32,11 +32,7 @@ import {MatAutocompleteHarness} from '@angular/material/autocomplete/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatButtonHarness} from '@angular/material/button/testing';
 import {MatCardModule} from '@angular/material/card';
-import {
-  MatDialog,
-  MatDialogModule,
-  MatDialogRef,
-} from '@angular/material/dialog';
+import {MatDialog, MatDialogModule} from '@angular/material/dialog';
 import {MatDialogHarness} from '@angular/material/dialog/testing';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
@@ -345,11 +341,9 @@ describe('Beam Jobs Tab Component', () => {
   });
 
   it('should show the job output', async () => {
-    const openDialog = spyOn(matDialog, 'open').and.callThrough();
-
-    backendApiService.getBeamJobRunOutput.and.returnValue(
-      of(new BeamJobRunResult('Lorem Ipsum', ''))
-    );
+    // The tab opens the dialog. Its contents and backend calls are tested in
+    // the dialog component spec, so this test needs no shared overlay.
+    const openDialog = spyOn(matDialog, 'open');
 
     component.jobNameControl.setValue('BarJob');
     fixture.detectChanges();
@@ -361,19 +355,10 @@ describe('Beam Jobs Tab Component', () => {
       })
     );
     await viewOutputButton.click();
-    // Assert the dialog opened by this component without querying the shared
-    // overlay container, which can be changing as other dialogs close.
     expect(openDialog).toHaveBeenCalledWith(ViewBeamJobOutputDialogComponent, {
       data: doneBarJob,
     });
-    const outputDialog = openDialog.calls.mostRecent()
-      .returnValue as MatDialogRef<ViewBeamJobOutputDialogComponent>;
-    expect(outputDialog.componentInstance.getOutput()).toBe('Lorem Ipsum');
-    outputDialog.close();
-
-    expect(backendApiService.getBeamJobRunOutput).toHaveBeenCalledWith(
-      doneBarJob
-    );
+    expect(openDialog).toHaveBeenCalledTimes(1);
 
     component.ngOnDestroy();
   });
