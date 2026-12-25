@@ -39,7 +39,7 @@ _PARSER.add_argument(
 )
 
 LCOV_FILE_PATH = os.path.join(os.pardir, 'karma_coverage_reports', 'lcov.info')
-RELEVANT_LCOV_LINE_PREFIXES = ['SF', 'LH', 'LF']
+RELEVANT_LCOV_LINE_PREFIXES = ['SF', 'LH', 'LF', 'DA']
 EXCLUDED_DIRECTORIES = [
     'node_modules/*',
 ]
@@ -119,6 +119,15 @@ class LcovStanzaRelevantLines:
             )
         self.covered_lines = int(match.group(1))
 
+        # DA records contain a line number, execution count and optional
+        # checksum. Use zero-count records for diagnostics only.
+        self.uncovered_line_numbers = sorted(
+            int(line_number)
+            for line_number in re.findall(
+                r'^DA:(\d+),0(?:,.*)?$', stanza, re.MULTILINE
+            )
+        )
+
 
 def get_stanzas_from_lcov_file() -> List[LcovStanzaRelevantLines]:
     """Get all stanzas from a lcov file. The lcov file gather all the frontend
@@ -127,6 +136,7 @@ def get_stanzas_from_lcov_file() -> List[LcovStanzaRelevantLines]:
     SF: file path
     FNF: total functions
     FNH: functions covered
+    DA: line number, execution count, optional checksum
     LF: total lines
     LH: lines covered
     BRF: total branches
@@ -224,8 +234,19 @@ def check_coverage_changes(files_to_check: Optional[List[str]] = None) -> None:
             if total_lines != covered_lines:
                 errors += (
                     '\033[1m{}\033[0m seems to be not completely tested.'
-                    ' Make sure it\'s fully covered.\n'.format(file_path)
+                    ' Make sure it\'s fully covered.'.format(file_path)
                 )
+                if stanza.uncovered_line_numbers:
+                    errors += ' Uncovered lines: {}.\n'.format(
+                        ', '.join(
+                            str(line_number)
+                            for line_number in stanza.uncovered_line_numbers
+                        )
+                    )
+                else:
+                    errors += (
+                        ' Uncovered line numbers unavailable in LCOV report.\n'
+                    )
         else:
             if total_lines == covered_lines:
                 errors += (
@@ -259,6 +280,9 @@ def check_coverage_changes(files_to_check: Optional[List[str]] = None) -> None:
         print('------------------------------------')
         print('Frontend Coverage Checks Not Passed.')
         print('------------------------------------')
+        # Flush earlier test output so the failure details appear at the end
+        # even when standard output is buffered in CI.
+        sys.stdout.flush()
         logging.error(errors)
         sys.exit(1)
     else:
