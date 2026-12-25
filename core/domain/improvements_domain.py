@@ -23,6 +23,7 @@ import re
 
 from core import feconf, utils
 from core.constants import constants
+from core.domain import improvements_domain_errors
 
 from typing import Final, Optional, TypedDict
 
@@ -171,51 +172,53 @@ class TaskEntry:
                 invalid.
         """
         if self.entity_type not in ALLOWED_ENTITY_TYPES:
-            raise utils.ValidationError(
+            raise improvements_domain_errors.InvalidEntityTypeError(
                 'Invalid entity_type: %s, expected one of %s.'
                 % (self.entity_type, ALLOWED_ENTITY_TYPES)
             )
 
         if not re.match(constants.ENTITY_ID_REGEX, self.entity_id):
-            raise utils.ValidationError(
+            raise improvements_domain_errors.InvalidEntityIdError(
                 'Invalid entity_id: %s.' % self.entity_id
             )
 
         if self.entity_version < 1:
-            raise utils.ValidationError(
+            raise improvements_domain_errors.InvalidEntityVersionError(
                 'Expected entity_version to be at least 1, received %s.'
                 % self.entity_version
             )
 
         if self.task_type not in ALLOWED_TASK_TYPES:
-            raise utils.ValidationError(
+            raise improvements_domain_errors.InvalidTaskTypeError(
                 'Invalid task_type: %s, expected one of %s.'
                 % (self.task_type, ALLOWED_TASK_TYPES)
             )
 
         if self.target_type not in ALLOWED_TARGET_TYPES:
-            raise utils.ValidationError(
+            raise improvements_domain_errors.InvalidTargetTypeError(
                 'Invalid target_type: %s, expected one of %s.'
                 % (self.target_type, ALLOWED_TARGET_TYPES)
             )
 
         if not self.target_id:
-            raise utils.ValidationError('Expected target_id to be non-empty.')
+            raise improvements_domain_errors.InvalidTargetIdError(
+                'Expected target_id to be non-empty.'
+            )
 
         if self.issue_description is not None and not self.issue_description:
-            raise utils.ValidationError(
+            raise improvements_domain_errors.InvalidIssueDescriptionError(
                 'Expected issue_description to be None or non-empty.'
             )
 
         if self.status not in ALLOWED_STATUSES:
-            raise utils.ValidationError(
+            raise improvements_domain_errors.InvalidTaskStatusError(
                 'Invalid status: %s, expected one of %s.'
                 % (self.status, ALLOWED_STATUSES)
             )
 
         if self.status == constants.TASK_STATUS_RESOLVED:
             if self.resolver_id is None:
-                raise utils.ValidationError(
+                raise improvements_domain_errors.InvalidResolutionDetailsError(
                     'Expected a resolved task to have a resolver_id.'
                 )
             # Wipeout replaces resolver_id with a pseudonymous ID, so those
@@ -223,16 +226,16 @@ class TaskEntry:
             if not utils.is_user_id_valid(
                 self.resolver_id, allow_pseudonymous_id=True
             ):
-                raise utils.ValidationError(
+                raise improvements_domain_errors.InvalidResolutionDetailsError(
                     'Invalid resolver_id: %s.' % self.resolver_id
                 )
             if self.resolved_on is None:
-                raise utils.ValidationError(
+                raise improvements_domain_errors.InvalidResolutionDetailsError(
                     'Expected a resolved task to have a resolved_on time.'
                 )
         else:
             if self.resolver_id is not None or self.resolved_on is not None:
-                raise utils.ValidationError(
+                raise improvements_domain_errors.InvalidResolutionDetailsError(
                     'Expected a task with status %s to have no resolver_id '
                     'or resolved_on.' % self.status
                 )
