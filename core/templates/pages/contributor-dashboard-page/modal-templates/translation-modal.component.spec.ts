@@ -1026,7 +1026,7 @@ describe('Translation Modal Component', () => {
       expect(component.textToTranslateAsString).toBe('');
     });
 
-    it('should utilize the modify translations opportunity when available', () => {
+    it('should utilize the modify translations opportunity when available without exposing a stale queue index', fakeAsync(() => {
       const modifyOnlyFixture = TestBed.createComponent(
         TranslationModalComponent
       );
@@ -1045,8 +1045,20 @@ describe('Translation Modal Component', () => {
         textToTranslate: 'Current content in English.',
         currentContentTranslation: translationContent,
       };
-      modifyOnlyComponent.ngOnInit();
+      spyOn(translateTextService, 'getActiveIndex').and.returnValue(3);
+      spyOn(modifyOnlyComponent, 'computePanelOverflowState').and.stub();
+      spyOn(
+        modifyOnlyComponent,
+        'computeTranslationEditorOverflowState'
+      ).and.stub();
+      modifyOnlyFixture.detectChanges();
+      flushMicrotasks();
+      modifyOnlyFixture.detectChanges();
 
+      const source: HTMLElement = modifyOnlyFixture.nativeElement.querySelector(
+        '.oppia-text-to-translate-container'
+      );
+      expect(source.getAttribute('data-translation-index')).toBeNull();
       expect(modifyOnlyComponent.subheading).toBe('Introduction');
       expect(modifyOnlyComponent.heading).toBe('Update Translation');
       expect(modifyOnlyComponent.textToTranslate).toBe(
@@ -1057,7 +1069,7 @@ describe('Translation Modal Component', () => {
         'Current translated content.'
       );
       expect(modifyOnlyComponent.activeDataFormat).toBe('html');
-    });
+    }));
   });
 
   describe('when clicking on the translatable content', () => {
@@ -1126,6 +1138,51 @@ describe('Translation Modal Component', () => {
   });
 
   describe('when skipping the active translation', () => {
+    it('should render the next queue index when consecutive items have identical text', fakeAsync(() => {
+      spyOn(component, 'computePanelOverflowState').and.stub();
+      spyOn(component, 'computeTranslationEditorOverflowState').and.stub();
+      fixture.detectChanges();
+
+      const req = httpTestingController.expectOne(
+        '/gettranslatabletexthandler?exp_id=1&language_code=es'
+      );
+      req.flush({
+        state_names_to_content_id_mapping: {
+          stateName1: {
+            contentId1: getContentTranslatableItemWithText('Same text'),
+          },
+          stateName2: {
+            contentId2: getContentTranslatableItemWithText('Same text'),
+          },
+        },
+        version: 1,
+      });
+      flushMicrotasks();
+      fixture.detectChanges();
+
+      const getSourceIndex = (): string | null => {
+        const source: HTMLElement = fixture.nativeElement.querySelector(
+          '.oppia-text-to-translate-container'
+        );
+        return source.getAttribute('data-translation-index');
+      };
+
+      expect(component.textToTranslate).toBe('Same text');
+      expect(translateTextService.activeContentId).toBe('contentId1');
+      expect(getSourceIndex()).toBe('0');
+
+      component.skipActiveTranslation();
+      fixture.detectChanges();
+      expect(component.textToTranslate).toBe('Same text');
+      expect(translateTextService.activeContentId).toBe('contentId2');
+      expect(getSourceIndex()).toBe('1');
+
+      component.returnToPreviousTranslation();
+      fixture.detectChanges();
+      expect(translateTextService.activeContentId).toBe('contentId1');
+      expect(getSourceIndex()).toBe('0');
+    }));
+
     describe('when there is available text', () => {
       beforeEach(fakeAsync(() => {
         spyOn(translateTextService, 'init').and.callThrough();
