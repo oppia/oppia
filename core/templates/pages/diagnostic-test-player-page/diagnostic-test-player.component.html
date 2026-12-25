@@ -79,7 +79,7 @@
             </oppia-topic-summary-tile>
             <div class="oppia-start-button">
               <button class="btn oppia-start-topic-button" (click)="getRecommendationAcceptanceEvent(topicSummary.getName())">
-                <a class="oppia-anchor-tag-under-button"
+                <a class="oppia-anchor-tag-under-button oppia-focus-indicator-white"
                    [href]="getTopicUrlFromUrlFragment(topicSummary.getUrlFragment())">
                   {{getTopicButtonText(topicSummary.getName())}}
                 </a>
