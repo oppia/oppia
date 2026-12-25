@@ -266,6 +266,17 @@ describe('Goals tab Component', () => {
     fixture.detectChanges();
   });
 
+  it('should render incomplete and completed goal headings as h2 elements', () => {
+    const tab: HTMLElement = fixture.nativeElement;
+    const headings = tab.querySelectorAll('h2');
+    expect(
+      Array.from(headings, heading => heading.textContent?.trim())
+    ).toEqual([
+      'I18N_LEARNER_DASHBOARD_INCOMPLETE_SECTION',
+      'I18N_LEARNER_DASHBOARD_COMPLETED_SECTION',
+    ]);
+  });
+
   it('should open add-goals-modal when add goal button is clicked', () => {
     fixture.detectChanges();
 

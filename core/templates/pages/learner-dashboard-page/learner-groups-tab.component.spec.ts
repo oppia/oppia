@@ -107,6 +107,15 @@ describe('Learner groups tab Component', () => {
     fixture.detectChanges();
   });
 
+  it('should render the learner groups title as the page heading', () => {
+    const groups: HTMLElement = fixture.nativeElement;
+    const headings = groups.querySelectorAll('h1');
+    expect(headings.length).toBe(1);
+    expect(headings[0].textContent?.trim()).toBe(
+      'I18N_LEARNER_DASHBOARD_LEARNER_GROUPS_SECTION'
+    );
+  });
+
   it('should initialize correctly', fakeAsync(() => {
     spyOn(windowDimensionsService, 'isWindowNarrow').and.returnValue(false);
     spyOn(

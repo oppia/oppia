@@ -206,6 +206,17 @@ describe('Progress Tab Component', () => {
     fixture.detectChanges();
   });
 
+  it('should render incomplete and completed progress headings as h2 elements', () => {
+    const tab: HTMLElement = fixture.nativeElement;
+    const headings = tab.querySelectorAll('h2');
+    expect(
+      Array.from(headings, heading => heading.textContent?.trim())
+    ).toEqual([
+      'I18N_LEARNER_DASHBOARD_INCOMPLETE_SECTION',
+      'I18N_LEARNER_DASHBOARD_COMPLETED_SECTION',
+    ]);
+  });
+
   it('should set the goal ids and topic masteries on init', () => {
     component.currentGoals = [component.partiallyLearntTopicsList[0]];
     component.partialTopicMastery = [];
@@ -227,7 +238,14 @@ describe('Progress Tab Component', () => {
     component.partiallyLearntTopicsList = [];
     component.learntTopicsList = [];
 
+    fixture.detectChanges();
+
     expect(component.isLearnerStateEmpty()).toBe(true);
+    const progress: HTMLElement = fixture.nativeElement;
+    expect(
+      progress.querySelector('.oppia-learner-dash-progress-empty-text')
+    ).not.toBeNull();
+    expect(progress.querySelector('h2, h3')).toBeNull();
   });
 
   it('should return false when there are only partially learnt topics', () => {

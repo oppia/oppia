@@ -29,6 +29,8 @@
 .learner-groups-tab .learner-groups-section-heading {
   color: #00645c;
   font-size: 24px;
+  font-weight: bold;
+  line-height: 1.1;
   margin: 0;
 }
 

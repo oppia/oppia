@@ -152,7 +152,10 @@ export class LearnerDashboardPageComponent implements OnInit, OnDestroy {
         this.allTopics = responseData.allTopicsList;
         this.activeSection =
           LearnerDashboardPageConstants.LEARNER_DASHBOARD_SECTION_I18N_IDS.HOME;
-        if (this.urlService.getUrlParams().active_tab === 'learner-groups') {
+        if (
+          this.LEARNER_GROUP_FEATURE_IS_ENABLED &&
+          this.urlService.getUrlParams().active_tab === 'learner-groups'
+        ) {
           this.activeSection =
             LearnerDashboardPageConstants.LEARNER_DASHBOARD_SECTION_I18N_IDS.LEARNER_GROUPS;
         }

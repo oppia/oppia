@@ -11,7 +11,7 @@
   </div>
   <ng-container *ngIf="currentGoals.length !== 0">
     <div class="e2e-test-current-goals-section">
-      <p class="oppia-learner-dash-goals-heading e2e-test-goals-heading"> {{ 'I18N_LEARNER_DASHBOARD_INCOMPLETE_SECTION' | translate }} </p>
+      <h2 class="oppia-learner-dash-goals-heading e2e-test-goals-heading"> {{ 'I18N_LEARNER_DASHBOARD_INCOMPLETE_SECTION' | translate }} </h2>
       <hr color="#00645c" class="mt-2 mb-4" size="2" width="100%">
       <ng-container *ngFor="let goal of currentGoals">
         <oppia-goal-list [goalTopic]="goal">
@@ -24,7 +24,7 @@
   </ng-container>
   <ng-container *ngIf="completedGoals.length !== 0">
     <div class="e2e-test-completed-goals-section">
-      <p class="oppia-learner-dash-goals-heading e2e-test-goals-heading"> {{ 'I18N_LEARNER_DASHBOARD_COMPLETED_SECTION' | translate }} </p>
+      <h2 class="oppia-learner-dash-goals-heading e2e-test-goals-heading"> {{ 'I18N_LEARNER_DASHBOARD_COMPLETED_SECTION' | translate }} </h2>
       <hr color="#00645c" class="mt-2 mb-4" size="2" width="100%">
       <ng-container *ngFor="let goal of completedGoals">
         <oppia-goal-list [goalTopic]="goal"></oppia-goal-list>
