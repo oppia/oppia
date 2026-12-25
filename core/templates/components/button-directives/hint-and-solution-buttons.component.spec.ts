@@ -519,6 +519,61 @@ describe('HintAndSolutionButtonsComponent', () => {
     }
   );
 
+  it('should update the live region when the hint opens and closes', () => {
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const liveRegion = host.querySelector('[aria-live="polite"]');
+    expect(liveRegion?.textContent).toBe('');
+
+    hintsAndSolutionManagerService.showTooltip();
+    fixture.detectChanges();
+
+    expect(host.querySelector('[aria-live="polite"]')).toBe(liveRegion);
+    expect(liveRegion?.textContent).toBe('I18N_HINT_NEED_HELP');
+    expect(liveRegion?.getAttribute('aria-atomic')).toBe('true');
+    expect(liveRegion?.querySelector('button')).toBeNull();
+
+    const closeButton = host.querySelector<HTMLButtonElement>(
+      '.hint-box .btn-close'
+    );
+    closeButton?.click();
+    fixture.detectChanges();
+
+    expect(liveRegion?.textContent).toBe('');
+    expect(host.querySelector('.hint-box')).toBeNull();
+  });
+
+  it('should keep the hint live region empty in an iframe', () => {
+    fixture.detectChanges();
+    component.iframed = true;
+    hintsAndSolutionManagerService.showTooltip();
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('[aria-live="polite"]')?.textContent).toBe('');
+    expect(host.querySelector('.hint-box')).toBeNull();
+  });
+
+  it('should wait for the latest card before updating the hint live region', () => {
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const liveRegion = host.querySelector('[aria-live="polite"]');
+
+    component.currentlyOnLatestCard = false;
+    hintsAndSolutionManagerService.showTooltip();
+    fixture.detectChanges();
+
+    expect(host.querySelector('[aria-live="polite"]')).toBe(liveRegion);
+    expect(liveRegion?.textContent).toBe('');
+    expect(host.querySelector('.hint-box')).toBeNull();
+
+    component.currentlyOnLatestCard = true;
+    fixture.detectChanges();
+
+    expect(host.querySelector('[aria-live="polite"]')).toBe(liveRegion);
+    expect(liveRegion?.textContent).toBe('I18N_HINT_NEED_HELP');
+  });
+
   it(
     "should show 'Need help? View a hint for this" + " problem!' tooltip",
     () => {
