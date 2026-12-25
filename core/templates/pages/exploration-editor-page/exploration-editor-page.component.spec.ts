@@ -1124,6 +1124,27 @@ describe('Exploration editor page component', () => {
       expect(rs.navigateToFeedbackTab).toHaveBeenCalled();
     }));
 
+    it('should open the card in the URL when the page loads', fakeAsync(() => {
+      explorationData.version = 1;
+      const stateEditorService = TestBed.inject(StateEditorService);
+      spyOn(stateEditorService, 'getActiveStateName').and.returnValue(null);
+      spyOn(stateEditorService, 'setActiveStateName');
+      isLocationSetToNonStateEditorTabSpy.and.returnValue(false);
+      spyOn(rs, 'getCurrentStateFromLocationPath').and.returnValue('Final');
+      spyOn(rs, 'navigateToFeedbackTab');
+
+      component.initExplorationPage();
+      tick();
+
+      expect(stateEditorService.setActiveStateName).toHaveBeenCalledWith(
+        'Final'
+      );
+      expect(rs.navigateToFeedbackTab).not.toHaveBeenCalled();
+
+      flush();
+      discardPeriodicTasks();
+    }));
+
     it('should react when exploration property changes', () => {
       ets.init('Exploration Title');
       mockExplorationPropertyChangedEventEmitter.emit();

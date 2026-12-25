@@ -345,18 +345,22 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
       this.graphDataService.recompute();
 
       const activeStateName = this.stateEditorService.getActiveStateName();
+      const currentStateName =
+        this.routerService.getCurrentStateFromLocationPath();
 
       if (
         !activeStateName ||
         !this.explorationStatesService.getState(activeStateName)
       ) {
+        // Open the card in the URL directly, so that the editor does not
+        // show the first card and then switch to it.
         this.stateEditorService.setActiveStateName(
-          this.explorationInitStateNameService.displayed as string
+          currentStateName &&
+            explorationData.states.hasOwnProperty(currentStateName)
+            ? currentStateName
+            : (this.explorationInitStateNameService.displayed as string)
         );
       }
-
-      const currentStateName =
-        this.routerService.getCurrentStateFromLocationPath();
 
       if (
         !this.routerService.isLocationSetToNonStateEditorTab() &&
