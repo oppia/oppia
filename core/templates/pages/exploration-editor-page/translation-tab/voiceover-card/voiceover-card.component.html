@@ -45,6 +45,9 @@
         <div class="voiceover-action-buttons">
           <button (click)="toggleAudioNeedsUpdate()"
                   class="e2e-test-audio-status-update-button"
+                  [attr.aria-label]="manualVoiceover.needsUpdate
+                    ? 'Audio status, needs update'
+                    : 'Audio status, up to date'"
                   [disabled]="doesTranslationForActiveContentNeedsUpdate()"
                   [ngClass]="manualVoiceover.needsUpdate == true ? 'needs-update-button-icon' : 'does-not-needs-update-button-icon'">
             <mat-icon matTooltip="Audio needs update"
@@ -59,6 +62,7 @@
           </button>
 
           <button (click)="deleteManualVoiceover()"
+                  aria-label="Delete voiceover"
                   class="delete-manual-voiceover-icon e2e-test-delete-voiceover-button">
             <mat-icon matTooltip="Delete voiceover">delete</mat-icon>
           </button>
