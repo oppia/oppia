@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import datetime
 
-from core import feconf, utils
+from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.domain import (
     exp_domain,
@@ -37,6 +37,7 @@ from core.jobs import job_test_utils
 from core.jobs.batch_jobs import suggestion_stats_computation_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
+from core.tests import test_utils
 
 from typing import Dict, Final, List, Optional, Tuple, Type, Union
 
@@ -1740,12 +1741,10 @@ class GenerateContributionStatsJobTests(job_test_utils.JobTestBase):
             )
         )
 
-    def test_prefers_translation_opportunity_over_exploration_opportunity(
-        self,
-    ) -> None:
-        self._create_accepted_translation_suggestion(
-            'exploration', self.EXP_1_ID
-        )
+    def _create_exploration_opportunity_model(self) -> None:
+        """Creates an ExplorationOpportunitySummaryModel for EXP_1_ID, with
+        TOPIC_1_ID as its topic.
+        """
         exp_opportunity_model = self.create_model(
             opportunity_models.ExplorationOpportunitySummaryModel,
             id=self.EXP_1_ID,
@@ -1758,6 +1757,19 @@ class GenerateContributionStatsJobTests(job_test_utils.JobTestBase):
         )
         exp_opportunity_model.update_timestamps()
         exp_opportunity_model.put()
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+        ]
+    )
+    def test_uses_translation_opportunity_of_exploration_when_flag_is_on(
+        self,
+    ) -> None:
+        self._create_accepted_translation_suggestion(
+            'exploration', self.EXP_1_ID
+        )
+        self._create_exploration_opportunity_model()
         self._create_topic(self.TOPIC_2_ID, 'topic-two')
         self._create_translation_opportunity_model(
             'exploration', self.EXP_1_ID, [self.TOPIC_2_ID]
@@ -1787,6 +1799,66 @@ class GenerateContributionStatsJobTests(job_test_utils.JobTestBase):
             )
         )
 
+    def test_uses_exploration_opportunity_when_flag_is_off(
+        self,
+    ) -> None:
+        self._create_accepted_translation_suggestion(
+            'exploration', self.EXP_1_ID
+        )
+        self._create_exploration_opportunity_model()
+        self._create_topic(self.TOPIC_2_ID, 'topic-two')
+        self._create_translation_opportunity_model(
+            'exploration', self.EXP_1_ID, [self.TOPIC_2_ID]
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION CONTRIBUTION STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION REVIEW STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNotNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_1_ID
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_2_ID
+            )
+        )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+        ]
+    )
+    def test_ignores_exploration_opportunity_when_flag_is_on(self) -> None:
+        self._create_accepted_translation_suggestion(
+            'exploration', self.EXP_1_ID
+        )
+        self._create_exploration_opportunity_model()
+
+        self.assert_job_output_is_empty()
+
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_1_ID
+            )
+        )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+        ]
+    )
     def test_uses_first_existing_topic_of_translation_opportunity(
         self,
     ) -> None:
@@ -1818,6 +1890,11 @@ class GenerateContributionStatsJobTests(job_test_utils.JobTestBase):
             )
         )
 
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+        ]
+    )
     def test_deletes_stats_of_translation_targets_whose_topic_was_deleted(
         self,
     ) -> None:

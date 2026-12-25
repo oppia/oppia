@@ -20,9 +20,10 @@ from __future__ import annotations
 
 import datetime
 
-from core import feconf, utils
+from core import feature_flag_list, feconf, utils
 from core.domain import (
     exp_domain,
+    feature_flag_services,
     html_cleaner,
     opportunity_services,
     skill_services,
@@ -90,10 +91,11 @@ class GetTopicIdsOfTranslationTargets(beam.PTransform):  # type: ignore[misc]
     """Returns the topic that each translation target (e.g.
     'exploration.<exp_id>' or 'skill.<skill_id>') belongs to.
 
-    The topic is taken from the TranslationOpportunityModel of the target when
-    one exists. Otherwise, the older ExplorationOpportunitySummaryModel is used,
-    since explorations that were published before the new opportunity models were
-    introduced only have the older model.
+    If the feature flag for the new translation opportunities is on, the topic
+    is taken only from the TranslationOpportunityModel. If it is off, the topic
+    of an exploration is taken from the ExplorationOpportunitySummaryModel. The
+    other targets, e.g. skills, only have a TranslationOpportunityModel, so it
+    is always used for them. The live stats updates use the same rule.
 
     This is shared by the jobs that generate the contribution stats and the
     total contribution stats, so that both of them count the same suggestions.
@@ -112,6 +114,47 @@ class GetTopicIdsOfTranslationTargets(beam.PTransform):  # type: ignore[misc]
             '<entity_type>.<entity_id>', and their topic IDs. Targets that are
             not part of any topic are not included.
         """
+        with datastore_services.get_ndb_context():
+            new_opportunities_are_enabled = feature_flag_services.is_feature_flag_enabled(
+                feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS.value,
+                None,
+            )
+
+        existing_topic_ids = (
+            pbegin
+            | 'Get all non-deleted topic models'
+            >> ndb_io.GetModels(
+                topic_models.TopicModel.get_all(include_deleted=False)
+            )
+            | 'Get topic IDs' >> beam.Map(lambda model: model.id)
+            | 'Combine topic IDs into a set' >> beam.combiners.ToSet()
+        )
+        translation_opportunity_topic_ids = (
+            pbegin
+            | 'Get all non-deleted translation opportunity models'
+            >> ndb_io.GetModels(
+                opportunity_models.TranslationOpportunityModel.get_all(
+                    include_deleted=False
+                )
+            )
+            | 'Remove explorations if the feature flag is off'
+            >> beam.Filter(
+                lambda model: (
+                    new_opportunities_are_enabled
+                    or model.entity_type != feconf.ENTITY_TYPE_EXPLORATION
+                )
+            )
+            | 'Get first existing topic of translation opportunities'
+            >> beam.FlatMap(
+                self._get_target_and_first_existing_topic_id,
+                beam.pvalue.AsSingleton(existing_topic_ids),
+            )
+        )
+        if new_opportunities_are_enabled:
+            return translation_opportunity_topic_ids
+
+        # An ExplorationOpportunitySummaryModel is deleted together with its
+        # topic, so its topic always exists.
         exp_opportunity_topic_ids = (
             pbegin
             | 'Get all non-deleted opportunity models'
@@ -128,90 +171,33 @@ class GetTopicIdsOfTranslationTargets(beam.PTransform):  # type: ignore[misc]
                 )
             )
         )
-        translation_opportunity_topic_ids = (
-            pbegin
-            | 'Get all non-deleted translation opportunity models'
-            >> ndb_io.GetModels(
-                opportunity_models.TranslationOpportunityModel.get_all(
-                    include_deleted=False
-                )
-            )
-            | 'Key translation opportunity topics by target'
-            >> beam.Map(lambda model: (model.id, model.topic_ids))
-        )
-        # TranslationOpportunityModels can still point to a topic that was
-        # deleted, so only topics that still exist are used for them.
-        existing_topic_ids = (
-            pbegin
-            | 'Get all non-deleted topic models'
-            >> ndb_io.GetModels(
-                topic_models.TopicModel.get_all(include_deleted=False)
-            )
-            | 'Get topic IDs' >> beam.Map(lambda model: model.id)
-            | 'Combine topic IDs into a set' >> beam.combiners.ToSet()
-        )
         return (
-            {
-                'new': translation_opportunity_topic_ids,
-                'legacy': exp_opportunity_topic_ids,
-            }
-            | 'Merge topics of translation targets' >> beam.CoGroupByKey()
-            | 'Choose topic of each translation target'
-            >> beam.Map(
-                lambda target_and_topic_ids, topic_ids_that_exist: (
-                    self._choose_topic_id_of_translation_target(
-                        target_and_topic_ids[0],
-                        target_and_topic_ids[1],
-                        topic_ids_that_exist,
-                    )
-                ),
-                beam.pvalue.AsSingleton(existing_topic_ids),
-            )
-            # Targets that are not part of any topic (e.g. a skill whose only
-            # topic was deleted) do not get any stats.
-            | 'Remove translation targets without a topic'
-            >> beam.Filter(
-                lambda target_and_topic: target_and_topic[1] is not None
-            )
-        )
+            translation_opportunity_topic_ids,
+            exp_opportunity_topic_ids,
+        ) | 'Merge topics of translation targets' >> beam.Flatten()
 
     @staticmethod
-    def _choose_topic_id_of_translation_target(
-        target: str,
-        topic_ids: Dict[str, Iterable[Union[str, List[str]]]],
+    def _get_target_and_first_existing_topic_id(
+        model: opportunity_models.TranslationOpportunityModel,
         existing_topic_ids: Set[str],
-    ) -> Tuple[str, Optional[str]]:
-        """Chooses the topic ID that the stats of a translation target belong
-        to.
+    ) -> Iterator[Tuple[str, str]]:
+        """Gets the translation target of the given model and the first of its
+        topics that still exists. A TranslationOpportunityModel can keep the ID
+        of a topic that was deleted, so such topics are skipped.
 
         Args:
-            target: str. The translation target, in the form
-                '<entity_type>.<entity_id>'.
-            topic_ids: dict(str, iterable(str|list(str))). The topic IDs of
-                the target, keyed by the opportunity model they come from:
-                'new' for TranslationOpportunityModel (a list of topic IDs) and
-                'legacy' for ExplorationOpportunitySummaryModel (one topic ID).
+            model: TranslationOpportunityModel. The translation opportunity.
             existing_topic_ids: set(str). The IDs of all topics that exist.
 
-        Returns:
-            tuple(str, str|None). The target and its topic ID. The topic ID is
-            None if the target should not get any stats.
+        Yields:
+            tuple(str, str). The translation target and its topic ID. Nothing
+            is yielded if none of the topics exist, since such a target should
+            not get any stats.
         """
-        new_topic_id_lists = list(topic_ids['new'])
-        if new_topic_id_lists:
-            # When a topic is deleted, the TranslationOpportunityModels of its
-            # explorations still keep the deleted topic's ID, so only topics
-            # that still exist are used. If none is left, the target gets no
-            # stats.
-            for topic_id in new_topic_id_lists[0]:
-                if topic_id in existing_topic_ids:
-                    return (target, topic_id)
-            return (target, None)
-        # Every target comes from at least one of the two opportunity models,
-        # so a target without a TranslationOpportunityModel has a legacy one.
-        # The legacy model is deleted together with its topic, so its topic
-        # always exists.
-        return (target, str(list(topic_ids['legacy'])[0]))
+        for topic_id in model.topic_ids:
+            if topic_id in existing_topic_ids:
+                yield (model.id, topic_id)
+                return
 
 
 # TODO(#15613): Here we use MyPy ignore because Apache Beam lacks type hints.
@@ -375,7 +361,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
             | 'Group skill opportunity by ID' >> beam.GroupBy(lambda m: m.id)
         )
 
-        exp_opportunity_to_submitted_suggestions = (
+        translation_target_to_submitted_suggestions = (
             {
                 'suggestion': translation_suggestions_grouped_by_target,
                 'topic_id': translation_target_topic_ids,
@@ -383,7 +369,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
             | 'Merge models' >> beam.CoGroupByKey()
             | 'Get rid of key submitted objects' >> beam.Values()  # pylint: disable=no-value-for-parameter
         )
-        exp_opportunity_to_reviewed_suggestions = (
+        translation_target_to_reviewed_suggestions = (
             {
                 'suggestion': (
                     reviewed_translation_suggestions_grouped_by_target
@@ -411,7 +397,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
         )
 
         translation_contribution_stats_keys_and_results = (
-            exp_opportunity_to_submitted_suggestions
+            translation_target_to_submitted_suggestions
             | 'Generate translation contribution stats'
             >> beam.ParDo(
                 lambda x: self._generate_translation_stats(
@@ -422,7 +408,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
             )
         )
         translation_review_stats_keys_and_results = (
-            exp_opportunity_to_reviewed_suggestions
+            translation_target_to_reviewed_suggestions
             | 'Generate translation review stats'
             >> beam.ParDo(
                 lambda x: self._generate_translation_stats(
@@ -463,7 +449,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
             )
         )
 
-        user_contribution_stats_models = (
+        user_translation_contribution_stats_models = (
             translation_contribution_stats_keys_and_results
             | 'Filter contribution ok results'
             >> beam.Filter(lambda key_and_result: key_and_result[1].is_ok())
@@ -484,7 +470,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
             | 'Generate contribution models from stats'
             >> beam.MapTuple(self._generate_translation_contribution_model)
         )
-        user_review_stats_models = (
+        user_translation_review_stats_models = (
             translation_review_stats_keys_and_results
             | 'Filter ok review results'
             >> beam.Filter(lambda key_and_result: key_and_result[1].is_ok())
@@ -532,7 +518,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
             >> beam.MapTuple(self._generate_question_review_model)
         )
 
-        user_stats_error_job_run_results = (
+        user_translation_contribution_stats_error_job_run_results = (
             translation_contribution_stats_keys_and_results
             | 'Filter contribution err results'
             >> beam.Filter(lambda key_and_result: key_and_result[1].is_err())
@@ -542,7 +528,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
             | 'Transform contribution result to job run result'
             >> (job_result_transforms.ResultsToJobRunResults())
         )
-        user_review_stats_error_job_run_results = (
+        user_translation_review_stats_error_job_run_results = (
             translation_review_stats_keys_and_results
             | 'Filter review err results'
             >> beam.Filter(lambda key_and_result: key_and_result[1].is_err())
@@ -580,14 +566,14 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
         stale_translation_contribution_stats_models = (
             self._get_stale_stats_models(
                 suggestion_models.TranslationContributionStatsModel,
-                user_contribution_stats_models,
+                user_translation_contribution_stats_models,
                 translation_contribution_stats_keys_and_results,
                 'translation contribution',
             )
         )
         stale_translation_review_stats_models = self._get_stale_stats_models(
             suggestion_models.TranslationReviewStatsModel,
-            user_review_stats_models,
+            user_translation_review_stats_models,
             translation_review_stats_keys_and_results,
             'translation review',
         )
@@ -605,13 +591,13 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
         )
 
         if self.DATASTORE_UPDATES_ALLOWED:
-            unused_contribution_delete_result = (
+            unused_translation_contribution_delete_result = (
                 stale_translation_contribution_stats_models
                 | 'Get keys of stale contribution models'
                 >> beam.Map(lambda model: model.key)
                 | 'Delete stale contribution models' >> ndb_io.DeleteModels()
             )
-            unused_review_delete_result = (
+            unused_translation_review_delete_result = (
                 stale_translation_review_stats_models
                 | 'Get keys of stale review models'
                 >> beam.Map(lambda model: model.key)
@@ -630,13 +616,13 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
                 >> beam.Map(lambda model: model.key)
                 | 'Delete stale question review models' >> ndb_io.DeleteModels()
             )
-            unused_contribution_put_result = (
-                user_contribution_stats_models
+            unused_translation_contribution_put_result = (
+                user_translation_contribution_stats_models
                 | 'Put contribution models into the datastore'
                 >> (ndb_io.PutModels())
             )
-            unused_review_put_result = (
-                user_review_stats_models
+            unused_translation_review_put_result = (
+                user_translation_review_stats_models
                 | 'Put review models into the datastore' >> ndb_io.PutModels()
             )
             unused_question_contribution_put_result = (
@@ -650,8 +636,8 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
                 >> (ndb_io.PutModels())
             )
 
-        user_stats_models_job_run_results = (
-            user_contribution_stats_models
+        user_translation_contribution_stats_models_job_run_results = (
+            user_translation_contribution_stats_models
             | 'Create contribution job run result'
             >> (
                 job_result_transforms.CountObjectsToJobRunResult(
@@ -659,8 +645,8 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
                 )
             )
         )
-        user_review_stats_models_job_run_results = (
-            user_review_stats_models
+        user_translation_review_stats_models_job_run_results = (
+            user_translation_review_stats_models
             | 'Create review job run result'
             >> (
                 job_result_transforms.CountObjectsToJobRunResult(
@@ -686,7 +672,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
                 )
             )
         )
-        stale_contribution_stats_job_run_results = (
+        stale_translation_contribution_stats_job_run_results = (
             stale_translation_contribution_stats_models
             | 'Create stale contribution job run result'
             >> (
@@ -695,7 +681,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
                 )
             )
         )
-        stale_review_stats_job_run_results = (
+        stale_translation_review_stats_job_run_results = (
             stale_translation_review_stats_models
             | 'Create stale review job run result'
             >> (
@@ -724,16 +710,16 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
         )
 
         return (
-            user_stats_error_job_run_results,
-            user_stats_models_job_run_results,
-            user_review_stats_error_job_run_results,
-            user_review_stats_models_job_run_results,
+            user_translation_contribution_stats_error_job_run_results,
+            user_translation_contribution_stats_models_job_run_results,
+            user_translation_review_stats_error_job_run_results,
+            user_translation_review_stats_models_job_run_results,
             user_question_contribution_stats_error_job_run_results,
             user_question_contribution_stats_models_job_run_results,
             user_question_review_stats_error_job_run_results,
             user_question_review_stats_models_job_run_results,
-            stale_contribution_stats_job_run_results,
-            stale_review_stats_job_run_results,
+            stale_translation_contribution_stats_job_run_results,
+            stale_translation_review_stats_job_run_results,
             stale_question_contribution_stats_job_run_results,
             stale_question_review_stats_job_run_results,
         ) | 'Merge job run results' >> beam.Flatten()
@@ -768,6 +754,9 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
         Returns:
             PCollection[BaseModel]. The existing stats models that are stale.
         """
+        # Failed means that a suggestion gave an error while we were counting
+        # it. Its stats may be missing because of that error, and not because
+        # they are old. So, we do not delete these stats.
         failed_model_ids = (
             keys_and_results
             | 'Filter %s stats that failed' % stats_name
