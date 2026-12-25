@@ -6583,8 +6583,10 @@ export default {
   "MATH_INTERACTION_PLACEHOLDERS": {
     "AlgebraicExpressionInput": "I18N_INTERACTIONS_ALGEBRAIC_EXPR_INSTRUCTION",
     "MathEquationInput": "I18N_INTERACTIONS_MATH_EQ_INSTRUCTION",
-    // The following is user editable and hence, is not translated.
-    "NumericExpressionInput": "Type an expression here, using only numbers."
+    // In the learner view, the NumericExpressionInput placeholder is set by
+    // the creator. This key is used for the creator's answer editor, and as
+    // the screen reader label when the creator leaves the placeholder empty.
+    "NumericExpressionInput": "I18N_INTERACTIONS_NUMERIC_EXPR_INSTRUCTION"
   },
 
   // Unfinished features.
