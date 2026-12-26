@@ -317,6 +317,7 @@ class InstallRedisTests(test_utils.GenericTestBase):
             'subprocess_call_is_called': True,
             'download_and_untar_files_is_called': True,
         }
+        check_call_commands: List[List[str]] = []
 
         def mock_download_and_untar_files(
             unused_source_url: str,
@@ -338,16 +339,106 @@ class InstallRedisTests(test_utils.GenericTestBase):
 
             return Ret()
 
+        def mock_check_call(cmd_tokens: List[str]) -> int:
+            check_call_commands.append(cmd_tokens)
+            return 0
+
         swap_call = self.swap(subprocess, 'call', mock_call)
+        swap_check_call = self.swap(subprocess, 'check_call', mock_check_call)
         untar_files_swap = self.swap(
             install_third_party_libs,
             'download_and_untar_files',
             mock_download_and_untar_files,
         )
-        with swap_call, untar_files_swap:
+        with swap_call, swap_check_call, untar_files_swap:
             install_third_party_libs.install_redis_cli()
 
         self.assertEqual(check_function_calls, expected_check_function_calls)
+        self.assertEqual(
+            check_call_commands,
+            [
+                ['make'],
+                ['chmod', '+x', common.REDIS_SERVER_PATH],
+                ['chmod', '+x', common.REDIS_CLI_PATH],
+            ],
+        )
+
+    def test_install_redis_cli_raises_when_make_fails(self) -> None:
+        check_call_commands: List[List[str]] = []
+
+        def mock_call(  # pylint: disable=unused-argument
+            cmd_tokens: List[str], **kwargs: str
+        ) -> Ret:
+            raise OSError('redis-server: command not found')
+
+        def mock_check_call(cmd_tokens: List[str]) -> int:
+            check_call_commands.append(cmd_tokens)
+            if cmd_tokens == ['make']:
+                raise subprocess.CalledProcessError(2, cmd_tokens)
+            return 0
+
+        def mock_download_and_untar_files(
+            unused_source_url: str,
+            unused_target_parent_dir: str,
+            unused_tar_root_name: str,
+            unused_target_root_name: str,
+        ) -> None:
+            pass
+
+        swap_call = self.swap(subprocess, 'call', mock_call)
+        swap_check_call = self.swap(subprocess, 'check_call', mock_check_call)
+        untar_files_swap = self.swap(
+            install_third_party_libs,
+            'download_and_untar_files',
+            mock_download_and_untar_files,
+        )
+        with swap_call, swap_check_call, untar_files_swap:
+            with self.assertRaisesRegex(
+                subprocess.CalledProcessError, 'returned non-zero exit status 2'
+            ):
+                install_third_party_libs.install_redis_cli()
+
+        self.assertEqual(check_call_commands, [['make']])
+
+    def test_install_redis_cli_raises_when_chmod_fails(self) -> None:
+        check_call_commands: List[List[str]] = []
+
+        def mock_call(  # pylint: disable=unused-argument
+            cmd_tokens: List[str], **kwargs: str
+        ) -> Ret:
+            raise OSError('redis-server: command not found')
+
+        def mock_check_call(cmd_tokens: List[str]) -> int:
+            check_call_commands.append(cmd_tokens)
+            if cmd_tokens == ['chmod', '+x', common.REDIS_SERVER_PATH]:
+                raise subprocess.CalledProcessError(1, cmd_tokens)
+            return 0
+
+        def mock_download_and_untar_files(
+            unused_source_url: str,
+            unused_target_parent_dir: str,
+            unused_tar_root_name: str,
+            unused_target_root_name: str,
+        ) -> None:
+            pass
+
+        swap_call = self.swap(subprocess, 'call', mock_call)
+        swap_check_call = self.swap(subprocess, 'check_call', mock_check_call)
+        untar_files_swap = self.swap(
+            install_third_party_libs,
+            'download_and_untar_files',
+            mock_download_and_untar_files,
+        )
+        with swap_call, swap_check_call, untar_files_swap:
+            with self.assertRaisesRegex(
+                subprocess.CalledProcessError, 'returned non-zero exit status 1'
+            ):
+                install_third_party_libs.install_redis_cli()
+
+        self.assertEqual(
+            check_call_commands,
+            [['make'], ['chmod', '+x', common.REDIS_SERVER_PATH]],
+        )
 
 
 class SetupTests(test_utils.GenericTestBase):
