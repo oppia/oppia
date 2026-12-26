@@ -27,7 +27,10 @@ import {
   SelectSkillModalComponent,
 } from './select-skill-modal.component';
 import {SkillSelectorComponent} from './skill-selector.component';
-import {SkillSummaryBackendDict} from 'domain/skill/skill-summary.model';
+import {
+  SkillSummary,
+  SkillSummaryBackendDict,
+} from 'domain/skill/skill-summary.model';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
 import {MaterialModule} from 'modules/material.module';
@@ -96,29 +99,32 @@ describe('Select Skill Modal', () => {
     ngbActiveModal = TestBed.inject(NgbActiveModal);
   });
 
-  it('should close modal on confirm', () => {
+  it('should close the modal with the selected backend skill summary', () => {
     spyOn(ngbActiveModal, 'close');
-    componentInstance.selectedSkillId = '2';
-    let totalSkills: (SkillSummaryBackendDict | ShortSkillSummary)[] = [];
-    if (componentInstance.skillSummaries) {
-      totalSkills = [...componentInstance.skillSummaries];
-    }
-    if (componentInstance.untriagedSkillSummaries) {
-      totalSkills.push(...componentInstance.untriagedSkillSummaries);
-    }
-    for (let topic in componentInstance.categorizedSkills) {
-      for (let subtopic in componentInstance.categorizedSkills[topic]) {
-        totalSkills.push(
-          ...componentInstance.categorizedSkills[topic][subtopic]
-        );
-      }
-    }
-    let summary = totalSkills.find(
-      summary => summary.id === componentInstance.selectedSkillId
-    );
+    componentInstance.selectedSkillId = skillSummaryBackendDict.id;
 
     componentInstance.confirm();
-    expect(ngbActiveModal.close).toHaveBeenCalledWith(summary);
+
+    expect(ngbActiveModal.close).toHaveBeenCalledWith(skillSummaryBackendDict);
+  });
+
+  it('should close the modal with the selected SkillSummary object', () => {
+    spyOn(ngbActiveModal, 'close');
+    const summary = new SkillSummary(
+      'story-skill',
+      'A story skill',
+      'en',
+      1,
+      0,
+      0,
+      0
+    );
+    componentInstance.skillSummaries = [summary];
+    componentInstance.selectedSkillId = summary.id;
+
+    componentInstance.confirm();
+
+    expect(ngbActiveModal.close).toHaveBeenCalledOnceWith(summary);
   });
 
   it('should set selected skill id', () => {
