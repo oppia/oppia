@@ -1495,15 +1495,18 @@ class ExplorationMaybeLeaveHandler(
                 self.render_json({})
                 return
 
-        event_services.MaybeLeaveExplorationEventHandler.record(
-            exploration_id,
-            version,
-            state_name,
-            self.normalized_payload['session_id'],
-            self.normalized_payload['client_time_spent_in_secs'],
-            self.normalized_payload['params'],
-            feconf.PLAY_TYPE_NORMAL,
-        )
+        try:
+            event_services.MaybeLeaveExplorationEventHandler.record(
+                exploration_id,
+                version,
+                state_name,
+                self.normalized_payload['session_id'],
+                self.normalized_payload['client_time_spent_in_secs'],
+                self.normalized_payload['params'],
+                feconf.PLAY_TYPE_NORMAL,
+            )
+        except utils.ValidationError as e:
+            raise self.InvalidInputException(e) from e
         self.render_json(self.values)
 
 
