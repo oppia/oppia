@@ -68,7 +68,6 @@ const previewBlogPostButtonSelector = '.e2e-test-blog-card-preview-button';
 const closePreviewModalButtonSelector = '.e2e-test-close-preview-button';
 const blogPostFullPreviewSelector = '.e2e-test-blog-post-full-preview';
 const blogCardPreviewSelector = '.e2e-test-blog-card-preview';
-const photoUploadErrorSelector = '.e2e-test-upload-error';
 
 // Selectors for pasting content in the blog post body rich text editor.
 const mobileBlogBodyInputWithText = 'div.e2e-test-rte p';
@@ -377,20 +376,6 @@ export class BlogPostEditor extends BaseUser {
     }
     await this.expectElementToBeVisible(thumbnailPhotoBox);
     await this.clickOnElementWithSelector(thumbnailPhotoBox);
-  }
-
-  /**
-   * Checks the error message that appears when an invalid image is uploaded.
-   * @param {string} expectedMessage - The expected error message.
-   */
-  async expectPhotoUploadErrorMessageToBe(
-    expectedMessage: string
-  ): Promise<void> {
-    await this.expectElementToBeVisible(photoUploadErrorSelector);
-    await this.expectElementContentToContain(
-      photoUploadErrorSelector,
-      expectedMessage
-    );
   }
 
   /**

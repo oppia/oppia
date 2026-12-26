@@ -88,6 +88,21 @@ const attributionHtmlSectionSelector = '.attribution-html-section';
 const attributionHtmlCodeSelector = '.attribution-html-code';
 const attributionPrintTextSelector = '.attribution-print-text';
 const closeAttributionModalButton = '.attribution-modal button';
+const commonModalBodySelector = '.e2e-test-modal-body';
+const feedbackModaltextarea = '.e2e-test-feedback-modal-textarea';
+const feedbackCharacterCount = '.e2e-test-feedback-text-count';
+const lessonSpecificCategoryChips = '.e2e-test-flag-category-chips';
+const screenshotDropZoneSelector = '.e2e-test-screenshot-dropzone-text';
+const technicalLogsSelector = '.e2e-test-technical-logs';
+const technicalLogsLabelSelector = '.e2e-test-technical-logs-label';
+const imageRecieverFeedbackComponentSelector = '.e2e-test-photo-upload-input';
+const reportWebsiteIssueLink = '.e2e-test-report-website-issue-link';
+const feedbackCaptchaContainer = '.e2e-test-feedback-captcha-container';
+const cancelFeedbackUploadButtonSelector =
+  '.e2e-test-cancel-feedback-upload-button';
+const feedbackScreenshotPreviewSelector =
+  '.e2e-test-feedback-screenshot-preview';
+const feedbackModalSubHeader = '.e2e-test-modal-subHeader';
 const shareExplorationButtonSelector = '.e2e-test-share-exploration-button';
 const lessonCardSelector = '.e2e-test-exploration-dashboard-card';
 const mobileLessonCardSelector = '.mobile-activity-summary-card';
@@ -5378,6 +5393,196 @@ export class LoggedOutUser extends BaseUser {
       `${buttonName} opened the ${expectedDestinationPageName} page.`
     );
     await newTab.close();
+  }
+
+  /**
+   * Navigates to the About page.
+   */
+  async navigateToAboutPage(): Promise<void> {
+    await this.goto(aboutUrl);
+  }
+
+  /**
+   * Waits for the Cloudflare Turnstile iframe to finish loading.
+   */
+  private async waitForTurnstileFrameToLoad(): Promise<void> {
+    const maxWaitMsecs = 20000;
+    const pollIntervalMsecs = 500;
+    const startTime = Date.now();
+
+    while (Date.now() - startTime < maxWaitMsecs) {
+      const turnstileFrame = this.page
+        .frames()
+        .find(frame => frame.url().includes('challenges.cloudflare.com'));
+
+      if (turnstileFrame) {
+        return;
+      }
+
+      await this.page.waitForTimeout(pollIntervalMsecs);
+    }
+
+    throw new Error(
+      'The Cloudflare Turnstile iframe did not finish loading within the expected time.'
+    );
+  }
+
+  /**
+   * Waits until Turnstile has produced a response token.
+   */
+  async waitForTurnstileTokenIfPresent(): Promise<void> {
+    const captchaContainerIsPresent = await this.page.evaluate(
+      (selector: string) => document.querySelector(selector) !== null,
+      feedbackCaptchaContainer
+    );
+
+    if (!captchaContainerIsPresent) {
+      return;
+    }
+
+    await this.page.waitForFunction(
+      () => {
+        const responseInput = document.querySelector(
+          '[name="cf-turnstile-response"]'
+        ) as HTMLInputElement | HTMLTextAreaElement | null;
+
+        return Boolean(responseInput?.value);
+      },
+      undefined,
+      {timeout: 60000}
+    );
+  }
+
+  /**
+   * Expects the technical log to be present in the feedback modal.
+   * @param {boolean} shouldBePresent - Whether the technical log should be present.
+   */
+  async expectIncludeTechnicalLogToBePresent(
+    shouldBePresent: boolean
+  ): Promise<void> {
+    await this.expectElementToBeVisible(technicalLogsSelector, shouldBePresent);
+    if (shouldBePresent) {
+      await this.expectTextContentInElementWithSelectorToBe(
+        technicalLogsLabelSelector,
+        'Include technical error logs to help the team fix this faster (highly recommended).'
+      );
+    }
+  }
+
+  /**
+   * Clears the feedback text area.
+   */
+  async clearFeedbackTextArea(): Promise<void> {
+    return await this.clearAllTextFrom(feedbackModaltextarea);
+  }
+
+  /**
+   * Submits feedback text in the feedback textarea.
+   * @param {string} feedback - The feedback to submit.
+   */
+  async submitFeedbackInTextArea(feedback: string): Promise<void> {
+    await this.clickOnElementWithSelector(feedbackModaltextarea);
+    await this.typeInInputField(feedbackModaltextarea, feedback);
+  }
+
+  /**
+   * Adds a screenshot to the feedback form.
+   * @param {string} picturePath - The path to the screenshot to add.
+   */
+  async addFeedbackScreenshot(picturePath: string): Promise<void> {
+    await this.expectElementToBeVisible(imageRecieverFeedbackComponentSelector);
+    await this.uploadFile(picturePath);
+  }
+
+  /**
+   * Opens the report a site issue modal from the global footer.
+   * @param {boolean} isUserLoggedIn - Whether the user is logged in or not.
+   */
+  async openReportASiteIssueModalFromGlobalFooter(
+    isUserLoggedIn: boolean
+  ): Promise<void> {
+    await this.scrollToBottomOfPage();
+    await this.expectElementToBeVisible(reportWebsiteIssueLink, true);
+    await this.clickOnElementWithSelector(reportWebsiteIssueLink);
+    await this.expectModalTitleToBe('Report a Website Issue');
+    await this.expectElementToBeVisible(commonModalBodySelector);
+    await this.expectElementToBeVisible(feedbackModaltextarea);
+    if (!isUserLoggedIn) {
+      await this.expectElementToBeVisible(feedbackCaptchaContainer);
+      await this.waitForTurnstileFrameToLoad();
+    }
+  }
+
+  /**
+   * Checks if the sub-header of the feedback modal matches the expected text.
+   * @param {string} expectedText - The expected text of the sub-header.
+   */
+  async expectFeedbackModalSubHeaderToBe(expectedText: string): Promise<void> {
+    await this.expectElementToBeVisible(feedbackModalSubHeader);
+    await this.expectTextContentToContain(feedbackModalSubHeader, expectedText);
+  }
+
+  /**
+   * Checks if the feedback textarea placeholder matches the expected text.
+   * @param {string} expectedPlaceholder - Expected placeholder text of the textarea.
+   */
+  async expectFeedbackTextareaPlaceholderToBe(
+    expectedPlaceholder: string
+  ): Promise<void> {
+    await this.page.waitForFunction(
+      ([selector, expected]: [string, string]) => {
+        const el = document.querySelector(selector);
+        return el && el.getAttribute('placeholder') === expected;
+      },
+      [feedbackModaltextarea, expectedPlaceholder] as [string, string],
+      {timeout: 30000}
+    );
+
+    await this.expectTextContentToContain(feedbackCharacterCount, '0 / 2500');
+  }
+
+  /**
+   * Checks if the lesson specific category chips are present.
+   * @param {boolean} shouldBePresent - Whether the lesson specific category chips should be present.
+   */
+  async expectLessonSpecificCategoryChipsToBePresent(
+    shouldBePresent: boolean
+  ): Promise<void> {
+    await this.expectElementToBeVisible(
+      lessonSpecificCategoryChips,
+      shouldBePresent
+    );
+  }
+
+  /**
+   * Checks if the screenshot drop zone text matches the expected text.
+   * @param {string} expectedText - The expected text.
+   */
+  async expectScreenshotDropZoneTextToBe(expectedText: string): Promise<void> {
+    await this.expectElementToBeVisible(screenshotDropZoneSelector);
+    await this.expectTextContentToContain(
+      screenshotDropZoneSelector,
+      expectedText
+    );
+  }
+
+  /**
+   * Checks if the feedback screenshot preview is present.
+   * @param {boolean} shouldBePresent - Whether the feedback screenshot preview should be present.
+   */
+  async expectFeedbackScreenshotPreviewToBePresent(
+    shouldBePresent: boolean
+  ): Promise<void> {
+    await this.expectElementToBeVisible(
+      feedbackScreenshotPreviewSelector,
+      shouldBePresent
+    );
+    if (shouldBePresent) {
+      await this.expectElementToBeVisible(
+        cancelFeedbackUploadButtonSelector,
+        shouldBePresent
+      );
+    }
   }
 }
 

@@ -22,8 +22,8 @@
     },
     {
       "name": "logged-out-learner/submit-a-platform-defect-report-from-a-non-lesson-page",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-learner/submit-a-platform-defect-report-from-a-non-lesson-page.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-learner/submit-a-platform-defect-report-from-a-non-lesson-page.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "serial-chapter-launch/serial-chapter",
