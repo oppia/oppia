@@ -250,7 +250,81 @@ const optionalMisconceptionToggle = '.e2e-test-misconception-optional-check';
 const saveMisconceptionButton = '.e2e-test-confirm-add-misconception-button';
 const addMisconceptionModalSelector = '.e2e-test-add-misconception-modal';
 
+const storyRowSelector = 'tr.e2e-test-story-list-item';
+const expandStoryHeaderSelector =
+  '.e2e-test-mobile-stories-collapsible-card-header';
+const deleteStoryButtonSelector = '.e2e-test-delete-story-button';
+const storyTitleInStoryEditorSelector = '.e2e-test-story-title-field';
+const storyDescriptionInStoryEditorSelector =
+  '.e2e-test-story-description-field';
+const storyUrlFragmentInStoryEditorSelector = '.e2e-test-url-fragment-field';
+const showDiscardOptionButtonSelector = '.e2e-test-show-discard-option';
+const discardStoryChangesButtonSelector = '.e2e-test-discard-story-changes';
+const mobileStoryEditOptionSelector =
+  'div.navbar-mobile-options .story-nav-dropdown-option';
+const chapterTitleSelector = '.e2e-test-chapter-title';
+const chapterDragItemSelector = '.cdk-drag';
+const chapterDragAnimationSelector = '.cdk-drag-preview, .cdk-drag-animating';
+const chapterEditorContainerSelector = '.e2e-test-chapter-editor';
+const chapterTitleField = '.e2e-test-chapter-title-field';
+const chapterDescriptionField = '.e2e-test-add-chapter-description';
+const chapterOutlineEditorContainer =
+  '.e2e-test-chapter-outline-editor-container';
+const nodeOutlineSaveButton = '.e2e-test-node-outline-save-button';
+const chapterPhotoBoxButton = '.e2e-test-photo-button';
+const resetChapterThumbnailButton = '.e2e-test-thumbnail-reset-button';
+const showChapterPreviewButton = '.show-chapter-preview-button';
+const chapterPreviewContainerSelector = '.e2e-test-thumbnail-container';
+const thumbnailTitleSelector = '.e2e-test-thumbnail-title';
+const thumbnailDescriptionSelector = '.e2e-test-thumbnail-description';
+const newChapterErrorMessageSelector =
+  '.acceptance-restricted-interaction-error';
+const warningIndicatorSelector = '.e2e-test-warning-indicator';
+const warningsBoxSelector = '.story-editor-warning-box';
+const mobileWarningsToggleSelector =
+  'div.navbar-mobile-options div.story-nav-dropdown-text';
+const mobileWarningsBoxSelector = 'div.navbar-mobile-options .warning-box';
+
+const chapterSkillSelectors = {
+  prerequisite: {
+    header: 'Prerequisite Skills',
+    addButton: '.e2e-test-add-prerequisite-skill',
+    mobileAddButton: '.e2e-test-mobile-add-prerequisite-skill',
+    card: '.e2e-test-prerequisite-skill-description-card',
+    mobileCard: '.e2e-test-mobile-prerequisite-skill-description-card',
+    removeButton: '.e2e-test-remove-prerequisite-skill',
+  },
+  acquired: {
+    header: 'Acquired Skills',
+    addButton: '.e2e-test-add-acquired-skill',
+    mobileAddButton:
+      '.e2e-test-section-body-acquired-skills .e2e-test-add-acquired-skill',
+    card: '.e2e-test-acquired-skill-description-card',
+    mobileCard: '.e2e-test-mobile-acquired-skill-description-card',
+    removeButton: '.e2e-test-remove-acquired-skill',
+  },
+} as const;
+
 export class TopicManager extends BaseUser {
+  /**
+   * Adds a prerequisite or acquired skill to a chapter in chapter editor.
+   * @param {'prerequisite' | 'acquired'} skillType - The type of the skill.
+   * @param {string} skillName - The name of the skill to add.
+   */
+  async addSkillToChapter(
+    skillType: 'prerequisite' | 'acquired',
+    skillName: string
+  ): Promise<void> {
+    const {header, addButton, mobileAddButton} =
+      chapterSkillSelectors[skillType];
+    await this.expandHeaderInMobile(header);
+    await this.clickOnElementWithSelector(
+      this.isViewportAtMobileWidth() ? mobileAddButton : addButton
+    );
+    await this.fillSkillNameInSkillSelectionModal(skillName);
+    await this.selectSkillAndClickOnDoneInSkillSelectionModal(skillName);
+  }
+
   /**
    * Create a basic algebra question in the skill editor page.
    * @param {string} skillName The name of the skill to which the question will be added.
@@ -324,15 +398,14 @@ export class TopicManager extends BaseUser {
    * Create a chapter for a certain story.
    * @param {string} chapterName The name of the chapter to be created.
    * @param {string} explorationId The ID of the exploration to be added to the chapter.
+   * @param {boolean} createChapter Whether to click "Create Chapter" after filling the form.
    */
-  async addChapter(chapterName: string, explorationId: string): Promise<void> {
-    if (this.isViewportAtMobileWidth()) {
-      await this.waitForStaticAssetsToLoad();
-      const addChapterButtonElement = await this.page.$(addChapterButton);
-      if (!addChapterButtonElement) {
-        await this.clickOnElementWithSelector(mobileChapterCollapsibleCard);
-      }
-    }
+  async addChapter(
+    chapterName: string,
+    explorationId: string,
+    createChapter: boolean = true
+  ): Promise<void> {
+    await this.expandChapterListInMobile();
     await this.expectElementToBeVisible(addChapterButton);
     await this.clickOnElementWithSelector(addChapterButton);
     await this.typeInInputField(newChapterTitleField, chapterName);
@@ -344,6 +417,9 @@ export class TopicManager extends BaseUser {
     await this.clickOnElementWithSelector(uploadPhotoButton);
 
     await this.expectElementToBeVisible(photoUploadModal, false);
+    if (!createChapter) {
+      return;
+    }
     await this.clickOnElementWithSelector(createChapterButton);
     await this.expectElementToBeVisible(modalDiv, false);
     showMessage(`Chapter ${chapterName} is created.`);
@@ -1184,6 +1260,79 @@ export class TopicManager extends BaseUser {
   }
 
   /**
+   * Deletes a story from the stories list.
+   * @param {string} storyName - The name of the story to delete.
+   */
+  async deleteStory(storyName: string): Promise<void> {
+    await this.expectStoriesListToContain(storyName);
+    await this.page
+      .locator(storyRowSelector)
+      .filter({hasText: storyName})
+      .locator(deleteStoryButtonSelector)
+      .click();
+    await this.clickOnElementWithText('Delete Story');
+  }
+
+  /**
+   * Discards the changes made in the story editor.
+   */
+  async discardStoryChanges(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      if (
+        !(await this.page.locator(mobileSaveStoryChangesDropdown).isVisible())
+      ) {
+        await this.clickOnElementWithSelector(mobileOptionsSelector);
+      }
+      const discardOption = this.page
+        .locator(mobileStoryEditOptionSelector)
+        .filter({hasText: 'Discard Changes'});
+      if (!(await discardOption.isVisible())) {
+        await this.clickOnElementWithSelector(mobileSaveStoryChangesDropdown);
+      }
+      await discardOption.click();
+    } else {
+      const discardToggle = this.page.locator(showDiscardOptionButtonSelector);
+      await expect(discardToggle).toBeEnabled();
+      await discardToggle.press('Enter');
+      await this.clickOnElementWithSelector(discardStoryChangesButtonSelector);
+    }
+
+    await this.expectSaveStoryButtonToBeDisabled();
+    showMessage('Story changes discarded successfully.');
+  }
+
+  /**
+   * Edits the details of a chapter.
+   * @param {string} chapterName - The name of the chapter.
+   * @param {string} description - The description of the chapter.
+   * @param {string} outline - The outline content for the chapter.
+   * @param {string} thumbnailImage - The thumbnail image of the chapter.
+   */
+  async editChapterDetails(
+    chapterName: string,
+    description: string,
+    outline: string,
+    thumbnailImage: string
+  ): Promise<void> {
+    await this.clearAllTextFrom(chapterTitleField);
+    await this.typeInInputField(chapterTitleField, chapterName);
+    await this.typeInInputField(chapterDescriptionField, description);
+
+    // Update outline.
+    const outlineEditorSelector = `${chapterOutlineEditorContainer} ${richTextAreaField}`;
+    await this.clickOnElementWithSelector(outlineEditorSelector);
+    await this.typeInInputField(outlineEditorSelector, outline);
+    await this.clickOnElementWithSelector(nodeOutlineSaveButton);
+
+    await this.clickOnElementWithSelector(chapterPhotoBoxButton);
+    await this.clickOnElementWithSelector(resetChapterThumbnailButton);
+    await this.uploadFile(thumbnailImage);
+    await this.expectElementToBeVisible(`${uploadPhotoButton}:not([disabled])`);
+    await this.clickOnElementWithSelector(uploadPhotoButton);
+    await this.expectElementToBeVisible(uploadPhotoButton, false);
+  }
+
+  /**
    * Function for opening the classroom tile in edit mode.
    * @param {string} classroomName - The name of the classroom to be edited.
    */
@@ -1221,6 +1370,106 @@ export class TopicManager extends BaseUser {
   }
 
   /**
+   * Edits the details of a story.
+   * @param {string} title - The new title of the story.
+   * @param {string} description - The new description of the story.
+   * @param {string} metaTag - The new meta tag of the story.
+   * @param {string} urlFragment - The new URL fragment of the story.
+   */
+  async editStoryDetails(
+    title: string,
+    description: string,
+    metaTag: string,
+    urlFragment: string
+  ): Promise<void> {
+    const fieldValues: [string, string][] = [
+      [storyTitleInStoryEditorSelector, title],
+      [storyDescriptionInStoryEditorSelector, description],
+      [storyMetaTagInput, metaTag],
+      [storyUrlFragmentInStoryEditorSelector, urlFragment],
+    ];
+    for (const [selector, value] of fieldValues) {
+      await this.clearAllTextFrom(selector);
+      await this.typeInInputField(selector, value);
+      await this.expectElementValueToBe(selector, value);
+    }
+  }
+
+  /**
+   * Ensures the chapter list is visible in story editor.
+   */
+  async expandChapterListInMobile(): Promise<void> {
+    if (!this.isViewportAtMobileWidth()) {
+      return;
+    }
+    await this.expectElementToBeVisible(mobileChapterCollapsibleCard);
+    if (!(await this.page.locator(addChapterButton).isVisible())) {
+      await this.clickOnElementWithSelector(mobileChapterCollapsibleCard);
+    }
+    await this.expectElementToBeVisible(addChapterButton);
+  }
+
+  /**
+   * Expands the given header in the mobile viewport.
+   * @param {string} header - The header to expand.
+   */
+  async expandHeaderInMobile(
+    header: 'Prerequisite Skills' | 'Acquired Skills'
+  ): Promise<void> {
+    if (!this.isViewportAtMobileWidth()) {
+      return;
+    }
+
+    const simplifiedHeader = header.replace(' ', '-').toLowerCase();
+    const bodySelector = `.e2e-test-section-body-${simplifiedHeader}`;
+    if (await this.page.locator(bodySelector).isVisible()) {
+      return;
+    }
+
+    await this.clickOnElementWithSelector(
+      `.e2e-test-section-header-${simplifiedHeader}`
+    );
+    await this.expectElementToBeVisible(bodySelector);
+  }
+
+  /**
+   * Checks if the prerequisite or acquired skill is visible.
+   * @param {'prerequisite' | 'acquired'} skillType - The type of the skill.
+   * @param {string} skillName - The name of the skill.
+   * @param {boolean} visible - Whether the skill should be visible.
+   */
+  async expectChapterSkillToBeVisible(
+    skillType: 'prerequisite' | 'acquired',
+    skillName: string,
+    visible: boolean = true
+  ): Promise<void> {
+    const {header, card, mobileCard} = chapterSkillSelectors[skillType];
+    await this.expandHeaderInMobile(header);
+    const skillCard = this.page
+      .locator(this.isViewportAtMobileWidth() ? mobileCard : card)
+      .filter({hasText: skillName});
+    if (visible) {
+      await expect(skillCard).toBeVisible();
+    } else {
+      await expect(skillCard).toBeHidden();
+    }
+    showMessage(
+      `The ${skillType} skill ${skillName} is ${visible ? 'shown' : 'not shown'} as expected.`
+    );
+  }
+
+  /**
+   * Verifies the order of chapters in the story editor.
+   * @param {string[]} expectedOrder - The expected order of chapter titles.
+   */
+  async expectChaptersOrderToBe(expectedOrder: string[]): Promise<void> {
+    await this.expandChapterListInMobile();
+    await expect(this.page.locator(chapterTitleSelector)).toHaveText(
+      expectedOrder
+    );
+  }
+
+  /**
    * Checks if the classroom contains a topic with the given name.
    * @param {string} topicName The name of the topic to check for.
    * @returns {Promise<ElementHandle<Element>>} A promise that resolves to the ElementHandle
@@ -1250,6 +1499,111 @@ export class TopicManager extends BaseUser {
     }
 
     return topicBoxElement;
+  }
+
+  /**
+   * Expects an exploration already present warning.
+   */
+  async expectExplorationIdAlreadyExistWarning(): Promise<void> {
+    const explorationAlreadyPresentMsgSelector = '.e2e-test-invalid-exp-id';
+    await this.expectTextContentToBe(
+      explorationAlreadyPresentMsgSelector,
+      'The given exploration already exists in the story.'
+    );
+  }
+
+  /**
+   * Expect create new chapter to have error.
+   */
+  async expectNewChapterErrorSpan(errorSpan: string): Promise<void> {
+    await this.expectTextContentToContain(
+      newChapterErrorMessageSelector,
+      errorSpan
+    );
+  }
+
+  /**
+   * Checks if the preview card is visible.
+   * @param {string} title - The title of the card.
+   * @param {string} description - The description of the card.
+   */
+  async expectPreviewCardToBeVisible(
+    title?: string,
+    description?: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(chapterPreviewContainerSelector);
+
+    if (title) {
+      await this.expectTextContentToBe(thumbnailTitleSelector, title);
+    }
+
+    if (description) {
+      await this.expectTextContentToBe(
+        thumbnailDescriptionSelector,
+        description
+      );
+    }
+  }
+
+  async expectSaveStoryButtonToBeDisabled(): Promise<void> {
+    if (!this.isViewportAtMobileWidth()) {
+      await expect(this.page.locator(saveStoryButton)).toBeDisabled();
+      return;
+    }
+    if (!(await this.page.locator(mobileSaveStoryChangesButton).isVisible())) {
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+    }
+    await expect(
+      this.page.locator(mobileSaveStoryChangesButton)
+    ).toBeDisabled();
+  }
+
+  /**
+   * Checks if the stories list is empty.
+   */
+  async expectStoriesListToBeEmpty(): Promise<void> {
+    await this.expectElementToBeVisible(storyRowSelector, false);
+  }
+
+  /**
+   * Checks if the stories list contains the given story.
+   * @param {string} storyName - The story to check.
+   */
+  async expectStoriesListToContain(storyName: string): Promise<void> {
+    if (
+      this.isViewportAtMobileWidth() &&
+      !(await this.page.locator(addStoryButton).isVisible())
+    ) {
+      await this.clickOnElementWithSelector(expandStoryHeaderSelector);
+    }
+    await expect(
+      this.page.locator(storyRowSelector).filter({hasText: storyName})
+    ).toBeVisible();
+    showMessage(`Story ${storyName} is present in the stories list.`);
+  }
+
+  /**
+   * Expects a warning message to appear in the chapter editor.
+   * @param {RegExp} expectedWarning - The expected warning regex.
+   */
+  async expectWarningInIndicator(expectedWarning: RegExp): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      if (
+        !(await this.page.locator(mobileWarningsToggleSelector).isVisible())
+      ) {
+        await this.clickOnElementWithSelector(mobileOptionsSelector);
+      }
+      await this.clickOnElementWithSelector(mobileWarningsToggleSelector);
+      await expect(this.page.locator(mobileWarningsBoxSelector)).toContainText(
+        expectedWarning
+      );
+      return;
+    }
+
+    await this.page.hover(warningIndicatorSelector);
+    await expect(this.page.locator(warningsBoxSelector)).toContainText(
+      expectedWarning
+    );
   }
 
   /**
@@ -1334,6 +1688,37 @@ export class TopicManager extends BaseUser {
   }
 
   /**
+   * Opens the chapter editor for a given chapter and story.
+   * @param {string} chapterName - The name of the chapter.
+   * @param {string} storyId - The ID of the story.
+   */
+  async openChapterEditor(
+    chapterName: string,
+    storyId?: string
+  ): Promise<void> {
+    if (storyId) {
+      await this.openStoryEditorWithId(storyId);
+      await this.expectElementToBeVisible(storyEditorContainerSelector);
+    }
+    await this.expandChapterListInMobile();
+    await this.clickOnElementWithSelectorAndText(
+      chapterTitleSelector,
+      chapterName
+    );
+    await this.expectElementToBeVisible(chapterEditorContainerSelector);
+    showMessage(`Chapter ${chapterName} opened in chapter editor.`);
+
+    if (this.isViewportAtMobileWidth()) {
+      const cardHeaders = this.page.locator(
+        mobileCollapsibleCardHeaderSelector
+      );
+      for (const index of [4, 3, 2, 1]) {
+        await cardHeaders.nth(index).click();
+      }
+    }
+  }
+
+  /**
    * Open the skill editor page for a skill.
    * @param {string} skillName - The name of the skill to be opened in the editor.
    */
@@ -1412,6 +1797,15 @@ export class TopicManager extends BaseUser {
     ]);
 
     expect(this.page.url()).toContain('/topic_editor/');
+  }
+
+  /**
+   * Previews the chapter card.
+   */
+  async previewChapterCard(): Promise<void> {
+    await this.clickOnElementWithSelector(showChapterPreviewButton);
+
+    await this.expectElementToBeVisible(chapterPreviewContainerSelector);
   }
 
   /**
@@ -1494,6 +1888,71 @@ export class TopicManager extends BaseUser {
       await this.clickOnElementWithSelector(publishStoryButton);
       await this.expectElementToBeVisible(unpublishStoryButton);
     }
+  }
+
+  /**
+   * Removes a prerequisite or acquired skill from the chapter.
+   * @param {'prerequisite' | 'acquired'} skillType - The type of the skill.
+   * @param {string} skillName - The name of the skill to remove.
+   */
+  async removeSkillFromChapter(
+    skillType: 'prerequisite' | 'acquired',
+    skillName: string
+  ): Promise<void> {
+    const {header, card, mobileCard, removeButton} =
+      chapterSkillSelectors[skillType];
+    await this.expandHeaderInMobile(header);
+    const skillCard = this.page
+      .locator(this.isViewportAtMobileWidth() ? mobileCard : card)
+      .filter({hasText: skillName});
+    await skillCard.locator(removeButton).click();
+    await expect(skillCard).toBeHidden();
+    showMessage(`Removed ${skillType} skill: ${skillName}`);
+  }
+
+  /**
+   * Reorders chapters by dragging one chapter before another.
+   * @param chapterName - Name of the chapter to drag.
+   * @param targetChapterName - Name of the chapter to drop before.
+   */
+  async reorderChapters(
+    chapterName: string,
+    targetChapterName: string
+  ): Promise<void> {
+    await this.expandChapterListInMobile();
+    const chapterItems = this.page.locator(chapterDragItemSelector);
+    const sourceItem = chapterItems.filter({
+      has: this.page.locator(chapterTitleSelector, {hasText: chapterName}),
+    });
+    const targetItem = chapterItems.filter({
+      has: this.page.locator(chapterTitleSelector, {
+        hasText: targetChapterName,
+      }),
+    });
+    await sourceItem.scrollIntoViewIfNeeded();
+    const sourceBox = await sourceItem.boundingBox();
+    const targetBox = await targetItem.boundingBox();
+    if (!sourceBox || !targetBox) {
+      throw new Error(
+        `Could not find chapter "${chapterName}" or "${targetChapterName}".`
+      );
+    }
+
+    const sourceX = sourceBox.x + sourceBox.width / 2;
+    const sourceY = sourceBox.y + sourceBox.height / 2;
+    const targetX = targetBox.x + targetBox.width / 2;
+    const targetY = targetBox.y + targetBox.height / 4;
+
+    await this.page.mouse.move(sourceX, sourceY);
+    await this.page.mouse.down();
+    await this.page.mouse.move(sourceX, sourceY - 30, {steps: 8});
+    await this.page.mouse.move(targetX, targetY, {steps: 30});
+    await this.page.mouse.up();
+
+    await expect(this.page.locator(chapterDragAnimationSelector)).toHaveCount(
+      0
+    );
+    showMessage(`Dragged "${chapterName}" above "${targetChapterName}".`);
   }
 
   /**
