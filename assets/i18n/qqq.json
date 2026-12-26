@@ -1212,6 +1212,7 @@
   "I18N_PLAYBOOK_PUBLICATION_POLICY_PARAGRAPH_2": "Text on the creator guidelines page(participation playbook) outlining Oppia's Publication Policy.",
   "I18N_PLAYER_AUDIO_EXPAND_TEXT": "Text displayed in the tab at the top of the page to pull down the audio bar and enable audio translation in an exploration.\n{{Identical|Audio}}",
   "I18N_PLAYER_AUDIO_LANGUAGE": "Text displayed in the audio translation settings modal, asking the learner to pick what language they want to listen to audio translations in.\n{{Identical|Language}}",
+  "I18N_PLAYER_AUDIO_LANGUAGE_LABEL": "Accessible name for the dropdown used to select the language of the lesson audio. This does not change the language of the lesson text.",
   "I18N_PLAYER_AUDIO_LOADING_AUDIO": "Text displayed under the audio controls to the learner while audio is being downloaded from the server.",
   "I18N_PLAYER_AUDIO_MIGHT_NOT_MATCH_TEXT": "Text displayed under the audio controls to the learner when the audio translation for the current language is flagged as needing an update by the creator.",
   "I18N_PLAYER_AUDIO_NOT_AVAILABLE_IN": "Text displayed in a tooltip over the speaker icon to play audio when there is no audio available in the selected language.",
