@@ -502,6 +502,97 @@ def get_skill_summary_from_model(
     )
 
 
+def get_skill_snapshot_metadata_from_model(
+    snapshot_metadata_model: skill_models.SkillSnapshotMetadataModel,
+) -> skill_domain.SkillSnapshotMetadata:
+    """Returns a validated SkillSnapshotMetadata domain object given a
+    SkillSnapshotMetadataModel loaded from the datastore.
+
+    Args:
+        snapshot_metadata_model: SkillSnapshotMetadataModel. The snapshot
+            metadata model to convert.
+
+    Returns:
+        SkillSnapshotMetadata. The corresponding domain object.
+    """
+    snapshot_metadata = skill_domain.SkillSnapshotMetadata(
+        snapshot_metadata_model.get_unversioned_instance_id(),
+        int(snapshot_metadata_model.get_version_string()),
+        snapshot_metadata_model.committer_id,
+        snapshot_metadata_model.commit_type,
+        snapshot_metadata_model.commit_message,
+        snapshot_metadata_model.commit_cmds,
+        snapshot_metadata_model.commit_cmds_user_ids,
+        snapshot_metadata_model.content_user_ids,
+        snapshot_metadata_model.created_on,
+        snapshot_metadata_model.last_updated,
+        snapshot_metadata_model.deleted,
+    )
+    snapshot_metadata.validate()
+    return snapshot_metadata
+
+
+def get_skill_snapshots_metadata(
+    skill_id: str,
+    allow_deleted: bool = False,
+) -> List[skill_domain.SkillSnapshotMetadata]:
+    """Returns the snapshot metadata of every version of a skill, as domain
+    objects.
+
+    By default, this only works for skills that have not been deleted, in the
+    same way as get_skill_by_id(). Set allow_deleted to True to also fetch the
+    snapshot metadata of a soft-deleted skill, similar to the allow_deleted
+    argument of VersionedModel.get_snapshots_metadata(). The last entry for a
+    soft-deleted skill is the deletion commit.
+
+    Args:
+        skill_id: str. The id of the skill.
+        allow_deleted: bool. Whether to also return the snapshot metadata of
+            a skill that has been soft-deleted. Default is False.
+
+    Returns:
+        list(SkillSnapshotMetadata). One domain object per version of the
+        skill, in ascending order of version.
+
+    Raises:
+        Exception. The skill does not exist, or it has been deleted and
+            allow_deleted is False.
+        Exception. The snapshot metadata model for a version does not exist.
+    """
+    if allow_deleted:
+        skill_model = skill_models.SkillModel.get_by_id(skill_id)
+        if skill_model is None:
+            raise Exception('No skill exists with ID: %s' % skill_id)
+        latest_version = skill_model.version
+    else:
+        latest_version = skill_fetchers.get_skill_by_id(skill_id).version
+
+    version_numbers = list(range(1, latest_version + 1))
+    snapshot_ids = [
+        skill_models.SkillModel.get_snapshot_id(skill_id, version_number)
+        for version_number in version_numbers
+    ]
+    snapshot_metadata_models = (
+        skill_models.SkillSnapshotMetadataModel.get_multi(
+            snapshot_ids, include_deleted=allow_deleted
+        )
+    )
+
+    snapshots_metadata: List[skill_domain.SkillSnapshotMetadata] = []
+    for version_number, snapshot_metadata_model in zip(
+        version_numbers, snapshot_metadata_models
+    ):
+        if snapshot_metadata_model is None:
+            raise Exception(
+                'Snapshot metadata for version %s of skill %s does not exist.'
+                % (version_number, skill_id)
+            )
+        snapshots_metadata.append(
+            get_skill_snapshot_metadata_from_model(snapshot_metadata_model)
+        )
+    return snapshots_metadata
+
+
 def get_image_filenames_from_skill(skill: skill_domain.Skill) -> List[str]:
     """Get the image filenames from the skill.
 
