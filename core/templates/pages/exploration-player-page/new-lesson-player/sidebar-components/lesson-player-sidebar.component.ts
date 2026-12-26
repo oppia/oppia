@@ -92,7 +92,7 @@ export class LessonPlayerSidebarComponent implements OnInit {
         this.urlService.getPidFromUrl()
       )
       .then(response => {
-        this.expDescription = response.exploration.objective;
+        this.expDescription = response.exploration_metadata.getObjective();
         this.explorationTitle = response.exploration.title;
       });
     this.expDescTranslationKey =

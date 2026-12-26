@@ -31,7 +31,12 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
 
 import {AppConstants} from '../../../../app.constants';
-import {ReadOnlyExplorationBackendApiService} from '../../../../domain/exploration/read-only-exploration-backend-api.service';
+import {
+  ReadOnlyExplorationBackendApiService,
+  createDomainResponseFromRawBackendResponse,
+} from '../../../../domain/exploration/read-only-exploration-backend-api.service';
+import {LoggerService} from '../../../../services/contextual/logger.service';
+import {UrlInterpolationService} from '../../../../domain/utilities/url-interpolation.service';
 import {AlertsService} from '../../../../services/alerts.service';
 import {AttributionService} from '../../../../services/attribution.service';
 import {LoaderService} from '../../../../services/loader.service';
@@ -179,7 +184,13 @@ describe('Learner Local Nav Component ', () => {
     spyOn(
       readOnlyExplorationBackendApiService,
       'loadExplorationAsync'
-    ).and.resolveTo(explorationBackendResponse);
+    ).and.resolveTo(
+      createDomainResponseFromRawBackendResponse(
+        explorationBackendResponse,
+        TestBed.inject(LoggerService),
+        TestBed.inject(UrlInterpolationService)
+      )
+    );
     spyOn(userService, 'getUserInfoAsync').and.returnValue(
       Promise.resolve(userInfoForCollectionCreator)
     );

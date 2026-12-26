@@ -32,6 +32,7 @@ import {
 import {SuggestionBackendDict} from 'domain/suggestion/suggestion.model';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
 import {Exploration} from 'domain/exploration/exploration.model';
+import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
 import {StateObjectsBackendDict, States} from 'domain/exploration/states.model';
 import {StateBackendDict} from 'domain/state/state.model';
 import {FetchExplorationBackendResponse} from '../../../domain/exploration/read-only-exploration-backend-api.service';
@@ -436,15 +437,10 @@ describe('Contribution and review service', () => {
   });
 
   describe('getReviewableTranslationSuggestionsAsync', () => {
-    let explorationCreateFromBackendDictSpy: jasmine.Spy;
     let fetchExplorationSpy: jasmine.Spy;
     let mockSortTranslationSpy: jasmine.Spy;
 
     beforeEach(() => {
-      explorationCreateFromBackendDictSpy = spyOn(
-        Exploration,
-        'createFromBackendDict'
-      );
       fetchExplorationSpy = spyOn(
         readOnlyExplorationBackendApiService,
         'fetchExplorationAsync'
@@ -573,17 +569,18 @@ describe('Contribution and review service', () => {
         const states = States.createFromBackendDict(mockStates);
         const mockReadOnlyExplorationData: FetchExplorationBackendResponse = {
           can_edit: true,
-          exploration: {
-            init_state_name: 'Introduction',
-            param_changes: [],
-            param_specs: {},
-            states: mockStates,
-            title: 'Dummy Title',
-            language_code: 'en',
-            objective: 'Dummy Objective',
-            next_content_id_index: 4,
-          },
-          exploration_metadata: {
+          exploration: new Exploration(
+            'Introduction',
+            [],
+            ParamSpecs.createFromBackendDict({}),
+            states,
+            'Dummy Title',
+            4,
+            'en',
+            loggerService,
+            urlInterpolationService
+          ),
+          exploration_metadata: ExplorationMetadata.createFromBackendDict({
             title: 'Dummy Title',
             category: 'Dummy Category',
             objective: 'Dummy Objective',
@@ -597,7 +594,7 @@ describe('Contribution and review service', () => {
             param_changes: [],
             auto_tts_enabled: true,
             edits_allowed: true,
-          },
+          }),
           exploration_id: '1',
           is_logged_in: true,
           session_id: '0',
@@ -614,17 +611,7 @@ describe('Contribution and review service', () => {
           most_recently_reached_checkpoint_exp_version: 1,
           displayable_language_codes: ['en'],
         };
-        const exploration: Exploration = new Exploration(
-          mockReadOnlyExplorationData.exploration.init_state_name,
-          [],
-          {} as unknown as ParamSpecs,
-          mockReadOnlyExplorationData.exploration.states as unknown as States,
-          mockReadOnlyExplorationData.exploration.title,
-          mockReadOnlyExplorationData.exploration.next_content_id_index,
-          mockReadOnlyExplorationData.exploration.language_code,
-          loggerService,
-          urlInterpolationService
-        );
+        const exploration = mockReadOnlyExplorationData.exploration;
         const getStatesSpy = spyOn(exploration, 'getStates');
 
         fetchExplorationSpy.and.returnValue(
@@ -633,7 +620,6 @@ describe('Contribution and review service', () => {
         fetchSuggestionsAsyncSpy.and.returnValue(
           Promise.resolve(backendFetchResponse)
         );
-        explorationCreateFromBackendDictSpy.and.returnValue(exploration);
         mockSortTranslationSpy.and.returnValue([
           {
             suggestion_type: 'suggestion',
@@ -744,7 +730,6 @@ describe('Contribution and review service', () => {
             },
             more: false,
           });
-          expect(explorationCreateFromBackendDictSpy).toHaveBeenCalled();
           expect(getStatesSpy).toHaveBeenCalled();
           expect(fetchSuggestionsAsyncSpy).toHaveBeenCalled();
           expect(fetchExplorationSpy).toHaveBeenCalled();

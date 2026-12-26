@@ -27,6 +27,12 @@ import {
   FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendApiService,
 } from '../../../domain/exploration/read-only-exploration-backend-api.service';
+import {Exploration} from '../../../domain/exploration/exploration.model';
+import {ExplorationMetadata} from '../../../domain/exploration/exploration-metadata.model';
+import {States} from '../../../domain/exploration/states.model';
+import {ParamSpecs} from '../../../domain/exploration/param-specs.model';
+import {LoggerService} from '../../../services/contextual/logger.service';
+import {UrlInterpolationService} from '../../../domain/utilities/url-interpolation.service';
 import {PageContextService} from '../../../services/page-context.service';
 import {MetaTagCustomizationService} from '../../../services/contextual/meta-tag-customization.service';
 import {MockTranslatePipe} from '../../../tests/unit-test-utils';
@@ -129,11 +135,49 @@ describe('Exploration Player Page', () => {
 
   it('should initialize component', fakeAsync(() => {
     const expId = 'exp_id';
-    const response = {
-      exploration: {
+    const response: FetchExplorationBackendResponse = {
+      can_edit: true,
+      exploration: new Exploration(
+        'Introduction',
+        [],
+        ParamSpecs.createFromBackendDict({}),
+        States.createFromBackendDict({}),
+        'Test',
+        1,
+        'en',
+        TestBed.inject(LoggerService),
+        TestBed.inject(UrlInterpolationService)
+      ),
+      exploration_metadata: ExplorationMetadata.createFromBackendDict({
         title: 'Test',
+        category: 'Algebra',
         objective: 'test objective',
-      },
+        language_code: 'en',
+        tags: [],
+        blurb: '',
+        author_notes: '',
+        states_schema_version: 50,
+        init_state_name: 'Introduction',
+        param_specs: {},
+        param_changes: [],
+        auto_tts_enabled: false,
+        edits_allowed: true,
+      }),
+      exploration_id: 'exp_id',
+      is_logged_in: true,
+      session_id: 'session_id',
+      version: 1,
+      preferred_audio_language_code: 'en',
+      preferred_language_codes: [],
+      auto_tts_enabled: false,
+      record_playthrough_probability: 1,
+      draft_change_list_id: 0,
+      has_viewed_lesson_info_modal_once: false,
+      furthest_reached_checkpoint_exp_version: 0,
+      furthest_reached_checkpoint_state_name: '',
+      most_recently_reached_checkpoint_state_name: '',
+      most_recently_reached_checkpoint_exp_version: 0,
+      displayable_language_codes: [],
     };
     const explorationPermissionResponse = {
       canPublish: true,
@@ -143,9 +187,7 @@ describe('Exploration Player Page', () => {
     spyOn(
       readOnlyExplorationBackendApiService,
       'fetchExplorationAsync'
-    ).and.returnValue(
-      Promise.resolve(response as FetchExplorationBackendResponse)
-    );
+    ).and.returnValue(Promise.resolve(response));
     spyOn(componentInstance, 'setPageTitle');
     spyOn(componentInstance, 'subscribeToOnLangChange');
     spyOn(metaTagCustomizationService, 'addOrReplaceMetaTags');
@@ -183,7 +225,7 @@ describe('Exploration Player Page', () => {
       {
         propertyType: 'itemprop',
         propertyValue: 'description',
-        content: response.exploration.objective,
+        content: response.exploration_metadata.getObjective(),
       },
       {
         propertyType: 'property',
@@ -193,7 +235,7 @@ describe('Exploration Player Page', () => {
       {
         propertyType: 'property',
         propertyValue: 'og:description',
-        content: response.exploration.objective,
+        content: response.exploration_metadata.getObjective(),
       },
     ]);
     expect(

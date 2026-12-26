@@ -31,9 +31,11 @@ import {CheckpointCelebrationModalComponent} from './checkpoint-celebration-moda
 import {CheckpointCelebrationUtilityService} from 'pages/exploration-player-page/services/checkpoint-celebration-utility.service';
 import {
   ReadOnlyExplorationBackendApiService,
-  FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendDict,
+  createDomainResponseFromRawBackendResponse,
 } from 'domain/exploration/read-only-exploration-backend-api.service';
+import {RawFetchExplorationBackendResponse} from 'domain/exploration/exploration-backend-response.model';
+import {LoggerService} from 'services/contextual/logger.service';
 import {PageContextService} from 'services/page-context.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -168,7 +170,7 @@ const dummyExplorationMetadata = {
   edits_allowed: true,
 };
 
-const dummyExplorationBackendResponse: FetchExplorationBackendResponse = {
+const dummyExplorationBackendResponse: RawFetchExplorationBackendResponse = {
   can_edit: true,
   exploration: dummyExplorationBackendDict,
   exploration_metadata: dummyExplorationMetadata,
@@ -322,7 +324,15 @@ describe('Checkpoint celebration modal component', function () {
     spyOn(
       readOnlyExplorationBackendApiService,
       'fetchExplorationAsync'
-    ).and.returnValue(Promise.resolve(dummyExplorationBackendResponse));
+    ).and.returnValue(
+      Promise.resolve(
+        createDomainResponseFromRawBackendResponse(
+          dummyExplorationBackendResponse,
+          TestBed.inject(LoggerService),
+          TestBed.inject(UrlInterpolationService)
+        )
+      )
+    );
     spyOn(
       checkpointCelebrationUtilityService,
       'getStateListForCheckpointMessages'
