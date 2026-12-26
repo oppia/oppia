@@ -72,6 +72,8 @@ const validityInfoTextSelector = '.guide-text';
 
 const explorationTitleSelector = '.e2e-test-exp-summary-tile-title';
 const lessonInfoTextSelector = '.e2e-test-lesson-info-header';
+const mobileOpenOptionsButton = '.e2e-test-mobile-open-options-button';
+const lessonSidebarToggleButton = '.e2e-test-player-sidebar-toggle';
 const previousCardButton = '.e2e-test-back-button';
 const mainContentSelector = '.e2e-test-main-content';
 const lessonLanguageSelector = '.oppia-content-language-selector';
@@ -2823,6 +2825,24 @@ export class LoggedOutUser extends BaseUser {
   ): Promise<void> {
     const navigationUtils = new NavigationUtils(this);
     await navigationUtils.playExploration(baseUrl, explorationId);
+  }
+
+  /**
+   * Opens the new lesson player, which uses a different route from /explore/.
+   */
+  async playLesson(explorationId: string): Promise<void> {
+    await this.goto(`${baseUrl}/lesson/${explorationId}`);
+  }
+
+  /**
+   * Toggles the lesson options menu on mobile or the sidebar on desktop.
+   */
+  async toggleOptionsSidebar(): Promise<void> {
+    await this.clickOnElementWithSelector(
+      this.isViewportAtMobileWidth()
+        ? mobileOpenOptionsButton
+        : lessonSidebarToggleButton
+    );
   }
 
   /**
