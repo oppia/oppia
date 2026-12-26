@@ -990,4 +990,94 @@ describe('TopNavigationBarComponent', () => {
 
     expect(component.authStatusResolved).toBe(true);
   }));
+
+  describe('keyboard navigation', () => {
+    let header: HTMLElement;
+
+    beforeEach(fakeAsync(() => {
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      header = fixture.nativeElement;
+    }));
+
+    const openMenu = (triggerSelector: string): HTMLElement => {
+      const trigger = header.querySelector(triggerSelector) as HTMLElement;
+      trigger.click();
+      fixture.detectChanges();
+      return trigger.closest('[ngbDropdown]') as HTMLElement;
+    };
+
+    const moveFocus = (from: Element, to: Element | null): void => {
+      from.dispatchEvent(
+        new FocusEvent('focusout', {bubbles: true, relatedTarget: to})
+      );
+      fixture.detectChanges();
+    };
+
+    it('should have one link in each promotional card of the learn menu', () => {
+      const cards = Array.from(
+        header.querySelectorAll('.learn-dropdown-menu .nav-content')
+      );
+
+      expect(
+        cards.map(card =>
+          Array.from(card.querySelectorAll('a')).map(link =>
+            link.getAttribute('href')
+          )
+        )
+      ).toEqual([['/community-library'], ['/android']]);
+      expect(header.querySelector('.learn-dropdown-menu a a')).toBeNull();
+      expect(header.querySelector('a.nav-content')).toBeNull();
+    });
+
+    it('should show focus outlines on the logo and in both menus', () => {
+      const logoLink = header.querySelector('.oppia-logo-link') as HTMLElement;
+      const languageLink = header.querySelector(
+        '.language-dropdown.oppia-focus-indicator-links a'
+      ) as HTMLElement;
+
+      expect(logoLink).toHaveClass('oppia-focus-indicator-white');
+      expect(getComputedStyle(logoLink).display).toBe('inline-block');
+      expect(header.querySelector('.learn-dropdown-menu')).toHaveClass(
+        'oppia-focus-indicator-links'
+      );
+      expect(getComputedStyle(languageLink).outlineOffset).toBe('-2px');
+    });
+
+    ['.e2e-test-navbar-learn-menu', '.e2e-test-language-dropdown'].forEach(
+      trigger => {
+        it('should keep the menu open while focus moves inside it', () => {
+          const container = openMenu(trigger);
+          const menu = container.querySelector('[ngbDropdownMenu]') as Element;
+          const links = menu.querySelectorAll('a');
+          const lastLink = links[links.length - 1];
+          expect(menu).toHaveClass('show');
+
+          moveFocus(lastLink, links[links.length - 2]);
+          expect(menu).toHaveClass('show');
+
+          moveFocus(links[0], container.querySelector(trigger));
+          expect(menu).toHaveClass('show');
+        });
+
+        it('should close the menu when focus leaves it', () => {
+          const container = openMenu(trigger);
+          const menu = container.querySelector('[ngbDropdownMenu]') as Element;
+          const links = menu.querySelectorAll('a');
+          const lastLink = links[links.length - 1];
+          expect(menu).toHaveClass('show');
+
+          moveFocus(lastLink, header.querySelector('.donate-tab'));
+          expect(menu).not.toHaveClass('show');
+
+          openMenu(trigger);
+          expect(menu).toHaveClass('show');
+
+          moveFocus(lastLink, null);
+          expect(menu).not.toHaveClass('show');
+        });
+      }
+    );
+  });
 });
