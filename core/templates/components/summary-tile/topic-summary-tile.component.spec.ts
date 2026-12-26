@@ -124,6 +124,21 @@ describe('TopicSummaryTileCompoennt', () => {
     expect(component.isHackyTopicNameTranslationDisplayed()).toBe(true);
   });
 
+  it('should show the keyboard focus outline around the whole tile', () => {
+    spyOn(abas, 'getThumbnailUrlForPreview').and.returnValue('/thumbnail/url');
+    component.classroomUrlFragment = 'math';
+
+    fixture.detectChanges();
+
+    const topicLink = fixture.nativeElement.querySelector(
+      '.oppia-focus-indicator-links .e2e-test-topic-link'
+    );
+
+    expect(topicLink).not.toBeNull();
+    // An inline link would not have its outline drawn around the tile.
+    expect(getComputedStyle(topicLink).display).toBe('block');
+  });
+
   it('should get RTL language status correctly', () => {
     spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
       true
