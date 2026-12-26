@@ -43,6 +43,121 @@ const signInButton = '.e2e-test-sign-in-button';
 
 const errorContainerSelector = '.e2e-test-error-container';
 const errorPageHeadingSelector = '.e2e-test-error-page-heading';
+
+const feedbackFilterBar = '.e2e-test-feedback-filter-bar';
+const feedbackFilterStatus = '.e2e-test-feedback-filter-status-select';
+const feedbackFilterCreatorFeedbackType =
+  '.e2e-test-feedback-filter-creator-feedback-type-select';
+const feedbackFilterSearchInput = '.e2e-test-feedback-filter-search-input';
+const feedbackFilterFromDateInput = '.e2e-test-feedback-filter-from-date-input';
+const feedbackFilterToDateInput = '.e2e-test-feedback-filter-to-date-input';
+const feedbackFilterApplyButton = '.e2e-test-feedback-filter-apply';
+const feedbackFilterClearButton = '.e2e-test-feedback-filter-clear';
+const feedbackTableDiv = '.e2e-test-feedback-table';
+const feedbackTableStatus = '.e2e-test-feedback-table-status';
+const feedbackTableDescription = '.e2e-test-feedback-table-description';
+const feedbackTableRowDescription = '.e2e-test-feedback-table-row-description';
+const feedbackTableMySuggestionsNotificationSummary =
+  '.e2e-test-my-suggestions-notification-summary';
+const feedbackTableMySuggestionsUnread = '.e2e-test-my-suggestions-unread';
+const feedbackTableMySuggestionsSource = '.e2e-test-my-suggestions-source';
+const feedbackTableMySuggestionsLessonTitle =
+  '.e2e-test-my-suggestions-lesson-title';
+const feedbackTableCategoryChip = '.e2e-test-my-suggestions-category';
+const feedbackTableRow = '.e2e-test-feedback-table-row';
+const feedbackDetailPageCard = '.e2e-test-feedback-detail-card';
+const feedbackDetailPageBackBtn = '.e2e-test-feedback-detail-back-btn';
+const feedbackDetailPageTitleSelector = '.e2e-test-feedback-detail-title';
+const feedbackDetailPageStatusChipSelector =
+  '.e2e-test-feedback-detail-status-chip';
+const feedbackDetailPageCategoryChipSelector =
+  '.e2e-test-feedback-detail-category-chip';
+const feedbackDetailPageDetailsSection = '.e2e-test-feedback-details-section';
+const feedbackDetailPageLessonContextSection =
+  '.e2e-feedback-detail-lesson-context-section';
+const feedbackDetailPageUserFeedbackSection =
+  '.e2e-test-feedback-detail-user-feedback-section';
+const feedbackDetailPageRepliesSection =
+  '.e2e-test-feedback-detail-replies-section';
+const feedbackDetailPageEmptyReplyText = '.e2e-test-feedback-response-empty';
+const feedbackDetailPageActionsSection =
+  '.e2e-test-feedback-detail-actions-section';
+const feedbackDetailPageActionLabel = '.e2e-test-feedback-detail-actions-label';
+const feedbackDetailPageActionReplyTextarea =
+  '.e2e-test-feedback-detail-reply-textarea';
+const feedbackDetailPageActionSubmitButton =
+  '.e2e-test-feedback-detail-send-btn';
+const feedbackDetailPageReportedLessonVersionLink =
+  '.e2e-test-feedback-detail-reported-lesson-version-link';
+const feedbackDetailPageReportedLessonStateEditorLink =
+  '.e2e-test-feedback-detail-reported-state-editor-link';
+const feedbackDetailPageSubmittedLabel =
+  '.e2e-test-feedback-detail-submitted-label';
+const feedbackDetailPageStatusLabel = '.e2e-test-feedback-detail-status-label';
+const feedbackDetailPageStatusValue = '.e2e-test-feedback-detail-status-value';
+const feedbackDetailPageCategoryLabel =
+  '.e2e-test-feedback-detail-category-label';
+const feedbackDetailPageCategoryValue =
+  '.e2e-test-feedback-detail-category-value';
+const feedbackDetailPageSourceLabel = '.e2e-test-feedback-detail-source-label';
+const feedbackDetailPageSourceValue = '.e2e-test-feedback-detail-source-value';
+const feedbackDetailPagePlatformLabel =
+  '.e2e-test-feedback-detail-platform-label';
+const feedbackDetailPagePlatformValue =
+  '.e2e-test-feedback-detail-platform-value';
+const feedbackDetailPagePageUrlLabel =
+  '.e2e-test-feedback-detail-page-url-label';
+const feedbackDetailPagePageUrlValue =
+  '.e2e-test-feedback-detail-page-url-value';
+const feedbackDetailPageExplorationLabel =
+  '.e2e-test-feedback-detail-exploration-label';
+const feedbackDetailPageExplorationValue =
+  '.e2e-test-feedback-detail-exploration-value';
+const feedbackDetailPageVersionLabel =
+  '.e2e-test-feedback-detail-version-label';
+const feedbackDetailPageVersionValue =
+  '.e2e-test-feedback-detail-version-value';
+const feedbackDetailPageStateNameLabel =
+  '.e2e-test-feedback-detail-state-name-label';
+const feedbackDetailPageStateNameValue =
+  '.e2e-test-feedback-detail-state-name-value';
+const feedbackDetailPageStateIndexLabel =
+  '.e2e-test-feedback-detail-state-index-label';
+const feedbackDetailPageStateIndexValue =
+  '.e2e-test-feedback-detail-state-index-value';
+const feedbackDetailPageLearnerAnswerlabel =
+  '.e2e-test-feedback-detail-learner-answer-label';
+const feedbackDetailPageLearnerAnswerValue =
+  '.e2e-test-feedback-detail-learner-answer-value';
+const feedbackDetailPageUserMessage = '.e2e-test-feedback-detail-user-message';
+const feedbackDetailScreensshotPreview =
+  '.e2e-test-feedback-detail-screenshot-preview';
+const feedbackDetailScreensshotBtn = '.e2e-test-feedback-detail-screenshot-btn';
+const feedbackDetailActionStatusLabel =
+  '.e2e-test-feedback-detail-action-status-label';
+const feedbackDetailActionStatusNote =
+  '.e2e-test-feedback-detail-action-status-note';
+const feedbackDetailActionStatusOpenBtn =
+  '.e2e-test-feedback-detail-action-open-status-btn';
+const feedbackDetailActionStatusComplimentBtn =
+  '.e2e-test-feedback-detail-action-compliment-status-btn';
+const feedbackDetailActionStatusFixedBtn =
+  '.e2e-test-feedback-detail-action-fixed-status-btn';
+const feedbackDetailActionStatusNotActionableBtn =
+  '.e2e-test-feedback-detail-action-not_actionable-status-btn';
+const feedbackDetailResponseReplyheader =
+  '.e2e-test-feedback-detail-response-reply-header';
+const feedbackDetailResponseReplyText =
+  '.e2e-test-feedback-detail-response-reply-text';
+
+interface FeedbackTableRowExpectation {
+  description: string;
+  status?: string;
+  lessonTitle?: string;
+  categoryChip?: string;
+  notificationNo?: string;
+  notificationText?: string;
+}
 const invalidEmailErrorContainer = 'mat-error';
 const invalidUsernameErrorContainer = '.oppia-warning-text';
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
@@ -2606,6 +2721,696 @@ export class LoggedInUser extends BaseUser {
     } else {
       throw new Error(`Exploration with title ${title} is not present.`);
     }
+  }
+
+  /**
+   * Verifies the default filter values in the feedback tab.
+   * @param {string} expectedStatus - The expected default status value.
+   * @param {string} additionalFilterSelector - Optional additional filter selector.
+   * @param {string} expectedAdditionalFilterValue - Optional expected value.
+   */
+  async verifyDefaultFeedbackTabFilter(
+    expectedStatus: string,
+    additionalFilterSelector?: string,
+    expectedAdditionalFilterValue?: string
+  ): Promise<void> {
+    await this.expectElementValueToBe(feedbackFilterStatus, expectedStatus);
+
+    if (additionalFilterSelector && expectedAdditionalFilterValue) {
+      await this.expectElementValueToBe(
+        additionalFilterSelector,
+        expectedAdditionalFilterValue
+      );
+    }
+
+    await this.expectElementValueToBe(feedbackFilterSearchInput, '');
+    await this.expectElementValueToBe(feedbackFilterFromDateInput, '');
+    await this.expectElementValueToBe(feedbackFilterToDateInput, '');
+  }
+
+  /**
+   * Verifies the default new Exploration Feedback tab filters.
+   */
+  async verifyDefaultNewExplorationFeedbackTabFilter(): Promise<void> {
+    await this.verifyDefaultFeedbackTabFilter(
+      'open',
+      feedbackFilterCreatorFeedbackType,
+      'feedback'
+    );
+  }
+
+  /**
+   * Verifies the feedback filter row contents.
+   * @param {string} additionalFilterSelector - Optional additional filter selector.
+   */
+  async verifyFeedbackFilterRowContents(
+    additionalFilterSelector?: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(feedbackFilterBar, true);
+
+    if (additionalFilterSelector) {
+      await this.expectElementToBeVisible(additionalFilterSelector, true);
+    }
+
+    await this.expectElementToBeVisible(feedbackFilterStatus, true);
+    await this.expectElementToBeVisible(feedbackFilterSearchInput, true);
+    await this.expectElementToBeVisible(feedbackFilterFromDateInput, true);
+    await this.expectElementToBeVisible(feedbackFilterToDateInput, true);
+    await this.expectElementToBeVisible(feedbackFilterApplyButton, true);
+    await this.expectElementToBeVisible(feedbackFilterClearButton, true);
+  }
+
+  /**
+   * Verifies the feedback filter row contents in the Exploration Editor feedback tab.
+   */
+  async verifyNewExplorationEditorFeedbacktabFilterRowContents(): Promise<void> {
+    await this.verifyFeedbackFilterRowContents(
+      feedbackFilterCreatorFeedbackType
+    );
+  }
+
+  /**
+   * Verifies the feedback list columns.
+   * @param {string[]} additionalSelectors - Optional additional column selectors.
+   */
+  async verifyFeedbackListColumns(
+    additionalSelectors: string[] = []
+  ): Promise<void> {
+    await this.expectElementToBeVisible(feedbackTableDiv, true);
+    await this.expectElementToBeVisible(feedbackTableStatus, true);
+    await this.expectElementToBeVisible(feedbackTableDescription, true);
+    await this.expectElementToBeVisible(feedbackTableMySuggestionsSource, true);
+
+    for (const selector of additionalSelectors) {
+      await this.expectElementToBeVisible(selector, true);
+    }
+  }
+
+  /**
+   * Verifies the feedback list columns in the new exploration editor.
+   * @param {string} feedbackType - The type of feedback to verify.
+   */
+  async verifyNewExplorationEditorFeedbackListColumns(
+    feedbackType: string
+  ): Promise<void> {
+    if (feedbackType === 'feedback') {
+      await this.verifyFeedbackListColumns([
+        feedbackTableMySuggestionsLessonTitle,
+      ]);
+    } else {
+      await this.verifyFeedbackListColumns([
+        feedbackTableMySuggestionsLessonTitle,
+        feedbackTableCategoryChip,
+      ]);
+    }
+  }
+
+  /**
+   * Finds the feedback list entry row with the given description.
+   * @param {string} description - The description of the feedback entry.
+   * @returns {Promise<ElementHandle<Element>>} The matching row handle.
+   */
+  async findFeedbackTableRow(
+    description: string
+  ): Promise<ElementHandle<Element>> {
+    const escapedDescription = description.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      '\\$&'
+    );
+    const matchingRowLocator = this.page
+      .locator(feedbackTableRow)
+      .filter({
+        has: this.page.locator(feedbackTableRowDescription, {
+          hasText: new RegExp(`^\\s*${escapedDescription}\\s*$`),
+        }),
+      })
+      .first();
+    await expect(matchingRowLocator).toBeVisible();
+    const rowHandle = await matchingRowLocator.elementHandle();
+    if (!rowHandle) {
+      throw new Error(
+        `Feedback row with description "${description}" not found.`
+      );
+    }
+    return rowHandle;
+  }
+
+  /**
+   * Expects that the feedback table contains the expected entry.
+   * @param {FeedbackTableRowExpectation} expected - The expected entry.
+   */
+  async expectFeedbackTableEntry(
+    expected: FeedbackTableRowExpectation
+  ): Promise<void> {
+    const row = await this.findFeedbackTableRow(expected.description);
+    const description = await row.$eval(
+      feedbackTableRowDescription,
+      el => el.textContent?.trim() || ''
+    );
+
+    expect(description).toBe(expected.description);
+
+    if (expected.status !== undefined) {
+      const status = await row.$eval(
+        feedbackTableStatus,
+        el => el.textContent?.trim() || ''
+      );
+      expect(status).toBe(expected.status);
+    }
+
+    if (expected.lessonTitle !== undefined) {
+      const lessonTitle = await row.$eval(
+        feedbackTableMySuggestionsLessonTitle,
+        el => el.textContent?.trim() || ''
+      );
+      expect(lessonTitle).toBe(expected.lessonTitle);
+    }
+
+    if (expected.categoryChip !== undefined) {
+      const categoryChip = await row.$eval(
+        feedbackTableCategoryChip,
+        el => el.textContent?.trim() || ''
+      );
+      expect(categoryChip).toBe(expected.categoryChip);
+    }
+
+    if (expected.notificationNo !== undefined) {
+      const notificationNo = await row.$eval(
+        feedbackTableMySuggestionsUnread,
+        el => el.textContent?.trim() || ''
+      );
+      expect(notificationNo).toBe(expected.notificationNo);
+    }
+
+    if (expected.notificationText !== undefined) {
+      const notificationText = await row.$eval(
+        feedbackTableMySuggestionsNotificationSummary,
+        el => el.textContent?.trim() || ''
+      );
+      expect(notificationText).toContain(expected.notificationText);
+    }
+  }
+
+  /**
+   * Clicks on the feedback list entry with the given description.
+   * @param {string} givenDescription - The description of the feedback entry.
+   */
+  async clickOnFeedbackListEntryWithDescription(
+    givenDescription: string
+  ): Promise<void> {
+    const row = await this.findFeedbackTableRow(givenDescription);
+    await row.click();
+  }
+
+  /**
+   * Verifies the header and chip metadata of the feedback detail view.
+   * @param {'feedback' | 'report'} feedbackType - The type of feedback entry.
+   * @param {string} statusValue - The expected status label.
+   * @param {string} categoryValue - Optional expected category label.
+   */
+  async verifyExplorationFeedbackDetailView(
+    feedbackType: 'feedback' | 'report',
+    statusValue: string,
+    categoryValue?: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(feedbackDetailPageCard, true);
+    await this.expectTextContentToBe(
+      feedbackDetailPageTitleSelector,
+      'Feedback Detail'
+    );
+    await this.expectElementToBeVisible(feedbackDetailPageBackBtn, true);
+    await this.expectTextContentToBe(
+      feedbackDetailPageStatusChipSelector,
+      statusValue
+    );
+    if (feedbackType === 'report' && categoryValue) {
+      await this.expectTextContentToBe(
+        feedbackDetailPageCategoryChipSelector,
+        categoryValue
+      );
+    }
+  }
+
+  /**
+   * Verifies the details section of the feedback detail page.
+   * @param {string} statusValue - The expected status value.
+   * @param {string} sourceValue - The expected source value.
+   * @param {string} platformValue - The expected platform value.
+   * @param {string} pageUrlValue - Optional expected page URL value.
+   * @param {string} categoryValue - Optional expected category value.
+   */
+  async verifyFeedbackDetailPageDetailsSection(
+    statusValue: string,
+    sourceValue: string,
+    platformValue: string,
+    pageUrlValue?: string,
+    categoryValue?: string
+  ): Promise<void> {
+    await this.expectTextContentToContain(
+      feedbackDetailPageDetailsSection,
+      'Details'
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPageSubmittedLabel,
+      'Submitted'
+    );
+    await this.expectTextContentToBe(feedbackDetailPageStatusLabel, 'Status');
+    await this.expectTextContentToBe(
+      feedbackDetailPageStatusValue,
+      statusValue
+    );
+    await this.expectTextContentToBe(feedbackDetailPageSourceLabel, 'Source');
+    await this.expectTextContentToBe(
+      feedbackDetailPageSourceValue,
+      sourceValue
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPagePlatformLabel,
+      'Platform'
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPagePlatformValue,
+      platformValue
+    );
+    if (categoryValue) {
+      await this.expectTextContentToBe(
+        feedbackDetailPageCategoryLabel,
+        'Category'
+      );
+      await this.expectTextContentToBe(
+        feedbackDetailPageCategoryValue,
+        categoryValue
+      );
+    } else {
+      await this.expectElementToBeVisible(
+        feedbackDetailPageCategoryLabel,
+        false
+      );
+    }
+    if (pageUrlValue) {
+      await this.expectTextContentToBe(
+        feedbackDetailPagePageUrlLabel,
+        'Page URL'
+      );
+      await this.expectTextContentToContain(
+        feedbackDetailPagePageUrlValue,
+        pageUrlValue
+      );
+    } else {
+      await this.expectElementToBeVisible(
+        feedbackDetailPagePageUrlLabel,
+        false
+      );
+    }
+  }
+
+  /**
+   * Clicks the Apply button in the Feedback Filter options.
+   */
+  async clickApplyButton(): Promise<void> {
+    await this.expectElementToBeClickable(feedbackFilterApplyButton, true);
+    await this.clickOnElementWithSelector(feedbackFilterApplyButton);
+    showMessage('Clicked Apply button in the Feedback Filter options');
+  }
+
+  /**
+   * Clicks the Clear button in the Feedback Filter options.
+   */
+  async clickClearButton(): Promise<void> {
+    await this.expectElementToBeClickable(feedbackFilterClearButton, true);
+    await this.clickOnElementWithSelector(feedbackFilterClearButton);
+    showMessage('Clicked Clear button in the Feedback Filter options');
+  }
+
+  /**
+   * Verifies the feedback detail page lesson context section.
+   */
+  async verifyFeedbackDetailPageLessonContextSection(
+    expId: string,
+    version: string,
+    stateName: string,
+    stateIndex: string,
+    learnerAnswer: string
+  ): Promise<void> {
+    await this.expectTextContentToContain(
+      feedbackDetailPageLessonContextSection,
+      'Lesson Context'
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPageExplorationLabel,
+      'Exploration'
+    );
+    await this.expectTextContentToBe(feedbackDetailPageExplorationValue, expId);
+    await this.expectTextContentToBe(feedbackDetailPageVersionLabel, 'Version');
+    await this.expectTextContentToBe(feedbackDetailPageVersionValue, version);
+    await this.expectTextContentToBe(feedbackDetailPageStateNameLabel, 'State');
+    await this.expectTextContentToBe(
+      feedbackDetailPageStateNameValue,
+      stateName
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPageStateIndexLabel,
+      'State Index'
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPageStateIndexValue,
+      stateIndex
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPageLearnerAnswerlabel,
+      'Learner answer'
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPageLearnerAnswerValue,
+      learnerAnswer
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPageReportedLessonVersionLink,
+      'Open reported lesson version'
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPageReportedLessonStateEditorLink,
+      'Open current state in editor'
+    );
+  }
+
+  /**
+   * Verifies the feedback detail page screenshot section.
+   */
+  async verifyFeedbackDetailScreenshotSection(): Promise<void> {
+    await this.expectElementToBeVisible(feedbackDetailScreensshotPreview, true);
+    await this.page.waitForFunction((selector: string) => {
+      const image = document.querySelector(selector) as HTMLImageElement | null;
+      return image !== null && image.complete && image.naturalWidth > 0;
+    }, feedbackDetailScreensshotPreview);
+    await this.expectElementToBeClickable(feedbackDetailScreensshotBtn, true);
+    await this.expectTextContentToBe(
+      feedbackDetailScreensshotBtn,
+      'Open screenshot in new tab'
+    );
+  }
+
+  /**
+   * Clicks the reported lesson version link and checks the opened tab URL.
+   */
+  async clickReportedLessonVersionLink(
+    expId: string,
+    version: string
+  ): Promise<void> {
+    const reportedLessonPage = await this.clickLinkAnchorToNewTab(
+      'Open reported lesson version',
+      `${baseUrl}/explore/${expId}?v=${version}`,
+      false
+    );
+
+    if (!reportedLessonPage) {
+      throw new Error('Reported lesson version page not found.');
+    }
+
+    await reportedLessonPage.bringToFront();
+    showMessage('Switched to reportedLessonPage');
+    await this.expectPageURLToContain(
+      `lesson/${expId}?v=${version}`,
+      reportedLessonPage
+    );
+
+    await reportedLessonPage.close();
+    await this.page.bringToFront();
+    showMessage('switched back to default page');
+  }
+
+  /**
+   * Clicks the reported lesson state editor link and checks the opened tab URL.
+   */
+  async clickReportedLessonStateEditorLink(
+    expId: string,
+    stateName: string
+  ): Promise<void> {
+    const stateEditorPage = await this.clickLinkAnchorToNewTab(
+      'Open current state in editor',
+      `${baseUrl}/create/${expId}#/gui/${stateName}`,
+      false
+    );
+
+    if (!stateEditorPage) {
+      throw new Error('State editor page not found.');
+    }
+
+    await stateEditorPage.bringToFront();
+    await this.waitForNetworkIdle(30000, stateEditorPage);
+
+    showMessage(`Switched to stateEditorPage${stateEditorPage.url()}`);
+
+    await this.expectPageURLToContain(
+      `create/${expId}#/gui/${stateName}`,
+      stateEditorPage
+    );
+
+    await stateEditorPage.close();
+    await this.page.bringToFront();
+    showMessage('switched back to default page');
+  }
+
+  /**
+   * Selects a feedback type in the exploration editor feedback tab filter.
+   * @param {string} feedbackType - Feedback type to select.
+   */
+  async selectCreatorFeedbackType(feedbackType: string): Promise<void> {
+    await this.select(feedbackFilterCreatorFeedbackType, feedbackType);
+    await this.expectElementValueToBe(
+      feedbackFilterCreatorFeedbackType,
+      feedbackType
+    );
+  }
+
+  /**
+   * Selects a feedback status in the Feedback filter component.
+   * @param {string} status - Feedback status to select.
+   */
+  async selectFeedbackStatusFilter(status: string): Promise<void> {
+    await this.select(feedbackFilterStatus, status);
+    await this.expectElementValueToBe(feedbackFilterStatus, status);
+  }
+
+  /**
+   * Verifies the feedback detail page user feedback section.
+   * @param {string} userMessage - Expected user feedback message.
+   */
+  async verifyFeedbackDetailPageUserFeedbackSection(
+    userMessage: string
+  ): Promise<void> {
+    await this.expectTextContentToContain(
+      feedbackDetailPageUserFeedbackSection,
+      "User's Feedback Message"
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailPageUserMessage,
+      userMessage
+    );
+  }
+
+  /**
+   * Verifies the feedback detail page replies section.
+   * @param {boolean} hasReplies - Whether replies should be present.
+   * @param {boolean} isReport - Whether the entry is a report.
+   */
+  async verifyFeedbackDetailPageRepliesSection(
+    hasReplies: boolean,
+    isReport: boolean = false
+  ): Promise<void> {
+    if (hasReplies) {
+      await this.expectTextContentToContain(
+        feedbackDetailPageRepliesSection,
+        'Replies'
+      );
+      return;
+    }
+
+    if (!isReport) {
+      await this.expectTextContentToBe(
+        feedbackDetailPageEmptyReplyText,
+        'No replies yet.'
+      );
+    } else {
+      await this.expectElementToBeVisible(
+        feedbackDetailPageRepliesSection,
+        false
+      );
+    }
+  }
+
+  /**
+   * Clicks the back button on the feedback detail page.
+   */
+  async clickFeedbackDetailBackButton(): Promise<void> {
+    await this.clickOnElementWithSelector(feedbackDetailPageBackBtn);
+  }
+
+  /**
+   * Verifies the creator reply text on the feedback detail page.
+   * @param {string} replytext - Expected reply text sent by the creator.
+   */
+  async verifyfeedbackDetailResponseReply(replytext: string): Promise<void> {
+    await this.expectTextContentToBe(
+      feedbackDetailResponseReplyheader,
+      'Creator'
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailResponseReplyText,
+      replytext
+    );
+  }
+
+  /**
+   * Verifies the feedback detail page actions section.
+   * @param {boolean} shouldShowReplyOptions - Whether reply controls are shown.
+   */
+  async verifyFeedbackDetailPageActionsSection(
+    shouldShowReplyOptions: boolean
+  ): Promise<void> {
+    await this.expectTextContentToContain(
+      feedbackDetailPageActionsSection,
+      'Actions'
+    );
+    if (shouldShowReplyOptions) {
+      await this.expectTextContentToBe(
+        feedbackDetailPageActionLabel,
+        'Reply to reporter'
+      );
+      await this.expectElementPlaceholderToBe(
+        feedbackDetailPageActionReplyTextarea,
+        'Write a reply the reporter will see...'
+      );
+      await this.expectElementToBeClickable(
+        feedbackDetailPageActionSubmitButton,
+        false
+      );
+    } else {
+      await this.expectElementToBeVisible(feedbackDetailPageActionLabel, false);
+      await this.expectElementToBeVisible(
+        feedbackDetailPageActionReplyTextarea,
+        false
+      );
+      await this.expectElementToBeVisible(
+        feedbackDetailPageActionSubmitButton,
+        false
+      );
+    }
+  }
+
+  /**
+   * Types a reply in the feedback detail reply textarea.
+   * @param {string} feedbackReply - Reply text to enter.
+   */
+  async submitFeedbackReplyInTextArea(feedbackReply: string): Promise<void> {
+    await this.clickOnElementWithSelector(
+      feedbackDetailPageActionReplyTextarea
+    );
+    await this.typeInInputField(
+      feedbackDetailPageActionReplyTextarea,
+      feedbackReply
+    );
+    await this.expectElementToBeClickable(
+      feedbackDetailPageActionSubmitButton,
+      true
+    );
+  }
+
+  /**
+   * Clicks the send button to submit a reply on the feedback detail page.
+   */
+  async sendFeedbackDetailReply(): Promise<void> {
+    await this.expectElementToBeClickable(
+      feedbackDetailPageActionSubmitButton,
+      true
+    );
+    await this.clickOnElementWithSelector(feedbackDetailPageActionSubmitButton);
+    await this.waitForNetworkIdle();
+    showMessage('Sent Reply to Learner');
+  }
+
+  /**
+   * Verifies the status action buttons on the feedback detail page.
+   */
+  async verifyFeedbackDetailStatusActionsButtons(): Promise<void> {
+    await this.expectTextContentToBe(
+      feedbackDetailActionStatusLabel,
+      'Change status:'
+    );
+    await this.expectTextContentToBe(
+      feedbackDetailActionStatusNote,
+      'Note: Marking this report as "Fixed" will also report the user.'
+    );
+    await this.expectElementToBeVisible(
+      feedbackDetailActionStatusOpenBtn,
+      true
+    );
+    await this.expectElementToBeClickable(
+      feedbackDetailActionStatusOpenBtn,
+      false
+    );
+    await this.expectElementToBeVisible(
+      feedbackDetailActionStatusComplimentBtn,
+      true
+    );
+    await this.expectElementToBeVisible(
+      feedbackDetailActionStatusFixedBtn,
+      true
+    );
+    await this.expectElementToBeVisible(
+      feedbackDetailActionStatusNotActionableBtn,
+      true
+    );
+  }
+
+  /**
+   * Clicks the feedback detail status button for the given status.
+   * @param {string} status - The status button to click.
+   */
+  async clickFeedbackDetailStatusButton(status: string): Promise<void> {
+    let selector: string;
+
+    switch (status) {
+      case 'open':
+        selector = feedbackDetailActionStatusOpenBtn;
+        break;
+      case 'fixed':
+        selector = feedbackDetailActionStatusFixedBtn;
+        break;
+      case 'compliment':
+        selector = feedbackDetailActionStatusComplimentBtn;
+        break;
+      case 'not_actionable':
+        selector = feedbackDetailActionStatusNotActionableBtn;
+        break;
+      default:
+        throw new Error(`Invalid feedback status: ${status}`);
+    }
+
+    await this.expectElementToBeClickable(selector, true);
+    await this.clickOnElementWithSelector(selector);
+  }
+
+  /**
+   * Verifies disabled and enabled state of the selected and other status action buttons.
+   * @param {string} selectedStatus - The currently selected status.
+   * @param {string} otherStatus - Another status expected to remain enabled.
+   */
+  async verifyFeedbackStatusActions(
+    selectedStatus: string,
+    otherStatus: string
+  ): Promise<void> {
+    await expect(
+      this.page.locator(
+        `.e2e-test-feedback-detail-action-${selectedStatus}-status-btn`
+      )
+    ).toBeDisabled();
+
+    await expect(
+      this.page.locator(
+        `.e2e-test-feedback-detail-action-${otherStatus}-status-btn`
+      )
+    ).toBeEnabled();
   }
 }
 

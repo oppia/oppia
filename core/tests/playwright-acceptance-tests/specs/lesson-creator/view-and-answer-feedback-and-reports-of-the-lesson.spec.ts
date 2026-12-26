@@ -16,11 +16,12 @@
  * @fileoverview Acceptance test from CUJv3 Doc
  * https://docs.google.com/spreadsheets/d/17Y5yOGuy0y5YFPPCUF5fZAZjEyY60bq6J0lik6yH3KE
  *
-.* LC.6. view-and-answer-feedback-and-reports-of-the-lesson.
+ * LC.6. view-and-answer-feedback-and-reports-of-the-lesson.
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
-import testConstants from '../../utilities/common/test-constants';
+import testConstants, {FILEPATHS} from '../../utilities/common/test-constants';
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 import {ReleaseCoordinator} from '../../utilities/user/release-coordinator';
@@ -34,20 +35,76 @@ import {
 const ROLES = testConstants.Roles;
 const statusLabels = FEEDBACK_STATUS_LABELS;
 
-describe('Lesson Creator', function () {
+/**
+ * Captures a feedback-detail screenshot with volatile fields (submitted
+ * timestamp, generated exploration ID, and report page URL) clamped to a
+ * single line and masked so random IDs and run timestamps do not shift layout.
+ */
+const expectFeedbackDetailScreenshotToMatch = async function (
+  user: LoggedInUser,
+  imageName: string,
+  scrollToSelector?: string
+): Promise<void> {
+  await user.page.evaluate(() => {
+    const style = document.createElement('style');
+    style.id = 'pw-stabilize-feedback-detail-fields';
+    style.textContent = `
+      .e2e-test-feedback-detail-exploration-value,
+      .e2e-test-feedback-detail-page-url-value,
+      .e2e-test-feedback-details-section .oppia-feedback-detail-field:first-child .oppia-feedback-detail-field-value {
+        display: block !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        max-width: 100% !important;
+      }
+    `;
+    document.head.appendChild(style);
+  });
+
+  try {
+    if (scrollToSelector) {
+      await user.page
+        .locator(scrollToSelector)
+        .evaluate(el => el.scrollIntoView({block: 'center'}));
+    }
+    const mask = [
+      user.page.locator('.e2e-test-feedback-detail-exploration-value'),
+      user.page.locator('.e2e-test-feedback-detail-page-url-value'),
+      user.page
+        .locator(
+          '.e2e-test-feedback-details-section .oppia-feedback-detail-field'
+        )
+        .first()
+        .locator('.oppia-feedback-detail-field-value'),
+    ];
+    await user.expectScreenshotToMatch(imageName, undefined, {mask});
+  } finally {
+    await user.page.evaluate(() => {
+      document.getElementById('pw-stabilize-feedback-detail-fields')?.remove();
+    });
+  }
+};
+
+test.describe('Lesson Creator', function () {
+  test.describe.configure({mode: 'serial'});
+
   let loggedInLearner: LoggedInUser & LoggedOutUser;
   let releaseCoordinator: ReleaseCoordinator;
   let lessonCreator: ExplorationEditor & LoggedInUser;
   let expId: string;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(350000);
     lessonCreator = await UserFactory.createNewUser(
       'LessonCreator',
-      'lessoncreator@example.com'
+      'lessoncreator@example.com',
+      browser
     );
     releaseCoordinator = await UserFactory.createNewUser(
       'releaseCoordinator',
       'releaseCoordinator@example.com',
+      browser,
       [ROLES.RELEASE_COORDINATOR]
     );
     await releaseCoordinator.enableFeatureFlag(
@@ -82,7 +139,7 @@ describe('Lesson Creator', function () {
     );
     await lessonCreator.saveExplorationDraft();
 
-    // Navigate to the new card and add Study Guide content.
+    // Navigate to the new card and add completion content.
     await lessonCreator.navigateToCard('Last Card');
     await lessonCreator.updateCardContent(
       'Congratulations! You have completed the exploration.'
@@ -100,7 +157,8 @@ describe('Lesson Creator', function () {
 
     loggedInLearner = await UserFactory.createNewUser(
       'learner',
-      'learner@example.com'
+      'learner@example.com',
+      browser
     );
 
     await loggedInLearner.playLesson(expId);
@@ -129,16 +187,16 @@ describe('Lesson Creator', function () {
     await loggedInLearner.submitFeedbackInTextArea(
       'There is a typo in the question text.'
     );
-    await loggedInLearner.addFeedbackScreenshot(testConstants.data.oppiaPage);
+    await loggedInLearner.addFeedbackScreenshot(FILEPATHS.OPPIA_PAGE);
     await loggedInLearner.expectFeedbackScreenshotPreviewToBePresent(true);
     await loggedInLearner.expectIncludeTechnicalLogToBePresent(false);
     await loggedInLearner.clickButtonInModal('Report an Issue', 'confirm');
     showMessage(
       'Learner has submitted  2 feedback and  1 report for the lesson.'
     );
-  }, 350000);
+  });
 
-  it('should see the new Exploration Feedback tab and its default list', async function () {
+  test('should see the new Exploration Feedback tab and its default list', async function () {
     await lessonCreator.navigateToCreatorDashboardPage();
     await lessonCreator.openExplorationInExplorationEditor(
       'What are the Place Values'
@@ -163,18 +221,16 @@ describe('Lesson Creator', function () {
     });
 
     await lessonCreator.expectScreenshotToMatch(
-      'newExplorationEditorFeedbackTab',
-      __dirname
+      'newExplorationEditorFeedbackTab'
     );
   });
 
-  it('should view content of feedback and report entries', async function () {
+  test('should view content of feedback and report entries', async function () {
     await lessonCreator.clickOnFeedbackListEntryWithDescription(
       'Question 2 is confusing.'
     );
     await lessonCreator.expectScreenshotToMatch(
-      'explorationFeedbackDetailView',
-      __dirname
+      'explorationFeedbackDetailView'
     );
 
     await lessonCreator.verifyExplorationFeedbackDetailView('feedback', 'Open');
@@ -207,18 +263,11 @@ describe('Lesson Creator', function () {
 
     await lessonCreator.selectCreatorFeedbackType('report');
     await lessonCreator.clickApplyButton();
-    await lessonCreator.expectScreenshotToMatch(
-      'reportFeedbackList',
-      __dirname
-    );
+    await lessonCreator.expectScreenshotToMatch('reportFeedbackList');
     await lessonCreator.clickOnFeedbackListEntryWithDescription(
       'There is a typo in the question text.'
     );
 
-    await lessonCreator.expectScreenshotToMatch(
-      'reportEntryDetailedView',
-      __dirname
-    );
     await lessonCreator.verifyExplorationFeedbackDetailView(
       'report',
       'Open',
@@ -228,10 +277,14 @@ describe('Lesson Creator', function () {
       statusLabels[FeedbackStatus.OPEN],
       'Lesson',
       'Web',
-      'http://localhost:8181/lesson/' + expId,
+      `http://localhost:8181/lesson/${expId}`,
       'Typo'
     );
     await lessonCreator.verifyFeedbackDetailScreenshotSection();
+    await expectFeedbackDetailScreenshotToMatch(
+      lessonCreator,
+      'reportEntryDetailedView'
+    );
 
     await lessonCreator.verifyFeedbackDetailPageLessonContextSection(
       expId,
@@ -248,7 +301,7 @@ describe('Lesson Creator', function () {
     await lessonCreator.clickFeedbackDetailBackButton();
   });
 
-  it('should be able to change the status of feedbacks', async function () {
+  test('should be able to change the status of feedbacks', async function () {
     await lessonCreator.clickClearButton();
     await lessonCreator.clickApplyButton();
 
@@ -271,9 +324,10 @@ describe('Lesson Creator', function () {
       'Feedback status updated to compliment.'
     );
 
-    await lessonCreator.expectScreenshotToMatch(
+    await expectFeedbackDetailScreenshotToMatch(
+      lessonCreator,
       'feedbackAfterStatusChange',
-      __dirname
+      '.e2e-test-feedback-detail-action-compliment-status-btn'
     );
 
     await lessonCreator.verifyExplorationFeedbackDetailView(
@@ -290,10 +344,7 @@ describe('Lesson Creator', function () {
     await lessonCreator.selectFeedbackStatusFilter(FeedbackStatus.COMPLIMENT);
     await lessonCreator.clickApplyButton();
 
-    await lessonCreator.expectScreenshotToMatch(
-      'complimentFilterTableList',
-      __dirname
-    );
+    await lessonCreator.expectScreenshotToMatch('complimentFilterTableList');
 
     await lessonCreator.expectFeedbackTableEntry({
       description: 'Question 2 is confusing.',
@@ -312,7 +363,7 @@ describe('Lesson Creator', function () {
     await lessonCreator.expectToastMessage('Feedback status updated to fixed.');
   });
 
-  it("should be able to reply to a learner's lesson feedback", async function () {
+  test("should be able to reply to a learner's lesson feedback", async function () {
     // Already in Entry 1 feedback.
     await lessonCreator.verifyFeedbackDetailPageRepliesSection(false);
     await lessonCreator.verifyFeedbackDetailPageActionsSection(true);
@@ -324,10 +375,7 @@ describe('Lesson Creator', function () {
 
     await lessonCreator.expectToastMessage('Reply sent successfully.');
 
-    await lessonCreator.expectScreenshotToMatch(
-      'FeedbackWithCreatorReply',
-      __dirname
-    );
+    await lessonCreator.expectScreenshotToMatch('FeedbackWithCreatorReply');
 
     await lessonCreator.verifyfeedbackDetailResponseReply(
       'Thanks for pointing this out, we have fixed the question.'
@@ -335,7 +383,7 @@ describe('Lesson Creator', function () {
     await lessonCreator.verifyFeedbackDetailPageActionsSection(true);
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

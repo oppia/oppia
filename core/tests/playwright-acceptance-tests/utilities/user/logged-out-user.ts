@@ -48,6 +48,30 @@ const googleAnalyticsPartnersLinkOnPrivacyPolicyPage =
 const privacyPolicyPageLinks = '.e2e-test-privacy-page a';
 const googleAnalyticsOptOutUrl = testConstants.URLs.GoogleAnalytics.OptOut;
 const termsUrl = testConstants.URLs.Terms;
+
+const reportIssueTypoChipSelector = '.e2e-test-report-issue-typo-chip';
+const reportIssueConfusingOrIncorrectChipSelector =
+  '.e2e-test-report-issue-confusing-or-incorrect-chip';
+const reportIssueBrokenLayoutChipSelector =
+  '.e2e-test-report-issue-broken-layout-chip';
+const reportIssueOtherChipSelector = '.e2e-test-report-issue-other-chip';
+const technicalLogsSelector = '.e2e-test-technical-logs';
+const technicalLogsLabelSelector = '.e2e-test-technical-logs-label';
+const mobileOpenOptionsButton = '.e2e-test-mobile-open-options-button';
+const lessonPlayerSideBarToggleButton = '.e2e-test-player-sidebar-toggle';
+const lessonFeedbackButtonSelector = '.e2e-test-lesson-feedback-button';
+const commonModalTitleSelector = '.e2e-test-modal-header';
+const commonModalBodySelector = '.e2e-test-modal-body';
+const feedbackModaltextarea = '.e2e-test-feedback-modal-textarea';
+const mobileLessonReportButtonSelector =
+  '.e2e-test-lesson-mobile-report-button';
+const desktopLessonReportButtonSelector =
+  '.e2e-test-lesson-desktop-report-button';
+const imageRecieverFeedbackComponentSelector = '.e2e-test-photo-upload-input';
+const feedbackScreenshotPreviewSelector =
+  '.e2e-test-feedback-screenshot-preview';
+const cancelFeedbackUploadButtonSelector =
+  '.e2e-test-cancel-feedback-upload-button';
 const oppiaAnnounceGoogleGroupUrl = testConstants.URLs.OppiaAnnounceGoogleGroup;
 const privacyPolicyLinkInTermsPage = '.e2e-test-privacy-policy-link';
 const googleGroupSignUpLinkInTermsPage =
@@ -5378,6 +5402,146 @@ export class LoggedOutUser extends BaseUser {
       `${buttonName} opened the ${expectedDestinationPageName} page.`
     );
     await newTab.close();
+  }
+
+  /**
+   * Navigates to and plays a lesson by exploration ID.
+   * @param {string | null} explorationId - The ID of the exploration to play.
+   */
+  async playLesson(explorationId: string | null): Promise<void> {
+    await this.goto(`${baseUrl}/lesson/${explorationId as string}`);
+  }
+
+  /**
+   * Selects a report issue chip in the feedback modal.
+   * @param {string} chipName - The name of the chip to select.
+   */
+  async selectReportIssueChip(chipName: string): Promise<void> {
+    switch (chipName) {
+      case 'typo':
+        await this.clickOnElementWithSelector(reportIssueTypoChipSelector);
+        break;
+      case 'confusing or incorrect answer':
+        await this.clickOnElementWithSelector(
+          reportIssueConfusingOrIncorrectChipSelector
+        );
+        break;
+      case 'broken layout':
+        await this.clickOnElementWithSelector(
+          reportIssueBrokenLayoutChipSelector
+        );
+        break;
+      case 'other':
+        await this.clickOnElementWithSelector(reportIssueOtherChipSelector);
+        break;
+      default:
+        throw new Error(`Invalid chip name: ${chipName}`);
+    }
+  }
+
+  /**
+   * Expects the technical log checkbox to be present or hidden in the feedback
+   * modal.
+   * @param {boolean} shouldBePresent - Whether the technical log should be visible.
+   */
+  async expectIncludeTechnicalLogToBePresent(
+    shouldBePresent: boolean
+  ): Promise<void> {
+    await this.expectElementToBeVisible(technicalLogsSelector, shouldBePresent);
+    if (shouldBePresent) {
+      await this.expectTextContentToBe(
+        technicalLogsLabelSelector,
+        'Include technical error logs to help the team fix this faster (highly recommended).'
+      );
+    }
+  }
+
+  /**
+   * Opens the options sidebar in the new lesson player page.
+   */
+  async toggleOptionsSidebar(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(mobileOpenOptionsButton);
+      return;
+    }
+    await this.clickOnElementWithSelector(lessonPlayerSideBarToggleButton);
+  }
+
+  /**
+   * Opens the lesson feedback modal in the new lesson player.
+   * @param {boolean} isUserLoggedIn - Whether the user is logged in.
+   */
+  async clickLessonFeedbackButton(isUserLoggedIn: boolean): Promise<void> {
+    await this.clickOnElementWithSelector(lessonFeedbackButtonSelector);
+    const expectedTitle = isUserLoggedIn
+      ? 'Send Feedback to the Lessons Team'
+      : 'Want to chat with our Lessons Team?';
+    await this.expectElementToBeVisible(commonModalTitleSelector);
+    await this.expectTextContentToBe(commonModalTitleSelector, expectedTitle);
+    await this.expectElementToBeVisible(commonModalBodySelector);
+    if (isUserLoggedIn) {
+      await this.expectElementToBeVisible(feedbackModaltextarea);
+    }
+  }
+
+  /**
+   * Opens the Report an Issue feedback modal in the new lesson player.
+   * @param {boolean} isUserLoggedIn - Whether the user is logged in.
+   */
+  async clickReportLessonButton(isUserLoggedIn: boolean): Promise<void> {
+    if (!isUserLoggedIn) {
+      throw new Error(
+        'Logged-out report issue captcha flow is not supported in this helper.'
+      );
+    }
+    const selector = this.isViewportAtMobileWidth()
+      ? mobileLessonReportButtonSelector
+      : desktopLessonReportButtonSelector;
+    await this.clickOnElementWithSelector(selector);
+    await this.expectElementToBeVisible(commonModalTitleSelector);
+    await this.expectTextContentToBe(
+      commonModalTitleSelector,
+      'Report an Issue'
+    );
+    await this.expectElementToBeVisible(commonModalBodySelector);
+    await this.expectElementToBeVisible(feedbackModaltextarea);
+  }
+
+  /**
+   * Enters feedback text in the feedback modal textarea.
+   * @param {string} feedback - The feedback text to enter.
+   */
+  async submitFeedbackInTextArea(feedback: string): Promise<void> {
+    await this.clickOnElementWithSelector(feedbackModaltextarea);
+    await this.typeInInputField(feedbackModaltextarea, feedback);
+  }
+
+  /**
+   * Uploads a screenshot to the feedback form.
+   * @param {string} picturePath - The path to the screenshot image.
+   */
+  async addFeedbackScreenshot(picturePath: string): Promise<void> {
+    await this.expectElementToBeVisible(imageRecieverFeedbackComponentSelector);
+    await this.uploadFile(picturePath);
+  }
+
+  /**
+   * Checks whether the feedback screenshot preview is visible.
+   * @param {boolean} shouldBePresent - Whether the preview should be visible.
+   */
+  async expectFeedbackScreenshotPreviewToBePresent(
+    shouldBePresent: boolean
+  ): Promise<void> {
+    await this.expectElementToBeVisible(
+      feedbackScreenshotPreviewSelector,
+      shouldBePresent
+    );
+    if (shouldBePresent) {
+      await this.expectElementToBeVisible(
+        cancelFeedbackUploadButtonSelector,
+        shouldBePresent
+      );
+    }
   }
 }
 
