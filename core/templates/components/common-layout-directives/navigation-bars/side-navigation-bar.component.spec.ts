@@ -312,4 +312,23 @@ describe('Side Navigation Bar Component', () => {
 
     expect(mockWindowRef.nativeWindow.location.href).toBe('/blog');
   });
+
+  it('should only let users reach the menu links while the menu is open', () => {
+    const menu = fixture.nativeElement.querySelector('.oppia-sidebar-menu');
+    // The transition would delay the change in visibility.
+    menu.style.transition = 'none';
+    const link = menu.querySelector('.e2e-mobile-test-library-link');
+
+    componentInstance.display = false;
+    fixture.detectChanges();
+    expect(getComputedStyle(link).visibility).toBe('hidden');
+
+    componentInstance.display = true;
+    fixture.detectChanges();
+    expect(getComputedStyle(link).visibility).toBe('visible');
+
+    componentInstance.display = false;
+    fixture.detectChanges();
+    expect(getComputedStyle(link).visibility).toBe('hidden');
+  });
 });
