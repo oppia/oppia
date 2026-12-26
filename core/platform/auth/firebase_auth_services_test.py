@@ -1555,6 +1555,126 @@ class GenericAssociationTests(FirebaseAuthServicesTestBase):
                 ]
             )
 
+    def test_associate_with_existing_user_auth_details_preserves_fields(
+        self,
+    ) -> None:
+        auth_models.UserAuthDetailsModel(
+            id='uid', parent_user_id='parent-uid'
+        ).put()
+
+        firebase_auth_services.associate_auth_id_with_user_id(
+            auth_domain.AuthIdUserIdPair('aid', 'uid')
+        )
+
+        (user_auth_model,) = auth_models.UserAuthDetailsModel.get_multi(['uid'])
+        assert user_auth_model
+        self.assertEqual(user_auth_model.firebase_auth_id, 'aid')
+        self.assertEqual(user_auth_model.parent_user_id, 'parent-uid')
+
+    def test_associate_multi_with_existing_user_auth_details_preserves_fields(
+        self,
+    ) -> None:
+        auth_models.UserAuthDetailsModel(
+            id='uid1', parent_user_id='parent-uid1'
+        ).put()
+        auth_models.UserAuthDetailsModel(
+            id='uid2', parent_user_id='parent-uid2'
+        ).put()
+
+        firebase_auth_services.associate_multi_auth_ids_with_user_ids(
+            [
+                auth_domain.AuthIdUserIdPair('aid1', 'uid1'),
+                auth_domain.AuthIdUserIdPair('aid2', 'uid2'),
+            ]
+        )
+
+        user_auth_models = auth_models.UserAuthDetailsModel.get_multi(
+            ['uid1', 'uid2']
+        )
+        for user_auth_model, auth_id, parent_user_id in zip(
+            user_auth_models, ['aid1', 'aid2'], ['parent-uid1', 'parent-uid2']
+        ):
+            assert user_auth_model
+            self.assertEqual(user_auth_model.firebase_auth_id, auth_id)
+            self.assertEqual(user_auth_model.parent_user_id, parent_user_id)
+
+    def test_associate_multi_with_deleted_user_auth_details_raises(
+        self,
+    ) -> None:
+        user_auth_model = auth_models.UserAuthDetailsModel(
+            id='uid1', firebase_auth_id='aid1'
+        )
+        user_auth_model.deleted = True
+        user_auth_model.put()
+
+        with self.assertRaisesRegex(Exception, 'already associated'):
+            firebase_auth_services.associate_multi_auth_ids_with_user_ids(
+                [auth_domain.AuthIdUserIdPair('aid2', 'uid1')]
+            )
+
+    def test_associate_multi_with_deleted_auth_id_mapping_raises(
+        self,
+    ) -> None:
+        assoc_by_auth_id_model = auth_models.UserIdByFirebaseAuthIdModel(
+            id='aid1', user_id='uid1'
+        )
+        assoc_by_auth_id_model.deleted = True
+        assoc_by_auth_id_model.put()
+
+        with self.assertRaisesRegex(Exception, 'already associated'):
+            firebase_auth_services.associate_multi_auth_ids_with_user_ids(
+                [auth_domain.AuthIdUserIdPair('aid1', 'uid2')]
+            )
+
+    def test_associate_with_deleted_user_auth_details_without_auth_id_raises(
+        self,
+    ) -> None:
+        user_auth_model = auth_models.UserAuthDetailsModel(id='uid')
+        user_auth_model.deleted = True
+        user_auth_model.put()
+
+        with self.assertRaisesRegex(Exception, 'deleted UserAuthDetailsModel'):
+            firebase_auth_services.associate_auth_id_with_user_id(
+                auth_domain.AuthIdUserIdPair('aid', 'uid')
+            )
+
+        # No partial mappings should be saved.
+        self.assertIsNone(
+            firebase_auth_services.get_user_id_from_auth_id('aid')
+        )
+        self.assertIsNone(
+            firebase_auth_services.get_auth_id_from_user_id('uid')
+        )
+
+    def test_associate_multi_with_deleted_user_auth_details_mixed_batch_raises(
+        self,
+    ) -> None:
+        user_auth_model = auth_models.UserAuthDetailsModel(id='uid1')
+        user_auth_model.deleted = True
+        user_auth_model.put()
+
+        with self.assertRaisesRegex(Exception, 'deleted UserAuthDetailsModel'):
+            firebase_auth_services.associate_multi_auth_ids_with_user_ids(
+                [
+                    auth_domain.AuthIdUserIdPair('aid1', 'uid1'),
+                    auth_domain.AuthIdUserIdPair('aid2', 'uid2'),
+                ]
+            )
+
+        # No partial mappings should be saved for either pair.
+        self.assertIsNone(
+            firebase_auth_services.get_user_id_from_auth_id('aid1')
+        )
+        self.assertIsNone(
+            firebase_auth_services.get_user_id_from_auth_id('aid2')
+        )
+        self.assertIsNone(
+            firebase_auth_services.get_auth_id_from_user_id('uid1')
+        )
+        self.assertIsNone(
+            firebase_auth_services.get_auth_id_from_user_id('uid2')
+        )
+
     def test_present_association_is_not_considered_to_be_deleted(self) -> None:
         self.firebase_sdk_stub.create_user('aid')
         firebase_auth_services.associate_auth_id_with_user_id(

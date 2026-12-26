@@ -315,12 +315,14 @@ def get_auth_id_from_user_id(
 
 
 def get_multi_auth_ids_from_user_ids(
-    user_ids: List[str],
+    user_ids: List[str], include_deleted: bool = False
 ) -> List[Optional[str]]:
     """Returns the auth IDs associated with the given user IDs.
 
     Args:
         user_ids: list(str). The user IDs.
+        include_deleted: bool. Whether to return the auth IDs of models marked
+            for deletion.
 
     Returns:
         list(str|None). The auth IDs associated with each of the given user IDs,
@@ -328,7 +330,9 @@ def get_multi_auth_ids_from_user_ids(
     """
     return [
         None if model is None else model.firebase_auth_id
-        for model in auth_models.UserAuthDetailsModel.get_multi(user_ids)
+        for model in auth_models.UserAuthDetailsModel.get_multi(
+            user_ids, include_deleted=include_deleted
+        )
     ]
 
 
@@ -359,12 +363,14 @@ def get_user_id_from_auth_id(
 
 
 def get_multi_user_ids_from_auth_ids(
-    auth_ids: List[str],
+    auth_ids: List[str], include_deleted: bool = False
 ) -> List[Optional[str]]:
     """Returns the user IDs associated with the given auth IDs.
 
     Args:
         auth_ids: list(str). The auth IDs.
+        include_deleted: bool. Whether to return the user IDs of models marked
+            for deletion.
 
     Returns:
         list(str|None). The user IDs associated with each of the given auth IDs,
@@ -372,7 +378,9 @@ def get_multi_user_ids_from_auth_ids(
     """
     return [
         None if model is None else model.user_id
-        for model in auth_models.UserIdByFirebaseAuthIdModel.get_multi(auth_ids)
+        for model in auth_models.UserIdByFirebaseAuthIdModel.get_multi(
+            auth_ids, include_deleted=include_deleted
+        )
     ]
 
 
@@ -404,6 +412,21 @@ def associate_auth_id_with_user_id(
             % (user_id, auth_id_collision)
         )
 
+    # The {user_id: auth_id} mapping might already exist because other services
+    # use it as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id),
+    # in which case get_auth_id_from_user_id returns None when firebase_auth_id
+    # is unset and can't tell us whether the model exists. We therefore fetch the
+    # model (including soft-deleted ones) before writing either mapping, so that
+    # a soft-deleted model can't end up half-associated: it would keep
+    # firebase_auth_id unset while the reverse mapping points at the user.
+    assoc_by_user_id_model = auth_models.UserAuthDetailsModel.get_multi(
+        [user_id], include_deleted=True
+    )[0]
+    if assoc_by_user_id_model is not None and assoc_by_user_id_model.deleted:
+        raise Exception(
+            'user_id=%r has a deleted UserAuthDetailsModel' % user_id
+        )
+
     # A new {auth_id: user_id} mapping needs to be created. We know the model
     # doesn't exist because get_auth_id_from_user_id returned None, even with
     # include_deleted=True.
@@ -413,28 +436,17 @@ def associate_auth_id_with_user_id(
     assoc_by_auth_id_model.update_timestamps()
     assoc_by_auth_id_model.put()
 
-    # The {user_id: auth_id} mapping needs to be created, but the model used to
-    # store the relationship might already exist because other services use it
-    # as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id). In
-    # such situations, the return value of get_auth_id_from_user_id would be
-    # None, so that isn't strong enough to determine whether we need to create a
-    # new model rather than update an existing one.
-    #
-    # NOTE: We use get_multi(include_deleted=True) because get() returns None
-    # for models with deleted=True, but we need to make changes to those models
-    # when managing deletion.
-    (assoc_by_user_id_model,) = auth_models.UserAuthDetailsModel.get_multi(
-        [user_id], include_deleted=True
-    )
-    if (
-        assoc_by_user_id_model is None
-        or assoc_by_user_id_model.firebase_auth_id is None
-    ):
+    # The model was fetched above (including soft-deleted ones, which must be
+    # updated rather than replaced) and is mutated in place when present, so
+    # fields like parent_user_id and gae_id are preserved.
+    if assoc_by_user_id_model is None:
         assoc_by_user_id_model = auth_models.UserAuthDetailsModel(
             id=user_id, firebase_auth_id=auth_id
         )
-        assoc_by_user_id_model.update_timestamps()
-        assoc_by_user_id_model.put()
+    else:
+        assoc_by_user_id_model.firebase_auth_id = auth_id
+    assoc_by_user_id_model.update_timestamps()
+    assoc_by_user_id_model.put()
 
 
 def associate_multi_auth_ids_with_user_ids(
@@ -452,7 +464,9 @@ def associate_multi_auth_ids_with_user_ids(
     # Turn list(pair) to pair(list): https://stackoverflow.com/a/7558990/4859885
     auth_ids, user_ids = map(list, zip(*auth_id_user_id_pairs))
 
-    user_id_collisions = get_multi_user_ids_from_auth_ids(auth_ids)
+    user_id_collisions = get_multi_user_ids_from_auth_ids(
+        auth_ids, include_deleted=True
+    )
     if any(user_id is not None for user_id in user_id_collisions):
         user_id_collisions_text = ', '.join(
             '{auth_id=%r: user_id=%r}' % (auth_id, user_id)
@@ -461,7 +475,9 @@ def associate_multi_auth_ids_with_user_ids(
         )
         raise Exception('already associated: %s' % user_id_collisions_text)
 
-    auth_id_collisions = get_multi_auth_ids_from_user_ids(user_ids)
+    auth_id_collisions = get_multi_auth_ids_from_user_ids(
+        user_ids, include_deleted=True
+    )
     if any(auth_id is not None for auth_id in auth_id_collisions):
         auth_id_collisions_text = ', '.join(
             '{user_id=%r: auth_id=%r}' % (user_id, auth_id)
@@ -469,6 +485,23 @@ def associate_multi_auth_ids_with_user_ids(
             if auth_id is not None
         )
         raise Exception('already associated: %s' % auth_id_collisions_text)
+
+    # The {user_id: auth_id} mappings might already exist because other services
+    # use them as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id),
+    # in which case get_multi_auth_ids_from_user_ids returns None when
+    # firebase_auth_id is unset and can't tell us whether the models exist. We
+    # therefore fetch the models (including soft-deleted ones) before writing
+    # either mapping, so that a soft-deleted model can't end up half-associated:
+    # it would keep firebase_auth_id unset while the reverse mapping points at
+    # the user.
+    existing_user_auth_models = auth_models.UserAuthDetailsModel.get_multi(
+        user_ids, include_deleted=True
+    )
+    for user_id, existing_model in zip(user_ids, existing_user_auth_models):
+        if existing_model is not None and existing_model.deleted:
+            raise Exception(
+                'user_id=%r has a deleted UserAuthDetailsModel' % user_id
+            )
 
     # A new {auth_id: user_id} mapping needs to be created. We know the model
     # doesn't exist because get_auth_id_from_user_id returned None.
@@ -481,29 +514,25 @@ def associate_multi_auth_ids_with_user_ids(
     )
     auth_models.UserIdByFirebaseAuthIdModel.put_multi(assoc_by_auth_id_models)
 
-    # The {user_id: auth_id} mapping needs to be created, but the model used to
-    # store the relationship might already exist because other services use it
-    # as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id). In
-    # such situations, the return value of get_multi_auth_ids_from_user_ids
-    # would be None, so that isn't strong enough to determine whether we need to
-    # create a new model rather than update an existing one.
-    assoc_by_user_id_models = [
-        auth_models.UserAuthDetailsModel(id=user_id, firebase_auth_id=auth_id)
-        for auth_id, user_id, assoc_by_user_id_model in zip(
-            auth_ids,
-            user_ids,
-            auth_models.UserAuthDetailsModel.get_multi(user_ids),
-        )
-        if (
-            assoc_by_user_id_model is None
-            or assoc_by_user_id_model.firebase_auth_id is None
-        )
-    ]
-    if assoc_by_user_id_models:
-        auth_models.UserAuthDetailsModel.update_timestamps_multi(
-            assoc_by_user_id_models
-        )
-        auth_models.UserAuthDetailsModel.put_multi(assoc_by_user_id_models)
+    # The models were fetched above and are mutated in place when present, so
+    # fields like parent_user_id and gae_id are preserved.
+    assoc_by_user_id_models = []
+    for auth_id, user_id, existing_model in zip(
+        auth_ids, user_ids, existing_user_auth_models
+    ):
+        if existing_model is None:
+            assoc_by_user_id_models.append(
+                auth_models.UserAuthDetailsModel(
+                    id=user_id, firebase_auth_id=auth_id
+                )
+            )
+        else:
+            existing_model.firebase_auth_id = auth_id
+            assoc_by_user_id_models.append(existing_model)
+    auth_models.UserAuthDetailsModel.update_timestamps_multi(
+        assoc_by_user_id_models
+    )
+    auth_models.UserAuthDetailsModel.put_multi(assoc_by_user_id_models)
 
 
 def grant_super_admin_privileges(user_id: str) -> None:
