@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for lesson information card modal component.
  */
 
-// @ts-nocheck
-
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, Pipe, PipeTransform} from '@angular/core';
 import {EventEmitter} from '@angular/core';
@@ -54,6 +52,12 @@ import {PlayerPositionService} from '../../services/player-position.service';
 import {StateCard} from '../../../../domain/state_card/state-card.model';
 import {State} from '../../../../domain/state/state.model';
 import {ExplorationModeService} from '../../services/exploration-mode.service';
+import {FeedbackModalType} from 'domain/feedback/feedback.model';
+import {FeedbackModalComponent} from 'base-components/feedback-modal.component';
+import {MatBottomSheet} from '@angular/material/bottom-sheet';
+import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
+import {PlatformFeatureService} from 'services/platform-feature.service';
+import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Pipe({name: 'truncateAndCapitalize'})
 class MockTruncateAndCapitalizePipe implements PipeTransform {
@@ -139,6 +143,24 @@ class MockWindowRef {
   };
 }
 
+class MockPlatformFeatureService {
+  status = {
+    WebFeedbackModalEnabled: {
+      isEnabled: false,
+    },
+  };
+}
+
+class MockMatBottomSheet {
+  open = jasmine.createSpy('open').and.returnValue({});
+}
+
+class MockNgbModal {
+  open = jasmine.createSpy('open').and.returnValue({
+    componentInstance: {} as {feedbackModalType?: FeedbackModalType},
+  });
+}
+
 describe('Lesson Information card modal component', () => {
   let fixture: ComponentFixture<LessonInformationCardModalComponent>;
   let componentInstance: LessonInformationCardModalComponent;
@@ -157,6 +179,10 @@ describe('Lesson Information card modal component', () => {
   let playerTranscriptService: PlayerTranscriptService;
   let explorationEngineService: ExplorationEngineService;
   let explorationModeService: ExplorationModeService;
+  let mockPlatformFeatureService = new MockPlatformFeatureService();
+  let bottomSheet: MockMatBottomSheet;
+  let ngbModal: MockNgbModal;
+  let windowDimensionsService: WindowDimensionsService;
 
   let expId = 'expId';
   let expTitle = 'Exploration Title';
@@ -202,6 +228,18 @@ describe('Lesson Information card modal component', () => {
         {
           provide: SignInEventService,
           useClass: MockSignInEventService,
+        },
+        {
+          provide: MatBottomSheet,
+          useClass: MockMatBottomSheet,
+        },
+        {
+          provide: NgbModal,
+          useClass: MockNgbModal,
+        },
+        {
+          provide: PlatformFeatureService,
+          useValue: mockPlatformFeatureService,
         },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -254,6 +292,11 @@ describe('Lesson Information card modal component', () => {
       CheckpointCelebrationUtilityService
     );
     explorationModeService = TestBed.inject(ExplorationModeService);
+    bottomSheet = TestBed.inject(
+      MatBottomSheet
+    ) as unknown as MockMatBottomSheet;
+    ngbModal = TestBed.inject(NgbModal) as unknown as MockNgbModal;
+    windowDimensionsService = TestBed.inject(WindowDimensionsService);
 
     spyOn(
       i18nLanguageCodeService,
@@ -812,5 +855,73 @@ describe('Lesson Information card modal component', () => {
       checkpointsCardIndexs[validCheckpointIndex]
     );
     expect(closeSpy).toHaveBeenCalled();
+  });
+
+  it('should return true for WebFeedbackModalEnabled when feature is enabled', () => {
+    mockPlatformFeatureService.status.WebFeedbackModalEnabled.isEnabled = true;
+    const result = componentInstance.isWebFeedbackModalFeatureFlagEnabled();
+    expect(result).toBe(true);
+  });
+
+  it('should open the report lesson issue bottom sheet on mobile screens', () => {
+    spyOn(windowDimensionsService, 'getWidth').and.returnValue(768);
+
+    componentInstance.showReportAnIssueModal();
+
+    expect(bottomSheet.open).toHaveBeenCalledWith(FeedbackModalComponent, {
+      data: {feedbackModalType: FeedbackModalType.LESSON_ISSUE},
+    });
+    expect(ngbModal.open).not.toHaveBeenCalled();
+  });
+
+  it('should open the report lesson issue modal on desktop screens', () => {
+    spyOn(windowDimensionsService, 'getWidth').and.returnValue(1024);
+
+    componentInstance.showReportAnIssueModal();
+
+    expect(ngbModal.open).toHaveBeenCalledWith(FeedbackModalComponent, {
+      backdrop: 'static',
+    });
+    expect(
+      ngbModal.open.calls.mostRecent().returnValue.componentInstance
+        .feedbackModalType
+    ).toBe(FeedbackModalType.LESSON_ISSUE);
+    expect(bottomSheet.open).not.toHaveBeenCalled();
+  });
+
+  it('should open the lesson feedback bottom sheet on mobile screens', () => {
+    spyOn(windowDimensionsService, 'getWidth').and.returnValue(768);
+
+    componentInstance.showSendLessonFeedbackModal();
+
+    expect(bottomSheet.open).toHaveBeenCalledWith(FeedbackModalComponent, {
+      data: {feedbackModalType: FeedbackModalType.LESSON_FEEDBACK},
+    });
+    expect(ngbModal.open).not.toHaveBeenCalled();
+  });
+
+  it('should open the lesson feedback modal on desktop screens', () => {
+    spyOn(windowDimensionsService, 'getWidth').and.returnValue(1024);
+
+    componentInstance.showSendLessonFeedbackModal();
+
+    expect(ngbModal.open).toHaveBeenCalledWith(FeedbackModalComponent, {
+      backdrop: 'static',
+    });
+    expect(
+      ngbModal.open.calls.mostRecent().returnValue.componentInstance
+        .feedbackModalType
+    ).toBe(FeedbackModalType.LESSON_FEEDBACK);
+    expect(bottomSheet.open).not.toHaveBeenCalled();
+  });
+
+  it('should detect whether the screen is mobile sized', () => {
+    const getWidthSpy = spyOn(windowDimensionsService, 'getWidth');
+
+    getWidthSpy.and.returnValue(768);
+    expect(componentInstance.isMobileScreenSize()).toBe(true);
+
+    getWidthSpy.and.returnValue(769);
+    expect(componentInstance.isMobileScreenSize()).toBe(false);
   });
 });
