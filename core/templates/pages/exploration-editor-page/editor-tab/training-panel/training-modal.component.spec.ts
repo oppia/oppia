@@ -35,6 +35,8 @@ import {ExplorationWarningsService} from 'pages/exploration-editor-page/services
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {Interaction} from 'domain/exploration/interaction.model';
 import {AngularNameService} from 'pages/exploration-editor-page/services/angular-name.service';
+import {ExplorationNextContentIdIndexService} from 'pages/exploration-editor-page/services/exploration-next-content-id-index.service';
+import {GenerateContentIdService} from 'services/generate-content-id.service';
 
 class MockActiveModal {
   close(): void {
@@ -89,6 +91,8 @@ describe('Training Modal Component', () => {
   let stateInteractionIdService: StateInteractionIdService;
   let stateEditorService: StateEditorService;
   let angularNameService: AngularNameService;
+  let explorationNextContentIdIndexService: ExplorationNextContentIdIndexService;
+  let generateContentIdService: GenerateContentIdService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -128,6 +132,8 @@ describe('Training Modal Component', () => {
         ResponsesService,
         ExplorationWarningsService,
         GraphDataService,
+        ExplorationNextContentIdIndexService,
+        GenerateContentIdService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     });
@@ -146,6 +152,10 @@ describe('Training Modal Component', () => {
     stateEditorService = TestBed.inject(StateEditorService);
     stateInteractionIdService = TestBed.inject(StateInteractionIdService);
     angularNameService = TestBed.inject(AngularNameService);
+    explorationNextContentIdIndexService = TestBed.inject(
+      ExplorationNextContentIdIndexService
+    );
+    generateContentIdService = TestBed.inject(GenerateContentIdService);
     spyOn(ngbActiveModal, 'close').and.stub();
     spyOn(explorationWarningsService, 'updateWarnings').and.stub();
     spyOn(graphDataService, 'recompute').and.stub();
@@ -154,7 +164,11 @@ describe('Training Modal Component', () => {
   });
 
   it('should exit training modal', () => {
+    spyOn(generateContentIdService, 'revertUnusedContentIdIndex').and.stub();
     component.exitTrainer();
+    expect(
+      generateContentIdService.revertUnusedContentIdIndex
+    ).toHaveBeenCalled();
     expect(ngbActiveModal.close).toHaveBeenCalled();
   });
 
@@ -176,6 +190,10 @@ describe('Training Modal Component', () => {
       };
       component.unhandledAnswer = 'string';
 
+      spyOn(
+        explorationNextContentIdIndexService,
+        'saveDisplayedValue'
+      ).and.stub();
       spyOn(trainingDataService, 'associateWithAnswerGroup').and.stub();
       spyOn(responsesService, 'getAnswerGroupCount').and.returnValue(1);
       spyOn(responsesService, 'getAnswerGroups').and.returnValue([
@@ -191,6 +209,9 @@ describe('Training Modal Component', () => {
       component.onConfirm();
 
       expect(responsesService.save).toHaveBeenCalled();
+      expect(
+        explorationNextContentIdIndexService.saveDisplayedValue
+      ).toHaveBeenCalled();
       expect(ngbActiveModal.close).toHaveBeenCalled();
     }
   );
@@ -213,10 +234,14 @@ describe('Training Modal Component', () => {
       };
       component.unhandledAnswer = 'string';
 
+      spyOn(generateContentIdService, 'revertUnusedContentIdIndex').and.stub();
       spyOn(trainingDataService, 'associateWithDefaultResponse').and.stub();
       spyOn(responsesService, 'getAnswerGroupCount').and.returnValue(1);
 
       component.onConfirm();
+      expect(
+        generateContentIdService.revertUnusedContentIdIndex
+      ).toHaveBeenCalled();
       expect(ngbActiveModal.close).toHaveBeenCalled();
     }
   );
@@ -239,10 +264,14 @@ describe('Training Modal Component', () => {
       };
       component.unhandledAnswer = 'string';
 
+      spyOn(generateContentIdService, 'revertUnusedContentIdIndex').and.stub();
       spyOn(trainingDataService, 'associateWithAnswerGroup').and.stub();
       spyOn(responsesService, 'getAnswerGroupCount').and.returnValue(3);
 
       component.onConfirm();
+      expect(
+        generateContentIdService.revertUnusedContentIdIndex
+      ).toHaveBeenCalled();
       expect(ngbActiveModal.close).toHaveBeenCalled();
     }
   );
@@ -257,6 +286,7 @@ describe('Training Modal Component', () => {
     );
     spyOn(explorationStatesService, 'saveInteractionAnswerGroups');
     spyOn(explorationStatesService, 'saveInteractionDefaultOutcome');
+    spyOn(explorationNextContentIdIndexService, 'saveDisplayedValue');
 
     expect(() => {
       component._saveNewAnswerGroup(
@@ -274,6 +304,9 @@ describe('Training Modal Component', () => {
     ).not.toHaveBeenCalled();
     expect(
       explorationStatesService.saveInteractionDefaultOutcome
+    ).not.toHaveBeenCalled();
+    expect(
+      explorationNextContentIdIndexService.saveDisplayedValue
     ).not.toHaveBeenCalled();
   });
 

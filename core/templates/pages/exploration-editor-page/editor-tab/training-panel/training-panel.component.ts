@@ -60,6 +60,7 @@ export class TrainingPanelComponent implements OnInit {
   selectedAnswerGroupIndex!: number;
   allOutcomes!: Outcome[];
   answerTemplate: string = '';
+  hasConfirmedNewResponse: boolean = false;
 
   constructor(
     private stateEditorService: StateEditorService,
@@ -103,6 +104,9 @@ export class TrainingPanelComponent implements OnInit {
   cancelAddingNewResponse(): void {
     this.addingNewResponse = false;
     this.classification.newOutcome = null;
+    if (!this.hasConfirmedNewResponse) {
+      this.generateContentIdService.revertUnusedContentIdIndex();
+    }
   }
 
   selectAnswerGroupIndex(index: number): void {
@@ -118,12 +122,14 @@ export class TrainingPanelComponent implements OnInit {
       // Push the new outcome at the end of the existing outcomes.
       this.allOutcomes.push(this.classification.newOutcome);
       this.selectAnswerGroupIndex(this.allOutcomes.length - 1);
+      this.hasConfirmedNewResponse = true;
       this.addingNewResponse = false;
     }
   }
 
   ngOnInit(): void {
     this.addingNewResponse = false;
+    this.hasConfirmedNewResponse = false;
 
     let _stateName = this.stateEditorService.getActiveStateName();
     if (_stateName) {
