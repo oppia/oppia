@@ -406,8 +406,11 @@ export class ExplorationStatesService {
         JSON.stringify(this.changeListService.getChangeList()) +
         '\nAll states names: ' +
         this._getStates().getStateNames();
-      e.message += additionalInfo;
-      throw e;
+      if (e instanceof Error) {
+        e.message += additionalInfo;
+        throw e;
+      }
+      throw new Error(String(e) + additionalInfo);
     }
 
     return cloneDeep(propertyRef);

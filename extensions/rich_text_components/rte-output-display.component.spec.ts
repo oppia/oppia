@@ -237,6 +237,35 @@ describe('RTE display component', () => {
     discardPeriodicTasks();
   }));
 
+  it('should report non-Error errors when parsing', fakeAsync(() => {
+    const nonError: unknown = 'error';
+    spyOn(rteParserService, 'constructFromDomParser').and.callFake(() => {
+      throw nonError;
+    });
+    spyOn(
+      localStorageService,
+      'getLastSelectedTranslationLanguageCode'
+    ).and.returnValue('en');
+    let rteString = '<p>Hi</p>';
+
+    expect(() => {
+      let changes: SimpleChanges = {
+        rteString: {
+          previousValue: '',
+          currentValue: rteString,
+          firstChange: true,
+          isFirstChange: () => true,
+        },
+      };
+      component.rteString = rteString;
+      component.ngOnChanges(changes);
+      component.ngAfterViewInit();
+    }).toThrowError(
+      'error\nRTE String: <p><span class="highlightBlock1">Hi</span></p>'
+    );
+    discardPeriodicTasks();
+  }));
+
   it('should not display type 3 nodes', fakeAsync(() => {
     const removeChildSpy = jasmine.createSpy('Remove child node');
 

@@ -11,7 +11,7 @@
         }
       },
       "root": "",
-      "sourceRoot": "",
+      "sourceRoot": ".",
       "prefix": "app",
       "architect": {
         "build": {
@@ -156,7 +156,6 @@
               },
               "deployUrl": "/build/",
               "outputPath": "build",
-              "aot": true,
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
@@ -266,6 +265,5 @@
         }
       }
     }
-  },
-  "defaultProject": "oppia-angular"
+  }
 }

@@ -1,0 +1,8 @@
+{
+  "extends": "../../../tsconfig.puppeteer-acceptance-tests.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "rootDir": "../../.."
+  }
+}

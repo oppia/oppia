@@ -22,6 +22,7 @@
  */
 
 var karma = require('karma');
+var path = require('path');
 
 // Generate a random number between 0 and 999 to use as the seed for the
 // frontend test execution order.
@@ -34,7 +35,7 @@ module.exports = function (config: InstanceType<typeof karma.Config>) {
     basePath: '../../',
     frameworks: ['jasmine', '@angular-devkit/build-angular'],
     plugins: [
-      'karma-coverage-istanbul-reporter',
+      'karma-coverage',
       'karma-jasmine',
       'karma-chrome-launcher',
       require('@angular-devkit/build-angular/plugins/karma'),
@@ -46,19 +47,15 @@ module.exports = function (config: InstanceType<typeof karma.Config>) {
       },
     },
     crossOriginAttribute: true,
-    reporters: ['progress', 'coverage-istanbul'],
-    // Angular 12 natively uses `karma-coverage-istanbul-reporter` for code coverage
-    // via the `@angular-devkit/build-angular` plugin. This configuration explicitly directs the output
-    // to the parent directory to maintain compatibility with existing CI scripts.
-    // Also note: In angular.json, `"sourceRoot": ""` allows the Angular CLI to discover files in `core/`
-    // and `extensions/` for instrumentation, since they sit outside a standard `src/` folder.
-    coverageIstanbulReporter: {
-      reports: ['html', 'json', 'lcovonly'],
-      dir: '../karma_coverage_reports/',
+    reporters: ['progress', 'coverage'],
+    // Angular 13's build-angular Karma builder works with karma-coverage.
+    // The output is written to ../karma_coverage_reports/ (resolved relative to
+    // core/tests/) to keep compatibility with existing CI scripts.
+    coverageReporter: {
+      dir: path.join(__dirname, '../../../karma_coverage_reports'),
+      subdir: '.',
+      reporters: [{type: 'html'}, {type: 'lcovonly'}, {type: 'json'}],
       fixWebpackSourcePaths: true,
-      'report-config': {
-        html: {outdir: 'html'},
-      },
     },
     autoWatch: true,
     browsers: ['CI_Chrome'],

@@ -105,7 +105,11 @@ export class ReleaseCoordinator extends BaseUser {
         timeout: 10000,
       });
       showMessage('Successfully navigated to features tab.');
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error('Failed to navigate to features tab:', error);
       throw error;
     }
@@ -220,7 +224,11 @@ export class ReleaseCoordinator extends BaseUser {
       }
 
       throw new Error(`Feature flag: "${featureName}" not found.`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(
         `Failed to edit feature flag: "${featureName}". Error: ${error.message}`
       );
@@ -322,7 +330,11 @@ export class ReleaseCoordinator extends BaseUser {
       }
 
       throw new Error(`Feature flag: "${featureName}" not found.`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(
         `Failed to enable feature flag: "${featureName}". Error: ${error.message}`
       );
@@ -552,7 +564,11 @@ export class ReleaseCoordinator extends BaseUser {
       await this.page.waitForSelector(jobOutputRowSelector, {
         visible: true,
       });
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       if (error instanceof puppeteer.errors.TimeoutError) {
         const newError = new Error('Job did not complete within 30 seconds');
         newError.stack = error.stack;
@@ -728,7 +744,7 @@ export class ReleaseCoordinator extends BaseUser {
           'Dummy handler is expected to be disabled but it is enabled'
         );
       }
-    } catch (error) {
+    } catch {
       if (enabled) {
         throw new Error(
           'Dummy handler is expected to be enabled but it is disabled'

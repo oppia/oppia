@@ -625,7 +625,7 @@ export class TopicManager extends BaseUser {
         toastMessageSelector,
         expectedMessage
       );
-    } catch (error) {
+    } catch {
       const actualMessage = await this.page.$eval(toastMessageSelector, el =>
         el.textContent?.trim()
       );
@@ -695,7 +695,11 @@ export class TopicManager extends BaseUser {
       }
 
       showMessage('Verified: Error 401 Unauthorized is displayed as expected.');
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -1115,7 +1119,11 @@ export class TopicManager extends BaseUser {
       if (this.isViewportAtMobileWidth()) {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -1142,7 +1150,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Filtered topics by classroom: ${classroom}`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -1173,7 +1185,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Filtered topics by keyword: ${keyword}`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -1232,7 +1248,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Sorted topics by: ${sortOption}`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -1338,7 +1358,11 @@ export class TopicManager extends BaseUser {
         {},
         practiceTabToggle
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -1370,7 +1394,11 @@ export class TopicManager extends BaseUser {
           'Expected practice tab to be enabled, but it was disabled.'
         );
       }
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(
         `Failed to verify status of practice tab: ${error}`
       );
@@ -1463,7 +1491,11 @@ export class TopicManager extends BaseUser {
       }
 
       showMessage('Verified: Topic name field is disabled as expected.');
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -1533,7 +1565,11 @@ export class TopicManager extends BaseUser {
     try {
       await this.page.waitForSelector(createTopicButton, {timeout: 5000});
       throw new Error('Create topic button is present, which is not expected.');
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       if (error instanceof puppeteer.errors.TimeoutError) {
         showMessage('Create topic button is not present as expected.');
       } else {
@@ -1994,7 +2030,11 @@ export class TopicManager extends BaseUser {
       }
 
       throw new Error(`Question "${questionText}" not found`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(`Error deleting question: ${error.message}`);
       throw error;
     }
@@ -2050,7 +2090,11 @@ export class TopicManager extends BaseUser {
           `Expected to find element for interaction type "${expectedType}", but it was not found`
         );
       }
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(`Error in expectPreviewInteractionType: ${error.message}`);
       throw error;
     }
@@ -2077,7 +2121,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Filtered skill by status: ${status}`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -2110,7 +2158,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Filtered skills by keyword: ${keyword}`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -2137,7 +2189,11 @@ export class TopicManager extends BaseUser {
         await this.clickOnElementWithSelector(closeMobileFiltersButton);
       }
       showMessage(`Sorted skills by: ${sortOption}`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -2185,7 +2241,11 @@ export class TopicManager extends BaseUser {
       await this.page.waitForSelector(itemsPerPageDropdown);
       await this.page.waitForSelector(itemsPerPageDropdown);
       await this.page.select(itemsPerPageDropdown, itemsPerPage.toString());
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -2244,7 +2304,11 @@ export class TopicManager extends BaseUser {
       showMessage(
         'Page change status after clicking the next button is as expected.'
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -2311,7 +2375,11 @@ export class TopicManager extends BaseUser {
         throw new Error('Skills are not in the expected order.');
       }
       showMessage('Skills are in the expected order.');
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -2360,7 +2428,11 @@ export class TopicManager extends BaseUser {
       showMessage(
         'Page change status after clicking the next button is as expected.'
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error.stack);
       throw error;
     }
@@ -2377,7 +2449,11 @@ export class TopicManager extends BaseUser {
     try {
       await this.page.waitForSelector(createSkillButton, {timeout: 5000});
       throw new Error('Create skill button is present, which is not expected.');
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       if (error instanceof puppeteer.errors.TimeoutError) {
         showMessage('Create skill button is not present as expected.');
       } else {
@@ -2523,7 +2599,7 @@ export class TopicManager extends BaseUser {
           `The misconception ${misconceptionName} is not present, which was expected`
         );
       }
-    } catch (error) {
+    } catch {
       if (isPresent) {
         throw new Error(
           `The misconception ${misconceptionName} is not present, which was expected`
@@ -2602,7 +2678,11 @@ export class TopicManager extends BaseUser {
       await this.clickOnElementWithSelector(saveConceptCardSelector);
       await this.expectElementToBeVisible(saveConceptCardSelector, false);
       showMessage('Updated review material');
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error);
       throw error;
     }
@@ -2667,7 +2747,11 @@ export class TopicManager extends BaseUser {
         false
       );
       showMessage(`Added prerequisite skill: ${skillName}`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error);
       throw error;
     }
@@ -2722,7 +2806,11 @@ export class TopicManager extends BaseUser {
       );
 
       throw new Error(`The skill ${skillName} was not found`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(error);
       throw error;
     }
@@ -2765,7 +2853,11 @@ export class TopicManager extends BaseUser {
           `The skill ${skillName} is not present, which was expected`
         );
       }
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       if (error instanceof puppeteer.errors.TimeoutError) {
         if (isPresent) {
           throw new Error(
@@ -2956,7 +3048,11 @@ export class TopicManager extends BaseUser {
           }
         }
       }
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(`Failed to open subtopic editor: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -3063,7 +3159,11 @@ export class TopicManager extends BaseUser {
       throw new Error(
         `Subtopic ${subtopicName} not found in topic ${topicName}.`
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(
         `Failed to delete subtopic from topic: ${error}`
       );
@@ -3206,7 +3306,11 @@ export class TopicManager extends BaseUser {
         hidden: true,
       });
       await this.saveTopicDraft(topicName);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(
         `Failed to change subtopic assignments. Original error: ${error.message}`
       );
@@ -3389,7 +3493,7 @@ export class TopicManager extends BaseUser {
         {timeout: 15000},
         selector
       );
-    } catch (error) {
+    } catch {
       const debugState = await this.page
         .evaluate(sel => {
           return Array.from(document.querySelectorAll(sel)).map(element => {
@@ -3550,7 +3654,11 @@ export class TopicManager extends BaseUser {
       throw new Error(
         `Story with name ${storyName} not found in topic ${topicName}.`
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(
         `Failed to open story editor for story ${storyName} in topic ${topicName}: ${error}`
       );
@@ -3607,7 +3715,11 @@ export class TopicManager extends BaseUser {
       showMessage(
         `Story ${storyName} is ${shouldExist ? 'found' : 'not found'} in topic ${topicName}, as expected.`
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(
         `Failed to verify story presence in topic: ${error}`
       );
@@ -3664,7 +3776,11 @@ export class TopicManager extends BaseUser {
       }
 
       throw new Error(`Story ${storyName} not found in topic ${topicName}.`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(`Failed to delete story from topic: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -3863,7 +3979,11 @@ export class TopicManager extends BaseUser {
       throw new Error(
         `Chapter with name ${chapterName} not found in story ${storyName} and topic ${topicName}. Available chapters: ${availableChapterNames.join(', ')}`
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(
         `Failed to open chapter editor for chapter ${chapterName} in story ${storyName} and topic ${topicName}: ${error}`
       );
@@ -3960,7 +4080,11 @@ export class TopicManager extends BaseUser {
           `Expected description to be ${explanation} but found ${description}`
         );
       }
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(
         `Failed to validate chapter preview: ${error}`
       );
@@ -4052,7 +4176,7 @@ export class TopicManager extends BaseUser {
 
     try {
       await this.clickOnElement(targetElement);
-    } catch (error) {
+    } catch {
       await targetElement.evaluate(element => {
         element.scrollIntoView({block: 'center'});
         (element as HTMLElement).click();
@@ -4691,7 +4815,11 @@ export class TopicManager extends BaseUser {
       showMessage(
         `Chapter ${chapterName} is ${shouldExist ? 'found' : 'not found'} in story ${storyName}, as expected.`
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(
         `Failed to verify chapter presence in story: ${error}`
       );
@@ -4766,7 +4894,11 @@ export class TopicManager extends BaseUser {
       throw new Error(
         `Chapter ${chapterName} not found in story ${storyName} of topic ${topicName}.`
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(
         `Failed to delete chapter from story: ${error}`
       );
@@ -5670,7 +5802,11 @@ export class TopicManager extends BaseUser {
         publishUptoChaptersDropdownSelector,
         dropdownValue
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const errorWithMessage = error as Error;
       const newError = new Error(
         `Option with value '${dropdownValue}' in publish-up-to dropdown was ` +
@@ -5696,7 +5832,11 @@ export class TopicManager extends BaseUser {
         publishUptoChaptersDropdownSelector,
         dropdownValue
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const errorWithMessage = error as Error;
       const newError = new Error(
         `Publish-up-to dropdown value failed to update to '${dropdownValue}' ` +
@@ -5719,7 +5859,11 @@ export class TopicManager extends BaseUser {
           {timeout: 10000},
           publishChapterButton
         );
-      } catch (error) {
+      } catch (errorValue) {
+        const error =
+          errorValue instanceof Error
+            ? errorValue
+            : new Error(String(errorValue));
         const errorWithMessage = error as Error;
         const newError = new Error(
           `Publish Chapters button failed to become enabled for dropdown value '${dropdownValue}' ` +

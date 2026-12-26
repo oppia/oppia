@@ -1790,7 +1790,7 @@ describe('Conversation flow service', () => {
 
         done();
       } catch (e) {
-        done.fail(e);
+        done.fail(e instanceof Error ? e : String(e));
       } finally {
         console.error = originalConsoleError;
       }

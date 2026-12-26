@@ -280,7 +280,11 @@ export class BaseUser {
         showMessage(
           `Screenshot captured for test failure and saved as : ${screenshotPath}`
         );
-      } catch (error) {
+      } catch (errorValue) {
+        const error =
+          errorValue instanceof Error
+            ? errorValue
+            : new Error(String(errorValue));
         showMessage(
           `Error while taking screenshot for ${instance.username ?? 'unknown user'}: ${error}`
         );
@@ -541,7 +545,11 @@ export class BaseUser {
         {timeout: timeout},
         element
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       if (error instanceof Error) {
         const clickabilityDiagnostics = await this.page.evaluate(
           (targetElement: Element) => {
@@ -1098,7 +1106,11 @@ export class BaseUser {
         showMessage(
           `Screen recording stopped for ${this.username ?? 'unknown user'}.`
         );
-      } catch (error) {
+      } catch (errorValue) {
+        const error =
+          errorValue instanceof Error
+            ? errorValue
+            : new Error(String(errorValue));
         showMessage(
           `Error while stopping screen recording for ${this.username}: ${error}`
         );
@@ -1117,7 +1129,11 @@ export class BaseUser {
           // Signal all BaseUser instances to take screenshots.
           await this.captureScreenshotsForFailedTest();
         }
-      } catch (error) {
+      } catch (errorValue) {
+        const error =
+          errorValue instanceof Error
+            ? errorValue
+            : new Error(String(errorValue));
         showMessage(
           `Error while taking screenshot for ${this.username ?? 'unknown user'}: ${error}`
         );
@@ -1166,7 +1182,7 @@ export class BaseUser {
     try {
       await this.goto(explorationUrlAfterPublished);
       showMessage('Exploration is accessible with the URL, i.e. published.');
-    } catch (error) {
+    } catch {
       throw new Error('The exploration is not public.');
     }
   }
@@ -1185,7 +1201,7 @@ export class BaseUser {
     try {
       await this.page.goto(explorationUrlAfterPublished);
       throw new Error('The exploration is still public.');
-    } catch (error) {
+    } catch {
       showMessage('The exploration is not accessible with the URL.');
     }
   }
@@ -1384,7 +1400,11 @@ export class BaseUser {
             )
           : path.join(testPath, dirName, 'new-snapshots'),
       });
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       var errorMessage = error.message;
       if (runningInCI) {
         errorMessage +=
@@ -1428,7 +1448,11 @@ export class BaseUser {
   ): Promise<void> {
     try {
       await page.waitForNetworkIdle(options);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       if (error.message.includes('Timeout')) {
         showMessage(
           'Network did not become idle within the specified timeout, but we can continue.'
@@ -1693,7 +1717,11 @@ export class BaseUser {
       );
 
       showMessage(`Text content of "${selector}" is "${text}".`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const actualTextContent = await this.page.evaluate(
         (selector: string, context: HTMLElement | null) => {
           const element = context
@@ -1764,7 +1792,11 @@ export class BaseUser {
         selector,
         text
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const actualText = await this.page.evaluate((selector: string) => {
         const element = document.querySelector(selector);
         return element?.textContent?.trim();
@@ -1819,7 +1851,11 @@ export class BaseUser {
         selector,
         value
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       throw new Error(
         `Element ${selector} does not have the expected value "${value}". ` +
           `Found "${await selector.evaluate(el => (el as HTMLInputElement).value)}".\n` +
@@ -2081,7 +2117,11 @@ export class BaseUser {
 
       // Verify the value of the select is updated.
       await this.expectTextContentToBe(selector, value);
-    } catch (error) {
+    } catch (errorValue) {
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(`Failed to update mat-option: ${error}`);
       newError.stack = error.stack;
       throw newError;

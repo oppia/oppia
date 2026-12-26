@@ -163,8 +163,15 @@ export class TranslationConfigurationTabComponent implements OnInit {
       );
       this.alertsService.addSuccessMessage('Configuration saved successfully.');
     } catch (error) {
+      let errorMessage = '';
+      if (error && typeof error === 'object' && 'message' in error) {
+        const message = (error as {message?: string}).message;
+        if (typeof message === 'string') {
+          errorMessage = message;
+        }
+      }
       this.alertsService.addWarning(
-        error.message || 'Failed to save configuration.'
+        errorMessage || 'Failed to save configuration.'
       );
     }
   }
