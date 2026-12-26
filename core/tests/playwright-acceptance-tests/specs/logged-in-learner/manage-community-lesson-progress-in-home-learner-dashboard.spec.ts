@@ -76,7 +76,7 @@ test.describe('Logged-In Learner', function () {
 
     await loggedInLearner.playExplorationAsLoggedInUser(explorationId1);
 
-    await loggedInLearner.continueToNextCardAsLoggedOutUser();
+    await loggedInLearner.continueToNextCard();
     await loggedInLearner.navigateToLearnerDashboardAsLoggedInUser();
     await loggedInLearner.expectScreenshotToMatch(
       'learnerDashboardHomeTabWithLessonsInProgressExploreTitle1'
