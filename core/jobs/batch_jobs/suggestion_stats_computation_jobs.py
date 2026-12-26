@@ -200,60 +200,6 @@ class GetTopicIdsOfTranslationTargets(beam.PTransform):  # type: ignore[misc]
                 return
 
 
-# TODO(#15613): Here we use MyPy ignore because Apache Beam lacks type hints.
-class GetTranslationSuggestionsWithTopic(beam.PTransform):  # type: ignore[misc]
-    """Returns the translation suggestions whose target belongs to a topic, i.e.
-    the ones that GenerateContributionStatsJob generates stats for.
-    """
-
-    def expand(
-        self,
-        suggestions: beam.PCollection[suggestion_models.GeneralSuggestionModel],
-    ) -> beam.PCollection[suggestion_models.GeneralSuggestionModel]:
-        """Filters the translation suggestions whose target belongs to a topic.
-
-        Args:
-            suggestions: PCollection[GeneralSuggestionModel]. The suggestion
-                models, of any suggestion type.
-
-        Returns:
-            PCollection[GeneralSuggestionModel]. The translation suggestion
-            models whose target belongs to a topic.
-        """
-        suggestions_by_target = (
-            suggestions
-            | 'Filter translation suggestions'
-            >> beam.Filter(
-                lambda m: (
-                    m.suggestion_type
-                    == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT
-                )
-            )
-            | 'Key translation suggestions by target'
-            >> beam.Map(lambda m: ('%s.%s' % (m.target_type, m.target_id), m))
-        )
-        topic_ids_by_target = (
-            suggestions.pipeline
-            | 'Get topics of translation targets'
-            >> GetTopicIdsOfTranslationTargets()
-        )
-        return (
-            {
-                'suggestions': suggestions_by_target,
-                'topic_id': topic_ids_by_target,
-            }
-            | 'Merge translation suggestions and topics' >> beam.CoGroupByKey()
-            | 'Filter translation targets with a topic'
-            >> beam.Filter(
-                lambda target_and_data: len(target_and_data[1]['topic_id']) > 0
-            )
-            | 'Extract translation suggestions'
-            >> beam.FlatMap(
-                lambda target_and_data: target_and_data[1]['suggestions']
-            )
-        )
-
-
 class GenerateContributionStatsJob(base_jobs.JobBase):
     """Job that generates contributor stats."""
 
