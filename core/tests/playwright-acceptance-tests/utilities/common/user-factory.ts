@@ -75,12 +75,14 @@ const USER_ROLE_MAPPING = {
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
   [ROLES.VOICEOVER_ADMIN]: VoiceoverAdminFactory,
   [ROLES.TRANSLATION_REVIEWER]: TranslationReviewerFactory,
+  [ROLES.TRANSLATION_SUBMITTER]: TranslationSubmitterFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
 } as const;
 
 // Roles that are not reflected on the admin page after assignment.
 const USERS_ROLES_NOT_REFLECTED_IN_ADMIN_PAGE: string[] = [
   ROLES.TRANSLATION_REVIEWER,
+  ROLES.TRANSLATION_SUBMITTER,
   ROLES.VOICEOVER_SUBMITTER,
 ];
 
@@ -256,6 +258,23 @@ export class UserFactory {
           await superAdminInstance.navigateToContributorDashboardAdminPageAsTranslationAdmin();
           for (const languageCode of languageCodes) {
             await superAdminInstance.addTranslationLanguageReviewRights(
+              user.username,
+              languageCode
+            );
+          }
+          break;
+        }
+        case ROLES.TRANSLATION_SUBMITTER: {
+          const languageCodes =
+            typeof args === 'string' ? [args] : (args as string[] | undefined);
+          if (!languageCodes || languageCodes.length === 0) {
+            throw new Error(
+              'Language code(s) are required to assign the translation submitter role.'
+            );
+          }
+          await superAdminInstance.navigateToContributorDashboardAdminPageAsTranslationAdmin();
+          for (const languageCode of languageCodes) {
+            await superAdminInstance.addTranslationSubmitRights(
               user.username,
               languageCode
             );

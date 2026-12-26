@@ -113,12 +113,43 @@ export class TranslationSubmitter extends BaseUser {
    * Skips the current translation and loads the next translation.
    */
   async clickOnSkipTranslationButton(): Promise<void> {
-    const textToTranslate = this.page.locator(textToTranslateContainerSelector);
+    const translationIndexAttribute = 'data-translation-index';
+    const indexedSourceContainer = this.page.locator(
+      `${textToTranslateContainerSelector}[${translationIndexAttribute}]`
+    );
+    const skipButton = this.page.locator(skipTranslationButtonSelector);
+
+    // Use the queue index attribute introduced in #28897 when available,
+    // since submitted items share the container class and lack an editor.
+    if ((await indexedSourceContainer.count()) > 0) {
+      await indexedSourceContainer.waitFor({state: 'visible'});
+      const currentIndexAttr = await indexedSourceContainer.getAttribute(
+        translationIndexAttribute
+      );
+      if (currentIndexAttr === null || !/^\d+$/.test(currentIndexAttr)) {
+        throw new Error(
+          `Expected a numeric translation index, got "${currentIndexAttr}".`
+        );
+      }
+      const currentIndex = Number(currentIndexAttr);
+
+      await skipButton.waitFor({state: 'visible'});
+      await skipButton.click();
+
+      await expect(indexedSourceContainer).toHaveAttribute(
+        translationIndexAttribute,
+        String(currentIndex + 1)
+      );
+      return;
+    }
+
+    // Fallback while #28897 is not yet merged in develop: wait for the source
+    // container and detach/recreate of <schema-based-editor> via resetEditor().
+    const textToTranslate = this.page
+      .locator(textToTranslateContainerSelector)
+      .first();
     await textToTranslate.waitFor({state: 'visible'});
 
-    // Skipping destroys and recreates <schema-based-editor> via resetEditor(),
-    // so waiting for the previous editor instance to detach confirms the
-    // transition even when two consecutive items have identical source text.
     const editorLocator = this.page
       .locator('.e2e-test-state-translation-editor schema-based-editor')
       .first();
@@ -127,7 +158,6 @@ export class TranslationSubmitter extends BaseUser {
         ? await editorLocator.elementHandle()
         : null;
 
-    const skipButton = this.page.locator(skipTranslationButtonSelector);
     await skipButton.waitFor({state: 'visible'});
     await skipButton.click();
 

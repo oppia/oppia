@@ -91,7 +91,9 @@ test.describe('Logged-out User', function () {
     translationSubmitter = await UserFactory.createNewUser(
       'translationSubmitter',
       'translation_submitter@example.com',
-      browser
+      browser,
+      [ROLES.TRANSLATION_SUBMITTER],
+      'hi'
     );
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
