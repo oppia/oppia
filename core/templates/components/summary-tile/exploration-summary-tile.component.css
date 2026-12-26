@@ -14,25 +14,6 @@
   user-select: none;
 }
 
-.oppia-return-to-parent-button {
-  margin-top: 12px;
-}
-
-/*
-  The comment in the section below is an rtlcss value directive mentioned here:
-  https://rtlcss.com/learn/usage-guide/value-directives/, which tells rtlcss
-  to replace the value of the input style to whatever is specified in the
-  comment.
-*/
-.oppia-arrow-icon {
-  font-size: 19px;
-  padding-top: 1.5px;
-  -moz-transform: scaleX(1) /*rtl:scaleX(-1)*/;
-  -o-transform: scaleX(1) /*rtl:scaleX(-1)*/;
-  -webkit-transform: scaleX(1) /*rtl:scaleX(-1)*/;
-  transform: scaleX(1) /*rtl:scaleX(-1)*/;
-}
-
 .oppia-learner-confirm-button {
   background: #0d48a1;
   color: #fff;

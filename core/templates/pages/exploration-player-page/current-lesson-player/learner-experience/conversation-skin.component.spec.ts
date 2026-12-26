@@ -716,7 +716,6 @@ describe('Conversation skin component', () => {
     tick(100);
 
     expect(componentInstance.continueToReviseStateButtonIsVisible).toBe(true);
-    conversationFlowService.setRedirectToRefresherExplorationConfirmed(true);
 
     spyOn(alertsService, 'addWarning');
     componentInstance.ngOnInit();
@@ -1606,7 +1605,10 @@ describe('Conversation skin component', () => {
     spyOn(componentInstance, 'canWindowShowTwoCards').and.returnValue(true);
     spyOn(playerPositionService, 'setDisplayedCardIndex');
     spyOn(playerPositionService, 'changeCurrentQuestion');
-    spyOn(urlService, 'getQueryFieldValuesAsList').and.returnValue(['123']);
+    spyOn(
+      explorationEngineService,
+      'getAuthorRecommendedExpIdsByStateName'
+    ).and.returnValue([]);
     const storyModeSpy = spyOn(
       explorationModeService,
       'isInStoryChapterMode'
@@ -2437,10 +2439,6 @@ describe('Conversation skin component', () => {
       expect(capturedCallback).toBeDefined();
 
       // Mock dependencies for callback logic.
-      const getRedirectSpy = spyOn(
-        conversationFlowService,
-        'getRedirectToRefresherExplorationConfirmed'
-      );
       const getHasInteractedSpy = spyOn(
         conversationFlowService,
         'getHasInteractedAtLeastOnce'
@@ -2462,12 +2460,7 @@ describe('Conversation skin component', () => {
       );
       spyOn(learnerParamsService, 'getAllParams').and.returnValue({});
 
-      // Case 1: Redirect confirmed -> should return false (allow unload).
-      getRedirectSpy.and.returnValue(true);
-      expect(capturedCallback()).toBe(false);
-
-      // Case 2: Redirect not confirmed, Interacted, Valid state -> should return true (prevent unload).
-      getRedirectSpy.and.returnValue(false);
+      // Case 1: Interacted, Valid state -> should return true (prevent unload).
       getHasInteractedSpy.and.returnValue(true);
       componentInstance.editorPreviewMode = false;
       const mockStateCard = jasmine.createSpyObj('StateCard', ['isTerminal']);
@@ -2478,16 +2471,16 @@ describe('Conversation skin component', () => {
       expect(capturedCallback()).toBe(true);
       expect(recordEventSpy).toHaveBeenCalled();
 
-      // Case 3: Editor preview mode -> should return false.
+      // Case 2: Editor preview mode -> should return false.
       componentInstance.editorPreviewMode = true;
       expect(capturedCallback()).toBe(false);
 
-      // Case 4: Terminal state -> should return false.
+      // Case 3: Terminal state -> should return false.
       componentInstance.editorPreviewMode = false;
       mockStateCard.isTerminal.and.returnValue(true);
       expect(capturedCallback()).toBe(false);
 
-      // Case 5: Question mode -> should return false.
+      // Case 4: Question mode -> should return false.
       mockStateCard.isTerminal.and.returnValue(false);
       isInQuestionModeSpy.and.returnValue(true);
       expect(capturedCallback()).toBe(false);

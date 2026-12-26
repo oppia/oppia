@@ -20,6 +20,7 @@ import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   fakeAsync,
+  flush,
   TestBed,
   tick,
   waitForAsync,
@@ -38,6 +39,7 @@ import {TranslateService} from '@ngx-translate/core';
 import {MockTranslateService} from '../../../components/forms/schema-based-editors/integration-tests/schema-based-editors.integration.spec';
 import {ExplorationModeService} from './exploration-mode.service';
 import {ExplorationEngineService} from './exploration-engine.service';
+import {ExplorationRecommendationsService} from './exploration-recommendations.service';
 import {PageContextService} from '../../../services/page-context.service';
 import {PlayerPositionService} from './player-position.service';
 import {HintsAndSolutionManagerService} from './hints-and-solution-manager.service';
@@ -69,12 +71,12 @@ import {
   ExplorationSummaryBackendApiService,
   ExplorationSummaryDict,
 } from '../../../domain/summary/exploration-summary-backend-api.service';
+import {LearnerExplorationSummary} from '../../../domain/summary/learner-exploration-summary.model';
 import {
   AnswerClassificationService,
   InteractionRulesService,
 } from '../services/answer-classification.service';
 import {LearnerAnswerInfoService} from './learner-answer-info.service';
-import {RefresherExplorationConfirmationModalService} from '../services/refresher-exploration-confirmation-modal.service';
 import {ConceptCardManagerService} from './concept-card-manager.service';
 import {ChapterProgressService} from './chapter-progress.service';
 import {QuestionPlayerEngineService} from './question-player-engine.service';
@@ -111,13 +113,13 @@ describe('Conversation flow service', () => {
   let readOnlyExplorationBackendApiService: ReadOnlyExplorationBackendApiService;
   let playerTranscriptService: PlayerTranscriptService;
   let progressUrlService: ProgressUrlService;
-  let refresherExplorationConfirmationModalService: RefresherExplorationConfirmationModalService;
   let explorationModeService: ExplorationModeService;
   let conceptCardManagerService: ConceptCardManagerService;
   let fatigueDetectionService: FatigueDetectionService;
   let pageContextService: PageContextService;
   let playerPositionService: PlayerPositionService;
   let explorationEngineService: ExplorationEngineService;
+  let explorationRecommendationsService: ExplorationRecommendationsService;
 
   const createInteraction = (
     interactionType: InteractionSpecsKey | null
@@ -258,9 +260,6 @@ describe('Conversation flow service', () => {
     editableExplorationBackendApiService = TestBed.inject(
       EditableExplorationBackendApiService
     );
-    refresherExplorationConfirmationModalService = TestBed.inject(
-      RefresherExplorationConfirmationModalService
-    );
     readOnlyExplorationBackendApiService = TestBed.inject(
       ReadOnlyExplorationBackendApiService
     );
@@ -287,6 +286,9 @@ describe('Conversation flow service', () => {
     explorationEngineService = TestBed.inject(ExplorationEngineService);
     conversationFlowService = TestBed.inject(ConversationFlowService);
     playerTranscriptService = TestBed.inject(PlayerTranscriptService);
+    explorationRecommendationsService = TestBed.inject(
+      ExplorationRecommendationsService
+    );
 
     spyOn(pageContextService, 'getExplorationId').and.returnValue('expId');
   }));
@@ -440,15 +442,6 @@ describe('Conversation flow service', () => {
     expect(conversationFlowService.onPlayerStateChange).toBeDefined();
     expect(conversationFlowService.onOppiaFeedbackAvailable).toBeDefined();
     expect(conversationFlowService.onShowProgressModal).toBeDefined();
-  });
-
-  it('should record leaving for refresher exploration if not in editor', () => {
-    spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
-      false
-    );
-    spyOn(playerPositionService, 'getCurrentStateName').and.returnValue(
-      'StateName'
-    );
   });
 
   it('should move forward by one card when index is valid', () => {
@@ -879,6 +872,58 @@ describe('Conversation flow service', () => {
     conversationFlowService.showUpcomingCard();
   });
 
+  it('should fetch and display recommendations for terminal card when not in story chapter mode', fakeAsync(() => {
+    let terminalCard = createCard('EndState', 'EndExploration');
+    terminalCard.markAsCompleted();
+    conversationFlowService.displayedCard = terminalCard;
+    conversationFlowService.setNextStateCard(terminalCard);
+    currentEngineService.setExplorationEngineService();
+    playerPositionService.init(() => {});
+
+    spyOn(
+      explorationEngineService,
+      'getAuthorRecommendedExpIdsByStateName'
+    ).and.returnValue(['recExpId']);
+    spyOn(explorationModeService, 'isInStoryChapterMode').and.returnValue(
+      false
+    );
+    spyOn(
+      explorationRecommendationsService,
+      'getRecommendedSummaryDicts'
+    ).and.callFake((expIds, includeAutogenerated, callback) => {
+      callback([
+        LearnerExplorationSummary.createFromBackendDict({
+          category: 'Algebra',
+          community_owned: true,
+          activity_type: 'exploration',
+          last_updated_msec: 0,
+          ratings: {1: 0, 2: 0, 3: 0, 4: 0, 5: 0},
+          id: 'recExpId',
+          created_on_msec: 0,
+          human_readable_contributors_summary: {},
+          language_code: 'en',
+          num_views: 0,
+          objective: 'Objective',
+          status: 'public',
+          tags: [],
+          thumbnail_bg_color: '#a33f40',
+          thumbnail_icon_url: '/subjects/Algebra.svg',
+          title: 'Recommended Exploration',
+        }),
+      ]);
+    });
+
+    conversationFlowService.showUpcomingCard();
+    flush();
+
+    expect(
+      explorationRecommendationsService.getRecommendedSummaryDicts
+    ).toHaveBeenCalledWith(['recExpId'], true, jasmine.any(Function));
+    expect(conversationFlowService.recommendedExplorationSummaries.length).toBe(
+      1
+    );
+  }));
+
   it('should submit answer and reset current answer state', fakeAsync(() => {
     spyOn(displayedCard, 'updateCurrentAnswer');
     conversationFlowService.displayedCard = displayedCard;
@@ -980,7 +1025,6 @@ describe('Conversation flow service', () => {
         nextCard: StateCard,
         refreshInteraction: boolean,
         feedbackHtml: string,
-        refresherExplorationId: string | null,
         missingPrerequisiteSkillId: string,
         remainOnCurrentCard: boolean,
         taggedSkillMisconceptionId: string,
@@ -1003,7 +1047,6 @@ describe('Conversation flow service', () => {
         stateCard,
         true,
         'feedback',
-        'refresherId',
         '',
         false,
         '',
@@ -1017,7 +1060,6 @@ describe('Conversation flow service', () => {
         stateCard,
         true,
         '',
-        'refresherId',
         '',
         false,
         '',
@@ -1031,7 +1073,6 @@ describe('Conversation flow service', () => {
         stateCard,
         true,
         'feedback',
-        'refresherId',
         '',
         false,
         '',
@@ -1045,7 +1086,6 @@ describe('Conversation flow service', () => {
         stateCard,
         true,
         '',
-        'refresherId',
         '',
         false,
         '',
@@ -1059,7 +1099,6 @@ describe('Conversation flow service', () => {
         stateCard,
         true,
         'feedback',
-        '',
         'skill_id',
         true,
         '',
@@ -1079,7 +1118,6 @@ describe('Conversation flow service', () => {
         stateCard,
         true,
         'feedback',
-        '',
         'skill_id',
         true,
         '',
@@ -1095,7 +1133,6 @@ describe('Conversation flow service', () => {
         stateCard,
         true,
         'feedback',
-        'refresherId',
         'skill_id',
         true,
         '',
@@ -1148,13 +1185,6 @@ describe('Conversation flow service', () => {
         summaries: [{} as ExplorationSummaryDict],
       })
     );
-    spyOn(
-      refresherExplorationConfirmationModalService,
-      'displayRedirectConfirmationModal'
-    ).and.callFake((_id: string, callback: () => void) => {
-      callback();
-    });
-    spyOn(statsReportingService, 'recordLeaveForRefresherExp');
     spyOn(playerTranscriptService, 'hasEncounteredStateBefore').and.returnValue(
       true
     );
@@ -1207,7 +1237,6 @@ describe('Conversation flow service', () => {
         nextCard: StateCard | null,
         refreshInteraction: boolean,
         feedbackHtml: string,
-        refresherExplorationId: string | null,
         missingPrerequisiteSkillId: string | null,
         remainOnCurrentCard: boolean,
         taggedSkillMisconceptionId: string | null,
@@ -1222,7 +1251,6 @@ describe('Conversation flow service', () => {
         null,
         true,
         'feedback',
-        null,
         null,
         false,
         '',
@@ -1302,7 +1330,6 @@ describe('Conversation flow service', () => {
         nextCard: StateCard | null,
         refreshInteraction: boolean,
         feedbackHtml: string,
-        refresherExplorationId: string | null,
         missingPrerequisiteSkillId: string | null,
         remainOnCurrentCard: boolean,
         taggedSkillMisconceptionId: string | null,
@@ -1317,7 +1344,6 @@ describe('Conversation flow service', () => {
         null,
         true,
         'feedback',
-        null,
         null,
         true,
         '',
@@ -1817,23 +1843,6 @@ describe('Conversation flow service', () => {
     }).toThrowError('Target card index out of bounds.');
   });
 
-  it('should return correct value for isRefresherExploration', () => {
-    conversationFlowService.isRefresherExploration = true;
-    expect(conversationFlowService.getIsRefresherExploration()).toBe(true);
-
-    conversationFlowService.isRefresherExploration = false;
-    expect(conversationFlowService.getIsRefresherExploration()).toBe(false);
-  });
-
-  it('should return correct parent exploration IDs', () => {
-    const parentIds = ['exp1', 'exp2'];
-    conversationFlowService.parentExplorationIds = parentIds;
-
-    expect(conversationFlowService.getParentExplorationIds()).toEqual(
-      parentIds
-    );
-  });
-
   it('should set and get nextCardIfStuck', () => {
     const mockCard = createCard('', 'TextInput');
     conversationFlowService.setNextCardIfStuck(mockCard);
@@ -2125,7 +2134,6 @@ describe('Conversation flow service', () => {
         nextCard: StateCard | null,
         refreshInteraction: boolean,
         feedbackHtml: string,
-        refresherExplorationId: string | null,
         missingPrerequisiteSkillId: string | null,
         remainOnCurrentCard: boolean,
         taggedSkillMisconceptionId: string | null,
@@ -2140,7 +2148,6 @@ describe('Conversation flow service', () => {
         null,
         false,
         'feedback',
-        null,
         null,
         true,
         '',
@@ -2223,7 +2230,6 @@ describe('Conversation flow service', () => {
         nextCard: StateCard,
         refreshInteraction: boolean,
         feedbackHtml: string,
-        refresherExplorationId: string | null,
         missingPrerequisiteSkillId: string,
         remainOnCurrentCard: boolean,
         taggedSkillMisconceptionId: string,
@@ -2240,7 +2246,6 @@ describe('Conversation flow service', () => {
         nextCard,
         false,
         'feedback',
-        null,
         '',
         true,
         '',
