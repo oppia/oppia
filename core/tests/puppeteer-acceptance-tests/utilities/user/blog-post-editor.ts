@@ -16,11 +16,10 @@
  * @fileoverview Blog Admin users utility file.
  */
 
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {RTEEditor} from '../common/rte-editor';
-import {toError} from '../../functions/to-error';
 
 const blogTitleInput = 'input.e2e-test-blog-post-title-field';
 const blogBodyInput = 'div.e2e-test-rte';

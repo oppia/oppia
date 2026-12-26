@@ -28,7 +28,6 @@ var fs = require('fs');
 
 import {toMatchImageSnapshot} from 'jest-image-snapshot';
 import {PuppeteerScreenRecorder} from 'puppeteer-screen-recorder';
-import {toError} from '../../functions/to-error';
 expect.extend({toMatchImageSnapshot});
 const backgroundBanner = '.oppia-background-image';
 const libraryBanner = '.e2e-test-library-banner';
@@ -67,6 +66,12 @@ const acceptedBrowserAlerts = [
   'This action is irreversible. Are you sure?',
   'This action is irreversible. If you insist to proceed, please enter the commit message for the update',
 ];
+
+export const toError = <T>(errorValue: T): Error => {
+  return errorValue instanceof Error
+    ? errorValue
+    : new Error(String(errorValue));
+};
 
 export type ModalUserInteractions = (
   _this: BaseUser,

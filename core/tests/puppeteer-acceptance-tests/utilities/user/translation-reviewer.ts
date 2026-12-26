@@ -17,9 +17,8 @@
  */
 
 import {ElementHandle} from 'puppeteer';
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import {showMessage} from '../common/show-message';
-import {toError} from '../../functions/to-error';
 
 const opportunityItemSelector = '.e2e-test-opportunity-list-item';
 const opportunityItemHeadingSelector =

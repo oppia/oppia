@@ -16,6 +16,7 @@
  * @fileoverview Curriculum Admin users utility file.
  */
 
+import {toError} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {TopicManager} from './topic-manager';
@@ -24,7 +25,6 @@ import {INTERACTION_TYPES} from './exploration-editor';
 import {LoggedInUser} from './logged-in-user';
 import puppeteer from 'puppeteer';
 import {ElementHandle} from 'puppeteer';
-import {toError} from '../../functions/to-error';
 
 const curriculumAdminThumbnailImage =
   testConstants.data.curriculumAdminThumbnailImage;

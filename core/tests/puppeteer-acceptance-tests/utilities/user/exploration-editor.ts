@@ -17,7 +17,7 @@
  */
 
 import puppeteer, {ElementHandle} from 'puppeteer';
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {error} from 'console';
@@ -29,7 +29,6 @@ import {PencilCode} from '../common/interactions/pencil-code';
 import {ImageAreaSelection} from '../common/interactions/image-area-selection';
 import {ExplorationEditorModal} from '../common/exploration-editor';
 import {RTEEditor, RTE_BUTTON_TITLES} from '../common/rte-editor';
-import {toError} from '../../functions/to-error';
 
 const creatorDashboardPage = testConstants.URLs.CreatorDashboard;
 const baseUrl = testConstants.URLs.BaseURL;

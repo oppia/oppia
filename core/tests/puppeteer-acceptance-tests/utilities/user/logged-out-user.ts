@@ -17,10 +17,9 @@
  */
 
 import puppeteer, {ElementHandle} from 'puppeteer';
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
-import {toError} from '../../functions/to-error';
 
 const aboutUrl = testConstants.URLs.About;
 const androidUrl = testConstants.URLs.Android;

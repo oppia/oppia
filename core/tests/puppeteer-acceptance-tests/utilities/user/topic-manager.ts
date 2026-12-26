@@ -15,12 +15,11 @@
 /**
  * @fileoverview Topic manager utility file.
  */
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import {showMessage} from '../common/show-message';
 import testConstants from '../common/test-constants';
 import {ElementHandle, HTTPResponse, Page} from 'puppeteer';
 import puppeteer from 'puppeteer';
-import {toError} from '../../functions/to-error';
 
 const topicAndSkillsDashboardUrl = testConstants.URLs.TopicAndSkillsDashboard;
 const curriculumAdminThumbnailImage =

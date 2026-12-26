@@ -18,7 +18,7 @@
 
 import puppeteer, {ElementHandle} from 'puppeteer';
 import isElementClickable from '../../../functions/is-element-clickable';
-import {toError} from '../../../functions/to-error';
+import {toError} from '../puppeteer-utils';
 
 const graphContainerSelector = '.e2e-test-graph-input-viz-container';
 const graphVertexSelector = '.e2e-test-graph-vertex';
