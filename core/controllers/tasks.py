@@ -450,14 +450,19 @@ class DeferredTasksHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
                 'The payload must contain a cloud_task_model_id attribute.'
             )
 
-        try:
-            cloud_task_model_id = payload['cloud_task_model_id']
-            cloud_task_run_domain_instance = (
-                taskqueue_services.get_cloud_task_run_by_model_id(
-                    cloud_task_model_id
-                )
+        cloud_task_model_id = payload['cloud_task_model_id']
+        cloud_task_run_domain_instance = (
+            taskqueue_services.get_cloud_task_run_by_model_id(
+                cloud_task_model_id
             )
-            assert cloud_task_run_domain_instance is not None
+        )
+        if cloud_task_run_domain_instance is None:
+            raise self.InternalErrorException(
+                'CloudTaskRunModel with id %s does not exist.'
+                % cloud_task_model_id
+            )
+
+        try:
             cloud_task_run_domain_instance.latest_job_state = 'RUNNING'
 
             taskqueue_services.update_cloud_task_run_model(
@@ -518,7 +523,6 @@ class DeferredTasksHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
                 updated_cloud_task_run_domain_instance
             )
         except Exception as e:
-            assert cloud_task_run_domain_instance is not None
             # The maximum number of retries is enforced only for voiceover
             # regeneration tasks, as these depend on a cloud service. Retrying
             # indefinitely without investigating failures could result in
