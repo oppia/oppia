@@ -219,8 +219,8 @@ export class LearnerGroupBackendApiService {
       );
       const putData = {
         learner_username: learnerUsername,
-        is_invitation_accepted: isInviatationAccepted.toString(),
-        progress_sharing_permission: progressSharingPermission.toString(),
+        is_invitation_accepted: isInviatationAccepted,
+        progress_sharing_permission: progressSharingPermission,
       };
       this.http
         .put<LearnerGroupBackendDict>(learnerGroupUrl, putData)
@@ -290,7 +290,7 @@ export class LearnerGroupBackendApiService {
         }
       );
       const putData = {
-        progress_sharing_permission: progressSharingPermission.toString(),
+        progress_sharing_permission: progressSharingPermission,
       };
 
       this.http

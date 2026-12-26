@@ -362,6 +362,11 @@ describe('Learner Group Backend API Service', () => {
       LEARNER_GROUP_LEARNER_INVITES_PUT_URL
     );
     expect(req.request.method).toEqual('PUT');
+    expect(req.request.body).toEqual({
+      learner_username: 'learner1',
+      is_invitation_accepted: true,
+      progress_sharing_permission: true,
+    });
     req.flush(sampleLearnerGroupData);
 
     flushMicrotasks();
@@ -446,6 +451,9 @@ describe('Learner Group Backend API Service', () => {
 
     var req = httpTestingController.expectOne(PROGRESS_SHARING_PERMISSION_URL);
     expect(req.request.method).toEqual('PUT');
+    expect(req.request.body).toEqual({
+      progress_sharing_permission: true,
+    });
     req.flush(sampleSharingPermission);
 
     flushMicrotasks();
