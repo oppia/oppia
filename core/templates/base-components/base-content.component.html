@@ -43,6 +43,7 @@
           <div class="oppia-main-body">
             <nav *ngIf="!isNewLessonPlayerEnabled()" class="navbar navbar-expand-lg navbar-light oppia-navbar oppia-prevent-selection"
                  role="navigation"
+                 aria-label="Top navigation"
                  headroom>
               <div class="navbar-container" [attr.dir]="isRtl ? 'rtl' : 'ltr'">
                 <div class="oppia-base-content-pre-logo-container">
@@ -64,7 +65,8 @@
             </nav>
 
             <nav *ngIf="isNewLessonPlayerEnabled()" class="navbar navbar-expand-lg navbar-light oppia-navbar oppia-prevent-selection"
-                 role="navigation">
+                 role="navigation"
+                 aria-label="Top navigation">
               <div class="navbar-container" [attr.dir]="isRtl ? 'rtl' : 'ltr'">
                 <div class="oppia-base-content-pre-logo-container">
                   <ng-content select="navbar-pre-logo-action"></ng-content>
