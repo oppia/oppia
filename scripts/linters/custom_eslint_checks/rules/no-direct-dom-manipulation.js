@@ -71,7 +71,7 @@ var normalizePathSeparators = function (filePath) {
 var isRendererMethodCall = function (callee, node, sourceCode) {
   // Renderer2 is Angular's supported way of manipulating the DOM, so its
   // setAttribute() and appendChild() methods are allowed.
-  if (!/(?:^|\.)_?renderer2?$/i.test(sourceCode.getText(callee.object))) {
+  if (!/(?:^|.)?renderer2?$/i.test(sourceCode.getText(callee.object))) {
     return false;
   }
   return RENDERER_METHOD_ARGUMENT_COUNTS[callee.property.name].includes(

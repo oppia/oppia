@@ -51,6 +51,9 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       code: "this.renderer2.setAttribute(element, 'class', 'oppia-class');",
     },
     {
+      code: 'this.renderer2.appendChild(element, childElement);',
+    },
+    {
       code: "this._renderer.setAttribute(element, 'class', 'oppia-class');",
     },
     {
