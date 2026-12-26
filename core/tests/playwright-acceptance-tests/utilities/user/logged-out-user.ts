@@ -5187,8 +5187,14 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Opens the Report an Issue feedback modal in the new lesson player.
+   * @param {boolean} isUserLoggedIn - Whether the user is logged in.
    */
-  async clickReportLessonButton(): Promise<void> {
+  async clickReportLessonButton(isUserLoggedIn: boolean): Promise<void> {
+    if (!isUserLoggedIn) {
+      throw new Error(
+        'Logged-out report issue captcha flow is not supported in this helper.'
+      );
+    }
     const selector = this.isViewportAtMobileWidth()
       ? mobileLessonReportButtonSelector
       : desktopLessonReportButtonSelector;

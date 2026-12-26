@@ -131,7 +131,7 @@ test.describe('Lesson Creator', function () {
       'confirm'
     );
 
-    await loggedInLearner.clickReportLessonButton();
+    await loggedInLearner.clickReportLessonButton(true);
     await loggedInLearner.selectReportIssueChip('typo');
     await loggedInLearner.submitFeedbackInTextArea(
       'There is a typo in the question text.'
