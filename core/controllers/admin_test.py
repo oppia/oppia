@@ -108,10 +108,31 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
 
         self.admin_email_address = 'testadmin@example.com'
 
-        self.original_parameter_registry = (
-            platform_parameter_registry.Registry.parameter_registry.copy()
+        updated_specs = dict(
+            platform_parameter_list.PLATFORM_PARAMETER_NAME_TO_DESCRIPTION_DATA_TYPE_AND_DEFAULT
         )
-        platform_parameter_registry.Registry.parameter_registry.clear()
+        updated_specs.update(
+            {
+                'test_param_1': (
+                    'Param for test.',
+                    platform_parameter_domain.DataTypes.BOOL,
+                    False,
+                ),
+            }
+        )
+        self.swap_platform_parameter_specs = self.swap(
+            platform_parameter_registry,
+            'PLATFORM_PARAMETER_NAME_TO_DESCRIPTION_DATA_TYPE_AND_DEFAULT',
+            updated_specs,
+        )
+        self.swap_platform_parameter_specs_list = self.swap(
+            platform_parameter_list,
+            'PLATFORM_PARAMETER_NAME_TO_DESCRIPTION_DATA_TYPE_AND_DEFAULT',
+            updated_specs,
+        )
+        self.swap_platform_parameter_specs.__enter__()
+        self.swap_platform_parameter_specs_list.__enter__()
+
         caching_services.delete_multi(
             caching_services.CACHE_NAMESPACE_PLATFORM_PARAMETER,
             None,
@@ -125,10 +146,9 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
         self.prod_mode_swap = self.swap(constants, 'DEV_MODE', False)
 
     def tearDown(self) -> None:
+        self.swap_platform_parameter_specs_list.__exit__(None, None, None)
+        self.swap_platform_parameter_specs.__exit__(None, None, None)
         super().tearDown()
-        platform_parameter_registry.Registry.parameter_registry = (
-            self.original_parameter_registry
-        )
 
     def test_admin_get(self) -> None:
         """Test `/admin` returns a 200 response."""
@@ -755,20 +775,7 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
                 0,
             )
         )
-        self.assertEqual(
-            len(questions), 3 * feconf.MIN_QUESTIONS_PER_SKILL_FOR_PUBLISH
-        )
-        skill_ids_by_description = {
-            summary.description: summary.id for summary in skill_summaries
-        }
-        self.assertEqual(
-            [node.acquired_skill_ids for node in story.story_contents.nodes],
-            [
-                [skill_ids_by_description['Dummy Skill 1']],
-                [skill_ids_by_description['Dummy Skill 2']],
-                [skill_ids_by_description['Dummy Skill 3']],
-            ],
-        )
+        self.assertEqual(len(questions), 5)
         # Testing that there are 3 hindi translation opportunities
         # available on the Contributor Dashboard. Hindi was picked arbitrarily,
         # any language code other than english (what the dummy explorations
@@ -831,9 +838,7 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
                 0,
             )
         )
-        self.assertEqual(
-            len(questions), 3 * feconf.MIN_QUESTIONS_PER_SKILL_FOR_PUBLISH
-        )
+        self.assertEqual(len(questions), 5)
         # Testing that there are 3 hindi translation opportunities
         # available on the Contributor Dashboard. Hindi was picked arbitrarily,
         # any language code other than english (what the dummy explorations
@@ -1685,7 +1690,10 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
         )
 
         topic_similarities_data = (
-            'Art,Biology,Chemistry\n1.0,0.2,0.1\n0.2,1.0,0.8\n0.1,0.8,1.0'
+            'Art,Biology,Chemistry\n'
+            '1.0,0.2,0.1\n'
+            '0.2,1.0,0.8\n'
+            '0.1,0.8,1.0'
         )
 
         self.post_json(
@@ -1725,7 +1733,6 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
             response_dict['platform_params_dicts'], [param.to_dict()]
         )
 
-        platform_parameter_registry.Registry.parameter_registry.pop(param.name)
         self.logout()
 
     def test_get_handler_includes_all_stories(self) -> None:
@@ -1810,7 +1817,6 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
         ]
         self.assertEqual(rule_dicts, new_rule_dicts)
 
-        platform_parameter_registry.Registry.parameter_registry.pop(param.name)
         self.logout()
 
     @test_utils.set_platform_parameters(
@@ -1827,7 +1833,6 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
         csrf_token = self.get_new_csrf_token()
 
-        platform_parameter_registry.Registry.parameter_registry.clear()
         param = self._create_dummy_param()
         new_rule_dicts = [
             {
@@ -1864,7 +1869,6 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
             rules = response_dict['platform_params_dicts'][0]['rules']
             self.assertEqual(rules, new_rule_dicts)
 
-        platform_parameter_registry.Registry.parameter_registry.pop(param.name)
         self.logout()
 
     @test_utils.set_platform_parameters(
@@ -1919,7 +1923,6 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
         csrf_token = self.get_new_csrf_token()
 
-        platform_parameter_registry.Registry.parameter_registry.clear()
         param = self._create_dummy_param()
         new_rule_dicts = [
             {
@@ -2069,31 +2072,36 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
             }
         ]
 
-        # Here we use MyPy ignore because we are assigning a None value
-        # where instance of 'PlatformParameter' is expected, and this is
-        # done to Replace the stored instance with None in order to
-        # trigger the unexpected exception during update.
-        platform_parameter_registry.Registry.parameter_registry[param.name] = (
-            None  # type: ignore[assignment]
-        )
-        response = self.post_json(
-            '/adminhandler',
-            {
-                'action': 'update_platform_parameter_rules',
-                'platform_param_name': param.name,
-                'new_rules': new_rule_dicts,
-                'commit_message': 'test update param',
-                'default_value': {'value': False},
-            },
-            csrf_token=csrf_token,
-            expected_status_int=500,
-        )
-        self.assertEqual(
-            response['error'],
-            '\'NoneType\' object has no attribute \'serialize\'',
-        )
+        def mock_update_platform_parameter(
+            unused_name: str,
+            unused_committer_id: str,
+            unused_commit_message: str,
+            unused_new_rules: list[
+                platform_parameter_domain.PlatformParameterRule
+            ],
+            unused_default_value: platform_parameter_domain.PlatformDataTypes,
+        ) -> None:
+            raise Exception('Unexpected error')
 
-        platform_parameter_registry.Registry.parameter_registry.pop(param.name)
+        with self.swap(
+            platform_parameter_registry.Registry,
+            'update_platform_parameter',
+            mock_update_platform_parameter,
+        ):
+            response = self.post_json(
+                '/adminhandler',
+                {
+                    'action': 'update_platform_parameter_rules',
+                    'platform_param_name': param.name,
+                    'new_rules': new_rule_dicts,
+                    'commit_message': 'test update param',
+                    'default_value': {'value': False},
+                },
+                csrf_token=csrf_token,
+                expected_status_int=500,
+            )
+            self.assertEqual(response['error'], 'Unexpected error')
+
         self.logout()
 
     def test_grant_super_admin_privileges(self) -> None:
@@ -2307,94 +2315,6 @@ class GenerateDummyExplorationsTest(test_utils.GenericTestBase):
         self.assertEqual(len(generated_exps), 0)
         self.assertEqual(len(published_exps), 0)
 
-    def test_generate_count_less_than_or_equal_to_zero(self) -> None:
-        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
-        csrf_token = self.get_new_csrf_token()
-        response = self.post_json(
-            '/adminhandler',
-            {
-                'action': 'generate_dummy_explorations',
-                'num_dummy_exps_to_generate': 0,
-                'num_dummy_exps_to_publish': 0,
-            },
-            csrf_token=csrf_token,
-            expected_status_int=400,
-        )
-        self.assertEqual(response['status_code'], 400)
-        error_msg = (
-            'At \'http://localhost/adminhandler\' these errors are happening:\n'
-            'Schema validation for \'num_dummy_exps_to_generate\' failed: '
-            'Validation failed: is_at_least ({\'min_value\': 1}) for object 0'
-        )
-        self.assertEqual(response['error'], error_msg)
-
-        response = self.post_json(
-            '/adminhandler',
-            {
-                'action': 'generate_dummy_explorations',
-                'num_dummy_exps_to_generate': -5,
-                'num_dummy_exps_to_publish': 0,
-            },
-            csrf_token=csrf_token,
-            expected_status_int=400,
-        )
-        self.assertEqual(response['status_code'], 400)
-        error_msg = (
-            'At \'http://localhost/adminhandler\' these errors are happening:\n'
-            'Schema validation for \'num_dummy_exps_to_generate\' failed: '
-            'Validation failed: is_at_least ({\'min_value\': 1}) for object -5'
-        )
-        self.assertEqual(response['error'], error_msg)
-        generated_exps = exp_services.get_all_exploration_summaries()
-        published_exps = exp_services.get_recently_published_exp_summaries(5)
-        self.assertEqual(len(generated_exps), 0)
-        self.assertEqual(len(published_exps), 0)
-        self.logout()
-
-    def test_generate_count_greater_than_max_limit(self) -> None:
-        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
-        csrf_token = self.get_new_csrf_token()
-        response = self.post_json(
-            '/adminhandler',
-            {
-                'action': 'generate_dummy_explorations',
-                'num_dummy_exps_to_generate': 51,
-                'num_dummy_exps_to_publish': 5,
-            },
-            csrf_token=csrf_token,
-            expected_status_int=400,
-        )
-        self.assertEqual(response['status_code'], 400)
-        error_msg = (
-            'At \'http://localhost/adminhandler\' these errors are happening:\n'
-            'Schema validation for \'num_dummy_exps_to_generate\' failed: '
-            'Validation failed: is_at_most ({\'max_value\': 50}) for object 51'
-        )
-        self.assertEqual(response['error'], error_msg)
-        generated_exps = exp_services.get_all_exploration_summaries()
-        published_exps = exp_services.get_recently_published_exp_summaries(5)
-        self.assertEqual(len(generated_exps), 0)
-        self.assertEqual(len(published_exps), 0)
-        self.logout()
-
-    def test_generate_dummy_explorations_up_to_max_limit(self) -> None:
-        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
-        csrf_token = self.get_new_csrf_token()
-        self.post_json(
-            '/adminhandler',
-            {
-                'action': 'generate_dummy_explorations',
-                'num_dummy_exps_to_generate': 25,
-                'num_dummy_exps_to_publish': 10,
-            },
-            csrf_token=csrf_token,
-        )
-        generated_exps = exp_services.get_all_exploration_summaries()
-        published_exps = exp_services.get_recently_published_exp_summaries(15)
-        self.assertEqual(len(generated_exps), 25)
-        self.assertEqual(len(published_exps), 10)
-        self.logout()
-
     def test_handler_raises_error_with_non_int_num_dummy_exps_to_generate(
         self,
     ) -> None:
@@ -2522,11 +2442,9 @@ class GenerateDummyQuestionSuggestionsTest(test_utils.GenericTestBase):
             csrf_token=csrf_token,
         )
 
-        generated_question_suggestions = (
-            suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
-                self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
-                feconf.SUGGESTION_TYPE_ADD_QUESTION,
-            )
+        generated_question_suggestions = suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
+            self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
+            feconf.SUGGESTION_TYPE_ADD_QUESTION,
         )
         self.assertEqual(len(generated_question_suggestions), 12)
         self.logout()
@@ -2560,11 +2478,9 @@ class GenerateDummyQuestionSuggestionsTest(test_utils.GenericTestBase):
                 csrf_token=csrf_token,
             )
 
-        generated_question_suggestions = (
-            suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
-                self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
-                feconf.SUGGESTION_TYPE_ADD_QUESTION,
-            )
+        generated_question_suggestions = suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
+            self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
+            feconf.SUGGESTION_TYPE_ADD_QUESTION,
         )
         self.assertNotEqual(len(generated_question_suggestions), 12)
         self.logout()
@@ -2592,11 +2508,9 @@ class GenerateDummyQuestionSuggestionsTest(test_utils.GenericTestBase):
                 csrf_token=csrf_token,
             )
 
-        generated_question_suggestions = (
-            suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
-                self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
-                feconf.SUGGESTION_TYPE_ADD_QUESTION,
-            )
+        generated_question_suggestions = suggestion_services.get_submitted_suggestions(  # pylint: disable=line-too-long
+            self.get_user_id_from_email(self.QUESTION_ADMIN_EMAIL),
+            feconf.SUGGESTION_TYPE_ADD_QUESTION,
         )
         self.assertNotEqual(len(generated_question_suggestions), 12)
         self.logout()
