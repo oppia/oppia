@@ -5780,6 +5780,26 @@ class WipeoutServiceVerifyDeleteUserModelsTests(test_utils.GenericTestBase):
             wipeout_service.verify_user_deleted(self.profile_user_id)
         )
 
+    def test_verify_user_deleted_including_delete_at_end_models(self) -> None:
+        wipeout_service.delete_user(
+            wipeout_service.get_pending_deletion_request(self.user_2_id)
+        )
+        self.assertTrue(wipeout_service.verify_user_deleted(self.user_2_id))
+        self.assertFalse(
+            wipeout_service.verify_user_deleted(
+                self.user_2_id, include_delete_at_end_models=True
+            )
+        )
+        # Exercise the final-cleanup boundary separately from verification.
+        wipeout_service._delete_models_with_delete_at_end_policy(  # pylint: disable=protected-access
+            self.user_2_id
+        )
+        self.assertTrue(
+            wipeout_service.verify_user_deleted(
+                self.user_2_id, include_delete_at_end_models=True
+            )
+        )
+
     def test_verify_user_delete_when_user_is_deleted_returns_true(self) -> None:
         wipeout_service.pre_delete_user(self.user_1_id)
         self.process_and_flush_pending_tasks()
@@ -6659,6 +6679,41 @@ class WipeoutServiceDeleteVersionHistoryModelsTests(test_utils.GenericTestBase):
         self.publish_exploration(self.user_1_id, self.EXPLORATION_ID_1)
         self.save_new_valid_exploration(self.EXPLORATION_ID_2, self.user_2_id)
         self.publish_exploration(self.user_2_id, self.EXPLORATION_ID_2)
+
+    def test_version_history_preserves_other_contributors(self) -> None:
+        model = self.version_history_model_class.get_by_id(
+            self.version_history_model_class.get_instance_id(
+                self.EXPLORATION_ID_0, self.VERSION_1
+            )
+        )
+        state_name = next(iter(model.state_version_history))
+        model.state_version_history[state_name]['committer_id'] = self.user_2_id
+        model.metadata_last_edited_committer_id = self.user_2_id
+        model.committer_ids = [self.user_1_id, self.user_2_id]
+        model.update_timestamps()
+        model.put()
+        wipeout_service.pre_delete_user(self.user_1_id)
+        self.process_and_flush_pending_tasks()
+        wipeout_service.delete_user(
+            wipeout_service.get_pending_deletion_request(self.user_1_id)
+        )
+        pending_model = user_models.PendingDeletionRequestModel.get_by_id(
+            self.user_1_id
+        )
+        pseudonym = pending_model.pseudonymizable_entity_mappings[
+            models.Names.EXPLORATION.value
+        ][self.EXPLORATION_ID_0]
+        updated_model = self.version_history_model_class.get_by_id(model.id)
+        self.assertEqual(
+            updated_model.state_version_history[state_name]['committer_id'],
+            self.user_2_id,
+        )
+        self.assertEqual(
+            updated_model.metadata_last_edited_committer_id, self.user_2_id
+        )
+        self.assertEqual(
+            updated_model.committer_ids, [pseudonym, self.user_2_id]
+        )
 
     def test_one_version_history_model_is_pseudonymized(self) -> None:
         wipeout_service.pre_delete_user(self.user_2_id)
