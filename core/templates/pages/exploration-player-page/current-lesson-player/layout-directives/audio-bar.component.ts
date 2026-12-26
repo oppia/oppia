@@ -47,6 +47,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 })
 export class AudioBarComponent {
   @ViewChild('audioControls', {static: false}) audioControlsRef!: ElementRef;
+  @ViewChild('audioExpandButton', {static: false})
+  audioExpandButtonRef!: ElementRef;
   lastScrollTop: number = 0;
   isPaused: boolean = true;
   directiveSubscriptions: Subscription = new Subscription();
@@ -161,6 +163,10 @@ export class AudioBarComponent {
     this.audioControlsRef?.nativeElement.focus();
   }
 
+  focusOnAudioExpandButton(): void {
+    this.audioExpandButtonRef?.nativeElement.focus();
+  }
+
   expandAudioBar(): void {
     this.audioBarIsExpanded = true;
     this.audioBarStatusService.markAudioBarExpanded();
@@ -173,6 +179,12 @@ export class AudioBarComponent {
     this.audioBarIsExpanded = false;
     this.audioPlayerService.stop();
     this.audioPlayerService.clear();
+    // The collapse button is removed from the page once the bar is
+    // collapsed, so focus would otherwise fall back to <body>. Rendering the
+    // expand button first and then focusing it keeps keyboard and screen
+    // reader users on the audio bar.
+    this.cdRef.detectChanges();
+    this.focusOnAudioExpandButton();
   }
 
   isAudioPlaying(): boolean {

@@ -76,7 +76,8 @@
        text is hidden by CSS on smaller screens, and the button still needs a
        name there. The icons are decorative, so they are hidden from screen
        readers and are not separate tab stops. -->
-  <div class="audio-expand-button audio-toggle-button e2e-test-lp-audio-expand-button"
+  <div #audioExpandButton
+       class="audio-expand-button audio-toggle-button e2e-test-lp-audio-expand-button"
        *ngIf="!audioBarIsExpanded"
        role="button"
        tabindex="0"

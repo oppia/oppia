@@ -192,6 +192,25 @@ describe('Audio Bar Component', () => {
     expect(mockElementRef.nativeElement.focus).toHaveBeenCalled();
   });
 
+  it('should call focusOnAudioExpandButton when collapsing the audio bar', () => {
+    spyOn(component, 'focusOnAudioExpandButton');
+    component.collapseAudioBar();
+    expect(component.focusOnAudioExpandButton).toHaveBeenCalled();
+  });
+
+  it('should focus on the expand button when focusOnAudioExpandButton is called', () => {
+    const mockElementRef = {
+      nativeElement: {
+        focus: jasmine.createSpy('focus'),
+      },
+    };
+    component.audioExpandButtonRef = mockElementRef as ElementRef;
+
+    component.focusOnAudioExpandButton();
+
+    expect(mockElementRef.nativeElement.focus).toHaveBeenCalled();
+  });
+
   it('should check if the audio bar is available', () => {
     component.languageAccentDecriptions = [
       'English (India)',
@@ -709,6 +728,25 @@ describe('Audio Bar Component', () => {
       const spaceEvent = pressKey(collapseButton, ' ');
       expect(collapseSpy).toHaveBeenCalledTimes(2);
       expect(spaceEvent.defaultPrevented).toBe(true);
+    });
+
+    it('should move focus to the expand button after collapsing with the keyboard', () => {
+      component.audioBarIsExpanded = true;
+      fixture.detectChanges();
+      const collapseButton: HTMLElement = fixture.nativeElement.querySelector(
+        '.audio-collapse-button'
+      );
+      collapseButton.focus();
+
+      pressKey(collapseButton, 'Enter');
+
+      const expandButton: HTMLElement = fixture.nativeElement.querySelector(
+        '.e2e-test-lp-audio-expand-button'
+      );
+      expect(component.audioBarIsExpanded).toBe(false);
+      // Focus should land on the expand button rather than falling back to
+      // <body> when the collapse button is removed.
+      expect(document.activeElement).toBe(expandButton);
     });
   });
 });
