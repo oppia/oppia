@@ -72,6 +72,7 @@
         "core.jobs.types.firebase_domain_test",
         "core.jobs.batch_jobs.firebase_server_sync_jobs_test",
         "core.jobs.transforms.firebase_transforms_test",
+        "core.jobs.batch_jobs.user_auth_details_repair_jobs_test",
         "core.domain.job_domain_test",
         "core.domain.job_services_test"
     ],
