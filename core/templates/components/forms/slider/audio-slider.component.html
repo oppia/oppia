@@ -1,0 +1,20 @@
+<div class="oppia-audio-slider-container">
+  <div class="oppia-audio-slider-track">
+    <div class="oppia-audio-slider-buffered"
+         [style.width.%]="bufferedPercentage">
+    </div>
+  </div>
+  <mat-slider color="accent"
+              [value]="value"
+              [thumbLabel]="thumbLabel"
+              [max]="max"
+              (pointerdown)="onSlideStart()"
+              (mousedown)="onSlideStart()"
+              (touchstart)="onSlideStart()"
+              (input)="onSlideInput($event)"
+              (change)="setDuration($event)"
+              tick-interval="auto"
+              [step]="1"
+              aria-label="audio-slider">
+  </mat-slider>
+</div>

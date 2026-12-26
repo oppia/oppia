@@ -52,9 +52,13 @@ export class AudioPreloaderService {
     this.exploration = exploration;
   }
 
-  kickOffAudioPreloader(sourceStateName: string): void {
-    this.filenamesOfAudioToBeDownloaded =
-      this.getAudioFilenamesInBfsOrder(sourceStateName);
+  kickOffAudioPreloader(
+    sourceStateName: string,
+    excludedAudioFilename?: string
+  ): void {
+    this.filenamesOfAudioToBeDownloaded = this.getAudioFilenamesInBfsOrder(
+      sourceStateName
+    ).filter(filename => filename !== excludedAudioFilename);
 
     const numFilesToDownload =
       AppConstants.MAX_NUM_AUDIO_FILES_TO_DOWNLOAD_SIMULTANEOUSLY -
@@ -73,9 +77,12 @@ export class AudioPreloaderService {
     return this.filenamesOfAudioCurrentlyDownloading.indexOf(filename) !== -1;
   }
 
-  restartAudioPreloader(sourceStateName: string): void {
+  restartAudioPreloader(
+    sourceStateName: string,
+    excludedAudioFilename?: string
+  ): void {
     this.cancelPreloading();
-    this.kickOffAudioPreloader(sourceStateName);
+    this.kickOffAudioPreloader(sourceStateName, excludedAudioFilename);
   }
 
   setAudioLoadedCallback(audioLoadedCallback: (_: string) => void): void {
@@ -163,7 +170,7 @@ export class AudioPreloaderService {
       });
   }
 
-  private cancelPreloading(): void {
+  cancelPreloading(): void {
     this.assetsBackendApiService.abortAllCurrentAudioDownloads();
     this.filenamesOfAudioCurrentlyDownloading.length = 0;
   }

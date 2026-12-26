@@ -418,7 +418,50 @@ describe('Audio preloader service', () => {
     spyOn(audioPreloaderService, 'kickOffAudioPreloader');
     audioPreloaderService.restartAudioPreloader('State 1');
     expect(audioPreloaderService.kickOffAudioPreloader).toHaveBeenCalledWith(
-      'State 1'
+      'State 1',
+      undefined
     );
+  });
+
+  it('should exclude active audio filename when restarting preloader', () => {
+    const exploration = Exploration.createFromBackendDict(
+      explorationDict,
+      loggerService,
+      urlInterpolationService
+    );
+    audioPreloaderService.init(exploration);
+    audioPreloaderService.contentIdsToVoiceovers = {
+      content: [
+        Voiceover.createFromBackendDict({
+          filename: 'a.mp3',
+          file_size_bytes: 200000,
+          needs_update: false,
+          duration_secs: 10.0,
+        }),
+        Voiceover.createFromBackendDict({
+          filename: 'b.mp3',
+          file_size_bytes: 200000,
+          needs_update: false,
+          duration_secs: 10.0,
+        }),
+      ],
+    };
+
+    audioPreloaderService.restartAudioPreloader('Introduction', 'a.mp3');
+
+    expect(
+      audioPreloaderService.getFilenamesOfAudioCurrentlyDownloading()
+    ).toEqual(['b.mp3']);
+    audioPreloaderService.cancelPreloading();
+  });
+
+  it('should check whether an audio file is currently loading', () => {
+    expect(audioPreloaderService.isLoadingAudioFile('test.mp3')).toBe(false);
+
+    audioPreloaderService
+      .getFilenamesOfAudioCurrentlyDownloading()
+      .push('test.mp3');
+
+    expect(audioPreloaderService.isLoadingAudioFile('test.mp3')).toBe(true);
   });
 });

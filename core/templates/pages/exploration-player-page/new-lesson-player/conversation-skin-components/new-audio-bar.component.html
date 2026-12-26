@@ -22,8 +22,10 @@
     <div class="new-slider-section">
       <mat-progress-bar mode="indeterminate" *ngIf="audioLoadingIndicatorIsShown"></mat-progress-bar>
       <oppia-audio-slider class="audio-progress-bar" [value]="this.currentVoiceoverTime" *ngIf="!audioLoadingIndicatorIsShown"
+                          [buffered]="this.bufferedVoiceoverTime"
                           [dir]="isLanguageRTL() ? 'rtl' : 'ltr'"
                           [max]="this.totalVoiceoverDurationSecs"
+                          (slidingStateChange)="onSlidingStateChange($event)"
                           (valueChange)="setProgress($event)"
                           aria-label="audio-slider">
       </oppia-audio-slider>

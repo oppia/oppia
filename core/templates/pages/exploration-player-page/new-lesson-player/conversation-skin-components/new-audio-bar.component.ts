@@ -55,6 +55,8 @@ export class NewAudioBarComponent {
   voiceoverToBePlayed!: Voiceover | undefined;
   currentVoiceoverTime: number = 0;
   totalVoiceoverDurationSecs: number = 0;
+  bufferedVoiceoverTime: number = 0;
+  isUserSliding: boolean = false;
 
   constructor(
     private assetsBackendApiService: AssetsBackendApiService,
@@ -102,6 +104,18 @@ export class NewAudioBarComponent {
         }, 100);
       })
     );
+    this.directiveSubscriptions.add(
+      this.audioPlayerService.onCanPlayThrough.subscribe((filename: string) => {
+        if (this.voiceoverToBePlayed?.filename === filename) {
+          this.audioPreloaderService.contentIdsToVoiceovers =
+            this.entityVoiceoversService.getAllContentIdsToVoiceovers();
+          this.audioPreloaderService.restartAudioPreloader(
+            this.playerPositionService.getCurrentStateName(),
+            filename
+          );
+        }
+      })
+    );
     this.progressBarIsShown = false;
     this.audioLoadingIndicatorIsShown = false;
     this.audioPreloaderService.setAudioLoadedCallback(
@@ -121,22 +135,33 @@ export class NewAudioBarComponent {
   }
 
   ngAfterContentChecked(): void {
-    if (
-      this.audioPlayerService.isTrackLoaded() &&
-      this.audioPlayerService.isPlaying()
-    ) {
-      this.currentVoiceoverTime =
-        this.audioPlayerService.getCurrentTimeInSecs();
-      this.totalVoiceoverDurationSecs = Math.floor(
+    if (this.audioPlayerService.isTrackLoaded()) {
+      if (this.audioPlayerService.isPlaying() && !this.isUserSliding) {
+        this.currentVoiceoverTime =
+          this.audioPlayerService.getCurrentTimeInSecs();
+      }
+      this.bufferedVoiceoverTime =
+        this.audioPlayerService.getBufferedTimeInSecs();
+      const audioDuration = Math.floor(
         this.audioPlayerService.getAudioDuration()
       );
-    }
-    if (!this.audioPlayerService.isTrackLoaded()) {
+      this.totalVoiceoverDurationSecs =
+        audioDuration > 0
+          ? audioDuration
+          : this.voiceoverToBePlayed?.durationSecs ?? 0;
+    } else {
       this.currentVoiceoverTime = 0;
+      this.bufferedVoiceoverTime = 0;
     }
   }
 
+  onSlidingStateChange(isSliding: boolean): void {
+    this.isUserSliding = isSliding;
+  }
+
   setProgress(val: {value: number}): void {
+    this.isUserSliding = false;
+    this.currentVoiceoverTime = val.value;
     this.audioPlayerService.setCurrentTime(val.value);
   }
 
@@ -261,6 +286,8 @@ export class NewAudioBarComponent {
       this.audioPreloaderService.getMostRecentlyRequestedAudioFilename();
     if (
       this.audioLoadingIndicatorIsShown &&
+      !this.audioPlayerService.isPlaying() &&
+      !this.audioPlayerService.isTrackLoaded() &&
       audioFilename === mostRecentlyRequestedAudioFilename
     ) {
       this.playCachedAudioTranslation(audioFilename);
@@ -275,21 +302,10 @@ export class NewAudioBarComponent {
       this.audioPreloaderService.setMostRecentlyRequestedAudioFilename(
         audioTranslation.filename
       );
-      if (this.isCached(audioTranslation)) {
-        this.playCachedAudioTranslation(audioTranslation.filename);
-      } else if (
-        !this.audioPreloaderService.isLoadingAudioFile(
-          audioTranslation.filename
-        )
-      ) {
-        let contentIdsToVoiceovers =
-          this.entityVoiceoversService.getAllContentIdsToVoiceovers();
-        this.audioPreloaderService.contentIdsToVoiceovers =
-          contentIdsToVoiceovers;
-        this.audioPreloaderService.restartAudioPreloader(
-          this.playerPositionService.getCurrentStateName()
-        );
+      if (!this.isCached(audioTranslation)) {
+        this.audioPreloaderService.cancelPreloading();
       }
+      this.playCachedAudioTranslation(audioTranslation.filename);
     }
   }
 }
