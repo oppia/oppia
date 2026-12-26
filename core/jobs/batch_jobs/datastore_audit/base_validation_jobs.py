@@ -25,7 +25,7 @@ from core.jobs.types import base_validation_errors, job_run_result
 from core.platform import models
 
 import apache_beam as beam
-from typing import Callable, Dict, Iterator, List
+from typing import Callable, Dict, Iterator, List, Tuple
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -68,6 +68,10 @@ This class must implement the following methods:
 class BaseValidationJob(base_jobs.JobBase):
     """Base class for all validation jobs."""
 
+    def get_model_query(self) -> datastore_services.Query:
+        """Returns the datastore query for the models being audited."""
+        return datastore_services.query_everything()
+
     def run(self) -> beam.PCollection[Dict[str, List[str]]]:
         """Runs the validation job.
 
@@ -76,7 +80,7 @@ class BaseValidationJob(base_jobs.JobBase):
             types and values are lists of truncated model IDs.
         """
         all_models = self.pipeline | 'Get all models' >> (
-            ndb_io.GetModels(self.get_models_query())
+            ndb_io.GetModels(self.get_model_query())
         )
 
         default_validation_fns = [
@@ -103,8 +107,7 @@ class BaseValidationJob(base_jobs.JobBase):
         # type exceeds the truncation limit.
         return (
             results
-            | 'Group Errors by Type'
-            >> beam.GroupBy(lambda error: type(error).__name__)
+            | 'Group Errors by Type' >> beam.GroupByKey()
             | 'Extract Error Messages'
             >> beam.Map(
                 lambda group: {
@@ -114,10 +117,6 @@ class BaseValidationJob(base_jobs.JobBase):
                 }
             )
         )
-
-    def get_models_query(self) -> datastore_services.Query:
-        """Returns the query for the models this job validates."""
-        return datastore_services.query_everything()
 
     def get_validation_fns(
         self,
@@ -190,6 +189,15 @@ class ApplyAllValidations(beam.DoFn):  # type: ignore[misc]
 
     def process(
         self, model: base_models.BaseModel
-    ) -> Iterator[job_run_result.JobRunResult]:
+    ) -> Iterator[Tuple[str, job_run_result.JobRunResult]]:
         for validation_fn in self._validation_functions:
-            yield from validation_fn(model)
+            for result in validation_fn(model):
+                # JobRunResult serializes only stdout and stderr. Keep the
+                # domain error type as the key before Beam shuffles results.
+                if isinstance(
+                    result,
+                    base_validation_errors.ModelDomainObjectValidateError,
+                ):
+                    yield result.error_type, result
+                else:
+                    yield type(result).__name__, result

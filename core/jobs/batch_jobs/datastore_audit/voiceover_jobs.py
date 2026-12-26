@@ -24,13 +24,36 @@ from core.jobs.batch_jobs.datastore_audit import base_validation_jobs
 from core.jobs.types import base_validation_errors, job_run_result
 from core.platform import models
 
-from typing import Callable, Iterator, List
+import apache_beam as beam
+from typing import Callable, Dict, Iterator, List, Union
 
 MYPY = False
 if MYPY:  # pragma: no cover
     from mypy_imports import base_models, datastore_services, voiceover_models
 
 (voiceover_models,) = models.Registry.import_models([models.Names.VOICEOVER])
+
+
+# TODO(#28412): Remove this adapter and the run override once the base
+# validation job emits JobRunResult directly.
+def to_job_run_result(
+    result: Union[Dict[str, List[str]], job_run_result.JobRunResult],
+) -> job_run_result.JobRunResult:
+    """Makes a validation error group suitable for storage by PutResults.
+
+    Args:
+        result: dict(str, list(str))|JobRunResult. A single error type and its
+            sampled messages, or a result already formatted by the base job.
+
+    Returns:
+        JobRunResult. The formatted audit result.
+    """
+    if isinstance(result, job_run_result.JobRunResult):
+        return result
+    ((error_type, messages),) = result.items()
+    return job_run_result.JobRunResult.as_stderr(
+        '%s: %s' % (error_type, '\n'.join(messages))
+    )
 
 
 class InvalidEntityVoiceoversModelIdError(
@@ -46,7 +69,13 @@ class EntityVoiceoversModelValidationJob(
 ):
     """Validates stored voiceovers for an entity version and language accent."""
 
-    def get_models_query(self) -> datastore_services.Query:
+    def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
+        """Returns the audit results in the format expected by the runner."""
+        return super().run() | 'Format voiceover errors' >> beam.Map(
+            to_job_run_result
+        )
+
+    def get_model_query(self) -> datastore_services.Query:
         """Queries active voiceover records.
 
         Returns:
@@ -112,7 +141,7 @@ class EntityVoiceoversModelValidationJob(
             return
 
         try:
-            # Conversion only copies known types, so check the stored keys first.
+            # Conversion drops unknown types, so check the stored keys first.
             allowed_types = {
                 voiceover_type.value for voiceover_type in feconf.VoiceoverType
             }
@@ -129,7 +158,7 @@ class EntityVoiceoversModelValidationJob(
             domain_object.validate()
         except utils.ValidationError as error:
             yield base_validation_errors.ModelDomainObjectValidateError(
-                model, '%s: %s' % (type(error).__name__, error)
+                model, error
             )
         except (AttributeError, KeyError, TypeError, ValueError) as error:
             yield base_validation_errors.ModelDomainObjectValidateError(

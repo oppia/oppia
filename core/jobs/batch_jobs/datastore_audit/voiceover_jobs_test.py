@@ -21,9 +21,11 @@ from __future__ import annotations
 import datetime
 
 from core import feconf
+from core.domain import beam_job_services
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import voiceover_jobs
-from core.jobs.types import base_validation_errors
+from core.jobs.io import job_io
+from core.jobs.types import base_validation_errors, job_run_result
 from core.platform import models
 
 from typing import Optional, Type
@@ -48,12 +50,14 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
         self,
         language_accent_code: str = 'en-US',
         model_id: Optional[str] = None,
+        entity_id: str = 'exp_id',
     ) -> voiceover_models.EntityVoiceoversModel:
         """Creates an entity voiceovers model for audit tests.
 
         Args:
             language_accent_code: str. The accent code to store.
             model_id: str|None. The ID to use, or None to generate one.
+            entity_id: str. The exploration ID.
 
         Returns:
             EntityVoiceoversModel. The unsaved model.
@@ -64,21 +68,55 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
             id=model_id
             or model_class.generate_id(
                 feconf.ENTITY_TYPE_EXPLORATION,
-                'exp_id',
+                entity_id,
                 1,
                 language_accent_code,
             ),
             entity_type=feconf.ENTITY_TYPE_EXPLORATION,
-            entity_id='exp_id',
+            entity_id=entity_id,
             entity_version=1,
             language_accent_code=language_accent_code,
             voiceovers_mapping={'content_0': {'manual': None, 'auto': None}},
+        )
+
+    def assert_job_stderr(self, expected: str) -> None:
+        """Checks that the audit emits a single error result with this text."""
+        self.assert_job_output_is(
+            [job_run_result.JobRunResult.as_stderr(expected)]
         )
 
     def test_valid_model_produces_no_errors(self) -> None:
         self.put_multi([self.create_voiceover_model()])
 
         self.assert_job_output_is([])
+
+    def test_preserves_results_already_formatted_by_the_base_job(self) -> None:
+        result = job_run_result.JobRunResult.as_stderr('Invalid voiceover')
+        self.assertIs(voiceover_jobs.to_job_run_result(result), result)
+
+    def test_stored_results_sample_each_domain_error_separately(self) -> None:
+        # The language errors sort before the offset error. A single limit
+        # for all domain errors would hide the offset error entirely.
+        invalid_languages = [
+            self.create_voiceover_model('en', entity_id='exp_%02d' % index)
+            for index in range(11)
+        ]
+        invalid_offsets = self.create_voiceover_model(entity_id='exp_z')
+        invalid_offsets.automated_voiceovers_audio_offsets_msecs = {
+            'content_0': [None]
+        }
+        self.put_multi([*invalid_languages, invalid_offsets])
+
+        self.assert_pcoll_empty(self.run_job() | job_io.PutResults('audit'))
+
+        result = beam_job_services.get_beam_job_run_result('audit')
+        self.assertEqual(result.stdout, '')
+        for model in invalid_languages[:10]:
+            self.assertIn(model.id, result.stderr)
+        self.assertNotIn(invalid_languages[10].id, result.stderr)
+        self.assertIn(invalid_offsets.id, result.stderr)
+        self.assertIn('InvalidLanguageAccentCodeError', result.stderr)
+        self.assertIn('InvalidVoiceoverAudioOffsetError', result.stderr)
 
     def test_valid_manual_voiceover_produces_no_errors(self) -> None:
         model = self.create_voiceover_model()
@@ -87,6 +125,23 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
             'file_size_bytes': 128,
             'needs_update': False,
             'duration_secs': 1.0,
+        }
+        self.put_multi([model])
+
+        self.assert_job_output_is([])
+
+    def test_valid_automated_voiceover_with_offsets_produces_no_errors(
+        self,
+    ) -> None:
+        model = self.create_voiceover_model()
+        model.voiceovers_mapping['content_0']['auto'] = {
+            'filename': 'auto.mp3',
+            'file_size_bytes': 128,
+            'needs_update': False,
+            'duration_secs': 1.0,
+        }
+        model.automated_voiceovers_audio_offsets_msecs = {
+            'content_0': [{'token': 'Hello', 'audio_offset_msecs': 0.0}]
         }
         self.put_multi([model])
 
@@ -103,11 +158,9 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
         self.put_multi([model])
 
         error = base_validation_errors.ModelDomainObjectValidateError(
-            model, 'ValidationError: Invalid file size: 0'
+            model, 'Invalid file size: 0'
         )
-        self.assert_job_output_is(
-            [{'ModelDomainObjectValidateError': [error.stderr]}]
-        )
+        self.assert_job_stderr('ValidationError: %s' % error.stderr)
 
     def test_reports_non_list_audio_offsets(self) -> None:
         empty_dict_offsets = self.create_voiceover_model()
@@ -124,13 +177,12 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
 
         errors = [
             base_validation_errors.ModelDomainObjectValidateError(
-                model,
-                'InvalidVoiceoverAudioOffsetError: Audio offsets must be a list.',
+                model, 'Audio offsets must be a list.'
             ).stderr
             for model in [empty_dict_offsets, empty_string_offsets]
         ]
-        self.assert_job_output_is(
-            [{'ModelDomainObjectValidateError': sorted(errors)}]
+        self.assert_job_stderr(
+            'InvalidVoiceoverAudioOffsetError: %s' % '\n'.join(sorted(errors))
         )
 
     def test_excludes_soft_deleted_voiceovers(self) -> None:
@@ -146,12 +198,10 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
         self.put_multi([model])
 
         error = base_validation_errors.ModelDomainObjectValidateError(
-            model,
-            'InvalidVoiceoverAudioOffsetError: Each audio offset must be '
-            'a dictionary.',
+            model, 'Each audio offset must be a dictionary.'
         )
-        self.assert_job_output_is(
-            [{'ModelDomainObjectValidateError': [error.stderr]}]
+        self.assert_job_stderr(
+            'InvalidVoiceoverAudioOffsetError: %s' % error.stderr
         )
 
     def test_reports_inconsistent_timestamps(self) -> None:
@@ -160,9 +210,7 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
         self.put_multi([model])
 
         error = base_validation_errors.InconsistentTimestampsError(model)
-        self.assert_job_output_is(
-            [{'InconsistentTimestampsError': [error.stderr]}]
-        )
+        self.assert_job_stderr('InconsistentTimestampsError: %s' % error.stderr)
 
     def test_excludes_unrelated_models(self) -> None:
         unrelated_model = self.create_model(
@@ -191,33 +239,23 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
         model = self.create_voiceover_model(model_id='incorrect-id')
         self.put_multi([model])
 
-        self.assert_job_output_is(
-            [
-                {
-                    'InvalidEntityVoiceoversModelIdError': [
-                        'InvalidEntityVoiceoversModelIdError in '
-                        'EntityVoiceoversModel(id="incorrect-id"): '
-                        'Expected model ID "exploration-exp_id-1-en-US".'
-                    ]
-                }
-            ]
+        self.assert_job_stderr(
+            'InvalidEntityVoiceoversModelIdError: '
+            'InvalidEntityVoiceoversModelIdError in '
+            'EntityVoiceoversModel(id="incorrect-id"): '
+            'Expected model ID "exploration-exp_id-1-en-US".'
         )
 
     def test_reports_invalid_language_accent(self) -> None:
         self.put_multi([self.create_voiceover_model('en')])
 
-        self.assert_job_output_is(
-            [
-                {
-                    'ModelDomainObjectValidateError': [
-                        'ModelDomainObjectValidateError in '
-                        'EntityVoiceoversModel(id="exploration-exp_id-1-en"): '
-                        'Entity fails domain validation with the error: '
-                        'InvalidLanguageAccentCodeError: language_accent_code '
-                        'must be formatted as {{language}}-{{accent}}, received en'
-                    ]
-                }
-            ]
+        self.assert_job_stderr(
+            'InvalidLanguageAccentCodeError: '
+            'ModelDomainObjectValidateError in '
+            'EntityVoiceoversModel(id="exploration-exp_id-1-en"): '
+            'Entity fails domain validation with the error: '
+            'language_accent_code must be formatted as '
+            '{{language}}-{{accent}}, received en'
         )
 
     def test_reports_malformed_mapping(self) -> None:
@@ -225,17 +263,12 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
         del model.voiceovers_mapping['content_0']['auto']
         self.put_multi([model])
 
-        self.assert_job_output_is(
-            [
-                {
-                    'ModelDomainObjectValidateError': [
-                        'ModelDomainObjectValidateError in '
-                        'EntityVoiceoversModel(id="exploration-exp_id-1-en-US"): '
-                        'Entity fails domain validation with the error: '
-                        'Malformed stored voiceover data: %r' % 'auto'
-                    ]
-                }
-            ]
+        self.assert_job_stderr(
+            'ModelDomainObjectValidateError: '
+            'ModelDomainObjectValidateError in '
+            'EntityVoiceoversModel(id="exploration-exp_id-1-en-US"): '
+            'Entity fails domain validation with the error: '
+            'Malformed stored voiceover data: %r' % 'auto'
         )
 
     def test_reports_unknown_stored_voiceover_type(self) -> None:
@@ -243,16 +276,10 @@ class EntityVoiceoversModelValidationJobTests(job_test_utils.JobTestBase):
         model.voiceovers_mapping['content_0']['unexpected'] = None
         self.put_multi([model])
 
-        self.assert_job_output_is(
-            [
-                {
-                    'ModelDomainObjectValidateError': [
-                        'ModelDomainObjectValidateError in '
-                        'EntityVoiceoversModel(id="exploration-exp_id-1-en-US"): '
-                        'Entity fails domain validation with the error: '
-                        'InvalidVoiceoverTypeError: voiceover type must be '
-                        'VoiceoverType, received unexpected'
-                    ]
-                }
-            ]
+        self.assert_job_stderr(
+            'InvalidVoiceoverTypeError: '
+            'ModelDomainObjectValidateError in '
+            'EntityVoiceoversModel(id="exploration-exp_id-1-en-US"): '
+            'Entity fails domain validation with the error: '
+            'voiceover type must be VoiceoverType, received unexpected'
         )
