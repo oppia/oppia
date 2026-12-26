@@ -69,18 +69,30 @@
       <td class="text-center topic-list-status">
         <span class="topic-list-status-text" *ngIf="topic.isPublished"> Published </span>
         <span class="topic-list-status-text" *ngIf="!topic.isPublished"> Not Published </span>
-        <button class="fas fa-ellipsis-v  topic-edit-box-icon e2e-test-topic-edit-box" role="button" (click)="changeEditOptions(topic.id)" aria-label="Topic edit"></button>
-        <div *ngIf="showEditOptions(topic.id)" class="topic-edit-options">
-          <a class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
-            <i class="fa fa-pen"></i>
+        <button type="button"
+                class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-topic-edit-box"
+                (click)="changeEditOptions(topic.id, $event)"
+                (keydown.escape)="closeEditOptions()"
+                [attr.aria-label]="'More options for topic ' + topic.name"
+                [attr.aria-expanded]="showEditOptions(topic.id)"
+                aria-haspopup="menu">
+        </button>
+        <div *ngIf="showEditOptions(topic.id)"
+             role="menu"
+             class="topic-edit-options"
+             (keydown.escape)="closeEditOptions()">
+          <a role="menuitem" class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
+            <i class="fa fa-pen" aria-hidden="true"></i>
             <span>Edit</span>
           </a>
-          <div *ngIf="userCanDeleteTopic" (click)="deleteTopic(topic.id, topic.name)">
-            <a>
-              <i class="fas fa-trash-alt e2e-test-delete-topic-button"></i>
-              <span>Delete</span>
-            </a>
-          </div>
+          <button type="button"
+                  role="menuitem"
+                  *ngIf="userCanDeleteTopic"
+                  class="topic-edit-options-delete"
+                  (click)="deleteTopic(topic.id, topic.name)">
+            <i class="fas fa-trash-alt e2e-test-delete-topic-button" aria-hidden="true"></i>
+            <span>Delete</span>
+          </button>
         </div>
       </td>
     </tr>
@@ -189,18 +201,30 @@
         </span>
       </td>
       <td class="topic-action-cell">
-        <button class="fas fa-ellipsis-v  topic-edit-box-icon e2e-test-topic-edit-box" role="button" (click)="changeEditOptions(topic.id)" aria-label="Topic edit"></button>
-        <div *ngIf="showEditOptions(topic.id)" class="topic-edit-options">
-          <a class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
-            <i class="fa fa-pen"></i>
+        <button type="button"
+                class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-topic-edit-box"
+                (click)="changeEditOptions(topic.id, $event)"
+                (keydown.escape)="closeEditOptions()"
+                [attr.aria-label]="'More options for topic ' + topic.name"
+                [attr.aria-expanded]="showEditOptions(topic.id)"
+                aria-haspopup="menu">
+        </button>
+        <div *ngIf="showEditOptions(topic.id)"
+             role="menu"
+             class="topic-edit-options"
+             (keydown.escape)="closeEditOptions()">
+          <a role="menuitem" class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
+            <i class="fa fa-pen" aria-hidden="true"></i>
             <span>Edit</span>
           </a>
-          <div *ngIf="userCanDeleteTopic" (click)="deleteTopic(topic.id, topic.name)">
-            <a>
-              <i class="fas fa-trash-alt e2e-test-delete-topic-button"></i>
-              <span>Delete</span>
-            </a>
-          </div>
+          <button type="button"
+                  role="menuitem"
+                  *ngIf="userCanDeleteTopic"
+                  class="topic-edit-options-delete"
+                  (click)="deleteTopic(topic.id, topic.name)">
+            <i class="fas fa-trash-alt e2e-test-delete-topic-button" aria-hidden="true"></i>
+            <span>Delete</span>
+          </button>
         </div>
       </td>
     </tr>
@@ -225,16 +249,30 @@
             </div>
           </div>
           <div class="topic-item-options">
-            <button class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-mobile-topic-edit-box" role="button" aria-label="Edit Options" (click)="changeEditOptions(topic.id)"></button>
-            <div *ngIf="showEditOptions(topic.id)" class="topic-edit-options">
-              <a class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
-                <i class="fa fa-pen"></i>
+            <button type="button"
+                    class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-mobile-topic-edit-box"
+                    [attr.aria-label]="'More options for topic ' + topic.name"
+                    [attr.aria-expanded]="showEditOptions(topic.id)"
+                    aria-haspopup="menu"
+                    (click)="changeEditOptions(topic.id, $event)"
+                    (keydown.escape)="closeEditOptions()">
+            </button>
+            <div *ngIf="showEditOptions(topic.id)"
+                 role="menu"
+                 class="topic-edit-options"
+                 (keydown.escape)="closeEditOptions()">
+              <a role="menuitem" class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
+                <i class="fa fa-pen" aria-hidden="true"></i>
                 <span>Edit</span>
               </a>
-              <a *ngIf="userCanDeleteTopic" (click)="deleteTopic(topic.id, topic.name)">
-                <i class="fas fa-trash-alt e2e-test-mobile-delete-topic-button"></i>
+              <button type="button"
+                      role="menuitem"
+                      *ngIf="userCanDeleteTopic"
+                      class="topic-edit-options-delete"
+                      (click)="deleteTopic(topic.id, topic.name)">
+                <i class="fas fa-trash-alt e2e-test-mobile-delete-topic-button" aria-hidden="true"></i>
                 <span>Delete</span>
-              </a>
+              </button>
             </div>
           </div>
         </div>
@@ -296,16 +334,30 @@
             </div>
           </div>
           <div class="topic-item-options">
-            <button class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-mobile-topic-edit-box" role="button" aria-label="Edit Options" (click)="changeEditOptions(topic.id)"></button>
-            <div *ngIf="showEditOptions(topic.id)" class="topic-edit-options">
-              <a class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
-                <i class="fa fa-pen"></i>
+            <button type="button"
+                    class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-mobile-topic-edit-box"
+                    [attr.aria-label]="'More options for topic ' + topic.name"
+                    [attr.aria-expanded]="showEditOptions(topic.id)"
+                    aria-haspopup="menu"
+                    (click)="changeEditOptions(topic.id, $event)"
+                    (keydown.escape)="closeEditOptions()">
+            </button>
+            <div *ngIf="showEditOptions(topic.id)"
+                 role="menu"
+                 class="topic-edit-options"
+                 (keydown.escape)="closeEditOptions()">
+              <a role="menuitem" class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
+                <i class="fa fa-pen" aria-hidden="true"></i>
                 <span>Edit</span>
               </a>
-              <a *ngIf="userCanDeleteTopic" (click)="deleteTopic(topic.id, topic.name)">
-                <i class="fas fa-trash-alt e2e-test-mobile-delete-topic-button"></i>
+              <button type="button"
+                      role="menuitem"
+                      *ngIf="userCanDeleteTopic"
+                      class="topic-edit-options-delete"
+                      (click)="deleteTopic(topic.id, topic.name)">
+                <i class="fas fa-trash-alt e2e-test-mobile-delete-topic-button" aria-hidden="true"></i>
                 <span>Delete</span>
-              </a>
+              </button>
             </div>
           </div>
         </div>

@@ -69,6 +69,7 @@ export class SkillsListComponent {
   @Input() userCanDeleteSkill: boolean = true;
 
   selectedIndex!: string;
+  activeEditOptionsTrigger: HTMLElement | null = null;
   directiveSubscriptions: Subscription = new Subscription();
   SKILL_HEADINGS: string[] = [
     'index',
@@ -334,8 +335,21 @@ export class SkillsListComponent {
     return skillSerialNumber + 1;
   }
 
-  changeEditOptions(skillId: string): void {
-    this.selectedIndex = this.selectedIndex ? '' : skillId;
+  changeEditOptions(skillId: string | null, event?: Event): void {
+    this.selectedIndex = this.selectedIndex || !skillId ? '' : skillId;
+    if (this.selectedIndex && event?.currentTarget) {
+      this.activeEditOptionsTrigger = event.currentTarget as HTMLElement;
+    } else if (!this.selectedIndex) {
+      this.activeEditOptionsTrigger = null;
+    }
+  }
+
+  closeEditOptions(): void {
+    this.selectedIndex = '';
+    if (this.activeEditOptionsTrigger) {
+      this.activeEditOptionsTrigger.focus();
+      this.activeEditOptionsTrigger = null;
+    }
   }
 
   showEditOptions(skillId: string): boolean {
