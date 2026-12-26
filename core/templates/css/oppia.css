@@ -385,6 +385,14 @@ across browsers. Use .form-select for all <select> fields.
   padding: 6px 12px 6px 12px;
 }
 
+/* Prevent automatic zoom on iOS when focusing lesson interaction inputs. */
+@media (pointer: coarse) {
+  .conversation-skin-inline-interaction input.form-control,
+  .conversation-skin-inline-interaction textarea.form-control {
+    font-size: 16px;
+  }
+}
+
 .study-guide-heading-field .form-control {
   width: 100% !important;
 }
