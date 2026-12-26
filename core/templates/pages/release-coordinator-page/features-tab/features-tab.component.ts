@@ -33,7 +33,6 @@ import {Subscription} from 'rxjs';
 
 import {LoaderService} from 'services/loader.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
-import {FeatureFlagDummyBackendApiService} from 'domain/feature-flag/feature-flag-dummy-backend-api.service';
 import {FeatureFlagBackendApiService} from 'domain/feature-flag/feature-flag-backend-api.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {FeatureFlag} from 'domain/feature-flag/feature-flag.model';
@@ -69,7 +68,6 @@ export class FeaturesTabComponent implements OnInit {
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   featureFlagNameToBackupMap!: Map<string, FeatureFlagViewModel>;
   featureFlagsAreFetched: boolean = false;
-  isDummyApiEnabled: boolean = false;
   loadingMessage: string = '';
   directiveSubscriptions = new Subscription();
   separatorKeysCodes: number[] = [ENTER];
@@ -80,7 +78,6 @@ export class FeaturesTabComponent implements OnInit {
     private windowRef: WindowRef,
     private apiService: FeatureFlagBackendApiService,
     private featureService: PlatformFeatureService,
-    private dummyApiService: FeatureFlagDummyBackendApiService,
     private loaderService: LoaderService
   ) {}
 
@@ -387,12 +384,6 @@ export class FeaturesTabComponent implements OnInit {
     return this.featureService.status.DummyFeatureFlagForE2ETests.isEnabled;
   }
 
-  async reloadDummyHandlerStatusAsync(): Promise<void> {
-    if (this.dummyFeatureFlagForE2eTestsIsEnabled) {
-      this.isDummyApiEnabled = await this.dummyApiService.isHandlerEnabled();
-    }
-  }
-
   ngOnInit(): void {
     this.directiveSubscriptions.add(
       this.loaderService.onLoadingMessageChange.subscribe((message: string) => {
@@ -401,7 +392,6 @@ export class FeaturesTabComponent implements OnInit {
     );
     this.loaderService.showLoadingScreen('Loading');
     this.reloadFeatureFlagViewModelsAsync();
-    this.reloadDummyHandlerStatusAsync();
   }
 
   ngOnDestroy(): void {

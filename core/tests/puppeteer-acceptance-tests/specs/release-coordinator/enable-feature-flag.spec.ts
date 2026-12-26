@@ -73,7 +73,6 @@ describe('Release Coordinator', function () {
       dummyFeatureFlagName,
       'disabled'
     );
-    await releaseCoordinator.verifyDummyHandlerStatusInFeaturesTab(true);
   });
 
   it('should be able to remove force-enabling of feature flag', async function () {
@@ -100,9 +99,6 @@ describe('Release Coordinator', function () {
       'enabled',
       0
     );
-
-    // Verify that dummy handler tag is removed.
-    await releaseCoordinator.verifyDummyHandlerStatusInFeaturesTab(false);
   });
 
   it('should be able to set a percentage rollout', async function () {
