@@ -27,6 +27,7 @@ import {
 import {
   ComponentFixture,
   fakeAsync,
+  flush,
   TestBed,
   tick,
   waitForAsync,
@@ -298,6 +299,36 @@ describe('Customize Interaction Modal Component', () => {
     expect(component.hasCustomizationArgs).toBe(false);
     expect(component.isinteractionOpen).toBe(false);
   });
+
+  it('should focus the header after choosing an interaction with customization args', fakeAsync(() => {
+    spyOn(interactionDetailsCacheService, 'contains').and.returnValue(true);
+    spyOn(interactionDetailsCacheService, 'get').and.returnValue(
+      'RatioExpressionInput'
+    );
+    const header = document.createElement('h3');
+    const focusSpy = spyOn(header, 'focus');
+    component.customizeInteractionHeader = new ElementRef(header);
+
+    component.onChangeInteractionId('RatioExpressionInput');
+    flush();
+
+    expect(component.hasCustomizationArgs).toBe(true);
+    expect(focusSpy).toHaveBeenCalled();
+  }));
+
+  it('should not focus the header after saving an interaction without customization args', fakeAsync(() => {
+    spyOn(interactionDetailsCacheService, 'contains').and.returnValue(true);
+    spyOn(interactionDetailsCacheService, 'get').and.returnValue({});
+    const saveSpy = spyOn(component, 'save');
+
+    // The modal closes on save, so the header is never rendered.
+    component.customizeInteractionHeader = undefined as unknown as ElementRef;
+    component.onChangeInteractionId('NumberWithUnits');
+
+    expect(() => flush()).not.toThrowError();
+    expect(saveSpy).toHaveBeenCalled();
+    expect(component.hasCustomizationArgs).toBe(false);
+  }));
 
   it('should close modal when user click close', fakeAsync(() => {
     spyOn(ngbModal, 'open').and.callFake((dlg: unknown, opt: unknown) => {
