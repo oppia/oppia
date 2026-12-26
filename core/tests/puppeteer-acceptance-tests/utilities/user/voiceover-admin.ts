@@ -16,7 +16,7 @@
  * @fileoverview Utility functions for voiceover admin page
  */
 
-import {BaseUser, toError} from '../common/puppeteer-utils';
+import {BaseUser} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {ExplorationEditorModal} from '../common/exploration-editor';
@@ -247,7 +247,10 @@ export class VoiceoverAdmin extends BaseUser {
           );
           showMessage(voiceArtists[i] + ' has been added as a voice artist.');
         } catch (errorValue) {
-          const error = toError(errorValue);
+          const error =
+            errorValue instanceof Error
+              ? errorValue
+              : new Error(String(errorValue));
           throw new Error(
             `${voiceArtists[i]} is not added.\n` +
               `Original Error: ${error.stack}`

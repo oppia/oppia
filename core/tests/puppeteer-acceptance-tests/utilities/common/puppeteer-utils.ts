@@ -67,12 +67,6 @@ const acceptedBrowserAlerts = [
   'This action is irreversible. If you insist to proceed, please enter the commit message for the update',
 ];
 
-export const toError = <T>(errorValue: T): Error => {
-  return errorValue instanceof Error
-    ? errorValue
-    : new Error(String(errorValue));
-};
-
 export type ModalUserInteractions = (
   _this: BaseUser,
   container: string
@@ -287,7 +281,10 @@ export class BaseUser {
           `Screenshot captured for test failure and saved as : ${screenshotPath}`
         );
       } catch (errorValue) {
-        const error = toError(errorValue);
+        const error =
+          errorValue instanceof Error
+            ? errorValue
+            : new Error(String(errorValue));
         showMessage(
           `Error while taking screenshot for ${instance.username ?? 'unknown user'}: ${error}`
         );
@@ -549,7 +546,10 @@ export class BaseUser {
         element
       );
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       if (error instanceof Error) {
         const clickabilityDiagnostics = await this.page.evaluate(
           (targetElement: Element) => {
@@ -1107,7 +1107,10 @@ export class BaseUser {
           `Screen recording stopped for ${this.username ?? 'unknown user'}.`
         );
       } catch (errorValue) {
-        const error = toError(errorValue);
+        const error =
+          errorValue instanceof Error
+            ? errorValue
+            : new Error(String(errorValue));
         showMessage(
           `Error while stopping screen recording for ${this.username}: ${error}`
         );
@@ -1127,7 +1130,10 @@ export class BaseUser {
           await this.captureScreenshotsForFailedTest();
         }
       } catch (errorValue) {
-        const error = toError(errorValue);
+        const error =
+          errorValue instanceof Error
+            ? errorValue
+            : new Error(String(errorValue));
         showMessage(
           `Error while taking screenshot for ${this.username ?? 'unknown user'}: ${error}`
         );
@@ -1395,7 +1401,10 @@ export class BaseUser {
           : path.join(testPath, dirName, 'new-snapshots'),
       });
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       var errorMessage = error.message;
       if (runningInCI) {
         errorMessage +=
@@ -1440,7 +1449,10 @@ export class BaseUser {
     try {
       await page.waitForNetworkIdle(options);
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       if (error.message.includes('Timeout')) {
         showMessage(
           'Network did not become idle within the specified timeout, but we can continue.'
@@ -1706,7 +1718,10 @@ export class BaseUser {
 
       showMessage(`Text content of "${selector}" is "${text}".`);
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const actualTextContent = await this.page.evaluate(
         (selector: string, context: HTMLElement | null) => {
           const element = context
@@ -1778,7 +1793,10 @@ export class BaseUser {
         text
       );
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const actualText = await this.page.evaluate((selector: string) => {
         const element = document.querySelector(selector);
         return element?.textContent?.trim();
@@ -1834,7 +1852,10 @@ export class BaseUser {
         value
       );
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       throw new Error(
         `Element ${selector} does not have the expected value "${value}". ` +
           `Found "${await selector.evaluate(el => (el as HTMLInputElement).value)}".\n` +
@@ -2097,7 +2118,10 @@ export class BaseUser {
       // Verify the value of the select is updated.
       await this.expectTextContentToBe(selector, value);
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       const newError = new Error(`Failed to update mat-option: ${error}`);
       newError.stack = error.stack;
       throw newError;

@@ -33,10 +33,6 @@ interface LanguageOption {
   name: string;
 }
 
-const hasMessageProperty = <T>(value: T): value is T & {message?: string} => {
-  return typeof value === 'object' && value !== null && 'message' in value;
-};
-
 @Component({
   selector: 'oppia-translation-configuration-tab',
   templateUrl: './translation-configuration-tab.component.html',
@@ -168,8 +164,11 @@ export class TranslationConfigurationTabComponent implements OnInit {
       this.alertsService.addSuccessMessage('Configuration saved successfully.');
     } catch (error) {
       let errorMessage = '';
-      if (hasMessageProperty(error) && typeof error.message === 'string') {
-        errorMessage = error.message;
+      if (error && typeof error === 'object' && 'message' in error) {
+        const message = (error as {message?: string}).message;
+        if (typeof message === 'string') {
+          errorMessage = message;
+        }
       }
       this.alertsService.addWarning(
         errorMessage || 'Failed to save configuration.'

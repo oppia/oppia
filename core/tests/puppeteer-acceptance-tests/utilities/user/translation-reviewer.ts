@@ -17,7 +17,7 @@
  */
 
 import {ElementHandle} from 'puppeteer';
-import {BaseUser, toError} from '../common/puppeteer-utils';
+import {BaseUser} from '../common/puppeteer-utils';
 import {showMessage} from '../common/show-message';
 
 const opportunityItemSelector = '.e2e-test-opportunity-list-item';
@@ -149,7 +149,10 @@ export class TranslationReviewer extends BaseUser {
           break;
         }
       } catch (errorValue) {
-        const error = toError(errorValue);
+        const error =
+          errorValue instanceof Error
+            ? errorValue
+            : new Error(String(errorValue));
         // A row that the reload detached mid-search is retried rather than
         // reported, since the list is about to render the same row again.
         // Puppeteer only signals this in the message of the error it throws.

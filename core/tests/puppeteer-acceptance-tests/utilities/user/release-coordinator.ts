@@ -17,7 +17,7 @@
  */
 
 import puppeteer, {ElementHandle} from 'puppeteer';
-import {BaseUser, toError} from '../common/puppeteer-utils';
+import {BaseUser} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 
@@ -106,7 +106,10 @@ export class ReleaseCoordinator extends BaseUser {
       });
       showMessage('Successfully navigated to features tab.');
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error('Failed to navigate to features tab:', error);
       throw error;
     }
@@ -222,7 +225,10 @@ export class ReleaseCoordinator extends BaseUser {
 
       throw new Error(`Feature flag: "${featureName}" not found.`);
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(
         `Failed to edit feature flag: "${featureName}". Error: ${error.message}`
       );
@@ -325,7 +331,10 @@ export class ReleaseCoordinator extends BaseUser {
 
       throw new Error(`Feature flag: "${featureName}" not found.`);
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       console.error(
         `Failed to enable feature flag: "${featureName}". Error: ${error.message}`
       );
@@ -556,7 +565,10 @@ export class ReleaseCoordinator extends BaseUser {
         visible: true,
       });
     } catch (errorValue) {
-      const error = toError(errorValue);
+      const error =
+        errorValue instanceof Error
+          ? errorValue
+          : new Error(String(errorValue));
       if (error instanceof puppeteer.errors.TimeoutError) {
         const newError = new Error('Job did not complete within 30 seconds');
         newError.stack = error.stack;

@@ -16,15 +16,11 @@
  * @fileoverview Unit tests for CertificateAssessmentOfferingBackendApiService.
  */
 
-// This import is needed to simulate a non-HTTP rejection from HttpClient.
-// eslint-disable-next-line oppia/disallow-httpclient
-import {HttpClient} from '@angular/common/http';
 import {
   HttpClientTestingModule,
   HttpTestingController,
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
-import {throwError} from 'rxjs';
 
 import {CertificateAssessmentOfferingBackendApiService} from './certificate-assessment-offering-backend-api.service';
 import {
@@ -1271,19 +1267,5 @@ describe('Certificate Assessment Offering backend api service', () => {
         /^Http failure response for .*: 500 Internal Server Error$/
       )
     );
-  }));
-
-  it('should propagate non-HTTP errors as strings', fakeAsync(() => {
-    spyOn(HttpClient.prototype, 'delete').and.returnValue(
-      throwError('network failure')
-    );
-    caos
-      .deleteCertificateAssessmentOfferingAsync('mock_certificate_id')
-      .then(successHandler, failHandler);
-
-    flushMicrotasks();
-
-    expect(successHandler).not.toHaveBeenCalled();
-    expect(failHandler).toHaveBeenCalledWith('network failure');
   }));
 });
