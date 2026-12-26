@@ -20,8 +20,9 @@ from __future__ import annotations
 
 import re
 
+from core import android_validation_constants
 from core.constants import constants
-from core.domain import opportunity_domain
+from core.domain import opportunity_domain, opportunity_domain_errors
 from core.tests import test_utils
 
 
@@ -357,6 +358,47 @@ class SkillOpportunityDomainTest(test_utils.GenericTestBase):
             self.valid_skill_opportunity,
             'Expected question_count to be a non-negative integer, received -5',
         )
+
+    def test_invalid_question_count_types_fail_validation(self) -> None:
+        for count in (True, False, 1.5, '5'):
+            with self.subTest(count=count):
+                setattr(self.valid_skill_opportunity, 'question_count', count)
+                with self.assertRaisesRegex(
+                    opportunity_domain_errors.InvalidQuestionCountError,
+                    'Expected question_count to be a non-negative integer, '
+                    'received %s' % re.escape(str(count)),
+                ):
+                    self.valid_skill_opportunity.validate()
+
+    def test_zero_question_count_passes_validation(self) -> None:
+        self.valid_skill_opportunity.question_count = 0
+        self.valid_skill_opportunity.validate()
+
+    def test_invalid_skill_description_fails_validation(self) -> None:
+        self.valid_skill_opportunity.skill_description = ''
+        with self.assertRaisesRegex(
+            opportunity_domain_errors.InvalidSkillDescriptionError,
+            'Description field should not be empty',
+        ):
+            self.valid_skill_opportunity.validate()
+
+    def test_non_string_skill_description_fails_validation(self) -> None:
+        setattr(self.valid_skill_opportunity, 'skill_description', 123)
+        with self.assertRaisesRegex(
+            opportunity_domain_errors.InvalidSkillDescriptionError,
+            'Description should be a string.',
+        ):
+            self.valid_skill_opportunity.validate()
+
+    def test_too_long_skill_description_fails_validation(self) -> None:
+        self.valid_skill_opportunity.skill_description = 'x' * (
+            android_validation_constants.MAX_CHARS_IN_SKILL_DESCRIPTION + 1
+        )
+        with self.assertRaisesRegex(
+            opportunity_domain_errors.InvalidSkillDescriptionError,
+            'Skill description should be less than',
+        ):
+            self.valid_skill_opportunity.validate()
 
 
 class PinnedOpportunityDomainTest(test_utils.GenericTestBase):
