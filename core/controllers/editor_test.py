@@ -498,6 +498,38 @@ class EditorTests(BaseEditorControllerTests):
 
         self.logout()
 
+    def test_logged_out_user_can_view_public_exploration_data(self) -> None:
+        exp_id = 'eid'
+        self.save_new_valid_exploration(
+            exp_id, self.owner_id, end_state_name='End State'
+        )
+        rights_manager.publish_exploration(self.owner, exp_id)
+
+        response = self.get_json(
+            '%s/%s' % (feconf.EXPLORATION_DATA_PREFIX, exp_id),
+            params={'apply_draft': True},
+        )
+
+        self.assertEqual(response['exploration_id'], exp_id)
+        self.assertEqual(response['rights']['status'], 'public')
+        self.assertFalse(response['show_state_editor_tutorial_on_load'])
+        self.assertFalse(response['show_state_translation_tutorial_on_load'])
+        self.assertIsNone(response['draft_changes'])
+        self.assertEqual(response['preferred_language_codes'], [])
+
+    def test_logged_out_user_cannot_view_private_exploration_data(
+        self,
+    ) -> None:
+        exp_id = 'eid'
+        self.save_new_valid_exploration(
+            exp_id, self.owner_id, end_state_name='End State'
+        )
+
+        self.get_json(
+            '%s/%s' % (feconf.EXPLORATION_DATA_PREFIX, exp_id),
+            expected_status_int=404,
+        )
+
 
 class DownloadIntegrationTest(BaseEditorControllerTests):
     """Test handler for exploration and state download."""
