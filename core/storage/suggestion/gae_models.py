@@ -441,6 +441,41 @@ class GeneralSuggestionModel(base_models.BaseModel):
         return [suggestion_model.id for suggestion_model in suggestion_models]
 
     @classmethod
+    def get_question_suggestions_with_skill_ids(
+        cls, skill_ids: List[str]
+    ) -> List[GeneralSuggestionModel]:
+        """Gets the question suggestions whose target is one of the given
+        skills.
+
+        Args:
+            skill_ids: list(str). List of skill ids to query for.
+
+        Returns:
+            list(GeneralSuggestionModel). The question suggestions for the
+            given skills.
+        """
+        if not skill_ids:
+            return []
+        query = cls.get_all().filter(
+            datastore_services.all_of(
+                cls.suggestion_type == feconf.SUGGESTION_TYPE_ADD_QUESTION,
+                cls.target_id.IN(skill_ids),
+            )
+        )
+        suggestion_models: List[GeneralSuggestionModel] = []
+        offset, more = (0, True)
+        while more:
+            results: Sequence[GeneralSuggestionModel] = query.fetch(
+                feconf.DEFAULT_SUGGESTION_QUERY_LIMIT, offset=offset
+            )
+            if len(results):
+                offset = offset + len(results)
+                suggestion_models.extend(results)
+            else:
+                more = False
+        return suggestion_models
+
+    @classmethod
     def get_all_stale_suggestion_ids(cls) -> List[str]:
         """Gets the ids of the suggestions which were last updated before the
         threshold time.

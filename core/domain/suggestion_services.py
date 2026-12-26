@@ -842,6 +842,171 @@ def get_translation_suggestion_ids_with_exp_ids(
     )
 
 
+def remove_translation_contribution_stats_for_exp_ids(
+    exp_ids: List[str],
+) -> None:
+    """Subtracts the translation suggestions made on the given explorations
+    from the contributors' TranslationContributionStatsModels. Models left
+    with no submitted translations are deleted so that they are not shown.
+
+    The explorations' opportunities must still exist when this is called,
+    since the topic of each suggestion is looked up from its opportunity.
+
+    Args:
+        exp_ids: list(str). The IDs of the explorations being removed.
+    """
+    suggestion_ids = get_translation_suggestion_ids_with_exp_ids(exp_ids)
+    deltas: Dict[Tuple[str, str, str], Dict[str, int]] = (
+        collections.defaultdict(lambda: collections.defaultdict(int))
+    )
+    for suggestion in get_suggestions_by_ids(suggestion_ids):
+        # The ids were just queried, so every suggestion exists.
+        assert suggestion is not None
+        # Here we use cast because translation_html can be either a string or
+        # a list of strings at runtime, although its command type declares
+        # str.
+        translation_html = cast(
+            Union[str, List[str]], suggestion.change_cmd.translation_html
+        )
+        contents = (
+            translation_html
+            if isinstance(translation_html, list)
+            else [translation_html]
+        )
+        word_count = sum(
+            len(html_cleaner.strip_html_tags(content).split())
+            for content in contents
+        )
+        key = (
+            suggestion.change_cmd.language_code,
+            suggestion.author_id,
+            _get_topic_id_of_translation_target(suggestion),
+        )
+        delta = deltas[key]
+        delta['submitted_translations_count'] += 1
+        delta['submitted_translation_word_count'] += word_count
+        if suggestion.status == suggestion_models.STATUS_ACCEPTED:
+            delta['accepted_translations_count'] += 1
+            delta['accepted_translation_word_count'] += word_count
+            if not suggestion.edited_by_reviewer:
+                delta['accepted_translations_without_reviewer_edits_count'] += 1
+        elif suggestion.status == suggestion_models.STATUS_REJECTED:
+            delta['rejected_translations_count'] += 1
+            delta['rejected_translation_word_count'] += word_count
+
+    models_to_put = []
+    models_to_delete = []
+    for (language_code, author_id, topic_id), delta in deltas.items():
+        model = suggestion_models.TranslationContributionStatsModel.get(
+            language_code, author_id, topic_id
+        )
+        if model is None:
+            continue
+        for field, amount in delta.items():
+            setattr(model, field, max(getattr(model, field) - amount, 0))
+        if model.submitted_translations_count == 0:
+            models_to_delete.append(model)
+        else:
+            models_to_put.append(model)
+
+    if models_to_put:
+        suggestion_models.TranslationContributionStatsModel.update_timestamps_multi(
+            models_to_put
+        )
+        suggestion_models.TranslationContributionStatsModel.put_multi(
+            models_to_put
+        )
+    if models_to_delete:
+        suggestion_models.TranslationContributionStatsModel.delete_multi(
+            models_to_delete
+        )
+
+
+def recompute_question_contribution_stats_for_topic(
+    topic_id: str,
+    changed_skill_ids: List[str],
+    current_skill_ids: List[str],
+) -> None:
+    """Recomputes the QuestionContributionStatsModels of the given topic for
+    every contributor who suggested a question on a skill that was added to or
+    removed from it. Counts and contribution dates are rebuilt from the
+    contributor's question suggestions on the topic's current skills, and
+    models left with no submitted questions are deleted.
+
+    Args:
+        topic_id: str. The ID of the topic whose skills changed.
+        changed_skill_ids: list(str). The IDs of skills added to or removed
+            from the topic.
+        current_skill_ids: list(str). The IDs of all skills the topic has
+            after the change.
+    """
+    author_ids = {
+        model.author_id
+        for model in (
+            suggestion_models.GeneralSuggestionModel.get_question_suggestions_with_skill_ids(
+                changed_skill_ids
+            )
+        )
+    }
+    suggestions_by_author: Dict[
+        str, List[suggestion_models.GeneralSuggestionModel]
+    ] = collections.defaultdict(list)
+    for model in suggestion_models.GeneralSuggestionModel.get_question_suggestions_with_skill_ids(
+        current_skill_ids
+    ):
+        if model.author_id in author_ids:
+            suggestions_by_author[model.author_id].append(model)
+
+    models_to_put = []
+    models_to_delete = []
+    for author_id in sorted(author_ids):
+        suggestions = suggestions_by_author[author_id]
+        stats_model = suggestion_models.QuestionContributionStatsModel.get(
+            author_id, topic_id
+        )
+        if not suggestions:
+            if stats_model is not None:
+                models_to_delete.append(stats_model)
+            continue
+        accepted = [
+            s
+            for s in suggestions
+            if s.status == suggestion_models.STATUS_ACCEPTED
+        ]
+        # Same as the stats computation job: the date a question was submitted,
+        # not when it was last reviewed or edited.
+        dates = [s.created_on.date() for s in suggestions]
+        values = {
+            'submitted_questions_count': len(suggestions),
+            'accepted_questions_count': len(accepted),
+            'accepted_questions_without_reviewer_edits_count': len(
+                [s for s in accepted if not s.edited_by_reviewer]
+            ),
+            'first_contribution_date': min(dates),
+            'last_contribution_date': max(dates),
+        }
+        if stats_model is None:
+            suggestion_models.QuestionContributionStatsModel.create(
+                contributor_user_id=author_id, topic_id=topic_id, **values
+            )
+            continue
+        for field, value in values.items():
+            setattr(stats_model, field, value)
+        models_to_put.append(stats_model)
+
+    if models_to_put:
+        suggestion_models.QuestionContributionStatsModel.update_timestamps_multi(
+            models_to_put
+        )
+        suggestion_models.QuestionContributionStatsModel.put_multi(
+            models_to_put
+        )
+    if models_to_delete:
+        suggestion_models.QuestionContributionStatsModel.delete_multi(
+            models_to_delete
+        )
+
+
 def get_all_stale_suggestion_ids() -> List[str]:
     """Gets a list of the suggestion ids corresponding to suggestions that have
     not had any activity on them for THRESHOLD_TIME_BEFORE_ACCEPT time.

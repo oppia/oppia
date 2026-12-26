@@ -1734,6 +1734,36 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             1,
         )
 
+    def test_get_question_suggestions_with_skill_ids(self) -> None:
+        for index, skill_id in enumerate(['skill_a', 'skill_b', 'skill_c']):
+            suggestion_models.GeneralSuggestionModel.create(
+                feconf.SUGGESTION_TYPE_ADD_QUESTION,
+                feconf.ENTITY_TYPE_SKILL,
+                skill_id,
+                self.target_version_at_submission,
+                suggestion_models.STATUS_IN_REVIEW,
+                'author_3',
+                'reviewer_2',
+                self.change_cmd,
+                self.score_category,
+                'skill.%s.thread_%d' % (skill_id, index),
+                None,
+            )
+
+        suggestions = suggestion_models.GeneralSuggestionModel.get_question_suggestions_with_skill_ids(
+            ['skill_a', 'skill_b']
+        )
+
+        self.assertItemsEqual(
+            [model.target_id for model in suggestions], ['skill_a', 'skill_b']
+        )
+        self.assertEqual(
+            suggestion_models.GeneralSuggestionModel.get_question_suggestions_with_skill_ids(
+                []
+            ),
+            [],
+        )
+
     def test_get_exp_translation_suggestions_in_review_returns_limited_values(
         self,
     ) -> None:
