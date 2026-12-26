@@ -78,6 +78,14 @@ _PARSER.add_argument(
     'found to run.',
     action='store_true',
 )
+_PARSER.add_argument(
+    '--skip_build',
+    help='optional; if specified, skips the project build before running the '
+    'tests. The karma tests compile the sources themselves, so the build is '
+    'not needed and skipping it speeds up the test run (e.g. in pre-push '
+    'checks).',
+    action='store_true',
+)
 
 
 def get_file_spec(file_path: str) -> str | None:
@@ -204,7 +212,12 @@ def main(args: Optional[Sequence[str]] = None) -> None:
         # use their own compilation pipeline and do not consume the Angular
         # dist output. Omitting it saves ~10 minutes per invocation, keeping
         # CI overhead on par with the previous minify-third-party-only approach.
-        build.main(args=['--prod_env', '--skip_ng_build'])
+        if not parsed_args.skip_build:
+            build.main(args=['--prod_env', '--skip_ng_build'])
+        else:
+            # Build.main() sets DEV_MODE and EMULATOR_MODE in constants.ts, so
+            # Keep those values in sync when the build is skipped.
+            common.modify_constants(prod_env=True, emulator_mode=True)
 
         # --configuration=production requires a matching
         # `configurations.production` block in angular.json's test target.
@@ -212,8 +225,12 @@ def main(args: Optional[Sequence[str]] = None) -> None:
         # (environment.ts → environment.prod.ts), mirroring the build
         # target's existing production config.
         cmd.append('--configuration=production')
-    else:
+    elif not parsed_args.skip_build:
         build.main(args=[])
+    else:
+        # Build.main() sets DEV_MODE and EMULATOR_MODE in constants.ts, so
+        # Keep those values in sync when the build is skipped.
+        common.modify_constants(prod_env=False, emulator_mode=True)
 
     if parsed_args.verbose:
         os.environ['KARMA_TERMINAL_ENABLED'] = 'true'

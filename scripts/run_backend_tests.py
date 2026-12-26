@@ -40,6 +40,11 @@ You can also append the following options to the above command:
         is specified. In that case, the tests will not fail just because
         code coverage is not 100%.
 
+    --exclude_scalability_tests skips the tests that are marked as scalability
+        tests (see core.tests.test_utils.scalability_test). These tests
+        deliberately create large amounts of data and are therefore slow, so
+        they are excluded from the pre-push hook.
+
 Note: If you've made some changes and tests are failing to run at all, this
 might mean that you have introduced a circular dependency (e.g. module A
 imports module B, which imports module C, which imports module A). This needs
@@ -144,6 +149,11 @@ _PARSER.add_argument(
 _PARSER.add_argument(
     '--exclude_load_tests',
     help='optional; if specified, exclude load tests from being run',
+    action='store_true',
+)
+_PARSER.add_argument(
+    '--exclude_scalability_tests',
+    help='optional; if specified, exclude tests marked as scalability tests',
     action='store_true',
 )
 _PARSER.add_argument(
@@ -555,6 +565,12 @@ def run_tests_with_pytest(parsed_args: argparse.Namespace) -> int:
 def main(args: Optional[List[str]] = None) -> None:
     """Run the tests."""
     parsed_args = _PARSER.parse_args(args=args)
+
+    # The env var is read when the test modules are imported (by the
+    # scalability_test decorator), so it has to be set before any test
+    # subprocess is started.
+    if parsed_args.exclude_scalability_tests:
+        os.environ[common.SKIP_SCALABILITY_TESTS_ENV_VAR] = '1'
 
     for directory in common.DIRS_TO_ADD_TO_SYS_PATH:
         if not os.path.exists(os.path.dirname(directory)):
