@@ -52,6 +52,7 @@ import {PlayerPositionService} from '../../services/player-position.service';
 import {StateCard} from '../../../../domain/state_card/state-card.model';
 import {State} from '../../../../domain/state/state.model';
 import {ExplorationModeService} from '../../services/exploration-mode.service';
+import {FocusManagerService} from '../../../../services/stateful/focus-manager.service';
 import {FeedbackModalType} from 'domain/feedback/feedback.model';
 import {FeedbackModalComponent} from 'base-components/feedback-modal.component';
 import {MatBottomSheet} from '@angular/material/bottom-sheet';
@@ -179,6 +180,7 @@ describe('Lesson Information card modal component', () => {
   let playerTranscriptService: PlayerTranscriptService;
   let explorationEngineService: ExplorationEngineService;
   let explorationModeService: ExplorationModeService;
+  let focusManagerService: FocusManagerService;
   let mockPlatformFeatureService = new MockPlatformFeatureService();
   let bottomSheet: MockMatBottomSheet;
   let ngbModal: MockNgbModal;
@@ -292,6 +294,7 @@ describe('Lesson Information card modal component', () => {
       CheckpointCelebrationUtilityService
     );
     explorationModeService = TestBed.inject(ExplorationModeService);
+    focusManagerService = TestBed.inject(FocusManagerService);
     bottomSheet = TestBed.inject(
       MatBottomSheet
     ) as unknown as MockMatBottomSheet;
@@ -588,6 +591,182 @@ describe('Lesson Information card modal component', () => {
     componentInstance.closeSaveProgressMenu();
 
     expect(componentInstance.saveProgressMenuIsShown).toBe(false);
+  });
+
+  it('should move focus into the save progress menu when it opens', () => {
+    spyOn(focusManagerService, 'setFocus');
+    componentInstance.loggedOutProgressUniqueUrlId = 'abcdef';
+
+    componentInstance.saveLoggedOutProgress();
+
+    expect(focusManagerService.setFocus).toHaveBeenCalledWith(
+      'saveProgressMenuOpened'
+    );
+  });
+
+  it('should return focus to the save progress button when the menu closes', () => {
+    spyOn(focusManagerService, 'setFocus');
+    componentInstance.saveProgressMenuIsShown = true;
+
+    componentInstance.closeSaveProgressMenu();
+
+    expect(focusManagerService.setFocus).toHaveBeenCalledWith(
+      'saveProgressButton'
+    );
+  });
+
+  // Renders the real template. The mock data is not valid input for the
+  // static image URL lookup, and the translation spies set up above return
+  // different values on each call, which Angular reports as an error when it
+  // re-checks the template. So these helpers get fixed values here.
+  const renderTemplate = (): void => {
+    spyOn(urlInterpolationService, 'getStaticImageUrl').and.returnValue(
+      '/assets/images/dummy_icon.svg'
+    );
+    spyOn(
+      componentInstance,
+      'isHackyExpTitleTranslationDisplayed'
+    ).and.returnValue(false);
+    spyOn(
+      componentInstance,
+      'isHackyExpDescTranslationDisplayed'
+    ).and.returnValue(false);
+    fixture.detectChanges();
+  };
+
+  describe('when the save progress menu is open', () => {
+    let saveProgressMenu: HTMLElement;
+    let createAccountButton: HTMLElement;
+    let signInButton: HTMLElement;
+    let closeButton: HTMLElement;
+
+    beforeEach(() => {
+      componentInstance.userIsLoggedIn = false;
+      componentInstance.checkpointCount = 3;
+      componentInstance.completedCheckpointsCount = 2;
+      componentInstance.saveProgressMenuIsShown = true;
+      renderTemplate();
+
+      saveProgressMenu = fixture.nativeElement.querySelector(
+        '.save-progress-menu'
+      );
+      createAccountButton = saveProgressMenu.querySelector(
+        '.create-account-btn'
+      ) as HTMLElement;
+      signInButton = saveProgressMenu.querySelector(
+        '.sign-in-link'
+      ) as HTMLElement;
+      closeButton = saveProgressMenu.querySelector(
+        '.save-progress-close-button'
+      ) as HTMLElement;
+    });
+
+    const pressTab = (
+      target: HTMLElement,
+      shiftKeyIsPressed: boolean = false
+    ): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey: shiftKeyIsPressed,
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    it('should render Sign In as a keyboard-focusable button', () => {
+      expect(signInButton.tagName).toBe('BUTTON');
+      expect(signInButton.getAttribute('type')).toBe('button');
+      expect(signInButton.tabIndex).toBe(0);
+    });
+
+    it('should start the login flow once when Sign In is activated', () => {
+      spyOn(componentInstance, 'onLoginButtonClicked');
+
+      signInButton.click();
+
+      expect(componentInstance.onLoginButtonClicked).toHaveBeenCalledTimes(1);
+    });
+
+    it('should mark the menu as a modal dialog named by its heading', () => {
+      const heading = saveProgressMenu.querySelector('h3') as HTMLElement;
+
+      expect(saveProgressMenu.getAttribute('role')).toBe('dialog');
+      expect(saveProgressMenu.getAttribute('aria-modal')).toBe('true');
+      expect(saveProgressMenu.getAttribute('aria-labelledby')).toBe(heading.id);
+    });
+
+    it('should move focus from the last element to the first on Tab', () => {
+      closeButton.focus();
+      const outsideKeydownListener = jasmine.createSpy('outsideListener');
+      fixture.nativeElement.addEventListener('keydown', outsideKeydownListener);
+
+      const event = pressTab(closeButton);
+
+      expect(document.activeElement).toBe(createAccountButton);
+      expect(event.defaultPrevented).toBe(true);
+      expect(outsideKeydownListener).not.toHaveBeenCalled();
+    });
+
+    it('should move focus from the first element to the last on Shift+Tab', () => {
+      createAccountButton.focus();
+
+      const event = pressTab(createAccountButton, true);
+
+      expect(document.activeElement).toBe(closeButton);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('should let Tab move normally between elements inside the menu', () => {
+      createAccountButton.focus();
+
+      const event = pressTab(createAccountButton);
+
+      expect(document.activeElement).toBe(createAccountButton);
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('should let Shift+Tab move normally from a middle element', () => {
+      signInButton.focus();
+
+      const event = pressTab(signInButton, true);
+
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('should ignore keys other than Tab', () => {
+      closeButton.focus();
+      const event = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      });
+
+      closeButton.dispatchEvent(event);
+
+      expect(document.activeElement).toBe(closeButton);
+      expect(event.defaultPrevented).toBe(false);
+    });
+  });
+
+  it('should not call saveLoggedOutProgress from a keydown on the Save Progress button', () => {
+    componentInstance.userIsLoggedIn = false;
+    componentInstance.checkpointCount = 3;
+    componentInstance.completedCheckpointsCount = 2;
+    renderTemplate();
+    spyOn(componentInstance, 'saveLoggedOutProgress');
+    const saveProgressButton =
+      fixture.nativeElement.querySelector('.save-progress-btn');
+
+    // Native buttons turn Enter into a click event, so a separate Enter
+    // handler would run saveLoggedOutProgress twice.
+    saveProgressButton.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})
+    );
+    saveProgressButton.click();
+
+    expect(componentInstance.saveLoggedOutProgress).toHaveBeenCalledTimes(1);
   });
 
   it('should return 0% when no checkpoints are completed', () => {

@@ -53,7 +53,7 @@
                     *ngIf="(!userIsLoggedIn && checkpointCount>1)"
                     [ngClass]="{'disabled oppia-disabled-link': checkpointStatusArray[0] === 'in-progress'}"
                     tabindex="0"
-                    (keydown.enter)="saveLoggedOutProgress()"
+                    oppiaFocusOn="saveProgressButton"
                     (click)="saveLoggedOutProgress()">
               {{ 'I18N_SAVE_PROGRESS_TEXT' | translate }}
             </button>
@@ -199,16 +199,21 @@
      class="save-progress-menu-backdrop">
 </div>
 <div class="save-progress-menu"
-     *ngIf="saveProgressMenuIsShown && !userIsLoggedIn">
-  <h3>{{ 'I18N_SAVE_PROGRESS_TEXT' | translate }}</h3>
+     *ngIf="saveProgressMenuIsShown && !userIsLoggedIn"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="oppia-save-progress-menu-heading"
+     (keydown)="keepFocusInsideSaveProgressMenu($event)">
+  <h3 id="oppia-save-progress-menu-heading">{{ 'I18N_SAVE_PROGRESS_TEXT' | translate }}</h3>
   <div class="sign-in-box">
     <p>{{ 'I18N_SAVE_EXPLORATION_PROGRESS_TEXT_1' | translate }}</p>
     <button type="button"
             class="btn btn-secondary create-account-btn e2e-test-sign-up-button"
+            oppiaFocusOn="saveProgressMenuOpened"
             (click)="onLoginButtonClicked()">
           {{ 'I18N_CREATE_ACCOUNT' | translate }}
     </button>
-    <p class="sign-in-text">{{ 'I18N_SAVE_EXPLORATION_PROGRESS_TEXT_2' | translate }}<a class="sign-in-link" (click)="onLoginButtonClicked()">{{ 'I18N_TOPNAV_SIGN_IN' | translate }}</a></p>
+    <p class="sign-in-text">{{ 'I18N_SAVE_EXPLORATION_PROGRESS_TEXT_2' | translate }}<button type="button" class="sign-in-link" (click)="onLoginButtonClicked()">{{ 'I18N_TOPNAV_SIGN_IN' | translate }}</button></p>
   </div>
   <div class="separator">
     <div class="bars"></div>
