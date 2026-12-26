@@ -256,6 +256,11 @@ export class SkillPreviewTabComponent implements OnInit, OnDestroy {
     this.displayedCard = card;
   }
 
+  onQuestionTextFilterChange(value: string): void {
+    this.questionTextFilter = value;
+    this.applyFilters();
+  }
+
   applyFilters(): void {
     this.displayedQuestions = this.questions.filter(question => {
       const stateData = question.getStateData();

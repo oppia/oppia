@@ -9,8 +9,8 @@
             <div class="question-filters">
               <input type="text"
                      class="e2e-test-question-text-input"
-                     [(ngModel)]="questionTextFilter"
-                     (change)="applyFilters()">
+                     [ngModel]="questionTextFilter"
+                     (ngModelChange)="onQuestionTextFilterChange($event)">
               <select [(ngModel)]="interactionFilter"
                       class="form-select"
                       (change)="applyFilters()">
