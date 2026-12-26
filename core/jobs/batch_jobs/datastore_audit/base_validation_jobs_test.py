@@ -20,8 +20,10 @@ from __future__ import annotations
 
 import datetime
 
+from core.domain import beam_job_services
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import base_validation_jobs
+from core.jobs.io import job_io
 from core.jobs.types import base_validation_errors, job_run_result
 from core.platform import models
 
@@ -32,6 +34,23 @@ if MYPY:  # pragma: no cover
     from mypy_imports import base_models
 
 (base_models,) = models.Registry.import_models([models.Names.BASE_MODEL])
+
+
+def grouped_errors(
+    error_type: str, messages: List[str]
+) -> job_run_result.JobRunResult:
+    """Returns the job output expected for the given errors of one type.
+
+    Args:
+        error_type: str. The name of the error class.
+        messages: list(str). The stderr of each error, in sorted order.
+
+    Returns:
+        JobRunResult. The expected job output for these errors.
+    """
+    return job_run_result.JobRunResult.as_stderr(
+        '%s: %s' % (error_type, '\n'.join(messages))
+    )
 
 
 class MissingGetValidationFnsJob(base_validation_jobs.BaseValidationJob):
@@ -116,6 +135,10 @@ class MockChildValidationJob(base_validation_jobs.BaseValidationJob):
             yield base_validation_errors.BaseValidationError(
                 message='Mock validation error message', model=model
             )
+        if 'mock_info' in model.id:
+            yield job_run_result.JobRunResult.as_stdout(
+                'Mock info message for %s' % model.id
+            )
 
     def validate_domain_object(
         self, unused_model: base_models.BaseModel
@@ -159,13 +182,14 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                {
-                    'InconsistentTimestampsError': [
+                grouped_errors(
+                    'InconsistentTimestampsError',
+                    [
                         base_validation_errors.InconsistentTimestampsError(
                             model
                         ).stderr
                     ],
-                }
+                )
             ]
         )
 
@@ -178,13 +202,14 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                {
-                    'BaseValidationError': [
+                grouped_errors(
+                    'BaseValidationError',
+                    [
                         base_validation_errors.BaseValidationError(
                             'Mock validation error message', model
                         ).stderr
-                    ]
-                }
+                    ],
+                )
             ]
         )
 
@@ -211,18 +236,57 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
         with self.swap(base_validation_jobs, 'ERROR_TRUNCATION_LIMIT', 2):
             self.assert_job_output_is(
                 [
-                    {
-                        'BaseValidationError': [
+                    grouped_errors(
+                        'BaseValidationError',
+                        [
                             base_validation_errors.BaseValidationError(
                                 'Mock validation error message', model1
                             ).stderr,
                             base_validation_errors.BaseValidationError(
                                 'Mock validation error message', model2
                             ).stderr,
-                        ]
-                    }
+                        ],
+                    )
                 ]
             )
+
+    def test_output_with_errors_can_be_stored_as_job_results(self) -> None:
+        # The job runner (jobs_manager.run_job) writes the output of every
+        # job with job_io.PutResults, which needs JobRunResult elements.
+        model = self.create_model(
+            base_models.BaseModel, id='model_with_mock_error'
+        )
+        self.put_multi([model])
+
+        self.assert_pcoll_empty(self.run_job() | job_io.PutResults('job_id'))
+
+        result = beam_job_services.get_beam_job_run_result('job_id')
+        self.assertEqual(result.stdout, '')
+        self.assertEqual(
+            result.stderr,
+            'BaseValidationError: %s'
+            % (
+                base_validation_errors.BaseValidationError(
+                    'Mock validation error message', model
+                ).stderr
+            ),
+        )
+
+    def test_results_reported_as_information_keep_their_messages(
+        self,
+    ) -> None:
+        model1 = self.create_model(base_models.BaseModel, id='mock_info_1')
+        model2 = self.create_model(base_models.BaseModel, id='mock_info_2')
+        self.put_multi([model1, model2])
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'JobRunResult: Mock info message for mock_info_1\n'
+                    'Mock info message for mock_info_2'
+                )
+            ]
+        )
 
     def test_get_validation_fns_not_implemented(self) -> None:
         self.job = MissingGetValidationFnsJob(self.pipeline)
