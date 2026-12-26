@@ -29,7 +29,6 @@ import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
 import {
   EditableQuestionBackendApiService,
-  FetchQuestionResponse,
   SkillLinkageModificationsArray,
 } from 'domain/question/editable-question-backend-api.service';
 import {QuestionSummaryForOneSkill} from 'domain/question/question-summary-for-one-skill-object.model';
@@ -945,23 +944,9 @@ describe('Questions List Component', () => {
           'fetchQuestionAsync'
         ).and.returnValue(
           Promise.resolve({
-            associated_skill_dicts: [
-              {
-                id: 'skillId1',
-                misconceptions: [
-                  {
-                    id: 1,
-                    feedback: '',
-                    must_be_addressed: false,
-                    notes: '',
-                    name: 'MIsconception 1',
-                  },
-                ],
-                description: '',
-              },
-            ],
+            associatedSkills: [skill],
             questionObject: question,
-          } as FetchQuestionResponse)
+          })
         );
 
         component.editQuestion(
@@ -974,6 +959,12 @@ describe('Questions List Component', () => {
         expect(component.question).toEqual(question);
         expect(component.questionId).toBe('1');
         expect(component.questionStateData).toEqual(questionStateData);
+        expect(component.misconceptionsBySkill[skill.getId()]).toEqual(
+          skill.getMisconceptions()
+        );
+        expect(component.associatedSkillSummaries).toEqual([
+          ShortSkillSummary.create(skill.getId(), skill.getDescription()),
+        ]);
       })
     );
 
