@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for the navbar of the topic editor.
  */
 
-// @ts-nocheck
-
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
@@ -61,7 +59,7 @@ class MockWindowRef {
     ) {
       callback({returnValue: null});
     },
-    open: (url: string) => {},
+    open: (url: string, target: string) => {},
     gtag: () => {},
   };
 
@@ -591,16 +589,14 @@ describe('Topic Editor Navbar', () => {
   });
 
   it('should save topic when user saves topic changes', fakeAsync(() => {
-    const modalspy = spyOn(ngbModal, 'open').and.callFake(
-      (dlg: boolean, opt: boolean) => {
-        return {
-          componentInstance: {
-            topicIsPublished: true,
-          },
-          result: Promise.resolve('commitMessage'),
-        } as NgbModalRef;
-      }
-    );
+    const modalspy = spyOn(ngbModal, 'open').and.callFake(() => {
+      return {
+        componentInstance: {
+          topicIsPublished: true,
+        },
+        result: Promise.resolve('commitMessage'),
+      } as NgbModalRef;
+    });
     topicEditorStateService.setTopic(topic);
     componentInstance.topicRights = TopicRights.createFromBackendDict({
       published: true,
@@ -630,16 +626,14 @@ describe('Topic Editor Navbar', () => {
   }));
 
   it('should close save topic modal when user clicks cancel', fakeAsync(() => {
-    const modalspy = spyOn(ngbModal, 'open').and.callFake(
-      (dlg: boolean, opt: boolean) => {
-        return {
-          componentInstance: {
-            topicIsPublished: true,
-          },
-          result: Promise.reject(),
-        } as NgbModalRef;
-      }
-    );
+    const modalspy = spyOn(ngbModal, 'open').and.callFake(() => {
+      return {
+        componentInstance: {
+          topicIsPublished: true,
+        },
+        result: Promise.reject(),
+      } as NgbModalRef;
+    });
     topicEditorStateService.setTopic(topic);
     componentInstance.topicRights = TopicRights.createFromBackendDict({
       published: true,
@@ -879,7 +873,7 @@ describe('Topic Editor Navbar', () => {
       spyOn(topicRightsBackendApiService, 'sendMailAsync').and.returnValue(
         Promise.resolve()
       );
-      spyOn(ngbModal, 'open').and.callFake((dlg: boolean, opt: boolean) => {
+      spyOn(ngbModal, 'open').and.callFake(() => {
         return {
           result: Promise.resolve('success'),
         } as NgbModalRef;
@@ -908,10 +902,12 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy = spyOn(
-      componentInstance as TopicEditorNavbarComponent,
-      '_navigateToPreview' as keyof TopicEditorNavbarComponent
+    spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+    spyOn(topicEditorStateService, 'getClassroomUrlFragment').and.returnValue(
+      'classroom_url'
     );
+    spyOn(windowRef.nativeWindow, 'open');
+    componentInstance.topic = topic;
 
     const mockModalRef = {
       componentInstance: {},
@@ -925,7 +921,10 @@ describe('Topic Editor Navbar', () => {
 
     expect(ngbModal.open).toHaveBeenCalled();
     expect(questionUndoRedoService.clearChanges).toHaveBeenCalled();
-    expect(navigateSpy).toHaveBeenCalledWith('questions');
+    expect(windowRef.nativeWindow.open).toHaveBeenCalledWith(
+      '/learn/classroom_url/Url%20Fragment%20loading',
+      'blank'
+    );
   }));
 
   it('should not clear changes if modal dismissed when navigating to preview', fakeAsync(() => {
@@ -934,10 +933,12 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy = spyOn(
-      componentInstance as TopicEditorNavbarComponent,
-      '_navigateToPreview' as keyof TopicEditorNavbarComponent
+    spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+    spyOn(topicEditorStateService, 'getClassroomUrlFragment').and.returnValue(
+      'classroom_url'
     );
+    spyOn(windowRef.nativeWindow, 'open');
+    componentInstance.topic = topic;
 
     const mockModalRef = {
       componentInstance: {},
@@ -951,7 +952,7 @@ describe('Topic Editor Navbar', () => {
 
     expect(ngbModal.open).toHaveBeenCalled();
     expect(questionUndoRedoService.clearChanges).not.toHaveBeenCalled();
-    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(windowRef.nativeWindow.open).not.toHaveBeenCalled();
   }));
 
   it('should open modal and clear changes when navigating to main tab from questions tab', fakeAsync(() => {
@@ -960,10 +961,7 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy = spyOn(
-      componentInstance as TopicEditorNavbarComponent,
-      '_navigateToMainTab' as keyof TopicEditorNavbarComponent
-    );
+    spyOn(topicEditorRoutingService, 'navigateToMainTab');
 
     const mockModalRef = {
       componentInstance: {},
@@ -977,7 +975,7 @@ describe('Topic Editor Navbar', () => {
 
     expect(ngbModal.open).toHaveBeenCalled();
     expect(questionUndoRedoService.clearChanges).toHaveBeenCalled();
-    expect(navigateSpy).toHaveBeenCalledWith('questions');
+    expect(topicEditorRoutingService.navigateToMainTab).toHaveBeenCalled();
   }));
 
   it('should not clear changes if modal dismissed when navigating to main tab', fakeAsync(() => {
@@ -986,10 +984,7 @@ describe('Topic Editor Navbar', () => {
     );
     spyOn(questionUndoRedoService, 'hasChanges').and.returnValue(true);
     spyOn(questionUndoRedoService, 'clearChanges');
-    const navigateSpy = spyOn(
-      componentInstance as TopicEditorNavbarComponent,
-      '_navigateToMainTab' as keyof TopicEditorNavbarComponent
-    );
+    spyOn(topicEditorRoutingService, 'navigateToMainTab');
 
     const mockModalRef = {
       componentInstance: {},
@@ -1003,7 +998,7 @@ describe('Topic Editor Navbar', () => {
 
     expect(ngbModal.open).toHaveBeenCalled();
     expect(questionUndoRedoService.clearChanges).not.toHaveBeenCalled();
-    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(topicEditorRoutingService.navigateToMainTab).not.toHaveBeenCalled();
   }));
 
   it('should return all the warnings when called', () => {
