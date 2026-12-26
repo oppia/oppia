@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,6 +19,7 @@
  * TM.TE Edit the topic (not subtopics, and story inside topic).
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
@@ -28,14 +29,18 @@ import {TopicManager} from '../../utilities/user/topic-manager';
 
 const ROLES = testConstants.Roles;
 
-describe('Topic Manager', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Topic Manager', function () {
   let topicManager: TopicManager & LoggedOutUser;
   let curriculumAdmin: CurriculumAdmin & TopicManager & ExplorationEditor;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(900000);
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_adm@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
@@ -47,7 +52,8 @@ describe('Topic Manager', function () {
     await curriculumAdmin.createAndPublishTopic(
       'Arithmetic Operations',
       'Addition',
-      'Addition'
+      'Addition',
+      true
     );
     await curriculumAdmin.addStoryToTopic(
       'The Broken Calculator',
@@ -79,28 +85,33 @@ describe('Topic Manager', function () {
     topicManager = await UserFactory.createNewUser(
       'topicManager',
       'topic_manager@example.com',
+      browser,
       [ROLES.TOPIC_MANAGER],
       'Arithmetic Operations'
     );
-  }, 600000);
+  });
 
-  it('should be able to edit the topic', async function () {
+  test('should be able to edit the topic', async function () {
+    test.setTimeout(600000);
     // Edit basic topic details.
     await topicManager.navigateToTopicAndSkillsDashboardPage();
     await topicManager.openTopicEditor('Arithmetic Operations');
     await topicManager.editTopicDetails(
-      'Arithmetic Operations (New): This is the new topic description.', // Description.
-      'Arithmetic Operations (New) • Oppia', // Title Fragment.
-      'New A101 meta tag', // Meta tag.
-      testConstants.data.curriculumAdminThumbnailImage, // Thumbnail.
-      'AO 101', // Title.
-      'arithmetic-new' // URL fragment.
+      'Arithmetic Operations (New): This is the new topic description.',
+      'Arithmetic Operations (New) • Oppia',
+      'New A101 meta tag',
+      testConstants.data.curriculumAdminThumbnailImage,
+      'AO 101',
+      'arithmetic-new'
     );
     await topicManager.saveTopicDraft(
       'AO 101',
       'Moved Arithmetic Operations to AO 101'
     );
-    await topicManager.expectToastMessageToBe('Changes Saved.');
+    // On mobile, saveTopicDraft navigates via openTopicEditor.
+    if (!topicManager.isViewportAtMobileWidth()) {
+      await topicManager.expectToastMessage('Changes Saved.');
+    }
 
     // Enable practice tab.
     await curriculumAdmin.createQuestionsForSkill('Addition', 10);
@@ -108,18 +119,20 @@ describe('Topic Manager', function () {
     await topicManager.togglePracticeTabCheckbox();
     await topicManager.expectSaveChangesButtonInTopicEditorToBe('enabled');
     await topicManager.expectScreenshotToMatch(
-      'arithmeticOperationsWithPracticeTab',
-      __dirname
+      'arithmeticOperationsWithPracticeTab'
     );
 
     // Check topic preview.
     await topicManager.saveTopicDraft('AO 101', 'Enabled practice tab.');
-    await topicManager.expectToastMessageToBe('Changes Saved.');
+    if (!topicManager.isViewportAtMobileWidth()) {
+      await topicManager.expectToastMessage('Changes Saved.');
+    }
 
     if (process.env.MOBILE === 'true') {
-      // TODO(#20665): Resolve the issue of inconsistent topic preview navigation between desktop and mobile modes.
-      // Once the issue is resolved, remove the following line to allow the flow to check the preview tab in mobile viewport.
-      // Refer to the issue: [https://github.com/oppia/oppia/issues/20665]
+      // TODO(#20665): Resolve the issue of inconsistent topic preview
+      // navigation between desktop and mobile modes. Once the issue is
+      // resolved, remove the following line to allow the flow to check the
+      // preview tab in mobile viewport.
       return;
     }
 
@@ -131,14 +144,15 @@ describe('Topic Manager', function () {
 
     await topicManager.navigateToTabInPreview('Practice');
     await topicManager.expectTabTitleInTopicPageToBe(
-      'BetaMaster Skills for AO 101' // We are adding "Beta" as beta tag is present inside the element.
+      // We are adding "Beta" as beta tag is present inside the element.
+      'BetaMaster Skills for AO 101'
     );
 
     await topicManager.navigateToTabInPreview('Study');
     await topicManager.expectTabTitleInTopicPageToBe('Study Skills for AO 101');
-  }, 600000);
+  });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

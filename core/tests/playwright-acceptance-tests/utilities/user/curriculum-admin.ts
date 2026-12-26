@@ -92,6 +92,9 @@ const toggleRubricsDropdownSelector = '.e2e-test-toggle-rubrics-dropdown';
 const mobileSaveOrPublishSkillSelector = '.e2e-test-mobile-save-skill-changes';
 const mobileSkillNavToggle =
   'div.e2e-test-mobile-toggle-skill-nav-dropdown-icon';
+const addNewSkillButton = '.e2e-test-create-skill-button-circle';
+const createNewSkillMobileButton =
+  '.e2e-test-mobile-create-skill-button-secondary';
 
 // Skill creation and review material selectors.
 const createNewSkillButton = '.e2e-test-create-skill-button';
@@ -562,6 +565,26 @@ export class CurriculumAdmin extends TopicManager {
     await this.expectToastMessage('Changes Saved.');
     await this.expectElementToBeVisible(closeSaveModalButtonSelector, false);
     showMessage('Skill updated successfully.');
+  }
+
+  /**
+   * Creates a new skill from the skills dashboard.
+   * @param {string} skillName - The name of the skill.
+   * @param {string} reviewMaterial - The review material of the skill.
+   */
+  async createSkillFromSkillsDashboard(
+    skillName: string,
+    reviewMaterial: string
+  ): Promise<void> {
+    const skillButtonSelector = this.isViewportAtMobileWidth()
+      ? createNewSkillMobileButton
+      : addNewSkillButton;
+    await this.navigateToTopicAndSkillsDashboardPage();
+
+    await this.navigateToSkillsTab();
+    await this.expectElementToBeVisible(skillButtonSelector);
+    await this.clickOnElementWithSelector(skillButtonSelector);
+    await this.fillSkillInfoAndSubmit(skillName, reviewMaterial);
   }
 
   /**

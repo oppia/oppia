@@ -170,6 +170,21 @@ const topicWebFragmentField = 'input.e2e-test-new-page-title-fragm-field';
 const topicDescriptionField = 'textarea.e2e-test-new-topic-description-field';
 const createTopicButton = 'button.e2e-test-confirm-topic-creation-button';
 const topicMetaTagInput = '.e2e-test-topic-meta-tag-content-field';
+const topicEditorUrlFragmentField =
+  '.e2e-test-topic-url-fragment-field .e2e-test-url-fragment-field';
+const updateTopicWebFragmentField = '.e2e-test-topic-page-title-fragment-field';
+const updateTopicDescriptionField = '.e2e-test-topic-description-field';
+const discardChangesInMobileNavSelector =
+  '.e2e-test-mobile-discard-changes-direct';
+const mobileNavbarDropdown =
+  'div.navbar-mobile-options .e2e-test-mobile-navbar-dropdown';
+const topicPreviewTab = '.e2e-test-topic-preview-button';
+const topicMobilePreviewTab = '.e2e-test-mobile-preview-tab';
+const topicPreviewContainerSelector = '.e2e-test-topic-preview-container';
+const topicPreviewTitleSelector = '.e2e-test-preview-topic-title';
+const topicPreviewDescriptionSelector = '.e2e-test-preview-topic-description';
+const previewSubtabClass = 'e2e-test-preview-subtab';
+const activeTabSelector = '.e2e-test-active-tab';
 const subtopicPhotoBoxButton =
   '.e2e-test-subtopic-thumbnail .e2e-test-photo-button';
 const addSubtopicButton = 'button.e2e-test-add-subtopic-button';
@@ -233,10 +248,7 @@ const studyGuideSectionHeadingEditor =
 const studyGuideSectionContentEditor =
   '.e2e-test-study-guide-section-content-rich-text-editor';
 const firstSubtopicTile = '.e2e-test-subtopic';
-const topicPreviewTab = '.e2e-test-topic-preview-tab';
-const mobileNavbarDropdown =
-  'div.navbar-mobile-options .e2e-test-mobile-navbar-dropdown';
-const topicMobilePreviewTab = '.e2e-test-mobile-preview-tab';
+const topicEditorPreviewTab = '.e2e-test-topic-preview-tab';
 const subtopicPreviewContainer = '.oppia-subtopic-viewer-container';
 const subtopicPreviewTitle = `${subtopicPreviewContainer} .content-title`;
 const subtopicPreviewSection = (sectionIndex: number): string =>
@@ -1526,18 +1538,19 @@ export class TopicManager extends BaseUser {
 
   /**
    * Save a topic as a curriculum admin.
-   * @param {string} topicName - The name of the Topic whose draft is to be saved.
+   * @param {string} [topicName] - The name of the Topic whose draft is to be saved.
+   * @param {string} [commitMessage] - The commit message for saving the topic.
    */
-  async saveTopicDraft(topicName?: string): Promise<void> {
+  async saveTopicDraft(
+    topicName?: string,
+    commitMessage: string = 'Test saving topic as curriculum admin.'
+  ): Promise<void> {
     await this.expectElementToBeVisible(modalDiv, false);
     if (this.isViewportAtMobileWidth()) {
       await this.clickOnElementWithSelector(mobileOptionsSelector);
       await this.clickOnElementWithSelector(mobileSaveTopicButton);
       await this.expectElementToBeVisible('oppia-topic-editor-save-modal');
-      await this.typeInInputField(
-        saveChangesMessageInput,
-        'Test saving topic as curriculum admin.'
-      );
+      await this.typeInInputField(saveChangesMessageInput, commitMessage);
       await this.expectElementToBeVisible(
         `${closeSaveModalButton}:not([disabled])`
       );
@@ -1553,10 +1566,7 @@ export class TopicManager extends BaseUser {
       await this.clickOnElementWithSelector(saveTopicButton);
 
       await this.expectElementToBeVisible(modalDiv);
-      await this.typeInInputField(
-        saveChangesMessageInput,
-        'Test saving topic as curriculum admin.'
-      );
+      await this.typeInInputField(saveChangesMessageInput, commitMessage);
       await this.expectElementToBeVisible(
         `${closeSaveModalButton}:not([disabled])`
       );
@@ -2033,6 +2043,149 @@ export class TopicManager extends BaseUser {
       .locator(isMobile ? mobileDeleteSkillButton : desktopDeleteSkillButton);
     await expect(deleteButtonLocator).toHaveCount(0);
     showMessage(`Delete button is not available in the skill "${skillName}".`);
+  }
+
+  /**
+   * Edits the details of a topic in the topic editor.
+   * @param {string} description - The description of the topic.
+   * @param {string} titleFragments - The page title fragment of the topic.
+   * @param {string} metaTags - The meta tag content of the topic.
+   * @param {string} thumbnail - The thumbnail path of the topic.
+   * @param {string} [topicName] - The updated name of the topic.
+   * @param {string} [urlFragment] - The updated URL fragment of the topic.
+   */
+  async editTopicDetails(
+    description: string,
+    titleFragments: string,
+    metaTags: string,
+    thumbnail: string,
+    topicName?: string,
+    urlFragment?: string
+  ): Promise<void> {
+    await expect(this.page.locator(topicEditorTopicNameField)).toBeVisible();
+    if (topicName) {
+      await this.clearAllTextFrom(topicEditorTopicNameField);
+      await this.typeInInputField(topicEditorTopicNameField, topicName);
+      await this.expectElementValueToBe(topicEditorTopicNameField, topicName);
+    }
+    if (urlFragment) {
+      await this.expectElementToBeVisible(topicEditorUrlFragmentField);
+      await this.clearAllTextFrom(topicEditorUrlFragmentField);
+      await this.typeInInputField(topicEditorUrlFragmentField, urlFragment);
+      await this.expectElementValueToBe(
+        topicEditorUrlFragmentField,
+        urlFragment
+      );
+    }
+    await this.clearAllTextFrom(updateTopicWebFragmentField);
+    await this.typeInInputField(updateTopicWebFragmentField, titleFragments);
+    await this.clearAllTextFrom(updateTopicDescriptionField);
+    await this.typeInInputField(updateTopicDescriptionField, description);
+    await this.expectElementValueToBe(updateTopicDescriptionField, description);
+
+    await this.clickOnElementWithSelector(photoBoxButton);
+    await this.expectElementToBeVisible(photoUploadModal);
+    await this.uploadFile(thumbnail);
+    await this.expectElementToBeVisible(`${uploadPhotoButton}:not([disabled])`);
+    await this.clickOnElementWithSelector(uploadPhotoButton);
+    await this.expectElementToBeVisible(photoUploadModal, false);
+
+    await this.expectElementToBeVisible(topicMetaTagInput);
+    await this.page.focus(topicMetaTagInput);
+    await this.clearAllTextFrom(topicMetaTagInput);
+    await this.typeInInputField(topicMetaTagInput, metaTags);
+    await this.page.keyboard.press('Tab');
+    await this.expectElementValueToBe(topicMetaTagInput, metaTags);
+  }
+
+  /**
+   * Checks if the save changes button is enabled or disabled in topic editor.
+   * @param {'enabled' | 'disabled'} status - The status to check.
+   */
+  async expectSaveChangesButtonInTopicEditorToBe(
+    status: 'enabled' | 'disabled'
+  ): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(mobileOptionsSelector);
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+      await this.page.waitForFunction(
+        ({selector, enabled}: {selector: string; enabled: boolean}) => {
+          const element = document.querySelector(selector);
+          return (
+            // Check if the element value is 'Save Changes'. If it is, then
+            // there are no changes to be saved and we treat it as disabled.
+            !(element?.textContent?.trim() === 'Save Changes') === enabled
+          );
+        },
+        {
+          selector: discardChangesInMobileNavSelector,
+          enabled: status === 'enabled',
+        }
+      );
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+
+      await this.expectElementToBeVisible(
+        discardChangesInMobileNavSelector,
+        false
+      );
+    } else {
+      await this.expectElementToBeVisible(saveTopicButton);
+      if (status === 'enabled') {
+        await expect(this.page.locator(saveTopicButton)).toBeEnabled();
+      } else {
+        await expect(this.page.locator(saveTopicButton)).toBeDisabled();
+      }
+    }
+  }
+
+  /**
+   * Navigates to preview tab from the topic editor.
+   */
+  async navigateToTopicPreviewTab(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      if (!(await this.isElementVisible(mobileNavbarDropdown))) {
+        await this.clickOnElementWithSelector(mobileOptionsSelector);
+      }
+      await this.clickOnElementWithSelector(mobileNavbarDropdown);
+      await this.clickOnElementWithSelector(topicMobilePreviewTab);
+    } else {
+      await this.expectElementToBeVisible(topicEditorPreviewTab);
+      await this.clickOnElementWithSelector(topicEditorPreviewTab);
+    }
+
+    await this.expectElementToBeVisible(topicPreviewContainerSelector);
+  }
+
+  /**
+   * Checks if the topic preview has the expected title and description.
+   * @param {string} title - The expected title of the topic.
+   * @param {string} description - The expected description of the topic.
+   */
+  async expectTopicPreviewToHaveTitleAndDescription(
+    title: string,
+    description: string
+  ): Promise<void> {
+    await expect(this.page.locator(topicPreviewTitleSelector)).toHaveText(
+      title
+    );
+    await expect(this.page.locator(topicPreviewDescriptionSelector)).toHaveText(
+      description
+    );
+  }
+
+  /**
+   * Navigates to the tab in the preview tab.
+   * @param {'Learn' | 'Practice' | 'Study'} tabName - The name of the tab.
+   */
+  async navigateToTabInPreview(
+    tabName: 'Learn' | 'Practice' | 'Study'
+  ): Promise<void> {
+    await this.clickOnElementWithText(tabName);
+
+    await this.expectTextContentToMatch(
+      `.${previewSubtabClass}${activeTabSelector}`,
+      tabName
+    );
   }
 }
 export let TopicManagerFactory = (page: Page): TopicManager => {
