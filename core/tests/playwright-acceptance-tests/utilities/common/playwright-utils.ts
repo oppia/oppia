@@ -33,6 +33,7 @@ const VIEWPORT_WIDTH_BREAKPOINTS = testConstants.ViewportWidthBreakpoints;
 const pagesWithDialogHandler = new WeakSet<Page>();
 
 const commonModalTitleSelector = '.e2e-test-modal-header';
+const photoUploadErrorSelector = '.e2e-test-upload-error';
 const commonModalConfirmBtnSelector = '.e2e-test-confirm-action-button';
 const commonModalCancelBtnSelector = '.e2e-test-cancel-action-button';
 const errorModalToggleDetailsSelector = '.e2e-test-error-details-toggle-link';
@@ -866,12 +867,29 @@ export class BaseUser {
   }
 
   /**
-   * Expects the modal title to match the expected title.
+   * Expects the modal title to contain the expected title.
    * @param {string} expectedTitle - The expected modal title.
    */
   async expectModalTitleToBe(expectedTitle: string): Promise<void> {
     await this.expectElementToBeVisible(commonModalTitleSelector);
-    await this.expectTextContentToBe(commonModalTitleSelector, expectedTitle);
+    await this.expectTextContentToContain(
+      commonModalTitleSelector,
+      expectedTitle
+    );
+  }
+
+  /**
+   * Checks the error message that appears when an invalid image is uploaded.
+   * @param {string} expectedMessage - The expected error message.
+   */
+  async expectPhotoUploadErrorMessageToBe(
+    expectedMessage: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(photoUploadErrorSelector);
+    await this.expectTextContentToContain(
+      photoUploadErrorSelector,
+      expectedMessage
+    );
   }
 
   /**

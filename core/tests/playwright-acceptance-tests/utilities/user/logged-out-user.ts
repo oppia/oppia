@@ -88,7 +88,6 @@ const feedbackModaltextarea = '.e2e-test-feedback-modal-textarea';
 const feedbackCharacterCount = '.e2e-test-feedback-text-count';
 const lessonSpecificCategoryChips = '.e2e-test-flag-category-chips';
 const screenshotDropZoneSelector = '.e2e-test-screenshot-dropzone-text';
-const photoUploadErrorMessage = '.e2e-test-upload-error';
 const technicalLogsSelector = '.e2e-test-technical-logs';
 const technicalLogsLabelSelector = '.e2e-test-technical-logs-label';
 const imageRecieverFeedbackComponentSelector = '.e2e-test-photo-upload-input';
@@ -5213,20 +5212,6 @@ export class LoggedOutUser extends BaseUser {
       await this.expectElementToBeVisible(feedbackCaptchaContainer);
       await this.waitForTurnstileFrameToLoad();
     }
-  }
-
-  /**
-   * Checks if the photo upload error message is visible.
-   * @param {string} expectedText - The expected text of the error message.
-   */
-  async expectPhotoUploadErrorMessageInDefectReportModalToBe(
-    expectedText: string
-  ): Promise<void> {
-    await this.expectElementToBeVisible(photoUploadErrorMessage);
-    await this.expectTextContentToContain(
-      photoUploadErrorMessage,
-      expectedText
-    );
   }
 
   /**

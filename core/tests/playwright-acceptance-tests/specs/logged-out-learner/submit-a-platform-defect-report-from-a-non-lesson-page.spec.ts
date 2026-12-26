@@ -29,6 +29,8 @@ import {showMessage} from '../../utilities/common/show-message';
 const ROLES = testConstants.Roles;
 const activeModalBackdropSelector = '.modal-backdrop, ngb-modal-window, .modal';
 
+test.describe.configure({mode: 'serial'});
+
 test.describe('Logged-Out User', function () {
   let loggedOutLearner: LoggedOutUser;
   let releaseCoordinator: ReleaseCoordinator;
@@ -81,7 +83,7 @@ test.describe('Logged-Out User', function () {
     );
     // Add a screenshot of size greater than 1MB.
     await loggedOutLearner.addFeedbackScreenshot(FILEPATHS.BANNER_HIGH_RES);
-    await loggedOutLearner.expectPhotoUploadErrorMessageInDefectReportModalToBe(
+    await loggedOutLearner.expectPhotoUploadErrorMessageToBe(
       'The maximum allowed file size is 1024 KB (2.1 MB given)'
     );
     await loggedOutLearner.expectScreenshotToMatch(
@@ -89,7 +91,7 @@ test.describe('Logged-Out User', function () {
     );
     // Add an invalid file type.
     await loggedOutLearner.addFeedbackScreenshot(FILEPATHS.SAMPLE_TEST_PDF);
-    await loggedOutLearner.expectPhotoUploadErrorMessageInDefectReportModalToBe(
+    await loggedOutLearner.expectPhotoUploadErrorMessageToBe(
       'This file is not recognized as an image'
     );
     await loggedOutLearner.expectScreenshotToMatch(

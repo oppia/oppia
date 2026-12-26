@@ -1790,18 +1790,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the modal title is as expected.
-   * @param {string} expectedTitle - The expected title.
-   */
-  async expectModalTitleToBe(expectedTitle: string): Promise<void> {
-    await this.expectElementToBeVisible(commonModalTitleSelector);
-    await this.expectTextContentToContain(
-      commonModalTitleSelector,
-      expectedTitle
-    );
-  }
-
-  /**
    * Verifies that the selected language matches the expected language.
    * @param {string} expectedLanguage - The expected language to verify against the selected language.
    */
