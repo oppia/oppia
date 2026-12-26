@@ -37,15 +37,6 @@
   text-align: left;
 }
 
-/* Angular ViewEncapsulation.Emulated prevents matching img inside child profile-link-image. */
-/* stylelint-disable-next-line selector-pseudo-element-no-unknown */
-.oppia-info-card-exploration-contributors-profile ::ng-deep img {
-  border: 3px solid #fff;
-  height: 22px;
-  margin-right: 2px;
-  width: 22px;
-}
-
 .oppia-close-popover-button {
   outline: none;
   padding: 0;
@@ -135,6 +126,10 @@
 }
 
 .oppia-info-card-exploration-contributors-profile {
+  --oppia-profile-link-image-border: 3px solid #fff;
+  --oppia-profile-link-image-height: 22px;
+  --oppia-profile-link-image-margin-right: 2px;
+  --oppia-profile-link-image-width: 22px;
   align-items: center;
   display: flex;
   height: 34px;

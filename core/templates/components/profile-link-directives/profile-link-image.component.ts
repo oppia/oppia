@@ -23,7 +23,7 @@ import {UserService} from 'services/user.service';
 @Component({
   selector: 'profile-link-image',
   templateUrl: './profile-link-image.component.html',
-  styleUrls: [],
+  styleUrls: ['./profile-link-image.component.css'],
 })
 export class ProfileLinkImageComponent implements OnInit {
   // These properties are initialized using Angular lifecycle hooks
