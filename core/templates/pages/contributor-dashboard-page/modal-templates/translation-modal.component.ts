@@ -1028,6 +1028,13 @@ export class TranslationModalComponent {
     }
   }
 
+  get activeTranslationIndex(): number | null {
+    // The modify-only modal does not initialize the translation queue.
+    return this.modifyTranslationOpportunity
+      ? null
+      : this.translateTextService.getActiveIndex();
+  }
+
   hasPreviousTranslations(): boolean {
     return this.translateTextService.getActiveIndex() > 0;
   }
