@@ -196,8 +196,6 @@ const removeModalConfirmButtonSelector =
   '.e2e-test-remove-activity-modal-container .e2e-test-modal-confirm-delete-button';
 
 // Lesson player and website issue reports.
-const mobileOpenOptionsButton = '.e2e-test-mobile-open-options-button';
-const lessonSidebarToggleButton = '.e2e-test-player-sidebar-toggle';
 const mobileLessonReportButton = '.e2e-test-lesson-mobile-report-button';
 const desktopLessonReportButton = '.e2e-test-lesson-desktop-report-button';
 const brokenLayoutChip = '.e2e-test-report-issue-broken-layout-chip';
@@ -2118,24 +2116,6 @@ export class LoggedInUser extends BaseUser {
       newError.stack = (error as Error).stack;
       throw newError;
     }
-  }
-
-  /**
-   * Opens the new lesson player, which uses a different route from /explore/.
-   */
-  async playLesson(explorationId: string): Promise<void> {
-    await this.goto(`${baseUrl}/lesson/${explorationId}`);
-  }
-
-  /**
-   * Toggles the lesson options menu on mobile or the sidebar on desktop.
-   */
-  async toggleOptionsSidebar(): Promise<void> {
-    await this.clickOnElementWithSelector(
-      this.isViewportAtMobileWidth()
-        ? mobileOpenOptionsButton
-        : lessonSidebarToggleButton
-    );
   }
 
   /**

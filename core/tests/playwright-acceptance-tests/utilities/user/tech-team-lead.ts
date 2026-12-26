@@ -344,7 +344,6 @@ export class TechTeamLead extends BaseUser {
     try {
       const expectedUrl = testConstants.URLs.BaseURL + destination;
       await popup.waitForURL(expectedUrl, {timeout: 30000, waitUntil: 'load'});
-      await expect(popup).toHaveURL(expectedUrl, {timeout: 30000});
     } finally {
       await popup.close();
     }
