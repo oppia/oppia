@@ -254,6 +254,21 @@ export class VoiceoverAdmin extends BaseUser {
   }
 
   /**
+   * Grant a user voiceover-submitter access to an exploration.
+   * @param {string} explorationId - The exploration ID.
+   * @param {string} voiceArtistUsername - The username to grant access to.
+   */
+  async addVoiceoverArtistToExplorationWithID(
+    explorationId: string,
+    voiceArtistUsername: string
+  ): Promise<void> {
+    await this.goto(`${testConstants.URLs.BaseURL}/create/${explorationId}#/`);
+    await new ExplorationEditorUtils(this).dismissWelcomeModal(false);
+    await this.navigateToExplorationSettingsTab();
+    await this.addVoiceoverArtistsToExploration([voiceArtistUsername]);
+  }
+
+  /**
    * Function to enable autogeneration of voiceovers for a supported
    * language-accent pair.
    * @param {string} languageAccentCode - The language-accent code to enable
