@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,20 +19,26 @@
  * SA.MA (selected buttons)
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {SuperAdmin} from '../../utilities/user/super-admin';
 
-describe('Super Admin', function () {
+const ROLES = testConstants.Roles;
+
+test.describe.configure({mode: 'serial'});
+
+test.describe('Super Admin', function () {
   let superAdmin: SuperAdmin;
 
-  beforeAll(async function () {
-    superAdmin = await UserFactory.createNewSuperAdmin('superAdm');
+  test.beforeAll(async function ({browser}) {
+    superAdmin = await UserFactory.createNewSuperAdmin(browser);
 
-    let voiceoverAdmin = await UserFactory.createNewUser(
+    const voiceoverAdmin = await UserFactory.createNewUser(
       'voiceoverAdm',
       'voiceover_admin@example.com',
-      [testConstants.Roles.VOICEOVER_ADMIN]
+      browser,
+      [ROLES.VOICEOVER_ADMIN]
     );
 
     await voiceoverAdmin.addSupportedLanguageAccentPair(
@@ -41,7 +47,7 @@ describe('Super Admin', function () {
     await voiceoverAdmin.enableAutogenerationForLanguageAccentPair('en-US');
   });
 
-  it('should be able to regenerate topic summaries', async function () {
+  test('should be able to regenerate topic summaries', async function () {
     await superAdmin.navigateToAdminPageMiscTab();
     await superAdmin.regenerateTopicSummaries();
     await superAdmin.expectActionStatusMessageToBe(
@@ -49,19 +55,19 @@ describe('Super Admin', function () {
     );
   });
 
-  it('should be able to get number of users whose deletion is currently in progress', async function () {
+  test('should be able to get number of users whose deletion is currently in progress', async function () {
     await superAdmin.getNumberOfPendingDeletionRequests();
     await superAdmin.expectActionSuccessMessage(
       'The number of users that are being deleted is: 0'
     );
   });
 
-  it('should be able to update Azure TTS service', async function () {
+  test('should be able to update Azure TTS service', async function () {
     await superAdmin.enableTextToSpeechSynthesisUsingCloudService();
     await superAdmin.expectActionSuccessMessage('Success!');
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

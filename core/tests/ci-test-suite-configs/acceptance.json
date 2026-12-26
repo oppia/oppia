@@ -742,8 +742,8 @@
     },
     {
       "name": "super-admin/use-misc-tab-feature",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/super-admin/use-misc-tab-feature.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/super-admin/use-misc-tab-feature.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "site-moderator/check-recent-commits",
