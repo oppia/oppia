@@ -4209,7 +4209,7 @@ export class ExplorationEditor extends BaseUser {
     );
 
     if (isMobile) {
-      await this.closeExplorationStateGraphModal();
+      await this.waitForExplorationStateGraphModalToClose();
     }
   }
 

@@ -3781,6 +3781,9 @@ export class TopicManager extends BaseUser {
       const availableChapterNames: string[] = [];
 
       for (const titleElement of chapterTitles) {
+        if (!(await titleElement.boundingBox())) {
+          continue;
+        }
         const title = await this.page.evaluate(
           el => el.textContent.trim(),
           titleElement
@@ -3788,19 +3791,12 @@ export class TopicManager extends BaseUser {
         availableChapterNames.push(title);
 
         if (title === chapterName) {
-          // The title is inside the clickable chapter row in both layouts.
-          const chapterRow = await titleElement.evaluateHandle(
-            element =>
-              element.closest('.story-editor-node') || element.closest('tr')
-          );
-          const row = chapterRow.asElement();
-          if (!row) {
-            throw new Error(`Chapter row not found for ${chapterName}.`);
-          }
-          await row.evaluate(element =>
-            element.scrollIntoView({block: 'center'})
-          );
-          await row.click();
+          // Clicking the visible title bubbles to the chapter row in both
+          // layouts, including rows without a clickable center point.
+          await titleElement.evaluate(element => {
+            element.scrollIntoView({block: 'center'});
+            (element as HTMLElement).click();
+          });
           await this.page.waitForSelector(chapterEditorContainerSelector, {
             visible: true,
             timeout: 60000,
@@ -4074,10 +4070,10 @@ export class TopicManager extends BaseUser {
           `Remove button not found for acquired skill ${skillName}.`
         );
       }
-      await removeButton.evaluate(element =>
-        element.scrollIntoView({block: 'center'})
-      );
-      await removeButton.click();
+      await removeButton.evaluate(element => {
+        element.scrollIntoView({block: 'center'});
+        (element as HTMLElement).click();
+      });
       // A second click while Angular is updating can target a different card.
       await this.page.waitForFunction(
         (selector: string, name: string) =>
