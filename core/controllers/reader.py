@@ -200,8 +200,16 @@ class ExplorationHandler(
 
         if not self.user_id and unique_progress_url_id is not None:
             logged_out_user_data = exp_fetchers.get_logged_out_user_progress(
-                unique_progress_url_id, strict=True
+                unique_progress_url_id, strict=False
             )
+
+            if logged_out_user_data is None:
+                raise self.NotFoundException()
+
+            if logged_out_user_data.exploration_id != exploration_id:
+                raise self.NotFoundException(
+                    'The progress URL ID does not belong to this exploration.'
+                )
 
             synced_exp_user_data = None
             # If the latest exploration version is ahead of the most recently
@@ -651,6 +659,12 @@ class AnswerSubmittedEventHandler(
         exploration = exp_fetchers.get_exploration_by_id(
             exploration_id, version=version
         )
+
+        if old_state_name not in exploration.states:
+            raise self.InvalidInputException(
+                'The state %s does not exist in this exploration.'
+                % old_state_name
+            )
 
         old_interaction = exploration.states[old_state_name].interaction
 
@@ -2105,12 +2119,15 @@ class SaveTransientCheckpointProgressHandler(
             'most_recently_reached_checkpoint_exp_version'
         ]
 
-        exp_services.update_logged_out_user_progress(
-            exploration_id,
-            unique_progress_url_id,
-            most_recently_reached_checkpoint_state_name,
-            most_recently_reached_checkpoint_exp_version,
-        )
+        try:
+            exp_services.update_logged_out_user_progress(
+                exploration_id,
+                unique_progress_url_id,
+                most_recently_reached_checkpoint_state_name,
+                most_recently_reached_checkpoint_exp_version,
+            )
+        except ValueError as e:
+            raise self.InvalidInputException(e) from e
 
         self.render_json(self.values)
 
