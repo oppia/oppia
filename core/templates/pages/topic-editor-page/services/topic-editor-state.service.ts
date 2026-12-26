@@ -23,22 +23,15 @@ import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
 import {Rubric, RubricBackendDict} from 'domain/skill/rubric.model';
 import {SkillSummaryBackendDict} from 'domain/skill/skill-summary.model';
 import {EditableStoryBackendApiService} from 'domain/story/editable-story-backend-api.service';
-import {
-  StorySummary,
-  StorySummaryBackendDict,
-} from 'domain/story/story-summary.model';
+import {StorySummary} from 'domain/story/story-summary.model';
 import {EditableTopicBackendApiService} from 'domain/topic/editable-topic-backend-api.service';
-import {
-  SubtopicPage,
-  SubtopicPageBackendDict,
-} from 'domain/topic/subtopic-page.model';
-import {SkillIdToDescriptionMap} from 'domain/topic/subtopic.model';
+import {SubtopicPage} from 'domain/topic/subtopic-page.model';
 import {TopicRightsBackendApiService} from 'domain/topic/topic-rights-backend-api.service';
 import {
   TopicRights,
   TopicRightsBackendDict,
 } from 'domain/topic/topic-rights.model';
-import {Topic, TopicBackendDict} from 'domain/topic/topic-object.model';
+import {Topic} from 'domain/topic/topic-object.model';
 import cloneDeep from 'lodash/cloneDeep';
 import {AlertsService} from 'services/alerts.service';
 import {
@@ -52,10 +45,7 @@ import {
 } from 'domain/skill/skill-backend-api.service';
 import {SubtopicPageContents} from 'domain/topic/subtopic-page-contents.model';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
-import {
-  StudyGuide,
-  StudyGuideBackendDict,
-} from 'domain/topic/study-guide.model';
+import {StudyGuide} from 'domain/topic/study-guide.model';
 import {StudyGuideSection} from 'domain/topic/study-guide-sections.model';
 
 export interface GroupedSkillSummaryDict {
@@ -244,13 +234,6 @@ export class TopicEditorStateService {
     this._curriculumAdminUsernames = curriculumAdminUsernames;
   }
 
-  private _updateTopic(
-    newBackendTopicDict: TopicBackendDict,
-    skillIdToDescriptionDict: SkillIdToDescriptionMap
-  ): void {
-    this._setTopic(Topic.create(newBackendTopicDict, skillIdToDescriptionDict));
-  }
-
   private _updateSkillIdToRubricsObject(
     skillIdToRubricsObject: Record<string, RubricBackendDict[]>
   ): void {
@@ -279,22 +262,6 @@ export class TopicEditorStateService {
     this.__studyGuideLoadedEventEmitter.emit();
   }
 
-  private _updateSubtopicPage(
-    newBackendSubtopicPageObject: SubtopicPageBackendDict
-  ): void {
-    this._setSubtopicPage(
-      SubtopicPage.createFromBackendDict(newBackendSubtopicPageObject)
-    );
-  }
-
-  private _updateStudyGuide(
-    newBackendStudyGuideObject: StudyGuideBackendDict
-  ): void {
-    this._setStudyGuide(
-      StudyGuide.createFromBackendDict(newBackendStudyGuideObject)
-    );
-  }
-
   private _setTopicRights(topicRights: TopicRights): void {
     this._topicRights.copyFromTopicRights(topicRights);
   }
@@ -308,13 +275,9 @@ export class TopicEditorStateService {
   }
 
   private _setCanonicalStorySummaries(
-    canonicalStorySummaries: StorySummaryBackendDict[]
+    canonicalStorySummaries: StorySummary[]
   ): void {
-    this._canonicalStorySummaries = canonicalStorySummaries.map(
-      storySummaryDict => {
-        return StorySummary.createFromBackendDict(storySummaryDict);
-      }
-    );
+    this._canonicalStorySummaries = canonicalStorySummaries;
     this._storySummariesInitializedEventEmitter.emit();
   }
 
@@ -344,33 +307,27 @@ export class TopicEditorStateService {
       this.topicRightsBackendApiService.fetchTopicRightsAsync(topicId);
     Promise.all([topicDataPromise, storyDataPromise, topicRightsPromise]).then(
       ([
-        newBackendTopicObject,
+        fetchTopicResponse,
         canonicalStorySummaries,
         newBackendTopicRightsObject,
       ]) => {
-        this._updateTopic(
-          newBackendTopicObject.topicDict,
-          newBackendTopicObject.skillIdToDescriptionDict
-        );
+        this._setTopic(fetchTopicResponse.topic);
         this._skillCreationIsAllowed =
-          newBackendTopicObject.skillCreationIsAllowed;
+          fetchTopicResponse.skillCreationIsAllowed;
         this._skillQuestionCountDict =
-          newBackendTopicObject.skillQuestionCountDict;
+          fetchTopicResponse.skillQuestionCountDict;
         this._updateGroupedSkillSummaries(
-          newBackendTopicObject.groupedSkillSummaries
-        );
-        this._updateGroupedSkillSummaries(
-          newBackendTopicObject.groupedSkillSummaries
+          fetchTopicResponse.groupedSkillSummaries
         );
         this._updateSkillIdToRubricsObject(
-          newBackendTopicObject.skillIdToRubricsDict
+          fetchTopicResponse.skillIdToRubricsDict
         );
         this._updateClassroomUrlFragment(
-          newBackendTopicObject.classroomUrlFragment
+          fetchTopicResponse.classroomUrlFragment
         );
-        this._updateClassroomName(newBackendTopicObject.classroomName);
+        this._updateClassroomName(fetchTopicResponse.classroomName);
         this._updateCurriculumAdminUsernames(
-          newBackendTopicObject.curriculumAdminUsernames
+          fetchTopicResponse.curriculumAdminUsernames
         );
         this._updateTopicRights(newBackendTopicRightsObject);
         this._setCanonicalStorySummaries(canonicalStorySummaries);
@@ -432,8 +389,8 @@ export class TopicEditorStateService {
     this.editableTopicBackendApiService
       .fetchSubtopicPageAsync(topicId, subtopicId)
       .then(
-        newBackendSubtopicPageObject => {
-          this._updateSubtopicPage(newBackendSubtopicPageObject);
+        subtopicPage => {
+          this._setSubtopicPage(subtopicPage);
           this.loaderService.hideLoadingScreen();
         },
         error => {
@@ -460,8 +417,8 @@ export class TopicEditorStateService {
     this.editableTopicBackendApiService
       .fetchStudyGuideAsync(topicId, subtopicId)
       .then(
-        newBackendStudyGuideObject => {
-          this._updateStudyGuide(newBackendStudyGuideObject);
+        studyGuide => {
+          this._setStudyGuide(studyGuide);
           this.loaderService.hideLoadingScreen();
         },
         error => {
@@ -757,13 +714,10 @@ export class TopicEditorStateService {
         this.undoRedoService.getCommittableChangeList()
       )
       .then(
-        topicBackendObject => {
-          this._updateTopic(
-            topicBackendObject.topicDict,
-            topicBackendObject.skillIdToDescriptionDict
-          );
+        updateTopicResponse => {
+          this._setTopic(updateTopicResponse.topic);
           this._updateSkillIdToRubricsObject(
-            topicBackendObject.skillIdToRubricsDict
+            updateTopicResponse.skillIdToRubricsDict
           );
           let changeList = this.undoRedoService.getCommittableChangeList();
           for (let i = 0; i < changeList.length; i++) {
