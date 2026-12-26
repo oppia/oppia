@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for Customize Interaction Modal.
  */
 
-// @ts-nocheck
-
 import {
   ChangeDetectorRef,
   EventEmitter,
@@ -46,6 +44,7 @@ import {StateCustomizationArgsService} from 'components/state-editor/state-edito
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {EditorFirstTimeEventsService} from 'pages/exploration-editor-page/services/editor-first-time-events.service';
 import {Interaction} from 'domain/exploration/interaction.model';
+import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {SubtitledUnicode} from 'domain/exploration/subtitled-unicode.model';
 import {PageContextService} from 'services/page-context.service';
 import {AppConstants} from 'app.constants';
@@ -570,48 +569,45 @@ describe('Customize Interaction Modal Component', () => {
     expect(component.getContentIdToContent()).toEqual({});
   });
 
-  it(
-    'should save and populate null for ContentIds' +
-      ' for DragAndDropSortInput intreaction',
-    fakeAsync(() => {
-      spyOn(component, 'getContentIdToContent').and.returnValue(
-        SubtitledUnicode.createDefault('unicode', 'contentId 1')
-      );
+  it('should assign missing content IDs when saving drag and drop choices', () => {
+    const newChoice = new SubtitledHtml('New choice', null);
+    const existingChoice = new SubtitledHtml('Existing choice', 'ca_choices_1');
 
-      stateInteractionIdService.displayed = 'DragAndDropSortInput';
-      component.originalContentIdToContent = {};
-      stateCustomizationArgsService.displayed = {
-        choices: {
-          value: [
-            {
-              _html: 'html',
-              _contentId: null,
-              isEmpty(): boolean {
-                return !this._html;
-              },
-              get contentId(): string | null {
-                return this._contentId;
-              },
-              set contentId(contentId: string | null) {
-                this._contentId = contentId;
-              },
-              get html(): string {
-                return this._html;
-              },
-              set html(html: string) {
-                this._html = html;
-              },
-            },
-          ],
-        },
-        allowMultipleItemsInSamePosition: {
-          value: false,
-        },
-      };
+    stateInteractionIdService.displayed = 'DragAndDropSortInput';
+    component.originalContentIdToContent = {};
+    stateCustomizationArgsService.displayed = {
+      choices: {
+        value: [newChoice, existingChoice],
+      },
+      allowMultipleItemsInSamePosition: {
+        value: false,
+      },
+    };
 
-      component.save();
-    })
-  );
+    const contentIdPrefix = `${AppConstants.COMPONENT_NAME_INTERACTION_CUSTOMIZATION_ARGS}_choices`;
+    const generatedContentId = `${contentIdPrefix}_0`;
+    const generateContentIdSpy = spyOn(
+      generateContentIdService,
+      'getNextStateId'
+    ).and.callThrough();
+    const closeModalSpy = spyOn(ngbActiveModal, 'close');
+
+    expect(newChoice.contentId).toBeNull();
+
+    component.save();
+
+    expect(generateContentIdSpy).toHaveBeenCalledTimes(1);
+    expect(generateContentIdSpy).toHaveBeenCalledWith(contentIdPrefix);
+    expect(newChoice.contentId).toBe(generatedContentId);
+    expect(existingChoice.contentId).toBe('ca_choices_1');
+    expect(newChoice.html).toBe('New choice');
+    expect(existingChoice.html).toBe('Existing choice');
+    expect(component.getContentIdToContent()).toEqual({
+      [generatedContentId]: 'New choice',
+      ca_choices_1: 'Existing choice',
+    });
+    expect(closeModalSpy).toHaveBeenCalledTimes(1);
+  });
 
   it('should show error when a saved customization arg is missing', () => {
     stateInteractionIdService.displayed = 'RatioExpressionInput';
