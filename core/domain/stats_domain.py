@@ -1128,11 +1128,20 @@ class Playthrough:
                 'Expected exp_id to be a string, received %s'
                 % type(self.exp_id)
             )
+        if not self.exp_id.strip():
+            raise utils.ValidationError('Expected exp_id to be non-empty.')
 
-        if not isinstance(self.exp_version, int):
+        if isinstance(self.exp_version, bool) or not isinstance(
+            self.exp_version, int
+        ):
             raise utils.ValidationError(
                 'Expected exp_version to be an int, received %s'
                 % (type(self.exp_version))
+            )
+        if self.exp_version <= 0:
+            raise utils.ValidationError(
+                'Expected exp_version to be positive, received %s'
+                % self.exp_version
             )
 
         if not isinstance(self.issue_type, str):
@@ -1170,6 +1179,11 @@ class Playthrough:
             )
 
         for action in self.actions:
+            if not isinstance(action, LearnerAction):
+                raise utils.ValidationError(
+                    'Expected action to be a LearnerAction, received %s'
+                    % type(action)
+                )
             action.validate()
 
 

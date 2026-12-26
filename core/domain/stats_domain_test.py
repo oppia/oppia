@@ -1051,6 +1051,53 @@ class PlaythroughTests(test_utils.GenericTestBase):
         ):
             self.playthrough.validate()
 
+    def test_validate_with_non_string_exp_id(self) -> None:
+        # Here we use MyPy ignore because we assign an int to exp_id to test
+        # the validate() method input type.
+        self.playthrough.exp_id = 123  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            ('Expected exp_id to be a string, received %s' % (type(123))),
+        ):
+            self.playthrough.validate()
+
+    def test_validate_with_empty_exp_id(self) -> None:
+        self.playthrough.exp_id = '   '
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected exp_id to be non-empty.',
+        ):
+            self.playthrough.validate()
+
+    def test_validate_with_bool_exp_version(self) -> None:
+        self.playthrough.exp_version = True
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            ('Expected exp_version to be an int, received %s' % (type(True))),
+        ):
+            self.playthrough.validate()
+
+    def test_validate_with_non_positive_exp_version(self) -> None:
+        self.playthrough.exp_version = 0
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected exp_version to be positive, received 0',
+        ):
+            self.playthrough.validate()
+
+    def test_validate_with_invalid_action_instance(self) -> None:
+        # Here we use MyPy ignore because we pass a string element inside
+        # actions to test the validate() method element type check.
+        self.playthrough.actions = ['invalid_action']  # type: ignore[list-item]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            (
+                'Expected action to be a LearnerAction, received %s'
+                % (type('invalid_action'))
+            ),
+        ):
+            self.playthrough.validate()
+
     def test_validate_with_invalid_issue_type(self) -> None:
         self.playthrough.issue_type = 'InvalidIssueType'
         with self.assertRaisesRegex(
