@@ -19,6 +19,7 @@
  * TS.CD.02 Check their accomplishment.
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../../utilities/common/test-constants';
 import {UserFactory} from '../../../utilities/common/user-factory';
 import {Contributor} from '../../../utilities/user/contributor';
@@ -28,32 +29,45 @@ import {LoggedInUser} from '../../../utilities/user/logged-in-user';
 import {ReleaseCoordinator} from '../../../utilities/user/release-coordinator';
 import {TopicManager} from '../../../utilities/user/topic-manager';
 import {TranslationReviewer} from '../../../utilities/user/translation-reviewer';
-import {TranslationSubmitter} from '../../../utilities/user/translation-submitter';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../../../utilities/user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 
-describe('Translation Submitter V2', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Translation Submitter V2', function () {
   let translationSubmitter: TranslationSubmitter & Contributor & LoggedInUser;
-  let curriculumAdm: CurriculumAdmin & ExplorationEditor & TopicManager;
+  let curriculumAdmin: CurriculumAdmin & ExplorationEditor & TopicManager;
   let translationReviewer: TranslationReviewer & Contributor & LoggedInUser;
   let releaseCoordinator: ReleaseCoordinator;
 
-  beforeAll(async function () {
-    // Create users.
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(900000);
+
     translationSubmitter = await UserFactory.createNewUser(
       'translator',
-      'translator@example.com'
+      'translator@example.com',
+      browser,
+      [],
+      undefined,
+      [TranslationSubmitterFactory],
+      'domcontentloaded'
     );
 
-    curriculumAdm = await UserFactory.createNewUser(
+    curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculumAdm@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
     translationReviewer = await UserFactory.createNewUser(
       'translationReviewer',
       'translationReviewer@example.com',
+      browser,
       [ROLES.TRANSLATION_REVIEWER],
       'hi'
     );
@@ -61,6 +75,7 @@ describe('Translation Submitter V2', function () {
     releaseCoordinator = await UserFactory.createNewUser(
       'releaseCoordinator',
       'releaseCoordinator@example.com',
+      browser,
       [ROLES.RELEASE_COORDINATOR]
     );
 
@@ -68,45 +83,46 @@ describe('Translation Submitter V2', function () {
       'enable_translation_opps_with_new_opp_models'
     );
 
-    // Create a curated exploration.
     const explorationId =
-      await curriculumAdm.createAndPublishExplorationWithCards('Fair Share');
+      await curriculumAdmin.createAndPublishExplorationWithCards('Fair Share');
 
-    await curriculumAdm.navigateToTopicAndSkillsDashboardPage();
-    await curriculumAdm.createAndPublishTopic(
+    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
+    await curriculumAdmin.createAndPublishTopic(
       'Fractions',
       'Fraction Foundations',
-      'Unit Fractions'
+      'Unit Fractions',
+      true
     );
-    await curriculumAdm.createAndPublishStoryWithChapter(
+    await curriculumAdmin.createAndPublishStoryWithChapter(
       'The Picnic Problem',
       'the-picnic-problem',
       'Cutting the Pies',
-      explorationId as string,
+      explorationId,
       'Fractions'
     );
 
-    // Submit a translation.
     await translationSubmitter.navigateToContributorDashboardUsingProfileDropdown();
     await translationSubmitter.switchToTabInContributionDashboard(
       'Translate Text'
     );
     await translationSubmitter.selectLanguageFilter('हिन्दी (Hindi)');
-
     await translationSubmitter.clickOnTranslateButtonInTranslateTextTab(
       'Cutting the Pies',
       'Exploration - Fractions'
     );
+
     await translationSubmitter.clickOnSkipTranslationButton();
     await translationSubmitter.clickOnSkipTranslationButton();
     await translationSubmitter.typeTextForRTE('सामग्री 0');
-    await translationSubmitter.clickOnElementWithText(
-      'Save and translate another'
+    await translationSubmitter.saveTranslationAndMoveToNextItem(
+      'Save and translate another',
+      'Submitted translation for review.'
     );
+
     await translationSubmitter.clickOnSkipTranslationButton();
     await translationSubmitter.typeTextForRTE('सामग्री 1');
-    await translationSubmitter.clickOnElementWithText('Save and close');
-    await translationSubmitter.expectToastMessage(
+    await translationSubmitter.saveTranslationAndMoveToNextItem(
+      'Save and close',
       'Submitted translation for review.'
     );
     await translationSubmitter.switchToTabInContributionDashboard(
@@ -124,37 +140,33 @@ describe('Translation Submitter V2', function () {
     );
     await translationReviewer.submitTranslationReview('accept');
     await translationReviewer.submitTranslationReview('accept');
-  }, 900000);
+  });
 
-  it('should be able to verify contribution stats', async function () {
-    // Check contribution stats.
+  test('should be able to verify contribution stats', async function () {
     await translationSubmitter.navigateToTabInMyContributions(
       'Contribution Stats'
     );
+
     await translationSubmitter.selectContributionTypeInContributionDashboard(
       'Translation Contributions'
     );
-    await translationSubmitter.expectScreenshotToMatch(
-      'translationSubmitterAccomplishment',
-      __dirname
-    );
+
     await translationSubmitter.expectContributionTableToContainRow([
-      null, // Date can't be compared as it will be different every time.
-      'Fractions', // Topic.
-      '2', // Accepted translations.
-      '4', // Words translated.
+      null,
+      'Fractions',
+      '2',
+      '4',
     ]);
 
-    // Download Certificate.
-    // TODO(#22743): Unable to download certificate when To date is of today
-    // and only contribution is made today.
+    await translationSubmitter.expectScreenshotToMatch(
+      'translationSubmitterAccomplishment'
+    );
   });
 
-  it('should be able to check badges earned', async function () {
+  test('should be able to check badges earned', async function () {
     await translationSubmitter.navigateToTabInMyContributions('Badges');
     await translationSubmitter.expectScreenshotToMatch(
-      'translationSubmitterBadges',
-      __dirname
+      'translationSubmitterBadges'
     );
     await translationSubmitter.expectBadgesToContain(
       '1',
@@ -163,7 +175,7 @@ describe('Translation Submitter V2', function () {
     );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

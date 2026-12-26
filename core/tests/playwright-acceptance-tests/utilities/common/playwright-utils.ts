@@ -180,7 +180,14 @@ export class BaseUser {
    * Function to sign in the user with the given email to the Oppia website.
    * @param {string} email - The email to sign in with.
    */
-  async signInWithEmail(email: string): Promise<void> {
+  async signInWithEmail(
+    email: string,
+    waitUntil:
+      | 'load'
+      | 'domcontentloaded'
+      | 'networkidle'
+      | 'commit' = 'networkidle'
+  ): Promise<void> {
     await this.goto(testConstants.URLs.Home);
     if (!this.userHasAcceptedCookies) {
       await this.clickOnElementWithText('OK');
@@ -188,7 +195,7 @@ export class BaseUser {
     }
     await this.clickOnElementWithText('Sign in');
     await this.typeInInputField(testConstants.SignInDetails.inputField, email);
-    await this.clickAndWaitForNavigation('Sign In');
+    await this.clickAndWaitForNavigation('Sign In', false, 60000, waitUntil);
   }
 
   /**
@@ -196,8 +203,16 @@ export class BaseUser {
    * @param {string} username - The username for the new user.
    * @param {string} email - The email for the new user.
    */
-  async signUpNewUser(username: string, email: string): Promise<void> {
-    await this.signInWithEmail(email);
+  async signUpNewUser(
+    username: string,
+    email: string,
+    waitUntil:
+      | 'load'
+      | 'domcontentloaded'
+      | 'networkidle'
+      | 'commit' = 'networkidle'
+  ): Promise<void> {
+    await this.signInWithEmail(email, waitUntil);
     await this.typeInInputField(usernameInputSelector, username);
     await this.clickOnElementWithSelector(
       '.e2e-test-email-preferences-radio-no'

@@ -55,6 +55,13 @@ const languageSelector = '.e2e-test-language-selector';
 const selectedLanguageSelector = '.e2e-test-language-selector-selected';
 const featuredLanguageOptionSelector = '.e2e-test-featured-language';
 const languageOptionSelector = '.e2e-test-language-selector-option';
+const featuredLanguageContainerSelector =
+  '.e2e-test-featured-language-container';
+const featuredLanguageTooltipSelector = '.e2e-test-featured-language-tooltip';
+const featuredLanguageExplanationSelector =
+  '.e2e-test-language-selector-featured-explanation';
+const languageDropdownToggleArrowSelector =
+  '.e2e-test-language-dropdown-toggle-arrow';
 
 // Badge selectors.
 const desktopBadgeContainerSelector = '.e2e-test-desktop-badge-container';
@@ -78,6 +85,107 @@ const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
 
 export class Contributor extends ExplorationEditor {
+  async expectActiveTabNameToBe(tabName: string): Promise<void> {
+    await expect(this.page.locator(activeTabNameSelector)).toHaveText(tabName);
+  }
+
+  async expectActiveTabDescriptionToBe(description: string): Promise<void> {
+    await expect(
+      this.page.locator('.e2e-test-active-tab-description')
+    ).toContainText(description);
+  }
+
+  async expectTranslationOpportunitiesToBePresent(
+    present: boolean = true
+  ): Promise<void> {
+    const firstOpportunity = this.page.locator(opportunityItemSelector).first();
+    if (present) {
+      await expect(firstOpportunity).toBeVisible();
+    } else {
+      await expect(firstOpportunity).toBeHidden();
+    }
+  }
+
+  async expectFeaturedLanguagesToContain(
+    expectedLanguages: string[]
+  ): Promise<void> {
+    await expect(
+      this.page.locator(featuredLanguageContainerSelector)
+    ).toBeVisible();
+    const featuredLanguages = (
+      await this.page.locator(featuredLanguageOptionSelector).allTextContents()
+    ).map(language => language.replace('info', '').trim());
+
+    for (const language of expectedLanguages) {
+      expect(featuredLanguages).toContain(language);
+    }
+  }
+
+  async mouseOverFeaturedLanguageTooltip(
+    index: number,
+    tooltipMessage: string
+  ): Promise<void> {
+    await expect(
+      this.page.locator(featuredLanguageContainerSelector)
+    ).toBeVisible();
+    await this.page.locator(featuredLanguageTooltipSelector).nth(index).hover();
+    await expect(
+      this.page.locator(featuredLanguageExplanationSelector)
+    ).toHaveText(tooltipMessage);
+    await this.page.locator(languageDropdownToggleArrowSelector).click();
+    await expect(this.page.locator(languageOptionSelector)).toBeHidden();
+  }
+
+  async selectSubjectInTranslateTextTab(subject: string): Promise<void> {
+    await this.page.locator(topicSelector).click();
+    const subjectOption = this.page
+      .locator(topicOptionSelector)
+      .filter({hasText: subject})
+      .first();
+    await expect(subjectOption).toBeVisible();
+    await subjectOption.click();
+    await expect(this.page.locator(selectedTopicSelector)).toContainText(
+      subject
+    );
+  }
+
+  async expectSelectedFilterLanguageToBe(language: string): Promise<void> {
+    await expect(this.page.locator(selectedLanguageSelector)).toContainText(
+      language
+    );
+  }
+
+  async expectOpportunityPaginationButtonToBeVisible(
+    button: 'previous' | 'next',
+    visible: boolean = true
+  ): Promise<void> {
+    const selector =
+      button === 'previous'
+        ? paginationButtonPreviousSelector
+        : paginationButtonNextSelector;
+    if (visible) {
+      await expect(this.page.locator(selector)).toBeVisible();
+    } else {
+      await expect(this.page.locator(selector)).toBeHidden();
+    }
+  }
+
+  async clickOnOpportunityPaginationButton(
+    button: 'previous' | 'next'
+  ): Promise<void> {
+    const firstHeading = this.page
+      .locator(opportunityItemHeadingSelector)
+      .first();
+    await expect(firstHeading).toBeVisible();
+    const previousHeading = await firstHeading.textContent();
+    const selector =
+      button === 'previous'
+        ? paginationButtonPreviousSelector
+        : paginationButtonNextSelector;
+    await this.page.locator(selector).click();
+    await expect(firstHeading).not.toHaveText(previousHeading ?? '');
+  }
+
   /**
    * Verifies the enabled state of a review pagination button.
    */
@@ -121,8 +229,15 @@ export class Contributor extends ExplorationEditor {
   async typeTextForRTE(text: string): Promise<void> {
     const editor = this.page.locator(rteEditorBodySelector).first();
     await expect(editor).toBeVisible();
-    await editor.click();
-    await this.page.keyboard.type(`${text}\n`);
+    const editorIsFocused = await editor.evaluate(element =>
+      element.classList.contains('cke_focus')
+    );
+    if (!editorIsFocused) {
+      await editor.click();
+    }
+
+    await this.page.keyboard.insertText(text);
+    await this.page.keyboard.press('Enter');
     await expect(editor).toContainText(text);
   }
 

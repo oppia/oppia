@@ -32,6 +32,14 @@ const skipTranslationButtonSelector = '.e2e-test-skip-translation-button';
 
 const toastMessageSelector = '.e2e-test-toast-message';
 const translationSubmittedToastMessage = 'Submitted translation for review.';
+const saveTranslationButtonSelector = '.e2e-test-save-button';
+const copyButtonSelector = '.e2e-test-copy-button';
+const imageSelector = '.e2e-test-image';
+const customizeRTECloseButtonSelector =
+  '.e2e-test-close-rich-text-component-editor';
+const skillNameInputSelector = '.e2e-test-skill-name-input';
+const skillOptionSelector = '.e2e-test-rte-skill-selector-item';
+const selectedSkillSelector = '.e2e-test-rte-skill-selected label';
 
 const translateButtonClickAttempts = 3;
 const translateModalTimeoutMsecs = 10000;
@@ -92,6 +100,44 @@ export class TranslationSubmitter extends BaseUser {
   }
 
   /**
+   * Saves the current translation and waits for the next item or modal close.
+   * @param buttonLabel - The save action shown in the translation modal.
+   * @param expectedToastMessage - Optional confirmation message to verify.
+   */
+  async saveTranslationAndMoveToNextItem(
+    buttonLabel: 'Save and translate another' | 'Save and close',
+    expectedToastMessage?: string
+  ): Promise<void> {
+    const sourceText = this.page.locator(textToTranslateContainerSelector);
+    await expect(sourceText).toBeVisible();
+    const previousText = await sourceText.innerText();
+
+    const saveAction = this.page.locator(
+      `${saveTranslationButtonSelector} span:not([hidden])`
+    );
+    await expect(saveAction).toHaveText(buttonLabel);
+    await saveAction.click();
+
+    if (expectedToastMessage) {
+      await expect(
+        this.page
+          .locator(toastMessageSelector)
+          .filter({hasText: expectedToastMessage})
+          .last()
+      ).toBeVisible();
+    }
+
+    if (buttonLabel === 'Save and translate another') {
+      await expect(sourceText).not.toHaveText(previousText);
+      return;
+    }
+
+    await expect(
+      this.page.locator(translateTextModalHeaderContainerSelector)
+    ).toBeHidden();
+  }
+
+  /**
    * Skips the current translation and loads the next translation.
    */
   async clickOnSkipTranslationButton(): Promise<void> {
@@ -107,6 +153,56 @@ export class TranslationSubmitter extends BaseUser {
     await skipButton.click();
 
     await expect(textToTranslate).not.toHaveText(previousContent ?? '');
+  }
+
+  async fillValueInTranslateTextCustomizeComponent(
+    inputType: 'input' | 'textarea',
+    value: string,
+    index: number = 0
+  ): Promise<void> {
+    const field = this.page.locator(`${inputType}:visible`).nth(index);
+    await expect(field).toBeVisible();
+    await field.fill(value);
+    await expect(field).toHaveValue(value);
+  }
+
+  async clickOnSaveButtonInCustomizeRTEModal(): Promise<void> {
+    const closeButton = this.page.locator(customizeRTECloseButtonSelector);
+    await expect(closeButton).toBeVisible();
+    await closeButton.click();
+    await expect(closeButton).toBeHidden();
+  }
+
+  async expectCopyToolWorksProperly(
+    description: string,
+    caption: string
+  ): Promise<void> {
+    const copyButton = this.page.locator(copyButtonSelector);
+    await expect(copyButton).toHaveText('Off');
+    await copyButton.click();
+    await expect(copyButton).toHaveText('On');
+
+    const image = this.page.locator(imageSelector).first();
+    await expect(image).toBeVisible();
+    await image.click();
+    await this.fillValueInTranslateTextCustomizeComponent('input', caption);
+    await this.fillValueInTranslateTextCustomizeComponent(
+      'textarea',
+      description
+    );
+    await this.clickOnSaveButtonInCustomizeRTEModal();
+    await expect(this.page.locator(imageSelector)).toHaveCount(2);
+  }
+
+  async selectSkillInConceptCard(skill: string): Promise<void> {
+    await this.page.locator(skillNameInputSelector).fill(skill);
+    const skillOption = this.page
+      .locator(skillOptionSelector)
+      .filter({hasText: skill})
+      .first();
+    await expect(skillOption).toBeVisible();
+    await skillOption.click();
+    await expect(this.page.locator(selectedSkillSelector)).toContainText(skill);
   }
 }
 
