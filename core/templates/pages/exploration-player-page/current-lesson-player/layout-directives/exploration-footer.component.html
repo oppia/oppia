@@ -32,9 +32,14 @@
         <oppia-hint-and-solution-buttons *ngIf="hintsAndSolutionsAreSupported">
         </oppia-hint-and-solution-buttons>
         <div class="hint-container">
-          <div class="hint-box hint-box-add-ons" *ngIf="isVisible && isTooltipVisible()">
-            <span [innerHTML]="'I18N_CONCEPT_CARD_NEED_HELP' | translate"></span>
-            <button type="button"
+          <div [ngClass]="isTooltipVisible() ? 'hint-box hint-box-add-ons' : ''">
+            <div class="d-inline"
+                 aria-live="polite"
+                 aria-atomic="true"
+                 [innerHTML]="isTooltipVisible() ? ('I18N_CONCEPT_CARD_NEED_HELP' | translate) : ''">
+            </div>
+            <button *ngIf="isTooltipVisible()"
+                    type="button"
                     class="btn-close"
                     aria-label="Close Concept Card Button"
                     (click)="isVisible = !isVisible">
