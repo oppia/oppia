@@ -22,7 +22,12 @@ import datetime
 import re
 
 from core import feconf, utils
-from core.domain import exp_domain, stats_domain, stats_services
+from core.domain import (
+    exp_domain,
+    stats_domain,
+    stats_domain_errors,
+    stats_services,
+)
 from core.platform import models
 from core.tests import test_utils
 
@@ -147,7 +152,8 @@ class ExplorationStatsTests(test_utils.GenericTestBase):
     def test_validate_with_int_exp_id(self) -> None:
         self.exploration_stats.exp_id = 10  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, ('Expected exp_id to be a string')
+            stats_domain_errors.InvalidExpIdError,
+            ('Expected exp_id to be a string'),
         ):
             self.exploration_stats.validate()
 
@@ -157,7 +163,7 @@ class ExplorationStatsTests(test_utils.GenericTestBase):
     def test_validation_with_string_num_actual_starts(self) -> None:
         self.exploration_stats.num_actual_starts_v2 = '0'  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            stats_domain_errors.InvalidStatsValueError,
             ('Expected num_actual_starts_v2 to be an int'),
         ):
             self.exploration_stats.validate()
@@ -168,14 +174,15 @@ class ExplorationStatsTests(test_utils.GenericTestBase):
     def test_validation_with_list_state_stats_mapping(self) -> None:
         self.exploration_stats.state_stats_mapping = []  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, ('Expected state_stats_mapping to be a dict')
+            stats_domain_errors.InvalidStateStatsMappingError,
+            ('Expected state_stats_mapping to be a dict'),
         ):
             self.exploration_stats.validate()
 
     def test_validation_with_negative_num_completions(self) -> None:
         self.exploration_stats.num_completions_v2 = -5
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            stats_domain_errors.NegativeStatsValueError,
             ('%s cannot have negative values' % ('num_completions_v2')),
         ):
             self.exploration_stats.validate()
@@ -186,7 +193,8 @@ class ExplorationStatsTests(test_utils.GenericTestBase):
     def test_validate_exp_version(self) -> None:
         self.exploration_stats.exp_version = 'invalid_exp_version'  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError, ('Expected exp_version to be an int')
+            stats_domain_errors.InvalidExpVersionError,
+            ('Expected exp_version to be an int'),
         ):
             self.exploration_stats.validate()
 
@@ -475,7 +483,7 @@ class StateStatsTests(test_utils.GenericTestBase):
     ) -> None:
         self.state_stats.total_answers_count_v2 = '10'  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            stats_domain_errors.InvalidStatsValueError,
             ('Expected total_answers_count_v2 to be an int'),
         ):
             self.state_stats.validate()
@@ -485,7 +493,7 @@ class StateStatsTests(test_utils.GenericTestBase):
     ) -> None:
         self.state_stats.total_answers_count_v2 = -5
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            stats_domain_errors.NegativeStatsValueError,
             ('%s cannot have negative values' % ('total_answers_count_v2')),
         ):
             self.state_stats.validate()

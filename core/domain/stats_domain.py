@@ -34,6 +34,7 @@ from core.domain import (  # pylint: disable=invalid-import-from
     exp_domain,
     interaction_registry,
     playthrough_issue_registry,
+    stats_domain_errors,
 )
 
 from typing import Any, Dict, Final, List, Literal, Optional, TypedDict, Union
@@ -372,12 +373,12 @@ class ExplorationStats:
         ]
 
         if not isinstance(self.exp_id, str):
-            raise utils.ValidationError(
+            raise stats_domain_errors.InvalidExpIdError(
                 'Expected exp_id to be a string, received %s' % (self.exp_id)
             )
 
         if not isinstance(self.exp_version, int):
-            raise utils.ValidationError(
+            raise stats_domain_errors.InvalidExpVersionError(
                 'Expected exp_version to be an int, received %s'
                 % (self.exp_version)
             )
@@ -385,17 +386,17 @@ class ExplorationStats:
         exploration_stats_dict = self.to_dict()
         for stat_property in exploration_stats_properties:
             if not isinstance(exploration_stats_dict[stat_property], int):
-                raise utils.ValidationError(
+                raise stats_domain_errors.InvalidStatsValueError(
                     'Expected %s to be an int, received %s'
                     % (stat_property, exploration_stats_dict[stat_property])
                 )
             if exploration_stats_dict[stat_property] < 0:
-                raise utils.ValidationError(
+                raise stats_domain_errors.NegativeStatsValueError(
                     '%s cannot have negative values' % (stat_property)
                 )
 
         if not isinstance(self.state_stats_mapping, dict):
-            raise utils.ValidationError(
+            raise stats_domain_errors.InvalidStateStatsMappingError(
                 'Expected state_stats_mapping to be a dict, received %s'
                 % (self.state_stats_mapping)
             )
@@ -730,12 +731,12 @@ class StateStats:
 
         for stat_property in state_stats_properties:
             if not isinstance(state_stats_dict[stat_property], int):
-                raise utils.ValidationError(
+                raise stats_domain_errors.InvalidStatsValueError(
                     'Expected %s to be an int, received %s'
                     % (stat_property, state_stats_dict[stat_property])
                 )
             if state_stats_dict[stat_property] < 0:
-                raise utils.ValidationError(
+                raise stats_domain_errors.NegativeStatsValueError(
                     '%s cannot have negative values' % (stat_property)
                 )
 
