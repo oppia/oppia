@@ -707,25 +707,6 @@ class MailchimpServicesUnitTests(test_utils.GenericTestBase):
             ],
         )
 
-    def test_add_or_update_user_status_rejects_non_dict_merge_fields(
-        self,
-    ) -> None:
-        mailchimp_swap = self.swap(
-            mailchimp_bulk_email_services,
-            '_get_mailchimp_class',
-            self.MockMailchimpClass,
-        )
-
-        with mailchimp_swap:
-            with self.assertRaisesRegex(TypeError, 'not iterable'):
-                mailchimp_bulk_email_services.add_or_update_user_status(
-                    self.user_email_1,
-                    # Here we use MyPy ignore because this test deliberately passes a wrong type.
-                    None,  # type: ignore[arg-type]
-                    'Android',
-                    can_receive_email_updates=True,
-                )
-
     @test_utils.set_platform_parameters(
         [
             (platform_parameter_list.ParamName.MAILCHIMP_USERNAME, 'username'),

@@ -412,6 +412,21 @@ def associate_auth_id_with_user_id(
             % (user_id, auth_id_collision)
         )
 
+    # The {user_id: auth_id} mapping might already exist because other services
+    # use it as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id),
+    # in which case get_auth_id_from_user_id returns None when firebase_auth_id
+    # is unset and can't tell us whether the model exists. We therefore fetch the
+    # model (including soft-deleted ones) before writing either mapping, so that
+    # a soft-deleted model can't end up half-associated: it would keep
+    # firebase_auth_id unset while the reverse mapping points at the user.
+    assoc_by_user_id_model = auth_models.UserAuthDetailsModel.get_multi(
+        [user_id], include_deleted=True
+    )[0]
+    if assoc_by_user_id_model is not None and assoc_by_user_id_model.deleted:
+        raise Exception(
+            'user_id=%r has a deleted UserAuthDetailsModel' % user_id
+        )
+
     # A new {auth_id: user_id} mapping needs to be created. We know the model
     # doesn't exist because get_auth_id_from_user_id returned None, even with
     # include_deleted=True.
@@ -421,16 +436,9 @@ def associate_auth_id_with_user_id(
     assoc_by_auth_id_model.update_timestamps()
     assoc_by_auth_id_model.put()
 
-    # The {user_id: auth_id} mapping might already exist because other services
-    # use it as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id),
-    # in which case get_auth_id_from_user_id returns None when firebase_auth_id
-    # is unset and can't tell us whether the model exists. We therefore fetch the
-    # model (including soft-deleted ones, which must be updated rather than
-    # replaced) and mutate it in place when present, so fields like
-    # parent_user_id, gae_id and deleted are preserved.
-    assoc_by_user_id_model = auth_models.UserAuthDetailsModel.get_multi(
-        [user_id], include_deleted=True
-    )[0]
+    # The model was fetched above (including soft-deleted ones, which must be
+    # updated rather than replaced) and is mutated in place when present, so
+    # fields like parent_user_id and gae_id are preserved.
     if assoc_by_user_id_model is None:
         assoc_by_user_id_model = auth_models.UserAuthDetailsModel(
             id=user_id, firebase_auth_id=auth_id
@@ -478,6 +486,23 @@ def associate_multi_auth_ids_with_user_ids(
         )
         raise Exception('already associated: %s' % auth_id_collisions_text)
 
+    # The {user_id: auth_id} mappings might already exist because other services
+    # use them as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id),
+    # in which case get_multi_auth_ids_from_user_ids returns None when
+    # firebase_auth_id is unset and can't tell us whether the models exist. We
+    # therefore fetch the models (including soft-deleted ones) before writing
+    # either mapping, so that a soft-deleted model can't end up half-associated:
+    # it would keep firebase_auth_id unset while the reverse mapping points at
+    # the user.
+    existing_user_auth_models = auth_models.UserAuthDetailsModel.get_multi(
+        user_ids, include_deleted=True
+    )
+    for user_id, existing_model in zip(user_ids, existing_user_auth_models):
+        if existing_model is not None and existing_model.deleted:
+            raise Exception(
+                'user_id=%r has a deleted UserAuthDetailsModel' % user_id
+            )
+
     # A new {auth_id: user_id} mapping needs to be created. We know the model
     # doesn't exist because get_auth_id_from_user_id returned None.
     assoc_by_auth_id_models = [
@@ -489,20 +514,11 @@ def associate_multi_auth_ids_with_user_ids(
     )
     auth_models.UserIdByFirebaseAuthIdModel.put_multi(assoc_by_auth_id_models)
 
-    # The {user_id: auth_id} mappings might already exist because other services
-    # use them as well (e.g. user_services uses UserAuthDetailsModel.parent_user_id),
-    # in which case get_multi_auth_ids_from_user_ids returns None when
-    # firebase_auth_id is unset and can't tell us whether the models exist. We
-    # therefore fetch the models (including soft-deleted ones, which must be
-    # updated rather than replaced) and mutate them in place when present, so
-    # fields like parent_user_id, gae_id and deleted are preserved.
+    # The models were fetched above and are mutated in place when present, so
+    # fields like parent_user_id and gae_id are preserved.
     assoc_by_user_id_models = []
     for auth_id, user_id, existing_model in zip(
-        auth_ids,
-        user_ids,
-        auth_models.UserAuthDetailsModel.get_multi(
-            user_ids, include_deleted=True
-        ),
+        auth_ids, user_ids, existing_user_auth_models
     ):
         if existing_model is None:
             assoc_by_user_id_models.append(

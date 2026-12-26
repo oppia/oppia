@@ -24,7 +24,7 @@ import time
 from core.platform.taskqueue import cloud_tasks_emulator
 from core.tests import test_utils
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 class CloudTasksEmulatorUnitTests(test_utils.TestBase):
@@ -297,7 +297,7 @@ class CloudTasksEmulatorGenericTestBaseTests(test_utils.TestBase):
         self.assertEqual(emulator.get_number_of_tasks('queue'), 0)
 
     def test_empty_queue_name_selects_all_queues(self) -> None:
-        handled_urls: List[str] = []
+        handled_tasks: List[Tuple[str, str]] = []
 
         # Here we use type Any because the emulator passes payloads with
         # arbitrary values to task handlers.
@@ -308,22 +308,29 @@ class CloudTasksEmulatorGenericTestBaseTests(test_utils.TestBase):
             task_name: Optional[str] = None,
         ) -> None:
             self.assertIsNone(payload)
-            self.assertEqual(queue_name, '')
             self.assertIsNotNone(task_name)
-            handled_urls.append(url)
+            handled_tasks.append((queue_name, url))
 
         emulator = cloud_tasks_emulator.Emulator(
             task_handler=task_handler,
             automatic_task_handling=False,
         )
         emulator.create_task('', 'dummy_url')
-        emulator.create_task('', 'another_url', task_name='explicit_task_name')
+        emulator.create_task(
+            'named_queue', 'another_url', task_name='explicit_task_name'
+        )
 
+        # An empty queue name selects all queues, so it counts both tasks.
         self.assertEqual(emulator.get_number_of_tasks(''), 2)
+        self.assertEqual(emulator.get_number_of_tasks('named_queue'), 1)
         emulator.process_and_flush_tasks('')
 
-        self.assertEqual(handled_urls, ['dummy_url', 'another_url'])
+        self.assertEqual(
+            handled_tasks,
+            [('', 'dummy_url'), ('named_queue', 'another_url')],
+        )
         self.assertEqual(emulator.get_number_of_tasks(''), 0)
+        self.assertEqual(emulator.get_number_of_tasks('named_queue'), 0)
 
     def test_invalid_task_without_schedule_time_asserts(self) -> None:
         # Here we use type Any because the emulator passes payloads with

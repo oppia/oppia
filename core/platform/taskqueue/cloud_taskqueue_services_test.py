@@ -219,6 +219,8 @@ class CloudTaskqueueGenericTestBaseTests(test_utils.TestBase):
         with self.swap(
             cloud_taskqueue_services.CLIENT, 'create_task', mock_create_task
         ):
-            cloud_taskqueue_services.create_http_task(
+            response = cloud_taskqueue_services.create_http_task(
                 'queue', '/task/dummy_handler', payload={}
             )
+
+        self.assertEqual(response.name, 'task_with_empty_payload')

@@ -1626,6 +1626,55 @@ class GenericAssociationTests(FirebaseAuthServicesTestBase):
                 [auth_domain.AuthIdUserIdPair('aid1', 'uid2')]
             )
 
+    def test_associate_with_deleted_user_auth_details_without_auth_id_raises(
+        self,
+    ) -> None:
+        user_auth_model = auth_models.UserAuthDetailsModel(id='uid')
+        user_auth_model.deleted = True
+        user_auth_model.put()
+
+        with self.assertRaisesRegex(Exception, 'deleted UserAuthDetailsModel'):
+            firebase_auth_services.associate_auth_id_with_user_id(
+                auth_domain.AuthIdUserIdPair('aid', 'uid')
+            )
+
+        # No partial mappings should be saved.
+        self.assertIsNone(
+            firebase_auth_services.get_user_id_from_auth_id('aid')
+        )
+        self.assertIsNone(
+            firebase_auth_services.get_auth_id_from_user_id('uid')
+        )
+
+    def test_associate_multi_with_deleted_user_auth_details_mixed_batch_raises(
+        self,
+    ) -> None:
+        user_auth_model = auth_models.UserAuthDetailsModel(id='uid1')
+        user_auth_model.deleted = True
+        user_auth_model.put()
+
+        with self.assertRaisesRegex(Exception, 'deleted UserAuthDetailsModel'):
+            firebase_auth_services.associate_multi_auth_ids_with_user_ids(
+                [
+                    auth_domain.AuthIdUserIdPair('aid1', 'uid1'),
+                    auth_domain.AuthIdUserIdPair('aid2', 'uid2'),
+                ]
+            )
+
+        # No partial mappings should be saved for either pair.
+        self.assertIsNone(
+            firebase_auth_services.get_user_id_from_auth_id('aid1')
+        )
+        self.assertIsNone(
+            firebase_auth_services.get_user_id_from_auth_id('aid2')
+        )
+        self.assertIsNone(
+            firebase_auth_services.get_auth_id_from_user_id('uid1')
+        )
+        self.assertIsNone(
+            firebase_auth_services.get_auth_id_from_user_id('uid2')
+        )
+
     def test_present_association_is_not_considered_to_be_deleted(self) -> None:
         self.firebase_sdk_stub.create_user('aid')
         firebase_auth_services.associate_auth_id_with_user_id(
