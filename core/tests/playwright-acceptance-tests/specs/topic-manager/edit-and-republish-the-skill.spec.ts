@@ -95,7 +95,9 @@ test.describe('Topic Manager', function () {
     // TODO(#23231): Add worked example and save.
     // Also, uncomment the below line.
     // await this.expectSaveChangesInSkillEditorToBe('enabled');
-    await topicManager.expectScreenshotToMatch('skillEditor');
+    await topicManager.expectScreenshotToMatch('skillEditor', undefined, {
+      fullPage: true,
+    });
 
     // Add a misconception to the skill.
     // TODO(#23231): Uncomment the below line, once the issue is fixed.
