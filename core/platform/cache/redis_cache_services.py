@@ -30,26 +30,18 @@ class OppiaRedisClient(metaclass=utils.SingletonMeta):
 
     def __init__(self) -> None:
         """Initialize the Oppia Redis client."""
-        # Here we use MyPy ignore because redis.StrictRedis is a generic type
-        # but the redis-py library's type stubs don't properly specify the type
-        # arguments, leading to type-arg errors that we cannot fix without
-        # modifying the library.
-        self._client: redis.StrictRedis = redis.StrictRedis(  # type: ignore[type-arg]
+        self._client: redis.StrictRedis[str] = redis.StrictRedis(
             host=feconf.REDISHOST,
             port=feconf.REDISPORT,
             db=feconf.OPPIA_REDIS_DB_INDEX,
             decode_responses=True,
         )
 
-    # Here we use MyPy ignore because redis.StrictRedis is a generic type but
-    # the redis-py library's type stubs don't properly specify the type
-    # arguments, leading to type-arg errors that we cannot fix without
-    # modifying the library.
-    def get_client(self) -> redis.StrictRedis:  # type: ignore[type-arg]
+    def get_client(self) -> redis.StrictRedis[str]:
         """Return the Redis client instance.
 
         Returns:
-            redis.StrictRedis. The Redis client instance.
+            redis.StrictRedis[str]. The Redis client instance.
         """
         return self._client
 
@@ -59,49 +51,35 @@ class CloudNdbRedisClient(metaclass=utils.SingletonMeta):
 
     def __init__(self) -> None:
         """Initialize the Cloud NDB Redis client."""
-        # Here we use MyPy ignore because redis.StrictRedis is a generic type
-        # but the redis-py library's type stubs don't properly specify the type
-        # arguments, leading to type-arg errors that we cannot fix without
-        # modifying the library.
-        self._client: redis.StrictRedis = redis.StrictRedis(  # type: ignore[type-arg]
+        self._client: redis.StrictRedis[bytes] = redis.StrictRedis(
             host=feconf.REDISHOST,
             port=feconf.REDISPORT,
             db=feconf.CLOUD_NDB_REDIS_DB_INDEX,
         )
 
-    # Here we use MyPy ignore because redis.StrictRedis is a generic type but
-    # the redis-py library's type stubs don't properly specify the type
-    # arguments, leading to type-arg errors that we cannot fix without
-    # modifying the library.
-    def get_client(self) -> redis.StrictRedis:  # type: ignore[type-arg]
+    def get_client(self) -> redis.StrictRedis[bytes]:
         """Return the Redis client instance.
 
         Returns:
-            redis.StrictRedis. The Redis client instance.
+            redis.StrictRedis[bytes]. The Redis client instance.
         """
         return self._client
 
 
-# Here we use MyPy ignore because redis.StrictRedis is a generic type but the
-# redis-py library's type stubs don't properly specify the type arguments,
-# leading to type-arg errors that we cannot fix without modifying the library.
-def get_oppia_redis_client() -> redis.StrictRedis:  # type: ignore[type-arg]
+def get_oppia_redis_client() -> redis.StrictRedis[str]:
     """Get or create the Oppia Redis client lazily.
 
     Returns:
-        redis.StrictRedis. The Oppia Redis client instance.
+        redis.StrictRedis[str]. The Oppia Redis client instance.
     """
     return OppiaRedisClient().get_client()
 
 
-# Here we use MyPy ignore because redis.StrictRedis is a generic type but the
-# redis-py library's type stubs don't properly specify the type arguments,
-# leading to type-arg errors that we cannot fix without modifying the library.
-def get_cloud_ndb_redis_client() -> redis.StrictRedis:  # type: ignore[type-arg]
+def get_cloud_ndb_redis_client() -> redis.StrictRedis[bytes]:
     """Get or create the Cloud NDB Redis client lazily.
 
     Returns:
-        redis.StrictRedis. The Cloud NDB Redis client instance.
+        redis.StrictRedis[bytes]. The Cloud NDB Redis client instance.
     """
     return CloudNdbRedisClient().get_client()
 
