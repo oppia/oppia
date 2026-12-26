@@ -6913,17 +6913,35 @@ class ExplorationChangeMergeVerifier:
                     state_names_of_renamed_states[new_state_name] = (
                         old_state_name
                     )
+                original_state_name = state_names_of_renamed_states[
+                    new_state_name
+                ]
+                # Reject merge if the original state was renamed/removed in the
+                # backend or if the target state name collides with an existing
+                # state on the current exploration.
                 if (
-                    state_names_of_renamed_states[new_state_name]
-                    not in old_to_new_state_names
+                    original_state_name in old_to_new_state_names
+                    or original_state_name not in current_exploration.states
+                    or (
+                        new_state_name != original_state_name
+                        and (
+                            new_state_name in current_exploration.states
+                            or new_state_name in self.new_to_old_state_names
+                        )
+                    )
                 ):
-                    change_is_mergeable = True
+                    return False, True
+                change_is_mergeable = True
             elif change.cmd == CMD_EDIT_STATE_PROPERTY:
                 state_name = (
                     state_names_of_renamed_states.get(change.state_name)
                     or change.state_name
                 )
-                if state_name in old_to_new_state_names:
+                if (
+                    state_name in old_to_new_state_names
+                    or state_name not in exp_at_change_list_version.states
+                    or state_name not in current_exploration.states
+                ):
                     # Here we will send the changelist, frontend_version,
                     # backend_version and exploration to the admin, so
                     # that the changes related to state renames can be

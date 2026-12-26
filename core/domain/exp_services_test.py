@@ -3958,6 +3958,187 @@ class UpdateStateTests(ExplorationServicesUnitTests):
         exploration = exp_fetchers.get_exploration_by_id(self.EXP_0_ID)
         self.assertIn('new state changed name', exploration.states)
 
+    def test_apply_change_list_raises_validation_error_for_missing_state(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'State MissingState does not exist'
+        ):
+            exp_services.apply_change_list(
+                self.EXP_0_ID,
+                [
+                    exp_domain.ExplorationChange(
+                        {
+                            'cmd': exp_domain.CMD_EDIT_STATE_PROPERTY,
+                            'state_name': 'MissingState',
+                            'property_name': exp_domain.STATE_PROPERTY_CONTENT,
+                            'old_value': {
+                                'html': '',
+                                'content_id': 'content_0',
+                            },
+                            'new_value': {
+                                'html': '<p>Updated</p>',
+                                'content_id': 'content_0',
+                            },
+                        }
+                    )
+                ],
+            )
+
+    def test_apply_change_list_raises_validation_error_for_rename_missing_state(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'State MissingState does not exist'
+        ):
+            exp_services.apply_change_list(
+                self.EXP_0_ID,
+                [
+                    exp_domain.ExplorationChange(
+                        {
+                            'cmd': exp_domain.CMD_RENAME_STATE,
+                            'old_state_name': 'MissingState',
+                            'new_state_name': 'NewState',
+                        }
+                    )
+                ],
+            )
+
+    def test_apply_change_list_raises_validation_error_for_duplicate_rename(
+        self,
+    ) -> None:
+        exploration = exp_fetchers.get_exploration_by_id(self.EXP_0_ID)
+        content_id_generator = translation_domain.ContentIdGenerator(
+            exploration.next_content_id_index
+        )
+        exp_services.update_exploration(
+            self.owner_id,
+            self.EXP_0_ID,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': exp_domain.CMD_ADD_STATE,
+                        'state_name': 'SecondState',
+                        'content_id_for_state_content': (
+                            content_id_generator.generate(
+                                translation_domain.ContentType.CONTENT
+                            )
+                        ),
+                        'content_id_for_default_outcome': (
+                            content_id_generator.generate(
+                                translation_domain.ContentType.DEFAULT_OUTCOME
+                            )
+                        ),
+                    }
+                ),
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': 'edit_exploration_property',
+                        'property_name': 'next_content_id_index',
+                        'new_value': content_id_generator.next_content_id_index,
+                    }
+                ),
+            ],
+            'Add second state',
+        )
+
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Duplicate state name: SecondState'
+        ):
+            exp_services.apply_change_list(
+                self.EXP_0_ID,
+                [
+                    exp_domain.ExplorationChange(
+                        {
+                            'cmd': exp_domain.CMD_RENAME_STATE,
+                            'old_state_name': self.init_state_name,
+                            'new_state_name': 'SecondState',
+                        }
+                    )
+                ],
+            )
+
+    def test_apply_change_list_raises_validation_error_for_delete_missing_state(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'State MissingState does not exist'
+        ):
+            exp_services.apply_change_list(
+                self.EXP_0_ID,
+                [
+                    exp_domain.ExplorationChange(
+                        {
+                            'cmd': exp_domain.CMD_DELETE_STATE,
+                            'state_name': 'MissingState',
+                        }
+                    )
+                ],
+            )
+
+    def test_update_exploration_expected_version_concurrent_rename_conflict(
+        self,
+    ) -> None:
+        # Advance exploration from v1 to v2 by renaming the initial state.
+        exp_services.update_exploration(
+            self.owner_id,
+            self.EXP_0_ID,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': exp_domain.CMD_RENAME_STATE,
+                        'old_state_name': feconf.DEFAULT_INIT_STATE_NAME,
+                        'new_state_name': 'RenamedInit',
+                    }
+                )
+            ],
+            'Rename state.',
+        )
+        stale_edit = [
+            exp_domain.ExplorationChange(
+                {
+                    'cmd': exp_domain.CMD_EDIT_STATE_PROPERTY,
+                    'state_name': feconf.DEFAULT_INIT_STATE_NAME,
+                    'property_name': exp_domain.STATE_PROPERTY_CONTENT,
+                    'old_value': {'html': '', 'content_id': 'content_0'},
+                    'new_value': {
+                        'html': '<p>Stale edit</p>',
+                        'content_id': 'content_0',
+                    },
+                }
+            )
+        ]
+        # Passing expected_version=1 detects the TOCTOU conflict cleanly.
+        with self.assertRaisesRegex(
+            exp_services.ConcurrentExplorationUpdateError,
+            'version changed concurrently from 1 to 2',
+        ):
+            exp_services.update_exploration(
+                self.owner_id,
+                self.EXP_0_ID,
+                stale_edit,
+                'Stale commit',
+                expected_version=1,
+            )
+
+        # Backwards-compatible call omitting expected_version still works.
+        exp_services.update_exploration(
+            self.owner_id,
+            self.EXP_0_ID,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': exp_domain.CMD_RENAME_STATE,
+                        'old_state_name': 'RenamedInit',
+                        'new_state_name': 'RenamedAgain',
+                    }
+                )
+            ],
+            'Rename again without expected_version',
+        )
+        exploration = exp_fetchers.get_exploration_by_id(self.EXP_0_ID)
+        self.assertIn('RenamedAgain', exploration.states)
+
     def test_rename_state_cmd_with_unicode(self) -> None:
         """Test updating of state name to one that uses unicode characters."""
         exploration = exp_fetchers.get_exploration_by_id(self.EXP_0_ID)

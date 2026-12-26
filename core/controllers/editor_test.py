@@ -3888,6 +3888,84 @@ class EditorAutosaveTest(BaseEditorControllerTests):
         self.assertIsNone(exp_user_data.draft_change_list_last_updated)
         self.assertIsNone(exp_user_data.draft_change_list_exp_version)
 
+    def test_concurrent_state_rename_returns_merge_conflict_not_500(
+        self,
+    ) -> None:
+        exp_v1 = exp_fetchers.get_exploration_by_id(self.EXP_ID2)
+        base_version = exp_v1.version
+        # User A renames the initial state.
+        exp_services.update_exploration(
+            self.owner_id,
+            self.EXP_ID2,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': exp_domain.CMD_RENAME_STATE,
+                        'old_state_name': feconf.DEFAULT_INIT_STATE_NAME,
+                        'new_state_name': 'RenamedByUserA',
+                    }
+                )
+            ],
+            'User A renames state.',
+        )
+        # User B (still on base_version) edits the old state name.
+        stale_change_list = [
+            {
+                'cmd': exp_domain.CMD_EDIT_STATE_PROPERTY,
+                'state_name': feconf.DEFAULT_INIT_STATE_NAME,
+                'property_name': exp_domain.STATE_PROPERTY_CONTENT,
+                'old_value': {'html': '', 'content_id': 'content_0'},
+                'new_value': {
+                    'html': '<p>User B edit</p>',
+                    'content_id': 'content_0',
+                },
+            }
+        ]
+        # Autosave reports non-mergeable (triggers merge-conflict modal).
+        autosave_response = self.put_json(
+            '/createhandler/autosave_draft/%s' % self.EXP_ID2,
+            {'change_list': stale_change_list, 'version': base_version},
+            csrf_token=self.csrf_token,
+        )
+        self.assertFalse(autosave_response['is_version_of_draft_valid'])
+        self.assertFalse(autosave_response['changes_are_mergeable'])
+
+        # Direct PUT also avoids HTTP 500 even if are_changes_mergeable raced
+        # (first check passes, second check inside update_exploration detects
+        # the concurrent rename conflict).
+        real_are_changes_mergeable = exp_services.are_changes_mergeable
+        call_count = {'count': 0}
+
+        def raced_are_changes_mergeable(
+            exp_id: str,
+            change_list_version: int,
+            change_list: List[exp_domain.ExplorationChange],
+        ) -> bool:
+            call_count['count'] += 1
+            if call_count['count'] == 1:
+                return True
+            return real_are_changes_mergeable(
+                exp_id, change_list_version, change_list
+            )
+
+        with self.swap(
+            exp_services, 'are_changes_mergeable', raced_are_changes_mergeable
+        ):
+            put_response = self.put_json(
+                '/createhandler/data/%s' % self.EXP_ID2,
+                {
+                    'change_list': stale_change_list,
+                    'version': base_version,
+                    'commit_message': 'User B stale save',
+                },
+                csrf_token=self.csrf_token,
+                expected_status_int=200,
+            )
+        self.assertEqual(put_response['version'], base_version + 1)
+        self.assertIn('RenamedByUserA', put_response['states'])
+        self.assertFalse(put_response['is_version_of_draft_valid'])
+        self.assertEqual(put_response['draft_changes'], stale_change_list)
+
 
 class HasSeenTutorialTests(BaseEditorControllerTests):
     def test_get_user_has_seen_editor_tutorial(self) -> None:

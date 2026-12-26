@@ -19608,6 +19608,69 @@ class ExplorationChangesMergeabilityUnitTests(
         )
         self.assertEqual(changes_are_not_mergeable_2, False)
 
+    def test_changes_are_not_mergeable_on_state_rename_name_collision(
+        self,
+    ) -> None:
+        self.save_new_valid_exploration(
+            self.EXP_0_ID, self.owner_id, end_state_name='End'
+        )
+        # Backend renames Introduction -> SharedName (v1 -> v2).
+        exp_services.update_exploration(
+            self.owner_id,
+            self.EXP_0_ID,
+            [
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': exp_domain.CMD_RENAME_STATE,
+                        'old_state_name': feconf.DEFAULT_INIT_STATE_NAME,
+                        'new_state_name': 'SharedName',
+                    }
+                )
+            ],
+            'Rename init state.',
+        )
+        # Concurrent frontend change on v1 renames End -> SharedName.
+        colliding_rename = [
+            exp_domain.ExplorationChange(
+                {
+                    'cmd': exp_domain.CMD_RENAME_STATE,
+                    'old_state_name': 'End',
+                    'new_state_name': 'SharedName',
+                }
+            )
+        ]
+        self.assertFalse(
+            exp_services.are_changes_mergeable(
+                self.EXP_0_ID, 1, colliding_rename
+            )
+        )
+
+    def test_changes_are_not_mergeable_when_edited_state_missing(self) -> None:
+        self.save_new_valid_exploration(
+            self.EXP_0_ID, self.owner_id, end_state_name='End'
+        )
+        exp = exp_fetchers.get_exploration_by_id(self.EXP_0_ID)
+        verifier = exp_domain.ExplorationChangeMergeVerifier([])
+        missing_state_edit = [
+            exp_domain.ExplorationChange(
+                {
+                    'cmd': exp_domain.CMD_EDIT_STATE_PROPERTY,
+                    'state_name': 'NonExistentState',
+                    'property_name': exp_domain.STATE_PROPERTY_CONTENT,
+                    'old_value': {'html': '', 'content_id': 'content_0'},
+                    'new_value': {
+                        'html': '<p>Hi</p>',
+                        'content_id': 'content_0',
+                    },
+                }
+            )
+        ]
+        is_mergeable, send_email = verifier.is_change_list_mergeable(
+            missing_state_edit, exp, exp
+        )
+        self.assertFalse(is_mergeable)
+        self.assertTrue(send_email)
+
 
 class ExplorationMetadataDomainUnitTests(test_utils.GenericTestBase):
     def _require_metadata_properties_to_be_synced(self) -> None:
