@@ -363,6 +363,23 @@ const confirmDeleteExplorationButton =
 const creatorDashboardContainerSelector =
   '.e2e-test-creator-dashboard-container';
 
+// Help modal.
+const helpButtonSelector = '.e2e-test-help-button';
+const helpModalContainerSelector = '.e2e-test-help-modal-container';
+const helpModalHeaderSelector = '.e2e-test-help-modal-header';
+const helpPageLinkSelector = '.e2e-test-help-page-link';
+const editorTourButtonSelector = '.e2e-test-tour-button';
+const translationTourButtonSelector = '.e2e-test-translation-tour-button';
+
+// Shepherd (editor and translation tours). Steps that were already shown stay
+// in the DOM with the hidden attribute.
+const shepherdStepSelector = '.shepherd-element:not([hidden])';
+const shepherdTitleSelector = `${shepherdStepSelector} .shepherd-title`;
+const shepherdContentSelector = `${shepherdStepSelector} .shepherd-text`;
+const shepherdPrimaryButtonSelector = `${shepherdStepSelector} button.shepherd-button-primary`;
+const shepherdPreviousButtonSelector = `${shepherdStepSelector} button.shepherd-button-secondary`;
+const shepherdTargetSelector = '.shepherd-target:not(body)';
+
 export class ExplorationEditor extends BaseUser {
   private lostChangesDownload?: Download;
 
@@ -1407,6 +1424,167 @@ export class ExplorationEditor extends BaseUser {
   async dismissWelcomeModal(failIfMissing: boolean = true): Promise<void> {
     const explorationEditor = new ExplorationEditorUtils(this);
     await explorationEditor.dismissWelcomeModal(failIfMissing);
+  }
+
+  /**
+   * Opens the help modal from the exploration editor navigation bar.
+   */
+  async clickOnHelpButton(): Promise<void> {
+    await this.expectElementToBeVisible(helpButtonSelector);
+    await this.clickOnElementWithSelector(helpButtonSelector);
+    await this.expectElementToBeVisible(helpModalContainerSelector);
+  }
+
+  /**
+   * Verifies that the help modal title is as expected.
+   * @param {string} expectedTitle - The expected title.
+   */
+  async expectHelpModalTitleToBe(expectedTitle: string): Promise<void> {
+    await this.expectTextContentToBe(helpModalHeaderSelector, expectedTitle);
+  }
+
+  /**
+   * Verifies that the help center button opens the user documentation in a new
+   * tab and closes the help modal.
+   */
+  async expectHelpCenterButtonToWorkProperly(): Promise<void> {
+    const newTabPromise = this.page.context().waitForEvent('page');
+    await this.clickOnElementWithSelector(helpPageLinkSelector);
+    const newTab = await newTabPromise;
+    await newTab.waitForURL(url =>
+      url.href.startsWith(testConstants.URLs.UserDocumentation)
+    );
+    await newTab.close();
+    await this.expectElementToBeVisible(helpModalContainerSelector, false);
+  }
+
+  /**
+   * Starts the exploration editor tour from the help modal.
+   */
+  async clickOnTakeATourButton(): Promise<void> {
+    await this.clickOnElementWithSelector(editorTourButtonSelector);
+    await this.expectElementToBeVisible(helpModalContainerSelector, false);
+    await this.expectElementToBeVisible(shepherdContentSelector);
+  }
+
+  /**
+   * Starts the translation tour from the help modal.
+   */
+  async clickOnTakeATranslationsTourButton(): Promise<void> {
+    await this.clickOnElementWithSelector(translationTourButtonSelector);
+    await this.expectElementToBeVisible(helpModalContainerSelector, false);
+  }
+
+  /**
+   * Verifies the title of the current tour step.
+   * @param {string} expectedTitle - The expected title.
+   */
+  async expectShepherdTitleToBe(expectedTitle: string): Promise<void> {
+    await this.expectTextContentToBe(shepherdTitleSelector, expectedTitle);
+  }
+
+  /**
+   * Verifies that the current tour step contains the given text.
+   * @param {string} expectedContent - The expected content.
+   */
+  async expectShepherdContentToContain(expectedContent: string): Promise<void> {
+    await this.expectTextContentToContain(
+      shepherdContentSelector,
+      expectedContent
+    );
+  }
+
+  /**
+   * Verifies whether the current tour step has a visible "Prev" button.
+   * @param {boolean} visible - Whether the button should be visible.
+   */
+  async expectShepherdPreviousButtonToBeVisible(
+    visible: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(
+      shepherdPreviousButtonSelector,
+      visible
+    );
+  }
+
+  /**
+   * Verifies whether the current tour step has a visible "Next" button.
+   * @param {boolean} visible - Whether the button should be visible.
+   */
+  async expectShepherdNextButtonToBeVisible(
+    visible: boolean = true
+  ): Promise<void> {
+    await expect(
+      this.page.locator(shepherdPrimaryButtonSelector, {hasText: 'Next'})
+    ).toBeVisible({visible});
+  }
+
+  /**
+   * Verifies whether the current tour step has a visible "Done" button.
+   * @param {boolean} visible - Whether the button should be visible.
+   */
+  async expectShepherdDoneButtonToBeVisible(
+    visible: boolean = true
+  ): Promise<void> {
+    await expect(
+      this.page.locator(shepherdPrimaryButtonSelector, {hasText: 'Done'})
+    ).toBeVisible({visible});
+  }
+
+  /**
+   * Clicks a tour button and waits for another tour step to be shown.
+   * @param {string} buttonSelector - The selector of the button to click.
+   */
+  private async clickShepherdButtonAndWaitForNewStep(
+    buttonSelector: string
+  ): Promise<void> {
+    const currentTitle = await this.getTextContent(shepherdTitleSelector);
+    await this.clickOnElementWithSelector(buttonSelector);
+    await expect(this.page.locator(shepherdTitleSelector)).not.toHaveText(
+      currentTitle
+    );
+
+    // Shepherd hides a step while the element it points to is outside the
+    // viewport. The last step of the translation tour doesn't scroll to its
+    // element, so on short screens the user has to scroll to see it.
+    await expect(async () => {
+      const step = this.page.locator(shepherdStepSelector);
+      if ((await step.getAttribute('data-popper-reference-hidden')) !== null) {
+        await this.page
+          .locator(shepherdTargetSelector)
+          .evaluate(element => element.scrollIntoView({block: 'center'}));
+      }
+      await expect(step).toBeVisible({timeout: 1000});
+    }).toPass({timeout: 30000});
+  }
+
+  /**
+   * Moves to the next tour step.
+   */
+  async continueToNextShepherdStep(): Promise<void> {
+    await this.expectShepherdNextButtonToBeVisible();
+    await this.clickShepherdButtonAndWaitForNewStep(
+      shepherdPrimaryButtonSelector
+    );
+  }
+
+  /**
+   * Moves to the previous tour step.
+   */
+  async continueToPreviousShepherdStep(): Promise<void> {
+    await this.expectShepherdPreviousButtonToBeVisible();
+    await this.clickShepherdButtonAndWaitForNewStep(
+      shepherdPreviousButtonSelector
+    );
+  }
+
+  /**
+   * Finishes the tour from its last step and waits for the tour to close.
+   */
+  async finishShepherd(): Promise<void> {
+    await this.expectShepherdDoneButtonToBeVisible();
+    await this.clickOnElementWithSelector(shepherdPrimaryButtonSelector);
+    await this.expectElementToBeVisible(shepherdStepSelector, false);
   }
 
   /**
