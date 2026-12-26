@@ -21,19 +21,19 @@
  * CUJ Link: https://docs.google.com/spreadsheets/d/1IfKAMEZHl0qJTr0OPo6obImMHXgb-8WM5eAHLfgXsfM/edit
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../../utilities/common/test-constants';
 import {UserFactory} from '../../../utilities/common/user-factory';
-import {
-  Contributor,
-  CONTENT_TYPE_FILTER,
-} from '../../../utilities/user/contributor';
+import {Contributor} from '../../../utilities/user/contributor';
 import {CurriculumAdmin} from '../../../utilities/user/curriculum-admin';
 import {ExplorationEditor} from '../../../utilities/user/exploration-editor';
 import {LoggedInUser} from '../../../utilities/user/logged-in-user';
 import {ReleaseCoordinator} from '../../../utilities/user/release-coordinator';
 import {TopicManager} from '../../../utilities/user/topic-manager';
-import {TranslationReviewer} from '../../../utilities/user/translation-reviewer';
-import {TranslationSubmitter} from '../../../utilities/user/translation-submitter';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../../../utilities/user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 
@@ -61,31 +61,39 @@ const HINDI_OBJECTIVE = 'केक को बराबर हिस्सों 
 const HINDI_SKILL_DESCRIPTION = 'इकाई भिन्न';
 const HINDI_SKILL_EXPLANATION = 'इकाई भिन्न की समीक्षा';
 
-describe('Translation Reviewer: filter opportunities by entity type', function () {
-  let translationReviewer: TranslationReviewer & Contributor & LoggedInUser;
+test.describe.configure({mode: 'serial'});
+
+test.describe('Translation Reviewer: filter opportunities by entity type', function () {
+  let translationReviewer: Contributor & LoggedInUser;
   let translationSubmitter: TranslationSubmitter & Contributor & LoggedInUser;
   let curriculumAdm: CurriculumAdmin & ExplorationEditor & TopicManager;
   let releaseCoordinator: ReleaseCoordinator;
 
-  beforeAll(async function () {
+  test.beforeAll(async ({browser}) => {
+    test.setTimeout(2100000);
     translationReviewer = await UserFactory.createNewUser(
       'translationReviewer',
       'translation_reviewer@example.com',
-      [ROLES.TRANSLATION_REVIEWER],
-      'hi'
+      browser
     );
     translationSubmitter = await UserFactory.createNewUser(
       'translationSubmitter',
-      'translation_submitter@example.com'
+      'translation_submitter@example.com',
+      browser,
+      [],
+      undefined,
+      [TranslationSubmitterFactory]
     );
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculumAdm@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
     releaseCoordinator = await UserFactory.createNewUser(
       'releaseCoordinator',
       'releaseCoordinator@example.com',
+      browser,
       [ROLES.RELEASE_COORDINATOR]
     );
 
@@ -93,75 +101,122 @@ describe('Translation Reviewer: filter opportunities by entity type', function (
       'enable_translation_opps_with_new_opp_models'
     );
 
-    await curriculumAdm.setUpCuratedLessonWithSkill({
-      topicName: TOPIC_NAME,
-      subtopicName: SUBTOPIC_NAME,
-      skillName: SKILL_NAME,
-      explorationTitle: EXPLORATION_TITLE,
-      explorationObjective: EXPLORATION_OBJECTIVE,
-      storyTitle: 'The Picnic Problem',
-      storyUrlFragment: 'the-picnic-problem',
-      chapterTitle: CHAPTER_NAME,
-    });
-
-    // Submit the metadata and skill translations that this spec reviews.
-    await translationSubmitter.submitLessonMetadataTranslations(
-      TRANSLATION_LANGUAGE,
-      TOPIC_NAME,
-      CHAPTER_NAME,
-      LESSON_SUBHEADING,
-      {
-        title: HINDI_TITLE,
-        objective: HINDI_OBJECTIVE,
-      }
+    const translationAdmin = await UserFactory.createNewSuperAdmin(browser);
+    await translationAdmin.navigateToContributorDashboardAdminPageAsTranslationAdmin();
+    await translationAdmin.addTranslationLanguageReviewRights(
+      'translationReviewer',
+      'hi'
     );
 
-    await translationSubmitter.submitSkillTranslations(
-      TRANSLATION_LANGUAGE,
+    await curriculumAdm.navigateToTopicAndSkillsDashboardPage();
+    await curriculumAdm.createAndPublishTopic(
       TOPIC_NAME,
+      SUBTOPIC_NAME,
       SKILL_NAME,
-      SKILL_SUBHEADING,
-      [
-        {
-          type: CONTENT_TYPE_SKILL_DESCRIPTION,
-          text: HINDI_SKILL_DESCRIPTION,
-          html: false,
-        },
-        {
-          type: CONTENT_TYPE_SKILL_EXPLANATION,
-          text: HINDI_SKILL_EXPLANATION,
-          html: true,
-        },
-      ]
+      true
     );
-  }, 2100000);
+    await curriculumAdm.navigateToCreatorDashboardPage();
+    await curriculumAdm.navigateToExplorationEditorFromCreatorDashboard();
+    await curriculumAdm.dismissWelcomeModal();
+    await curriculumAdm.createMinimalExploration(
+      'A birthday cake is cut into equal pieces.',
+      'End Exploration'
+    );
+    await curriculumAdm.saveExplorationDraft();
+    const explorationId = await curriculumAdm.publishExplorationWithMetadata(
+      EXPLORATION_TITLE,
+      EXPLORATION_OBJECTIVE,
+      'Mathematics'
+    );
+    await curriculumAdm.createAndPublishStoryWithChapter(
+      'The Picnic Problem',
+      'the-picnic-problem',
+      CHAPTER_NAME,
+      explorationId,
+      TOPIC_NAME
+    );
 
-  it('should filter opportunities by entity type', async function () {
+    await translationSubmitter.navigateToTranslateTextTab(
+      TRANSLATION_LANGUAGE,
+      TOPIC_NAME,
+      'Lessons'
+    );
+    await translationSubmitter.openTranslationOpportunity(
+      CHAPTER_NAME,
+      LESSON_SUBHEADING
+    );
+    await translationSubmitter.skipToTranslationItemOfContentType('title');
+    await translationSubmitter.submitCurrentTranslation(HINDI_TITLE);
+    await translationSubmitter.skipToTranslationItemOfContentType('objective');
+    if (await translationSubmitter.submitCurrentTranslation(HINDI_OBJECTIVE)) {
+      await translationSubmitter.closeTranslateTextModal();
+    }
+
+    await translationSubmitter.navigateToTranslateTextTab(
+      TRANSLATION_LANGUAGE,
+      TOPIC_NAME,
+      'Skills'
+    );
+    for (const item of [
+      {
+        type: CONTENT_TYPE_SKILL_DESCRIPTION,
+        text: HINDI_SKILL_DESCRIPTION,
+        html: false,
+      },
+      {
+        type: CONTENT_TYPE_SKILL_EXPLANATION,
+        text: HINDI_SKILL_EXPLANATION,
+        html: true,
+      },
+    ]) {
+      await translationSubmitter.openTranslationOpportunity(
+        SKILL_NAME,
+        SKILL_SUBHEADING
+      );
+      await translationSubmitter.skipToTranslationItemOfContentType(item.type);
+      if (
+        await translationSubmitter.submitCurrentTranslation(
+          item.text,
+          item.html
+        )
+      ) {
+        await translationSubmitter.closeTranslateTextModal();
+      }
+    }
+  });
+
+  test('should filter opportunities by entity type', async function () {
     await translationReviewer.navigateToContributorDashboardUsingProfileDropdown();
     await translationReviewer.filterContentByTopic(TOPIC_NAME);
 
-    // In the "Content Type" dropdown, change the selection to "Skills".
-    await translationReviewer.selectContentTypeFilter(
-      CONTENT_TYPE_FILTER.SKILLS
+    await translationReviewer.expectOpportunityToBePresent(
+      CHAPTER_NAME,
+      LESSON_SUBHEADING
     );
 
-    // 1. Only submitted skill translation suggestions show up in the review
-    // list.
+    // In the "Content Type" dropdown, change the selection to "Skills".
+    await translationReviewer.selectContentTypeFilter('Skills');
+
+    // Selecting Skills shows the submitted skill translations.
     await translationReviewer.expectOpportunityToBePresent(
       HINDI_SKILL_DESCRIPTION,
       SKILL_NAME
     );
 
-    // 2. Submitted exploration translations (such as "Cutting the Pies")
-    // should not be visible in the list.
+    // The lesson that was visible before filtering is excluded.
     await translationReviewer.expectOpportunityToBePresent(
       CHAPTER_NAME,
       LESSON_SUBHEADING,
       false
     );
+
+    await translationReviewer.expectOpportunityToBePresent(
+      HINDI_SKILL_EXPLANATION,
+      SKILL_NAME
+    );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

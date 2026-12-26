@@ -13,7 +13,7 @@
 // limitations under the License.
 
 /**
- * @fileoverview Utility class for translation submitters.
+ * @fileoverview Helpers for submitting translations from the contributor dashboard.
  */
 
 import {expect, Page} from '@playwright/test';
@@ -22,6 +22,8 @@ import {
   getTranslationOpportunityCard,
   opportunityTranslateButtonSelector,
 } from './contributor';
+
+const instructionSelector = '.oppia-translatable-text-section strong';
 
 const translateTextModalHeaderContainerSelector =
   '.e2e-test-translate-text-header-container';
@@ -107,6 +109,108 @@ export class TranslationSubmitter extends BaseUser {
     await skipButton.click();
 
     await expect(textToTranslate).not.toHaveText(previousContent ?? '');
+  }
+
+  /**
+   * Opens the translation editor for an opportunity.
+   */
+  async openTranslationOpportunity(
+    heading: string,
+    subheading: string
+  ): Promise<void> {
+    await this.waitForNetworkIdle();
+    await this.page.mouse.move(0, 0);
+    const opportunity = this.page
+      .locator('.e2e-test-opportunity-list-item')
+      .filter({
+        has: this.page.locator('.e2e-test-opportunity-list-item-heading', {
+          hasText: heading,
+        }),
+      })
+      .filter({
+        has: this.page.locator('.e2e-test-opportunity-list-item-subheading', {
+          hasText: subheading,
+        }),
+      });
+    await opportunity.locator('.e2e-test-opportunity-list-item-button').click();
+    await expect(
+      this.page.locator(translateTextModalHeaderContainerSelector)
+    ).toBeVisible();
+  }
+
+  /**
+   * Finds a content type without depending on the order of translation items.
+   */
+  async skipToTranslationItemOfContentType(contentType: string): Promise<void> {
+    const source = this.page.locator(textToTranslateContainerSelector);
+    const instruction = this.page.locator(instructionSelector);
+    const instructionsSeen: string[] = [];
+    for (let skips = 0; skips <= 15; skips++) {
+      await expect(source).toBeVisible();
+      await expect(instruction).toBeVisible();
+      const text = (await instruction.innerText()).trim();
+      if (text.startsWith(`Please translate the given ${contentType} `)) {
+        return;
+      }
+      instructionsSeen.push(text);
+      if (
+        skips === 15 ||
+        !(await this.page.locator(skipTranslationButtonSelector).isVisible())
+      ) {
+        break;
+      }
+      const previousSource = await source.textContent();
+      await this.page.locator(skipTranslationButtonSelector).click();
+      await expect(source).toBeVisible();
+      await expect(source).not.toHaveText(previousSource ?? '');
+    }
+    throw new Error(
+      `Could not find ${contentType}. Items seen: ${instructionsSeen.join(' | ')}.`
+    );
+  }
+
+  /**
+   * Submits the current item and waits for the next item or the modal to close.
+   * Returns whether another item is available.
+   */
+  async submitCurrentTranslation(
+    text: string,
+    html: boolean = false
+  ): Promise<boolean> {
+    const source = this.page.locator(textToTranslateContainerSelector);
+    const previousSource = await source.textContent();
+    const moreItemsRemain = await this.page
+      .locator(skipTranslationButtonSelector)
+      .isVisible();
+    if (html) {
+      await this.page.locator('.e2e-test-rte').fill(text);
+      await this.page.keyboard.press('Enter');
+    } else {
+      await this.page.locator('.e2e-test-text-input').fill(text);
+    }
+    await this.page.locator('.e2e-test-save-button').click();
+    // A hovered toast stays visible and prevents the next modal interaction.
+    await this.page.mouse.move(0, 0);
+    await this.expectToastMessage('Submitted translation for review.');
+    if (moreItemsRemain) {
+      await expect(source).toBeVisible();
+      await expect(source).not.toHaveText(previousSource ?? '');
+    } else {
+      await expect(
+        this.page.locator(translateTextModalHeaderContainerSelector)
+      ).toBeHidden();
+    }
+    return moreItemsRemain;
+  }
+
+  /**
+   * Closes the translation editor after submitting an item.
+   */
+  async closeTranslateTextModal(): Promise<void> {
+    await this.page.locator('.e2e-test-close-modal-button').click();
+    await expect(
+      this.page.locator(translateTextModalHeaderContainerSelector)
+    ).toBeHidden();
   }
 }
 
