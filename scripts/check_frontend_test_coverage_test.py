@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import builtins
+import logging
 import os
 import subprocess
 import sys
@@ -80,16 +81,24 @@ class CheckFrontendCoverageTests(test_utils.GenericTestBase):
         self.lcov_items_list = '\n'.join(
             [
                 'SF:/opensource/oppia/file.ts',
-                'LF:10',
-                'LH:5',
+                'DA:23,0,checksum',
+                'DA:18,0',
+                'DA:9,0',
+                'DA:20,10',
+                'DA:21,100',
+                'LF:5',
+                'LH:2',
                 'end_of_record',
                 'SF:/opensource/oppia/file2.ts',
-                'LF:10',
-                'LH:5',
+                'DA:12,0',
+                'DA:13,1',
+                'LF:2',
+                'LH:1',
                 'end_of_record',
                 'SF:/opensource/oppia/file3.ts',
-                'LF:10',
-                'LH:5',
+                'DA:42,3',
+                'LF:1',
+                'LH:1',
                 'end_of_record',
             ]
         )
@@ -97,16 +106,19 @@ class CheckFrontendCoverageTests(test_utils.GenericTestBase):
             stanzas = check_frontend_test_coverage.get_stanzas_from_lcov_file()
             self.assertEqual(stanzas[0].file_name, 'file.ts')
             self.assertEqual(stanzas[0].file_path, '/opensource/oppia/file.ts')
-            self.assertEqual(stanzas[0].total_lines, 10)
-            self.assertEqual(stanzas[0].covered_lines, 5)
+            self.assertEqual(stanzas[0].total_lines, 5)
+            self.assertEqual(stanzas[0].covered_lines, 2)
+            self.assertEqual(stanzas[0].uncovered_line_numbers, [9, 18, 23])
             self.assertEqual(stanzas[1].file_name, 'file2.ts')
             self.assertEqual(stanzas[1].file_path, '/opensource/oppia/file2.ts')
-            self.assertEqual(stanzas[1].total_lines, 10)
-            self.assertEqual(stanzas[1].covered_lines, 5)
+            self.assertEqual(stanzas[1].total_lines, 2)
+            self.assertEqual(stanzas[1].covered_lines, 1)
+            self.assertEqual(stanzas[1].uncovered_line_numbers, [12])
             self.assertEqual(stanzas[2].file_name, 'file3.ts')
             self.assertEqual(stanzas[2].file_path, '/opensource/oppia/file3.ts')
-            self.assertEqual(stanzas[2].total_lines, 10)
-            self.assertEqual(stanzas[2].covered_lines, 5)
+            self.assertEqual(stanzas[2].total_lines, 1)
+            self.assertEqual(stanzas[2].covered_lines, 1)
+            self.assertEqual(stanzas[2].uncovered_line_numbers, [])
 
     def test_get_stanzas_from_lcov_file_file_name_exception(self) -> None:
         self.lcov_items_list = '\n'.join(
@@ -163,12 +175,16 @@ class CheckFrontendCoverageTests(test_utils.GenericTestBase):
         self.lcov_items_list = '\n'.join(
             [
                 'SF:/opensource/oppia/file.ts',
-                'LF:10',
-                'LH:9',
+                'DA:18,0',
+                'DA:20,1',
+                'LF:2',
+                'LH:1',
                 'end_of_record',
                 'SF:/opensource/oppia/file2.ts',
-                'LF:10',
-                'LH:9',
+                'DA:18,0',
+                'DA:20,1',
+                'LF:2',
+                'LH:1',
                 'end_of_record',
             ]
         )
@@ -211,16 +227,26 @@ class CheckFrontendCoverageTests(test_utils.GenericTestBase):
         self.lcov_items_list = '\n'.join(
             [
                 'SF:/opensource/oppia/file.ts',
-                'LF:10',
-                'LH:9',
+                'DA:23,0',
+                'DA:18,0',
+                'DA:19,10',
+                'LF:3',
+                'LH:1',
                 'end_of_record',
                 'SF:/opensource/oppia/file2.ts',
-                'LF:10',
-                'LH:10',
+                'DA:7,1',
+                'LF:1',
+                'LH:1',
+                'end_of_record',
+                'SF:/opensource/oppia/file3.ts',
+                'DA:5,0',
+                'LF:1',
+                'LH:0',
                 'end_of_record',
                 'SF:node_modules/oppia/anotherfile.ts',
-                'LF:10',
-                'LH:9',
+                'DA:99,0',
+                'LF:1',
+                'LH:0',
                 'end_of_record',
             ]
         )
@@ -236,9 +262,52 @@ class CheckFrontendCoverageTests(test_utils.GenericTestBase):
                     logs,
                     [
                         '\033[1m/opensource/oppia/file.ts\033[0m seems to be '
-                        'not completely tested. Make sure it\'s fully covered.'
+                        'not completely tested. Make sure it\'s fully covered. '
+                        'Uncovered lines: 18, 23.\n'
+                        '\033[1m/opensource/oppia/file3.ts\033[0m seems to be '
+                        'not completely tested. Make sure it\'s fully covered. '
+                        'Uncovered lines: 5.'
                     ],
                 )
+
+    def test_coverage_failure_summary_after_test_output(self) -> None:
+        self.lcov_items_list = '\n'.join(
+            [
+                'SF:/opensource/oppia/file.ts',
+                'DA:18,0',
+                'LF:1',
+                'LH:0',
+                'end_of_record',
+            ]
+        )
+        not_fully_covered_files_swap = self.swap(
+            check_frontend_test_coverage, 'NOT_FULLY_COVERED_FILENAMES', []
+        )
+
+        def mock_flush() -> None:
+            self.printed_messages.append('stdout flushed')
+
+        def mock_logging_error(message: str) -> None:
+            self.printed_messages.append(message)
+
+        with self.exists_swap, self.open_swap, self.print_swap:
+            with not_fully_covered_files_swap:
+                with self.swap(sys.stdout, 'flush', mock_flush):
+                    with self.swap(logging, 'error', mock_logging_error):
+                        with self.assertRaisesRegex(SystemExit, '1'):
+                            check_frontend_test_coverage.check_coverage_changes()
+        self.assertEqual(
+            self.printed_messages,
+            [
+                '------------------------------------',
+                'Frontend Coverage Checks Not Passed.',
+                '------------------------------------',
+                'stdout flushed',
+                '\033[1m/opensource/oppia/file.ts\033[0m seems to be '
+                'not completely tested. Make sure it\'s fully covered. '
+                'Uncovered lines: 18.\n',
+            ],
+        )
 
     def test_check_coverage_changes_remove_file(self) -> None:
         self.lcov_items_list = '\n'.join(
@@ -297,7 +366,8 @@ class CheckFrontendCoverageTests(test_utils.GenericTestBase):
                     [
                         '\033[1m/opensource/oppia/newfilename.ts\033[0m seems '
                         'to be not completely tested. Make sure it\'s fully '
-                        'covered.\n\033[1m/opensource/oppia/file.ts\033[0m is '
+                        'covered. Uncovered line numbers unavailable in LCOV '
+                        'report.\n\033[1m/opensource/oppia/file.ts\033[0m is '
                         'in the frontend test coverage denylist but it doesn\'t'
                         ' exist anymore. If you have renamed it, please make '
                         'sure to remove the old file path and add the new file '
@@ -435,8 +505,14 @@ class CheckFrontendCoverageTests(test_utils.GenericTestBase):
                 'LH:10',
                 'end_of_record',
                 'SF:/opensource/oppia/file3.ts',
-                'LF:10',
-                'LH:9',
+                'DA:23,0',
+                'LF:1',
+                'LH:0',
+                'end_of_record',
+                'SF:/opensource/oppia/file4.ts',
+                'DA:84,0',
+                'LF:1',
+                'LH:0',
                 'end_of_record',
             ]
         )
@@ -459,7 +535,8 @@ class CheckFrontendCoverageTests(test_utils.GenericTestBase):
                     logs,
                     [
                         '\x1b[1m/opensource/oppia/file3.ts\x1b[0m seems to be '
-                        'not completely tested. Make sure it\'s fully covered.'
+                        'not completely tested. Make sure it\'s fully covered. '
+                        'Uncovered lines: 23.'
                     ],
                 )
 
