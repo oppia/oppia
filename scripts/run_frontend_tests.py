@@ -98,6 +98,13 @@ def get_file_spec(file_path: str) -> str | None:
     ):
         return None
 
+    # Custom ESLint rule specs run under Mocha via
+    # scripts.run_custom_eslint_tests. They use ESLint's RuleTester, which
+    # depends on Node.js built-in modules (fs, path, os) that cannot be
+    # bundled for the Karma browser environment.
+    if normalized_file_path.startswith('scripts/linters/custom_eslint_checks/'):
+        return None
+
     if file_path.endswith(
         ('.spec.ts', '.spec.js', 'Spec.js')
     ) and os.path.exists(file_path):
