@@ -35,6 +35,57 @@ import {
 const ROLES = testConstants.Roles;
 const statusLabels = FEEDBACK_STATUS_LABELS;
 
+/**
+ * Captures a feedback-detail screenshot with volatile fields (submitted
+ * timestamp, generated exploration ID, and report page URL) clamped to a
+ * single line and masked so random IDs and run timestamps do not shift layout.
+ */
+const expectFeedbackDetailScreenshotToMatch = async function (
+  user: LoggedInUser,
+  imageName: string,
+  scrollToSelector?: string
+): Promise<void> {
+  await user.page.evaluate(() => {
+    const style = document.createElement('style');
+    style.id = 'pw-stabilize-feedback-detail-fields';
+    style.textContent = `
+      .e2e-test-feedback-detail-exploration-value,
+      .e2e-test-feedback-detail-page-url-value,
+      .e2e-test-feedback-details-section .oppia-feedback-detail-field:first-child .oppia-feedback-detail-field-value {
+        display: block !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        max-width: 100% !important;
+      }
+    `;
+    document.head.appendChild(style);
+  });
+
+  try {
+    if (scrollToSelector) {
+      await user.page
+        .locator(scrollToSelector)
+        .evaluate(el => el.scrollIntoView({block: 'center'}));
+    }
+    const mask = [
+      user.page.locator('.e2e-test-feedback-detail-exploration-value'),
+      user.page.locator('.e2e-test-feedback-detail-page-url-value'),
+      user.page
+        .locator(
+          '.e2e-test-feedback-details-section .oppia-feedback-detail-field'
+        )
+        .first()
+        .locator('.oppia-feedback-detail-field-value'),
+    ];
+    await user.expectScreenshotToMatch(imageName, undefined, {mask});
+  } finally {
+    await user.page.evaluate(() => {
+      document.getElementById('pw-stabilize-feedback-detail-fields')?.remove();
+    });
+  }
+};
+
 test.describe('Lesson Creator', function () {
   test.describe.configure({mode: 'serial'});
 
@@ -230,7 +281,10 @@ test.describe('Lesson Creator', function () {
       'Typo'
     );
     await lessonCreator.verifyFeedbackDetailScreenshotSection();
-    await lessonCreator.expectScreenshotToMatch('reportEntryDetailedView');
+    await expectFeedbackDetailScreenshotToMatch(
+      lessonCreator,
+      'reportEntryDetailedView'
+    );
 
     await lessonCreator.verifyFeedbackDetailPageLessonContextSection(
       expId,
@@ -270,10 +324,11 @@ test.describe('Lesson Creator', function () {
       'Feedback status updated to compliment.'
     );
 
-    await lessonCreator.page
-      .locator('.e2e-test-feedback-detail-action-compliment-status-btn')
-      .evaluate(el => el.scrollIntoView({block: 'center'}));
-    await lessonCreator.expectScreenshotToMatch('feedbackAfterStatusChange');
+    await expectFeedbackDetailScreenshotToMatch(
+      lessonCreator,
+      'feedbackAfterStatusChange',
+      '.e2e-test-feedback-detail-action-compliment-status-btn'
+    );
 
     await lessonCreator.verifyExplorationFeedbackDetailView(
       'feedback',
