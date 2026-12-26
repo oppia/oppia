@@ -70,16 +70,5 @@ import {TranslationConfigurationTabComponent} from './translation-configuration-
     ContributorDashboardAdminPageRootComponent,
     TranslationConfigurationTabComponent,
   ],
-  entryComponents: [
-    CdAdminTranslationRoleEditorModal,
-    CdAdminQuestionRoleEditorModal,
-    ContributorDashboardAdminNavbarComponent,
-    ContributorAdminDashboardPageComponent,
-    ContributorDashboardAdminPageComponent,
-    ContributorAdminStatsTable,
-    TopicFilterComponent,
-    UsernameInputModal,
-    TranslationConfigurationTabComponent,
-  ],
 })
 export class ContributorDashboardAdminPageModule {}

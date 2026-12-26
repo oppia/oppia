@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for the CkEditor copy toolbar component.
  */
 
-// @ts-nocheck
-
 import {
   waitForAsync,
   ComponentFixture,
@@ -27,7 +25,6 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 
 import {
@@ -154,13 +151,7 @@ describe('Content language selector component', () => {
           useClass: MockEntityTranslationsService,
         },
       ],
-    })
-      .overrideModule(BrowserDynamicTestingModule, {
-        set: {
-          entryComponents: [SwitchContentLanguageRefreshRequiredModalComponent],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
     contentTranslationLanguageService = TestBed.inject(
       ContentTranslationLanguageService
     );
@@ -237,6 +228,7 @@ describe('Content language selector component', () => {
     );
 
     let response = {
+      autoGeneratableLanguageAccentCodes: [],
       languageAccentMasterList: {
         en: {
           'en-US': 'English (United States)',

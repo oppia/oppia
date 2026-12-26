@@ -37,7 +37,6 @@ import {
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {CdAdminQuestionRoleEditorModal} from './question-role-editor-modal/cd-admin-question-role-editor-modal.component';
 import {UsernameInputModal} from './username-input-modal/username-input-modal.component';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {UserInfo} from 'domain/user/user-info.model';
 import {ContributorAdminStatsTable} from './contributor-dashboard-tables/contributor-admin-stats-table.component';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -154,13 +153,7 @@ describe('Contributor dashboard Admin page', () => {
         ContributorDashboardAdminBackendApiService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    })
-      .overrideModule(BrowserDynamicTestingModule, {
-        set: {
-          entryComponents: [CdAdminTranslationRoleEditorModal],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ContributorAdminDashboardPageComponent);
     component = fixture.componentInstance;
@@ -792,6 +785,7 @@ describe('Contributor dashboard Admin page', () => {
           Promise.resolve({
             can_submit_questions: true,
             can_review_questions: true,
+            can_submit_translation_for_language_codes: [],
             can_review_translation_for_language_codes: [],
             can_review_voiceover_for_language_codes: [],
           })
@@ -831,6 +825,7 @@ describe('Contributor dashboard Admin page', () => {
           Promise.resolve({
             can_submit_questions: false,
             can_review_questions: true,
+            can_submit_translation_for_language_codes: [],
             can_review_translation_for_language_codes: ['en'],
             can_review_voiceover_for_language_codes: [],
           })
@@ -861,6 +856,7 @@ describe('Contributor dashboard Admin page', () => {
         Promise.resolve({
           can_submit_questions: false,
           can_review_questions: false,
+          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: [],
           can_review_voiceover_for_language_codes: [],
         })
@@ -932,6 +928,7 @@ describe('Contributor dashboard Admin page', () => {
           Promise.resolve({
             can_submit_questions: true,
             can_review_questions: true,
+            can_submit_translation_for_language_codes: [],
             can_review_translation_for_language_codes: [],
             can_review_voiceover_for_language_codes: [],
           })
@@ -971,6 +968,7 @@ describe('Contributor dashboard Admin page', () => {
           Promise.resolve({
             can_submit_questions: true,
             can_review_questions: false,
+            can_submit_translation_for_language_codes: [],
             can_review_translation_for_language_codes: [],
             can_review_voiceover_for_language_codes: [],
           })
@@ -1010,6 +1008,7 @@ describe('Contributor dashboard Admin page', () => {
           Promise.resolve({
             can_submit_questions: false,
             can_review_questions: true,
+            can_submit_translation_for_language_codes: [],
             can_review_translation_for_language_codes: [],
             can_review_voiceover_for_language_codes: [],
           })
@@ -1042,6 +1041,7 @@ describe('Contributor dashboard Admin page', () => {
         Promise.resolve({
           can_submit_questions: false,
           can_review_questions: true,
+          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: ['en'],
           can_review_voiceover_for_language_codes: [],
         })

@@ -16,7 +16,8 @@
  * @fileoverview Unit tests for the rule type selector component.
  */
 
-import {TestBed} from '@angular/core/testing';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {MatSelect} from '@angular/material/select';
 import {By} from '@angular/platform-browser';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
@@ -158,7 +159,7 @@ describe('Rule Type Selector', () => {
     component.localValue = 'HasElementXAtPositionY';
     const selectionSpy = spyOn(component.onSelectionChange, 'emit');
 
-    component.selectedRule(new Event('click'));
+    component.selectedRule();
 
     expect(selectionSpy).toHaveBeenCalledWith('HasElementXAtPositionY');
   });
@@ -186,5 +187,59 @@ describe('Rule Type Selector', () => {
     fixture.detectChanges();
 
     expect(option?.disabled).toBe(true);
+  });
+});
+
+class MockReplaceInputsWithEllipsesPipe {
+  transform(input: string): string {
+    return input;
+  }
+}
+
+describe('Rule Type Selector Component', () => {
+  let fixture: ComponentFixture<RuleTypeSelector>;
+  let component: RuleTypeSelector;
+
+  beforeEach(waitForAsync(() => {
+    TestBed.configureTestingModule({
+      declarations: [RuleTypeSelector],
+      providers: [
+        StateInteractionIdService,
+        {
+          provide: StateCustomizationArgsService,
+          useValue: {savedMemento: {}},
+        },
+        {
+          provide: ReplaceInputsWithEllipsesPipe,
+          useClass: MockReplaceInputsWithEllipsesPipe,
+        },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+  }));
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(RuleTypeSelector);
+    component = fixture.componentInstance;
+    TestBed.inject(StateInteractionIdService).savedMemento =
+      'ItemSelectionInput';
+  });
+
+  // A rule selected via the keyboard does not fire a click event on the
+  // option, so the change must be propagated from the mat-select's
+  // selectionChange event, which fires for both mouse and keyboard
+  // selections.
+  it('should emit the new rule type when the mat-select selection changes', () => {
+    fixture.detectChanges();
+    spyOn(component.onSelectionChange, 'emit');
+
+    component.localValue = 'ContainsAtLeastOneOf';
+    fixture.debugElement
+      .query(By.css('mat-select'))
+      .triggerEventHandler('selectionChange', {value: 'ContainsAtLeastOneOf'});
+
+    expect(component.onSelectionChange.emit).toHaveBeenCalledWith(
+      'ContainsAtLeastOneOf'
+    );
   });
 });
