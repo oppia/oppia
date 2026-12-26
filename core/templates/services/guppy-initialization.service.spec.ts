@@ -74,6 +74,9 @@ describe('GuppyInitializationService', () => {
     MockGuppy.active_guppy = null;
     createdGuppyDivs.forEach(guppyDiv => guppyDiv.remove());
     createdGuppyDivs = [];
+    // The service adds listeners to the window and the document, which are
+    // shared by all the tests, so they are removed after each test.
+    guppyInitializationService.ngOnDestroy();
   });
 
   it('should lazy load guppy css before creating guppy instances', () => {
@@ -262,5 +265,131 @@ describe('GuppyInitializationService', () => {
     expect(() => {
       guppyInitializationService.activate();
     }).not.toThrowError();
+  });
+
+  describe('when the editor may have moved', () => {
+    let editorContainer: HTMLElement;
+    let helpPanel: HTMLElement;
+
+    beforeEach(() => {
+      editorContainer = document.createElement('div');
+      const editor = document.createElement('div');
+      editor.classList.add('guppy-div-learner', 'guppy_inactive');
+      editorContainer.appendChild(editor);
+      document.body.appendChild(editorContainer);
+
+      helpPanel = document.createElement('div');
+      helpPanel.classList.add('guppy_help');
+      helpPanel.style.display = 'block';
+      document.body.appendChild(helpPanel);
+
+      guppyInitializationService.init('guppy-div-learner', 'placeholder');
+    });
+
+    afterEach(() => {
+      editorContainer.remove();
+      helpPanel.remove();
+      document.body.classList.remove('modal-open');
+    });
+
+    it('should hide the help panels if the element contains an editor', () => {
+      editorContainer.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('none');
+    });
+
+    it('should keep the help panels open if the element has no editor', () => {
+      helpPanel.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('block');
+    });
+
+    it('should keep the help panels open if the page itself is scrolled', () => {
+      document.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('block');
+    });
+
+    it('should hide the help panels if the page is scrolled behind a modal', () => {
+      document.body.classList.add('modal-open');
+
+      document.dispatchEvent(new Event('scroll'));
+
+      expect(helpPanel.style.display).toBe('none');
+    });
+
+    it('should hide the help panels if the window is resized', () => {
+      window.dispatchEvent(new Event('resize'));
+
+      expect(helpPanel.style.display).toBe('none');
+    });
+
+    it('should reopen a hidden help panel at its top', () => {
+      helpPanel.style.height = '20px';
+      helpPanel.style.overflowY = 'auto';
+      const tallContent = document.createElement('div');
+      tallContent.style.height = '100px';
+      helpPanel.appendChild(tallContent);
+      helpPanel.scrollTop = 50;
+      expect(helpPanel.scrollTop).toBe(50);
+
+      window.dispatchEvent(new Event('resize'));
+      expect(helpPanel.style.display).toBe('none');
+      // The scrollTop of a hidden element is always 0, so the panel is shown
+      // again before its scroll position is checked.
+      helpPanel.style.display = 'block';
+
+      expect(helpPanel.scrollTop).toBe(0);
+    });
+  });
+
+  it('should add the scroll and resize listeners only once', () => {
+    const documentListenerSpy = spyOn(
+      document,
+      'addEventListener'
+    ).and.callThrough();
+    const windowListenerSpy = spyOn(
+      window,
+      'addEventListener'
+    ).and.callThrough();
+
+    guppyInitializationService.init('guppy-div-creator', 'placeholder');
+    guppyInitializationService.init('guppy-div-creator', 'placeholder');
+
+    expect(
+      documentListenerSpy.calls.allArgs().filter(args => args[0] === 'scroll')
+        .length
+    ).toBe(1);
+    expect(
+      windowListenerSpy.calls
+        .allArgs()
+        .filter(args => String(args[0]) === 'resize').length
+    ).toBe(1);
+  });
+
+  it('should remove the scroll and resize listeners when destroyed', () => {
+    const documentAddSpy = spyOn(
+      document,
+      'addEventListener'
+    ).and.callThrough();
+    const windowAddSpy = spyOn(window, 'addEventListener').and.callThrough();
+    const documentRemoveSpy = spyOn(
+      document,
+      'removeEventListener'
+    ).and.callThrough();
+    const windowRemoveSpy = spyOn(
+      window,
+      'removeEventListener'
+    ).and.callThrough();
+
+    guppyInitializationService.init('guppy-div-creator', 'placeholder');
+    guppyInitializationService.ngOnDestroy();
+
+    expect(documentRemoveSpy.calls.allArgs()).toContain(
+      documentAddSpy.calls.allArgs().find(args => args[0] === 'scroll')
+    );
+    expect(windowRemoveSpy.calls.allArgs()).toContain(
+      windowAddSpy.calls.allArgs().find(args => String(args[0]) === 'resize')
+    );
   });
 });
