@@ -245,6 +245,10 @@ const browseLessonButtonSelector =
   '.e2e-test-splash-page .e2e-test-explore-lessons-btn';
 
 // Topic page.
+const oppiaTopicTitleSelector = '.oppia-topic-title';
+const navbarBackButtonSelector = '.oppia-navbar-back-button';
+const topicDescriptionSelector = '.e2e-test-topic-description';
+const reviewCardTitleSelector = '.oppia-subtopic-title';
 const lessonsTabButtonSelector = '.e2e-test-lesson-tab-link';
 const lessonsTabContainerSelector = '.e2e-test-lessons-tab-container';
 const practiceTabButtonSelector = '.e2e-test-practice-tab-link';
@@ -260,6 +264,7 @@ const revisionTabButtonSelector = '.e2e-test-study-tab-link';
 const revisionTabSelector = 'subtopics-list';
 const mathClassroomUrl = testConstants.URLs.MathClassroom;
 const subtopicTitleInStudyTabSelector = '.subtopic-title';
+const subtopicViewerContainerSelector = '.oppia-subtopic-viewer-container';
 const newSubtopicViewerContainerSelector = '.new-subtopic-viewer-container';
 const studyGuideTitleSelector = `${newSubtopicViewerContainerSelector} .content-title`;
 const studyGuideSectionSelector = `${newSubtopicViewerContainerSelector} .card`;
@@ -2546,7 +2551,7 @@ export class LoggedOutUser extends BaseUser {
   /**
    * Navigates to the revision tab in the topic page.
    */
-  async navigateToRevisionTabInTopic(): Promise<void> {
+  async navigateToStudyTab(): Promise<void> {
     await this.expectElementToBeVisible(revisionTabButtonSelector);
     await this.clickOnElementWithSelector(revisionTabButtonSelector);
 
@@ -2585,7 +2590,7 @@ export class LoggedOutUser extends BaseUser {
     }
 
     await this.clickOnElement(subtopicCards[cardIndex]);
-    await this.expectElementToBeVisible(newSubtopicViewerContainerSelector);
+    await this.expectElementToBeVisible(subtopicViewerContainerSelector);
     await this.expectElementToBeVisible(subtopicTitleInStudyTabSelector, false);
     showMessage(`Opened the study guide for ${subtopicName}.`);
   }
@@ -4856,6 +4861,42 @@ export class LoggedOutUser extends BaseUser {
     }
     await expect(activeTestimonialName).toContainText(firstName);
     showMessage('The testimonial carousel in teach page is working correctly.');
+  }
+
+  /**
+   * Returns to the topic page after completing an exploration.
+   */
+  async returnToTopicPageAfterCompletingExploration(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.returnToStoryFromLastState();
+      await this.expectElementToBeVisible(navbarBackButtonSelector);
+      await this.clickAndWaitForNavigation(navbarBackButtonSelector, true);
+    } else {
+      await this.expectElementToBeVisible(oppiaTopicTitleSelector);
+      await this.clickAndWaitForNavigation(oppiaTopicTitleSelector, true);
+    }
+
+    await this.expectElementToBeVisible(topicDescriptionSelector);
+    await this.expectElementToBeVisible(topicViewerContainerSelector);
+    showMessage('Returned to topic page after completing exploration.');
+  }
+
+  /**
+   * Checks that the review card has the expected title and description content.
+   * @param {string} reviewCardTitle - The expected title of the review card.
+   * @param {string} reviewCardDescription - The expected description text.
+   */
+  async expectReviewCardToHaveContent(
+    reviewCardTitle: string,
+    reviewCardDescription: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(reviewCardTitleSelector);
+    await this.expectTextContentToBe(reviewCardTitleSelector, reviewCardTitle);
+    await this.expectTextContentToContain(
+      subtopicViewerContainerSelector,
+      reviewCardDescription
+    );
+    showMessage(`Review card for ${reviewCardTitle} has expected content.`);
   }
 
   /**
