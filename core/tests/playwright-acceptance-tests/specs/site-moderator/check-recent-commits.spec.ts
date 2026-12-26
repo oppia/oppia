@@ -20,6 +20,7 @@
  */
 
 import testConstants from '../../utilities/common/test-constants';
+import {NavigationUtils} from '../../utilities/common/navigation-utils';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {Moderator} from '../../utilities/user/moderator';
 import {test} from '@playwright/test';
@@ -73,7 +74,8 @@ test.describe('Site Moderator', function () {
   });
 
   test('should be able verify display of recent commits table', async function () {
-    await siteModerator.navigateToModeratorPage();
+    const navigationUtils = new NavigationUtils(siteModerator);
+    await navigationUtils.navigateToModeratorPage();
     await siteModerator.expectScreenshotToMatch('siteModeratorPage');
 
     await siteModerator.expectNumberOfRecentCommits(2);

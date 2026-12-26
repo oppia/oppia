@@ -18,10 +18,7 @@
 
 import {Page, expect} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
-import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
-
-const moderatorPageUrl = testConstants.URLs.ModeratorPage;
 
 const moderatorPageContainerSelector = '.e2e-test-moderator-page';
 const commitRowSelector = '.e2e-test-commit-row';
@@ -38,13 +35,6 @@ interface CommitProperties {
 }
 
 export class Moderator extends BaseUser {
-  /**
-   * Navigates to the moderator page.
-   */
-  async navigateToModeratorPage(): Promise<void> {
-    await this.goto(moderatorPageUrl);
-  }
-
   /**
    * Function to view a specific recent commit.
    * @param {number} commitIndex - The index of the commit to view.
