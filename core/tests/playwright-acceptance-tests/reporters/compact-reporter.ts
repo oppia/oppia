@@ -23,11 +23,24 @@ import type {
   FullResult,
 } from '@playwright/test/reporter';
 
+import {renameSync, writeFileSync} from 'fs';
+import {collectScreenshotMismatches} from './screenshot-diagnostics';
+import type {ScreenshotComparison} from './screenshot-diagnostics';
+
+interface TestScreenshotDiagnostics {
+  testId: string;
+  test: string;
+  project: string;
+  retry: number;
+  comparisons: ScreenshotComparison[];
+}
+
 export default class CompactReporter implements Reporter {
   private passed = 0;
   private failed = 0;
   private skipped = 0;
   private lastSuiteTitle: string | null = null;
+  private screenshotDiagnostics: TestScreenshotDiagnostics[] = [];
 
   onStdOut(chunk: string | Buffer): void {
     process.stdout.write(chunk);
@@ -70,6 +83,8 @@ export default class CompactReporter implements Reporter {
         console.log(`\n${result.error.stack}`);
       }
 
+      this.collectScreenshotDiagnostics(test, result);
+
       const runningInCI = !!process.env.CI;
       if (runningInCI) {
         // eslint-disable-next-line no-console
@@ -90,7 +105,67 @@ export default class CompactReporter implements Reporter {
     }
   }
 
+  private collectScreenshotDiagnostics(
+    test: TestCase,
+    result: TestResult
+  ): void {
+    if (
+      !process.env.PLAYWRIGHT_SCREENSHOT_DIAGNOSTICS_PATH ||
+      result.status === test.expectedStatus
+    ) {
+      return;
+    }
+
+    const project = test.parent.project();
+
+    if (!project) {
+      return;
+    }
+
+    const comparisons = collectScreenshotMismatches(
+      result.steps,
+      project.outputDir
+    );
+
+    if (!comparisons.length) {
+      return;
+    }
+
+    this.screenshotDiagnostics.push({
+      testId: test.id,
+      test: test.titlePath().slice(2).join(' › '),
+      project: project.name,
+      retry: result.retry,
+      comparisons,
+    });
+  }
+
+  private writeScreenshotDiagnostics(): void {
+    const diagnosticsPath = process.env.PLAYWRIGHT_SCREENSHOT_DIAGNOSTICS_PATH;
+
+    if (!diagnosticsPath || !this.screenshotDiagnostics.length) {
+      return;
+    }
+
+    const temporaryPath = `${diagnosticsPath}.tmp`;
+
+    try {
+      writeFileSync(
+        temporaryPath,
+        JSON.stringify({tests: this.screenshotDiagnostics}, null, 2),
+        'utf8'
+      );
+      renameSync(temporaryPath, diagnosticsPath);
+    } catch (error) {
+      process.stderr.write(
+        `Unable to write screenshot diagnostics: ${String(error)}\n`
+      );
+    }
+  }
+
   onEnd(result: FullResult): void {
+    this.writeScreenshotDiagnostics();
+
     // eslint-disable-next-line no-console
     console.log(
       `\n${this.passed} passed, ${this.failed} failed, ${this.skipped} skipped\n`
