@@ -171,6 +171,12 @@ DIRS_TO_ADD_TO_SYS_PATH = [
     THIRD_PARTY_PYTHON_LIBS_DIR,
 ]
 
+# When this environment variable is set to '1', backend tests that are marked
+# as scalability tests are skipped. Scalability tests intentionally create a
+# lot of data, so they are slow and don't need to block pre-push checks. They
+# still run in CI and in normal local test runs, where this is unset.
+SKIP_SCALABILITY_TESTS_ENV_VAR = 'OPPIA_SKIP_SCALABILITY_TESTS'
+
 CHROME_PATHS = [
     # Unix.
     '/usr/bin/google-chrome',

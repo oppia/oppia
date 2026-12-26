@@ -42,12 +42,14 @@ class PrePushHookTests(test_utils.GenericTestBase):
         process = subprocess.Popen(
             ['echo', 'test'], stdout=subprocess.PIPE, stderr=subprocess.PIPE
         )
+        self.popen_cmds: List[List[str]] = []
 
         def mock_popen(  # pylint: disable=unused-argument
             cmd_tokens: List[str],
             stdout: int = subprocess.PIPE,
             stderr: int = subprocess.PIPE,
         ) -> subprocess.Popen[bytes]:  # pylint: disable=unsubscriptable-object
+            self.popen_cmds.append(cmd_tokens)
             return process
 
         def mock_get_remote_name() -> str:
@@ -62,7 +64,10 @@ class PrePushHookTests(test_utils.GenericTestBase):
             unused_remote_branch: Optional[str] = None,
         ) -> Dict[str, Tuple[List[bytes], List[bytes]]]:
             return {
-                'branch1': ([b'A:file1', b'M:file2'], [b'file1', b'file2']),
+                'branch1': (
+                    [b'A:file1.py', b'M:file2.py'],
+                    [b'file1.py', b'file2.py'],
+                ),
                 'branch2': ([], []),
             }
 
@@ -85,8 +90,10 @@ class PrePushHookTests(test_utils.GenericTestBase):
             return self.linter_code
 
         self.mypy_check_code = 0
+        self.mypy_files_checked: List[str] = []
 
-        def mock_execute_mypy_checks() -> int:
+        def mock_execute_mypy_checks(files: List[str]) -> int:
+            self.mypy_files_checked.extend(files)
             return self.mypy_check_code
 
         self.does_diff_include_ts_files = False
@@ -153,7 +160,20 @@ class PrePushHookTests(test_utils.GenericTestBase):
 
     def test_execute_mypy_checks(self) -> None:
         with self.popen_swap:
-            self.assertEqual(pre_push_hook.execute_mypy_checks(), 0)
+            self.assertEqual(
+                pre_push_hook.execute_mypy_checks(['file1.py', 'file2.py']), 0
+            )
+        self.assertEqual(
+            self.popen_cmds[-1],
+            [
+                pre_push_hook.PYTHON_CMD,
+                '-m',
+                pre_push_hook.MYPY_TYPE_CHECK_MODULE,
+                '--files',
+                'file1.py',
+                'file2.py',
+            ],
+        )
 
     def test_run_script_and_get_returncode(self) -> None:
         with self.popen_swap:
@@ -673,6 +693,7 @@ class PrePushHookTests(test_utils.GenericTestBase):
                         with self.execute_mypy_checks_swap:
                             with self.swap_check_backend_python_libs:
                                 pre_push_hook.main(args=[])
+        self.assertEqual(self.mypy_files_checked, ['file1.py', 'file2.py'])
 
     def test_main_exits_when_mismatches_exist_in_backend_python_libs(
         self,
@@ -864,5 +885,6 @@ class PrePushHookTests(test_utils.GenericTestBase):
             pre_push_hook.main([])
 
         start_linter_mock.assert_not_called()
+        mypy_mock.assert_not_called()
         exit_mock.assert_not_called()
         run_script_mock.assert_called()
