@@ -19,6 +19,8 @@
  * TM.SE Topic manager create and edit questions in skills dashboard
  */
 
+import {test} from '@playwright/test';
+import {PracticeQuestionSubmitter} from '../../utilities/user/practice-question-submitter';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
@@ -30,63 +32,43 @@ import {TopicManager} from '../../utilities/user/topic-manager';
 
 const ROLES = testConstants.Roles;
 
-describe('Topic Manager', function () {
-  let topicManager: TopicManager & CurriculumAdmin & ExplorationEditor;
-  let curriculumAdmin: CurriculumAdmin & ExplorationEditor;
+test.use({actionTimeout: 30000});
 
-  beforeAll(async function () {
-    curriculumAdmin = await UserFactory.createNewUser(
+test.describe.serial('Topic Manager', function () {
+  test.setTimeout(600000);
+  let topicManager: TopicManager &
+    CurriculumAdmin &
+    ExplorationEditor &
+    PracticeQuestionSubmitter;
+
+  test.beforeAll(async function ({browser}) {
+    const curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_adm@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
-
-    const explorationId =
-      await curriculumAdmin.createAndPublishExplorationWithCards(
-        'Solving problems without a calculator',
-        'Mathematics'
-      );
-    await curriculumAdmin.createAndPublishTopic(
+    await curriculumAdmin.createTopic(
       'Arithmetic Operations',
+      'arithmetic-operations',
+      true
+    );
+    await curriculumAdmin.createSkillForTopic(
       'Addition',
-      'Addition'
-    );
-    await curriculumAdmin.addStoryToTopic(
-      'The Broken Calculator',
-      'the-broken-calculator',
       'Arithmetic Operations'
-    );
-    await curriculumAdmin.addChapter(
-      'Solving problems without a calculator',
-      explorationId
-    );
-    await curriculumAdmin.createAndPublishClassroom(
-      'Maths',
-      'maths',
-      'Arithmetic Operations'
-    );
-
-    // Create more topics and skills.
-    await curriculumAdmin.createTopic('Whole Numbers', 'whole-numbers');
-    await curriculumAdmin.createSkillFromSkillsDashboard(
-      'Subtraction',
-      'Review Material for Subtraction'
-    );
-    await curriculumAdmin.createSkillFromSkillsDashboard(
-      'Word Problems',
-      'Review Material for Word Problems'
     );
 
     // Create topic manager user.
     topicManager = await UserFactory.createNewUser(
       'topicManager',
       'topic_manager@example.com',
+      browser,
       [ROLES.TOPIC_MANAGER],
       'Arithmetic Operations'
     );
-  }, 600000);
+  });
 
-  it('should be able to add questions to skills using the skill editor', async function () {
+  test('should be able to add questions to skills using the skill editor', async function () {
     await topicManager.openSkillEditor('Addition');
     await topicManager.addMisconception(
       'Lining up the numbers incorrectly',
@@ -106,7 +88,7 @@ describe('Topic Manager', function () {
     await topicManager.editDefaultResponseFeedbackInExplorationEditorPage(
       'Wrong Answer. Please try again'
     );
-    await topicManager.addHintToState('Select button half of the image.');
+    await topicManager.addHintToState('Select bottom half of the image.');
     await topicManager.saveQuestion();
     await topicManager.expectQuestionToBeVisible(
       'Select bottom half of the image'
@@ -403,29 +385,12 @@ describe('Topic Manager', function () {
     );
     await topicManager.saveQuestion();
     await topicManager.expectQuestionToBeVisible('Enter 160km.');
-
-    // Navigate to the preview tab.
-    // TODO(#23453): Currently, there is issue where all questions are not previewed
-    // await topicManager.navigateToSkillPreviewTab();
-    // in the preview tab. Once fixed, uncomment the below line.
-    // for (const question of [
-    //   'Select bottom half of the image',
-    //   'Select any one correct option.',
-    //   'Select the correct option.',
-    //   'Enter text input.',
-    //   'Drag and Drop Sort',
-    //   'Enter Number less than 1000',
-    //   'Enter 1/2',
-    //   'Enter 160km',
-    // ]) {
-    //   await topicManager.expectQuestionToPreviewProperly(question);
-    // }
   });
 
-  it('should be able to edit questions in skills editor', async function () {
+  test('should be able to edit questions in skills editor', async function () {
     await topicManager.openSkillEditor('Addition');
     await topicManager.updateRubric('Hard', 'This is for hard questions.');
-    await topicManager.publishSkillChanges();
+    await topicManager.publishUpdatedSkill('Update hard difficulty rubric.');
 
     await topicManager.navigateToSkillQuestionEditorTab();
     await topicManager.openQuestionEditor('Enter 160km.');
@@ -438,17 +403,11 @@ describe('Topic Manager', function () {
     );
 
     await topicManager.expectScreenshotToMatch(
-      'updatedQuestionInQuestionEditor',
-      __dirname
+      'updatedQuestionInQuestionEditor'
     );
-
-    // TODO(#23439): Currently, the input field is covered by submit and cancel button.
-    // Once fixed, uncomment step and expectation below.
-    // await topicManager.updateResponse(0, '25km', 'This is the new feedback.');
-    // await topicManager.expectSaveQuestionButtonToBeEnabled();
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
