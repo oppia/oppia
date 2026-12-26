@@ -5092,6 +5092,68 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
             ['0', 'A'],
         )
 
+    def test_translation_accuracy_is_updated_when_suggestion_is_submitted(
+        self,
+    ) -> None:
+        change_dict = self._set_up_topics_and_stories_for_translations()
+        initial_suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '0',
+            1,
+            self.author_id,
+            change_dict,
+            'description',
+        )
+        suggestion_services.update_translation_contribution_stats_at_submission(
+            suggestion_services.get_suggestion_by_id(
+                initial_suggestion.suggestion_id
+            )
+        )
+        suggestion_services.accept_suggestion(
+            initial_suggestion.suggestion_id,
+            self.reviewer_id,
+            'Accepted',
+            'Accepted',
+        )
+        suggestion_services.update_translation_review_stats(
+            suggestion_services.get_suggestion_by_id(
+                initial_suggestion.suggestion_id
+            )
+        )
+        translation_submitter_total_stats_model = suggestion_models.TranslationSubmitterTotalContributionStatsModel.get(
+            'hi', self.author_id
+        )
+        assert translation_submitter_total_stats_model is not None
+        self.assertEqual(
+            translation_submitter_total_stats_model.overall_accuracy, 100.0
+        )
+
+        latest_suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '1',
+            1,
+            self.author_id,
+            self._get_change_with_normalized_string(),
+            'description',
+        )
+        suggestion_services.update_translation_contribution_stats_at_submission(
+            suggestion_services.get_suggestion_by_id(
+                latest_suggestion.suggestion_id
+            )
+        )
+
+        # 1 of the 2 submitted translations is accepted, in the same way as
+        # GenerateContributorAdminStatsJob calculates the accuracy.
+        translation_submitter_total_stats_model = suggestion_models.TranslationSubmitterTotalContributionStatsModel.get(
+            'hi', self.author_id
+        )
+        assert translation_submitter_total_stats_model is not None
+        self.assertEqual(
+            translation_submitter_total_stats_model.overall_accuracy, 50.0
+        )
+
     def test_update_translation_review_stats_when_suggestion_is_rejected(
         self,
     ) -> None:
@@ -10605,3 +10667,104 @@ class ContributorCertificateTests(test_utils.GenericTestBase):
                 self.from_date,
                 self.to_date,
             )
+
+
+class OverallAccuracyUnitTests(test_utils.GenericTestBase):
+    """Tests that the overall accuracy of submitters is calculated in the same
+    way as in GenerateContributorAdminStatsJob.
+    """
+
+    def _create_translation_submitter_total_stats(
+        self, submitted_count: int, accepted_count: int
+    ) -> suggestion_registry.TranslationSubmitterTotalContributionStats:
+        """Returns translation submitter total stats with the given counts and
+        an outdated accuracy of 100.
+        """
+        return suggestion_registry.TranslationSubmitterTotalContributionStats(
+            language_code='hi',
+            contributor_id='user_id',
+            topic_ids_with_translation_submissions=['topic_id'],
+            recent_review_outcomes=[],
+            recent_performance=0,
+            overall_accuracy=100.0,
+            submitted_translations_count=submitted_count,
+            submitted_translation_word_count=submitted_count,
+            accepted_translations_count=accepted_count,
+            accepted_translations_without_reviewer_edits_count=0,
+            accepted_translation_word_count=accepted_count,
+            rejected_translations_count=0,
+            rejected_translation_word_count=0,
+            first_contribution_date=datetime.date(2023, 1, 1),
+            last_contribution_date=datetime.date(2023, 1, 1),
+        )
+
+    def _create_question_submitter_total_stats(
+        self, submitted_count: int, accepted_count: int
+    ) -> suggestion_registry.QuestionSubmitterTotalContributionStats:
+        """Returns question submitter total stats with the given counts and an
+        outdated accuracy of 100.
+        """
+        return suggestion_registry.QuestionSubmitterTotalContributionStats(
+            contributor_id='user_id',
+            topic_ids_with_question_submissions=['topic_id'],
+            recent_review_outcomes=[],
+            recent_performance=0,
+            overall_accuracy=100.0,
+            submitted_questions_count=submitted_count,
+            accepted_questions_count=accepted_count,
+            accepted_questions_without_reviewer_edits_count=0,
+            rejected_questions_count=0,
+            first_contribution_date=datetime.date(2023, 1, 1),
+            last_contribution_date=datetime.date(2023, 1, 1),
+        )
+
+    def test_get_overall_accuracy_rounds_to_two_decimal_places(self) -> None:
+        self.assertEqual(suggestion_services.get_overall_accuracy(1, 2), 50.0)
+        self.assertEqual(suggestion_services.get_overall_accuracy(2, 3), 66.67)
+        self.assertEqual(
+            suggestion_services.get_overall_accuracy(10, 11), 90.91
+        )
+
+    def test_translation_accuracy_is_updated_when_suggestion_is_accepted(
+        self,
+    ) -> None:
+        stats = self._create_translation_submitter_total_stats(3, 1)
+
+        suggestion_services.increment_translation_submitter_total_stats_at_review(
+            stats, 1, True, False
+        )
+
+        self.assertEqual(stats.overall_accuracy, 66.67)
+
+    def test_translation_accuracy_is_updated_when_suggestion_is_rejected(
+        self,
+    ) -> None:
+        stats = self._create_translation_submitter_total_stats(2, 1)
+
+        suggestion_services.increment_translation_submitter_total_stats_at_review(
+            stats, 1, False, False
+        )
+
+        self.assertEqual(stats.overall_accuracy, 50.0)
+
+    def test_question_accuracy_is_updated_when_suggestion_is_accepted(
+        self,
+    ) -> None:
+        stats = self._create_question_submitter_total_stats(3, 1)
+
+        suggestion_services.increment_question_submitter_total_stats_at_review(
+            stats, True, False
+        )
+
+        self.assertEqual(stats.overall_accuracy, 66.67)
+
+    def test_question_accuracy_is_updated_when_suggestion_is_rejected(
+        self,
+    ) -> None:
+        stats = self._create_question_submitter_total_stats(2, 1)
+
+        suggestion_services.increment_question_submitter_total_stats_at_review(
+            stats, False, False
+        )
+
+        self.assertEqual(stats.overall_accuracy, 50.0)
