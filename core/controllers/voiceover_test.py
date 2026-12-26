@@ -18,9 +18,11 @@ from __future__ import annotations
 
 import datetime
 import uuid
+from unittest import mock
 
 from core import constants, feature_flag_list, feconf
 from core.domain import (
+    beam_job_services,
     cloud_task_domain,
     exp_domain,
     exp_fetchers,
@@ -41,6 +43,7 @@ from core.domain import (
     voiceover_domain,
     voiceover_services,
 )
+from core.jobs.batch_jobs import synthesize_voiceover_by_language_accent_jobs
 from core.tests import test_utils
 
 from typing import Dict
@@ -76,19 +79,19 @@ class VoiceoverAdminPageHandlerTests(test_utils.GenericTestBase):
 
 
 class VoiceoverLanguageCodesMappingHandlerTests(test_utils.GenericTestBase):
-    """The class validates language accent codes mapping field should
-    update correctly.
-    """
+    """Tests for saving accent settings and starting background synthesis."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(self.VOICEOVER_ADMIN_EMAIL, self.VOICEOVER_ADMIN_USERNAME)
+        self.set_voiceover_admin([self.VOICEOVER_ADMIN_USERNAME])
+        self.login(self.VOICEOVER_ADMIN_EMAIL, is_super_admin=True)
+        self.addCleanup(self.logout)
 
     @test_utils.enable_feature_flags(
         [feature_flag_list.FeatureNames.ENABLE_BACKGROUND_VOICEOVER_SYNTHESIS]
     )
     def test_put_language_accent_codes_mapping_correctly(self) -> None:
-        self.signup(self.VOICEOVER_ADMIN_EMAIL, self.VOICEOVER_ADMIN_USERNAME)
-        self.set_voiceover_admin([self.VOICEOVER_ADMIN_USERNAME])
-        self.login(self.VOICEOVER_ADMIN_EMAIL, is_super_admin=True)
-        csrf_token = self.get_new_csrf_token()
-
         initial_language_codes_mapping: Dict[str, Dict[str, bool]] = (
             voiceover_services.get_all_language_accent_codes_for_voiceovers()
         )
@@ -99,10 +102,15 @@ class VoiceoverLanguageCodesMappingHandlerTests(test_utils.GenericTestBase):
         }
         payload = {'language_codes_mapping': expected_language_codes_mapping}
 
-        self.put_json(
-            feconf.VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL,
-            payload,
-            csrf_token=csrf_token,
+        with mock.patch.object(beam_job_services, 'run_beam_job') as run_job:
+            self.put_json(
+                feconf.VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL,
+                payload,
+                csrf_token=self.get_new_csrf_token(),
+            )
+        run_job.assert_called_once_with(
+            job_class=synthesize_voiceover_by_language_accent_jobs.VoiceoverSynthesisByAccentJob,
+            parameterized_args={'language_accent_code': 'en-US'},
         )
 
         language_codes_mapping: Dict[str, Dict[str, bool]] = (
@@ -112,21 +120,81 @@ class VoiceoverLanguageCodesMappingHandlerTests(test_utils.GenericTestBase):
             language_codes_mapping, expected_language_codes_mapping
         )
 
-        self.logout()
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BACKGROUND_VOICEOVER_SYNTHESIS]
+    )
+    def test_retired_accent_is_saved_without_starting_generation(self) -> None:
+        mapping = {'en': {'en-ZZ': True}}
+
+        with mock.patch.object(beam_job_services, 'run_beam_job') as run_job:
+            self.put_json(
+                feconf.VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL,
+                {'language_codes_mapping': mapping},
+                csrf_token=self.get_new_csrf_token(),
+            )
+        run_job.assert_not_called()
+        self.assertDictEqual(
+            voiceover_services.get_all_language_accent_codes_for_voiceovers(),
+            mapping,
+        )
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BACKGROUND_VOICEOVER_SYNTHESIS]
+    )
+    def test_only_newly_enabled_accent_starts_generation(self) -> None:
+        voiceover_services.save_language_accent_support(
+            {'en': {'en-US': False, 'en-ZZ': True}}
+        )
+        mapping = {'en': {'en-US': True, 'en-ZZ': True}}
+
+        with mock.patch.object(beam_job_services, 'run_beam_job') as run_job:
+            self.put_json(
+                feconf.VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL,
+                {'language_codes_mapping': mapping},
+                csrf_token=self.get_new_csrf_token(),
+            )
+
+        run_job.assert_called_once_with(
+            job_class=synthesize_voiceover_by_language_accent_jobs.VoiceoverSynthesisByAccentJob,
+            parameterized_args={'language_accent_code': 'en-US'},
+        )
+        self.assertDictEqual(
+            voiceover_services.get_all_language_accent_codes_for_voiceovers(),
+            mapping,
+        )
+
+    @test_utils.enable_feature_flags([])
+    def test_no_generation_when_background_synthesis_is_disabled(self) -> None:
+        with mock.patch.object(beam_job_services, 'run_beam_job') as run_job:
+            self.put_json(
+                feconf.VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL,
+                {'language_codes_mapping': {'en': {'en-US': True}}},
+                csrf_token=self.get_new_csrf_token(),
+            )
+        run_job.assert_not_called()
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BACKGROUND_VOICEOVER_SYNTHESIS]
+    )
+    def test_no_generation_for_already_enabled_accent(self) -> None:
+        mapping = {'en': {'en-US': True}}
+        voiceover_services.save_language_accent_support(mapping)
+        with mock.patch.object(beam_job_services, 'run_beam_job') as run_job:
+            self.put_json(
+                feconf.VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL,
+                {'language_codes_mapping': mapping},
+                csrf_token=self.get_new_csrf_token(),
+            )
+        run_job.assert_not_called()
 
     def test_invalid_language_accent_codes_mapping_raise_error(self) -> None:
-        self.signup(self.VOICEOVER_ADMIN_EMAIL, self.VOICEOVER_ADMIN_USERNAME)
-        self.set_voiceover_admin([self.VOICEOVER_ADMIN_USERNAME])
-        self.login(self.VOICEOVER_ADMIN_EMAIL, is_super_admin=True)
-        csrf_token = self.get_new_csrf_token()
-
         invalid_language_codes_mapping = {'en': 'en-US'}
         payload = {'language_codes_mapping': invalid_language_codes_mapping}
 
         response_dict = self.put_json(
             feconf.VOICEOVER_LANGUAGE_CODES_MAPPING_HANDLER_URL,
             payload,
-            csrf_token=csrf_token,
+            csrf_token=self.get_new_csrf_token(),
             expected_status_int=400,
         )
         self.assertEqual(
@@ -136,8 +204,6 @@ class VoiceoverLanguageCodesMappingHandlerTests(test_utils.GenericTestBase):
             'Schema validation for \'language_codes_mapping\' failed: '
             'Expected dict, received en-US',
         )
-
-        self.logout()
 
 
 class EntityVoiceoversBulkHandlerTests(test_utils.GenericTestBase):
