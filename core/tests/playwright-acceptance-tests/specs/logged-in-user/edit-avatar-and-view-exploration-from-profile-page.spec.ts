@@ -57,6 +57,11 @@ test.describe('Logged-in User', function () {
     await loggedInUser.verifyProfilePicUpdate();
   });
 
+  test('should open and close the navbar dropdowns', async function () {
+    await loggedInUser.navigateToProfilePage('loggedInUser');
+    await loggedInUser.expectNavbarDropdownsToOpenAndClose();
+  });
+
   // The logged-in user can view created explorations in their profile page.
   test('should display created explorations on profile page', async function () {
     await loggedInUser.navigateToProfilePageUsingProfileDropdown();

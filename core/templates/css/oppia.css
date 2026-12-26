@@ -1089,7 +1089,7 @@ textarea {
 
 /* Show the navbar submenu dropdowns on-hover rather than on-click, if the
    screen size is large enough. */
-@media (min-width: 768px) {
+@media (min-width: 768px) and (hover: hover) {
   .nav .dropdown:hover > .dropdown-menu {
     display: block;
   }
