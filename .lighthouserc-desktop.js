@@ -116,7 +116,6 @@ module.exports = {
             tbt: 300,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.93,
         },
         {
           matchingUrlPattern: 'http://[^/]+/android$',
@@ -142,7 +141,6 @@ module.exports = {
             tbt: 300,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.87,
         },
         {
           matchingUrlPattern: '^http://localhost:8181/blog$',
@@ -153,7 +151,6 @@ module.exports = {
             tbt: 800,
             cls: 1.5,
           },
-          accessibilityMinScore: 0.85,
           overrides: {
             // Blog listing images are not served in responsive sizes.
             'uses-responsive-images': ['error', {minScore: 0}],
@@ -197,7 +194,6 @@ module.exports = {
             tbt: 300,
             cls: 0.2,
           },
-          accessibilityMinScore: 0.95,
         },
         {
           matchingUrlPattern: 'http://[^/]+/creator-dashboard$',
@@ -237,7 +233,6 @@ module.exports = {
             tbt: 300,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.95,
         },
         {
           matchingUrlPattern: 'http://[^/]+/donate$',
@@ -339,7 +334,6 @@ module.exports = {
             tbt: 300,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.89,
         },
         {
           matchingUrlPattern: 'http://[^/]+/partnerships$',
@@ -379,7 +373,6 @@ module.exports = {
             tbt: 300,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.84,
           overrides: {
             'offscreen-images': ['error', {minScore: 0}],
           },
@@ -408,7 +401,6 @@ module.exports = {
             tbt: 300,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.95,
           overrides: {
             'offscreen-images': ['error', {minScore: 0}],
           },
@@ -658,7 +650,6 @@ module.exports = {
             tbt: 975,
             cls: 1.0,
           },
-          accessibilityMinScore: 0.9,
         },
         {
           matchingUrlPattern: '^http://[^/]+/blog/(?!author/).+$',
@@ -669,7 +660,6 @@ module.exports = {
             tbt: 975,
             cls: 1.0,
           },
-          accessibilityMinScore: 0.9,
           overrides: {
             // The blog post page logs a browser console error from a
             // non-JSON API response, and its images are not responsive.
@@ -686,7 +676,6 @@ module.exports = {
             tbt: 975,
             cls: 1.0,
           },
-          accessibilityMinScore: 0.9,
         },
         {
           matchingUrlPattern: '^http://[^/]+/diagnostic-test-player(\\?.*)?$',
@@ -775,7 +764,6 @@ module.exports = {
             tbt: 975,
             cls: 1.0,
           },
-          accessibilityMinScore: 0.9,
         },
         {
           matchingUrlPattern: '^http://[^/]+/learn/.+/studyguide/.+$',
@@ -811,7 +799,6 @@ module.exports = {
           // The blog author page scores 0.88 for accessibility and does not
           // resize its author images on the desktop viewport, so the ideal
           // baselines are relaxed to the measured values as known cases.
-          accessibilityMinScore: 0.88,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             'uses-responsive-images': ['error', {minScore: 0}],

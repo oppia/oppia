@@ -173,6 +173,7 @@ export class BlogDashboardPageComponent implements OnInit, OnDestroy {
     let modelRef = this.ngbModal.open(BlogAuthorDetailsEditorComponent, {
       backdrop: 'static',
       keyboard: false,
+      ariaLabelledBy: 'blog-author-details-modal-title',
     });
     modelRef.componentInstance.authorName = this.authorName;
     modelRef.componentInstance.authorBio = this.authorBio;
