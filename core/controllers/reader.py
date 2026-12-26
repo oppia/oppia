@@ -265,6 +265,15 @@ class ExplorationHandler(
                 most_recently_reached_checkpoint_exp_version = synced_exp_logged_in_user_data.most_recently_reached_checkpoint_exp_version
                 most_recently_reached_checkpoint_state_name = synced_exp_logged_in_user_data.most_recently_reached_checkpoint_state_name
 
+        is_exploration_completed = False
+        if self.user_id is not None:
+            is_exploration_completed = (
+                exploration_id
+                in learner_progress_services.get_all_completed_exp_ids(
+                    self.user_id
+                )
+            )
+
         self.values.update(
             {
                 'can_edit': (
@@ -302,6 +311,7 @@ class ExplorationHandler(
                     most_recently_reached_checkpoint_state_name
                 ),
                 'displayable_language_codes': displayable_language_codes,
+                'is_exploration_completed': is_exploration_completed,
             }
         )
         self.render_json(self.values)

@@ -22,6 +22,10 @@
  */
 
 import {Injectable} from '@angular/core';
+import {TopicViewerDomainConstants} from 'domain/topic_viewer/topic-viewer-domain.constants';
+import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
+import {UrlService} from 'services/contextual/url.service';
 import {ExplorationEngineService} from './exploration-engine.service';
 import {PlayerTranscriptService} from './player-transcript.service';
 
@@ -31,10 +35,14 @@ import {PlayerTranscriptService} from './player-transcript.service';
 export class CheckpointProgressService {
   mostRecentlyReachedCheckpoint!: string;
   visitedCheckpointStateNames: string[] = [];
+  isExplorationCompleted: boolean = false;
 
   constructor(
     private playerTranscriptService: PlayerTranscriptService,
-    private explorationEngineService: ExplorationEngineService
+    private explorationEngineService: ExplorationEngineService,
+    private urlService: UrlService,
+    private urlInterpolationService: UrlInterpolationService,
+    private storyViewerBackendApiService: StoryViewerBackendApiService
   ) {}
 
   getCheckpointStates(): number[] {
@@ -115,5 +123,86 @@ export class CheckpointProgressService {
       throw new Error('Checkpoint state name cannot be null.');
     }
     return this.visitedCheckpointStateNames.includes(checkpointStateName);
+  }
+
+  setIsExplorationCompleted(completed: boolean): void {
+    this.isExplorationCompleted = completed;
+  }
+
+  getIsExplorationCompleted(): boolean {
+    return this.isExplorationCompleted;
+  }
+
+  async getStoryNavigationUrlsAsync(): Promise<{
+    nextLessonUrl: string;
+    storyViewerUrl: string;
+  }> {
+    const urlParams = this.urlService.getUrlParams();
+    if (
+      !urlParams.hasOwnProperty('story_url_fragment') ||
+      !urlParams.hasOwnProperty('node_id') ||
+      !urlParams.hasOwnProperty('topic_url_fragment') ||
+      !urlParams.hasOwnProperty('classroom_url_fragment')
+    ) {
+      return {nextLessonUrl: '', storyViewerUrl: ''};
+    }
+
+    const topicUrlFragment = urlParams.topic_url_fragment;
+    const classroomUrlFragment = urlParams.classroom_url_fragment;
+    const storyUrlFragment = urlParams.story_url_fragment;
+    const nodeId = urlParams.node_id;
+
+    const storyViewerUrl = this.urlInterpolationService.interpolateUrl(
+      TopicViewerDomainConstants.STORY_VIEWER_URL_TEMPLATE,
+      {
+        topic_url_fragment: topicUrlFragment,
+        classroom_url_fragment: classroomUrlFragment,
+        story_url_fragment: storyUrlFragment,
+      }
+    );
+
+    let nextLessonUrl = '';
+    try {
+      const storyData =
+        await this.storyViewerBackendApiService.fetchStoryDataAsync(
+          topicUrlFragment,
+          classroomUrlFragment,
+          storyUrlFragment
+        );
+      for (let i = 0; i < storyData.nodes.length; i++) {
+        if (
+          storyData.nodes[i].id === nodeId &&
+          i + 1 < storyData.nodes.length
+        ) {
+          const nextNode = storyData.nodes[i + 1];
+          const nextExpId = nextNode.explorationSummary.id;
+          if (nextExpId) {
+            let url = '/explore/' + nextExpId;
+            url = this.urlService.addField(
+              url,
+              'topic_url_fragment',
+              topicUrlFragment
+            );
+            url = this.urlService.addField(
+              url,
+              'classroom_url_fragment',
+              classroomUrlFragment
+            );
+            url = this.urlService.addField(
+              url,
+              'story_url_fragment',
+              storyUrlFragment
+            );
+            url = this.urlService.addField(url, 'node_id', nextNode.id);
+            nextLessonUrl = url;
+          }
+          break;
+        }
+      }
+    } catch (e) {
+      // Fall back to storyViewerUrl only if story fetch fails.
+    }
+
+    return {nextLessonUrl, storyViewerUrl};
   }
 }

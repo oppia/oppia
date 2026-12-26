@@ -88,8 +88,13 @@ export class ProgressTrackerComponent implements OnInit, OnDestroy {
   showProgressReminderModal(): void {
     const mostRecentlyReachedCheckpointIndex =
       this.checkpointProgressService.getMostRecentlyReachedCheckpointIndex();
+    const isLessonCompleted =
+      this.checkpointProgressService.getIsExplorationCompleted() &&
+      mostRecentlyReachedCheckpointIndex === this.checkpointCount;
 
-    this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+    this.completedCheckpointsCount = isLessonCompleted
+      ? this.checkpointCount
+      : mostRecentlyReachedCheckpointIndex - 1;
 
     if (this.completedCheckpointsCount === 0) {
       this.conversationFlowService.onShowProgressModal.emit();
@@ -116,10 +121,21 @@ export class ProgressTrackerComponent implements OnInit, OnDestroy {
       }
     }
 
+    const isLessonCompleted =
+      this.completedCheckpointsCount === this.checkpointCount;
     modalRef.componentInstance.checkpointCount = this.checkpointCount;
     modalRef.componentInstance.completedCheckpointsCount =
       this.completedCheckpointsCount;
+    modalRef.componentInstance.isLessonCompleted = isLessonCompleted;
     modalRef.componentInstance.explorationTitle = this.explorationTitle;
+    if (isLessonCompleted) {
+      this.checkpointProgressService
+        .getStoryNavigationUrlsAsync()
+        .then(({nextLessonUrl, storyViewerUrl}) => {
+          modalRef.componentInstance.nextLessonUrl = nextLessonUrl;
+          modalRef.componentInstance.storyViewerUrl = storyViewerUrl;
+        });
+    }
 
     modalRef.result.then(
       () => {

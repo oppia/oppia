@@ -3441,6 +3441,28 @@ class LearnerAnswerDetailsSubmissionHandlerTests(test_utils.GenericTestBase):
 class CheckpointReachedEventHandlerTests(test_utils.GenericTestBase):
     """Tests for checkpoint reached event handler."""
 
+    def test_exploration_init_returns_is_exploration_completed(self) -> None:
+        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        exp_id = '0'
+        exp_services.delete_demo('0')
+        exp_services.load_demo('0')
+
+        self.login(self.VIEWER_EMAIL)
+        viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
+
+        exploration_dict = self.get_json(
+            '%s/%s' % (feconf.EXPLORATION_INIT_URL_PREFIX, exp_id)
+        )
+        self.assertFalse(exploration_dict['is_exploration_completed'])
+
+        learner_progress_services.mark_exploration_as_completed(
+            viewer_id, exp_id
+        )
+        exploration_dict = self.get_json(
+            '%s/%s' % (feconf.EXPLORATION_INIT_URL_PREFIX, exp_id)
+        )
+        self.assertTrue(exploration_dict['is_exploration_completed'])
+
     def test_user_checkpoint_progress_is_updated_correctly(self) -> None:
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)

@@ -38,6 +38,9 @@ export class NewProgressReminderModalComponent extends ConfirmOrCancelModal {
   checkpointCount!: number;
   explorationTitle!: string;
   checkpointStatusArray!: string[];
+  isLessonCompleted: boolean = false;
+  nextLessonUrl: string = '';
+  storyViewerUrl: string = '';
 
   constructor(
     private ngbActiveModal: NgbActiveModal,
@@ -73,6 +76,9 @@ export class NewProgressReminderModalComponent extends ConfirmOrCancelModal {
   getCompletedProgressBarWidth(): number {
     if (this.completedCheckpointsCount === 0) {
       return 0;
+    }
+    if (this.completedCheckpointsCount === this.checkpointCount) {
+      return 100;
     }
     const spaceBetweenEachNode = 100 / (this.checkpointCount - 1);
     return (
