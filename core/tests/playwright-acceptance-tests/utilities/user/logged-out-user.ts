@@ -69,6 +69,20 @@ const explorationTitleSelector = '.e2e-test-exp-summary-tile-title';
 const lessonInfoTextSelector = '.e2e-test-lesson-info-header';
 const mobileOpenOptionsButton = '.e2e-test-mobile-open-options-button';
 const lessonSidebarToggleButton = '.e2e-test-player-sidebar-toggle';
+
+// Lesson player and website issue reports.
+const mobileLessonReportButton = '.e2e-test-lesson-mobile-report-button';
+const desktopLessonReportButton = '.e2e-test-lesson-desktop-report-button';
+const brokenLayoutChip = '.e2e-test-report-issue-broken-layout-chip';
+const otherIssueChip = '.e2e-test-report-issue-other-chip';
+const feedbackScreenshotInput =
+  'input[type="file"].e2e-test-photo-upload-input';
+const feedbackScreenshotPreview = '.e2e-test-feedback-screenshot-preview img';
+const feedbackModalTextarea = '.e2e-test-feedback-modal-textarea';
+const technicalLogsCheckbox = '.e2e-test-technical-logs';
+const technicalLogsLabel = '.e2e-test-technical-logs-label';
+const feedbackModal = '.oppia-feedback-modal';
+
 const previousCardButton = '.e2e-test-back-button';
 const mainContentSelector = '.e2e-test-main-content';
 const lessonLanguageSelector = '.oppia-content-language-selector';
@@ -2699,6 +2713,119 @@ export class LoggedOutUser extends BaseUser {
         ? mobileOpenOptionsButton
         : lessonSidebarToggleButton
     );
+  }
+
+  /**
+   * Opens the report form from the lesson options menu.
+   */
+  async clickReportLessonButton(): Promise<void> {
+    await this.clickOnElementWithSelector(
+      this.isViewportAtMobileWidth()
+        ? mobileLessonReportButton
+        : desktopLessonReportButton
+    );
+  }
+
+  /**
+   * Selects a category on the lesson issue form.
+   */
+  async selectReportIssueChip(
+    category: 'broken layout' | 'other'
+  ): Promise<void> {
+    const chip = this.page.locator(
+      category === 'broken layout' ? brokenLayoutChip : otherIssueChip
+    );
+    await chip.click();
+    await expect(chip).toHaveClass(/\bselected\b/);
+  }
+
+  /**
+   * Fills the description shared by site and lesson reports.
+   */
+  async submitFeedbackInTextArea(feedback: string): Promise<void> {
+    const modal = this.page.locator(feedbackModal);
+    await expect(modal.locator('.e2e-test-modal-body')).toBeVisible();
+    const description = modal.locator(feedbackModalTextarea);
+    await description.fill(feedback);
+    await expect(description).toHaveValue(feedback);
+  }
+
+  /**
+   * Waits for the application to stage the file before submitting the report.
+   */
+  async addFeedbackScreenshot(screenshotPath: string): Promise<void> {
+    const modal = this.page.locator(feedbackModal);
+    const input = modal.locator(feedbackScreenshotInput);
+    await expect(input).toBeVisible();
+    await input.setInputFiles(screenshotPath);
+
+    // The preview is rendered only after the screenshot is in local storage.
+    const preview = modal.locator(feedbackScreenshotPreview);
+    await expect(preview).toBeVisible({timeout: 30000});
+    await expect
+      .poll(
+        () =>
+          preview.evaluate(
+            (image: HTMLImageElement) =>
+              image.complete &&
+              image.naturalWidth > 0 &&
+              image.naturalHeight > 0
+          ),
+        {timeout: 30000}
+      )
+      .toBe(true);
+  }
+
+  /**
+   * Checks the default opt-in and its explanation before submitting a report.
+   */
+  async expectIncludeTechnicalLogToBeChecked(): Promise<void> {
+    const modal = this.page.locator(feedbackModal);
+    const logs = modal.locator(technicalLogsCheckbox);
+    const label = modal.locator(technicalLogsLabel);
+    await expect(logs).toBeVisible();
+    await expect(logs).toBeChecked();
+    await expect(label).toBeVisible();
+    await expect(label).toHaveText(
+      'Include technical error logs to help the team fix this faster (highly recommended).'
+    );
+  }
+
+  /**
+   * Opts out of attaching session information to the report.
+   */
+  async uncheckIncludeTechnicalLogs(): Promise<void> {
+    await this.expectIncludeTechnicalLogToBeChecked();
+    await this.page
+      .locator(feedbackModal)
+      .locator(technicalLogsCheckbox)
+      .uncheck();
+  }
+
+  // Check the response independently because a failed submission leaves the
+  // modal open and would otherwise time out waiting for it to close.
+  private async expectIssueReportSubmitted(): Promise<void> {
+    const response = await this.page.waitForResponse(
+      res =>
+        res.request().method() === 'POST' &&
+        new URL(res.url()).pathname === '/platform-feedback'
+    );
+    expect(
+      response.ok(),
+      `POST ${response.url()} returned HTTP ${response.status()} ${response.statusText()}`
+    ).toBe(true);
+  }
+
+  /**
+   * Waits for both a successful submission and the modal closing.
+   */
+  async submitIssueReport(
+    title: 'Report a Website Issue' | 'Report an Issue'
+  ): Promise<void> {
+    await Promise.all([
+      this.expectIssueReportSubmitted(),
+      this.clickButtonInModal(title, 'confirm'),
+    ]);
   }
 
   /**

@@ -20,38 +20,20 @@
  */
 
 import {test} from '@playwright/test';
-import {FeedbackStatus} from '../../../../templates/domain/feedback/feedback.model';
-import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
-import {INTERACTION_TYPES} from '../../utilities/user/exploration-editor';
+import testConstants from '../../utilities/common/test-constants';
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
+import {INTERACTION_TYPES} from '../../utilities/user/exploration-editor';
+import {showMessage} from '../../utilities/common/show-message';
+import {
+  FEEDBACK_STATUS_LABELS,
+  FeedbackStatus,
+  TechnicalTeamType,
+} from '../../../../templates/domain/feedback/feedback.model';
 import {TechTeamLead} from '../../utilities/user/tech-team-lead';
 
 const ROLES = testConstants.Roles;
-const creatorReport = {
-  description: 'Failing to load dashboard.',
-  status: FeedbackStatus.OPEN,
-  source: 'App',
-  pageUrl: testConstants.URLs.CreatorDashboard,
-  hasScreenshot: true,
-  hasSessionInfo: false,
-} as const;
-const learnerReport = {
-  ...creatorReport,
-  description: 'My goal progress are not matching.',
-  pageUrl: testConstants.URLs.LearnerDashboard,
-  hasScreenshot: false,
-} as const;
-const layoutReport = {
-  description: 'image layout is messed up, please fix it!',
-  status: FeedbackStatus.OPEN,
-  category: 'Broken Layout / Image',
-} as const;
-const otherReport = {
-  description: 'Answer is not submitting in this card.',
-  status: FeedbackStatus.OPEN,
-  category: 'Other / Not Sure',
-} as const;
+const statusLabels = FEEDBACK_STATUS_LABELS;
 
 test.describe.configure({mode: 'serial'});
 
@@ -127,39 +109,67 @@ test.describe('Tech Team Lead', function () {
     );
 
     await UserFactory.closeBrowserForUser(lessonCreator);
-    const learner = await UserFactory.createNewUser(
+    const loggedInLearner = await UserFactory.createNewUser(
       'learner',
       'learner@example.com',
       browser
     );
-    await learner.navigateToCreatorDashboardPage();
-    await learner.reportWebsiteIssue({
-      text: creatorReport.description,
-      includeTechnicalLogs: false,
-      screenshotPath: testConstants.data.oppiaPage,
-    });
-    await learner.navigateToLearnerDashboardAsLoggedInUser();
-    await learner.reportWebsiteIssue({
-      text: learnerReport.description,
-      includeTechnicalLogs: false,
-    });
-    await learner.playLesson(expId);
-    await learner.submitAnswer('1');
+
+    await loggedInLearner.navigateToCreatorDashboardPage();
+    await loggedInLearner.clickOnProfileDropdown();
+    await loggedInLearner.expectProfileDropdownToContainElementWithContent(
+      'Report a Website Issue'
+    );
+    await loggedInLearner.openReportASiteIssueModal();
+    showMessage('Clicked on "Report a Website Issue" button.');
+    await loggedInLearner.submitFeedbackInTextArea(
+      'Failing to load dashboard.'
+    );
+    await loggedInLearner.addFeedbackScreenshot(testConstants.data.oppiaPage);
+    await loggedInLearner.uncheckIncludeTechnicalLogs();
+    await loggedInLearner.submitIssueReport('Report a Website Issue');
+    showMessage('Submitted a site report.');
+
+    await loggedInLearner.navigateToLearnerDashboardAsLoggedInUser();
+    await loggedInLearner.clickOnProfileDropdown();
+    await loggedInLearner.expectProfileDropdownToContainElementWithContent(
+      'Report a Website Issue'
+    );
+    await loggedInLearner.openReportASiteIssueModal();
+    showMessage('Clicked on "Report a Website Issue" button.');
+    await loggedInLearner.submitFeedbackInTextArea(
+      'My goal progress are not matching.'
+    );
+    await loggedInLearner.uncheckIncludeTechnicalLogs();
+    await loggedInLearner.submitIssueReport('Report a Website Issue');
+    showMessage('Submitted two site reports.');
+
+    await loggedInLearner.playLesson(expId);
+    await loggedInLearner.submitAnswer('1');
     // Rendering the feedback refocuses the numeric input. Wait before opening
     // the report modal so the lesson cannot capture the report text.
-    await learner.expectOppiaFeedbackToBe('Wrong, try again!');
-    await learner.toggleOptionsSidebar();
-    await learner.reportLessonIssue('broken layout', {
-      text: layoutReport.description,
-      includeTechnicalLogs: true,
-      screenshotPath: testConstants.data.oppiaPage,
-    });
-    await learner.reportLessonIssue('other', {
-      text: otherReport.description,
-      includeTechnicalLogs: true,
-      screenshotPath: testConstants.data.oppiaPage,
-    });
-    await UserFactory.closeBrowserForUser(learner);
+    await loggedInLearner.expectOppiaFeedbackToBe('Wrong, try again!');
+    await loggedInLearner.toggleOptionsSidebar();
+
+    await loggedInLearner.clickReportLessonButton();
+    await loggedInLearner.selectReportIssueChip('broken layout');
+    await loggedInLearner.submitFeedbackInTextArea(
+      'image layout is messed up, please fix it!'
+    );
+    await loggedInLearner.addFeedbackScreenshot(testConstants.data.oppiaPage);
+    await loggedInLearner.expectIncludeTechnicalLogToBeChecked();
+    await loggedInLearner.submitIssueReport('Report an Issue');
+
+    await loggedInLearner.clickReportLessonButton();
+    await loggedInLearner.selectReportIssueChip('other');
+    await loggedInLearner.submitFeedbackInTextArea(
+      'Answer is not submitting in this card.'
+    );
+    await loggedInLearner.addFeedbackScreenshot(testConstants.data.oppiaPage);
+    await loggedInLearner.expectIncludeTechnicalLogToBeChecked();
+    await loggedInLearner.submitIssueReport('Report an Issue');
+    showMessage('Submitted two lesson reports.');
+    await UserFactory.closeBrowserForUser(loggedInLearner);
   });
 
   test('should be able to access the Technical Feedback Dashboard page', async function () {
@@ -168,63 +178,201 @@ test.describe('Tech Team Lead', function () {
     await techTeamLead.expectProfileDropdownToContainElementWithContent(
       'Technical Feedback Dashboard'
     );
-    await techTeamLead.openTechnicalFeedbackDashboard();
-    await techTeamLead.expectFeedbackTableEntry(otherReport);
-    await techTeamLead.expectFeedbackTableEntry(layoutReport);
-    await techTeamLead.expectFeedbackTableEntry(learnerReport);
+    await techTeamLead.navigateToTechnicalFeedbackDashboardThroughProfileDropdown();
+
+    await techTeamLead.expectTechnicalFeedbackDashboard();
+    await techTeamLead.verifyTechnicalFeedbackDashboardFeedbackFilterRowContents();
+    await techTeamLead.verifyDefaultTechnicalFeedbackDashboardFilter();
+    await techTeamLead.verifyTechnicalFeedbackDashboardFeedbackListColumns();
+
+    await techTeamLead.expectFeedbackTableEntry({
+      description: 'Answer is not submitting in this card.',
+      status: statusLabels[FeedbackStatus.OPEN],
+      categoryChip: 'Other / Not Sure',
+    });
+    await techTeamLead.expectFeedbackTableEntry({
+      description: 'image layout is messed up, please fix it!',
+      status: statusLabels[FeedbackStatus.OPEN],
+      categoryChip: 'Broken Layout / Image',
+    });
+    await techTeamLead.expectFeedbackTableEntry({
+      description: 'My goal progress are not matching.',
+      status: statusLabels[FeedbackStatus.OPEN],
+      categoryChip: '—',
+    });
     await techTeamLead.expectScreenshotToMatch('techTeamLeadLandingPage');
   });
 
   test('should open a report with screenshot and session logs', async function () {
-    await techTeamLead.openFeedbackReport({
-      ...layoutReport,
-      source: 'Lesson',
-      pageUrl: `${testConstants.URLs.BaseURL}/lesson/${expId}`,
-      hasScreenshot: true,
-      hasSessionInfo: true,
-    });
-    await techTeamLead.expectScreenshotToMatch('Entry2FeedbackDetailView');
-    await techTeamLead.expectReportedLessonContext(
+    await techTeamLead.clickOnFeedbackListEntryWithDescription(
+      'image layout is messed up, please fix it!'
+    );
+
+    await techTeamLead.verifyFeedbackDetailView(
+      'Open',
+      'Broken Layout / Image'
+    );
+    await techTeamLead.verifyFeedbackDetailPageDetailsSection(
+      statusLabels[FeedbackStatus.OPEN],
+      'Lesson',
+      'Web',
+      testConstants.URLs.BaseURL + '/lesson/' + expId,
+      'Broken Layout / Image'
+    );
+    await techTeamLead.verifyFeedbackDetailScreenshotSection();
+    await techTeamLead.verifyFeedbackDetailPageLessonContextSection(
       expId,
       '4',
       'Introduction',
       '0',
       '1'
     );
-    await techTeamLead.returnToFeedbackDashboard();
+    await techTeamLead.expectNoReportReplies();
+    await techTeamLead.verifyFeedbackDetailTechnicalLogsSection();
+    await techTeamLead.expectScreenshotToMatch('Entry2FeedbackDetailView');
+    // Checking clickability may scroll the link into view on mobile.
+    await techTeamLead.expectScreenshotLinkToBeClickable();
+    await techTeamLead.clickReportedLessonVersionLink(expId, '4');
+    await techTeamLead.clickReportedLessonStateEditorLink(
+      expId,
+      'Introduction'
+    );
+
+    await techTeamLead.verifyFeedbackDetailPageUserFeedbackSection(
+      'image layout is messed up, please fix it!'
+    );
+    await techTeamLead.verifyFeedbackStatusActions(FeedbackStatus.OPEN);
+
+    await techTeamLead.clickFeedbackDetailBackButton();
+    await techTeamLead.expectTechnicalFeedbackDashboard();
+    await techTeamLead.verifyTechnicalFeedbackDashboardFeedbackListColumns();
   });
 
   test('should open a report without a screenshot or session logs', async function () {
-    await techTeamLead.expectFeedbackTableEntry(learnerReport);
-    await techTeamLead.openFeedbackReport(learnerReport);
+    await techTeamLead.expectFeedbackTableEntry({
+      description: 'My goal progress are not matching.',
+      status: statusLabels[FeedbackStatus.OPEN],
+      categoryChip: '—',
+    });
+
+    await techTeamLead.clickOnFeedbackListEntryWithDescription(
+      'My goal progress are not matching.'
+    );
+
+    await techTeamLead.verifyFeedbackDetailView('Open');
+    await techTeamLead.verifyFeedbackDetailPageDetailsSection(
+      statusLabels[FeedbackStatus.OPEN],
+      'App',
+      'Web',
+      testConstants.URLs.LearnerDashboard
+    );
+    await techTeamLead.verifyFeedbackDetailPageUserFeedbackSection(
+      'My goal progress are not matching.'
+    );
+    await techTeamLead.verifyFeedbackDetailScreenshotIsNotPresent();
+    await techTeamLead.verifyFeedbackDetailPageHasNoSessionInformation();
     await techTeamLead.expectScreenshotToMatch('Entry3FeedbackDetailView');
   });
 
   test('should be able to change the status of a feedback report', async function () {
-    await techTeamLead.returnToFeedbackDashboard();
-    await techTeamLead.filterInternalReports(creatorReport);
+    await techTeamLead.clickFeedbackDetailBackButton();
+    await techTeamLead.applyTechnicalFeedbackFilters(
+      FeedbackStatus.OPEN,
+      TechnicalTeamType.TECH_INTERNAL
+    );
+
+    await techTeamLead.expectFeedbackTableEntry({
+      description: 'Failing to load dashboard.',
+      status: statusLabels[FeedbackStatus.OPEN],
+      categoryChip: '—',
+    });
     await techTeamLead.expectScreenshotToMatch('Entry1FeedbackDetailView');
-    await techTeamLead.openFeedbackReport(creatorReport);
-    const fixedReport = {
-      ...creatorReport,
-      status: FeedbackStatus.FIXED,
-    } as const;
-    await techTeamLead.changeReportStatus(fixedReport);
+    await techTeamLead.clickOnFeedbackListEntryWithDescription(
+      'Failing to load dashboard.'
+    );
+
+    await techTeamLead.verifyFeedbackDetailView('Open');
+    await techTeamLead.verifyFeedbackDetailPageDetailsSection(
+      statusLabels[FeedbackStatus.OPEN],
+      'App',
+      'Web',
+      testConstants.URLs.CreatorDashboard
+    );
+
+    await techTeamLead.verifyFeedbackDetailPageUserFeedbackSection(
+      'Failing to load dashboard.'
+    );
+    await techTeamLead.verifyFeedbackDetailScreenshotSection();
+    await techTeamLead.verifyFeedbackDetailPageHasNoSessionInformation();
+
+    await techTeamLead.clickFeedbackDetailStatusButton(FeedbackStatus.FIXED);
+    await techTeamLead.expectToastMessage('Feedback status updated to fixed.');
+    await techTeamLead.verifyFeedbackStatusActions(FeedbackStatus.FIXED);
+
     await techTeamLead.expectScreenshotToMatch(
       'Entry1FeedbackDetailViewWithFixedStatus'
     );
-    await techTeamLead.returnToFeedbackDashboard();
-    await techTeamLead.filterInternalReports(fixedReport);
+
+    await techTeamLead.verifyFeedbackDetailView('Fixed');
+    await techTeamLead.verifyFeedbackDetailPageDetailsSection(
+      statusLabels[FeedbackStatus.FIXED],
+      'App',
+      'Web',
+      testConstants.URLs.CreatorDashboard
+    );
+
+    await techTeamLead.clickFeedbackDetailBackButton();
+    await techTeamLead.applyTechnicalFeedbackFilters(
+      FeedbackStatus.FIXED,
+      TechnicalTeamType.TECH_INTERNAL
+    );
+
+    await techTeamLead.expectFeedbackTableEntry({
+      description: 'Failing to load dashboard.',
+      status: statusLabels[FeedbackStatus.FIXED],
+      categoryChip: '—',
+    });
     await techTeamLead.expectScreenshotToMatch('coreFixedFilterTableList');
-    await techTeamLead.openFeedbackReport(fixedReport);
-    await techTeamLead.changeReportStatus(creatorReport);
+
+    await techTeamLead.clickOnFeedbackListEntryWithDescription(
+      'Failing to load dashboard.'
+    );
+    await techTeamLead.verifyFeedbackDetailView('Fixed');
+    await techTeamLead.verifyFeedbackDetailPageUserFeedbackSection(
+      'Failing to load dashboard.'
+    );
+    await techTeamLead.verifyFeedbackDetailScreenshotSection();
+    await techTeamLead.clickFeedbackDetailStatusButton(FeedbackStatus.OPEN);
+    await techTeamLead.expectToastMessage('Feedback status updated to open.');
+    await techTeamLead.verifyFeedbackDetailView('Open');
+    await techTeamLead.verifyFeedbackDetailPageDetailsSection(
+      statusLabels[FeedbackStatus.OPEN],
+      'App',
+      'Web',
+      testConstants.URLs.CreatorDashboard
+    );
+    await techTeamLead.verifyFeedbackStatusActions(FeedbackStatus.OPEN);
+
     await techTeamLead.expectScreenshotToMatch(
       'Entry1FeedbackDetailViewWithOpenStatus'
     );
-    await techTeamLead.changeReportStatus({
-      ...creatorReport,
-      status: FeedbackStatus.NOT_ACTIONABLE,
-    });
+    await techTeamLead.clickFeedbackDetailStatusButton(
+      FeedbackStatus.NOT_ACTIONABLE
+    );
+    await techTeamLead.expectToastMessage(
+      'Feedback status updated to not_actionable.'
+    );
+    await techTeamLead.verifyFeedbackDetailView('Not Actionable');
+    await techTeamLead.verifyFeedbackDetailPageDetailsSection(
+      statusLabels[FeedbackStatus.NOT_ACTIONABLE],
+      'App',
+      'Web',
+      testConstants.URLs.CreatorDashboard
+    );
+    await techTeamLead.verifyFeedbackStatusActions(
+      FeedbackStatus.NOT_ACTIONABLE
+    );
+
     await techTeamLead.expectScreenshotToMatch(
       'Entry1FeedbackDetailViewWithNotActionableStatus'
     );

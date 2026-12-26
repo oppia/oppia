@@ -18,7 +18,6 @@
 
 import {expect, Locator, Page} from '@playwright/test';
 import {
-  FEEDBACK_STATUS_LABELS,
   FeedbackStatus,
   TechnicalTeamType,
 } from '../../../../templates/domain/feedback/feedback.model';
@@ -41,15 +40,8 @@ type ReportStatus =
 
 interface ReportEntry {
   description: string;
-  status: ReportStatus;
-  category?: string;
-}
-
-interface ReportDetail extends ReportEntry {
-  source: 'Lesson' | 'App';
-  pageUrl: string;
-  hasScreenshot: boolean;
-  hasSessionInfo: boolean;
+  status: string;
+  categoryChip: string;
 }
 
 export class TechTeamLead extends BaseUser {
@@ -72,17 +64,16 @@ export class TechTeamLead extends BaseUser {
   /**
    * Opens the dashboard from the signed-in user's open profile dropdown.
    */
-  async openTechnicalFeedbackDashboard(): Promise<void> {
+  async navigateToTechnicalFeedbackDashboardThroughProfileDropdown(): Promise<void> {
     const link = this.page.locator(
       '.e2e-test-technical-feedback-dashboard-link'
     );
     await this.expectVisibleText(link, 'Technical Feedback Dashboard');
     await link.click();
-    await this.expectTechnicalFeedbackDashboard();
   }
 
   /**
-   * Checks the default LEAP queue and the controls available above the table.
+   * Checks the dashboard route and page heading.
    */
   async expectTechnicalFeedbackDashboard(): Promise<void> {
     await expect(this.page).toHaveURL(dashboardUrl);
@@ -93,27 +84,63 @@ export class TechTeamLead extends BaseUser {
       this.page.locator('.e2e-test-technical-feedback-dashboard-page-header'),
       'Technical Feedback Dashboard'
     );
+  }
+
+  /**
+   * Checks the controls available above the table.
+   */
+  async verifyTechnicalFeedbackDashboardFeedbackFilterRowContents(): Promise<void> {
     const filters = this.page.locator(filterBar);
     await expect(filters).toBeVisible();
-    await expect(filters.locator(teamSelect)).toBeVisible();
+    for (const selector of [
+      teamSelect,
+      statusSelect,
+      applyButton,
+      '.e2e-test-feedback-filter-clear',
+    ]) {
+      await expect(filters.locator(selector)).toBeVisible();
+    }
+    for (const field of ['search', 'from-date', 'to-date']) {
+      await expect(
+        filters.locator(`.e2e-test-feedback-filter-${field}-input`)
+      ).toBeVisible();
+    }
+  }
+
+  /**
+   * The LEAP queue maps to the external team in the feedback API.
+   */
+  async verifyDefaultTechnicalFeedbackDashboardFilter(): Promise<void> {
+    const filters = this.page.locator(filterBar);
     await expect(filters.locator(teamSelect)).toHaveValue(
       TechnicalTeamType.TECH_EXTERNAL
     );
-    await expect(filters.locator(statusSelect)).toBeVisible();
     await expect(filters.locator(statusSelect)).toHaveValue(
       FeedbackStatus.OPEN
     );
     for (const field of ['search', 'from-date', 'to-date']) {
-      const input = filters.locator(`.e2e-test-feedback-filter-${field}-input`);
-      await expect(input).toBeVisible();
-      await expect(input).toHaveValue('');
+      await expect(
+        filters.locator(`.e2e-test-feedback-filter-${field}-input`)
+      ).toHaveValue('');
     }
-    await expect(filters.locator(applyButton)).toBeVisible();
-    await expect(
-      filters.locator('.e2e-test-feedback-filter-clear')
-    ).toBeVisible();
+  }
+
+  /**
+   * Checks that the dashboard has rendered the report list.
+   */
+  async verifyTechnicalFeedbackDashboardFeedbackListColumns(): Promise<void> {
     const table = this.page.locator(feedbackTable);
     await expect(table).toBeVisible();
+    const row = table.locator(feedbackRow).first();
+    await expect(row).toBeVisible();
+    for (const selector of [
+      'feedback-table-status',
+      'feedback-table-description',
+      'my-suggestions-source',
+      'my-suggestions-category',
+    ]) {
+      await expect(row.locator(`.e2e-test-${selector}`)).toBeVisible();
+    }
     await expect(table.locator('thead th')).toHaveText([
       'Status',
       'Description',
@@ -123,11 +150,12 @@ export class TechTeamLead extends BaseUser {
   }
 
   /**
-   * Applies the CORE team and status filters, waiting for the requested queue.
+   * Waits for the requested queue so the previous list cannot satisfy the filter check.
    */
-  async filterInternalReports(entry: ReportEntry): Promise<void> {
-    const {status} = entry;
-    const team = TechnicalTeamType.TECH_INTERNAL;
+  async applyTechnicalFeedbackFilters(
+    status: ReportStatus,
+    team: TechnicalTeamType
+  ): Promise<void> {
     const statusFilter = this.page.locator(statusSelect);
     const teamFilter = this.page.locator(teamSelect);
     await statusFilter.selectOption(status);
@@ -147,7 +175,6 @@ export class TechTeamLead extends BaseUser {
       apply.click(),
     ]);
     expect(response.ok()).toBe(true);
-    await this.expectFeedbackTableEntry(entry);
   }
 
   private async findFeedbackRow(description: string): Promise<Locator> {
@@ -161,24 +188,16 @@ export class TechTeamLead extends BaseUser {
   }
 
   /**
-   * Verifies all four columns on the unique report with this description.
+   * Checks the status and category on the unique report with this description.
    */
   async expectFeedbackTableEntry(entry: ReportEntry): Promise<void> {
     const row = await this.findFeedbackRow(entry.description);
-    for (const selector of [
-      'feedback-table-status',
-      'feedback-table-description',
-      'my-suggestions-source',
-      'my-suggestions-category',
-    ]) {
-      await expect(row.locator(`.e2e-test-${selector}`)).toBeVisible();
-    }
     await expect(row.locator(descriptionText)).toHaveText(entry.description);
     await expect(row.locator('.e2e-test-feedback-table-status')).toHaveText(
-      FEEDBACK_STATUS_LABELS[entry.status]
+      entry.status
     );
     await expect(row.locator('.e2e-test-my-suggestions-category')).toHaveText(
-      entry.category ?? '—'
+      entry.categoryChip
     );
   }
 
@@ -196,66 +215,100 @@ export class TechTeamLead extends BaseUser {
   }
 
   /**
-   * Waits for the selected report before checking optional sections or images.
+   * Opens the unique report matching the description.
    */
-  async openFeedbackReport(report: ReportDetail): Promise<void> {
-    const row = await this.findFeedbackRow(report.description);
+  async clickOnFeedbackListEntryWithDescription(
+    description: string
+  ): Promise<void> {
+    const row = await this.findFeedbackRow(description);
     await row.click();
-    await this.expectReportDetail(report);
   }
 
-  private async expectReportDetail(report: ReportDetail): Promise<void> {
+  /**
+   * Checks the detail header and its status and category chips.
+   */
+  async verifyFeedbackDetailView(
+    status: string,
+    category?: string
+  ): Promise<void> {
     await expect(this.detail('card')).toBeVisible();
     await this.expectVisibleText(this.detail('title'), 'Feedback Detail');
     await expect(this.detail('back-btn')).toBeVisible();
-    await this.expectVisibleTextContaining(
-      this.detail('user-feedback-section'),
-      "User's Feedback Message"
-    );
-    await this.expectVisibleText(
-      this.detail('user-message'),
-      report.description
-    );
+    await this.expectVisibleText(this.detail('status-chip'), status);
+    if (category) {
+      await this.expectVisibleText(this.detail('category-chip'), category);
+    } else {
+      await expect(this.detail('category-chip')).toBeHidden();
+    }
+  }
+
+  /**
+   * Checks the report metadata, including the originating page.
+   */
+  async verifyFeedbackDetailPageDetailsSection(
+    status: string,
+    source: 'App' | 'Lesson',
+    platform: string,
+    pageUrl: string,
+    category?: string
+  ): Promise<void> {
     await this.expectVisibleTextContaining(
       this.page.locator('.e2e-test-feedback-details-section'),
       'Details'
     );
     await this.expectVisibleText(this.detail('submitted-label'), 'Submitted');
-    await this.expectReportStatus(report.status);
-    await this.expectDetailField('source', 'Source', report.source);
-    await this.expectDetailField('platform', 'Platform', 'Web');
+    await this.expectDetailField('status', 'Status', status);
+    await this.expectDetailField('source', 'Source', source);
+    await this.expectDetailField('platform', 'Platform', platform);
     await this.expectVisibleText(this.detail('page-url-label'), 'Page URL');
     await this.expectVisibleTextContaining(
       this.detail('page-url-value'),
-      report.pageUrl
+      pageUrl
     );
-    if (report.category) {
-      await this.expectVisibleText(
-        this.detail('category-chip'),
-        report.category
-      );
-      await this.expectDetailField('category', 'Category', report.category);
+    if (category) {
+      await this.expectDetailField('category', 'Category', category);
     } else {
       await expect(this.detail('category-label')).toBeHidden();
-      await expect(this.detail('category-chip')).toBeHidden();
     }
-    // Technical reports do not have a reply thread, even an empty one.
+  }
+
+  /**
+   * Checks the message submitted by the learner.
+   */
+  async verifyFeedbackDetailPageUserFeedbackSection(
+    message: string
+  ): Promise<void> {
+    await this.expectVisibleTextContaining(
+      this.detail('user-feedback-section'),
+      "User's Feedback Message"
+    );
+    await this.expectVisibleText(this.detail('user-message'), message);
+  }
+
+  /**
+   * Technical reports do not have a reply thread, even an empty one.
+   */
+  async expectNoReportReplies(): Promise<void> {
     await expect(this.detail('replies-section')).toBeHidden();
     await expect(
       this.page.locator('.e2e-test-feedback-response-empty')
     ).toBeHidden();
-    await this.expectReportScreenshot(report.hasScreenshot);
-    await this.expectSessionInformation(report.hasSessionInfo);
   }
 
-  private async expectReportScreenshot(present: boolean): Promise<void> {
+  /**
+   * Checks that neither screenshot control is displayed.
+   */
+  async verifyFeedbackDetailScreenshotIsNotPresent(): Promise<void> {
+    await expect(this.detail('screenshot-preview')).toBeHidden();
+    await expect(this.detail('screenshot-btn')).toBeHidden();
+  }
+
+  /**
+   * Checks that the uploaded image has loaded and the preview link is visible.
+   */
+  async verifyFeedbackDetailScreenshotSection(): Promise<void> {
     const image = this.detail('screenshot-preview');
     const link = this.detail('screenshot-btn');
-    if (!present) {
-      await expect(image).toBeHidden();
-      await expect(link).toBeHidden();
-      return;
-    }
     await expect(image).toBeVisible({timeout: 30000});
     await expect
       .poll(
@@ -268,22 +321,38 @@ export class TechTeamLead extends BaseUser {
       )
       .toBe(true);
     await expect(link).toBeVisible();
-    await expect(link).toBeEnabled();
     await expect(link).toHaveText('Open screenshot in new tab');
   }
 
-  private async expectSessionInformation(present: boolean): Promise<void> {
+  /**
+   * Checks that the screenshot link can receive clicks without opening a tab.
+   */
+  async expectScreenshotLinkToBeClickable(): Promise<void> {
+    await this.detail('screenshot-btn').click({trial: true, timeout: 10000});
+  }
+
+  /**
+   * Checks the empty state when the learner opted out of sending logs.
+   */
+  async verifyFeedbackDetailPageHasNoSessionInformation(): Promise<void> {
     await this.expectVisibleTextContaining(
       this.detail('session-info-section'),
       'Session Information'
     );
-    if (!present) {
-      await this.expectVisibleText(
-        this.detail('no-sessionLogs'),
-        'No session information was attached to this report.'
-      );
-      return;
-    }
+    await this.expectVisibleText(
+      this.detail('no-sessionLogs'),
+      'No session information was attached to this report.'
+    );
+  }
+
+  /**
+   * Checks each section of the attached technical logs.
+   */
+  async verifyFeedbackDetailTechnicalLogsSection(): Promise<void> {
+    await this.expectVisibleTextContaining(
+      this.detail('session-info-section'),
+      'Session Information'
+    );
     for (const [field, label] of Object.entries({
       environment: 'Environment',
       console: 'Console logs',
@@ -296,9 +365,9 @@ export class TechTeamLead extends BaseUser {
   }
 
   /**
-   * Verifies the reported card and both links, including the player redirect.
+   * Verifies the reported card and the answer that triggered feedback.
    */
-  async expectReportedLessonContext(
+  async verifyFeedbackDetailPageLessonContextSection(
     explorationId: string,
     version: string,
     stateName: string,
@@ -314,6 +383,15 @@ export class TechTeamLead extends BaseUser {
     await this.expectDetailField('state-name', 'State', stateName);
     await this.expectDetailField('state-index', 'State Index', stateIndex);
     await this.expectDetailField('learner-answer', 'Learner answer', answer);
+  }
+
+  /**
+   * Checks that the version link redirects to the new lesson player.
+   */
+  async clickReportedLessonVersionLink(
+    explorationId: string,
+    version: string
+  ): Promise<void> {
     const lesson = `${encodeURIComponent(explorationId)}?v=${version}`;
     await this.expectReportLink(
       this.detail('reported-lesson-version-link'),
@@ -321,6 +399,15 @@ export class TechTeamLead extends BaseUser {
       `/explore/${lesson}`,
       `/lesson/${lesson}`
     );
+  }
+
+  /**
+   * Opens the state editor for the reported card in a new tab.
+   */
+  async clickReportedLessonStateEditorLink(
+    explorationId: string,
+    stateName: string
+  ): Promise<void> {
     const editor = `/create/${encodeURIComponent(explorationId)}#/gui/${encodeURIComponent(stateName)}`;
     await this.expectReportLink(
       this.detail('reported-state-editor-link'),
@@ -349,10 +436,10 @@ export class TechTeamLead extends BaseUser {
     }
   }
 
-  private async expectReportStatus(status: ReportStatus): Promise<void> {
-    const label = FEEDBACK_STATUS_LABELS[status];
-    await this.expectVisibleText(this.detail('status-chip'), label);
-    await this.expectDetailField('status', 'Status', label);
+  /**
+   * Checks that only the active status is disabled.
+   */
+  async verifyFeedbackStatusActions(status: ReportStatus): Promise<void> {
     await this.expectVisibleTextContaining(
       this.detail('actions-section'),
       'Actions'
@@ -369,26 +456,27 @@ export class TechTeamLead extends BaseUser {
     ]) {
       const button = this.detail(`action-${option}-status-btn`);
       await expect(button).toBeVisible();
-      await expect(button).toBeEnabled({enabled: option !== status});
+      if (option === status) {
+        await expect(button).toBeDisabled();
+      } else {
+        await button.click({trial: true, timeout: 10000});
+      }
     }
   }
 
   /**
-   * Verifies the exact update toast and all status controls after the change.
+   * Selects a new status on the current report.
    */
-  async changeReportStatus(report: ReportDetail): Promise<void> {
-    const status = report.status;
+  async clickFeedbackDetailStatusButton(status: ReportStatus): Promise<void> {
     await this.detail(`action-${status}-status-btn`).click();
-    await this.expectToastMessage(`Feedback status updated to ${status}.`);
-    await this.expectReportDetail(report);
   }
 
   /**
-   * Returns to the dashboard and waits for the default list to render.
+   * Waits for the default queue before another filter can be applied.
    */
-  async returnToFeedbackDashboard(): Promise<void> {
+  async clickFeedbackDetailBackButton(): Promise<void> {
     await this.detail('back-btn').click();
-    await this.expectTechnicalFeedbackDashboard();
+    await expect(this.page.locator(feedbackRow).first()).toBeVisible();
   }
 }
 
