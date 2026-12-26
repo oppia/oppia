@@ -19,6 +19,7 @@
  * TS.CD.02 Check their accomplishment.
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../../utilities/common/test-constants';
 import {UserFactory} from '../../../utilities/common/user-factory';
 import {Contributor} from '../../../utilities/user/contributor';
@@ -31,38 +32,46 @@ import {TranslationReviewer} from '../../../utilities/user/translation-reviewer'
 import {TranslationSubmitter} from '../../../utilities/user/translation-submitter';
 
 const ROLES = testConstants.Roles;
+test.describe.configure({mode: 'serial'});
 
-describe('Translation Submitter V2', function () {
+test.describe('Translation Submitter V2', function () {
   let translationSubmitter: TranslationSubmitter & Contributor & LoggedInUser;
   let curriculumAdm: CurriculumAdmin & ExplorationEditor & TopicManager;
   let translationReviewer: TranslationReviewer & Contributor & LoggedInUser;
   let releaseCoordinator: ReleaseCoordinator;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(900000);
     // Create users.
     translationSubmitter = await UserFactory.createNewUser(
       'translator',
       'translator@example.com',
-      [ROLES.TRANSLATION_SUBMITTER],
-      'hi'
+      browser
     );
+
+    const translationAdmin = await UserFactory.createNewSuperAdmin(browser);
+    await translationAdmin.navigateToContributorDashboardAdminPageAsTranslationAdmin();
+    await translationAdmin.addTranslationSubmitRights('translator', 'hi');
 
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
-      'curriculumAdm@example.com',
+      'curriculum_admin@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
     translationReviewer = await UserFactory.createNewUser(
       'translationReviewer',
-      'translationReviewer@example.com',
+      'translation_reviewer@example.com',
+      browser,
       [ROLES.TRANSLATION_REVIEWER],
       'hi'
     );
 
     releaseCoordinator = await UserFactory.createNewUser(
       'releaseCoordinator',
-      'releaseCoordinator@example.com',
+      'release_coordinator@example.com',
+      browser,
       [ROLES.RELEASE_COORDINATOR]
     );
 
@@ -78,7 +87,8 @@ describe('Translation Submitter V2', function () {
     await curriculumAdm.createAndPublishTopic(
       'Fractions',
       'Fraction Foundations',
-      'Unit Fractions'
+      'Unit Fractions',
+      true
     );
     await curriculumAdm.createAndPublishStoryWithChapter(
       'The Picnic Problem',
@@ -126,19 +136,31 @@ describe('Translation Submitter V2', function () {
     );
     await translationReviewer.submitTranslationReview('accept');
     await translationReviewer.submitTranslationReview('accept');
-  }, 900000);
+  });
 
-  it('should be able to verify contribution stats', async function () {
+  test('should be able to verify contribution stats', async function () {
     // Check contribution stats.
+    await translationSubmitter.reloadPage();
     await translationSubmitter.navigateToTabInMyContributions(
       'Contribution Stats'
     );
     await translationSubmitter.selectContributionTypeInContributionDashboard(
       'Translation Contributions'
     );
+    // Contribution dates depend on when the test runs.
     await translationSubmitter.expectScreenshotToMatch(
       'translationSubmitterAccomplishment',
-      __dirname
+      undefined,
+      {
+        mask: [
+          translationSubmitter.page.locator('.stats-row > td:first-child'),
+          translationSubmitter.page.locator(
+            '.e2e-test-mobile-stats-row > .mobile-stats-row:first-child ' +
+              '.e2e-test-mobile-stats-cell'
+          ),
+        ],
+        maskColor: '#ffffff',
+      }
     );
     await translationSubmitter.expectContributionTableToContainRow([
       null, // Date can't be compared as it will be different every time.
@@ -152,11 +174,10 @@ describe('Translation Submitter V2', function () {
     // and only contribution is made today.
   });
 
-  it('should be able to check badges earned', async function () {
+  test('should be able to check badges earned', async function () {
     await translationSubmitter.navigateToTabInMyContributions('Badges');
     await translationSubmitter.expectScreenshotToMatch(
-      'translationSubmitterBadges',
-      __dirname
+      'translationSubmitterBadges'
     );
     await translationSubmitter.expectBadgesToContain(
       '1',
@@ -165,7 +186,7 @@ describe('Translation Submitter V2', function () {
     );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
