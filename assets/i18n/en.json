@@ -1212,6 +1212,7 @@
   "I18N_PLAYBOOK_PUBLICATION_POLICY_PARAGRAPH_2": "Explorations are meant to be continuously improved, and explorations that haven't been edited for a long time may be considered \"orphaned\". In this case, ownership may be handed to the Oppia community at large (at moderator discretion), so that the exploration can continue to be improved.",
   "I18N_PLAYER_AUDIO_EXPAND_TEXT": "Listen to the lesson",
   "I18N_PLAYER_AUDIO_LANGUAGE": "Language",
+  "I18N_PLAYER_AUDIO_LANGUAGE_LABEL": "Audio language",
   "I18N_PLAYER_AUDIO_LOADING_AUDIO": "Loading audio...",
   "I18N_PLAYER_AUDIO_MIGHT_NOT_MATCH_TEXT": "Audio might not fully match text",
   "I18N_PLAYER_AUDIO_NOT_AVAILABLE_IN": "Not available in <[languageDescription]>",
