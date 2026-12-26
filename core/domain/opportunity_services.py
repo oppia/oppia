@@ -1542,7 +1542,7 @@ def _get_translation_opportunity_cards_from_models(
     )
     if translatable_entity_ids:
         in_review_counts = (
-            _build_entity_id_to_translation_suggestion_in_review_count(
+            build_entity_id_to_translation_suggestion_in_review_count(
                 translatable_entity_ids, language_code
             )
         )
@@ -1736,7 +1736,7 @@ def get_translation_opportunities(
     exp_id_to_in_review_count = {}
     if len(opportunity_summary_exp_ids) > 0:
         exp_id_to_in_review_count = (
-            _build_entity_id_to_translation_suggestion_in_review_count(
+            build_entity_id_to_translation_suggestion_in_review_count(
                 opportunity_summary_exp_ids, language_code
             )
         )
@@ -1780,7 +1780,7 @@ def get_translation_opportunities_count(
     )
 
 
-def _build_entity_id_to_translation_suggestion_in_review_count(
+def build_entity_id_to_translation_suggestion_in_review_count(
     entity_ids: List[str], language_code: str
 ) -> Dict[str, int]:
     """Returns a dict mapping entity ID to the count of corresponding

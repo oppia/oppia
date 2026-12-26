@@ -2216,7 +2216,7 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
             lambda *_: [None],
         )
         count_function = (
-            opportunity_services._build_entity_id_to_translation_suggestion_in_review_count  # pylint: disable=protected-access
+            opportunity_services.build_entity_id_to_translation_suggestion_in_review_count
         )
         with suggestions_swap:
             counts = count_function(['exp_1'], 'hi')

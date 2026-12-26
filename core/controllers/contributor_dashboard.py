@@ -35,7 +35,6 @@ from core.domain import (
     suggestion_services,
     topic_domain,
     topic_fetchers,
-    topic_services,
     translation_domain,
     translation_fetchers,
     translation_services,
@@ -467,21 +466,16 @@ class ReviewableOpportunitiesHandler(
             InvalidInputException. The supplied topic ID does not correspond
                 to an existing topic.
         """
-        # 1. Fetch the IDs of all published explorations in the topics'
-        #    published stories.
-        # 2. Fetch all suggestions that the user can review, and collect their
-        #    exploration IDs. Filter these IDs to only include published
-        #    explorations in published stories (see step 1).
-        # 3. Fetch all exploration opportunity summaries for the resulting set
-        #    of explorations.
-        # 4. Move any pinned summaries to the top.
+        # 1. Validate topic_id if provided, and fetch any pinned lesson.
+        # 2. Fetch all exploration IDs that have translation suggestions
+        #    reviewable by the user.
+        # 3. Fetch all exploration opportunity summaries for those IDs and
+        #    filter by topic_id (matching the Translate tab and V2 handler).
+        # 4. Move any pinned summary to the top and populate
+        #    translation_in_review_counts when language is specified.
 
         pinned_opportunity_summary = None
-        if topic_id is None:
-            topic_exp_ids = (
-                topic_services.get_all_published_story_exploration_ids()
-            )
-        else:
+        if topic_id is not None:
             topic = topic_fetchers.get_topic_by_id(topic_id, strict=False)
             if topic is None:
                 raise self.InvalidInputException(
@@ -493,29 +487,22 @@ class ReviewableOpportunitiesHandler(
                         self.user_id, language, topic.id
                     )
                 )
-            topic_exp_ids = (
-                topic_services.get_all_published_story_exploration_ids(
-                    topic_id=topic.id
-                )
-            )
+
         in_review_suggestion_target_ids = suggestion_services.get_reviewable_translation_suggestion_target_ids(
             user_id, language
         )
-        topic_exp_ids_targeted_by_in_review_suggestions = [
-            exp_id
-            for exp_id in topic_exp_ids
-            if exp_id in in_review_suggestion_target_ids
-        ]
 
         exp_opp_summaries = (
             opportunity_services.get_exploration_opportunity_summaries_by_ids(
-                topic_exp_ids_targeted_by_in_review_suggestions
+                in_review_suggestion_target_ids
             )
         )
 
         # If there is a pinned opportunity summary,
         # add it to the list of opportunities at the top.
-        ordered_exp_opp_summaries = OrderedDict()
+        ordered_exp_opp_summaries: OrderedDict[
+            str, opportunity_domain.ExplorationOpportunitySummary
+        ] = OrderedDict()
         if pinned_opportunity_summary:
             pinned_opportunity_id = pinned_opportunity_summary.id
             exp_opp_summaries.pop(pinned_opportunity_id, None)
@@ -524,8 +511,22 @@ class ReviewableOpportunitiesHandler(
             )
 
         for item in exp_opp_summaries.values():
-            if item is not None:
+            if item is not None and (
+                topic_id is None or item.topic_id == topic_id
+            ):
                 ordered_exp_opp_summaries[item.id] = item
+
+        if language and ordered_exp_opp_summaries:
+            exp_id_to_in_review_count = (
+                opportunity_services.build_entity_id_to_translation_suggestion_in_review_count(
+                    list(ordered_exp_opp_summaries.keys()), language
+                )
+            )
+            for exp_id, opp_summary in ordered_exp_opp_summaries.items():
+                if exp_id in exp_id_to_in_review_count:
+                    opp_summary.translation_in_review_counts = {
+                        language: exp_id_to_in_review_count[exp_id]
+                    }
 
         return list(ordered_exp_opp_summaries.values())
 
