@@ -149,6 +149,23 @@ describe('Progress nav component', () => {
     expect(componentInstance.submit.emit).toHaveBeenCalled();
   }));
 
+  it('should recognize a concept card with an empty or missing state name', () => {
+    const card: {getStateName: () => string | null} = mockDisplayedCard;
+    const stateName = spyOn(card, 'getStateName').and.returnValue(null);
+    spyOn(
+      explorationModeService,
+      'isPresentingIsolatedQuestions'
+    ).and.returnValue(false);
+    componentInstance.displayedCard = mockDisplayedCard;
+
+    componentInstance.updateDisplayedCardInfo();
+    expect(componentInstance.conceptCardIsBeingShown).toBe(true);
+
+    stateName.and.returnValue('');
+    componentInstance.updateDisplayedCardInfo();
+    expect(componentInstance.conceptCardIsBeingShown).toBe(true);
+  });
+
   it('should update displayed card info', fakeAsync(() => {
     let displayedCardIndex = 0;
 
@@ -157,6 +174,10 @@ describe('Progress nav component', () => {
     );
     spyOn(playerTranscriptService, 'isLastCard').and.returnValue(true);
     spyOn(explorationModeService, 'isInQuestionMode').and.returnValue(true);
+    spyOn(
+      explorationModeService,
+      'isPresentingIsolatedQuestions'
+    ).and.returnValue(true);
     spyOn(focusManagerService, 'setFocusWithoutScroll');
 
     componentInstance.displayedCard = mockDisplayedCard;

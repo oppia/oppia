@@ -341,13 +341,12 @@ describe('Lesson player header component', () => {
         true
       );
       spyOn(urlService, 'getUrlParams').and.returnValue({classroom: 'math'});
-      spyOn(urlService, 'getTopicUrlFragmentFromLearnerUrl').and.returnValue(
-        null
+      spyOn(urlService, 'getTopicUrlFragmentFromLearnerUrl').and.throwError(
+        'Invalid URL for topic'
       );
-      spyOn(
-        urlService,
-        'getClassroomUrlFragmentFromLearnerUrl'
-      ).and.returnValue(null);
+      spyOn(urlService, 'getClassroomUrlFragmentFromLearnerUrl').and.throwError(
+        'Invalid URL for classroom'
+      );
       spyOn(urlService, 'getStoryUrlFragmentFromLearnerUrl').and.returnValue(
         null
       );
@@ -386,11 +385,25 @@ describe('Lesson player header component', () => {
       expect(componentInstance.topicName).toBe('Topic Name 1');
     }));
 
-    it('should throw error when classroom URL fragment is null for diagnostic page', () => {
+    it('should throw when the diagnostic classroom URL fragment is missing', () => {
       spyOn(pageContextService, 'isInDiagnosticTestPlayerPage').and.returnValue(
         true
       );
-      spyOn(urlService, 'getUrlParams').and.returnValue({classroom: null});
+      spyOn(urlService, 'getUrlParams').and.returnValue({});
+
+      expect(() => componentInstance.ngOnInit()).toThrowError(
+        'Classroom URL fragment is null'
+      );
+    });
+
+    it('should reject a null diagnostic classroom URL fragment', () => {
+      spyOn(pageContextService, 'isInDiagnosticTestPlayerPage').and.returnValue(
+        true
+      );
+      // Simulate a legacy null value from the URL service.
+      spyOn(urlService, 'getUrlParams').and.returnValue({
+        classroom: null as never,
+      });
 
       expect(() => componentInstance.ngOnInit()).toThrowError(
         'Classroom URL fragment is null'
@@ -499,8 +512,8 @@ describe('Lesson player header component', () => {
     });
 
     it('should return false when topic URL fragment is missing', () => {
-      spyOn(urlService, 'getTopicUrlFragmentFromLearnerUrl').and.returnValue(
-        null
+      spyOn(urlService, 'getTopicUrlFragmentFromLearnerUrl').and.throwError(
+        'Invalid URL for topic'
       );
       spyOn(
         urlService,

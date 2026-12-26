@@ -593,16 +593,16 @@ type TopicPropertyChange =
 interface TopicSubtopicThumbnailFilenameChange {
   cmd: 'update_subtopic_property';
   property_name: 'thumbnail_filename';
-  new_value: string;
-  old_value: string;
+  new_value: string | null;
+  old_value: string | null;
   subtopic_id: number;
 }
 
 interface TopicSubtopicThumbnailBgColorChange {
   cmd: 'update_subtopic_property';
   property_name: 'thumbnail_bg_color';
-  new_value: string;
-  old_value: string;
+  new_value: string | null;
+  old_value: string | null;
   subtopic_id: number;
 }
 
@@ -617,8 +617,8 @@ interface TopicSubtopicTitleChange {
 interface TopicSubtopicUrlFragmentChange {
   cmd: 'update_subtopic_property';
   property_name: 'url_fragment';
-  new_value: string;
-  old_value: string;
+  new_value: string | null;
+  old_value: string | null;
   subtopic_id: number;
 }
 

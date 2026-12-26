@@ -50,7 +50,7 @@ describe('LanguageBannerService', () => {
   });
 
   it('should return false if cookies are not acknowledged', () => {
-    cookieService.get.and.returnValue(null);
+    cookieService.get.and.stub();
 
     const result = service.hasAcceptedCookies();
 

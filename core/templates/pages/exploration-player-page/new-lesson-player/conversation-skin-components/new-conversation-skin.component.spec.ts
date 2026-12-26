@@ -2577,6 +2577,20 @@ describe('New Conversation skin component', () => {
     expect(componentInstance.isSupplementalNavShown()).toBe(true);
   });
 
+  it('should hide supplemental nav for a concept card with an empty state name', () => {
+    const card = StateCard.createNewCard(
+      '',
+      '',
+      '',
+      new Interaction([], [], {}, null, [], 'NumberWithUnits', null),
+      ''
+    );
+    conversationFlowService.setDisplayedCard(card);
+    spyOn(explorationModeService, 'isInQuestionMode').and.returnValue(false);
+
+    expect(componentInstance.isSupplementalNavShown()).toBe(false);
+  });
+
   it('should return false when interaction id is not in INTERACTION_SPECS', () => {
     const unknownInteraction = new Interaction(
       [],
