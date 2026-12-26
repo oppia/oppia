@@ -107,7 +107,6 @@ def verify_target_branch_does_not_already_exist(
         Exception. The target branch name already exists on the remote
             oppia repository.
     """
-
     git_branch_output = subprocess.check_output(
         ['git', 'branch'], encoding='utf-8'
     ).split('\n')
@@ -276,7 +275,6 @@ def execute_branch_cut(target_version: str, hotfix_number: int) -> None:
         Exception. Actions tests are failing on the branch from which
             the new branch is cut.
     """
-
     # Construct the new branch name.
     if not hotfix_number:
         new_branch_type, new_branch_name = _get_release_branch_type_and_name(

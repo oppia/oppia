@@ -89,7 +89,6 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
 
     def test_compiled_js_dir_is_deleted_before_compilation(self) -> None:
         """Test that compiled_js_dir is deleted before a fresh compilation."""
-
         def mock_validate_compiled_js_dir() -> None:
             pass
 
@@ -116,7 +115,6 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
         """Test that compiled_js_dir is deleted before a fresh temp
         compilation.
         """
-
         def mock_validate_compiled_js_dir() -> None:
             pass
 
@@ -207,7 +205,6 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
         self,
     ) -> None:
         """Test that error is produced if stdout is not empty."""
-
         class MockOutput:
             """This class simulates a process stdout."""
 
@@ -244,7 +241,6 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
 
     def test_run_ngcc_succeeds(self) -> None:
         """Test that ngcc success does not exit."""
-
         class MockOutput:
             def readline(self) -> str:  # pylint: disable=missing-docstring
                 return ''
@@ -293,7 +289,6 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
 
     def test_run_ngcc_failure_exits(self) -> None:
         """Test that ngcc failures exit with code 1."""
-
         class MockOutput:
             def __init__(self) -> None:
                 self.call_counter = 0
@@ -666,7 +661,6 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
 
     def test_config_path_when_no_arg_is_used(self) -> None:
         """Test if the config path is correct when no arg is used."""
-
         def mock_compile_and_check_typescript(config_path: str) -> None:
             self.assertEqual(
                 config_path, run_typescript_checks.TSCONFIG_FILEPATH
@@ -695,7 +689,6 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
 
     def test_config_path_when_strict_checks_arg_is_used(self) -> None:
         """Test if the config path is correct when strict checks arg is used."""
-
         def mock_compile_and_check_typescript(config_path: str) -> None:
             self.assertEqual(
                 config_path, run_typescript_checks.STRICT_TSCONFIG_FILEPATH
@@ -726,7 +719,6 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
 
     def test_run_typescript_type_tests_passed(self) -> None:
         """Test that type tests pass successfully without exiting."""
-
         class MockFile:
             def read(self) -> bytes:  # pylint: disable=missing-docstring
                 return b''
@@ -768,7 +760,6 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
 
     def test_run_typescript_type_tests_failed(self) -> None:
         """Test that type tests exit with error on failure."""
-
         class MockFile:
             def read(self) -> bytes:  # pylint: disable=missing-docstring
                 return b''

@@ -143,7 +143,6 @@ def main() -> None:
     """Checks that the CI config files and the test files have
     the same test suites.
     """
-
     print(
         'Checking all acceptance test suites are captured in CI config files...'
     )

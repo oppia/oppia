@@ -245,7 +245,6 @@ def does_diff_include_ts_files(diff_files: List[bytes]) -> bool:
     Returns:
         bool. Whether the diff contains changes in any TypeScript files.
     """
-
     for file_path in diff_files:
         if file_path.endswith(b'.ts'):
             return True
@@ -261,7 +260,6 @@ def does_diff_include_ci_config_or_test_files(diff_files: List[bytes]) -> bool:
     Returns:
         bool. Whether the diff contains changes in CI config or test files.
     """
-
     for file_path in diff_files:
         if re.search(
             rb'ci-test-suite-configs/.*\.json', file_path

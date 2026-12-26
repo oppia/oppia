@@ -772,7 +772,6 @@ def get_all_test_suites_by_type() -> TestSuitesByTypeDict:
     Returns:
         dict. The test suites configurations for each test type.
     """
-
     acceptance_test_suites = get_test_suites_from_config(
         os.path.join(CI_TEST_SUITE_CONFIGS_DIRECTORY, 'acceptance.json')
     )

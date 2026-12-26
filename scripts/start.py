@@ -210,7 +210,6 @@ def attempt_launch_browser(
     ],
 ) -> None:
     """Attempts to launch the web browser."""
-
     # Try to launch browser with timeout.
     last_error: Optional[Exception] = None
     browser_start_time = time.time()

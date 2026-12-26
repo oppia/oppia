@@ -372,7 +372,6 @@ class CodeownerLintChecksManager(linter_utils.BaseLinter):
             list(TaskResult). A list of TaskResult objects representing the
             results of the lint checks.
         """
-
         return [self.check_codeowner_file()]
 
 

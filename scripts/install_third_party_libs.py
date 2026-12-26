@@ -166,7 +166,6 @@ def install_node() -> None:
 
 def install_playwright_node() -> None:
     """Download and install Node.js for Playwright (Node 20)."""
-
     if not os.path.exists(common.PLAYWRIGHT_NODE_PATH):
         print(
             'Playwright Node not found. Installing Node.js %s...'

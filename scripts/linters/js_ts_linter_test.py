@@ -300,7 +300,6 @@ class JsTsLintTests(test_utils.LinterTestBase):
 
     def test_eslint_integration_empty_output_simulation(self) -> None:
         """Test ESLint with empty output through public interface."""
-
         def mock_exists(unused_path: str) -> bool:
             return True
 
@@ -323,7 +322,6 @@ class JsTsLintTests(test_utils.LinterTestBase):
 
     def test_validate_eslint_failure(self) -> None:
         """A test that validates ESLint failure."""
-
         def mock_exists(unused_path: str) -> bool:
             return True
 

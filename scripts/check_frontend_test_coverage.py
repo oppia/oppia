@@ -88,7 +88,6 @@ class LcovStanzaRelevantLines:
             Exception. Total lines number is not found.
             Exception. Covered lines number is not found.
         """
-
         match = re.search('SF:(.+)\n', stanza)
         if match is None:
             raise Exception(

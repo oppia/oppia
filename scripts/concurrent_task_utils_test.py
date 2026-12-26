@@ -277,7 +277,6 @@ class TaskRetryBehaviorTests(ConcurrentTaskUtilsTests):
 
     def test_create_task_with_non_retryable_errors(self) -> None:
         """Tests that retries only occur for specific errors ('Error -11')."""
-
         def mock_func() -> None:
             raise Exception('Non-retryable error')
 

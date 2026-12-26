@@ -203,7 +203,6 @@ class PrePushHookTests(test_utils.GenericTestBase):
     def test_install_hook_with_error_in_making_pre_push_executable(
         self,
     ) -> None:
-
         def mock_islink(unused_file: str) -> bool:
             return True
 
@@ -681,7 +680,6 @@ class PrePushHookTests(test_utils.GenericTestBase):
         found between the installed python libraries in
         `third_party/python_libs` and the compiled 'requirements.txt' file.
         """
-
         def mock_get_mismatches() -> Dict[str, Tuple[str, str]]:
             return {'library': ('version', 'version')}
 
@@ -722,7 +720,6 @@ class PrePushHookTests(test_utils.GenericTestBase):
         library required in `requirements.txt` is missing in
         `third_party/python_libs`.
         """
-
         def mock_get_mismatches() -> Dict[str, Tuple[str, None]]:
             return {'library': ('version', None)}
 

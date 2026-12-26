@@ -656,7 +656,6 @@ class SetupTests(test_utils.GenericTestBase):
                     install_third_party_libs.main()
 
     def test_if_node_is_already_installed_then_skip_installation(self) -> None:
-
         print_list = []
 
         def mock_print(arg: str) -> None:
