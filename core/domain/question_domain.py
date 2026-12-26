@@ -2532,3 +2532,282 @@ class MergedQuestionSkillLink:
             'skill_descriptions': self.skill_descriptions,
             'skill_difficulties': self.skill_difficulties,
         }
+
+
+class QuestionSnapshotMetadataDict(TypedDict):
+    """Dictionary representing the QuestionSnapshotMetadata domain object."""
+
+    question_id: str
+    version: int
+    committer_id: str
+    commit_type: str
+    commit_message: Optional[str]
+    commit_cmds: List[Dict[str, change_domain.AcceptableChangeDictTypes]]
+    commit_cmds_user_ids: List[str]
+    content_user_ids: List[str]
+    created_on: datetime.datetime
+    last_updated: datetime.datetime
+    deleted: bool
+
+
+class QuestionSnapshotMetadata:
+    """Domain object for question snapshot metadata."""
+
+    # The commit types that a question snapshot can have. Reverts are included
+    # because QuestionModel allows them.
+    SUPPORTED_COMMIT_TYPES: Final[List[str]] = [
+        feconf.COMMIT_TYPE_CREATE,
+        feconf.COMMIT_TYPE_REVERT,
+        feconf.COMMIT_TYPE_EDIT,
+        feconf.COMMIT_TYPE_DELETE,
+    ]
+
+    def __init__(
+        self,
+        question_id: str,
+        version: int,
+        committer_id: str,
+        commit_type: str,
+        commit_message: Optional[str],
+        commit_cmds: List[Dict[str, change_domain.AcceptableChangeDictTypes]],
+        commit_cmds_user_ids: List[str],
+        content_user_ids: List[str],
+        created_on: datetime.datetime,
+        last_updated: datetime.datetime,
+        deleted: bool,
+    ) -> None:
+        """Constructs a QuestionSnapshotMetadata domain object.
+
+        Args:
+            question_id: str. The ID of the question.
+            version: int. The version of the question that this snapshot
+                describes.
+            committer_id: str. The user ID of the committer.
+            commit_type: str. The type of the commit.
+            commit_message: str|None. The commit message, or None if there is
+                no message.
+            commit_cmds: list(dict). The commands describing the changes made
+                in the commit.
+            commit_cmds_user_ids: list(str). The user IDs in commit_cmds.
+            content_user_ids: list(str). The user IDs in the snapshot content.
+            created_on: datetime.datetime. The time when the snapshot was
+                created.
+            last_updated: datetime.datetime. The time when the snapshot was
+                last updated.
+            deleted: bool. Whether the snapshot is marked as deleted.
+        """
+        self.question_id = question_id
+        self.version = version
+        self.committer_id = committer_id
+        self.commit_type = commit_type
+        self.commit_message = commit_message
+        self.commit_cmds = commit_cmds
+        self.commit_cmds_user_ids = commit_cmds_user_ids
+        self.content_user_ids = content_user_ids
+        self.created_on = created_on
+        self.last_updated = last_updated
+        self.deleted = deleted
+
+    def to_dict(self) -> QuestionSnapshotMetadataDict:
+        """Returns a dictionary representation of this domain object.
+
+        Returns:
+            dict. A dict representing this QuestionSnapshotMetadata object.
+        """
+        return {
+            'question_id': self.question_id,
+            'version': self.version,
+            'committer_id': self.committer_id,
+            'commit_type': self.commit_type,
+            'commit_message': self.commit_message,
+            'commit_cmds': self.commit_cmds,
+            'commit_cmds_user_ids': self.commit_cmds_user_ids,
+            'content_user_ids': self.content_user_ids,
+            'created_on': self.created_on,
+            'last_updated': self.last_updated,
+            'deleted': self.deleted,
+        }
+
+    @classmethod
+    def from_dict(
+        cls, snapshot_metadata_dict: QuestionSnapshotMetadataDict
+    ) -> QuestionSnapshotMetadata:
+        """Returns a QuestionSnapshotMetadata domain object from a dict.
+
+        Args:
+            snapshot_metadata_dict: dict. The dict representation of the
+                QuestionSnapshotMetadata object.
+
+        Returns:
+            QuestionSnapshotMetadata. The corresponding domain object.
+        """
+        return cls(
+            snapshot_metadata_dict['question_id'],
+            snapshot_metadata_dict['version'],
+            snapshot_metadata_dict['committer_id'],
+            snapshot_metadata_dict['commit_type'],
+            snapshot_metadata_dict['commit_message'],
+            snapshot_metadata_dict['commit_cmds'],
+            snapshot_metadata_dict['commit_cmds_user_ids'],
+            snapshot_metadata_dict['content_user_ids'],
+            snapshot_metadata_dict['created_on'],
+            snapshot_metadata_dict['last_updated'],
+            snapshot_metadata_dict['deleted'],
+        )
+
+    def validate(self) -> None:
+        """Validates the QuestionSnapshotMetadata domain object.
+
+        Raises:
+            ValidationError. One or more attributes of the
+                QuestionSnapshotMetadata are invalid.
+        """
+        if not isinstance(self.question_id, str):
+            raise utils.ValidationError(
+                'Expected question_id to be a string, received %s'
+                % self.question_id
+            )
+        if not re.fullmatch(r'[A-Za-z0-9]{12}', self.question_id):
+            raise utils.ValidationError(
+                'Expected question_id to be 12 alphanumeric characters, '
+                'received %s' % self.question_id
+            )
+
+        # The bool type is a subclass of int, so it is rejected explicitly.
+        if not isinstance(self.version, int) or isinstance(self.version, bool):
+            raise utils.ValidationError(
+                'Expected version to be an int, received %s' % self.version
+            )
+        if self.version <= 0:
+            raise utils.ValidationError(
+                'Expected version to be greater than 0, received %s'
+                % self.version
+            )
+
+        if not isinstance(self.committer_id, str):
+            raise utils.ValidationError(
+                'Expected committer_id to be a string, received %s'
+                % self.committer_id
+            )
+        # System users commit question migrations, and wipeout replaces the
+        # IDs of deleted users with pseudonymous ones.
+        if not utils.is_user_id_valid(
+            self.committer_id,
+            allow_system_user_id=True,
+            allow_pseudonymous_id=True,
+        ):
+            raise utils.ValidationError(
+                'Expected committer_id to be a valid user ID, received %s'
+                % self.committer_id
+            )
+
+        if not isinstance(self.commit_type, str):
+            raise utils.ValidationError(
+                'Expected commit_type to be a string, received %s'
+                % self.commit_type
+            )
+        if self.commit_type not in self.SUPPORTED_COMMIT_TYPES:
+            raise utils.ValidationError(
+                'Expected commit_type to be one of %s, received %s'
+                % (self.SUPPORTED_COMMIT_TYPES, self.commit_type)
+            )
+
+        if self.commit_message is not None and not isinstance(
+            self.commit_message, str
+        ):
+            raise utils.ValidationError(
+                'Expected commit_message to be a string or None, received %s'
+                % self.commit_message
+            )
+
+        self._validate_commit_cmds()
+        self._validate_user_ids(
+            'commit_cmds_user_ids', self.commit_cmds_user_ids
+        )
+        self._validate_user_ids('content_user_ids', self.content_user_ids)
+        self._validate_timestamp('created_on', self.created_on)
+        self._validate_timestamp('last_updated', self.last_updated)
+        if self.last_updated < self.created_on:
+            raise utils.ValidationError(
+                'Expected last_updated %s to be greater than or equal to '
+                'created_on %s' % (self.last_updated, self.created_on)
+            )
+
+        if not isinstance(self.deleted, bool):
+            raise utils.ValidationError(
+                'Expected deleted to be a bool, received %s' % self.deleted
+            )
+
+    def _validate_commit_cmds(self) -> None:
+        """Validates the commit commands against QuestionChange.
+
+        Raises:
+            ValidationError. The commit commands are not a list of valid
+                question changes.
+        """
+        if not isinstance(self.commit_cmds, list):
+            raise utils.ValidationError(
+                'Expected commit_cmds to be a list, received %s'
+                % self.commit_cmds
+            )
+        for commit_cmd in self.commit_cmds:
+            if not isinstance(commit_cmd, dict):
+                raise utils.ValidationError(
+                    'Expected commit_cmd to be a dict, received %s' % commit_cmd
+                )
+            # Empty commands are skipped, to be consistent with
+            # BaseValidateCommitCmdsSchema.
+            if not commit_cmd:
+                continue
+            try:
+                QuestionChange(commit_cmd)
+            except Exception as e:
+                raise utils.ValidationError(
+                    'Commit command %s is not valid: %s' % (commit_cmd, e)
+                ) from e
+
+    def _validate_user_ids(self, field_name: str, user_ids: List[str]) -> None:
+        """Validates that the given field is a list of valid user IDs.
+
+        Args:
+            field_name: str. The name of the field, used in error messages.
+            user_ids: list(str). The value of the field.
+
+        Raises:
+            ValidationError. The value is not a list of valid user IDs.
+        """
+        if not isinstance(user_ids, list):
+            raise utils.ValidationError(
+                'Expected %s to be a list, received %s' % (field_name, user_ids)
+            )
+        for user_id in user_ids:
+            if not isinstance(user_id, str) or not utils.is_user_id_valid(
+                user_id
+            ):
+                raise utils.ValidationError(
+                    'Expected %s to contain valid user IDs, received %s'
+                    % (field_name, user_id)
+                )
+
+    def _validate_timestamp(
+        self, field_name: str, timestamp: datetime.datetime
+    ) -> None:
+        """Validates that the given field is a timezone-aware datetime.
+
+        Args:
+            field_name: str. The name of the field, used in error messages.
+            timestamp: datetime.datetime. The value of the field.
+
+        Raises:
+            ValidationError. The value is not a timezone-aware datetime.
+        """
+        if not isinstance(timestamp, datetime.datetime):
+            raise utils.ValidationError(
+                'Expected %s to be a datetime, received %s'
+                % (field_name, timestamp)
+            )
+        if timestamp.utcoffset() is None:
+            raise utils.ValidationError(
+                'Expected %s to be timezone-aware, received %s'
+                % (field_name, timestamp)
+            )

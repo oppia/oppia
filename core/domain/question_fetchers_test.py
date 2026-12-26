@@ -394,3 +394,89 @@ class QuestionFetchersUnitTests(test_utils.GenericTestBase):
             offset=0, question_count=0
         )
         self.assertEqual(questions, [])
+
+    def test_get_question_snapshot_metadata_from_model_after_creation(
+        self,
+    ) -> None:
+        model = question_models.QuestionSnapshotMetadataModel.get(
+            '%s-1' % self.question_id
+        )
+
+        snapshot_metadata = (
+            question_fetchers.get_question_snapshot_metadata_from_model(model)
+        )
+
+        self.assertEqual(
+            snapshot_metadata.to_dict(),
+            {
+                'question_id': self.question_id,
+                'version': 1,
+                'committer_id': self.editor_id,
+                'commit_type': feconf.COMMIT_TYPE_CREATE,
+                'commit_message': 'New question created',
+                'commit_cmds': [{'cmd': question_domain.CMD_CREATE_NEW}],
+                'commit_cmds_user_ids': [],
+                'content_user_ids': [],
+                'created_on': model.created_on,
+                'last_updated': model.last_updated,
+                'deleted': False,
+            },
+        )
+        snapshot_metadata.validate()
+
+    def test_get_question_snapshot_metadata_from_model_after_edit(self) -> None:
+        change_dict = {
+            'cmd': question_domain.CMD_UPDATE_QUESTION_PROPERTY,
+            'property_name': question_domain.QUESTION_PROPERTY_LANGUAGE_CODE,
+            'new_value': 'bn',
+            'old_value': 'en',
+        }
+        question_services.update_question(
+            self.editor_id,
+            self.question_id,
+            [question_domain.QuestionChange(change_dict)],
+            'Updated language code',
+        )
+
+        snapshot_metadata = (
+            question_fetchers.get_question_snapshot_metadata_from_model(
+                question_models.QuestionSnapshotMetadataModel.get(
+                    '%s-2' % self.question_id
+                )
+            )
+        )
+
+        self.assertEqual(snapshot_metadata.question_id, self.question_id)
+        self.assertEqual(snapshot_metadata.version, 2)
+        self.assertEqual(snapshot_metadata.commit_type, feconf.COMMIT_TYPE_EDIT)
+        self.assertEqual(
+            snapshot_metadata.commit_message, 'Updated language code'
+        )
+        self.assertEqual(snapshot_metadata.commit_cmds, [change_dict])
+        snapshot_metadata.validate()
+
+    def test_get_question_snapshot_metadata_from_model_after_deletion(
+        self,
+    ) -> None:
+        question_services.delete_question(self.editor_id, self.question_id)
+
+        snapshot_metadata = (
+            question_fetchers.get_question_snapshot_metadata_from_model(
+                question_models.QuestionSnapshotMetadataModel.get(
+                    '%s-2' % self.question_id
+                )
+            )
+        )
+
+        self.assertEqual(snapshot_metadata.version, 2)
+        self.assertEqual(
+            snapshot_metadata.commit_type, feconf.COMMIT_TYPE_DELETE
+        )
+        self.assertEqual(
+            snapshot_metadata.commit_message,
+            feconf.COMMIT_MESSAGE_QUESTION_DELETED,
+        )
+        self.assertEqual(
+            snapshot_metadata.commit_cmds, [{'cmd': feconf.CMD_DELETE_COMMIT}]
+        )
+        snapshot_metadata.validate()
