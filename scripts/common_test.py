@@ -604,22 +604,31 @@ class CommonTests(test_utils.GenericTestBase):
         self.assertFalse(common.is_port_in_use(port))
 
     def test_get_ports_in_use(self) -> None:
-        with self.open_tcp_server_port() as port_in_use:
+        # We use fake ports here because other processes may be using the real
+        # ones, which would make this test fail randomly.
+        def mock_is_port_in_use(port: int) -> bool:
+            return port in (8001, 8002)
+
+        with self.swap(common, 'is_port_in_use', mock_is_port_in_use):
             # Test with one port in use and one not in use.
-            ports = [port_in_use, port_in_use + 1]
-            in_use = common.get_ports_in_use(ports)
-            self.assertEqual(in_use, [port_in_use])
+            self.assertEqual(common.get_ports_in_use([8001, 8003]), [8001])
 
             # Test with no ports in use.
-            ports_not_in_use = [port_in_use + 1, port_in_use + 2]
-            in_use_empty = common.get_ports_in_use(ports_not_in_use)
-            self.assertEqual(in_use_empty, [])
+            self.assertEqual(common.get_ports_in_use([8003, 8004]), [])
 
             # Test with all ports in use.
-            with self.open_tcp_server_port() as port_in_use2:
-                ports_all_in_use = [port_in_use, port_in_use2]
-                in_use_all = common.get_ports_in_use(ports_all_in_use)
-                self.assertEqual(set(in_use_all), set(ports_all_in_use))
+            self.assertEqual(
+                common.get_ports_in_use([8001, 8002]), [8001, 8002]
+            )
+
+    def test_get_ports_in_use_with_only_adjacent_port_in_use(self) -> None:
+        def mock_is_port_in_use(port: int) -> bool:
+            return port == 8002
+
+        with self.swap(common, 'is_port_in_use', mock_is_port_in_use):
+            self.assertEqual(
+                common.get_ports_in_use([8001, 8002, 8003]), [8002]
+            )
 
     def test_wait_for_port_to_not_be_in_use_port_never_closes(self) -> None:
         def mock_sleep(unused_seconds: int) -> None:
