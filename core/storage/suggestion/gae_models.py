@@ -34,6 +34,7 @@ from typing import (
     Tuple,
     TypedDict,
     Union,
+    cast,
 )
 
 MYPY = False
@@ -1428,8 +1429,8 @@ class CommunityContributionStatsModel(base_models.BaseModel):
     # suggestions are offered in and the values correspond to the total number
     # of reviewers who have permission to review translation suggestions in
     # that language.
-    translation_reviewer_counts_by_lang_code = datastore_services.JsonProperty(
-        required=True
+    translation_reviewer_counts_by_lang_code = cast(
+        Dict[str, int], datastore_services.JsonProperty(required=True)
     )
     # A dictionary where the keys represent the language codes that translation
     # suggestions are offered in and the values correspond to the total number
