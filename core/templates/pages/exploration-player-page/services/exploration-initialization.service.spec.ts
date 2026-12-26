@@ -99,6 +99,7 @@ describe('ExplorationInitializationService', () => {
             'isInQuestionPlayerMode',
             'getPageContext',
             'setQuestionPlayerIsOpen',
+            'setExplorationVersion',
           ]),
         },
         {
@@ -240,6 +241,10 @@ describe('ExplorationInitializationService', () => {
     expect(explorationFeaturesService.init).toHaveBeenCalledWith(
       {param_changes: [], states: {}},
       explorationFeatures
+    );
+    expect(pageContextService.setExplorationVersion).toHaveBeenCalledWith(1);
+    expect(pageContextService.setExplorationVersion).toHaveBeenCalledBefore(
+      explorationEngineService.init
     );
     expect(explorationEngineService.init).toHaveBeenCalledWith(
       explorationDict,
