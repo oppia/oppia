@@ -11,7 +11,6 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-// @ts-nocheck
 
 /**
  * @fileoverview Unit tests for UrlService.
@@ -22,12 +21,10 @@ import {HttpClientTestingModule} from '@angular/common/http/testing';
 
 import {UrlService} from 'services/contextual/url.service';
 import {WindowRef} from './window-ref.service';
-import {PlatformFeatureService} from 'services/platform-feature.service';
 
 describe('Url Service', () => {
   let urlService: UrlService;
   let windowRef: WindowRef;
-  let platformFeatureService: PlatformFeatureService;
   let sampleHash = 'sampleHash';
   let pathname = '/embed';
   // Check https://www.typescriptlang.org/docs/handbook/utility-types.html#picktype-keys
@@ -52,7 +49,6 @@ describe('Url Service', () => {
 
     urlService = TestBed.inject(UrlService);
     windowRef = TestBed.inject(WindowRef);
-    platformFeatureService = TestBed.inject(PlatformFeatureService);
     spyOnProperty(windowRef, 'nativeWindow').and.callFake(
       () =>
         ({
@@ -266,18 +262,12 @@ describe('Url Service', () => {
   });
 
   it('should correctly retrieve selected subtopics from url', () => {
-    spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-      StoryEditorArcs: {isEnabled: true},
-    });
     mockLocation.pathname = '/practice/session';
     mockLocation.search = '?selected_subtopic_ids=abcdefgijklm';
     expect(urlService.getSelectedSubtopicsFromUrl()).toBe('abcdefgijklm');
   });
 
   it('should throw error for invalid practice session url', () => {
-    spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-      StoryEditorArcs: {isEnabled: true},
-    });
     mockLocation.pathname = '/topic/abcdefgijklm';
     expect(() => {
       urlService.getSelectedSubtopicsFromUrl();
@@ -430,9 +420,6 @@ describe('Url Service', () => {
   });
 
   it('should correctly retrieve node id from practice url', () => {
-    spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-      StoryEditorArcs: {isEnabled: true},
-    });
     mockLocation.pathname = '/learn/math/fractions/practice/1';
     expect(urlService.getNodeIdFromPracticeUrl()).toBe('1');
 
@@ -441,9 +428,6 @@ describe('Url Service', () => {
   });
 
   it('should correctly retrieve arc id from url', () => {
-    spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-      StoryEditorArcs: {isEnabled: true},
-    });
     mockLocation.pathname = '/learn/math/fractions/test/arc/1';
     expect(urlService.getArcIdFromUrl()).toBe('1');
 

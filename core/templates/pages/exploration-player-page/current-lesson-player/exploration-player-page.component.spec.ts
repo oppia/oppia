@@ -36,7 +36,11 @@ import {ExplorationPermissions} from '../../../domain/exploration/exploration-pe
 import {ExplorationPermissionsBackendApiService} from '../../../domain/exploration/exploration-permissions-backend-api.service';
 import {EntityVoiceoversService} from '../../../services/entity-voiceovers.services';
 import {ExplorationPlayerPageComponent} from './exploration-player-page.component';
-
+import {MatBottomSheet} from '@angular/material/bottom-sheet';
+import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {WindowDimensionsService} from '../../../services/contextual/window-dimensions.service';
+import {FeedbackModalComponent} from '../../../base-components/feedback-modal.component';
+import {FeedbackModalType} from '../../../domain/feedback/feedback.model';
 /**
  * @fileoverview Unit tests for exploration player page component.
  */
@@ -46,6 +50,16 @@ class MockTranslateService {
   instant(key: string, interpolateParams?: Object): string {
     return key;
   }
+}
+
+class MockMatBottomSheet {
+  open = jasmine.createSpy('open').and.returnValue({});
+}
+
+class MockNgbModal {
+  open = jasmine.createSpy('open').and.returnValue({
+    componentInstance: {} as {feedbackModalType?: FeedbackModalType},
+  });
 }
 
 describe('Exploration Player Page', () => {
@@ -59,6 +73,9 @@ describe('Exploration Player Page', () => {
   let translateService: TranslateService;
   let explorationPermissionsBackendApiService: ExplorationPermissionsBackendApiService;
   let entityVoiceoversService: EntityVoiceoversService;
+  let bottomSheet: MockMatBottomSheet;
+  let ngbModal: MockNgbModal;
+  let windowDimensionsService: WindowDimensionsService;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -68,6 +85,14 @@ describe('Exploration Player Page', () => {
         {
           provide: TranslateService,
           useClass: MockTranslateService,
+        },
+        {
+          provide: MatBottomSheet,
+          useClass: MockMatBottomSheet,
+        },
+        {
+          provide: NgbModal,
+          useClass: MockNgbModal,
         },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -87,7 +112,16 @@ describe('Exploration Player Page', () => {
       ExplorationPermissionsBackendApiService
     );
     entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
+    bottomSheet = TestBed.inject(
+      MatBottomSheet
+    ) as unknown as MockMatBottomSheet;
+    ngbModal = TestBed.inject(NgbModal) as unknown as MockNgbModal;
+    windowDimensionsService = TestBed.inject(WindowDimensionsService);
   }));
+
+  afterEach(() => {
+    window.sessionStorage.clear();
+  });
 
   it('should create', () => {
     expect(componentInstance).toBeDefined();
@@ -204,5 +238,72 @@ describe('Exploration Player Page', () => {
     componentInstance.ngOnDestroy();
 
     expect(componentInstance.directiveSubscriptions.closed).toBe(true);
+  });
+
+  it('should reopen the lesson feedback modal when the session storage flag is present', () => {
+    spyOn(window.sessionStorage, 'getItem').and.returnValue('true');
+    const removeItemSpy = spyOn(window.sessionStorage, 'removeItem');
+    const showModalSpy = spyOn(
+      componentInstance,
+      'showSendLessonFeedbackModal'
+    );
+
+    componentInstance.ngOnInit();
+
+    expect(window.sessionStorage.getItem).toHaveBeenCalledWith(
+      'reopenLessonFeedbackModal'
+    );
+    expect(showModalSpy).toHaveBeenCalled();
+    expect(removeItemSpy).toHaveBeenCalledWith('reopenLessonFeedbackModal');
+  });
+
+  it('should not reopen the lesson feedback modal when the session storage flag is absent', () => {
+    spyOn(window.sessionStorage, 'getItem').and.returnValue(null);
+    const removeItemSpy = spyOn(window.sessionStorage, 'removeItem');
+    const showModalSpy = spyOn(
+      componentInstance,
+      'showSendLessonFeedbackModal'
+    );
+
+    componentInstance.ngOnInit();
+
+    expect(showModalSpy).not.toHaveBeenCalled();
+    expect(removeItemSpy).not.toHaveBeenCalled();
+  });
+
+  it('should open the lesson feedback bottom sheet on mobile screens', () => {
+    spyOn(windowDimensionsService, 'getWidth').and.returnValue(768);
+
+    componentInstance.showSendLessonFeedbackModal();
+
+    expect(bottomSheet.open).toHaveBeenCalledWith(FeedbackModalComponent, {
+      data: {feedbackModalType: FeedbackModalType.LESSON_FEEDBACK},
+    });
+    expect(ngbModal.open).not.toHaveBeenCalled();
+  });
+
+  it('should open the lesson feedback modal on desktop screens', () => {
+    spyOn(windowDimensionsService, 'getWidth').and.returnValue(1024);
+
+    componentInstance.showSendLessonFeedbackModal();
+
+    expect(ngbModal.open).toHaveBeenCalledWith(FeedbackModalComponent, {
+      backdrop: 'static',
+    });
+    expect(
+      ngbModal.open.calls.mostRecent().returnValue.componentInstance
+        .feedbackModalType
+    ).toBe(FeedbackModalType.LESSON_FEEDBACK);
+    expect(bottomSheet.open).not.toHaveBeenCalled();
+  });
+
+  it('should detect whether the screen is mobile sized', () => {
+    const getWidthSpy = spyOn(windowDimensionsService, 'getWidth');
+
+    getWidthSpy.and.returnValue(768);
+    expect(componentInstance.isMobileScreenSize()).toBe(true);
+
+    getWidthSpy.and.returnValue(769);
+    expect(componentInstance.isMobileScreenSize()).toBe(false);
   });
 });
