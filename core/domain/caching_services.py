@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 
 from core.domain import (
+    android_platform_parameter_domain,
     caching_domain,
     collection_domain,
     exp_domain,
@@ -60,6 +61,7 @@ if MYPY:  # pragma: no cover
         story_domain.Story,
         topic_domain.Topic,
         platform_parameter_domain.PlatformParameter,
+        android_platform_parameter_domain.AndroidPlatformParameter,
     ]
 
 memory_cache_services = models.Registry.import_cache_services()
@@ -102,6 +104,8 @@ CACHE_NAMESPACE_TOPIC: Final = 'topic'
 # The value for each key in this namespace should be a serialized representation
 # of a Platform Parameter. This namespace does not support sub-namespaces.
 CACHE_NAMESPACE_PLATFORM_PARAMETER: Final = 'platform'
+# This namespace stores Android-only platform parameters.
+CACHE_NAMESPACE_ANDROID_PLATFORM_PARAMETER: Final = 'android_platform'
 # The sub-namespace is not necessary for the default namespace. The namespace
 # handles default datatypes allowed by Redis including Strings, Lists, Sets,
 # and Hashes. More details can be found at: https://redis.io/topics/data-types.
@@ -117,6 +121,9 @@ class DeserializationFunctionsDict(TypedDict):
     story: Callable[[str], story_domain.Story]
     topic: Callable[[str], topic_domain.Topic]
     platform: Callable[[str], platform_parameter_domain.PlatformParameter]
+    android_platform: Callable[
+        [str], android_platform_parameter_domain.AndroidPlatformParameter
+    ]
     default: Callable[[str], str]
 
 
@@ -129,6 +136,9 @@ class SerializationFunctionsDict(TypedDict):
     story: Callable[[story_domain.Story], str]
     topic: Callable[[topic_domain.Topic], str]
     platform: Callable[[platform_parameter_domain.PlatformParameter], str]
+    android_platform: Callable[
+        [android_platform_parameter_domain.AndroidPlatformParameter], str
+    ]
     default: Callable[[str], str]
 
 
@@ -141,6 +151,7 @@ NamespaceType = Literal[
     'story',
     'topic',
     'platform',
+    'android_platform',
     'default',
 ]
 
@@ -154,6 +165,9 @@ DESERIALIZATION_FUNCTIONS: DeserializationFunctionsDict = {
     CACHE_NAMESPACE_PLATFORM_PARAMETER: (
         platform_parameter_domain.PlatformParameter.deserialize
     ),
+    CACHE_NAMESPACE_ANDROID_PLATFORM_PARAMETER: (
+        android_platform_parameter_domain.AndroidPlatformParameter.deserialize
+    ),
     CACHE_NAMESPACE_DEFAULT: json.loads,
 }
 
@@ -165,6 +179,7 @@ SERIALIZATION_FUNCTIONS: SerializationFunctionsDict = {
     CACHE_NAMESPACE_STORY: lambda x: x.serialize(),
     CACHE_NAMESPACE_TOPIC: lambda x: x.serialize(),
     CACHE_NAMESPACE_PLATFORM_PARAMETER: lambda x: x.serialize(),
+    CACHE_NAMESPACE_ANDROID_PLATFORM_PARAMETER: lambda x: x.serialize(),
     CACHE_NAMESPACE_DEFAULT: json.dumps,
 }
 
@@ -251,6 +266,14 @@ def get_multi(
     sub_namespace: str | None,
     obj_ids: List[str],
 ) -> Dict[str, platform_parameter_domain.PlatformParameter]: ...
+
+
+@overload
+def get_multi(
+    namespace: Literal['android_platform'],
+    sub_namespace: str | None,
+    obj_ids: List[str],
+) -> Dict[str, android_platform_parameter_domain.AndroidPlatformParameter]: ...
 
 
 @overload
@@ -349,6 +372,16 @@ def set_multi(
     namespace: Literal['platform'],
     sub_namespace: str | None,
     id_value_mapping: Dict[str, platform_parameter_domain.PlatformParameter],
+) -> bool: ...
+
+
+@overload
+def set_multi(
+    namespace: Literal['android_platform'],
+    sub_namespace: str | None,
+    id_value_mapping: Dict[
+        str, android_platform_parameter_domain.AndroidPlatformParameter
+    ],
 ) -> bool: ...
 
 
