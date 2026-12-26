@@ -22,6 +22,7 @@ import datetime
 
 from core import utils
 from core.constants import constants
+from core.domain import blog_statistics_domain_errors as errors
 
 from typing import Dict
 
@@ -197,25 +198,46 @@ class BlogPostReadingTime:
         self.more_than_ten_min = more_than_ten_min
 
     def validate(self) -> None:
-        """Checks whether the blog post id is a valid one.
+        """Validates the post ID and all eleven reading-time counts.
 
         Raises:
-            ValidationError. No blog_post_id specified.
-            ValidationError. The blog_post_id is not a string.
-            ValidationError. The blog_post_id is invalid.
+            BlogStatisticsDomainError. The ID or a reading-time count is invalid.
         """
-        if not self.blog_post_id:
-            raise utils.ValidationError('No blog_post_id specified')
+        if self.blog_post_id == '':
+            raise errors.MissingBlogPostIdError('No blog_post_id specified')
 
         if not isinstance(self.blog_post_id, str):
-            raise utils.ValidationError(
+            raise errors.InvalidBlogPostIdTypeError(
                 'Blog Post ID must be a string, but got %r' % self.blog_post_id
             )
 
         if len(self.blog_post_id) != constants.BLOG_POST_ID_LENGTH:
-            raise utils.ValidationError(
+            raise errors.InvalidBlogPostIdLengthError(
                 'Blog Post ID %s is invalid' % self.blog_post_id
             )
+
+        for bucket, count in (
+            ('zero_to_one_min', self.zero_to_one_min),
+            ('one_to_two_min', self.one_to_two_min),
+            ('two_to_three_min', self.two_to_three_min),
+            ('three_to_four_min', self.three_to_four_min),
+            ('four_to_five_min', self.four_to_five_min),
+            ('five_to_six_min', self.five_to_six_min),
+            ('six_to_seven_min', self.six_to_seven_min),
+            ('seven_to_eight_min', self.seven_to_eight_min),
+            ('eight_to_nine_min', self.eight_to_nine_min),
+            ('nine_to_ten_min', self.nine_to_ten_min),
+            ('more_than_ten_min', self.more_than_ten_min),
+        ):
+            # Booleans are integers in Python but are not valid counts.
+            if isinstance(count, bool) or not isinstance(count, int):
+                raise errors.InvalidReadingTimeCountTypeError(
+                    '%s must be an integer' % bucket
+                )
+            if count < 0:
+                raise errors.NegativeReadingTimeCountError(
+                    '%s must be non-negative' % bucket
+                )
 
 
 class AuthorBlogPostViewsAggregatedStats:

@@ -24,9 +24,11 @@ from core.platform import models
 
 MYPY = False
 if MYPY:  # pragma: no cover
-    from mypy_imports import blog_models
+    from mypy_imports import blog_models, blog_stats_models
 
-(blog_models,) = models.Registry.import_models([models.Names.BLOG])
+(blog_models, blog_stats_models) = models.Registry.import_models(
+    [models.Names.BLOG, models.Names.BLOG_STATISTICS]
+)
 
 
 class DuplicateBlogTitleErrorTests(
@@ -191,4 +193,32 @@ class ModelMutatedDuringJobErrorTests(
             'ModelMutatedDuringJobErrorForLastUpdated in BlogPostModel('
             'id="validblogid1"): last_updated=%r is later than the audit job\'s'
             ' start time' % (model.last_updated),
+        )
+
+
+class ReadingTimePostErrorTests(
+    base_validation_errors_test.AuditErrorsTestBase
+):
+    def test_message_for_missing_post(self) -> None:
+        model = blog_stats_models.BlogPostReadingTimeModel(id='validblogid1')
+        error = blog_validation_errors.MissingReadingTimePostError(
+            'Blog post is missing', model
+        )
+
+        self.assertEqual(
+            error.stderr,
+            'MissingReadingTimePostError in BlogPostReadingTimeModel('
+            'id="validblogid1"): Blog post is missing',
+        )
+
+    def test_message_for_deleted_post(self) -> None:
+        model = blog_stats_models.BlogPostReadingTimeModel(id='validblogid1')
+        error = blog_validation_errors.DeletedReadingTimePostError(
+            'Blog post is soft-deleted', model
+        )
+
+        self.assertEqual(
+            error.stderr,
+            'DeletedReadingTimePostError in BlogPostReadingTimeModel('
+            'id="validblogid1"): Blog post is soft-deleted',
         )
