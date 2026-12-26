@@ -219,6 +219,39 @@ describe('Home tab Component', () => {
     fixture.detectChanges();
   });
 
+  it('should render both home section headings in order as h2 elements', () => {
+    component.untrackedTopics = {math: component.goalTopics};
+    component.currentGoalsLength = 0;
+    component.allCardsLoaded = true;
+    fixture.detectChanges();
+
+    const home: HTMLElement = fixture.nativeElement;
+    const headings = home.querySelectorAll('h2');
+    expect(
+      Array.from(headings, heading => heading.textContent?.trim())
+    ).toEqual([
+      'I18N_LEARNER_DASHBOARD_CONTINUE_WHERE_YOU_LEFT_OFF_SECTION',
+      'I18N_LEARNER_DASHBOARD_LEARN_SOMETHING_NEW_SECTION',
+    ]);
+  });
+
+  it('should render the empty home section as an h2 heading', () => {
+    component.partiallyLearntTopicsList = [];
+    component.incompleteExplorationsList = [];
+    component.incompleteCollectionsList = [];
+    component.continueWhereYouLeftOffList = [];
+    component.untrackedTopics = {};
+    component.allCardsLoaded = true;
+    fixture.detectChanges();
+
+    const home: HTMLElement = fixture.nativeElement;
+    const headings = home.querySelectorAll('h2');
+    expect(headings.length).toBe(1);
+    expect(headings[0].textContent?.trim()).toBe(
+      'I18N_LEARNER_DASHBOARD_LEARN_SOMETHING_NEW_SECTION'
+    );
+  });
+
   it(
     'should check whether an object is non empty when calling ' +
       "'isNonemptyObject'",
