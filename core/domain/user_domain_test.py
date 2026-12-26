@@ -28,7 +28,7 @@ from core.platform import models
 from core.tests import test_utils
 
 import pytest
-from typing import List, Optional, TypedDict
+from typing import List, Optional, TypedDict, cast
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -1929,3 +1929,71 @@ class UserContributionRightsUnitTest(test_utils.GenericTestBase):
         self.assertFalse(
             user_contribution_rights.can_submit_at_least_one_item()
         )
+
+
+class PseudonymizedUserTests(test_utils.GenericTestBase):
+    """Tests for PseudonymizedUser domain object."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.valid_id = 'pid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH)
+        self.pseudonymized_user = user_domain.PseudonymizedUser(self.valid_id)
+
+    def test_to_dict(self) -> None:
+        """Tests to_dict method."""
+        self.assertEqual(
+            self.pseudonymized_user.to_dict(), {'id': self.valid_id}
+        )
+
+    def test_from_dict(self) -> None:
+        """Tests from_dict method."""
+        pseudonymized_user = user_domain.PseudonymizedUser.from_dict(
+            {'id': self.valid_id}
+        )
+        self.assertEqual(pseudonymized_user.id, self.valid_id)
+
+    def test_validate_with_valid_id(self) -> None:
+        """Tests validate method with a valid ID."""
+        self.pseudonymized_user.validate()
+
+    def test_validate_with_non_string_id(self) -> None:
+        """Tests validate method with a non-string ID."""
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Expected id to be a string'
+        ):
+            # Here we use cast because this test passes an invalid ID type.
+            user_domain.PseudonymizedUser(cast(str, 123)).validate()
+
+    def test_validate_with_invalid_prefix(self) -> None:
+        """Tests validate method with an invalid ID prefix."""
+        for invalid_id in ['abc_%s' % ('a' * 32), '', 'pid']:
+            with self.subTest(invalid_id=invalid_id):
+                with self.assertRaisesRegex(
+                    utils.ValidationError,
+                    'Expected id to start with pid_',
+                ):
+                    user_domain.PseudonymizedUser(invalid_id).validate()
+
+    def test_validate_with_invalid_random_part_length(self) -> None:
+        """Tests validate method with an invalid random part length."""
+        for invalid_id in ['pid_', 'pid_abc', 'pid_%s' % ('a' * 33)]:
+            with self.subTest(invalid_id=invalid_id):
+                with self.assertRaisesRegex(
+                    utils.ValidationError,
+                    'Expected the random part of id to have length',
+                ):
+                    user_domain.PseudonymizedUser(invalid_id).validate()
+
+    def test_validate_with_invalid_random_part_characters(self) -> None:
+        """Tests validate method with invalid random part characters."""
+        for invalid_id in [
+            'pid_%s' % ('A' * 32),
+            'pid_%s' % ('1' * 32),
+            'pid_%s1' % ('a' * 31),
+        ]:
+            with self.subTest(invalid_id=invalid_id):
+                with self.assertRaisesRegex(
+                    utils.ValidationError,
+                    'Expected the random part of id to contain lowercase',
+                ):
+                    user_domain.PseudonymizedUser(invalid_id).validate()
