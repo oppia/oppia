@@ -20,6 +20,7 @@ import puppeteer, {ElementHandle} from 'puppeteer';
 import {BaseUser} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
+import {toError} from '../../functions/to-error';
 
 const aboutUrl = testConstants.URLs.About;
 const androidUrl = testConstants.URLs.Android;
@@ -2929,10 +2930,7 @@ export class LoggedOutUser extends BaseUser {
         bookmark
       );
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       error.message =
         `Failed to scroll to bookmark: ${bookmark}. ` + error.message;
       throw error;
@@ -3622,10 +3620,7 @@ export class LoggedOutUser extends BaseUser {
           `document.querySelectorAll("${donateModalIframeSelector}").length === 2`
         );
       } catch (errorValue) {
-        const error =
-          errorValue instanceof Error
-            ? errorValue
-            : new Error(String(errorValue));
+        const error = toError(errorValue);
         const newError = new Error(
           `Failed to find the donate modal after clicking the donate button.
           Original error: ${error.message}`
@@ -4137,10 +4132,7 @@ export class LoggedOutUser extends BaseUser {
         `Exploration "${expectedExplorationName}" not found in exploration titles.`
       );
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       const newError = new Error(
         `Failed to check rating of exploration: ${error}`
       );
@@ -4169,10 +4161,7 @@ export class LoggedOutUser extends BaseUser {
         }
       }
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       const newError = new Error(`Failed to check for topics: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -4207,10 +4196,7 @@ export class LoggedOutUser extends BaseUser {
 
       throw new Error(`Topic "${topicName}" not found in topic names.`);
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       const newError = new Error(`Failed to select and open topic: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -4443,10 +4429,7 @@ export class LoggedOutUser extends BaseUser {
 
       throw new Error(`Story "${storyName}" not found in story titles.`);
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       const newError = new Error(
         `Failed to select and open chapter within story: ${error}`
       );
@@ -4488,10 +4471,7 @@ export class LoggedOutUser extends BaseUser {
 
       throw new Error(`Chapter "${chapterName}" not found.`);
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       const newError = new Error(`Failed to play chapter: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -4591,10 +4571,7 @@ export class LoggedOutUser extends BaseUser {
 
       throw new Error(`No subtopic found with the name: ${subtopicName}`);
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       const newError = new Error(`Failed to select review card: ${error}`);
       newError.stack = error.stack;
       throw newError;
@@ -4635,10 +4612,7 @@ export class LoggedOutUser extends BaseUser {
         );
       }
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       const newError = new Error(
         `Failed to verify content of review card: ${error}`
       );
@@ -4688,10 +4662,7 @@ export class LoggedOutUser extends BaseUser {
         }
       }
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       const newError = new Error(
         `Failed to verify asections of study guide: ${error}`
       );
@@ -4825,10 +4796,7 @@ export class LoggedOutUser extends BaseUser {
       );
       showMessage(`Lesson "${lessonTitle}" opened from search results.`);
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       const newError = new Error(
         `Failed to open lesson from search results: ${error}`
       );
@@ -5106,10 +5074,7 @@ export class LoggedOutUser extends BaseUser {
       await this.clickOnElementWithSelector(closeLessonInfoTooltipSelector);
       await this.page.waitForSelector(checkpointModalSelector, {hidden: true});
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       if (error instanceof puppeteer.errors.TimeoutError) {
         const newError = new Error('Checkpoint modal not found.');
         newError.stack = error.stack;
@@ -5390,10 +5355,7 @@ export class LoggedOutUser extends BaseUser {
 
         showMessage('Sign-in button present.');
       } catch (errorValue) {
-        const error =
-          errorValue instanceof Error
-            ? errorValue
-            : new Error(String(errorValue));
+        const error = toError(errorValue);
         if (error instanceof puppeteer.errors.TimeoutError && !present) {
           showMessage('Sign-in button not present.');
           return;
@@ -5447,10 +5409,7 @@ export class LoggedOutUser extends BaseUser {
       }
       showMessage('Progress reminder modal found.');
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       if (error instanceof puppeteer.errors.TimeoutError) {
         // Closing checkpoint modal if appears.
         const closeLessonInfoTooltipElement = await this.page.$(
@@ -5580,10 +5539,7 @@ export class LoggedOutUser extends BaseUser {
 
       return clipboardData;
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       console.error('An error occurred:', error);
       throw error;
     }
@@ -5690,10 +5646,7 @@ export class LoggedOutUser extends BaseUser {
       await this.page.waitForSelector(saveProgressButton, {timeout: 3000});
       throw new Error('"Save Progress" button found, which is not expected.');
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       if (error instanceof puppeteer.errors.TimeoutError) {
         showMessage('"save Progress" button not found, as expected.');
       }
@@ -5885,10 +5838,7 @@ export class LoggedOutUser extends BaseUser {
         timeout: 5000,
       });
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       // Ignoring the error if it's a timeout error.
       if (error instanceof puppeteer.errors.TimeoutError) {
         // Navigation didn't happen, but that's okay as sometimes the shortcuts may not trigger navigation.
@@ -6045,10 +5995,7 @@ export class LoggedOutUser extends BaseUser {
         throw new Error('Voiceover is playing, expected to be paused.');
       }
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       if (shouldBePlaying) {
         error.message =
           'Voiceover is not playing, expected to be playing.\n' + error.message;
@@ -6151,10 +6098,7 @@ export class LoggedOutUser extends BaseUser {
 
       showMessage('Voiceover is playable.');
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       // If we don't press play button again, the voiceover in next interaction
       // will start playing automatically as we continue to next interaction.
       // This will make the test flaky. So, we need to press play button again.
@@ -6730,10 +6674,7 @@ export class LoggedOutUser extends BaseUser {
           'Stay anonymous checkbox is present, but it should not be.'
         );
       } catch (errorValue) {
-        const error =
-          errorValue instanceof Error
-            ? errorValue
-            : new Error(String(errorValue));
+        const error = toError(errorValue);
         if (error instanceof puppeteer.errors.TimeoutError) {
           showMessage('Stay anonymous checkbox is not present, as expected.');
         } else {
@@ -6759,10 +6700,7 @@ export class LoggedOutUser extends BaseUser {
         await this.page.waitForSelector(nextCardButton, {visible: true});
         throw new Error('Continue button is present, but it should not be.');
       } catch (errorValue) {
-        const error =
-          errorValue instanceof Error
-            ? errorValue
-            : new Error(String(errorValue));
+        const error = toError(errorValue);
         if (error instanceof puppeteer.errors.TimeoutError) {
           showMessage('Continue button is not present, as expected.');
         } else {
@@ -6786,10 +6724,7 @@ export class LoggedOutUser extends BaseUser {
         await this.page.waitForSelector(lessonInfoButton, {visible: true});
         throw new Error('Lesson info text is present, but it should not be.');
       } catch (errorValue) {
-        const error =
-          errorValue instanceof Error
-            ? errorValue
-            : new Error(String(errorValue));
+        const error = toError(errorValue);
         if (error instanceof puppeteer.errors.TimeoutError) {
           showMessage('Lesson info text is not present, as expected.');
         } else {
@@ -7039,10 +6974,7 @@ export class LoggedOutUser extends BaseUser {
         true
       );
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       throw new Error(
         `Expected heading to be ${heading}, but found got error: ${error}`
       );
@@ -7510,10 +7442,7 @@ export class LoggedOutUser extends BaseUser {
         throw new Error('Dev mode label is visible.');
       }
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       if (error instanceof puppeteer.errors.TimeoutError) {
         if (visible) {
           throw new Error('Dev mode label is not visible.');

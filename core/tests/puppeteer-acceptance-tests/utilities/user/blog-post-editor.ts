@@ -20,6 +20,7 @@ import {BaseUser} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {RTEEditor} from '../common/rte-editor';
+import {toError} from '../../functions/to-error';
 
 const blogTitleInput = 'input.e2e-test-blog-post-title-field';
 const blogBodyInput = 'div.e2e-test-rte';
@@ -315,10 +316,7 @@ export class BlogPostEditor extends BaseUser {
         );
       }
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       const newError = new Error(`Failed to verify pasted content: ${error}`);
       newError.stack = error.stack;
       throw newError;

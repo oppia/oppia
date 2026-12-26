@@ -238,7 +238,7 @@ describe('RTE display component', () => {
   }));
 
   it('should report non-Error errors when parsing', fakeAsync(() => {
-    const nonError: unknown = 'error';
+    const nonError = 'error';
     spyOn(rteParserService, 'constructFromDomParser').and.callFake(() => {
       throw nonError;
     });

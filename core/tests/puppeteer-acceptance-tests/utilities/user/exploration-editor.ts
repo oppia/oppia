@@ -29,6 +29,7 @@ import {PencilCode} from '../common/interactions/pencil-code';
 import {ImageAreaSelection} from '../common/interactions/image-area-selection';
 import {ExplorationEditorModal} from '../common/exploration-editor';
 import {RTEEditor, RTE_BUTTON_TITLES} from '../common/rte-editor';
+import {toError} from '../../functions/to-error';
 
 const creatorDashboardPage = testConstants.URLs.CreatorDashboard;
 const baseUrl = testConstants.URLs.BaseURL;
@@ -2920,10 +2921,7 @@ export class ExplorationEditor extends BaseUser {
     try {
       return await confirmPublish();
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       showMessage('Failed to publish the exploration.\n' + error.stack);
 
       const errorSavingExplorationElement = await this.page.$(
@@ -3422,10 +3420,7 @@ export class ExplorationEditor extends BaseUser {
         throw new Error('The goal does not match the expected goal.');
       }
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       console.error('Error:', error.message);
       throw error;
     }
@@ -4406,10 +4401,7 @@ export class ExplorationEditor extends BaseUser {
         headingName
       );
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       if (retry) {
         showMessage(`Unable to navigate to the card ${cardName}. Retrying...`);
         await this.navigateToCard(cardName, false);
@@ -5276,10 +5268,7 @@ export class ExplorationEditor extends BaseUser {
         matchCase
       );
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       throw new Error(
         `Card content ${matchCase ? 'did not' : 'did'} match expected content.\n` +
           `Original Error: ${error.stack}`
@@ -5296,10 +5285,7 @@ export class ExplorationEditor extends BaseUser {
       await this.page.waitForSelector(nextCardButton, {timeout: 7000});
       await this.clickOnElementWithSelector(nextCardButton);
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       if (error instanceof puppeteer.errors.TimeoutError) {
         await this.clickOnElementWithSelector(nextCardArrowButton);
       } else {
@@ -8843,10 +8829,7 @@ export class ExplorationEditor extends BaseUser {
         expectedViews
       );
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       // On timeout, fall through so the checks below report the
       // values that were actually found.
       if (!(error instanceof puppeteer.errors.TimeoutError)) {
@@ -8965,10 +8948,7 @@ export class ExplorationEditor extends BaseUser {
         expectedPlays
       );
     } catch (errorValue) {
-      const error =
-        errorValue instanceof Error
-          ? errorValue
-          : new Error(String(errorValue));
+      const error = toError(errorValue);
       // On timeout, fall through so the checks below report the
       // values that were actually found.
       if (!(error instanceof puppeteer.errors.TimeoutError)) {
