@@ -32,7 +32,7 @@ import {MatAutocompleteHarness} from '@angular/material/autocomplete/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatButtonHarness} from '@angular/material/button/testing';
 import {MatCardModule} from '@angular/material/card';
-import {MatDialogModule} from '@angular/material/dialog';
+import {MatDialog, MatDialogModule} from '@angular/material/dialog';
 import {MatDialogHarness} from '@angular/material/dialog/testing';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
@@ -62,6 +62,7 @@ describe('Beam Jobs Tab Component', () => {
   let loader: HarnessLoader;
 
   let backendApiService: jasmine.SpyObj<ReleaseCoordinatorBackendApiService>;
+  let matDialog: MatDialog;
 
   const fooJob = new BeamJob('FooJob');
   const barJob = new BeamJob('BarJob');
@@ -120,6 +121,7 @@ describe('Beam Jobs Tab Component', () => {
     backendApiService = TestBed.inject(
       ReleaseCoordinatorBackendApiService
     ) as unknown as jasmine.SpyObj<ReleaseCoordinatorBackendApiService>;
+    matDialog = TestBed.inject(MatDialog);
     backendApiService.getBeamJobs.and.returnValue(of(beamJobs));
     backendApiService.getBeamJobRuns.and.returnValue(of(beamJobRuns));
     backendApiService.startNewBeamJob.and.returnValue(
@@ -138,6 +140,13 @@ describe('Beam Jobs Tab Component', () => {
     // within the dialog components won't be found.
     loader = TestbedHarnessEnvironment.documentRootLoader(fixture);
   }));
+
+  // Dialogs are attached to the shared overlay container, so a dialog left
+  // open by one spec can make MatDialogHarness lookups in a later spec flaky
+  // when Karma randomizes the execution order.
+  afterEach(() => {
+    matDialog.closeAll();
+  });
 
   it(
     'should wait until both jobs and runs are emitted',
@@ -332,33 +341,24 @@ describe('Beam Jobs Tab Component', () => {
   });
 
   it('should show the job output', async () => {
-    const autocomplete = await loader.getHarness(MatAutocompleteHarness);
-    const input = await loader.getHarness(MatInputHarness);
+    // The tab opens the dialog. Its contents and backend calls are tested in
+    // the dialog component spec, so this test needs no shared overlay.
+    const openDialog = spyOn(matDialog, 'open');
 
-    backendApiService.getBeamJobRunOutput.and.returnValue(
-      of(new BeamJobRunResult('Lorem Ipsum', ''))
-    );
-
-    await input.setValue('BarJob');
-    await autocomplete.selectOption({text: 'BarJob'});
+    component.jobNameControl.setValue('BarJob');
     fixture.detectChanges();
 
-    const viewOutputButton = await loader.getHarness(
+    const fixtureLoader = TestbedHarnessEnvironment.loader(fixture);
+    const viewOutputButton = await fixtureLoader.getHarness(
       MatButtonHarness.with({
         text: 'View Output',
       })
     );
     await viewOutputButton.click();
-
-    const dialog = await loader.getHarness(MatDialogHarness);
-    const dialogHost = await dialog.host();
-    expect(await dialogHost.text()).toContain('Lorem Ipsum');
-    await dialog.close();
-
-    expect(backendApiService.getBeamJobRunOutput).toHaveBeenCalledWith(
-      doneBarJob
-    );
-    expect((await loader.getAllHarnesses(MatDialogHarness)).length).toEqual(0);
+    expect(openDialog).toHaveBeenCalledWith(ViewBeamJobOutputDialogComponent, {
+      data: doneBarJob,
+    });
+    expect(openDialog).toHaveBeenCalledTimes(1);
 
     component.ngOnDestroy();
   });

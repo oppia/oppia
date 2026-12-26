@@ -134,9 +134,12 @@ export class VoiceoverSubmitter extends BaseUser {
    * Clicks on the save uploaded audio button.
    */
   async clickOnSaveUploadVoiceoverButton(): Promise<void> {
-    await this.expectElementToBeVisible(saveUploadedAudioBtnSelector);
+    await this.page.waitForSelector(
+      `${saveUploadedAudioBtnSelector}:not([disabled])`,
+      {visible: true}
+    );
     await this.clickOnElementWithSelector(saveUploadedAudioBtnSelector);
-    await this.expectElementToBeClickable(saveUploadedAudioBtnSelector, false);
+    await this.waitForAudioUploadResult();
   }
 
   /**

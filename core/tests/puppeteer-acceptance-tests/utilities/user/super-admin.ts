@@ -345,7 +345,7 @@ export class SuperAdmin extends BaseUser {
           (selector: string, topic: string) => {
             const assingedTopicElements = document.querySelectorAll(selector);
             for (const element of Array.from(assingedTopicElements)) {
-              const textContent = element.textContent;
+              const textContent = element.textContent?.trim();
               if (textContent === topic) {
                 return true;
               }

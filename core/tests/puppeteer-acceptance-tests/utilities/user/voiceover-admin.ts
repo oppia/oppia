@@ -223,6 +223,9 @@ export class VoiceoverAdmin extends BaseUser {
     voiceArtists: string[],
     verify: boolean = true
   ): Promise<void> {
+    await this.page.waitForSelector(voiceArtistSectionHeaderSelector, {
+      visible: true,
+    });
     if (!(await this.isElementVisible(voiceArtistSectionBodySelector))) {
       await this.clickOnElementWithSelector(voiceArtistSectionHeaderSelector);
       await this.expectElementToBeVisible(voiceArtistSectionBodySelector);
@@ -253,6 +256,9 @@ export class VoiceoverAdmin extends BaseUser {
           );
         }
       }
+      await this.page.waitForSelector(editVoiceoverArtistButton, {
+        visible: true,
+      });
     }
   }
 

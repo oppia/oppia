@@ -2495,6 +2495,31 @@ export class BaseUser {
   }
 
   /**
+   * Wait for the upload request to close the dialog or display its error.
+   * The save button is also disabled while the request is in progress.
+   */
+  async waitForAudioUploadResult(): Promise<string | null> {
+    await this.page.waitForFunction(() => {
+      const saveButton = document.querySelector(
+        '.e2e-test-save-uploaded-audio-button'
+      );
+      const error = document.querySelector('.e2e-test-upload-error-message');
+      return !saveButton || Boolean(error?.textContent?.trim());
+    });
+    const error = await this.page
+      .$eval(
+        '.e2e-test-upload-error-message',
+        element => element.textContent?.trim() || null
+      )
+      .catch(() => null);
+    if (!(await this.page.$('.e2e-test-save-uploaded-audio-button'))) {
+      await this.page.waitForSelector('ngb-modal-window', {hidden: true});
+      await this.page.waitForSelector('.modal-backdrop', {hidden: true});
+    }
+    return error;
+  }
+
+  /**
    * Clicks on the button in the modal with the given title and action.
    * @param title - The title of the modal.
    * @param action - The action to click on the button in the modal.
