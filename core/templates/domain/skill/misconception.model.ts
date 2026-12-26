@@ -33,6 +33,12 @@ export interface TaggedMisconception {
   misconceptionId: number;
 }
 
+export interface MisconceptionUpdatedValues {
+  misconception: Misconception | null;
+  skillId: string | null;
+  feedbackIsUsed: boolean;
+}
+
 export class Misconception {
   _id: number;
   _name: string;

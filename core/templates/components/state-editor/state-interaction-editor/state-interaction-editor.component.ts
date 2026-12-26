@@ -52,17 +52,8 @@ import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import INTERACTION_SPECS from 'interactions/interaction_specs.json';
 import {State} from 'domain/state/state.model';
-import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {Outcome} from 'domain/exploration/outcome.model';
-import {InteractionAnswer} from 'interactions/answer-defs';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
-
-export interface InitializeAnswerGroups {
-  interactionId: InteractionSpecsKey | null;
-  answerGroups: AnswerGroup[];
-  defaultOutcome: Outcome | null;
-  confirmedUnclassifiedAnswers: readonly InteractionAnswer[];
-}
 
 @Component({
   selector: 'oppia-state-interaction-editor',
