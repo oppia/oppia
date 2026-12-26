@@ -1219,6 +1219,9 @@ describe('Exploration editor page component', () => {
       expect(
         entityTranslationsService.languageCodeToLastPublishedEntityTranslations
       ).toEqual(lastPublishedTranslations);
+      expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
+        true
+      );
 
       flush();
       discardPeriodicTasks();
@@ -1259,6 +1262,10 @@ describe('Exploration editor page component', () => {
       expect(
         entityTranslationsService.languageCodeToLatestEntityTranslations.fr
       ).toEqual(entityTranslation);
+
+      expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
+        false
+      );
 
       flush();
       discardPeriodicTasks();

@@ -48,6 +48,12 @@ export class EntityTranslationsService {
   public languageCodeToLatestEntityTranslations: LanguageCodeToEntityTranslations =
     {};
 
+  // Whether languageCodeToLatestEntityTranslations holds the translations in
+  // every language (the exploration editor loads them all at once). Until
+  // then, it only holds the languages that were fetched one at a time, so it
+  // can't tell that a content has no translations.
+  public allLatestTranslationsAreLoaded: boolean = false;
+
   constructor(
     private alertsService: AlertsService,
     private entityTranslationBackendApiService: EntityTranslationBackendApiService
@@ -123,6 +129,19 @@ export class EntityTranslationsService {
     );
   }
 
+  getTranslationsForContent(contentId: string): TranslatedContent[] {
+    const translations: TranslatedContent[] = [];
+    Object.values(this.languageCodeToLatestEntityTranslations).forEach(
+      entityTranslation => {
+        const translation = entityTranslation.getWrittenTranslation(contentId);
+        if (translation) {
+          translations.push(translation);
+        }
+      }
+    );
+    return translations;
+  }
+
   markAllTranslationsAsNeedingUpdate(contentId: string): void {
     Object.keys(this.languageCodeToLatestEntityTranslations).forEach(
       (language: string) => {
@@ -163,6 +182,7 @@ export class EntityTranslationsService {
 
   reset(): void {
     this.languageCodeToLatestEntityTranslations = {};
+    this.allLatestTranslationsAreLoaded = false;
   }
 
   getDisplayableLanguageCodesForPreview(

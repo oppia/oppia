@@ -407,6 +407,8 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
               explorationData.draft_changes,
               version
             );
+            this.entityTranslationsService.allLatestTranslationsAreLoaded =
+              true;
           });
       } else {
         // Simply populate draft changes for the translation tab in case the feature flag is not enabled.

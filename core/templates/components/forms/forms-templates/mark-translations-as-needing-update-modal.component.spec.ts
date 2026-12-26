@@ -112,6 +112,24 @@ describe('Mark Translations As Needing Update Modal Component', () => {
     expect(component).toBeDefined();
   });
 
+  it('should offer "Leave as is" unless the translations are already stale', () => {
+    const leaveAsIsButton = () =>
+      fixture.nativeElement.querySelector('.e2e-test-leave-translations-as-is');
+    const alreadyStaleMessage = () =>
+      fixture.nativeElement.querySelector(
+        '.e2e-test-translations-already-stale-message'
+      );
+    expect(component.translationsAreAlreadyStale).toBeFalse();
+    expect(leaveAsIsButton()).not.toBeNull();
+    expect(alreadyStaleMessage()).toBeNull();
+
+    component.translationsAreAlreadyStale = true;
+    fixture.detectChanges();
+
+    expect(leaveAsIsButton()).toBeNull();
+    expect(alreadyStaleMessage()).not.toBeNull();
+  });
+
   it('should check feature flag when initialized', () => {
     mockPlatformFeatureService.status.ExplorationEditorCanModifyTranslations.isEnabled =
       true;
