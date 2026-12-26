@@ -25,23 +25,25 @@
             </div>
             <div *ngFor="let question of displayedQuestions; index as idx" class="question-list-item e2e-test-preview-question">
               <div (click)="selectQuestionToPreview(idx)">
-                <div class="question-data">
-                  <oppia-rte-output-display class="question-text"
-                                            [rteString]="question.question_state_data.content.html">
-                  </oppia-rte-output-display>
-                  <span *ngIf="question.question_state_data.interaction.id==='TextInput'">
-                    {{"Text Input"}}
-                  </span>
-                  <span *ngIf="question.question_state_data.interaction.id==='ItemSelectionInput'">
-                    {{"Item Selection"}}
-                  </span>
-                  <span *ngIf="question.question_state_data.interaction.id==='MultipleChoiceInput'">
-                    {{"Multiple Choice"}}
-                  </span>
-                  <span *ngIf="question.question_state_data.interaction.id==='NumericInput'">
-                    {{"Numeric Input"}}
-                  </span>
-                </div>
+                <ng-container *ngIf="question.getStateData() as stateData">
+                  <div class="question-data">
+                    <oppia-rte-output-display class="question-text"
+                                              [rteString]="stateData.content.html">
+                    </oppia-rte-output-display>
+                    <span *ngIf="stateData.interaction.id==='TextInput'">
+                      {{"Text Input"}}
+                    </span>
+                    <span *ngIf="stateData.interaction.id==='ItemSelectionInput'">
+                      {{"Item Selection"}}
+                    </span>
+                    <span *ngIf="stateData.interaction.id==='MultipleChoiceInput'">
+                      {{"Multiple Choice"}}
+                    </span>
+                    <span *ngIf="stateData.interaction.id==='NumericInput'">
+                      {{"Numeric Input"}}
+                    </span>
+                  </div>
+                </ng-container>
               </div>
             </div>
           </div>

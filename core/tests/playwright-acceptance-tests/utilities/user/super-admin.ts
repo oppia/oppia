@@ -25,6 +25,7 @@ const adminPageRolesTab = testConstants.URLs.AdminPageRolesTab;
 const adminPageActivitiesTab = testConstants.URLs.AdminPageActivitiesTab;
 const generateBlogPostButton = '.e2e-test-generate-blog-post';
 const actionStatusMessageSelector = '.e2e-test-status-message';
+const adminPageMiscTab = testConstants.URLs.AdminPageMiscTab;
 
 const topicManagerRole = testConstants.Roles.TOPIC_MANAGER;
 
@@ -47,6 +48,11 @@ const selectTopicForAssignmentSelector = '.e2e-test-select-topic';
 
 const justifyContentDiv = 'div.justify-content-between';
 const userRoleDescriptionSelector = '.oppia-user-role-description';
+
+const saveAutogenerationToggleButtonSelector =
+  '.e2e-test-save-autogeneration-toggle-button';
+const enableAutogenerationToggleSelector =
+  '.e2e-test-cloud-service-autogeneration-toggle';
 
 export class SuperAdmin extends LoggedInUser {
   /**
@@ -131,6 +137,39 @@ export class SuperAdmin extends LoggedInUser {
       }
     }
     throw new Error(`User does not have the "${role}" role!`);
+  }
+
+  /**
+   * Navigates to the Admin Page Misc Tab.
+   */
+  async navigateToAdminPageMiscTab(): Promise<void> {
+    await this.goto(adminPageMiscTab);
+  }
+
+  /**
+   * Enables text-to-speech synthesis for Oppia voiceovers using a cloud
+   * service.
+   */
+  async enableTextToSpeechSynthesisUsingCloudService(): Promise<void> {
+    await this.navigateToAdminPageMiscTab();
+    await this.scrollToBottomOfPage();
+    await this.expectElementToBeVisible(enableAutogenerationToggleSelector);
+    await this.expectElementToBeVisible(saveAutogenerationToggleButtonSelector);
+    if (this.isViewportAtMobileWidth()) {
+      // On mobile, the Azure controls card intercepts pointer events, so
+      // click the toggle's checkbox input and the save button via the DOM.
+      await this.page
+        .locator(`${enableAutogenerationToggleSelector} input`)
+        .evaluate(element => (element as HTMLElement).click());
+      await this.page
+        .locator(saveAutogenerationToggleButtonSelector)
+        .evaluate(element => (element as HTMLElement).click());
+    } else {
+      await this.clickOnElementWithSelector(enableAutogenerationToggleSelector);
+      await this.clickOnElementWithSelector(
+        saveAutogenerationToggleButtonSelector
+      );
+    }
   }
 
   /**

@@ -576,10 +576,13 @@ def managed_portserver() -> Iterator[psutil.Process]:
         '--portserver_unix_socket_address',
         common.PORTSERVER_SOCKET_FILEPATH,
     ]
-    # OK to use shell=True here because we are passing string literals and
-    # constants, so there is no risk of a shell-injection attack.
+    # We must not use shell=True here. With a shell, the yielded process is
+    # the `sh` wrapper rather than the portserver, so the SIGINT sent below
+    # never reaches the portserver: `sh -c` keeps waiting for its child, the
+    # wait times out after 10 seconds, and the portserver is then terminated
+    # without cleaning up its socket file.
     proc_context = managed_process(
-        portserver_args, human_readable_name='Portserver', shell=True
+        portserver_args, human_readable_name='Portserver', shell=False
     )
 
     with proc_context as proc:
