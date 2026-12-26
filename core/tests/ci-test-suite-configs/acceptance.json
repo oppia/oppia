@@ -37,8 +37,8 @@
     },
     {
       "name": "logged-out-user/deny-access-to-dashboards-and-actions-without-login",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/deny-access-to-dashboards-and-actions-without-login.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/deny-access-to-dashboards-and-actions-without-login.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/play-through-lesson-while-getting-feedback-and-hints",
@@ -72,8 +72,8 @@
     },
     {
       "name": "interested-parent/attempt-to-contact-the-organization",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/interested-parent/attempt-to-contact-the-organization.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/interested-parent/attempt-to-contact-the-organization.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "interested-parent/check-the-tos-and-privacy-pages",
@@ -247,8 +247,8 @@
     },
     {
       "name": "logged-out-user/crawl-main-oppia-pages",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/crawl-main-oppia-pages.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/crawl-main-oppia-pages.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/play-lesson-in-different-languages-and-listen-to-voiceovers",

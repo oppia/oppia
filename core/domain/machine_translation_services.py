@@ -169,6 +169,18 @@ TRANSLATION_SOURCE_CACHE = 'cached'
 _PROVIDER_REGISTRY = TranslationProviderRegistry()
 
 
+def get_available_translation_language_codes() -> List[str]:
+    """Returns languages with a supported, registered configured provider."""
+    language_codes: List[str] = []
+    for language_code in get_translation_provider_mapping():
+        provider_id = _PROVIDER_REGISTRY.get_provider_id(language_code)
+        if provider_id and _PROVIDER_REGISTRY.get_provider_instance(
+            provider_id
+        ):
+            language_codes.append(language_code)
+    return language_codes
+
+
 def generate_and_cache_translation(
     source_language_code: str, target_language_code: str, source_text: str
 ) -> Optional[Tuple[str, str]]:
@@ -188,6 +200,11 @@ def generate_and_cache_translation(
         Returns None if no provider is configured or supported.
     """
 
+    # Removing a provider mapping must also disable cached translations.
+    provider_id = _PROVIDER_REGISTRY.get_provider_id(target_language_code)
+    if not provider_id:
+        return None
+
     cached_model = translation_models.AutoTranslationCacheModel.get_translation(
         source_language_code, target_language_code, source_text
     )
@@ -200,10 +217,6 @@ def generate_and_cache_translation(
             cached_model.translated_text,
         )
         return (cached_translation.translated_text, TRANSLATION_SOURCE_CACHE)
-
-    provider_id = _PROVIDER_REGISTRY.get_provider_id(target_language_code)
-    if not provider_id:
-        return None
 
     provider_instance = _PROVIDER_REGISTRY.get_provider_instance(provider_id)
     if not provider_instance:
