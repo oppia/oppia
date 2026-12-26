@@ -16,7 +16,7 @@
  * @fileoverview Component for a schema-based editor for HTML.
  */
 
-import {Component, forwardRef, Input, OnInit, NgZone} from '@angular/core';
+import {Component, forwardRef, Input, NgZone} from '@angular/core';
 import {
   NG_VALUE_ACCESSOR,
   NG_VALIDATORS,
@@ -48,7 +48,7 @@ export interface UiConfig {
   ],
 })
 export class SchemaBasedHtmlEditorComponent
-  implements ControlValueAccessor, OnInit, Validator
+  implements ControlValueAccessor, Validator
 {
   constructor(private ngZone: NgZone) {}
   // These properties are initialized using Angular lifecycle hooks
@@ -82,8 +82,6 @@ export class SchemaBasedHtmlEditorComponent
     // TODO(#15458): Move template driven validation into code.
     return {};
   }
-
-  ngOnInit(): void {}
 
   updateValue(value: string): void {
     this.ngZone.run(() => {

@@ -16,7 +16,7 @@
  * @fileoverview Component for add outcome modal.
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import cloneDeep from 'lodash/cloneDeep';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -27,17 +27,12 @@ import {Outcome} from 'domain/exploration/outcome.model';
   templateUrl: './add-outcome-modal.component.html',
   styleUrls: ['./add-outcome-modal.component.css'],
 })
-export class AddOutcomeModalComponent
-  extends ConfirmOrCancelModal
-  implements OnInit
-{
+export class AddOutcomeModalComponent extends ConfirmOrCancelModal {
   @Input() outcome!: Outcome;
 
   constructor(private ngbActiveModal: NgbActiveModal) {
     super(ngbActiveModal);
   }
-
-  ngOnInit(): void {}
 
   isFeedbackLengthExceeded(): boolean {
     // TODO(#13764): Edit this check after appropriate limits are found.

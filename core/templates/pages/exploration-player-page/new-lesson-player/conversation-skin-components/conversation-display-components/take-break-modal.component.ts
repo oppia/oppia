@@ -27,8 +27,6 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 export class TakeBreakModalComponent {
   constructor(private activeModal: NgbActiveModal) {}
 
-  ngOnInit(): void {}
-
   cancel(): void {
     this.activeModal.dismiss();
   }

@@ -16,7 +16,7 @@
  * @fileoverview Component for create feedback thread modal.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component} from '@angular/core';
 import {NgForm} from '@angular/forms';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
@@ -27,15 +27,10 @@ import {AppConstants} from 'app.constants';
   templateUrl: './create-feedback-thread-modal.component.html',
   styleUrls: ['./create-feedback-thread-modal.component.css'],
 })
-export class CreateFeedbackThreadModalComponent
-  extends ConfirmOrCancelModal
-  implements OnInit
-{
+export class CreateFeedbackThreadModalComponent extends ConfirmOrCancelModal {
   constructor(private ngbActiveModal: NgbActiveModal) {
     super(ngbActiveModal);
   }
-
-  ngOnInit(): void {}
 
   newThreadSubject = '';
   newThreadText = '';
