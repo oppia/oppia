@@ -16,7 +16,7 @@
  * @fileoverview Release coordinator users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -26,6 +26,23 @@ const releaseCoordinatorUrl = testConstants.URLs.ReleaseCoordinator;
 
 const featuresTab = '.e2e-test-features-tab';
 const mobileFeaturesTab = '.e2e-test-features-tab-mobile';
+
+// Selectors for the Beam Jobs tab.
+const beamJobsTabContainer = 'oppia-beam-jobs-tab';
+const beamJobsLoadingBar = `${beamJobsTabContainer} mat-progress-bar`;
+const beamJobNameInput = `${beamJobsTabContainer} .job-name-form input`;
+const startNewBeamJobButton = '.job-start-button';
+const confirmStartNewBeamJobButton = '.e2e-test-start-new-job-button';
+const beamJobRunsTableRow = '.e2e-test-beam-jobs-table tbody tr';
+const beamJobRunNameCell = '.job-name-cell';
+const beamJobRunSucceededIcon = '.e2e-test-job-status-success';
+const beamJobRunFailedIcon = '.e2e-test-job-status-failure';
+const beamJobRunOutputDialog = '.e2e-test-view-beam-job-output-dialog';
+const beamJobRunOutput = '.beam-job-run-output';
+const copyBeamJobRunOutputButton = '.e2e-test-copy-output-button';
+const closeBeamJobRunOutputButton = '.e2e-test-close-beam-job-output';
+const beamJobRunHandlerPath = '/beam_job_run';
+const beamJobRunResultHandlerPath = '/beam_job_run_result';
 
 // Selectors for mobile navigation.
 const mobileNavBar = '.e2e-test-navbar-dropdown-toggle';
@@ -37,6 +54,136 @@ const featureFlagDiv = '.e2e-test-feature-flag';
 const enableFeatureSelector = '.e2e-test-value-selector';
 
 export class ReleaseCoordinator extends BaseUser {
+  /**
+   * Checks that the Beam Jobs tab is shown and that it has finished loading
+   * the list of jobs and job runs from the backend.
+   */
+  async expectBeamJobsTabToBeLoaded(): Promise<void> {
+    await this.expectElementToBeVisible(beamJobsTabContainer);
+    // The job name input stays disabled until the jobs and job runs have
+    // loaded.
+    await expect(this.page.locator(beamJobNameInput)).toBeEnabled();
+    await this.expectElementToBeVisible(beamJobsLoadingBar, false);
+  }
+
+  /**
+   * Selects a job in the Beam Jobs tab, starts it and waits until the backend
+   * has finished running it. Locally and in CI, Oppia runs in emulator mode,
+   * where jobs run synchronously, so the request that starts the job only
+   * returns once the job has finished.
+   * @param {string} jobName - The name of the job to run.
+   */
+  async runBeamJob(jobName: string): Promise<void> {
+    await this.clearAllTextFrom(beamJobNameInput);
+    await this.typeInInputField(beamJobNameInput, jobName);
+    await this.selectMatOption(jobName, true);
+
+    await expect(this.page.locator(startNewBeamJobButton)).toBeEnabled();
+    await this.clickOnElementWithSelector(startNewBeamJobButton);
+    await this.expectElementToBeVisible(confirmStartNewBeamJobButton);
+
+    const [jobRunResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === beamJobRunHandlerPath &&
+          response.request().method() === 'PUT',
+        // A dummy job takes a few seconds, but leave room for slow CI machines.
+        {timeout: 120000}
+      ),
+      this.clickOnElementWithSelector(confirmStartNewBeamJobButton),
+    ]);
+    expect(
+      jobRunResponse.ok(),
+      `Starting the job "${jobName}" failed with status ${jobRunResponse.status()}.`
+    ).toBe(true);
+
+    // The dialog closes once the job run is returned, and the run is then
+    // added to the top of the table.
+    await this.expectElementToBeVisible(confirmStartNewBeamJobButton, false);
+    showMessage(`Job "${jobName}" has finished running.`);
+  }
+
+  /**
+   * Checks the status of the latest run of a job in the job runs table. The
+   * table only lists runs of the job typed in the job name input, newest
+   * first, so this has to be called after runBeamJob().
+   * @param {string} jobName - The name of the job.
+   * @param {'succeeded' | 'failed'} status - The expected status of the run.
+   */
+  async expectLatestBeamJobRunStatusToBe(
+    jobName: string,
+    status: 'succeeded' | 'failed'
+  ): Promise<void> {
+    const latestRun = this.page.locator(beamJobRunsTableRow).first();
+    await expect(latestRun.locator(beamJobRunNameCell)).toHaveText(jobName);
+    await expect(
+      latestRun.locator(
+        status === 'succeeded' ? beamJobRunSucceededIcon : beamJobRunFailedIcon
+      )
+    ).toBeVisible();
+  }
+
+  /**
+   * Opens the output of the latest run in the job runs table and waits for
+   * the output to be loaded.
+   */
+  async viewLatestBeamJobRunOutput(): Promise<void> {
+    const viewOutputButton = this.page
+      .locator(beamJobRunsTableRow)
+      .first()
+      .getByRole('button', {name: 'View Output'});
+    await expect(viewOutputButton).toBeEnabled();
+
+    const [outputResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === beamJobRunResultHandlerPath
+      ),
+      viewOutputButton.click(),
+    ]);
+    expect(outputResponse.ok()).toBe(true);
+    await this.expectElementToBeVisible(beamJobRunOutputDialog);
+  }
+
+  /**
+   * Checks that the open job output dialog shows the given output.
+   * @param {string} expectedOutput - The text the output should contain.
+   */
+  async expectBeamJobRunOutputToContain(expectedOutput: string): Promise<void> {
+    await this.expectTextContentToContain(beamJobRunOutput, expectedOutput);
+  }
+
+  /**
+   * Copies the output in the open job output dialog with its copy button and
+   * checks that the clipboard then holds the output.
+   */
+  async copyBeamJobRunOutput(): Promise<void> {
+    await this.grantClipboardPermissions();
+    const output = (
+      await this.page.locator(beamJobRunOutput).textContent()
+    )?.trim();
+    if (!output) {
+      throw new Error('The job output dialog shows no output to copy.');
+    }
+
+    await this.clickOnElementWithSelector(copyBeamJobRunOutputButton);
+    if (!(await this.clipboardContains(output))) {
+      throw new Error(
+        `Expected the clipboard to contain "${output}", but it has ` +
+          `${await this.getClipboardSummary()}.`
+      );
+    }
+    showMessage('The job output was copied to the clipboard.');
+  }
+
+  /**
+   * Closes the job output dialog.
+   */
+  async closeBeamJobRunOutput(): Promise<void> {
+    await this.clickOnElementWithSelector(closeBeamJobRunOutputButton);
+    await this.expectElementToBeVisible(beamJobRunOutputDialog, false);
+  }
+
   /**
    * This function enables a specific feature flag.
    * @param {string} featureName - The name of the feature flag to enable.
