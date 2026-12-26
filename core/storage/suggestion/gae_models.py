@@ -34,6 +34,7 @@ from typing import (
     Tuple,
     TypedDict,
     Union,
+    cast,
 )
 
 MYPY = False
@@ -1434,8 +1435,10 @@ class CommunityContributionStatsModel(base_models.BaseModel):
     # A dictionary where the keys represent the language codes that translation
     # suggestions are offered in and the values correspond to the total number
     # of translation suggestions that are currently in review in that language.
-    translation_suggestion_counts_by_lang_code = (
-        datastore_services.JsonProperty(required=True)
+    # Here we use cast because JsonProperty is not generic in Oppia's NDB
+    # stub, so its value would otherwise be typed as Any.
+    translation_suggestion_counts_by_lang_code = cast(
+        Dict[str, int], datastore_services.JsonProperty(required=True)
     )
     # The total number of reviewers who have permission to review question
     # suggestions.
