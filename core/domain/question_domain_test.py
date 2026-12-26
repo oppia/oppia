@@ -2758,12 +2758,14 @@ class QuestionSnapshotMetadataTests(test_utils.GenericTestBase):
         # test wrong inputs that we can normally catch by typing.
         self.snapshot_metadata.commit_cmds_user_ids = [123]  # type: ignore[list-item]
         self._assert_snapshot_metadata_validation_error(
-            'Expected commit_cmds_user_ids to contain valid user IDs, received 123'
+            'Expected commit_cmds_user_ids to contain valid user IDs, '
+            'received 123'
         )
 
         self.snapshot_metadata.commit_cmds_user_ids = [self.user_id, 'invalid']
         self._assert_snapshot_metadata_validation_error(
-            'Expected commit_cmds_user_ids to contain valid user IDs, received invalid'
+            'Expected commit_cmds_user_ids to contain valid user IDs, '
+            'received invalid'
         )
 
     def test_validate_with_valid_commit_cmds_user_ids(self) -> None:
@@ -2789,7 +2791,8 @@ class QuestionSnapshotMetadataTests(test_utils.GenericTestBase):
 
         self.snapshot_metadata.content_user_ids = [self.user_id, 'invalid']
         self._assert_snapshot_metadata_validation_error(
-            'Expected content_user_ids to contain valid user IDs, received invalid'
+            'Expected content_user_ids to contain valid user IDs, '
+            'received invalid'
         )
 
     def test_validate_with_valid_content_user_ids(self) -> None:
