@@ -42,6 +42,7 @@ import {
   TranslationOpportunity,
 } from 'pages/contributor-dashboard-page/modal-templates/translation-modal.component';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
+import {AlertsService} from 'services/alerts.service';
 import {PageContextService} from 'services/page-context.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {
@@ -150,6 +151,7 @@ describe('Translation Modal Component', () => {
   let imageLocalStorageService: ImageLocalStorageService;
   let getUserContributionRightsDataAsyncSpy: jasmine.Spy;
   let userService: UserService;
+  let alertsService: AlertsService;
   let activeModal: NgbActiveModal;
   let httpTestingController: HttpTestingController;
   let fixture: ComponentFixture<TranslationModalComponent>;
@@ -376,11 +378,16 @@ describe('Translation Modal Component', () => {
     translateTextBackendApiService = TestBed.inject(
       TranslateTextBackendApiService
     );
+    spyOn(
+      translateTextBackendApiService,
+      'getAutomaticTranslationLanguagesAsync'
+    ).and.returnValue(Promise.resolve(['es']));
     siteAnalyticsService = TestBed.inject(SiteAnalyticsService);
     imageLocalStorageService = TestBed.inject(ImageLocalStorageService);
     translationLanguageService = TestBed.inject(TranslationLanguageService);
     translationLanguageService.setActiveLanguageCode('es');
     userService = TestBed.inject(UserService);
+    alertsService = TestBed.inject(AlertsService);
     wds = TestBed.inject(WindowDimensionsService);
     ngbModal = TestBed.inject(NgbModal);
     component.contentContainer = new ElementRef({offsetHeight: 150});
@@ -406,6 +413,7 @@ describe('Translation Modal Component', () => {
     getUserContributionRightsDataAsyncSpy.and.returnValue(
       Promise.resolve({
         can_suggest_questions: false,
+        can_submit_translation_for_language_codes: [],
         can_review_translation_for_language_codes: ['ar'],
         can_review_voiceover_for_language_codes: [],
         can_review_questions: false,
@@ -1753,6 +1761,7 @@ describe('Translation Modal Component', () => {
               useValue: {
                 getUserContributionRightsDataAsync: () =>
                   Promise.resolve({
+                    can_submit_translation_for_language_codes: [],
                     can_review_translation_for_language_codes: ['ar'],
                   }),
                 getUserInfoAsync: () =>
@@ -2159,6 +2168,106 @@ describe('Translation Modal Component', () => {
     });
   });
 
+  describe('Auto-translate button permissions', () => {
+    beforeEach(() => {
+      spyOn(translateTextService, 'init').and.stub();
+      spyOn(component, 'computeTranslationEditorOverflowState').and.stub();
+      spyOn(component, 'computePanelOverflowState').and.stub();
+      component.activeDataFormat = 'html';
+      component.textToTranslate = '<p>Hello</p>';
+      component.loadingData = false;
+    });
+
+    const expectAutoTranslateToBeHidden = (
+      submittableLanguageCodes: string[],
+      reviewableLanguageCodes: string[]
+    ): void => {
+      getUserContributionRightsDataAsyncSpy.and.returnValue(
+        Promise.resolve({
+          can_suggest_questions: false,
+          can_submit_translation_for_language_codes: submittableLanguageCodes,
+          can_review_translation_for_language_codes: reviewableLanguageCodes,
+          can_review_voiceover_for_language_codes: [],
+          can_review_questions: false,
+        })
+      );
+
+      fixture.detectChanges();
+      flushMicrotasks();
+      fixture.detectChanges();
+
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+    };
+
+    it('should hide Auto-translate without translation rights', fakeAsync(() => {
+      expectAutoTranslateToBeHidden([], []);
+    }));
+
+    it('should hide Auto-translate with rights in another language', fakeAsync(() => {
+      expectAutoTranslateToBeHidden(['hi'], []);
+    }));
+
+    it('should hide Auto-translate with reviewer rights only', fakeAsync(() => {
+      expectAutoTranslateToBeHidden([], ['es']);
+    }));
+
+    it('should hide Auto-translate when loading available languages fails', fakeAsync(() => {
+      (
+        translateTextBackendApiService.getAutomaticTranslationLanguagesAsync as jasmine.Spy
+      ).and.returnValue(Promise.reject(new Error('Failed to load languages.')));
+
+      expectAutoTranslateToBeHidden(['es'], []);
+    }));
+
+    it('should hide Auto-translate when the active language is unavailable', fakeAsync(() => {
+      (
+        translateTextBackendApiService.getAutomaticTranslationLanguagesAsync as jasmine.Spy
+      ).and.returnValue(Promise.resolve(['hi']));
+
+      expectAutoTranslateToBeHidden(['es'], []);
+    }));
+
+    it('should show Auto-translate only after active-language rights load', fakeAsync(() => {
+      getUserContributionRightsDataAsyncSpy.and.returnValue(
+        Promise.resolve({
+          can_suggest_questions: false,
+          can_submit_translation_for_language_codes: ['es'],
+          can_review_translation_for_language_codes: [],
+          can_review_voiceover_for_language_codes: [],
+          can_review_questions: false,
+        })
+      );
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).not.toBeNull();
+
+      component.activeLanguageCode = 'hi';
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+
+      component.activeLanguageCode = 'es';
+      spyOnProperty(mockPlatformFeatureService, 'status').and.returnValue({
+        EnableTranslationOppsWithNewOppModels: {isEnabled: false},
+        EnableAutomaticTranslationSuggestions: {isEnabled: false},
+      });
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+    }));
+  });
+
   describe('generateTranslation', () => {
     it('should generate translation successfully', fakeAsync(() => {
       component.activeDataFormat = 'html';
@@ -2535,6 +2644,7 @@ describe('Translation Modal Component', () => {
 
   describe('generateTranslation', () => {
     it('should handle error when generating translation', fakeAsync(() => {
+      const alertsSpy = spyOn(alertsService, 'addWarning');
       component.activeDataFormat = 'html';
       component.textToTranslate = 'hello';
       component.activeLanguageCode = 'es';
@@ -2552,6 +2662,38 @@ describe('Translation Modal Component', () => {
         translateTextBackendApiService.getMachineTranslationAsync
       ).toHaveBeenCalledWith('hello', 'en', 'es');
       expect(component.isGeneratingTranslation).toBe(false);
+      expect(alertsSpy).toHaveBeenCalledWith('Failed to generate translation.');
+    }));
+
+    it('should handle specific error message from backend when generating translation', fakeAsync(() => {
+      const alertsSpy = spyOn(alertsService, 'addWarning');
+      component.activeDataFormat = 'html';
+      component.textToTranslate = 'hello';
+      component.activeLanguageCode = 'es';
+      spyOn(
+        translateTextBackendApiService,
+        'getMachineTranslationAsync'
+      ).and.returnValue(
+        Promise.reject({
+          error: {
+            error:
+              'You do not have permission to submit translations for this language.',
+          },
+        })
+      );
+
+      component.generateTranslation();
+
+      expect(component.isGeneratingTranslation).toBe(true);
+      flushMicrotasks();
+
+      expect(
+        translateTextBackendApiService.getMachineTranslationAsync
+      ).toHaveBeenCalledWith('hello', 'en', 'es');
+      expect(component.isGeneratingTranslation).toBe(false);
+      expect(alertsSpy).toHaveBeenCalledWith(
+        'You do not have permission to submit translations for this language.'
+      );
     }));
 
     it('should not generate translation if already generating', () => {
