@@ -1045,6 +1045,37 @@ class TasksTests(test_utils.EmailTestBase):
             response.body,
         )
 
+    def test_should_raise_error_when_cloud_task_model_does_not_exist(
+        self,
+    ) -> None:
+        url = feconf.TASK_URL_DEFERRED
+        csrf_token = self.get_new_csrf_token()
+        headers = {
+            'X-Appengine-QueueName': 'queue',
+            'X-Appengine-TaskName': 'None',
+            'X-AppEngine-Fake-Is-Admin': '1',
+        }
+        function_id = 'delete_exps_from_user_models'
+        payload = {
+            'fn_identifier': function_id,
+            'cloud_task_model_id': 'non_existent_model_id',
+            'args': [['exp1', 'exp2']],
+            'kwargs': {},
+        }
+
+        response = self.post_task(
+            url,
+            payload,
+            expect_errors=True,
+            expected_status_int=500,
+            csrf_token=csrf_token,
+            headers=headers,
+        )
+        self.assertIn(
+            b'CloudTaskRunModel with id non_existent_model_id does not exist.',
+            response.body,
+        )
+
     def test_should_raise_error_for_invalid_function_id(self) -> None:
         url = feconf.TASK_URL_DEFERRED
         csrf_token = self.get_new_csrf_token()
