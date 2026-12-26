@@ -197,6 +197,9 @@ const voiceoverLanguageAccentSelector =
   '.e2e-test-voiceover-language-accent-selector';
 const voiceoverLanguageAccentOptionSelector =
   '.e2e-test-language-accent-selector-option';
+const regenerateAutomaticVoiceoverButton = '.e2e-test-regenerate-voiceover';
+const voiceoverConfirmationModalButton =
+  '.e2e-test-voiceover-regeneration-confirm';
 
 const skillItemInRTESelector = '.e2e-test-rte-skill-selector-item';
 const skillNameInput = '.e2e-test-skill-name-input';
@@ -1138,6 +1141,62 @@ export class ExplorationEditor extends BaseUser {
     await this.waitForNetworkIdle();
 
     await this.expectElementToBeVisible(saveUploadedAudioButton, false);
+  }
+
+  /**
+   * Function to regenerate an automatic voiceover for specific content of the
+   * current card.
+   * @param {string} language - Language for which the voiceover has to be regenerated.
+   * @param {string} languageAccent - Language accent for which the voiceover has to be regenerated.
+   * @param {string} contentType - Type of the content such as "Interaction" or "Hint".
+   */
+  async regenerateVoiceoverForContent(
+    language: string,
+    languageAccent: string,
+    contentType: string
+  ): Promise<void> {
+    await this.waitForPageToFullyLoad();
+    await this.expectElementToBeVisible(activeTranslationTab);
+
+    const activeContentType = await this.page.$eval(activeTranslationTab, el =>
+      el.textContent?.trim()
+    );
+    if (!activeContentType?.includes(contentType)) {
+      showMessage(
+        `Switching content type from ${activeContentType} to ${contentType}`
+      );
+      await this.clickOnElementWithText(contentType);
+    }
+
+    await this.clickOnElementWithSelector(voiceoverLanguageSelector);
+    await this.clickOnElementWithSelectorAndText(
+      voiceoverLanguageOptionSelector,
+      language
+    );
+
+    await this.clickOnElementWithSelector(voiceoverLanguageAccentSelector);
+    await this.clickOnElementWithSelectorAndText(
+      voiceoverLanguageAccentOptionSelector,
+      languageAccent
+    );
+
+    await this.clickOnElementWithSelector(regenerateAutomaticVoiceoverButton);
+
+    await this.expectElementToBeVisible(
+      voiceoverConfirmationModalButton,
+      true,
+      this.page,
+      5000
+    );
+    await this.waitForElementToStabilize(voiceoverConfirmationModalButton);
+    await this.clickOnElementWithSelector(voiceoverConfirmationModalButton);
+    await this.expectElementToBeVisible(
+      voiceoverConfirmationModalButton,
+      false
+    );
+
+    showMessage('Voiceover has been successfully regenerated.');
+    await this.waitForNetworkIdle();
   }
 
   /**
