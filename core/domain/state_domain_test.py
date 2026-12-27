@@ -1249,67 +1249,123 @@ class StateDomainUnitTests(test_utils.GenericTestBase):
     def test_update_old_content_id_in_v54_states_keeps_invalid_content_id(
         self,
     ) -> None:
-        states_dict = {
-            'Introduction': {
-                'content': {'content_id': 'content_0', 'html': '<p>Hi</p>'},
-                'recorded_voiceovers': {
-                    'voiceovers_mapping': {
-                        'content_0': {},
-                        feconf.INVALID_CONTENT_ID: {},
-                    }
-                },
-                'written_translations': {
-                    'translations_mapping': {
-                        'content_0': {},
-                        feconf.INVALID_CONTENT_ID: {},
-                    }
-                },
-                'interaction': {
-                    'id': 'TextInput',
-                    'customization_args': {},
-                    'answer_groups': [],
-                    'default_outcome': {
-                        'dest': 'Introduction',
-                        'dest_if_really_stuck': None,
-                        'feedback': {
-                            'content_id': feconf.INVALID_CONTENT_ID,
-                            'html': '',
-                        },
-                        'labelled_as_correct': False,
-                        'param_changes': [],
-                        'refresher_exploration_id': None,
-                        'missing_attribute_values': {},
+        """Test that INVALID_CONTENT_ID in v54 rule inputs is preserved."""
+        state_dict: state_domain.StateDict = {
+            'content': {'content_id': 'content', 'html': '<p>Hi</p>'},
+            'interaction': {
+                'id': 'ItemSelectionInput',
+                'customization_args': {
+                    'minAllowableSelectionCount': {'value': 1},
+                    'maxAllowableSelectionCount': {'value': 1},
+                    'choices': {
+                        'value': [
+                            {'content_id': 'ca_choices_0', 'html': 'Choice'}
+                        ]
                     },
-                    'hints': [],
-                    'solution': None,
                 },
-                'param_changes': [],
-                'solicit_answer_details': False,
-                'card_is_checkpoint': False,
-                'linked_skill_id': None,
-                'in_reply_to_skill_id': None,
+                'answer_groups': [
+                    {
+                        'outcome': {
+                            'dest': 'Introduction',
+                            'dest_if_really_stuck': None,
+                            'feedback': {
+                                'content_id': 'feedback_1',
+                                'html': '',
+                            },
+                            'labelled_as_correct': False,
+                            'param_changes': [],
+                            'refresher_exploration_id': None,
+                            'missing_prerequisite_skill_id': None,
+                        },
+                        'rule_specs': [
+                            {
+                                'rule_type': 'Equals',
+                                'inputs': {
+                                    'x': [
+                                        'ca_choices_0',
+                                        feconf.INVALID_CONTENT_ID,
+                                    ]
+                                },
+                            }
+                        ],
+                        'training_data': [],
+                        'tagged_skill_misconception_id': None,
+                    }
+                ],
+                'default_outcome': {
+                    'dest': 'Introduction',
+                    'dest_if_really_stuck': None,
+                    'feedback': {
+                        'content_id': 'default_outcome',
+                        'html': '',
+                    },
+                    'labelled_as_correct': False,
+                    'param_changes': [],
+                    'refresher_exploration_id': None,
+                    'missing_prerequisite_skill_id': None,
+                },
+                'confirmed_unclassified_answers': [],
+                'hints': [],
+                'solution': None,
+            },
+            'param_changes': [],
+            'solicit_answer_details': False,
+            'card_is_checkpoint': False,
+            'linked_skill_id': None,
+            'classifier_model_id': None,
+            'inapplicable_skill_misconception_ids': [],
+        }
+        # Here we use MyPy ignore because the latest schema of state
+        # dict doesn't contain recorded_voiceovers property.
+        state_dict['recorded_voiceovers'] = {  # type: ignore[typeddict-item]
+            'voiceovers_mapping': {
+                'content': {},
+                'default_outcome': {},
+                'feedback_1': {},
+                'ca_choices_0': {},
             }
         }
-        with self.swap(
-            state_domain.interaction_registry,
-            'get_all_specs',
-            lambda: {'TextInput': {'name': 'catchMisspellings'}},
-        ):
-            updated_states, next_index = (
-                state_domain.State.update_old_content_id_to_new_content_id_in_v54_states(
-                    states_dict
-                )
+        states_dict: Dict[str, state_domain.StateDict] = {
+            'Introduction': state_dict
+        }
+        updated_states, next_index = (
+            state_domain.State.update_old_content_id_to_new_content_id_in_v54_states(
+                states_dict
             )
-        self.assertEqual(
-            updated_states['Introduction']['content']['content_id'], 'content_0'
         )
-        self.assertIn(
-            feconf.INVALID_CONTENT_ID,
-            updated_states['Introduction']['recorded_voiceovers'][
+        updated_state = updated_states['Introduction']
+        self.assertEqual(updated_state['content']['content_id'], 'content_0')
+        updated_default_outcome = updated_state['interaction'][
+            'default_outcome'
+        ]
+        assert updated_default_outcome is not None
+        self.assertEqual(
+            updated_default_outcome['feedback']['content_id'],
+            'default_outcome_1',
+        )
+        updated_answer_group = updated_state['interaction']['answer_groups'][0]
+        self.assertEqual(
+            updated_answer_group['outcome']['feedback']['content_id'],
+            'feedback_2',
+        )
+        self.assertEqual(
+            updated_answer_group['rule_specs'][0]['inputs']['x'],
+            ['ca_choices_3', feconf.INVALID_CONTENT_ID],
+        )
+        # Here we use MyPy ignore because the latest schema of state
+        # dict doesn't contain recorded_voiceovers property.
+        self.assertEqual(
+            updated_state['recorded_voiceovers'][  # type: ignore[typeddict-item]
                 'voiceovers_mapping'
             ],
+            {
+                'content_0': {},
+                'default_outcome_1': {},
+                'feedback_2': {},
+                'ca_choices_3': {},
+            },
         )
-        self.assertIsInstance(next_index, int)
+        self.assertEqual(next_index, 4)
 
     def test_get_content_html_with_invalid_content_id_raise_error(self) -> None:
         exploration = exp_domain.Exploration.create_default_exploration('0')
