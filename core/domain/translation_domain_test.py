@@ -25,7 +25,6 @@ from core import feconf, utils
 from core.domain import (
     translatable_object_registry,  # pylint: disable=invalid-import-from
     translation_domain,
-    translation_domain_errors,
 )
 from core.tests import test_utils
 
@@ -735,7 +734,7 @@ class MachineTranslationTests(test_utils.GenericTestBase):
         self.translation.source_language_code = 'ABC'
         expected_error_message = 'Invalid source language code: ABC'
         with self.assertRaisesRegex(
-            translation_domain_errors.InvalidSourceLanguageCodeError,
+            translation_domain.InvalidSourceLanguageCodeError,
             expected_error_message,
         ):
             self.translation.validate()
@@ -744,7 +743,7 @@ class MachineTranslationTests(test_utils.GenericTestBase):
         self.translation.target_language_code = 'ABC'
         expected_error_message = 'Invalid target language code: ABC'
         with self.assertRaisesRegex(
-            translation_domain_errors.InvalidTargetLanguageCodeError,
+            translation_domain.InvalidTargetLanguageCodeError,
             expected_error_message,
         ):
             self.translation.validate()
@@ -759,7 +758,7 @@ class MachineTranslationTests(test_utils.GenericTestBase):
             'target_language_code: "en" = "en"'
         )
         with self.assertRaisesRegex(
-            translation_domain_errors.SameSourceAndTargetLanguageError,
+            translation_domain.SameSourceAndTargetLanguageError,
             expected_error_message,
         ):
             self.translation.validate()
@@ -767,7 +766,7 @@ class MachineTranslationTests(test_utils.GenericTestBase):
     def test_validate_with_empty_source_text_raises(self) -> None:
         self.translation.source_text = ''
         with self.assertRaisesRegex(
-            translation_domain_errors.EmptySourceTextError,
+            translation_domain.EmptySourceTextError,
             'Expected source_text to be non-empty',
         ):
             self.translation.validate()
@@ -775,6 +774,15 @@ class MachineTranslationTests(test_utils.GenericTestBase):
     def test_validate_with_empty_translated_text_does_not_raise(self) -> None:
         self.translation.translated_text = ''
         self.translation.validate()
+
+    def test_validate_errors_are_validation_errors(self) -> None:
+        for error_class in (
+            translation_domain.InvalidSourceLanguageCodeError,
+            translation_domain.InvalidTargetLanguageCodeError,
+            translation_domain.SameSourceAndTargetLanguageError,
+            translation_domain.EmptySourceTextError,
+        ):
+            self.assertTrue(issubclass(error_class, utils.ValidationError))
 
     def test_to_dict(self) -> None:
         self.assertEqual(

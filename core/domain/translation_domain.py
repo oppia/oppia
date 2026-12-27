@@ -25,10 +25,33 @@ from core import feconf, utils
 from core.constants import constants
 from core.domain import (  # pylint: disable=invalid-import-from
     translatable_object_registry,
-    translation_domain_errors,
 )
 
 from typing import Any, Dict, Final, List, Optional, Set, TypedDict, Union
+
+
+class InvalidSourceLanguageCodeError(utils.ValidationError):
+    """Raised when a source language code is not supported."""
+
+    pass
+
+
+class InvalidTargetLanguageCodeError(utils.ValidationError):
+    """Raised when a target language code is not supported."""
+
+    pass
+
+
+class SameSourceAndTargetLanguageError(utils.ValidationError):
+    """Raised when the source and target languages are the same."""
+
+    pass
+
+
+class EmptySourceTextError(utils.ValidationError):
+    """Raised when the source text is empty."""
+
+    pass
 
 
 class ContentType(enum.Enum):
@@ -792,7 +815,7 @@ class MachineTranslation:
         if not utils.is_supported_audio_language_code(
             self.source_language_code
         ) and not utils.is_valid_language_code(self.source_language_code):
-            raise translation_domain_errors.InvalidSourceLanguageCodeError(
+            raise InvalidSourceLanguageCodeError(
                 'Invalid source language code: %s' % self.source_language_code
             )
 
@@ -801,12 +824,12 @@ class MachineTranslation:
         if not utils.is_supported_audio_language_code(
             self.target_language_code
         ) and not utils.is_valid_language_code(self.target_language_code):
-            raise translation_domain_errors.InvalidTargetLanguageCodeError(
+            raise InvalidTargetLanguageCodeError(
                 'Invalid target language code: %s' % self.target_language_code
             )
 
         if self.source_language_code == self.target_language_code:
-            raise translation_domain_errors.SameSourceAndTargetLanguageError(
+            raise SameSourceAndTargetLanguageError(
                 (
                     'Expected source_language_code to be different from '
                     'target_language_code: "%s" = "%s"'
@@ -815,9 +838,7 @@ class MachineTranslation:
             )
 
         if not self.source_text:
-            raise translation_domain_errors.EmptySourceTextError(
-                'Expected source_text to be non-empty'
-            )
+            raise EmptySourceTextError('Expected source_text to be non-empty')
 
     def to_dict(self) -> Dict[str, str]:
         """Converts the MachineTranslation domain instance into a dictionary
