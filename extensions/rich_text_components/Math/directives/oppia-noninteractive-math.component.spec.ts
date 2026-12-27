@@ -147,7 +147,11 @@ describe('NoninteractiveMath', () => {
     expect(component.imageContainerStyle['vertical-align']).toBe('-1.306ex');
     expect(component.imageUrl).toBe(explorationPlayerImageUrl);
     const image = fixture.nativeElement.querySelector('.e2e-test-math-svg');
-    expect(image.getAttribute('alt')).toBe('x over y');
+    expect(image.getAttribute('alt')).toBe('');
+    expect(image.getAttribute('aria-hidden')).toBe('true');
+    const mathText = fixture.nativeElement.querySelector('.visually-hidden');
+    expect(mathText.textContent.trim()).toBe('x over y');
+    expect(mathText.hasAttribute('aria-hidden')).toBeFalse();
   });
 
   it('should retrieve image from local storage if present', () => {

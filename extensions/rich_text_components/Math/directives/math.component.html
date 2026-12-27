@@ -1,7 +1,9 @@
 <span>
+  <span *ngIf="altText" class="visually-hidden">{{ altText }}</span>
   <img *ngIf="imageUrl"
        [src]="imageUrl"
-       [alt]="altText"
+       alt=""
+       aria-hidden="true"
        [ngStyle]="imageContainerStyle"
        class="e2e-test-math-svg">
 </span>
