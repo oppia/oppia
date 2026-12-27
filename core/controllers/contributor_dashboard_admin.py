@@ -149,6 +149,22 @@ class ContributionRightsHandler(
             user_services.allow_user_to_review_translation_in_language(
                 user_id, language_code
             )
+        elif category == constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION:
+            if language_code is None:
+                raise Exception(
+                    'The language_code cannot be None if the submit category is'
+                    ' \'translation\''
+                )
+            if user_services.can_submit_translation_suggestions(
+                user_id, language_code=language_code
+            ):
+                raise self.InvalidInputException(
+                    'User %s already has rights to submit translation in '
+                    'language code %s' % (username, language_code)
+                )
+            user_services.allow_user_to_submit_translation_in_language(
+                user_id, language_code
+            )
         elif category == constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION:
             if user_services.can_review_question_suggestions(user_id):
                 raise self.InvalidInputException(
@@ -177,6 +193,7 @@ class ContributionRightsHandler(
 
         assert category in (
             constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+            constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
             constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
             constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
         )
@@ -227,6 +244,22 @@ class ContributionRightsHandler(
             user_services.remove_translation_review_rights_in_language(
                 user_id, language_code
             )
+        elif category == constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION:
+            if language_code is None:
+                raise Exception(
+                    'The language_code cannot be None if the submit category is'
+                    ' \'translation\''
+                )
+            if not user_services.can_submit_translation_suggestions(
+                user_id, language_code=language_code
+            ):
+                raise self.InvalidInputException(
+                    '%s does not have rights to submit translation in '
+                    'language %s.' % (username, language_code)
+                )
+            user_services.remove_translation_submit_rights_in_language(
+                user_id, language_code
+            )
         elif category == (constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION):
             if not user_services.can_review_question_suggestions(user_id):
                 raise self.InvalidInputException(
@@ -253,6 +286,7 @@ class ContributionRightsHandler(
 
         assert category in (
             constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+            constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
             constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
             constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
         )
@@ -355,7 +389,10 @@ class ContributionRightsDataHandler(
             response = {
                 'can_review_translation_for_language_codes': (
                     user_rights.can_review_translation_for_language_codes
-                )
+                ),
+                'can_submit_translation_for_language_codes': (
+                    user_rights.can_submit_translation_for_language_codes
+                ),
             }
         if (
             feconf.ROLE_ID_QUESTION_ADMIN in self.roles
@@ -773,7 +810,7 @@ def get_translation_coordinator_frontend_dict(
         coordinator_activity_list = []
         # Here we use MyPy ignore because MyPy doesn't allow key addition
         # to TypedDict.
-        stats_dict['translators_count'] = (  # type: ignore[typeddict-item]
+        stats_dict['translators_count'] = (  # type: ignore[typeddict-unknown-key]
             contribution_stats_services.get_translator_counts(
                 stats_dict['language_id']
             )
@@ -783,7 +820,7 @@ def get_translation_coordinator_frontend_dict(
 
         # Here we use MyPy ignore because MyPy doesn't allow key addition
         # to TypedDict.
-        stats_dict['reviewers_count'] = (  # type: ignore[typeddict-item]
+        stats_dict['reviewers_count'] = (  # type: ignore[typeddict-unknown-key]
             community_stats.translation_reviewer_counts_by_lang_code.get(
                 stats_dict['language_id'], 0
             )
@@ -806,7 +843,7 @@ def get_translation_coordinator_frontend_dict(
 
         # Here we use MyPy ignore because MyPy doesn't allow key addition
         # to TypedDict.
-        stats_dict['coordinator_activity_list'] = coordinator_activity_list  # type: ignore[typeddict-item]
+        stats_dict['coordinator_activity_list'] = coordinator_activity_list  # type: ignore[typeddict-unknown-key]
 
         # Here we use MyPy ignore because MyPy doesn't allow key deletion
         # from TypedDict.

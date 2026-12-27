@@ -92,7 +92,6 @@
   content: "";
   height: 16px;
   margin-top: -2px;
-  -ms-transform: rotate(45deg);
   -o-transform: rotate(45deg);
   -webkit-transform: rotate(45deg);
   transform: rotate(45deg);
@@ -126,6 +125,10 @@
 .oppia-create-learner-group .oppia-learner-group-progressbar li.active .title,
 .oppia-create-learner-group .oppia-learner-group-progressbar li.completed .title {
   color: #27635c;
+}
+
+.oppia-create-learner-group .oppia-learner-group-progressbar li.incomplete .title {
+  color: #616161;
 }
 
 .oppia-create-learner-group .oppia-create-learner-group-tab-container {
@@ -184,7 +187,7 @@
 }
 
 .oppia-create-learner-group .add-syllabus-items-message {
-  color: #757575;
+  color: #525252;
   font-size: 14px;
 }
 
