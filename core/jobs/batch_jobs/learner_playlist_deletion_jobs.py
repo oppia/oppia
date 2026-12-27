@@ -33,10 +33,10 @@ if MYPY:  # pragma: no cover
 (user_models,) = models.Registry.import_models([models.Names.USER])
 
 
-class DeleteLearnerPlaylistModelsJob(base_jobs.JobBase):
-    """Job that deletes LearnerPlaylistModel entities."""
+class DeleteLearnerPlaylistModelsJobBase(base_jobs.JobBase):
+    """Base class for jobs that delete or audit LearnerPlaylistModel entities."""
 
-    DATASTORE_UPDATES_ALLOWED = True
+    DATASTORE_UPDATES_ALLOWED = False
 
     def _get_learner_playlist_models(
         self,
@@ -90,7 +90,13 @@ class DeleteLearnerPlaylistModelsJob(base_jobs.JobBase):
         )
 
 
-class AuditDeleteLearnerPlaylistModelsJob(DeleteLearnerPlaylistModelsJob):
+class DeleteLearnerPlaylistModelsJob(DeleteLearnerPlaylistModelsJobBase):
+    """Job that deletes LearnerPlaylistModel entities."""
+
+    DATASTORE_UPDATES_ALLOWED = True
+
+
+class AuditDeleteLearnerPlaylistModelsJob(DeleteLearnerPlaylistModelsJobBase):
     """Job that audits LearnerPlaylistModel entities pending deletion."""
 
-    DATASTORE_UPDATES_ALLOWED = False
+    pass
