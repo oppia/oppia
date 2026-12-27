@@ -7,14 +7,14 @@
 # files/folders are created in the following directories, these codeowners would
 # be superseded by the relevant codeowners mentioned elsewhere in this file.
 # (Reference: https://docs.github.com/en/github/creating-cloning-and-archiving-repositories/about-code-owners)
-/core/controllers/ @aks681
-/core/domain/ @DubeySandeep
-/core/templates/components/ @srijanreddy98
-/core/templates/domain/ @kevintab95
-/core/templates/pages/ @srijanreddy98
-/core/templates/services/ @nithusha21
-/extensions/ @vojtechjelinek
-/scripts/ @DubeySandeep
+/core/controllers/ @oppia/lace-backend-reviewers
+/core/domain/ @oppia/dev-workflow-reviewers
+/core/templates/components/ @oppia/lace-frontend-reviewers
+/core/templates/domain/ @oppia/lace-frontend-reviewers
+/core/templates/pages/ @oppia/lace-frontend-reviewers
+/core/templates/services/ @oppia/lace-frontend-reviewers
+/extensions/ @oppia/dev-workflow-reviewers
+/scripts/ @oppia/dev-workflow-reviewers
 
 # Critical files.
 #
@@ -26,8 +26,8 @@
 #
 # On modifying this list make sure to keep the CODEOWNER_IMPORTANT_PATHS list
 # in scripts/linters/run_lint_checks.py in sync with the modifications.
-/requirements.txt @vojtechjelinek
-/package.json @vojtechjelinek
-/yarn.lock @vojtechjelinek
-/scripts/install_third_party_libs.py @vojtechjelinek
-/.github/CODEOWNERS @DubeySandeep
+/requirements.txt @oppia/dev-workflow-reviewers
+/package.json @oppia/dev-workflow-reviewers
+/yarn.lock @oppia/dev-workflow-reviewers
+/scripts/install_third_party_libs.py @oppia/dev-workflow-reviewers
+/.github/CODEOWNERS @oppia/dev-workflow-reviewers
