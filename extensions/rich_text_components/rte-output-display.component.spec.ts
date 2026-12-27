@@ -16,8 +16,6 @@
  * @fileoverview Spec for rte output component.
  */
 
-// @ts-nocheck
-
 import {DOCUMENT} from '@angular/common';
 import {DebugElement, SimpleChanges} from '@angular/core';
 import {
@@ -104,8 +102,15 @@ describe('RTE display component', () => {
     spyOn(
       entityVoiceoversService,
       'onLanguageAccentCodeChange'
-    ).and.returnValue(new EventEmitter<string>());
+    ).and.returnValue(new EventEmitter<void>());
   }));
+  const createElementCollection = (
+    elements: HTMLElement[]
+  ): HTMLCollectionOf<Element> => {
+    const container = document.createElement('div');
+    elements.forEach(element => container.appendChild(element));
+    return container.getElementsByTagName('*');
+  };
 
   // Remove all HTML comments safely, doing a multi-pass to handle incomplete
   // matches.
@@ -192,9 +197,9 @@ describe('RTE display component', () => {
     expect(divElement).not.toBeNull();
     expect(divElement.classList.contains('oppia-custom-div')).toBe(true);
 
-    const pElement: HTMLElement = divElement.querySelector('p');
+    const pElement = divElement.querySelector('p');
     expect(pElement).not.toBeNull();
-    expect(pElement.textContent.trim()).toBe('Paragraph inside div');
+    expect(pElement?.textContent?.trim()).toBe('Paragraph inside div');
   }));
 
   it('should report errors when parsing', fakeAsync(() => {
@@ -319,7 +324,7 @@ describe('RTE display component', () => {
       },
     } as FeatureStatusChecker);
 
-    expect(component.isHighlightSentencesFeatureEnabled()).toBeFalse();
+    expect(component.isHighlightSentencesFeatureEnabled()).toBe(false);
   }));
 
   it('should enable voiceover regeneration feature flag', fakeAsync(() => {
@@ -329,7 +334,7 @@ describe('RTE display component', () => {
       },
     } as FeatureStatusChecker);
 
-    expect(component.isHighlightSentencesFeatureEnabled()).toBeTrue();
+    expect(component.isHighlightSentencesFeatureEnabled()).toBe(true);
   }));
 
   it('should correctly wrap html content inside span tag for highlighting', fakeAsync(() => {
@@ -416,7 +421,7 @@ describe('RTE display component', () => {
       | Node[]
       | Node;
 
-    expect(Array.isArray(result)).toBeTrue();
+    expect(Array.isArray(result)).toBe(true);
     expect((result as Node[]).length).toBe(1);
     expect((result as Node[])[0]).toBe(brElement);
   });
@@ -508,9 +513,9 @@ describe('RTE display component', () => {
       entityVoiceoversService,
       'getActiveEntityVoiceovers'
     );
-    entityVoiceoverSpy.and.returnValue({
-      automatedVoiceoversAudioOffsetsMsecs: {},
-    });
+    entityVoiceoverSpy.and.returnValue(
+      new EntityVoiceovers('entity_id', 'exploration', 1, 'en-US', {}, {})
+    );
 
     regenerateVoiceoverFeatureSpy.and.returnValue(false);
     component.ngOnInit();
@@ -525,18 +530,25 @@ describe('RTE display component', () => {
       entityVoiceoversService.getActiveEntityVoiceovers
     ).not.toHaveBeenCalled();
 
-    entityVoiceoverSpy.and.returnValue({
-      automatedVoiceoversAudioOffsetsMsecs: {
-        content0: [
-          {token: 'Nic', audioOffsetMsecs: 0.0},
-          {token: 'took', audioOffsetMsecs: 100.0},
-          {token: 'Jaime', audioOffsetMsecs: 200.0},
-          {token: 'to', audioOffsetMsecs: 300.0},
-          {token: 'the', audioOffsetMsecs: 400.0},
-          {token: 'arcade', audioOffsetMsecs: 500.0},
-        ],
-      },
-    });
+    entityVoiceoverSpy.and.returnValue(
+      new EntityVoiceovers(
+        'entity_id',
+        'exploration',
+        1,
+        'en-US',
+        {},
+        {
+          content0: [
+            {token: 'Nic', audioOffsetMsecs: 0.0},
+            {token: 'took', audioOffsetMsecs: 100.0},
+            {token: 'Jaime', audioOffsetMsecs: 200.0},
+            {token: 'to', audioOffsetMsecs: 300.0},
+            {token: 'the', audioOffsetMsecs: 400.0},
+            {token: 'arcade', audioOffsetMsecs: 500.0},
+          ],
+        }
+      )
+    );
     regenerateVoiceoverFeatureSpy.and.returnValue(true);
     component.ngOnInit();
     entityVoiceoversService.onLanguageAccentCodeChange.emit();
@@ -836,9 +848,9 @@ describe('RTE display component', () => {
     spyOn(document, 'getElementsByClassName').and.callFake(
       (className: string) => {
         if (className === 'highlightBlock1') {
-          return [previousElement];
+          return createElementCollection([previousElement]);
         }
-        return [];
+        return createElementCollection([]);
       }
     );
 
@@ -901,11 +913,11 @@ describe('RTE display component', () => {
       spyOn(document, 'getElementsByClassName').and.callFake(
         (className: string) => {
           if (className === 'highlightBlock1') {
-            return [previousElement];
+            return createElementCollection([previousElement]);
           } else if (className === 'highlightBlock2') {
-            return [currentElement];
+            return createElementCollection([currentElement]);
           }
-          return null;
+          return createElementCollection([]);
         }
       );
 
@@ -947,9 +959,9 @@ describe('RTE display component', () => {
       'getCurrentSentenceIdToHighlight'
     ).and.returnValue('highlightBlock1');
 
-    spyOn(document, 'getElementsByClassName').and.returnValue([
-      previousElement,
-    ]);
+    spyOn(document, 'getElementsByClassName').and.returnValue(
+      createElementCollection([previousElement])
+    );
 
     component.highlightSentenceDuringVoiceoverPlay();
 
@@ -1019,7 +1031,7 @@ describe('RTE display component', () => {
       entityVoiceovers
     );
 
-    expect(component.isManualVoiceoverAvailableForActiveContent()).toBeTrue();
+    expect(component.isManualVoiceoverAvailableForActiveContent()).toBe(true);
   });
 
   it('should return true when page context is subtopic_preview', () => {
@@ -1053,7 +1065,7 @@ describe('RTE display component', () => {
 
     excludedTopLevelTags.forEach(tagName => {
       component.topLevelHtmlNodename = tagName;
-      expect(component.shouldHighlightContent()).toBeFalse();
+      expect(component.shouldHighlightContent()).toBe(false);
     });
   });
 
@@ -1062,7 +1074,7 @@ describe('RTE display component', () => {
 
     component.topLevelHtmlNodename = 'P';
 
-    expect(component.shouldHighlightContent()).toBeTrue();
+    expect(component.shouldHighlightContent()).toBe(true);
   });
 
   it('should return true for content section in player or preview mode', () => {
@@ -1071,7 +1083,7 @@ describe('RTE display component', () => {
 
     component.rteStringContext = 'content';
 
-    expect(component.shouldHighlightContent()).toBeTrue();
+    expect(component.shouldHighlightContent()).toBe(true);
   });
 
   it('should return false for content section with non-content context in player or preview mode', () => {
@@ -1080,7 +1092,7 @@ describe('RTE display component', () => {
 
     component.rteStringContext = 'feedback';
 
-    expect(component.shouldHighlightContent()).toBeFalse();
+    expect(component.shouldHighlightContent()).toBe(false);
   });
 
   it('should return true for default outcome feedback section in player or preview mode', () => {
@@ -1089,7 +1101,7 @@ describe('RTE display component', () => {
 
     component.rteStringContext = 'feedback';
 
-    expect(component.shouldHighlightContent()).toBeTrue();
+    expect(component.shouldHighlightContent()).toBe(true);
   });
 
   it('should return true for feedback section in supplemental card context in player or preview mode', () => {
@@ -1098,7 +1110,7 @@ describe('RTE display component', () => {
 
     component.rteStringContext = 'supplemental-card';
 
-    expect(component.shouldHighlightContent()).toBeTrue();
+    expect(component.shouldHighlightContent()).toBe(true);
   });
 
   it('should return false for feedback section with content context in player or preview mode', () => {
@@ -1107,7 +1119,7 @@ describe('RTE display component', () => {
 
     component.rteStringContext = 'content';
 
-    expect(component.shouldHighlightContent()).toBeFalse();
+    expect(component.shouldHighlightContent()).toBe(false);
   });
 
   it('should return false for unknown section in player or preview mode', () => {
@@ -1116,7 +1128,7 @@ describe('RTE display component', () => {
 
     component.rteStringContext = 'content';
 
-    expect(component.shouldHighlightContent()).toBeFalse();
+    expect(component.shouldHighlightContent()).toBe(false);
   });
 
   it('should return null when getting element matching class and text content with undefined classname', () => {

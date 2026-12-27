@@ -31,6 +31,12 @@ const blogPostThumbnailImage = testConstants.data.blogPostThumbnailImage;
 const blogAuthorBioField = 'textarea.e2e-test-blog-author-bio-field';
 const usernameInputSelector = '.e2e-test-blog-author-name-field';
 const authorBioSaveButton = 'button.e2e-test-save-author-details-button';
+const updateUsernameIconSelector = '.e2e-test-update-blog-editor-username';
+const updateBioIconSelector = '.e2e-test-update-blog-editor-bio';
+const usernameInBlogDashboardSelector = '.e2e-test-username-visible';
+const bioInBlogDashboardSelector = '.e2e-test-bio-visible';
+const authorDetailsModalHeaderSelector =
+  '.e2e-test-blog-author-details-modal .e2e-test-modal-header';
 const newBlogPostButtonSelector = '.e2e-test-create-blog-post-button';
 const firstPostButtonSelector = '.e2e-test-first-post-button';
 const newPostButtonSelector = '.e2e-test-new-post-button';
@@ -60,7 +66,16 @@ const editBlogBodySelector = '.e2e-test-ck-editor';
 const blogTitleHelpSelector = '.e2e-test-blog-title-help';
 const previewBlogPostButtonSelector = '.e2e-test-blog-card-preview-button';
 const closePreviewModalButtonSelector = '.e2e-test-close-preview-button';
+const blogPostFullPreviewSelector = '.e2e-test-blog-post-full-preview';
+const blogCardPreviewSelector = '.e2e-test-blog-card-preview';
 const photoUploadErrorSelector = '.e2e-test-upload-error';
+
+// Selectors for pasting content in the blog post body rich text editor.
+const mobileBlogBodyInputWithText = 'div.e2e-test-rte p';
+const pasteErrorBox = '.e2e-test-oppia-rte-paste-error-box';
+const dismissPasteErrorButton = '.e2e-test-oppia-dismiss-paste-error-button';
+const pasteValidComponentsButton = '.e2e-test-oppia-paste-valid-content-button';
+const cancelPasteButton = '.e2e-test-oppia-cancel-rte-paste-button';
 
 export class BlogPostEditor extends BaseUser {
   /**
@@ -279,6 +294,52 @@ export class BlogPostEditor extends BaseUser {
   }
 
   /**
+   * Checks that the author details modal is open, using its heading.
+   */
+  async expectAuthorDetailsModalToBeOpen(): Promise<void> {
+    await this.expectTextContentToBe(
+      authorDetailsModalHeaderSelector,
+      'Add your Author Name and Biography:'
+    );
+  }
+
+  /**
+   * Clicks the edit icon next to the author name in the blog dashboard and
+   * waits for the author details modal to open.
+   */
+  async clickOnUpdateUsernameIcon(): Promise<void> {
+    await this.expectElementToBeVisible(updateUsernameIconSelector);
+    await this.clickOnElementWithSelector(updateUsernameIconSelector);
+    await this.expectAuthorDetailsModalToBeOpen();
+  }
+
+  /**
+   * Clicks the edit icon next to the author bio in the blog dashboard and
+   * waits for the author details modal to open.
+   */
+  async clickOnUpdateBioIcon(): Promise<void> {
+    await this.expectElementToBeVisible(updateBioIconSelector);
+    await this.clickOnElementWithSelector(updateBioIconSelector);
+    await this.expectAuthorDetailsModalToBeOpen();
+  }
+
+  /**
+   * Checks the author name shown in the blog dashboard.
+   * @param {string} username - The expected author name.
+   */
+  async expectUsernameInBlogDashboardToBe(username: string): Promise<void> {
+    await this.expectTextContentToBe(usernameInBlogDashboardSelector, username);
+  }
+
+  /**
+   * Checks the author bio shown in the blog dashboard.
+   * @param {string} bio - The expected author bio.
+   */
+  async expectBioInBlogDashboardToBe(bio: string): Promise<void> {
+    await this.expectTextContentToBe(bioInBlogDashboardSelector, bio);
+  }
+
+  /**
    * Checks whether the "+ Blog Post" (new post) button is visible.
    * @param {boolean} visible - Whether the button should be visible.
    */
@@ -405,6 +466,15 @@ export class BlogPostEditor extends BaseUser {
   async previewBlogPost(): Promise<void> {
     await this.expectElementToBeVisible(previewBlogPostButtonSelector);
     await this.clickOnElementWithSelector(previewBlogPostButtonSelector);
+    await this.expectElementToBeVisible(blogPostFullPreviewSelector);
+  }
+
+  /**
+   * Switches to the blog card preview tab in the preview modal.
+   */
+  async switchToBlogCardPreviewTab(): Promise<void> {
+    await this.clickOnElementWithText('Blog Card Preview');
+    await this.expectElementToBeVisible(blogCardPreviewSelector);
   }
 
   /**
@@ -532,6 +602,85 @@ export class BlogPostEditor extends BaseUser {
       );
     }
     showMessage(`Blog post "${blogPostTitle}" is present on the blog page.`);
+  }
+
+  /**
+   * Checks that the blog dashboard lists the given number of blog posts.
+   * @param {number} number - The expected number of blog posts.
+   */
+  async expectNumberOfBlogPostsToBe(number: number): Promise<void> {
+    await expect(this.page.locator(listOfBlogsInBlogDashboard)).toHaveCount(
+      number
+    );
+    showMessage(`Number of blog posts is equal to ${number}`);
+  }
+
+  /**
+   * Creates a draft blog post with the given title and opens the rich text
+   * editor of its body.
+   * @param {string} draftBlogPostTitle - The title of the draft blog post.
+   */
+  async createDraftBlogPostWithTitleAndOpenBodyRte(
+    draftBlogPostTitle: string
+  ): Promise<void> {
+    await this.openBlogEditorPage();
+    await this.updateBlogPostTitle(draftBlogPostTitle);
+    await this.updateBodyTextTo('test blog post body content');
+  }
+
+  /**
+   * Pastes the contents of the clipboard into the blog post body rich text
+   * editor.
+   */
+  async pasteContentInBlogPostContentRte(): Promise<void> {
+    await this.grantClipboardPermissions();
+    await this.pasteTextTo(
+      this.isViewportAtMobileWidth()
+        ? mobileBlogBodyInputWithText
+        : blogBodyInput
+    );
+  }
+
+  /**
+   * Dismisses the paste error that appears when only invalid components were
+   * pasted into the rich text editor.
+   */
+  async clickOnDismissPasteErrorButton(): Promise<void> {
+    await this.expectElementToBeVisible(pasteErrorBox);
+    await this.clickOnElementWithSelector(dismissPasteErrorButton);
+    await this.expectElementToBeVisible(pasteErrorBox, false);
+  }
+
+  /**
+   * Clicks on the button that pastes only the valid components. The button
+   * appears when invalid components were pasted along with valid ones.
+   * @param {string} textPasted - The valid text expected in the editor after
+   * the paste.
+   */
+  async clickOnPasteValidComponentsButton(textPasted: string): Promise<void> {
+    await this.expectElementToBeVisible(pasteErrorBox);
+    await this.clickOnElementWithSelector(pasteValidComponentsButton);
+    await this.expectElementToBeVisible(pasteErrorBox, false);
+    await this.expectTextContentToContain(blogBodyInput, textPasted);
+  }
+
+  /**
+   * Clicks on the button that cancels the paste. The button appears when
+   * invalid components were pasted along with valid ones.
+   */
+  async clickOnCancelPasteButton(): Promise<void> {
+    await this.expectElementToBeVisible(pasteErrorBox);
+    await this.clickOnElementWithSelector(cancelPasteButton);
+    await this.expectElementToBeVisible(pasteErrorBox, false);
+  }
+
+  /**
+   * Types some text in the rich text editor, which cancels the pending paste.
+   */
+  async typeInRteToDismissError(): Promise<void> {
+    await this.expectElementToBeVisible(pasteErrorBox);
+    await this.typeInInputField(blogBodyInput, 'qwerty');
+    await this.expectElementToBeVisible(pasteErrorBox, false);
   }
 }
 

@@ -585,6 +585,10 @@ export class ConversationSkinComponent {
     return this.conversationFlowService.getShowProgressClearanceMessage();
   }
 
+  isLanguageRTL(): boolean {
+    return this.i18nLanguageCodeService.isCurrentLanguageRTL();
+  }
+
   // Returns whether the screen is wide enough to fit two
   // cards (e.g., the tutor and supplemental cards) side-by-side.
   canWindowShowTwoCards(): boolean {

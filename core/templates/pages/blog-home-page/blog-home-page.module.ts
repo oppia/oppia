@@ -49,6 +49,5 @@ import {CampaignBannerModule} from 'components/campaign-banner/campaign-banner-m
     CampaignBannerModule,
   ],
   declarations: [BlogHomePageComponent, BlogHomePageRootComponent],
-  entryComponents: [BlogHomePageComponent, BlogHomePageRootComponent],
 })
 export class BlogHomePageModule {}
