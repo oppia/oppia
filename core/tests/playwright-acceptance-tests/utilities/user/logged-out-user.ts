@@ -82,6 +82,7 @@ const feedbackModalTextarea = '.e2e-test-feedback-modal-textarea';
 const technicalLogsCheckbox = '.e2e-test-technical-logs';
 const technicalLogsLabel = '.e2e-test-technical-logs-label';
 const feedbackModal = '.oppia-feedback-modal';
+const feedbackModalBody = '.e2e-test-modal-body';
 
 const previousCardButton = '.e2e-test-back-button';
 const mainContentSelector = '.e2e-test-main-content';
@@ -2699,6 +2700,7 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Opens the new lesson player, which uses a different route from /explore/.
+   * @param {string} explorationId - The ID of the exploration to play.
    */
   async playLesson(explorationId: string): Promise<void> {
     await this.goto(`${baseUrl}/lesson/${explorationId}`);
@@ -2728,6 +2730,7 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Selects a category on the lesson issue form.
+   * @param {string} category - The report category to select.
    */
   async selectReportIssueChip(
     category: 'broken layout' | 'other'
@@ -2741,10 +2744,11 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Fills the description shared by site and lesson reports.
+   * @param {string} feedback - The feedback description to submit.
    */
   async submitFeedbackInTextArea(feedback: string): Promise<void> {
     const modal = this.page.locator(feedbackModal);
-    await expect(modal.locator('.e2e-test-modal-body')).toBeVisible();
+    await expect(modal.locator(feedbackModalBody)).toBeVisible();
     const description = modal.locator(feedbackModalTextarea);
     await description.fill(feedback);
     await expect(description).toHaveValue(feedback);
@@ -2752,6 +2756,7 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Waits for the application to stage the file before submitting the report.
+   * @param {string} screenshotPath - The path to the screenshot to upload.
    */
   async addFeedbackScreenshot(screenshotPath: string): Promise<void> {
     const modal = this.page.locator(feedbackModal);
@@ -2818,6 +2823,7 @@ export class LoggedOutUser extends BaseUser {
 
   /**
    * Waits for both a successful submission and the modal closing.
+   * @param {string} title - The title of the feedback modal.
    */
   async submitIssueReport(
     title: 'Report a Website Issue' | 'Report an Issue'
