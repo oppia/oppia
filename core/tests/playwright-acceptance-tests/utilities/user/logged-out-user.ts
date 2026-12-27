@@ -57,7 +57,6 @@ const bookmarkMenuInTermsPage = '.oppia-terms-right-menu';
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const signUpUsernameInputField = 'input.e2e-test-username-input';
 
-const mobileNavbarButtonSelector = '.text-uppercase';
 const navbarLearnTab = 'a.e2e-test-navbar-learn-menu';
 const languageDropdown = '.e2e-test-language-dropdown';
 const navbarAboutTab = 'a.e2e-test-navbar-about-menu';
@@ -709,7 +708,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickAboutButtonInAboutMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.expectElementToBeVisible(mobileNavbarButtonSelector);
+      await this.expectElementToBeVisible(mobileNavbarOpenSidebarButton);
       await this.openMobileSidebar();
 
       // Wait for Angular to be stable before clicking the expand button.
@@ -3476,7 +3475,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickTeachButtonInAboutMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.expectElementToBeVisible(mobileNavbarButtonSelector);
+      await this.expectElementToBeVisible(mobileNavbarOpenSidebarButton);
       await this.openMobileSidebar();
       await this.clickOnElementWithSelector(mobileSidebarExpandAboutMenuButton);
       await this.clickButtonToNavigateToNewPage(
@@ -3928,7 +3927,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async verifyImpactReportButtonInAboutMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.expectElementToBeVisible(mobileNavbarButtonSelector);
+      await this.expectElementToBeVisible(mobileNavbarOpenSidebarButton);
       await this.openMobileSidebar();
 
       await this.clickOnElementWithSelector(mobileSidebarExpandAboutMenuButton);
@@ -4183,7 +4182,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickDonateButtonInGetInvolvedMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.expectElementToBeVisible(mobileNavbarButtonSelector);
+      await this.expectElementToBeVisible(mobileNavbarOpenSidebarButton);
       await this.openMobileSidebar();
       await this.clickOnElementWithSelector(
         mobileSidebarExpandGetInvolvedMenuButton
@@ -4218,7 +4217,7 @@ export class LoggedOutUser extends BaseUser {
       ? navbarDonateMobileButton
       : navbarDonateDesktopButton;
     if (this.isViewportAtMobileWidth()) {
-      await this.expectElementToBeVisible(mobileNavbarButtonSelector);
+      await this.expectElementToBeVisible(mobileNavbarOpenSidebarButton);
       await this.openMobileSidebar();
     }
     await this.expectElementToBeVisible(navbarDonateButton);
@@ -5249,7 +5248,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickVolunteerButtonInGetInvolvedMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.expectElementToBeVisible(mobileNavbarButtonSelector);
+      await this.expectElementToBeVisible(mobileNavbarOpenSidebarButton);
       await this.openMobileSidebar();
       await this.clickOnElementWithSelector(
         mobileSidebarExpandGetInvolvedMenuButton

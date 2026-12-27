@@ -1204,7 +1204,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickBasicMathematicsButtonInLearnMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.page.waitForSelector(mobileNavbarButtonSelector, {
+      await this.page.waitForSelector(mobileNavbarOpenSidebarButton, {
         visible: true,
       });
       await this.openMobileSidebar();
@@ -1230,7 +1230,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickAboutButtonInAboutMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.page.waitForSelector(mobileNavbarButtonSelector, {
+      await this.page.waitForSelector(mobileNavbarOpenSidebarButton, {
         visible: true,
       });
       await this.openMobileSidebar();
@@ -1267,7 +1267,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickTeachButtonInAboutMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.page.waitForSelector(mobileNavbarButtonSelector, {
+      await this.page.waitForSelector(mobileNavbarOpenSidebarButton, {
         visible: true,
       });
       await this.openMobileSidebar();
@@ -1344,7 +1344,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async verifyImpactReportButtonInAboutMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.page.waitForSelector(mobileNavbarButtonSelector, {
+      await this.page.waitForSelector(mobileNavbarOpenSidebarButton, {
         visible: true,
       });
       await this.openMobileSidebar();
@@ -1417,7 +1417,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickPartnershipsButtonInGetInvolvedMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.page.waitForSelector(mobileNavbarButtonSelector, {
+      await this.page.waitForSelector(mobileNavbarOpenSidebarButton, {
         visible: true,
       });
       await this.openMobileSidebar();
@@ -1446,7 +1446,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickVolunteerButtonInGetInvolvedMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.page.waitForSelector(mobileNavbarButtonSelector, {
+      await this.page.waitForSelector(mobileNavbarOpenSidebarButton, {
         visible: true,
       });
       await this.openMobileSidebar();
@@ -1479,7 +1479,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickDonateButtonInGetInvolvedMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.page.waitForSelector(mobileNavbarButtonSelector, {
+      await this.page.waitForSelector(mobileNavbarOpenSidebarButton, {
         visible: true,
       });
       await this.openMobileSidebar();
@@ -1512,7 +1512,7 @@ export class LoggedOutUser extends BaseUser {
    */
   async clickContactUsButtonInGetInvolvedMenuOnNavbar(): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      await this.page.waitForSelector(mobileNavbarButtonSelector, {
+      await this.page.waitForSelector(mobileNavbarOpenSidebarButton, {
         visible: true,
       });
       await this.openMobileSidebar();
@@ -1548,7 +1548,7 @@ export class LoggedOutUser extends BaseUser {
       ? navbarDonateMobileButton
       : navbarDonateDesktopButton;
     if (this.isViewportAtMobileWidth()) {
-      await this.page.waitForSelector(mobileNavbarButtonSelector, {
+      await this.page.waitForSelector(mobileNavbarOpenSidebarButton, {
         visible: true,
       });
       await this.openMobileSidebar();
