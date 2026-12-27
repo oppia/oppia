@@ -67,6 +67,10 @@ const mobileTopicSelector = 'div.e2e-test-mobile-topic-name a';
 const topicsTab = 'a.e2e-test-topics-tab';
 const closeSaveModalButton = '.e2e-test-close-save-modal-button';
 const desktopTopicSelector = 'a.e2e-test-topic-name';
+const storyTitleSelector = '.e2e-test-story-title';
+const storyEditorContainerSelector = '.e2e-test-story-editor';
+const mobileCollapsibleCardHeaderSelector =
+  '.oppia-mobile-collapsible-card-header';
 const mobileSaveTopicDropdown =
   'div.navbar-mobile-options .e2e-test-mobile-save-topic-dropdown';
 const mobilePublishTopicButton =
@@ -211,6 +215,33 @@ const addStudyGuideSectionModalSaveButton =
   '.e2e-test-add-study-guide-section-modal-save-button';
 const studyGuideSectionTileSelector = (sectionIndex: number): string =>
   `.e2e-test-study-guide-section-${sectionIndex}`;
+const addStudyGuideSectionModalCancelButton =
+  '.e2e-test-add-study-guide-section-modal-cancel-button';
+const addStudyGuideSectionContentLengthError =
+  '.e2e-test-add-study-guide-section-content-length-error';
+const deleteStudyGuideSectionButton = '.e2e-test-delete-example-button';
+const confirmDeleteStudyGuideSectionButton =
+  '.e2e-test-confirm-delete-study-guide-section-button';
+const expandedStudyGuideSectionHeading =
+  '.e2e-test-study-guide-section-heading-field';
+const expandedStudyGuideSectionContent =
+  '.e2e-test-study-guide-section-content-field';
+const editStudyGuideSectionHeadingIcon = '.e2e-test-section-heading-edit-icon';
+const editStudyGuideSectionContentIcon = '.e2e-test-section-content-edit-icon';
+const studyGuideSectionHeadingEditor =
+  '.e2e-test-study-guide-section-heading-plaintext-editor';
+const studyGuideSectionContentEditor =
+  '.e2e-test-study-guide-section-content-rich-text-editor';
+const firstSubtopicTile = '.e2e-test-subtopic';
+const topicPreviewTab = '.e2e-test-topic-preview-tab';
+const mobileNavbarDropdown =
+  'div.navbar-mobile-options .e2e-test-mobile-navbar-dropdown';
+const topicMobilePreviewTab = '.e2e-test-mobile-preview-tab';
+const subtopicPreviewContainer = '.oppia-subtopic-viewer-container';
+const subtopicPreviewTitle = `${subtopicPreviewContainer} .content-title`;
+const subtopicPreviewSection = (sectionIndex: number): string =>
+  `${subtopicPreviewContainer} .card:nth-child(${sectionIndex + 1})`;
+const expandWorkedExampleButton = '.e2e-test-expand-workedexample';
 const addMisconceptionHeaderSelector =
   '.e2e-test-oppia-misconception-card-header';
 const addButtonSelector = '.e2e-test-add-misconception-modal-button';
@@ -835,6 +866,226 @@ export class TopicManager extends BaseUser {
   }
 
   /**
+   * Adds a section with a worked example to the study guide of the subtopic
+   * that is currently open in the subtopic editor.
+   * @param {string} sectionHeading - The heading of the new section.
+   * @param {string} sectionContent - The content of the new section.
+   * @param {number} currentNumberOfSections - How many sections the study
+   * guide has before this one is added.
+   * @param {string} workedExampleQuestion - The question of the worked example.
+   * @param {string} workedExampleAnswer - The answer of the worked example.
+   */
+  async addSubtopicStudyGuideSectionWithWorkedExample(
+    sectionHeading: string,
+    sectionContent: string,
+    currentNumberOfSections: number,
+    workedExampleQuestion: string,
+    workedExampleAnswer: string
+  ): Promise<void> {
+    await this.clickOnElementWithSelector(addStudyGuideSectionButton);
+    await this.expectElementToBeVisible(addStudyGuideSectionModalHeading);
+    await this.typeInInputField(
+      addStudyGuideSectionModalHeading,
+      sectionHeading
+    );
+    await this.clickOnElementWithSelector(addStudyGuideSectionModalContent);
+    await this.expectElementToBeVisible(richTextAreaField);
+    await this.typeInInputField(richTextAreaField, sectionContent);
+    await this.insertWorkedExampleInOpenRte(
+      workedExampleQuestion,
+      workedExampleAnswer
+    );
+    await this.clickOnElementWithSelector(addStudyGuideSectionModalSaveButton);
+    await this.expectElementToBeVisible(
+      addStudyGuideSectionModalSaveButton,
+      false
+    );
+
+    // Section tiles are 0-indexed, so the new section's index equals the
+    // number of sections that existed before it.
+    await this.expectElementToBeVisible(
+      studyGuideSectionTileSelector(currentNumberOfSections)
+    );
+    showMessage(
+      `Study guide section ${sectionHeading} with a worked example is added.`
+    );
+  }
+
+  /**
+   * Opens the "add study guide section" modal, pastes content longer than the
+   * allowed length and checks that the length error shows. The modal is left
+   * open; close it with clearContentFieldAndCloseAddSectionModal.
+   */
+  async checkAddSectionModalShowsLengthError(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(subtopicExpandHeaderSelector);
+      await this.clickOnElementWithSelector(firstSubtopicTile);
+      await this.clickOnElementWithSelector(showStudyGuideSectionsList);
+    }
+    await this.clickOnElementWithSelector(addStudyGuideSectionButton);
+    await this.expectElementToBeVisible(addStudyGuideSectionModalHeading);
+    await this.typeInInputField(
+      addStudyGuideSectionModalHeading,
+      'Section Heading'
+    );
+    await this.clickOnElementWithSelector(addStudyGuideSectionModalContent);
+    await this.expectElementToBeVisible(richTextAreaField);
+
+    // Typing more than 6000 characters is slow, so paste them instead.
+    await this.page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write'], {
+        origin: 'http://localhost:8181',
+      });
+    const sentence =
+      'This sentence is 84 characters long. Multiply it by 72 to get more than 6000 chars. ';
+    await this.page.evaluate(async text => {
+      await navigator.clipboard.writeText(text);
+    }, sentence.repeat(72));
+    await this.page.locator(richTextAreaField).focus();
+    // ControlOrMeta pastes with Control on Linux and Windows and with Cmd on
+    // macOS, so the test also passes when run locally on a Mac.
+    await this.page.keyboard.press('ControlOrMeta+V');
+
+    await this.expectElementToBeVisible(addStudyGuideSectionContentLengthError);
+    // The modal scrolls on its own, so bring the error into view for
+    // screenshots.
+    await this.page
+      .locator(addStudyGuideSectionContentLengthError)
+      .scrollIntoViewIfNeeded();
+    showMessage('The add section modal shows the content length error.');
+  }
+
+  /**
+   * Clears the content field of the open "add study guide section" modal,
+   * checks that the length error goes away and cancels the modal.
+   */
+  async clearContentFieldAndCloseAddSectionModal(): Promise<void> {
+    await this.clearAllTextFrom(richTextAreaField);
+    await this.expectElementToBeVisible(
+      addStudyGuideSectionContentLengthError,
+      false
+    );
+    await this.clickOnElementWithSelector(
+      addStudyGuideSectionModalCancelButton
+    );
+    await this.expectElementToBeVisible(
+      addStudyGuideSectionModalCancelButton,
+      false
+    );
+  }
+
+  /**
+   * Expands a study guide section tile in the subtopic editor.
+   * @param {number} index - The 0-based index of the section.
+   */
+  async expandStudyGuideSectionTile(index: number): Promise<void> {
+    await this.clickOnElementWithSelector(studyGuideSectionTileSelector(index));
+    await this.expectElementToBeVisible(
+      `${studyGuideSectionTileSelector(index)}-expanded`
+    );
+    await this.expectElementToBeVisible(expandedStudyGuideSectionHeading);
+    await this.expectElementToBeVisible(expandedStudyGuideSectionContent);
+  }
+
+  /**
+   * Opens the heading editor of the expanded study guide section.
+   */
+  async openSectionHeadingEditor(): Promise<void> {
+    await this.clickOnElementWithSelector(editStudyGuideSectionHeadingIcon);
+    await this.expectElementToBeVisible(studyGuideSectionHeadingEditor);
+  }
+
+  /**
+   * Opens the content editor of the expanded study guide section.
+   */
+  async openSectionContentEditor(): Promise<void> {
+    await this.clickOnElementWithSelector(editStudyGuideSectionContentIcon);
+    if (this.isViewportAtMobileWidth()) {
+      await this.scrollToBottomOfPage();
+    }
+    await this.expectElementToBeVisible(studyGuideSectionContentEditor);
+  }
+
+  /**
+   * Deletes a study guide section in the subtopic editor.
+   * @param {number} index - The 0-based index of the section.
+   */
+  async deleteStudyGuideSection(index: number): Promise<void> {
+    await this.clickOnElementWithSelector(
+      `${studyGuideSectionTileSelector(index)} ${deleteStudyGuideSectionButton}`
+    );
+    await this.clickOnElementWithSelector(confirmDeleteStudyGuideSectionButton);
+    await this.expectElementToBeVisible(
+      confirmDeleteStudyGuideSectionButton,
+      false
+    );
+    showMessage(`Study guide section ${index} is deleted.`);
+  }
+
+  /**
+   * Opens the preview of the subtopic that is open in the subtopic editor.
+   */
+  async previewStudyGuide(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.clickOnElementWithSelector(subtopicExpandHeaderSelector);
+      await this.clickOnElementWithSelector(firstSubtopicTile);
+      await this.clickOnElementWithSelector(mobileOptionsSelector);
+      await this.clickOnElementWithSelector(mobileNavbarDropdown);
+      await this.clickOnElementWithSelector(topicMobilePreviewTab);
+    } else {
+      await this.clickOnElementWithSelector(topicPreviewTab);
+    }
+    await this.expectElementToBeVisible(subtopicPreviewContainer);
+    showMessage('Opened the study guide preview.');
+  }
+
+  /**
+   * Checks that the study guide preview in the topic editor shows the given
+   * title and sections. Section content is rendered asynchronously, so each
+   * check waits for its text instead of reading the page once.
+   * @param {string} studyGuideTitle - The expected title of the study guide.
+   * @param {string[][]} studyGuideSections - The expected sections, each given
+   * as [heading, content].
+   * @param {boolean} expectWorkedExample - Whether the preview should show a
+   * worked example.
+   */
+  async expectSubtopicPreviewToHaveTitleAndSections(
+    studyGuideTitle: string,
+    studyGuideSections: string[][],
+    expectWorkedExample: boolean
+  ): Promise<void> {
+    await this.expectTextContentToBe(subtopicPreviewTitle, studyGuideTitle);
+
+    for (const [index, section] of studyGuideSections.entries()) {
+      if (section.length !== 2) {
+        throw new Error(
+          `Study guide section ${index + 1} should be [heading, content], ` +
+            `but got ${JSON.stringify(section)}.`
+        );
+      }
+      const [heading, content] = section;
+      await this.expectTextContentToBe(
+        `${subtopicPreviewSection(index)} .card-title`,
+        heading
+      );
+      await this.expectTextContentToContain(
+        `${subtopicPreviewSection(index)} .card-content`,
+        content
+      );
+    }
+
+    if (expectWorkedExample) {
+      await this.expectElementToBeVisible(
+        `${subtopicPreviewContainer} ${expandWorkedExampleButton}`
+      );
+    }
+    showMessage(
+      `Study guide preview ${studyGuideTitle} has the expected sections.`
+    );
+  }
+
+  /**
    * Create a subtopic as a curriculum admin.
    * @param {string} title - The title of the Subtopic.
    * @param {string} urlFragment - The url fragment of the Subtopic.
@@ -1161,6 +1412,46 @@ export class TopicManager extends BaseUser {
     ]);
 
     expect(this.page.url()).toContain('/topic_editor/');
+  }
+
+  /**
+   * Opens a story editor from its topic editor story list.
+   *
+   * @param storyName - The story to edit.
+   * @param topicName - The topic containing the story.
+   */
+  async openStoryEditor(storyName: string, topicName?: string): Promise<void> {
+    if (topicName) {
+      await this.openTopicEditor(topicName);
+    }
+
+    // Topic editor data is loaded asynchronously after the route navigation,
+    // particularly on mobile where the story section is rendered lazily.
+    await this.waitForPageToFullyLoad();
+
+    if (this.isViewportAtMobileWidth()) {
+      const storyTitles = this.page.locator(storyTitleSelector);
+      if (
+        !(await storyTitles
+          .first()
+          .isVisible()
+          .catch(() => false))
+      ) {
+        const cards = this.page.locator(mobileCollapsibleCardHeaderSelector);
+        // Story summaries can arrive a few seconds after the topic editor
+        // route has loaded, so wait for all collapsible sections to render.
+        await expect(cards).toHaveCount(4, {timeout: 60000});
+        await cards.nth(3).click();
+      }
+    }
+
+    const story = this.page
+      .locator(storyTitleSelector)
+      .filter({hasText: storyName})
+      .first();
+    await expect(story).toBeVisible({timeout: 60000});
+    await Promise.all([this.page.waitForURL(/story_editor/), story.click()]);
+    await this.expectElementToBeVisible(storyEditorContainerSelector);
   }
 
   /**
