@@ -1417,13 +1417,14 @@ class ImageUploadHandler(
         filepath = '%s/%s' % (filename_prefix, filename)
 
         if fs.isfile(filepath):
-            if bool(re.match(constants.MATH_SVG_FILENAME_REGEX, filename)):
-                self.render_json({'filename': filename})
-                return
-            raise self.InvalidInputException(
-                'A file with the name %s already exists. Please choose a '
-                'different name.' % filename
+            is_math_svg = bool(
+                re.match(constants.MATH_SVG_FILENAME_REGEX, filename)
             )
+            if not is_math_svg or fs.get(filepath) != raw:
+                raise self.InvalidInputException(
+                    'A file with the name %s already exists. Please choose a '
+                    'different name.' % filename
+                )
         image_is_compressible = file_format in feconf.COMPRESSIBLE_IMAGE_FORMATS
         fs_services.save_original_and_compressed_versions_of_image(
             filename,

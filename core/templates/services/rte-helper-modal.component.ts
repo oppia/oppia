@@ -673,7 +673,7 @@ export class RteHelperModalComponent {
             this.imageLocalStorageService.saveImage(svgFileName, svgFile);
           }
           const mathContentDict = {
-            raw_latex: tmpCustomizationArgs[0].value.raw_latex,
+            raw_latex: rawLatex,
             svg_filename: svgFileName,
           };
           const caName = tmpCustomizationArgs[0].name;
@@ -704,7 +704,7 @@ export class RteHelperModalComponent {
           .then(
             response => {
               const mathContentDict = {
-                raw_latex: tmpCustomizationArgs[0].value.raw_latex,
+                raw_latex: rawLatex,
                 svg_filename: response.filename,
               };
               const caName = tmpCustomizationArgs[0].name;

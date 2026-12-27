@@ -321,7 +321,7 @@ describe('RteHelperModalComponent', () => {
       component.customizationArgsForm.value[0] = {
         raw_latex: 'x^2',
         svgFile: 'Svg Data',
-        svg_filename: 'mathImage_existing.svg',
+        svg_filename: 'mathImage_newly_generated.svg',
         mathExpressionSvgIsBeingProcessed: false,
       };
 
@@ -339,15 +339,90 @@ describe('RteHelperModalComponent', () => {
       });
     }));
 
-    it('should ignore subsequent save calls while saving is in progress', fakeAsync(() => {
+    it('should re-upload math SVG if raw_latex has changed', fakeAsync(() => {
+      component.attrsCustomizationArgsDict = {
+        math_content: {
+          raw_latex: 'x^2',
+          svg_filename: 'mathImage_existing.svg',
+        },
+      } as unknown as CustomizationArgsForRteType;
+      spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
+        AppConstants.IMAGE_SAVE_DESTINATION_SERVER
+      );
+      spyOn(pageContextService, 'getEntityType').and.returnValue('exploration');
+      spyOn(
+        imageUploadHelperService,
+        'convertImageDataToImageFile'
+      ).and.returnValue(new Blob());
+      spyOn(assetsBackendApiService, 'saveMathExpressionImage').and.returnValue(
+        Promise.resolve({filename: 'mathImage_new.svg'})
+      );
       component.ngOnInit();
       flush();
-      component.isSaving = true;
-      spyOn(mockExternalRteSaveEventEmitter, 'emit');
+
+      component.customizationArgsForm.value[0] = {
+        raw_latex: 'x^3',
+        svgFile: 'Svg Data',
+        svg_filename: 'mathImage_new.svg',
+        mathExpressionSvgIsBeingProcessed: false,
+      };
 
       component.save();
+      flush();
 
-      expect(mockExternalRteSaveEventEmitter.emit).not.toHaveBeenCalled();
+      expect(
+        assetsBackendApiService.saveMathExpressionImage
+      ).toHaveBeenCalledTimes(1);
+      expect(activeModal.close).toHaveBeenCalledWith({
+        math_content: {
+          raw_latex: 'x^3',
+          svg_filename: 'mathImage_new.svg',
+        },
+      });
+    }));
+
+    it('should ignore subsequent save calls while upload is pending and reset isSaving after completion', fakeAsync(() => {
+      spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
+        AppConstants.IMAGE_SAVE_DESTINATION_SERVER
+      );
+      spyOn(pageContextService, 'getEntityType').and.returnValue('exploration');
+      spyOn(
+        imageUploadHelperService,
+        'convertImageDataToImageFile'
+      ).and.returnValue(new Blob());
+      let resolveUpload!: (value: {filename: string}) => void;
+      spyOn(assetsBackendApiService, 'saveMathExpressionImage').and.returnValue(
+        new Promise<{filename: string}>(resolve => {
+          resolveUpload = resolve;
+        })
+      );
+      component.ngOnInit();
+      flush();
+
+      component.customizationArgsForm.value[0] = {
+        raw_latex: 'x^2',
+        svgFile: 'Svg Data',
+        svg_filename: 'mathImage.svg',
+        mathExpressionSvgIsBeingProcessed: false,
+      };
+
+      component.save();
+      expect(component.isSaving).toBeTrue();
+      component.save();
+      expect(
+        assetsBackendApiService.saveMathExpressionImage
+      ).toHaveBeenCalledTimes(1);
+
+      resolveUpload({filename: 'mathImage.svg'});
+      flush();
+
+      expect(component.isSaving).toBeFalse();
+      expect(activeModal.close).toHaveBeenCalledWith({
+        math_content: {
+          raw_latex: 'x^2',
+          svg_filename: 'mathImage.svg',
+        },
+      });
     }));
 
     it('should handle being unable to communicate to server and show error while saving', fakeAsync(() => {
@@ -386,6 +461,7 @@ describe('RteHelperModalComponent', () => {
         'Error communicating with server.'
       );
       expect(activeModal.dismiss).toHaveBeenCalledWith('cancel');
+      expect(component.isSaving).toBeFalse();
     }));
 
     it('should handle missing entity context when saving math SVG', fakeAsync(() => {
@@ -1627,7 +1703,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     component.customizationArgsForm.value[0] = {
       raw_latex: 'x^2',
       svgFile: 'Svg Data',
-      svg_filename: 'mathImage_existing.svg',
+      svg_filename: 'mathImage_newly_generated.svg',
       mathExpressionSvgIsBeingProcessed: false,
     };
     component.onCustomizationArgsFormChange(

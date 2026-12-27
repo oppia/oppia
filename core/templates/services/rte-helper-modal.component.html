@@ -5,6 +5,7 @@
 
   <div class="modal-body">
     <form *ngIf="customizationArgsForm" [formGroup]="customizationArgsForm">
+      <fieldset [disabled]="isSaving">
       <div *ngFor="let customizationArgSpec of customizationArgSpecs;let ind = index"
            class="oppia-customization-arg-editor e2e-test-arg-editor-{{ ind }}">
         <strong>{{ customizationArgSpec.description }}</strong>
@@ -19,6 +20,7 @@
           The content length is too long. Please use at most {{ getCharacterLimit(componentId) }} characters.
         </div>
       </div>
+      </fieldset>
     </form>
     <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
   </div>
