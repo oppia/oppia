@@ -650,6 +650,38 @@ class StoryProgressHandlerTests(BaseStoryViewerControllerTests):
             1,
         )
 
+    def test_replaying_completed_chapter_keeps_topic_in_learner_goals(
+        self,
+    ) -> None:
+        csrf_token = self.get_new_csrf_token()
+        learner_progress_services.validate_and_add_topic_to_learn_goal(
+            self.viewer_id, self.TOPIC_ID
+        )
+        # NODE_ID_2 is already completed in setUp while NODE_ID_1 and
+        # NODE_ID_3 remain uncompleted. Replaying NODE_ID_2 must not mark
+        # the story completed or remove the topic from learner goals.
+        self.post_json(
+            '%s/staging/topic/%s/%s'
+            % (
+                feconf.STORY_PROGRESS_URL_PREFIX,
+                self.STORY_URL_FRAGMENT,
+                self.NODE_ID_2,
+            ),
+            {},
+            csrf_token=csrf_token,
+        )
+
+        self.assertEqual(
+            learner_progress_services.get_all_completed_story_ids(
+                self.viewer_id
+            ),
+            [],
+        )
+        self.assertEqual(
+            learner_goals_services.get_all_topic_ids_to_learn(self.viewer_id),
+            [self.TOPIC_ID],
+        )
+
     def test_mark_story_and_topic_as_completed_and_learnt(self) -> None:
         csrf_token = self.get_new_csrf_token()
         learner_progress_services.validate_and_add_topic_to_learn_goal(

@@ -313,9 +313,12 @@ class StoryProgressHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
             )
         )
 
-        # If there is no next_node_id, the story is marked as completed else
-        # mark the story as incomplete.
-        if next_node_id is None:
+        all_node_ids = {node.id for node in ordered_nodes}
+        is_story_completed = all_node_ids.issubset(set(completed_node_ids))
+
+        # If all chapters in the story are completed, mark the story as
+        # completed; otherwise mark the story as incomplete.
+        if is_story_completed:
             learner_progress_services.mark_story_as_completed(
                 self.user_id, story_id
             )
