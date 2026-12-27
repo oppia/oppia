@@ -18,8 +18,10 @@
 
 from __future__ import annotations
 
+import glob
 import multiprocessing
 import os
+import tempfile
 
 from core.tests import test_utils
 
@@ -357,3 +359,110 @@ class CodeownerLinterTests(test_utils.LinterTestBase):
             )
         )
         self.assertEqual(third_party_linter, None)
+
+    def test_multiple_team_owners_and_overlapping_patterns_pass(self) -> None:
+        content = (
+            '/core/ @oppia/lace-backend-reviewers @oppia/core-reviewers\n'
+            '/core/domain/ @oppia/core-reviewers\n'
+            '# Critical files.\n'
+            '/requirements.txt @oppia/dev-workflow-reviewers '
+            '@oppia/core-reviewers\n'
+            '/package.json @oppia/dev-workflow-reviewers\n'
+            '/yarn.lock @oppia/dev-workflow-reviewers\n'
+            '/scripts/install_third_party_libs.py '
+            '@oppia/dev-workflow-reviewers\n'
+            '/.github/CODEOWNERS @oppia/dev-workflow-reviewers\n'
+            '/.github/stale.yml @oppia/dev-workflow-reviewers\n'
+        )
+        with tempfile.NamedTemporaryFile('w', delete=False) as tmp:
+            tmp.write(content)
+            tmp_path = tmp.name
+        try:
+            codeowner_swap = self.swap(
+                codeowner_linter, 'CODEOWNER_FILEPATH', tmp_path
+            )
+            important_swap = self.swap(
+                codeowner_linter,
+                'CODEOWNER_IMPORTANT_PATHS',
+                CODEOWNER_IMPORTANT_PATHS,
+            )
+            walk_swap = self.swap(
+                codeowner_linter.CodeownerLintChecksManager,
+                '_walk_with_gitignore',
+                lambda _self_mgr, _root, _exclude_dirs: iter([]),
+            )
+            glob_swap = self.swap(
+                glob,
+                'glob',
+                lambda pattern: [pattern],
+            )
+            with codeowner_swap, important_swap, walk_swap, glob_swap:
+                linter = codeowner_linter.CodeownerLintChecksManager(FILE_CACHE)
+                lint_task_report = linter.check_codeowner_file()
+            self.assertFalse(lint_task_report.failed)
+            self.assertEqual(
+                ['SUCCESS  CODEOWNERS check passed'],
+                lint_task_report.get_report(),
+            )
+        finally:
+            os.unlink(tmp_path)
+
+    def test_individual_user_email_and_duplicate_patterns_rejected(
+        self,
+    ) -> None:
+        content = (
+            '/core @kevinlee12\n'
+            '/core/ @oppia/core-reviewers\n'
+            '/docs maintainer@oppia.org\n'
+            '/scripts/ @oppia/dev-workflow-reviewers '
+            'contributor@example.com @alice\n'
+            '# Critical files.\n'
+            '/requirements.txt @oppia/dev-workflow-reviewers\n'
+            '/package.json @oppia/dev-workflow-reviewers\n'
+            '/yarn.lock @oppia/dev-workflow-reviewers\n'
+            '/scripts/install_third_party_libs.py '
+            '@oppia/dev-workflow-reviewers\n'
+            '/.github/CODEOWNERS @oppia/dev-workflow-reviewers\n'
+            '/.github/stale.yml @oppia/dev-workflow-reviewers\n'
+        )
+        with tempfile.NamedTemporaryFile('w', delete=False) as tmp:
+            tmp.write(content)
+            tmp_path = tmp.name
+        try:
+            codeowner_swap = self.swap(
+                codeowner_linter, 'CODEOWNER_FILEPATH', tmp_path
+            )
+            important_swap = self.swap(
+                codeowner_linter,
+                'CODEOWNER_IMPORTANT_PATHS',
+                CODEOWNER_IMPORTANT_PATHS,
+            )
+            walk_swap = self.swap(
+                codeowner_linter.CodeownerLintChecksManager,
+                '_walk_with_gitignore',
+                lambda _self_mgr, _root, _exclude_dirs: iter([]),
+            )
+            glob_swap = self.swap(
+                glob,
+                'glob',
+                lambda pattern: [pattern],
+            )
+            with codeowner_swap, important_swap, walk_swap, glob_swap:
+                linter = codeowner_linter.CodeownerLintChecksManager(FILE_CACHE)
+                lint_task_report = linter.check_codeowner_file()
+            self.assertTrue(lint_task_report.failed)
+            expected_messages = [
+                'Codeowner \'@kevinlee12\' on line 1 is not a team.',
+                'Duplicate pattern \'/core/\' found on line 2 '
+                '(first defined on line 1).',
+                'Codeowner \'maintainer@oppia.org\' on line 3 is not a team.',
+                'Codeowner \'contributor@example.com\' on line 4 '
+                'is not a team.',
+                'Codeowner \'@alice\' on line 4 is not a team.',
+            ]
+            for expected_message in expected_messages:
+                self.assert_same_list_elements(
+                    [expected_message], lint_task_report.trimmed_messages
+                )
+        finally:
+            os.unlink(tmp_path)
