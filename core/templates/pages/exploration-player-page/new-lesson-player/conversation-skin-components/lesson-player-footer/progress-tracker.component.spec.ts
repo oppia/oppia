@@ -412,4 +412,30 @@ describe('ProgressTrackerComponent', () => {
     expect(component.completedCheckpointsCount).toBe(3);
     expect(component.openProgressReminderModal).toHaveBeenCalled();
   });
+
+  it('should populate story navigation URLs when opening modal for completed lesson', fakeAsync(() => {
+    const modalRef = {
+      componentInstance: {},
+      result: Promise.reject(),
+    } as NgbModalRef;
+    mockNgbModal.open.and.returnValue(modalRef);
+    mockCheckpointProgressService.getStoryNavigationUrlsAsync.and.returnValue(
+      Promise.resolve({
+        nextLessonUrl: '/explore/exp2',
+        storyViewerUrl: '/learn/math/topic/story/story',
+      })
+    );
+    spyOn(mockConversationFlowService.onShowProgressModal, 'emit');
+
+    component.checkpointCount = 3;
+    component.completedCheckpointsCount = 3;
+    component.openProgressReminderModal();
+    tick();
+
+    expect(modalRef.componentInstance.isLessonCompleted).toBe(true);
+    expect(modalRef.componentInstance.nextLessonUrl).toBe('/explore/exp2');
+    expect(modalRef.componentInstance.storyViewerUrl).toBe(
+      '/learn/math/topic/story/story'
+    );
+  }));
 });

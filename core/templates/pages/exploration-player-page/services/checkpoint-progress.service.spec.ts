@@ -485,4 +485,121 @@ describe('CheckpointProgressService', () => {
       '/explore/exp_2?topic_url_fragment=topic&classroom_url_fragment=math&story_url_fragment=story&node_id=node_2'
     );
   });
+
+  it('should return story viewer URL and empty nextLessonUrl when story fetch fails', async () => {
+    const urlService = TestBed.inject(UrlService);
+    const storyViewerBackendApiService = TestBed.inject(
+      StoryViewerBackendApiService
+    );
+    spyOn(urlService, 'getUrlParams').and.returnValue({
+      topic_url_fragment: 'topic',
+      classroom_url_fragment: 'math',
+      story_url_fragment: 'story',
+      node_id: 'node_1',
+    });
+    spyOn(storyViewerBackendApiService, 'fetchStoryDataAsync').and.rejectWith(
+      new Error('Network error')
+    );
+
+    const result =
+      await checkpointProgressService.getStoryNavigationUrlsAsync();
+    expect(result.storyViewerUrl).toBe('/learn/math/topic/story/story');
+    expect(result.nextLessonUrl).toBe('');
+  });
+
+  it('should return empty nextLessonUrl when on the last node or next node has no exploration id', async () => {
+    const urlService = TestBed.inject(UrlService);
+    const storyViewerBackendApiService = TestBed.inject(
+      StoryViewerBackendApiService
+    );
+    spyOn(urlService, 'getUrlParams').and.returnValue({
+      topic_url_fragment: 'topic',
+      classroom_url_fragment: 'math',
+      story_url_fragment: 'story',
+      node_id: 'node_1',
+    });
+    const mockStoryPlaythrough = StoryPlaythrough.createFromBackendDict({
+      story_id: 'story_id',
+      story_title: 'Story Title',
+      story_description: 'Desc',
+      story_nodes: [
+        {
+          id: 'node_1',
+          title: 'Chapter 1',
+          description: 'Desc 1',
+          destination_node_ids: ['node_2'],
+          prerequisite_skill_ids: [],
+          acquired_skill_ids: [],
+          outline: '',
+          outline_is_finalized: false,
+          exploration_id: 'exp_1',
+          exp_summary_dict: {
+            id: 'exp_1',
+            activity_type: 'exploration',
+            created_on_msec: 0,
+            title: 'Exp 1',
+            category: 'Algebra',
+            objective: 'Obj',
+            language_code: 'en',
+            last_updated_msec: 0,
+            human_readable_contributors_summary: {},
+            status: 'public',
+            ratings: {1: 0, 2: 0, 3: 0, 4: 0, 5: 0},
+            community_owned: false,
+            thumbnail_bg_color: '#fff',
+            thumbnail_icon_url: '',
+            num_views: 0,
+            tags: [],
+          },
+          completed: true,
+          status: 'Published',
+          thumbnail_filename: '',
+          thumbnail_bg_color: '',
+        },
+        {
+          id: 'node_2',
+          title: 'Chapter 2',
+          description: 'Desc 2',
+          destination_node_ids: [],
+          prerequisite_skill_ids: [],
+          acquired_skill_ids: [],
+          outline: '',
+          outline_is_finalized: false,
+          exploration_id: '',
+          exp_summary_dict: {
+            id: '',
+            activity_type: 'exploration',
+            created_on_msec: 0,
+            title: 'Exp 2',
+            category: 'Algebra',
+            objective: 'Obj',
+            language_code: 'en',
+            last_updated_msec: 0,
+            human_readable_contributors_summary: {},
+            status: 'public',
+            ratings: {1: 0, 2: 0, 3: 0, 4: 0, 5: 0},
+            community_owned: false,
+            thumbnail_bg_color: '#fff',
+            thumbnail_icon_url: '',
+            num_views: 0,
+            tags: [],
+          },
+          completed: false,
+          status: 'Published',
+          thumbnail_filename: '',
+          thumbnail_bg_color: '',
+        },
+      ],
+      topic_name: 'Topic',
+      meta_tag_content: '',
+    });
+    spyOn(storyViewerBackendApiService, 'fetchStoryDataAsync').and.resolveTo(
+      mockStoryPlaythrough
+    );
+
+    const result =
+      await checkpointProgressService.getStoryNavigationUrlsAsync();
+    expect(result.storyViewerUrl).toBe('/learn/math/topic/story/story');
+    expect(result.nextLessonUrl).toBe('');
+  });
 });

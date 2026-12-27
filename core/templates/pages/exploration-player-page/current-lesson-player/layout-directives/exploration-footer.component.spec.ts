@@ -58,6 +58,7 @@ import {UrlInterpolationService} from '../../../../domain/utilities/url-interpol
 import {WindowRef} from '../../../../services/contextual/window-ref.service';
 import {CheckpointCelebrationUtilityService} from '../../services/checkpoint-celebration-utility.service';
 import {ConceptCardManagerService} from '../../services/concept-card-manager.service';
+import {CheckpointProgressService} from 'pages/exploration-player-page/services/checkpoint-progress.service';
 
 class MockCheckpointCelebrationUtilityService {
   private _openLessonInformationModalEmitter = new EventEmitter<void>();
@@ -1542,5 +1543,87 @@ describe('ExplorationFooterComponent', () => {
     expect(ngbModal.open).toHaveBeenCalled();
     expect(component.completedCheckpointsCount).toEqual(3);
     expect(component.lastCheckpointWasCompleted).toBe(true);
+  }));
+
+  it('should show 100% completed progress and story links when exploration is completed', fakeAsync(() => {
+    const checkpointProgressService = TestBed.inject(CheckpointProgressService);
+    const ngbModal = TestBed.inject(NgbModal);
+    spyOn(
+      checkpointProgressService,
+      'getIsExplorationCompleted'
+    ).and.returnValue(true);
+    spyOn(
+      checkpointProgressService,
+      'getStoryNavigationUrlsAsync'
+    ).and.returnValue(
+      Promise.resolve({
+        nextLessonUrl: '/explore/exp2',
+        storyViewerUrl: '/learn/math/topic/story/story',
+      })
+    );
+    spyOn(component, 'getMostRecentlyReachedCheckpointIndex').and.returnValue(
+      3
+    );
+    component.checkpointCount = 3;
+    component.expInfo = {
+      category: 'dummy_category',
+      community_owned: false,
+      activity_type: 'dummy_type',
+      last_updated_msec: 5000,
+      ratings: {1: 0, 2: 0, 3: 0, 4: 0, 5: 0},
+      id: 'dummy_id',
+      created_on_msec: 2000,
+      human_readable_contributors_summary: {},
+      language_code: 'en',
+      num_views: 500,
+      objective: 'dummy_objective',
+      status: 'public',
+      tags: [],
+      thumbnail_bg_color: '#a33f40',
+      thumbnail_icon_url: '/subjects/Algebra.svg',
+      title: 'dummy_title',
+    };
+    const modalRef = jasmine.createSpyObj('NgbModalRef', [
+      'componentInstance',
+      'result',
+    ]);
+    modalRef.componentInstance = {};
+    modalRef.result = Promise.reject();
+    spyOn(ngbModal, 'open').and.returnValue(modalRef);
+
+    component.showProgressReminderModal();
+    tick();
+
+    expect(component.completedCheckpointsCount).toBe(3);
+    expect(modalRef.componentInstance.isLessonCompleted).toBe(true);
+    expect(modalRef.componentInstance.nextLessonUrl).toBe('/explore/exp2');
+    expect(modalRef.componentInstance.storyViewerUrl).toBe(
+      '/learn/math/topic/story/story'
+    );
+  }));
+
+  it('should set completedCheckpointsCount in openInformationCardModal when exploration is completed', fakeAsync(() => {
+    const checkpointProgressService = TestBed.inject(CheckpointProgressService);
+    const ngbModal = TestBed.inject(NgbModal);
+    spyOn(
+      checkpointProgressService,
+      'getIsExplorationCompleted'
+    ).and.returnValue(true);
+    spyOn(component, 'getMostRecentlyReachedCheckpointIndex').and.returnValue(
+      3
+    );
+    component.checkpointCount = 3;
+    const modalRef = jasmine.createSpyObj('NgbModalRef', [
+      'componentInstance',
+      'result',
+    ]);
+    modalRef.componentInstance = MockNgbModalRef;
+    modalRef.result = Promise.resolve();
+    spyOn(ngbModal, 'open').and.returnValue(modalRef);
+
+    component.openInformationCardModal();
+    tick();
+
+    expect(component.completedCheckpointsCount).toBe(3);
   }));
 });
