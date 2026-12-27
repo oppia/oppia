@@ -1336,6 +1336,59 @@ describe('Story Editor Component having three story nodes', () => {
     expect(setInitialNodeIdSpy).not.toHaveBeenCalled();
   });
 
+  it('should do nothing when rearranging a node to the same index', () => {
+    const setInitialNodeIdSpy = spyOn(
+      storyUpdateService,
+      'setInitialNodeId'
+    ).and.stub();
+    const rearrangeNodeSpy = spyOn(
+      storyUpdateService,
+      'rearrangeNodeInStory'
+    ).and.stub();
+    component.linearNodesList = story.getStoryContents().getNodes();
+
+    component.rearrangeNodeInList(0, 0);
+    component.rearrangeNodeInList(1, 1);
+
+    expect(setInitialNodeIdSpy).not.toHaveBeenCalled();
+    expect(rearrangeNodeSpy).not.toHaveBeenCalled();
+  });
+
+  it('should ignore drop events when previousIndex equals currentIndex', fakeAsync(() => {
+    const setInitialNodeIdSpy = spyOn(
+      storyUpdateService,
+      'setInitialNodeId'
+    ).and.stub();
+    const rearrangeNodeSpy = spyOn(
+      storyUpdateService,
+      'rearrangeNodeInStory'
+    ).and.stub();
+    const nodes = story.getStoryContents().getNodes();
+    nodes[0].setStatus('Published');
+    component.linearNodesList = nodes;
+
+    const sameIndexEvent: CdkDragDrop<StoryNode[]> = {
+      previousIndex: 0,
+      currentIndex: 0,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      item: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      container: null!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      previousContainer: null!,
+      isPointerOverContainer: false,
+      distance: {x: 0, y: 0},
+      dropPoint: {x: 0, y: 0},
+    };
+
+    component.drop(sameIndexEvent);
+    tick();
+
+    expect(component.publishedChaptersDropErrorIsShown).toEqual(false);
+    expect(setInitialNodeIdSpy).not.toHaveBeenCalled();
+    expect(rearrangeNodeSpy).not.toHaveBeenCalled();
+  }));
+
   it('should get sequence number for a node in an arc', () => {
     component.storyContents.addArc(
       ArcModel.createNew('arc_1', 'Module 1', '', ['node_2'])

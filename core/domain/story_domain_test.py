@@ -2280,7 +2280,8 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         # codebase we plan to get rid of the tests that intentionally test wrong
         # inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            Exception, 'Expected from_index value to be a number, received None'
+            utils.ValidationError,
+            'Expected from_index value to be a number, received None',
         ):
             self.story.rearrange_node_in_story(None, 2)  # type: ignore[arg-type]
 
@@ -2288,7 +2289,8 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         # codebase we plan to get rid of the tests that intentionally test wrong
         # inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            Exception, 'Expected from_index value to be a number, received a'
+            utils.ValidationError,
+            'Expected from_index value to be a number, received a',
         ):
             self.story.rearrange_node_in_story('a', 2)  # type: ignore[arg-type]
 
@@ -2299,7 +2301,8 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         # codebase we plan to get rid of the tests that intentionally test wrong
         # inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            Exception, 'Expected to_index value to be a number, received None'
+            utils.ValidationError,
+            'Expected to_index value to be a number, received None',
         ):
             self.story.rearrange_node_in_story(1, None)  # type: ignore[arg-type]
 
@@ -2307,7 +2310,8 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         # codebase we plan to get rid of the tests that intentionally test wrong
         # inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            Exception, 'Expected to_index value to be a number, received a'
+            utils.ValidationError,
+            'Expected to_index value to be a number, received a',
         ):
             self.story.rearrange_node_in_story(1, 'a')  # type: ignore[arg-type]
 
@@ -2361,22 +2365,26 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
             story_domain.StoryNode.from_dict(node_2),
         ]
         with self.assertRaisesRegex(
-            Exception, 'Expected from_index value to be with-in bounds.'
+            utils.ValidationError,
+            'Expected from_index value to be with-in bounds.',
         ):
             self.story.rearrange_node_in_story(10, 0)
 
         with self.assertRaisesRegex(
-            Exception, 'Expected from_index value to be with-in bounds.'
+            utils.ValidationError,
+            'Expected from_index value to be with-in bounds.',
         ):
             self.story.rearrange_node_in_story(-1, 0)
 
         with self.assertRaisesRegex(
-            Exception, 'Expected to_index value to be with-in bounds.'
+            utils.ValidationError,
+            'Expected to_index value to be with-in bounds.',
         ):
             self.story.rearrange_node_in_story(0, 10)
 
         with self.assertRaisesRegex(
-            Exception, 'Expected to_index value to be with-in bounds.'
+            utils.ValidationError,
+            'Expected to_index value to be with-in bounds.',
         ):
             self.story.rearrange_node_in_story(0, -1)
 
@@ -2389,7 +2397,7 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
         self,
     ) -> None:
         with self.assertRaisesRegex(
-            Exception,
+            utils.ValidationError,
             'Expected from_index and to_index values to be different.',
         ):
             self.story.rearrange_node_in_story(1, 1)

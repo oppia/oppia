@@ -698,6 +698,34 @@ class StoryEditorTests(BaseStoryEditorControllerTests):
             expected_status_int=401,
         )
 
+    def test_put_fails_when_rearranging_node_to_same_index(self) -> None:
+        change_cmd = {
+            'version': 1,
+            'commit_message': 'rearrange node to same index',
+            'change_dicts': [
+                {
+                    'cmd': 'update_story_contents_property',
+                    'property_name': 'node',
+                    'old_value': 0,
+                    'new_value': 0,
+                }
+            ],
+        }
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        json_response = self.put_json(
+            '%s/%s' % (feconf.STORY_EDITOR_DATA_URL_PREFIX, self.story_id),
+            change_cmd,
+            csrf_token=csrf_token,
+            expected_status_int=400,
+        )
+        self.assertEqual(
+            json_response['error'],
+            'Expected from_index and to_index values to be different.',
+        )
+        self.logout()
+
     def test_guest_can_not_delete_story(self) -> None:
         response = self.delete_json(
             '%s/%s' % (feconf.STORY_EDITOR_DATA_URL_PREFIX, self.story_id),
