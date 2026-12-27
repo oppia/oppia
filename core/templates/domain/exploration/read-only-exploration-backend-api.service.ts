@@ -118,7 +118,9 @@ export class ReadOnlyExplorationBackendApiService {
               resolve(response);
             },
             errorResponse => {
-              reject(errorResponse.error.error);
+              // The response body (errorResponse.error) is null when a
+              // failed response has no body.
+              reject(errorResponse.error?.error || errorResponse.message);
             }
           );
       }

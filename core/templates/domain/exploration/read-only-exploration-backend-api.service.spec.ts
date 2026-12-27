@@ -253,6 +253,26 @@ describe('Read only exploration backend API service', () => {
     expect(failHandler).toHaveBeenCalledWith('Error loading exploration 0.');
   }));
 
+  it('should use the rejection handler if the failed response has no body', fakeAsync(() => {
+    const successHandler = jasmine.createSpy('success');
+    const failHandler = jasmine.createSpy('fail');
+
+    roebas.loadExplorationAsync('0', 0).then(successHandler, failHandler);
+
+    let req = httpTestingController.expectOne('/explorehandler/init/0');
+    expect(req.request.method).toEqual('GET');
+    req.flush(null, {
+      status: 500,
+      statusText: 'Internal Server Error',
+    });
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith(
+      'Http failure response for /explorehandler/init/0: 500 Internal Server Error'
+    );
+  }));
+
   it('should report caching and support clearing the cache', fakeAsync(() => {
     const successHandler = jasmine.createSpy('success');
     const failHandler = jasmine.createSpy('fail');
