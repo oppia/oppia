@@ -27,7 +27,7 @@ from core.platform import models
 from core.storage.config import gae_models as config_models
 
 import apache_beam as beam
-from typing import List
+from typing import Dict, Iterable, List, Union
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -167,3 +167,95 @@ class AuditFeatureFlagConfigModelsMigrationJob(
     """Audit-only variant of the feature flag config model migration job."""
 
     DATASTORE_UPDATES_ALLOWED = False
+
+
+class VerifyFeatureFlagConfigModelsMigrationJob(base_jobs.JobBase):
+    """Verifies that legacy feature flag configs match their web config copy."""
+
+    @staticmethod
+    def _audit_model_pair(
+        model_id: str,
+        models_by_type: Dict[
+            str,
+            Iterable[
+                Union[
+                    config_models.FeatureFlagConfigModel,
+                    config_models.WebFeatureFlagConfigModel,
+                ]
+            ],
+        ],
+    ) -> job_run_result.JobRunResult:
+        """Returns a verification result for the models with the same ID."""
+        legacy_model = next(iter(models_by_type['legacy']), None)
+        web_model = next(iter(models_by_type['web']), None)
+
+        if legacy_model is None:
+            return job_run_result.JobRunResult.as_stdout(
+                'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: %s '
+                '(missing FeatureFlagConfigModel).' % model_id
+            )
+        if web_model is None:
+            return job_run_result.JobRunResult.as_stdout(
+                'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: %s '
+                '(missing WebFeatureFlagConfigModel).' % model_id
+            )
+
+        mismatched_fields = []
+        if (
+            legacy_model.force_enable_for_all_users
+            != web_model.force_enable_for_all_users
+        ):
+            mismatched_fields.append('force_enable_for_all_users')
+        if legacy_model.rollout_percentage != web_model.rollout_percentage:
+            mismatched_fields.append('rollout_percentage')
+        if legacy_model.user_group_ids != web_model.user_group_ids:
+            mismatched_fields.append('user_group_ids')
+        if mismatched_fields:
+            return job_run_result.JobRunResult.as_stdout(
+                'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: %s '
+                '(mismatched fields: %s).'
+                % (model_id, ', '.join(mismatched_fields))
+            )
+
+        return job_run_result.JobRunResult.as_stdout(
+            'FEATURE FLAG CONFIG MODEL MIGRATION VERIFIED: %s' % model_id
+        )
+
+    def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
+        """Compares active legacy and web config models by ID and config data."""
+        legacy_models = (
+            self.pipeline
+            | 'Get legacy feature flag configs for verification'
+            >> ndb_io.GetModels(
+                config_models.FeatureFlagConfigModel.get_all(
+                    include_deleted=False
+                )
+            )
+            | 'Key legacy feature flag configs'
+            >> beam.WithKeys(  # pylint: disable=no-value-for-parameter
+                lambda model: model.key.id()
+            )
+        )
+        web_models = (
+            self.pipeline
+            | 'Get web feature flag configs for verification'
+            >> ndb_io.GetModels(
+                config_models.WebFeatureFlagConfigModel.get_all(
+                    include_deleted=False
+                )
+            )
+            | 'Key web feature flag configs'
+            >> beam.WithKeys(  # pylint: disable=no-value-for-parameter
+                lambda model: model.key.id()
+            )
+        )
+
+        models_by_id = {
+            'legacy': legacy_models,
+            'web': web_models,
+        } | 'Group feature flag config models by ID' >> beam.CoGroupByKey()
+        return (
+            models_by_id
+            | 'Verify feature flag config model pairs'
+            >> beam.MapTuple(self._audit_model_pair)
+        )

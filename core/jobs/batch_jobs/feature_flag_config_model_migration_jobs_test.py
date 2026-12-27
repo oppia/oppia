@@ -164,3 +164,97 @@ class AuditFeatureFlagConfigModelsMigrationJobTests(job_test_utils.JobTestBase):
                 'feature_flag_b', strict=False
             )
         )
+
+
+class VerifyFeatureFlagConfigModelsMigrationJobTests(
+    job_test_utils.JobTestBase
+):
+    """Tests for VerifyFeatureFlagConfigModelsMigrationJob."""
+
+    JOB_CLASS: Type[
+        feature_flag_config_model_migration_jobs.VerifyFeatureFlagConfigModelsMigrationJob
+    ] = feature_flag_config_model_migration_jobs.VerifyFeatureFlagConfigModelsMigrationJob
+
+    def test_empty_storage(self) -> None:
+        self.assert_job_output_is_empty()
+
+    def test_reports_matching_models(self) -> None:
+        config_models.FeatureFlagConfigModel(
+            id='feature_flag_c',
+            force_enable_for_all_users=True,
+            rollout_percentage=60,
+            user_group_ids=['group_4'],
+        ).put()
+        config_models.WebFeatureFlagConfigModel(
+            id='feature_flag_c',
+            force_enable_for_all_users=True,
+            rollout_percentage=60,
+            user_group_ids=['group_4'],
+        ).put()
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION VERIFIED: '
+                    'feature_flag_c'
+                )
+            ]
+        )
+
+    def test_reports_missing_web_model(self) -> None:
+        config_models.FeatureFlagConfigModel(
+            id='feature_flag_d',
+            force_enable_for_all_users=False,
+            rollout_percentage=10,
+            user_group_ids=[],
+        ).put()
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: feature_flag_d '
+                    '(missing WebFeatureFlagConfigModel).'
+                )
+            ]
+        )
+
+    def test_reports_mismatched_config_fields(self) -> None:
+        config_models.FeatureFlagConfigModel(
+            id='feature_flag_e',
+            force_enable_for_all_users=False,
+            rollout_percentage=10,
+            user_group_ids=['legacy_group'],
+        ).put()
+        config_models.WebFeatureFlagConfigModel(
+            id='feature_flag_e',
+            force_enable_for_all_users=True,
+            rollout_percentage=10,
+            user_group_ids=['web_group'],
+        ).put()
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: feature_flag_e '
+                    '(mismatched fields: force_enable_for_all_users, '
+                    'user_group_ids).'
+                )
+            ]
+        )
+
+    def test_reports_web_model_without_legacy_model(self) -> None:
+        config_models.WebFeatureFlagConfigModel(
+            id='feature_flag_f',
+            force_enable_for_all_users=False,
+            rollout_percentage=10,
+            user_group_ids=[],
+        ).put()
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: feature_flag_f '
+                    '(missing FeatureFlagConfigModel).'
+                )
+            ]
+        )
