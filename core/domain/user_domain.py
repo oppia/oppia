@@ -23,7 +23,7 @@ import re
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import story_domain, user_domain_errors
+from core.domain import user_domain_errors
 
 from typing import Dict, List, Optional, TypedDict
 
@@ -1905,6 +1905,8 @@ class StoryProgress:
                 'Expected completed_node_ids to be a list, received %s'
                 % self.completed_node_ids
             )
+
+        from core.domain import story_domain
 
         node_id_regex = re.compile('^%s[0-9]+$' % story_domain.NODE_ID_PREFIX)
         seen_node_ids = set()
