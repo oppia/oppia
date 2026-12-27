@@ -1,6 +1,6 @@
 
 <nav class="oppia-sidebar-menu oppia-sidebar-menu-transition"
-     aria-label="Side navigation"
+     [attr.aria-label]="'I18N_SIDEBAR_LABEL' | translate"
      [ngClass]="{'oppia-sidebar-menu-open': display}" (swipeleft)="closeSidebarOnSwipeleft()" (click)="stopclickfurther($event)">
   <div class="oppia-sidebar-header">
     <div class="oppia-sidebar-logo-container">

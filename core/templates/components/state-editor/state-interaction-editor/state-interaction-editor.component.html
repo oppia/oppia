@@ -7,9 +7,9 @@
          (click)="toggleInteractionEditor()"
          (keydown.tab)="focusOnCustomizeInteraction($event)"
          (keydown.enter)="toggleInteractionEditor()">
-      <h2 class="oppia-exp-interaction-card-header e2e-test-selected-interaction-name">
+      <h3 class="oppia-exp-interaction-card-header e2e-test-selected-interaction-name">
         Interaction <span *ngIf="getCurrentInteractionName()">( {{getCurrentInteractionName()}} )</span>
-      </h2>
+      </h3>
       <div *ngIf="getCurrentInteractionName().length>0">
         <i class="fa fa-caret-down"
            *ngIf="!interactionEditorIsShown"

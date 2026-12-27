@@ -43,7 +43,7 @@
           <div class="oppia-main-body">
             <nav *ngIf="!isNewLessonPlayerEnabled()" class="navbar navbar-expand-lg navbar-light oppia-navbar oppia-prevent-selection"
                  role="navigation"
-                 aria-label="Top navigation"
+                 [attr.aria-label]="'I18N_TOPNAV_LABEL' | translate"
                  headroom>
               <div class="navbar-container" [attr.dir]="isRtl ? 'rtl' : 'ltr'">
                 <div class="oppia-base-content-pre-logo-container">
@@ -66,7 +66,7 @@
 
             <nav *ngIf="isNewLessonPlayerEnabled()" class="navbar navbar-expand-lg navbar-light oppia-navbar oppia-prevent-selection"
                  role="navigation"
-                 aria-label="Top navigation">
+                 [attr.aria-label]="'I18N_TOPNAV_LABEL' | translate">
               <div class="navbar-container" [attr.dir]="isRtl ? 'rtl' : 'ltr'">
                 <div class="oppia-base-content-pre-logo-container">
                   <ng-content select="navbar-pre-logo-action"></ng-content>
