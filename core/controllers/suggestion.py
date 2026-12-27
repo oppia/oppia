@@ -201,6 +201,9 @@ class SuggestionHandler(
         Raises:
             InvalidInputException. The suggestion type is 'edit_state_content',
                 as content suggestion submissions are no longer supported.
+            InvalidInputException. The translation language code is not a string.
+            UnauthorizedUserException. The user cannot submit translations in
+                the requested language.
         """
         assert self.user_id is not None
         assert self.normalized_payload is not None
@@ -209,6 +212,22 @@ class SuggestionHandler(
             raise self.InvalidInputException(
                 'Content suggestion submissions are no longer supported.'
             )
+
+        if suggestion_type == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT:
+            language_code = self.normalized_payload['change_cmd'].get(
+                'language_code'
+            )
+            if not isinstance(language_code, str):
+                raise self.InvalidInputException(
+                    'The translation language code must be a string.'
+                )
+            if not user_services.can_submit_translation_suggestions(
+                self.user_id, language_code=language_code
+            ):
+                raise self.UnauthorizedUserException(
+                    'You do not have permission to submit translations '
+                    'for this language.'
+                )
 
         suggestion = suggestion_services.create_suggestion(
             suggestion_type,
@@ -698,9 +717,7 @@ class SuggestionsProviderHandler(
     """Provides suggestions for a user and given suggestion type."""
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
-    URL_PATH_ARGS_SCHEMAS: (
-        SuggestionsProviderHandlerUrlPathArgsSchemaDictType
-    ) = {}
+    URL_PATH_ARGS_SCHEMAS: SuggestionsProviderHandlerUrlPathArgsSchemaDictType = {}
     HANDLER_ARGS_SCHEMAS: SuggestionsProviderHandlerArgsSchemaDictType = {}
 
     def _require_valid_suggestion_and_target_types(

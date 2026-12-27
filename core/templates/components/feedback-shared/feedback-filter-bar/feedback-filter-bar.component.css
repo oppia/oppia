@@ -10,6 +10,13 @@
   gap: 10px;
 }
 
+.oppia-feedback-filter-bar-narrow
+.oppia-feedback-filter-bar-row {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 15px;
+}
+
 .oppia-feedback-filter-bar-stats {
   display: flex;
   flex-direction: column;

@@ -36,9 +36,10 @@ from core.domain import (  # pylint: disable=invalid-import-from
     fs_services,
     study_guide_domain,
     subtopic_page_domain,
+    translation_domain,
 )
 
-from typing import Dict, Final, List, Literal, Optional, TypedDict
+from typing import Any, Dict, Final, List, Literal, Optional, TypedDict
 
 CMD_CREATE_NEW = feconf.CMD_CREATE_NEW
 CMD_CHANGE_ROLE = feconf.CMD_CHANGE_ROLE
@@ -1067,7 +1068,7 @@ class VersionedStoryReferencesDict(TypedDict):
     story_references: List[StoryReferenceDict]
 
 
-class Topic:
+class Topic(translation_domain.BaseTranslatableObject):
     """Domain object for an Oppia Topic."""
 
     def __init__(
@@ -1163,6 +1164,35 @@ class Topic:
         self.practice_tab_is_displayed = practice_tab_is_displayed
         self.page_title_fragment_for_web = page_title_fragment_for_web
         self.skill_ids_for_diagnostic_test = skill_ids_for_diagnostic_test
+
+    def get_translatable_contents_collection(
+        # Here we use type Any because the keyword arguments vary
+        # depending on the specific translatable object subclass.
+        self,
+        **kwargs: Any,
+    ) -> translation_domain.TranslatableContentsCollection:
+        """Returns the topic name and description as translatable metadata.
+
+        Returns:
+            TranslatableContentsCollection. A collection of translatable
+            contents in the topic.
+        """
+        collection = translation_domain.TranslatableContentsCollection()
+        if self.name:
+            collection.add_translatable_field(
+                feconf.TOPIC_NAME_CONTENT_ID,
+                translation_domain.ContentType.METADATA,
+                translation_domain.TranslatableContentFormat.UNICODE_STRING,
+                self.name,
+            )
+        if self.description:
+            collection.add_translatable_field(
+                feconf.TOPIC_DESCRIPTION_CONTENT_ID,
+                translation_domain.ContentType.METADATA,
+                translation_domain.TranslatableContentFormat.UNICODE_STRING,
+                self.description,
+            )
+        return collection
 
     def to_dict(self) -> TopicDict:
         """Returns a dict representing this Topic domain object.
@@ -2229,12 +2259,12 @@ class Topic:
             Exception. The subtopic with the given id doesn't exist.
         """
         subtopic_index = self.get_subtopic_index(subtopic_id)
-        self.subtopics[subtopic_index].thumbnail_filename = (
-            new_thumbnail_filename
-        )
-        self.subtopics[subtopic_index].thumbnail_size_in_bytes = (
-            new_thumbnail_size
-        )
+        self.subtopics[
+            subtopic_index
+        ].thumbnail_filename = new_thumbnail_filename
+        self.subtopics[
+            subtopic_index
+        ].thumbnail_size_in_bytes = new_thumbnail_size
 
     def update_subtopic_url_fragment(
         self, subtopic_id: int, new_url_fragment: str
@@ -2270,9 +2300,9 @@ class Topic:
             Exception. The subtopic with the given id doesn't exist.
         """
         subtopic_index = self.get_subtopic_index(subtopic_id)
-        self.subtopics[subtopic_index].thumbnail_bg_color = (
-            new_thumbnail_bg_color
-        )
+        self.subtopics[
+            subtopic_index
+        ].thumbnail_bg_color = new_thumbnail_bg_color
 
     def rearrange_skill_in_subtopic(
         self, subtopic_id: int, from_index: int, to_index: int

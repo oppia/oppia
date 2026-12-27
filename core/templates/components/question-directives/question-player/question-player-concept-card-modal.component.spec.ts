@@ -27,6 +27,7 @@ import {
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {UrlService} from 'services/contextual/url.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {QuestionPlayerConceptCardModalComponent} from './question-player-concept-card-modal.component';
 
 class MockActiveModal {
@@ -53,6 +54,7 @@ describe('Question Player Concept Card Modal component', () => {
   let component: QuestionPlayerConceptCardModalComponent;
   let fixture: ComponentFixture<QuestionPlayerConceptCardModalComponent>;
   let urlService: UrlService;
+  let i18nLanguageCodeService: I18nLanguageCodeService;
 
   let mockWindow = {
     nativeWindow: {
@@ -89,6 +91,7 @@ describe('Question Player Concept Card Modal component', () => {
     component = fixture.componentInstance;
 
     urlService = TestBed.inject(UrlService);
+    i18nLanguageCodeService = TestBed.inject(I18nLanguageCodeService);
 
     fixture.detectChanges();
   });
@@ -144,5 +147,29 @@ describe('Question Player Concept Card Modal component', () => {
 
     expect(urlService.getPathname).toHaveBeenCalled();
     expect(urlService.getUrlParams).toHaveBeenCalled();
+  });
+
+  it('should render the modal in RTL if the selected language is RTL', () => {
+    spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
+      true
+    );
+
+    fixture.detectChanges();
+
+    expect(component.isLanguageRTL()).toBe(true);
+    const wrapper: HTMLElement = fixture.nativeElement.querySelector('[dir]');
+    expect(wrapper.getAttribute('dir')).toBe('rtl');
+  });
+
+  it('should render the modal in LTR if the selected language is not RTL', () => {
+    spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
+      false
+    );
+
+    fixture.detectChanges();
+
+    expect(component.isLanguageRTL()).toBe(false);
+    const wrapper: HTMLElement = fixture.nativeElement.querySelector('[dir]');
+    expect(wrapper.getAttribute('dir')).toBe('ltr');
   });
 });

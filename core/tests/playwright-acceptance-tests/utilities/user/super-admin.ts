@@ -22,6 +22,10 @@ import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 
 const adminPageRolesTab = testConstants.URLs.AdminPageRolesTab;
+const adminPageActivitiesTab = testConstants.URLs.AdminPageActivitiesTab;
+const generateBlogPostButton = '.e2e-test-generate-blog-post';
+const actionStatusMessageSelector = '.e2e-test-status-message';
+const adminPageMiscTab = testConstants.URLs.AdminPageMiscTab;
 
 const topicManagerRole = testConstants.Roles.TOPIC_MANAGER;
 
@@ -44,6 +48,11 @@ const selectTopicForAssignmentSelector = '.e2e-test-select-topic';
 
 const justifyContentDiv = 'div.justify-content-between';
 const userRoleDescriptionSelector = '.oppia-user-role-description';
+
+const saveAutogenerationToggleButtonSelector =
+  '.e2e-test-save-autogeneration-toggle-button';
+const enableAutogenerationToggleSelector =
+  '.e2e-test-cloud-service-autogeneration-toggle';
 
 export class SuperAdmin extends LoggedInUser {
   /**
@@ -131,6 +140,39 @@ export class SuperAdmin extends LoggedInUser {
   }
 
   /**
+   * Navigates to the Admin Page Misc Tab.
+   */
+  async navigateToAdminPageMiscTab(): Promise<void> {
+    await this.goto(adminPageMiscTab);
+  }
+
+  /**
+   * Enables text-to-speech synthesis for Oppia voiceovers using a cloud
+   * service.
+   */
+  async enableTextToSpeechSynthesisUsingCloudService(): Promise<void> {
+    await this.navigateToAdminPageMiscTab();
+    await this.scrollToBottomOfPage();
+    await this.expectElementToBeVisible(enableAutogenerationToggleSelector);
+    await this.expectElementToBeVisible(saveAutogenerationToggleButtonSelector);
+    if (this.isViewportAtMobileWidth()) {
+      // On mobile, the Azure controls card intercepts pointer events, so
+      // click the toggle's checkbox input and the save button via the DOM.
+      await this.page
+        .locator(`${enableAutogenerationToggleSelector} input`)
+        .evaluate(element => (element as HTMLElement).click());
+      await this.page
+        .locator(saveAutogenerationToggleButtonSelector)
+        .evaluate(element => (element as HTMLElement).click());
+    } else {
+      await this.clickOnElementWithSelector(enableAutogenerationToggleSelector);
+      await this.clickOnElementWithSelector(
+        saveAutogenerationToggleButtonSelector
+      );
+    }
+  }
+
+  /**
    * Selects a topic for the Topic Manager role.
    * @param {string} topicName - The name of the topic to select.
    */
@@ -143,7 +185,7 @@ export class SuperAdmin extends LoggedInUser {
       throw new Error('Select element not found');
     }
 
-    await this.expectElementToBeVisible('.e2e-test-select-topic option');
+    await this.expectElementToBeAttachedInDOM('.e2e-test-select-topic option');
     const optionElements = await selectElement.$$('option');
     if (!optionElements.length) {
       throw new Error('No options found in the select element');
@@ -243,6 +285,55 @@ export class SuperAdmin extends LoggedInUser {
         numberOfLanguages: initalNumberOfLanguages + 1,
       }
     );
+  }
+
+  /**
+   * Navigates to the admin page activities tab.
+   */
+  async navigateToAdminPageActivitiesTab(): Promise<void> {
+    await this.goto(adminPageActivitiesTab);
+    await this.waitForPageToFullyLoad();
+  }
+
+  /**
+   * Expects action status message to contain the given text.
+   * @param {string} statusMessage - The expected status message.
+   */
+  async expectActionStatusMessageToBe(statusMessage: string): Promise<void> {
+    await this.expectElementToBeVisible(actionStatusMessageSelector);
+    await this.expectTextContentToContain(
+      actionStatusMessageSelector,
+      statusMessage
+    );
+  }
+
+  /**
+   * Generates a single dummy blog post from the admin activities tab.
+   */
+  async generateDummyBlogPost(): Promise<void> {
+    await this.expectElementToBeVisible(generateBlogPostButton);
+    const responsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes('/adminhandler') &&
+        response.request().method() === 'POST' &&
+        response.status() === 200
+    );
+    await this.clickOnElementWithSelector(generateBlogPostButton);
+    await responsePromise;
+    await this.expectActionStatusMessageToBe(
+      'Dummy Blog Post generated successfully.'
+    );
+  }
+
+  /**
+   * Generates N dummy blog posts from the admin activities tab.
+   * @param {number} numBlogs - The number of blog posts to generate.
+   */
+  async generateDummyBlogPosts(numBlogs: number): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    for (let i = 0; i < numBlogs; i++) {
+      await this.generateDummyBlogPost();
+    }
   }
 }
 

@@ -68,7 +68,7 @@ test.describe('Logged-Out Learner', function () {
       'fractions',
       true
     );
-    await curriculumAdmin.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
 
     await curriculumAdmin.openSkillEditor('fractions');
     await curriculumAdmin.navigateToSkillQuestionEditorTab();

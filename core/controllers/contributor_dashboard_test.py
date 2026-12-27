@@ -1688,7 +1688,6 @@ class TranslatableTextHandlerTest(test_utils.GenericTestBase):
             'get_translatable_text',
             return_value=mock_get_translatable_text_return_value,
         ):
-
             # Send a GET request to retrieve the content.
             output = self.get_json(
                 '/gettranslatabletexthandler',
@@ -2231,6 +2230,7 @@ class UserContributionRightsDataHandlerTest(test_utils.GenericTestBase):
             response,
             {
                 'can_review_translation_for_language_codes': [],
+                'can_submit_translation_for_language_codes': [],
                 'can_review_voiceover_for_language_codes': [],
                 'can_review_questions': False,
                 'can_suggest_questions': False,
@@ -2248,6 +2248,7 @@ class UserContributionRightsDataHandlerTest(test_utils.GenericTestBase):
             response,
             {
                 'can_review_translation_for_language_codes': [],
+                'can_submit_translation_for_language_codes': [],
                 'can_review_voiceover_for_language_codes': [],
                 'can_review_questions': False,
                 'can_suggest_questions': False,
@@ -2261,6 +2262,7 @@ class UserContributionRightsDataHandlerTest(test_utils.GenericTestBase):
             response,
             {
                 'can_review_translation_for_language_codes': [],
+                'can_submit_translation_for_language_codes': [],
                 'can_review_voiceover_for_language_codes': [],
                 'can_review_questions': True,
                 'can_suggest_questions': False,
@@ -2278,6 +2280,7 @@ class UserContributionRightsDataHandlerTest(test_utils.GenericTestBase):
             response,
             {
                 'can_review_translation_for_language_codes': [],
+                'can_submit_translation_for_language_codes': [],
                 'can_review_voiceover_for_language_codes': [],
                 'can_review_questions': False,
                 'can_suggest_questions': False,
@@ -2291,9 +2294,32 @@ class UserContributionRightsDataHandlerTest(test_utils.GenericTestBase):
             response,
             {
                 'can_review_translation_for_language_codes': [],
+                'can_submit_translation_for_language_codes': [],
                 'can_review_voiceover_for_language_codes': [],
                 'can_review_questions': False,
                 'can_suggest_questions': True,
+            },
+        )
+
+    def test_can_submit_translation_in_response(self) -> None:
+        user_email = 'user@example.com'
+        self.signup(user_email, 'user')
+        user_id = self.get_user_id_from_email(user_email)
+        self.login(user_email)
+
+        user_services.allow_user_to_submit_translation_in_language(
+            user_id, 'hi'
+        )
+
+        response = self.get_json('/usercontributionrightsdatahandler')
+        self.assertEqual(
+            response,
+            {
+                'can_review_translation_for_language_codes': [],
+                'can_submit_translation_for_language_codes': ['hi'],
+                'can_review_voiceover_for_language_codes': [],
+                'can_review_questions': False,
+                'can_suggest_questions': False,
             },
         )
 
@@ -4048,18 +4074,39 @@ class TranslatableContentsHandlerV2Test(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
         ]
     )
-    def test_handler_returns_400_for_topic(self) -> None:
+    def test_handler_returns_topic_name_and_description(self) -> None:
         response = self.get_json(
             '%s?language_code=hi&entity_type=topic&entity_id=%s'
             % (feconf.TRANSLATABLE_CONTENTS_V2_URL, self.topic_id),
-            expected_status_int=400,
         )
         self.assertEqual(
-            response['error'],
-            'Translation for entity_type topic is not supported yet.',
+            [
+                content['content_id']
+                for content in response['translatable_contents']
+            ],
+            [feconf.TOPIC_NAME_CONTENT_ID, feconf.TOPIC_DESCRIPTION_CONTENT_ID],
+        )
+        self.assertEqual(
+            response['translatable_contents'][0]['content_value'], 'Topic Name'
+        )
+        self.assertEqual(
+            response['translatable_contents'][0]['content_type'], 'metadata'
+        )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
+        ]
+    )
+    def test_handler_returns_404_for_topic_when_flag_disabled(self) -> None:
+        self.get_json(
+            '%s?language_code=hi&entity_type=topic&entity_id=%s'
+            % (feconf.TRANSLATABLE_CONTENTS_V2_URL, self.topic_id),
+            expected_status_int=404,
         )
 
     @test_utils.enable_feature_flags(
