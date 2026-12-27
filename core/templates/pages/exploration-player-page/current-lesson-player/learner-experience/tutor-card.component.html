@@ -25,7 +25,7 @@
              [oppiaFocusOn]="getContentFocusLabel(getDisplayedCardIndex())">
           {{ 'I18N_PLAYER_CARD_NUMBER' | translate:{cardNumber: getDisplayedCardIndex() + 1} }}
         </div>
-        <div>
+        <div tabindex="0">
           <oppia-rte-output-display [rteString]="displayedCard.getContentHtml()"
                                     [rteStringContext]="'content'"
                                     class="e2e-test-conversation-content">
