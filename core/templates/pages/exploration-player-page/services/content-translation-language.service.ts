@@ -17,7 +17,7 @@
  * used for content translations.
  */
 
-import {EventEmitter, Injectable} from '@angular/core';
+import {Injectable} from '@angular/core';
 
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {UrlService} from 'services/contextual/url.service';
@@ -52,7 +52,6 @@ export class ContentTranslationLanguageService {
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   private currentContentLanguageCode!: string;
   private languageOptions: ExplorationLanguageInfo[] = [];
-  contentLanguageCodeChangeEventEmitter = new EventEmitter<string>();
 
   _init(
     allContentLanguageCodesInExploration: string[],
@@ -96,14 +95,14 @@ export class ContentTranslationLanguageService {
         preferredSiteLanguage !== null &&
         allContentLanguageCodesInExploration.includes(preferredSiteLanguage)
       ) {
-        this.setCurrentContentLanguageCode(preferredSiteLanguage);
+        this.currentContentLanguageCode = preferredSiteLanguage;
       }
 
       if (
         !this.currentContentLanguageCode &&
         explorationLanguageCode !== null
       ) {
-        this.setCurrentContentLanguageCode(explorationLanguageCode);
+        this.currentContentLanguageCode = explorationLanguageCode;
       }
     } else {
       // Set the content language that is chosen initially.
@@ -128,7 +127,7 @@ export class ContentTranslationLanguageService {
         !this.currentContentLanguageCode &&
         explorationLanguageCode !== null
       ) {
-        this.setCurrentContentLanguageCode(explorationLanguageCode);
+        this.currentContentLanguageCode = explorationLanguageCode;
       }
     }
 
@@ -185,7 +184,6 @@ export class ContentTranslationLanguageService {
   setCurrentContentLanguageCode(newLanguageCode: string): void {
     if (this.currentContentLanguageCode !== newLanguageCode) {
       this.currentContentLanguageCode = newLanguageCode;
-      this.contentLanguageCodeChangeEventEmitter.emit(newLanguageCode);
     }
   }
 

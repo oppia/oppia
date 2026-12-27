@@ -25,6 +25,7 @@ import {
 } from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {AppConstants} from 'app.constants';
+import {Direction} from '@angular/cdk/bidi';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import isEqual from 'lodash/isEqual';
@@ -125,6 +126,9 @@ export class TutorCardComponent {
   @Input() collectionSummary!: CollectionSummaryBackendDict | string | null;
   @Input() recommendedExplorationSummaries!: LearnerExplorationSummary[];
   @Input() nextLessonLink!: string;
+  // When unset, no dir attribute is rendered and the content inherits the
+  // page direction (used by consumers like the skill editor preview).
+  @Input() contentDir?: Direction;
 
   feedbackIsEnabled: boolean = true;
   inputOutputHistoryIsShown: boolean = true;

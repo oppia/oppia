@@ -2740,6 +2740,12 @@ describe('New Conversation skin component', () => {
     spyOn(componentInstance, 'isInLessonPlayer').and.returnValue(false);
     spyOn(componentInstance, 'isLearnAgainButton').and.returnValue(false);
     spyOn(componentInstance, 'isOnTerminalCard').and.returnValue(false);
+    spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
+      true
+    );
+    spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
+      false
+    );
     fixture.detectChanges();
     spyOn(conversationFlowService, 'getHasFullyLoaded').and.returnValue(true);
 
@@ -2749,14 +2755,48 @@ describe('New Conversation skin component', () => {
     expect(componentInstance.contentDir).toBe('rtl');
     const skinContainer = fixture.nativeElement.querySelector(
       '.new-conversation-skin-animate-cards-container'
-    );
-    expect(skinContainer?.getAttribute('dir')).toBe('rtl');
+    ) as HTMLElement;
+    // The direction is applied to the lesson content inside the cards, so
+    // the outer skin container must not carry a dir attribute (player chrome
+    // stays tied to the site language).
+    expect(skinContainer.hasAttribute('dir')).toBe(false);
+    const conversationDisplayElement = fixture.nativeElement.querySelector(
+      'oppia-conversation-display'
+    ) as HTMLElement & {contentDir?: string};
+    expect(conversationDisplayElement.contentDir).toBe('rtl');
+
+    // Hebrew is RTL in SUPPORTED_CONTENT_LANGUAGES but not in
+    // SUPPORTED_SITE_LANGUAGES, so it verifies the content language list is
+    // used rather than the site language list.
+    contentTranslationLanguageService.setCurrentContentLanguageCode('he');
+    fixture.detectChanges();
+
+    expect(componentInstance.contentDir).toBe('rtl');
+    expect(skinContainer.hasAttribute('dir')).toBe(false);
+    expect(conversationDisplayElement.contentDir).toBe('rtl');
 
     contentTranslationLanguageService.setCurrentContentLanguageCode('en');
     fixture.detectChanges();
 
     expect(componentInstance.contentDir).toBe('ltr');
-    expect(skinContainer?.getAttribute('dir')).toBe('ltr');
+    expect(skinContainer.hasAttribute('dir')).toBe(false);
+    expect(conversationDisplayElement.contentDir).toBe('ltr');
+  });
+
+  it('should keep contentDir as ltr on pages that do not load exploration content', () => {
+    spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
+      false
+    );
+    spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
+      false
+    );
+
+    contentTranslationLanguageService.setCurrentContentLanguageCode('ar');
+
+    // Even with a stale RTL content language code (e.g. left over from a
+    // previously viewed exploration), pages like the diagnostic test player
+    // and question player must not flip to RTL.
+    expect(componentInstance.contentDir).toBe('ltr');
   });
 
   it('should return true if window can show two cards', () => {

@@ -29,6 +29,7 @@ import {
 } from '../../services/current-interaction.service';
 import {ExplorationRecommendationsService} from '../../services/exploration-recommendations.service';
 import {ContentTranslationLanguageService} from '../../services/content-translation-language.service';
+import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {HintsAndSolutionManagerService} from '../../services/hints-and-solution-manager.service';
 import {
   I18nLanguageCodeService,
@@ -83,7 +84,6 @@ export class ConversationSkinComponent {
 
   isLoggedIn: boolean = false;
   voiceoversAreLoaded: boolean = false;
-  contentDir: Direction = 'ltr';
   collectionTitle: string | null = null;
   explorationId!: string;
   isIframed!: boolean;
@@ -116,6 +116,7 @@ export class ConversationSkinComponent {
     private conceptCardManagerService: ConceptCardManagerService,
     private i18nLanguageCodeService: I18nLanguageCodeService,
     private contentTranslationLanguageService: ContentTranslationLanguageService,
+    private languageUtilService: LanguageUtilService,
     private imagePreloaderService: ImagePreloaderService,
     private learnerAnswerInfoService: LearnerAnswerInfoService,
     private learnerParamsService: LearnerParamsService,
@@ -143,17 +144,6 @@ export class ConversationSkinComponent {
   ngOnInit(): void {
     this.editorPreviewMode =
       this.pageContextService.isInExplorationEditorPage();
-
-    this.updateContentDir(
-      this.contentTranslationLanguageService.getCurrentContentLanguageCode()
-    );
-    this.directiveSubscriptions.add(
-      this.contentTranslationLanguageService.contentLanguageCodeChangeEventEmitter.subscribe(
-        (newLanguageCode: string) => {
-          this.updateContentDir(newLanguageCode);
-        }
-      )
-    );
     this.correctnessFooterIsShown =
       !this.pageContextService.isInDiagnosticTestPlayerPage();
 
@@ -426,12 +416,25 @@ export class ConversationSkinComponent {
     }
   }
 
-  private updateContentDir(contentLanguageCode: string): void {
-    this.contentDir = this.i18nLanguageCodeService.isLanguageRTL(
-      contentLanguageCode
-    )
-      ? 'rtl'
-      : 'ltr';
+  get contentDir(): Direction {
+    // The diagnostic test and question players reuse this component but never
+    // initialize ContentTranslationLanguageService, so a stale content
+    // language left over from a previously viewed exploration could
+    // incorrectly flip them to RTL. Only apply the content language direction
+    // on pages that actually load exploration content.
+    const contentLanguageCode =
+      this.pageContextService.isInExplorationPlayerPage() ||
+      this.pageContextService.isInExplorationEditorPage()
+        ? this.contentTranslationLanguageService.getCurrentContentLanguageCode()
+        : null;
+    if (!contentLanguageCode) {
+      return 'ltr';
+    }
+    const languageDirection =
+      this.languageUtilService.SUPPORTED_CONTENT_LANGUAGES.find(
+        language => language.code === contentLanguageCode
+      )?.direction;
+    return languageDirection === 'rtl' ? 'rtl' : 'ltr';
   }
 
   ngOnDestroy(): void {

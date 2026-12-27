@@ -291,4 +291,24 @@ describe('Supplemental card component', () => {
 
     expect(componentInstance.displayedCard.contentHtml).toBe('new content');
   });
+
+  it('should apply contentDir to the help card content and interaction container', () => {
+    spyOn(componentInstance, 'ngOnInit');
+    componentInstance.displayedCard = mockStateCard;
+    componentInstance.contentDir = 'rtl';
+    fixture.detectChanges();
+    componentInstance.helpCardHtml = 'feedback html';
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement
+        .querySelector('.conversation-skin-interaction-container')
+        ?.getAttribute('dir')
+    ).toBe('rtl');
+    expect(
+      fixture.nativeElement
+        .querySelector('.conversation-skin-help-card-content')
+        ?.getAttribute('dir')
+    ).toBe('rtl');
+  });
 });

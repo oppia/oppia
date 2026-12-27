@@ -1,4 +1,4 @@
-<div role="main" class="new-conversation-skin-animate-cards-container position-relative" *ngIf="getHasFullyLoaded()" [attr.dir]="contentDir">
+<div role="main" class="new-conversation-skin-animate-cards-container position-relative" *ngIf="getHasFullyLoaded()">
   <div class="new-conversation-skin-cards-container">
 
     <!-- tutor Card -->
@@ -8,6 +8,7 @@
        'supplemental-cards': isCurrentSupplementalCardNonempty()
      }">
       <oppia-conversation-display [displayedCard]="getDisplayedCard()"
+                        [contentDir]="contentDir"
                         [displayedCardWasCompletedInPrevSession]="isDisplayedCardCompletedInPrevSession()"
                         [avatarImageIsShown]="true"
                         [shouldHideInteraction]="continueToReviseStateButtonIsVisible || !showInteraction"
@@ -62,7 +63,8 @@
          class="new-conversation-skin-supplemental-card-container">
       <div class="new-supplemental-card-parent-container">
         <oppia-supplemental-card [displayedCard]="getDisplayedCard()"
-                                 [isLearnAgainButton]="isLearnAgainButton()">
+                                 [isLearnAgainButton]="isLearnAgainButton()"
+                                 [contentDir]="contentDir">
         </oppia-supplemental-card>
       </div>
     </div>

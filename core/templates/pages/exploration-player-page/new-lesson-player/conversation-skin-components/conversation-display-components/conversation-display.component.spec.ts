@@ -1148,4 +1148,20 @@ describe('Conversation display component', () => {
       fixture.nativeElement.querySelector('oppia-content-language-selector')
     ).toBeNull();
   });
+
+  it('should apply contentDir to the lesson content wrapper only', () => {
+    spyOn(componentInstance, 'ngOnInit');
+    componentInstance.displayedCard = mockDisplayedCard;
+    componentInstance.contentDir = 'rtl';
+    fixture.detectChanges();
+
+    const topContent = fixture.nativeElement.querySelector(
+      '.oppia-learner-view-card-top-content'
+    );
+    expect(topContent?.getAttribute('dir')).toBe('rtl');
+    const learnerViewCard = fixture.nativeElement.querySelector(
+      '.oppia-learner-view-card'
+    );
+    expect(learnerViewCard?.hasAttribute('dir')).toBe(false);
+  });
 });
