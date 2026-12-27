@@ -1,9 +1,12 @@
 <nav ngbNav #nav="ngbNav" class="nav-tabs" [keyboard]="'changeWithArrows'" [animation]="false">
   <ng-container [ngbNavItem]="idx" *ngFor="let tabContent of tabContents; let idx = index">
     <div class="e2e-test-non-interactive-tabs-headers">
-      <a ngbNavLink [class]="'e2e-test-element-' + idx"
-         [attr.tabindex]="nav.activeId === idx ? 0 : -1"
-         (keydown.space)="$event.preventDefault(); nav.select(idx)">{{ tabContent.title }}</a>
+      <a #tabLink
+         ngbNavLink
+         [class]="'e2e-test-element-' + idx"
+         (keydown.space)="$event.preventDefault(); nav.select(idx)">
+        {{ tabContent.title }}
+      </a>
     </div>
     <ng-template ngbNavContent>
       <div tabindex="0">

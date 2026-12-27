@@ -173,7 +173,7 @@ describe('NoninteractiveTabs', () => {
       bubbles: true,
       cancelable: true,
     });
-    // ng-bootstrap 10 checks the legacy which property.
+    // Ng-bootstrap 10 checks the legacy which property.
     Object.defineProperty(rightArrow, 'which', {value: 39});
     tabs[0].nativeElement.dispatchEvent(rightArrow);
     fixture.detectChanges();
