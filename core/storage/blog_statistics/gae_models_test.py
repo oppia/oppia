@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import types
+from unittest import mock
 
 from core import utils
 from core.platform import models
@@ -89,22 +90,21 @@ class BlogPostViewedEventLogEntryModelUnitTests(test_utils.GenericTestBase):
             base_models.DELETION_POLICY.NOT_APPLICABLE,
         )
 
+    @mock.patch.object(
+        blog_stats_models.BlogPostViewedEventLogEntryModel,
+        'get_by_id',
+        types.MethodType(
+            lambda x, y: True,
+            blog_stats_models.BlogPostViewedEventLogEntryModel,
+        ),
+    )
     def test_create_raises_exception_by_mocking_collision(self) -> None:
         stats_model_class = blog_stats_models.BlogPostViewedEventLogEntryModel
         with self.assertRaisesRegex(
             Exception,
             'The id generator for the model is producing too many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                blog_stats_models.BlogPostViewedEventLogEntryModel,
-                'get_by_id',
-                types.MethodType(
-                    lambda x, y: True,
-                    blog_stats_models.BlogPostViewedEventLogEntryModel,
-                ),
-            ):
-                stats_model_class.create('blog_post_id')
+            stats_model_class.create('blog_post_id')
 
     def test_get_new_event_entity_id(self) -> None:
         time_in_millisecs = utils.get_current_time_in_millisecs()
@@ -117,12 +117,14 @@ class BlogPostViewedEventLogEntryModelUnitTests(test_utils.GenericTestBase):
         ) -> str:
             return rand_hash
 
-        with self.swap(
+        with mock.patch.object(
             utils,
             'get_current_time_in_millisecs',
             mock_get_current_time_in_millisecs,
         ):
-            with self.swap(utils, 'convert_to_hash', mock_convert_to_hash):
+            with mock.patch.object(
+                utils, 'convert_to_hash', mock_convert_to_hash
+            ):
                 new_id = blog_stats_models.BlogPostViewedEventLogEntryModel.get_new_event_entity_id(
                     'BLOG'
                 )
@@ -221,12 +223,14 @@ class BlogPostReadEventLogEntryModelUnitTests(test_utils.GenericTestBase):
         ) -> str:
             return rand_hash
 
-        with self.swap(
+        with mock.patch.object(
             utils,
             'get_current_time_in_millisecs',
             mock_get_current_time_in_millisecs,
         ):
-            with self.swap(utils, 'convert_to_hash', mock_convert_to_hash):
+            with mock.patch.object(
+                utils, 'convert_to_hash', mock_convert_to_hash
+            ):
                 new_id = blog_stats_models.BlogPostReadEventLogEntryModel.get_new_event_entity_id(
                     'BLOG'
                 )
@@ -235,22 +239,21 @@ class BlogPostReadEventLogEntryModelUnitTests(test_utils.GenericTestBase):
                     ':'.join([str(int(time_in_millisecs)), 'BLOG', rand_hash]),
                 )
 
+    @mock.patch.object(
+        blog_stats_models.BlogPostReadEventLogEntryModel,
+        'get_by_id',
+        types.MethodType(
+            lambda x, y: True,
+            blog_stats_models.BlogPostReadEventLogEntryModel,
+        ),
+    )
     def test_create_raises_exception_by_mocking_collision(self) -> None:
         stats_model_class = blog_stats_models.BlogPostReadEventLogEntryModel
         with self.assertRaisesRegex(
             Exception,
             'The id generator for the model is producing too many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                blog_stats_models.BlogPostReadEventLogEntryModel,
-                'get_by_id',
-                types.MethodType(
-                    lambda x, y: True,
-                    blog_stats_models.BlogPostReadEventLogEntryModel,
-                ),
-            ):
-                stats_model_class.create('blog_post_id')
+            stats_model_class.create('blog_post_id')
 
     def test_create_and_get_event_models(self) -> None:
         entity_id = blog_stats_models.BlogPostReadEventLogEntryModel.create(
@@ -354,12 +357,14 @@ class BlogPostExitedEventLogEntryModelUnitTests(test_utils.GenericTestBase):
         ) -> str:
             return rand_hash
 
-        with self.swap(
+        with mock.patch.object(
             utils,
             'get_current_time_in_millisecs',
             mock_get_current_time_in_millisecs,
         ):
-            with self.swap(utils, 'convert_to_hash', mock_convert_to_hash):
+            with mock.patch.object(
+                utils, 'convert_to_hash', mock_convert_to_hash
+            ):
                 new_id = blog_stats_models.BlogPostExitedEventLogEntryModel.get_new_event_entity_id(
                     'BLOG'
                 )
@@ -379,22 +384,21 @@ class BlogPostExitedEventLogEntryModelUnitTests(test_utils.GenericTestBase):
         self.assertEqual(event_model.blog_post_id, self.BLOG_POST_TWO_ID)
         self.assertEqual(event_model.time_user_stayed_on_blog_post, 0.5)
 
+    @mock.patch.object(
+        blog_stats_models.BlogPostExitedEventLogEntryModel,
+        'get_by_id',
+        types.MethodType(
+            lambda x, y: True,
+            blog_stats_models.BlogPostExitedEventLogEntryModel,
+        ),
+    )
     def test_create_raises_exception_by_mocking_collision(self) -> None:
         stats_model_class = blog_stats_models.BlogPostExitedEventLogEntryModel
         with self.assertRaisesRegex(
             Exception,
             'The id generator for the model is producing too many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                blog_stats_models.BlogPostExitedEventLogEntryModel,
-                'get_by_id',
-                types.MethodType(
-                    lambda x, y: True,
-                    blog_stats_models.BlogPostExitedEventLogEntryModel,
-                ),
-            ):
-                stats_model_class.create('blog_post_id', 7.2)
+            stats_model_class.create('blog_post_id', 7.2)
 
     def test_get_model_association_to_user(self) -> None:
         self.assertEqual(

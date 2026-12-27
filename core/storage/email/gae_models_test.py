@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime
 import types
+from unittest import mock
 
 from core import feconf, utils
 from core.platform import models
@@ -58,14 +59,14 @@ class SentEmailModelUnitTests(test_utils.GenericTestBase):
         ) -> str:
             return 'Email Hash'
 
-        self.generate_constant_hash_ctx = self.swap(
+        self.generate_constant_hash_ctx = mock.patch.object(
             email_models.SentEmailModel,
             '_generate_hash',
             types.MethodType(mock_generate_hash, email_models.SentEmailModel),
         )
         # Since we cannot reuse swap, we need to duplicate the code so that
         # we can create the intitial model here.
-        with self.swap(
+        with mock.patch.object(
             email_models.SentEmailModel,
             '_generate_hash',
             types.MethodType(mock_generate_hash, email_models.SentEmailModel),
@@ -282,7 +283,7 @@ class SentEmailModelUnitTests(test_utils.GenericTestBase):
         ) -> str:
             return 'some_poor_hash'
 
-        swap_generate_hash = self.swap(
+        swap_generate_hash = mock.patch.object(
             utils, 'convert_to_hash', mock_convert_to_hash
         )
         with swap_generate_hash:
@@ -303,6 +304,11 @@ class SentEmailModelUnitTests(test_utils.GenericTestBase):
                 )
             )
 
+    @mock.patch.object(
+        email_models.SentEmailModel,
+        'get_by_id',
+        types.MethodType(lambda x, y: True, email_models.SentEmailModel),
+    )
     def test_raise_exception_by_mocking_collision(self) -> None:
         # Test Exception for SentEmailModel.
         with self.assertRaisesRegex(
@@ -310,24 +316,16 @@ class SentEmailModelUnitTests(test_utils.GenericTestBase):
             'The id generator for SentEmailModel is '
             'producing too many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                email_models.SentEmailModel,
-                'get_by_id',
-                types.MethodType(
-                    lambda x, y: True, email_models.SentEmailModel
-                ),
-            ):
-                email_models.SentEmailModel.create(
-                    'recipient_id',
-                    'recipient@email.com',
-                    'sender_id',
-                    'sender@email.com',
-                    feconf.EMAIL_INTENT_SIGNUP,
-                    'Email Subject',
-                    'Email Body',
-                    utils.get_current_utc_datetime(),
-                )
+            email_models.SentEmailModel.create(
+                'recipient_id',
+                'recipient@email.com',
+                'sender_id',
+                'sender@email.com',
+                feconf.EMAIL_INTENT_SIGNUP,
+                'Email Subject',
+                'Email Body',
+                utils.get_current_utc_datetime(),
+            )
 
 
 class GenerateHashTests(test_utils.GenericTestBase):

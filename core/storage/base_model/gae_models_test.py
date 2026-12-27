@@ -21,6 +21,7 @@ from __future__ import annotations
 import datetime
 import re
 import types
+from unittest import mock
 
 from core import feconf, utils
 from core.constants import constants
@@ -362,7 +363,7 @@ class BaseHumanMaintainedModelTests(test_utils.GenericTestBase):
             # and we do actually want to save the changes in this case.
             base_models.BaseModel.put(self)
 
-        with self.swap(TestBaseHumanMaintainedModel, 'put', mock_put):
+        with mock.patch.object(TestBaseHumanMaintainedModel, 'put', mock_put):
             self.model_instance.put()
 
     def test_put(self) -> None:
@@ -817,6 +818,7 @@ class VersionedModelTests(test_utils.GenericTestBase):
                 TestSnapshotMetadataModel.get_by_id(model_snapshot_id)
             )
 
+    @mock.patch.object(feconf, 'MAX_NUMBER_OF_OPS_IN_TRANSACTION', 2)
     def test_delete_multi(self) -> None:
         model_1_id = 'model_1_id'
         model_1 = TestVersionedModel(id=model_1_id)
@@ -839,13 +841,12 @@ class VersionedModelTests(test_utils.GenericTestBase):
             for version_number in model_2_version_numbers
         ]
 
-        with self.swap(feconf, 'MAX_NUMBER_OF_OPS_IN_TRANSACTION', 2):
-            TestVersionedModel.delete_multi(
-                [model_1_id, model_2_id],
-                feconf.SYSTEM_COMMITTER_ID,
-                'commit_msg',
-                force_deletion=True,
-            )
+        TestVersionedModel.delete_multi(
+            [model_1_id, model_2_id],
+            feconf.SYSTEM_COMMITTER_ID,
+            'commit_msg',
+            force_deletion=True,
+        )
 
         self.assertIsNone(TestVersionedModel.get_by_id(model_1_id))
         for model_snapshot_id in model_1_snapshot_ids:
@@ -1025,20 +1026,18 @@ class TestBaseModel(base_models.BaseModel):
 
 
 class BaseModelTests(test_utils.GenericTestBase):
+    @mock.patch.object(
+        TestBaseModel,
+        'get_by_id',
+        types.MethodType(lambda _, __: True, TestBaseModel),
+    )
     def test_create_raises_error_when_many_id_collisions_occur(self) -> None:
-
-        # Swap dependent method get_by_id to simulate collision every time.
-        get_by_id_swap = self.swap(
-            TestBaseModel,
-            'get_by_id',
-            types.MethodType(lambda _, __: True, TestBaseModel),
-        )
 
         assert_raises_regexp_context_manager = self.assertRaisesRegex(
             Exception, 'New id generator is producing too many collisions.'
         )
 
-        with assert_raises_regexp_context_manager, get_by_id_swap:
+        with assert_raises_regexp_context_manager:
             TestBaseModel.get_new_id('exploration')
 
     def test_get_version_multi(self) -> None:

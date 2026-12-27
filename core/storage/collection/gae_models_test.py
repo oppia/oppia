@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import copy
 import datetime
+from unittest import mock
 
 from core import feconf
 from core.constants import constants
@@ -250,28 +251,28 @@ class CollectionRightsModelUnitTest(test_utils.GenericTestBase):
             base_models.DELETION_POLICY.PSEUDONYMIZE_IF_PUBLIC_DELETE_IF_PRIVATE,
         )
 
+    @mock.patch.object(base_models, 'FETCH_BATCH_SIZE', 1)
     def test_has_reference_to_user_id(self) -> None:
-        with self.swap(base_models, 'FETCH_BATCH_SIZE', 1):
-            self.assertTrue(
-                collection_models.CollectionRightsModel.has_reference_to_user_id(
-                    self.USER_ID_1
-                )
+        self.assertTrue(
+            collection_models.CollectionRightsModel.has_reference_to_user_id(
+                self.USER_ID_1
             )
-            self.assertTrue(
-                collection_models.CollectionRightsModel.has_reference_to_user_id(
-                    self.USER_ID_2
-                )
+        )
+        self.assertTrue(
+            collection_models.CollectionRightsModel.has_reference_to_user_id(
+                self.USER_ID_2
             )
-            self.assertTrue(
-                collection_models.CollectionRightsModel.has_reference_to_user_id(
-                    self.USER_ID_4
-                )
+        )
+        self.assertTrue(
+            collection_models.CollectionRightsModel.has_reference_to_user_id(
+                self.USER_ID_4
             )
-            self.assertFalse(
-                collection_models.CollectionRightsModel.has_reference_to_user_id(
-                    self.USER_ID_3
-                )
+        )
+        self.assertFalse(
+            collection_models.CollectionRightsModel.has_reference_to_user_id(
+                self.USER_ID_3
             )
+        )
 
     def test_save(self) -> None:
         collection_models.CollectionRightsModel(
@@ -452,7 +453,7 @@ class CollectionRightsModelRevertUnitTest(test_utils.GenericTestBase):
                 }
             ],
         )
-        self.allow_revert_swap = self.swap(
+        self.allow_revert_swap = mock.patch.object(
             collection_models.CollectionRightsModel, 'ALLOW_REVERT', True
         )
 
@@ -469,7 +470,7 @@ class CollectionRightsModelRevertUnitTest(test_utils.GenericTestBase):
                 'deprecated_values': {},
             }
         )
-        self.allowed_commands_swap = self.swap(
+        self.allowed_commands_swap = mock.patch.object(
             feconf,
             'COLLECTION_RIGHTS_CHANGE_ALLOWED_COMMANDS',
             collection_rights_allowed_commands,

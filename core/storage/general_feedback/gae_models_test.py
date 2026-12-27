@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import datetime
+from unittest import mock
 
 from core import feconf, utils
 from core.platform import models
@@ -271,24 +272,24 @@ class LessonFeedbackModelTests(test_utils.GenericTestBase):
         self.assertNotEqual(self.feedback_id1, self.feedback_id2)
         self.assertNotEqual(self.feedback_id1, self.feedback_id3)
 
+    @mock.patch.object(
+        general_feedback_models.LessonFeedbackModel,
+        'get_by_id',
+        lambda _: object(),
+    )
     def test_generate_new_id_raises_error_after_many_collisions(
         self,
     ) -> None:
-        with self.swap(
-            general_feedback_models.LessonFeedbackModel,
-            'get_by_id',
-            lambda _: object(),
+        with self.assertRaisesRegex(
+            Exception,
+            'LessonFeedbackModel ID generator is producing too many '
+            'collisions.',
         ):
-            with self.assertRaisesRegex(
-                Exception,
-                'LessonFeedbackModel ID generator is producing too many '
-                'collisions.',
-            ):
-                general_feedback_models.LessonFeedbackModel.create(
-                    feedback_text='Feedback text',
-                    author_id=self.USER_ID,
-                    lesson_metadata=LESSON_METADATA,
-                )
+            general_feedback_models.LessonFeedbackModel.create(
+                feedback_text='Feedback text',
+                author_id=self.USER_ID,
+                lesson_metadata=LESSON_METADATA,
+            )
 
 
 class PlatformFeedbackModelTests(test_utils.GenericTestBase):
@@ -626,33 +627,33 @@ class PlatformFeedbackModelTests(test_utils.GenericTestBase):
             LESSON_METADATA['exploration_id'],
         )
 
+    @mock.patch.object(
+        general_feedback_models.PlatformFeedbackModel,
+        'get_by_id',
+        lambda _: object(),
+    )
     def test_generate_new_id_raises_error_after_many_collisions(
         self,
     ) -> None:
-        with self.swap(
-            general_feedback_models.PlatformFeedbackModel,
-            'get_by_id',
-            lambda _: object(),
+        with self.assertRaisesRegex(
+            Exception,
+            'PlatformFeedbackModel ID generator is producing too many '
+            'collisions.',
         ):
-            with self.assertRaisesRegex(
-                Exception,
-                'PlatformFeedbackModel ID generator is producing too many '
-                'collisions.',
-            ):
-                general_feedback_models.PlatformFeedbackModel.create(
-                    feedback_text='Feedback text',
-                    source=feconf.SOURCE_APP,
-                    platform=feconf.PLATFORM_WEB,
-                    page_url='http://oppia.org/donate',
-                    destination_dashboard=(
-                        feconf.DESTINATION_TECHNICAL_EXTERNAL_TEAM
-                    ),
-                    category=None,
-                    lesson_metadata=None,
-                    include_technical_logs=False,
-                    screenshot_filename=None,
-                    screenshot_entity_id=None,
-                )
+            general_feedback_models.PlatformFeedbackModel.create(
+                feedback_text='Feedback text',
+                source=feconf.SOURCE_APP,
+                platform=feconf.PLATFORM_WEB,
+                page_url='http://oppia.org/donate',
+                destination_dashboard=(
+                    feconf.DESTINATION_TECHNICAL_EXTERNAL_TEAM
+                ),
+                category=None,
+                lesson_metadata=None,
+                include_technical_logs=False,
+                screenshot_filename=None,
+                screenshot_entity_id=None,
+            )
 
 
 class FeedbackSessionLogModelTests(test_utils.GenericTestBase):

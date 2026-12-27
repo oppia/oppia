@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import types
+from unittest import mock
 
 from core import feconf, utils
 from core.domain import feedback_domain, feedback_services
@@ -101,34 +102,29 @@ class FeedbackThreadModelTest(test_utils.GenericTestBase):
             )
         )
 
+    @mock.patch.object(
+        feedback_models.GeneralFeedbackThreadModel,
+        'get_by_id',
+        types.MethodType(
+            lambda x, y: True, feedback_models.GeneralFeedbackThreadModel
+        ),
+    )
     def test_raise_exception_by_mocking_collision(self) -> None:
         feedback_thread_model_cls = feedback_models.GeneralFeedbackThreadModel
         # Test create method.
         with self.assertRaisesRegex(
             Exception, 'Feedback thread ID conflict on create.'
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                feedback_thread_model_cls,
-                'get_by_id',
-                types.MethodType(lambda x, y: True, feedback_thread_model_cls),
-            ):
-                feedback_thread_model_cls.create('exploration.exp_id.thread_id')
+            feedback_thread_model_cls.create('exploration.exp_id.thread_id')
 
         # Test generate_new_thread_id method.
         with self.assertRaisesRegex(
             Exception,
             'New thread id generator is producing too many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                feedback_thread_model_cls,
-                'get_by_id',
-                types.MethodType(lambda x, y: True, feedback_thread_model_cls),
-            ):
-                feedback_thread_model_cls.generate_new_thread_id(
-                    'exploration', 'exp_id'
-                )
+            feedback_thread_model_cls.generate_new_thread_id(
+                'exploration', 'exp_id'
+            )
 
     def test_export_data_trivial(self) -> None:
         user_data = feedback_models.GeneralFeedbackThreadModel.export_data(

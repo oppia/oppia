@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import datetime
+from unittest import mock
 
 from core import feconf, utils
 from core.domain import certificate_assessment_domain
@@ -129,16 +130,16 @@ class CertificateAssessmentOfferingModelUnitTests(test_utils.GenericTestBase):
             snapshot_model.content['title'], 'Updated Cryptography Course'
         )
 
+    @mock.patch.object(
+        certificate_models.CertificateAssessmentOfferingModel,
+        'get_by_id',
+        lambda *args, **kwargs: True,
+    )
+    @mock.patch.object(
+        utils, 'convert_to_hash', lambda *args, **kwargs: 'duplicate-id'
+    )
     def test_create_raises_error_when_many_id_collisions_occur(self) -> None:
         """Ensures the ID generator raises after exhausting retries."""
-        get_by_id_swap = self.swap(
-            certificate_models.CertificateAssessmentOfferingModel,
-            'get_by_id',
-            lambda *args, **kwargs: True,
-        )
-        convert_to_hash_swap = self.swap(
-            utils, 'convert_to_hash', lambda *args, **kwargs: 'duplicate-id'
-        )
 
         with self.assertRaisesRegex(
             Exception,
@@ -147,16 +148,15 @@ class CertificateAssessmentOfferingModelUnitTests(test_utils.GenericTestBase):
                 'is producing too many collisions.'
             ),
         ):
-            with get_by_id_swap, convert_to_hash_swap:
-                certificate_models.CertificateAssessmentOfferingModel.create(
-                    title='Collision Test',
-                    description='Exercises the retry exhaustion path.',
-                    classroom_id='classroom_id',
-                    topic_ids=['topic_id'],
-                    total_questions=1,
-                    demonstrates=['Skill'],
-                    async_status='Not_Ready',
-                )
+            certificate_models.CertificateAssessmentOfferingModel.create(
+                title='Collision Test',
+                description='Exercises the retry exhaustion path.',
+                classroom_id='classroom_id',
+                topic_ids=['topic_id'],
+                total_questions=1,
+                demonstrates=['Skill'],
+                async_status='Not_Ready',
+            )
 
 
 class CertificateAssessmentOfferingCommitLogEntryModelUnitTest(
@@ -352,16 +352,16 @@ class CertificateAssessmentAttemptModelUnitTests(test_utils.GenericTestBase):
             )
         )
 
+    @mock.patch.object(
+        certificate_models.CertificateAssessmentAttemptModel,
+        'get_by_id',
+        lambda *args, **kwargs: True,
+    )
+    @mock.patch.object(
+        utils, 'convert_to_hash', lambda *args, **kwargs: 'duplicate-id'
+    )
     def test_create_raises_error_when_many_id_collisions_occur(self) -> None:
         """Ensures the ID generator raises after exhausting retries."""
-        get_by_id_swap = self.swap(
-            certificate_models.CertificateAssessmentAttemptModel,
-            'get_by_id',
-            lambda *args, **kwargs: True,
-        )
-        convert_to_hash_swap = self.swap(
-            utils, 'convert_to_hash', lambda *args, **kwargs: 'duplicate-id'
-        )
 
         with (
             self.assertRaisesRegex(
@@ -371,8 +371,6 @@ class CertificateAssessmentAttemptModelUnitTests(test_utils.GenericTestBase):
                     'is producing too many collisions.'
                 ),
             ),
-            get_by_id_swap,
-            convert_to_hash_swap,
         ):
             certificate_models.CertificateAssessmentAttemptModel.create(
                 learner_id='learner_id_1',

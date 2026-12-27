@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import feconf
 from core.constants import constants
 from core.domain import topic_domain, topic_services
@@ -271,24 +273,22 @@ class TopicRightsModelUnitTests(test_utils.GenericTestBase):
             base_models.DELETION_POLICY.LOCALLY_PSEUDONYMIZE,
         )
 
+    @mock.patch.object(base_models, 'FETCH_BATCH_SIZE', 1)
     def test_has_reference_to_user_id(self) -> None:
-        with self.swap(base_models, 'FETCH_BATCH_SIZE', 1):
-            topic_rights = topic_models.TopicRightsModel(
-                id=self.TOPIC_1_ID, manager_ids=['manager_id']
-            )
-            topic_rights.commit(
-                'committer_id',
-                'New topic rights',
-                [{'cmd': topic_domain.CMD_CREATE_NEW}],
-            )
-            self.assertTrue(
-                topic_models.TopicRightsModel.has_reference_to_user_id(
-                    'manager_id'
-                )
-            )
-            self.assertFalse(
-                topic_models.TopicRightsModel.has_reference_to_user_id('x_id')
-            )
+        topic_rights = topic_models.TopicRightsModel(
+            id=self.TOPIC_1_ID, manager_ids=['manager_id']
+        )
+        topic_rights.commit(
+            'committer_id',
+            'New topic rights',
+            [{'cmd': topic_domain.CMD_CREATE_NEW}],
+        )
+        self.assertTrue(
+            topic_models.TopicRightsModel.has_reference_to_user_id('manager_id')
+        )
+        self.assertFalse(
+            topic_models.TopicRightsModel.has_reference_to_user_id('x_id')
+        )
 
     def test_export_data_nontrivial(self) -> None:
         """Tests nontrivial export data on user with some managed topics."""

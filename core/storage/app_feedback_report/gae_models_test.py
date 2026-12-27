@@ -19,6 +19,7 @@ from __future__ import annotations
 import datetime
 import enum
 import types
+from unittest import mock
 
 from core import feconf, utils
 from core.platform import models
@@ -241,6 +242,14 @@ class AppFeedbackReportModelTests(test_utils.GenericTestBase):
         self.assertEqual(report_model.web_report_info_schema_version, 1)
         self.assertEqual(report_model.android_report_info, None)
 
+    @mock.patch.object(
+        app_feedback_report_models.AppFeedbackReportModel,
+        'get_by_id',
+        types.MethodType(
+            lambda x, y: True,
+            app_feedback_report_models.AppFeedbackReportModel,
+        ),
+    )
     def test_create_raises_exception_by_mocking_collision(self) -> None:
         model_class = app_feedback_report_models.AppFeedbackReportModel
         # Test Exception for AppFeedbackReportModel.
@@ -249,39 +258,30 @@ class AppFeedbackReportModelTests(test_utils.GenericTestBase):
             'The id generator for AppFeedbackReportModel is '
             'producing too many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                app_feedback_report_models.AppFeedbackReportModel,
-                'get_by_id',
-                types.MethodType(
-                    lambda x, y: True,
-                    app_feedback_report_models.AppFeedbackReportModel,
-                ),
-            ):
-                report_id = model_class.generate_id(
-                    self.PLATFORM_ANDROID, self.REPORT_SUBMITTED_TIMESTAMP_2
-                )
-                model_class.create(
-                    report_id,
-                    self.PLATFORM_ANDROID,
-                    self.REPORT_SUBMITTED_TIMESTAMP_1,
-                    0,
-                    self.REPORT_TYPE_SUGGESTION,
-                    self.CATEGORY_OTHER,
-                    self.PLATFORM_VERSION,
-                    self.DEVICE_COUNTRY_LOCALE_CODE_INDIA,
-                    self.ANDROID_SDK_VERSION,
-                    self.ANDROID_DEVICE_MODEL,
-                    self.ENTRY_POINT_NAVIGATION_DRAWER,
-                    None,
-                    None,
-                    None,
-                    None,
-                    self.TEXT_LANGUAGE_CODE_ENGLISH,
-                    self.AUDIO_LANGUAGE_CODE_ENGLISH,
-                    self.ANDROID_REPORT_INFO,
-                    None,
-                )
+            report_id = model_class.generate_id(
+                self.PLATFORM_ANDROID, self.REPORT_SUBMITTED_TIMESTAMP_2
+            )
+            model_class.create(
+                report_id,
+                self.PLATFORM_ANDROID,
+                self.REPORT_SUBMITTED_TIMESTAMP_1,
+                0,
+                self.REPORT_TYPE_SUGGESTION,
+                self.CATEGORY_OTHER,
+                self.PLATFORM_VERSION,
+                self.DEVICE_COUNTRY_LOCALE_CODE_INDIA,
+                self.ANDROID_SDK_VERSION,
+                self.ANDROID_DEVICE_MODEL,
+                self.ENTRY_POINT_NAVIGATION_DRAWER,
+                None,
+                None,
+                None,
+                None,
+                self.TEXT_LANGUAGE_CODE_ENGLISH,
+                self.AUDIO_LANGUAGE_CODE_ENGLISH,
+                self.ANDROID_REPORT_INFO,
+                None,
+            )
 
     def test_get_deletion_policy(self) -> None:
         model = app_feedback_report_models.AppFeedbackReportModel
@@ -432,7 +432,7 @@ class AppFeedbackReportModelTests(test_utils.GenericTestBase):
             'The field %s is not a valid field to filter reports on'
             % (InvalidFilter.INVALID_FIELD.name),
         ):
-            with self.swap(
+            with mock.patch.object(
                 model_class,
                 'query',
                 self._mock_query_filters_returns_empty_list,
@@ -626,6 +626,14 @@ class AppFeedbackReportTicketModelTests(test_utils.GenericTestBase):
         self.assertEqual(ticket_model.ticket_name, self.TICKET_NAME)
         self.assertEqual(ticket_model.report_ids, self.REPORT_IDS)
 
+    @mock.patch.object(
+        app_feedback_report_models.AppFeedbackReportTicketModel,
+        'get_by_id',
+        types.MethodType(
+            lambda x, y: True,
+            app_feedback_report_models.AppFeedbackReportTicketModel,
+        ),
+    )
     def test_create_raises_exception_by_mocking_collision(self) -> None:
         model_class = app_feedback_report_models.AppFeedbackReportTicketModel
         # Test Exception for AppFeedbackReportTicketModel.
@@ -634,22 +642,16 @@ class AppFeedbackReportTicketModelTests(test_utils.GenericTestBase):
             'The id generator for AppFeedbackReportTicketModel is producing too'
             'many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                model_class,
-                'get_by_id',
-                types.MethodType(lambda x, y: True, model_class),
-            ):
-                ticket_id = model_class.generate_id(self.TICKET_NAME)
-                model_class.create(
-                    entity_id=ticket_id,
-                    ticket_name=self.TICKET_NAME,
-                    platform=self.PLATFORM,
-                    github_issue_repo_name=None,
-                    github_issue_number=None,
-                    newest_report_timestamp=self.NEWEST_REPORT_TIMESTAMP,
-                    report_ids=self.REPORT_IDS,
-                )
+            ticket_id = model_class.generate_id(self.TICKET_NAME)
+            model_class.create(
+                entity_id=ticket_id,
+                ticket_name=self.TICKET_NAME,
+                platform=self.PLATFORM,
+                github_issue_repo_name=None,
+                github_issue_number=None,
+                newest_report_timestamp=self.NEWEST_REPORT_TIMESTAMP,
+                report_ids=self.REPORT_IDS,
+            )
 
     def test_get_deletion_policy(self) -> None:
         model = app_feedback_report_models.AppFeedbackReportTicketModel()

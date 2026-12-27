@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import types
+from unittest import mock
 
 from core.platform import models
 from core.tests import test_utils
@@ -84,6 +85,13 @@ class LearnerGroupModelUnitTest(test_utils.GenericTestBase):
             expected_export_policy_dict,
         )
 
+    @mock.patch.object(
+        learner_group_models.LearnerGroupModel,
+        'get_by_id',
+        types.MethodType(
+            lambda x, y: True, learner_group_models.LearnerGroupModel
+        ),
+    )
     def test_raise_exception_by_mocking_collision(self) -> None:
         """Tests get_new_id method for raising exception."""
 
@@ -93,25 +101,13 @@ class LearnerGroupModelUnitTest(test_utils.GenericTestBase):
         with self.assertRaisesRegex(
             Exception, 'A learner group with the given group ID exists already.'
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                learner_group_model_cls,
-                'get_by_id',
-                types.MethodType(lambda x, y: True, learner_group_model_cls),
-            ):
-                learner_group_model_cls.create('Abcd', 'title', 'description')
+            learner_group_model_cls.create('Abcd', 'title', 'description')
 
         # Test get_new_id method.
         with self.assertRaisesRegex(
             Exception, 'New id generator is producing too many collisions.'
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                learner_group_model_cls,
-                'get_by_id',
-                types.MethodType(lambda x, y: True, learner_group_model_cls),
-            ):
-                learner_group_model_cls.get_new_id()
+            learner_group_model_cls.get_new_id()
 
     def test_creating_new_learner_group_model_instance(self) -> None:
         learner_group_model_id = (

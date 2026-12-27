@@ -21,6 +21,7 @@ from __future__ import annotations
 import copy
 import datetime
 import types
+from unittest import mock
 
 from core import feconf
 from core.constants import constants
@@ -263,28 +264,28 @@ class ExplorationRightsModelUnitTest(test_utils.GenericTestBase):
             base_models.DELETION_POLICY.PSEUDONYMIZE_IF_PUBLIC_DELETE_IF_PRIVATE,
         )
 
+    @mock.patch.object(base_models, 'FETCH_BATCH_SIZE', 1)
     def test_has_reference_to_user_id(self) -> None:
-        with self.swap(base_models, 'FETCH_BATCH_SIZE', 1):
-            self.assertTrue(
-                exp_models.ExplorationRightsModel.has_reference_to_user_id(
-                    self.USER_ID_1
-                )
+        self.assertTrue(
+            exp_models.ExplorationRightsModel.has_reference_to_user_id(
+                self.USER_ID_1
             )
-            self.assertTrue(
-                exp_models.ExplorationRightsModel.has_reference_to_user_id(
-                    self.USER_ID_2
-                )
+        )
+        self.assertTrue(
+            exp_models.ExplorationRightsModel.has_reference_to_user_id(
+                self.USER_ID_2
             )
-            self.assertTrue(
-                exp_models.ExplorationRightsModel.has_reference_to_user_id(
-                    self.USER_ID_4
-                )
+        )
+        self.assertTrue(
+            exp_models.ExplorationRightsModel.has_reference_to_user_id(
+                self.USER_ID_4
             )
-            self.assertFalse(
-                exp_models.ExplorationRightsModel.has_reference_to_user_id(
-                    self.USER_ID_3
-                )
+        )
+        self.assertFalse(
+            exp_models.ExplorationRightsModel.has_reference_to_user_id(
+                self.USER_ID_3
             )
+        )
 
     def test_save(self) -> None:
         exp_models.ExplorationRightsModel(
@@ -468,7 +469,7 @@ class ExplorationRightsModelRevertUnitTest(test_utils.GenericTestBase):
                 }
             ],
         )
-        self.allow_revert_swap = self.swap(
+        self.allow_revert_swap = mock.patch.object(
             exp_models.ExplorationRightsModel, 'ALLOW_REVERT', True
         )
 
@@ -485,7 +486,7 @@ class ExplorationRightsModelRevertUnitTest(test_utils.GenericTestBase):
                 'deprecated_values': {},
             }
         )
-        self.allowed_commands_swap = self.swap(
+        self.allowed_commands_swap = mock.patch.object(
             feconf,
             'EXPLORATION_RIGHTS_CHANGE_ALLOWED_COMMANDS',
             exploration_rights_allowed_commands,
@@ -1143,6 +1144,13 @@ class TransientCheckpointUrlModelUnitTest(test_utils.GenericTestBase):
             expected_model.furthest_reached_checkpoint_state_name,
         )
 
+    @mock.patch.object(
+        exp_models.TransientCheckpointUrlModel,
+        'get_by_id',
+        types.MethodType(
+            lambda x, y: True, exp_models.TransientCheckpointUrlModel
+        ),
+    )
     def test_raise_exception_by_mocking_collision(self) -> None:
         """Tests get_new_progress_id method for raising exception."""
         transient_checkpoint_progress_model_cls = (
@@ -1153,12 +1161,4 @@ class TransientCheckpointUrlModelUnitTest(test_utils.GenericTestBase):
         with self.assertRaisesRegex(
             Exception, 'New id generator is producing too many collisions.'
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                transient_checkpoint_progress_model_cls,
-                'get_by_id',
-                types.MethodType(
-                    lambda x, y: True, transient_checkpoint_progress_model_cls
-                ),
-            ):
-                transient_checkpoint_progress_model_cls.get_new_progress_id()
+            transient_checkpoint_progress_model_cls.get_new_progress_id()

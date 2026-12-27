@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import datetime
+from unittest import mock
 
 from core import feconf, utils
 from core.constants import constants
@@ -1734,6 +1735,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             1,
         )
 
+    @mock.patch.object(feconf, 'DEFAULT_SUGGESTION_QUERY_LIMIT', 1)
     def test_get_exp_translation_suggestions_in_review_returns_limited_values(
         self,
     ) -> None:
@@ -1764,10 +1766,9 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             self.translation_language_code,
         )
 
-        with self.swap(feconf, 'DEFAULT_SUGGESTION_QUERY_LIMIT', 1):
-            suggestions = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_in_review_with_exp_id(
-                'exp1', self.translation_language_code
-            )
+        suggestions = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_in_review_with_exp_id(
+            'exp1', self.translation_language_code
+        )
 
         self.assertEqual(len(suggestions), 1)
 
@@ -1921,6 +1922,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             0,
         )
 
+    @mock.patch.object(feconf, 'DEFAULT_SUGGESTION_QUERY_LIMIT', 1)
     def test_get_translation_suggestion_ids_with_exp_ids_past_default_query(
         self,
     ) -> None:
@@ -1950,18 +1952,16 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             'exploration.exp1.thread_10',
             self.translation_language_code,
         )
-
-        with self.swap(feconf, 'DEFAULT_SUGGESTION_QUERY_LIMIT', 1):
-            suggestion_model_results = suggestion_models.GeneralSuggestionModel.get_translation_suggestion_ids_with_exp_ids(
-                ['exp4', 'exp5']
-            )
+        suggestion_model_results = suggestion_models.GeneralSuggestionModel.get_translation_suggestion_ids_with_exp_ids(
+            ['exp4', 'exp5']
+        )
 
         # Assert that there are two translation suggestions with the given
         # exploration ids found. There should be two fetch_page calls.
         self.assertEqual(len(suggestion_model_results), 2)
 
     def test_get_all_stale_suggestion_ids(self) -> None:
-        with self.swap(
+        with mock.patch.object(
             suggestion_models, 'THRESHOLD_TIME_BEFORE_ACCEPT_IN_MSECS', 0
         ):
             self.assertEqual(
@@ -1971,7 +1971,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
                 1,
             )
 
-        with self.swap(
+        with mock.patch.object(
             suggestion_models,
             'THRESHOLD_TIME_BEFORE_ACCEPT_IN_MSECS',
             7 * 24 * 60 * 60 * 1000,
@@ -1983,18 +1983,18 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
                 0,
             )
 
+    @mock.patch.object(feconf, 'CONTRIBUTOR_DASHBOARD_SUGGESTION_TYPES', [])
     def test_get__suggestions_waiting_too_long_raises_if_suggestion_types_empty(
         self,
     ) -> None:
-        with self.swap(feconf, 'CONTRIBUTOR_DASHBOARD_SUGGESTION_TYPES', []):
-            with self.assertRaisesRegex(
-                Exception,
-                'Expected the suggestion types offered on the Contributor '
-                'Dashboard to be nonempty.',
-            ):
-                (
-                    suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
-                )
+        with self.assertRaisesRegex(
+            Exception,
+            'Expected the suggestion types offered on the Contributor '
+            'Dashboard to be nonempty.',
+        ):
+            (
+                suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
+            )
 
     def test_get_new_suggestions_waiting_for_review(self) -> None:
         suggestion_type = feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT
@@ -2005,12 +2005,12 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
 
         mock_get_current_time_in_millisecs = lambda: mock_value
 
-        with self.swap(
+        with mock.patch.object(
             utils,
             'get_current_time_in_millisecs',
             mock_get_current_time_in_millisecs,
         ):
-            with self.swap(
+            with mock.patch.object(
                 utils,
                 'get_current_utc_datetime',
                 lambda: self.mocked_current_time,
@@ -2029,7 +2029,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
                     None,
                 )
 
-            with self.swap(
+            with mock.patch.object(
                 utils,
                 'get_current_utc_datetime',
                 lambda: self.mocked_current_time,
@@ -2038,6 +2038,11 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
 
         self.assertEqual(len(results), max_suggestions)
 
+    @mock.patch.object(
+        suggestion_models,
+        'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
+        0,
+    )
     def test_get_suggestions_waiting_too_long_if_not_contributor_suggestion(
         self,
     ) -> None:
@@ -2059,20 +2064,20 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             feconf.SUGGESTION_TYPE_ADD_QUESTION
         ]
 
-        with self.swap(
+        with mock.patch.object(
             feconf,
             'CONTRIBUTOR_DASHBOARD_SUGGESTION_TYPES',
             mocked_contributor_dashboard_suggestion_types,
         ):
-            with self.swap(
-                suggestion_models,
-                'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
-                0,
-            ):
-                suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
+            suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 0)
 
+    @mock.patch.object(
+        suggestion_models,
+        'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
+        1,
+    )
     def test_get_suggestions_waiting_too_long_returns_empty_if_neg_timedelta(
         self,
     ) -> None:
@@ -2090,20 +2095,14 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             self.translation_language_code,
         )
 
-        # Make sure the threshold is nonzero.
-        with self.swap(
-            suggestion_models,
-            'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
-            1,
-        ):
-            suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
+        suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 0)
 
     def test_get_suggestions_waiting_too_long_if_suggestions_waited_less_limit(
         self,
     ) -> None:
-        with self.swap(
+        with mock.patch.object(
             utils, 'get_current_utc_datetime', lambda: self.mocked_current_time
         ):
             suggestion_models.GeneralSuggestionModel.create(
@@ -2124,12 +2123,12 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             self.mocked_current_time + datetime.timedelta(days=1)
         )
 
-        with self.swap(
+        with mock.patch.object(
             utils,
             'get_current_utc_datetime',
             lambda: mocked_datetime_less_than_review_wait_time_threshold,
         ):
-            with self.swap(
+            with mock.patch.object(
                 suggestion_models,
                 'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
                 mocked_threshold_review_wait_time_in_days,
@@ -2141,7 +2140,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
     def test_get_suggestions_waiting_too_long_if_suggestion_waited_limit(
         self,
     ) -> None:
-        with self.swap(
+        with mock.patch.object(
             utils, 'get_current_utc_datetime', lambda: self.mocked_current_time
         ):
             suggestion_models.GeneralSuggestionModel.create(
@@ -2163,12 +2162,12 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             + datetime.timedelta(days=mocked_threshold_review_wait_time_in_days)
         )
 
-        with self.swap(
+        with mock.patch.object(
             utils,
             'get_current_utc_datetime',
             lambda: mocked_datetime_eq_review_wait_time_threshold,
         ):
-            with self.swap(
+            with mock.patch.object(
                 suggestion_models,
                 'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
                 mocked_threshold_review_wait_time_in_days,
@@ -2177,6 +2176,11 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 0)
 
+    @mock.patch.object(
+        suggestion_models,
+        'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
+        0,
+    )
     def test_get_suggestions_waiting_too_long_if_suggestion_waited_past_limit(
         self,
     ) -> None:
@@ -2194,19 +2198,14 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             self.translation_language_code,
         )
 
-        with self.swap(
-            suggestion_models,
-            'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
-            0,
-        ):
-            suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
+        suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 1)
 
     def test_get_suggestions_waiting_too_long_with_diff_review_wait_times(
         self,
     ) -> None:
-        with self.swap(
+        with mock.patch.object(
             utils, 'get_current_utc_datetime', lambda: self.mocked_current_time
         ):
             suggestion_models.GeneralSuggestionModel.create(
@@ -2222,7 +2221,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
                 'exploration.exp1.thread1',
                 self.translation_language_code,
             )
-        with self.swap(
+        with mock.patch.object(
             utils,
             'get_current_utc_datetime',
             lambda: self.mocked_current_time + datetime.timedelta(days=2),
@@ -2245,12 +2244,12 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             self.mocked_current_time + datetime.timedelta(days=4)
         )
 
-        with self.swap(
+        with mock.patch.object(
             utils,
             'get_current_utc_datetime',
             lambda: mocked_datetime_past_review_wait_time_threshold,
         ):
-            with self.swap(
+            with mock.patch.object(
                 suggestion_models,
                 'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
                 mocked_threshold_review_wait_time_in_days,
@@ -2267,6 +2266,11 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             'exploration.exp1.thread1',
         )
 
+    @mock.patch.object(
+        suggestion_models,
+        'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
+        0,
+    )
     def test_get_suggestions_waiting_too_long_returns_in_correct_wait_order(
         self,
     ) -> None:
@@ -2310,12 +2314,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             'hi',
         )
 
-        with self.swap(
-            suggestion_models,
-            'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
-            0,
-        ):
-            suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
+        suggestions_waiting_too_long_for_review = suggestion_models.GeneralSuggestionModel.get_suggestions_waiting_too_long_for_review()
 
         self.assertEqual(len(suggestions_waiting_too_long_for_review), 3)
         # Assert that the order of the returned suggestion models represents
@@ -2642,6 +2641,11 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
 
         self.assertEqual(len(translation_suggestion_models), 0)
 
+    @mock.patch.object(
+        suggestion_models,
+        'MAX_TRANSLATION_SUGGESTIONS_TO_FETCH_FOR_REVIEWER_EMAILS',
+        1,
+    )
     def test_get_translation_suggestions_waiting_longest_for_review_max_fetch(
         self,
     ) -> None:
@@ -2672,14 +2676,9 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             self.translation_language_code,
         )
 
-        with self.swap(
-            suggestion_models,
-            'MAX_TRANSLATION_SUGGESTIONS_TO_FETCH_FOR_REVIEWER_EMAILS',
-            1,
-        ):
-            translation_suggestion_models = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_waiting_longest_for_review(
-                self.translation_language_code
-            )
+        translation_suggestion_models = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_waiting_longest_for_review(
+            self.translation_language_code
+        )
 
         # There should only be one translation suggestion returned since we
         # changed the maximum translations to fetch to 1.
@@ -2688,6 +2687,11 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             translation_suggestion_models[0].id, 'exploration.exp1.thread1'
         )
 
+    @mock.patch.object(
+        suggestion_models,
+        'MAX_QUESTION_SUGGESTIONS_TO_FETCH_FOR_REVIEWER_EMAILS',
+        1,
+    )
     def test_get_question_suggestions_waiting_longest_for_review_max_fetch(
         self,
     ) -> None:
@@ -2718,12 +2722,7 @@ class SuggestionModelUnitTests(test_utils.GenericTestBase):
             self.question_language_code,
         )
 
-        with self.swap(
-            suggestion_models,
-            'MAX_QUESTION_SUGGESTIONS_TO_FETCH_FOR_REVIEWER_EMAILS',
-            1,
-        ):
-            question_suggestion_models = suggestion_models.GeneralSuggestionModel.get_question_suggestions_waiting_longest_for_review()
+        question_suggestion_models = suggestion_models.GeneralSuggestionModel.get_question_suggestions_waiting_longest_for_review()
 
         # There should only be one question suggestion returned since we
         # changed the maximum questions to fetch to 1.

@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import types
+from unittest import mock
 
 from core import feconf
 from core.domain import exp_domain, stats_domain
@@ -820,13 +821,12 @@ class PlaythroughModelUnitTests(test_utils.GenericTestBase):
         self.assertEqual(model.issue_customization_args, {})
         self.assertEqual(model.actions, [])
 
+    @mock.patch.object(
+        stats_models.PlaythroughModel,
+        'get_by_id',
+        types.MethodType(lambda _, __: True, stats_models.PlaythroughModel),
+    )
     def test_create_raises_error_when_many_id_collisions_occur(self) -> None:
-        # Swap dependent method get_by_id to simulate collision every time.
-        get_by_id_swap = self.swap(
-            stats_models.PlaythroughModel,
-            'get_by_id',
-            types.MethodType(lambda _, __: True, stats_models.PlaythroughModel),
-        )
 
         assert_raises_regexp_context_manager = self.assertRaisesRegex(
             Exception,
@@ -834,7 +834,7 @@ class PlaythroughModelUnitTests(test_utils.GenericTestBase):
             'many collisions.',
         )
 
-        with assert_raises_regexp_context_manager, get_by_id_swap:
+        with assert_raises_regexp_context_manager:
             stats_models.PlaythroughModel.create(
                 'exp_id1', 1, 'EarlyQuit', {}, []
             )
@@ -1169,7 +1169,7 @@ class StateAnswersModelUnitTests(test_utils.GenericTestBase):
 
         # Use a smaller max answer list size so fewer answers are needed to
         # exceed a shard. This will increase the 'shard_count'.
-        with self.swap(
+        with mock.patch.object(
             stats_models.StateAnswersModel, '_MAX_ANSWER_LIST_BYTE_SIZE', 1
         ):
             stats_models.StateAnswersModel.insert_submitted_answers(
@@ -1283,83 +1283,84 @@ class StateAnswersModelUnitTests(test_utils.GenericTestBase):
             submitted_answer_list1 + submitted_answer_list2,
         )
 
-    def test_get_all_state_answer_models_of_all_shards(self) -> None:
         # Use a smaller max answer list size so fewer answers are needed to
         # exceed a shard. This will increase the 'shard_count'.
-        with self.swap(
-            stats_models.StateAnswersModel, '_MAX_ANSWER_LIST_BYTE_SIZE', 1
-        ):
-            submitted_answer_list1: List[stats_domain.SubmittedAnswerDict] = [
-                {
-                    'answer': 'value1',
-                    'interaction_id': 'TextInput',
-                    'answer_group_index': 0,
-                    'rule_spec_index': 1,
-                    'classification_categorization': (
-                        exp_domain.EXPLICIT_CLASSIFICATION
-                    ),
-                    'params': {},
-                    'session_id': 'sess',
-                    'time_spent_in_sec': 10.5,
-                    'rule_spec_str': 'rule spec str',
-                    'answer_str': 'answer str',
-                }
-            ]
-            stats_models.StateAnswersModel.insert_submitted_answers(
-                'exp_id',
-                1,
-                'state_name',
-                'interaction_id1',
-                submitted_answer_list1,
-            )
 
-            submitted_answer_list2: List[stats_domain.SubmittedAnswerDict] = [
-                {
-                    'answer': 'value2',
-                    'interaction_id': 'TextInput',
-                    'answer_group_index': 0,
-                    'rule_spec_index': 1,
-                    'classification_categorization': (
-                        exp_domain.EXPLICIT_CLASSIFICATION
-                    ),
-                    'params': {},
-                    'session_id': 'sess',
-                    'time_spent_in_sec': 10.5,
-                    'rule_spec_str': 'rule spec str',
-                    'answer_str': 'answer str',
-                }
-            ]
-            stats_models.StateAnswersModel.insert_submitted_answers(
-                'exp_id',
-                1,
-                'state_name',
-                'interaction_id2',
-                submitted_answer_list2,
-            )
+    @mock.patch.object(
+        stats_models.StateAnswersModel, '_MAX_ANSWER_LIST_BYTE_SIZE', 1
+    )
+    def test_get_all_state_answer_models_of_all_shards(self) -> None:
+        submitted_answer_list1: List[stats_domain.SubmittedAnswerDict] = [
+            {
+                'answer': 'value1',
+                'interaction_id': 'TextInput',
+                'answer_group_index': 0,
+                'rule_spec_index': 1,
+                'classification_categorization': (
+                    exp_domain.EXPLICIT_CLASSIFICATION
+                ),
+                'params': {},
+                'session_id': 'sess',
+                'time_spent_in_sec': 10.5,
+                'rule_spec_str': 'rule spec str',
+                'answer_str': 'answer str',
+            }
+        ]
+        stats_models.StateAnswersModel.insert_submitted_answers(
+            'exp_id',
+            1,
+            'state_name',
+            'interaction_id1',
+            submitted_answer_list1,
+        )
 
-            stat_answer_models = stats_models.StateAnswersModel.get_all_models(
-                'exp_id', 1, 'state_name'
-            )
+        submitted_answer_list2: List[stats_domain.SubmittedAnswerDict] = [
+            {
+                'answer': 'value2',
+                'interaction_id': 'TextInput',
+                'answer_group_index': 0,
+                'rule_spec_index': 1,
+                'classification_categorization': (
+                    exp_domain.EXPLICIT_CLASSIFICATION
+                ),
+                'params': {},
+                'session_id': 'sess',
+                'time_spent_in_sec': 10.5,
+                'rule_spec_str': 'rule spec str',
+                'answer_str': 'answer str',
+            }
+        ]
+        stats_models.StateAnswersModel.insert_submitted_answers(
+            'exp_id',
+            1,
+            'state_name',
+            'interaction_id2',
+            submitted_answer_list2,
+        )
 
-            # Ruling out the possibility of None for mypy type checking.
-            assert stat_answer_models is not None
+        stat_answer_models = stats_models.StateAnswersModel.get_all_models(
+            'exp_id', 1, 'state_name'
+        )
 
-            # Ensure we got the correct model.
-            self.assertEqual(stat_answer_models[1].exploration_id, 'exp_id')
-            self.assertEqual(stat_answer_models[1].exploration_version, 1)
-            self.assertEqual(stat_answer_models[1].state_name, 'state_name')
-            self.assertEqual(
-                stat_answer_models[1].submitted_answer_list,
-                submitted_answer_list1,
-            )
+        # Ruling out the possibility of None for mypy type checking.
+        assert stat_answer_models is not None
 
-            self.assertEqual(stat_answer_models[2].exploration_id, 'exp_id')
-            self.assertEqual(stat_answer_models[2].exploration_version, 1)
-            self.assertEqual(stat_answer_models[2].state_name, 'state_name')
-            self.assertEqual(
-                stat_answer_models[2].submitted_answer_list,
-                submitted_answer_list2,
-            )
+        # Ensure we got the correct model.
+        self.assertEqual(stat_answer_models[1].exploration_id, 'exp_id')
+        self.assertEqual(stat_answer_models[1].exploration_version, 1)
+        self.assertEqual(stat_answer_models[1].state_name, 'state_name')
+        self.assertEqual(
+            stat_answer_models[1].submitted_answer_list,
+            submitted_answer_list1,
+        )
+
+        self.assertEqual(stat_answer_models[2].exploration_id, 'exp_id')
+        self.assertEqual(stat_answer_models[2].exploration_version, 1)
+        self.assertEqual(stat_answer_models[2].state_name, 'state_name')
+        self.assertEqual(
+            stat_answer_models[2].submitted_answer_list,
+            submitted_answer_list2,
+        )
 
     def test_get_model_association_to_user(self) -> None:
         self.assertEqual(

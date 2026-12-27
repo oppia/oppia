@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime
 import types
+from unittest import mock
 
 from core import feconf, utils
 from core.platform import models
@@ -103,6 +104,11 @@ class BlogPostModelTest(test_utils.GenericTestBase):
             )
         )
 
+    @mock.patch.object(
+        blog_models.BlogPostModel,
+        'get_by_id',
+        types.MethodType(lambda x, y: True, blog_models.BlogPostModel),
+    )
     def test_raise_exception_by_mocking_collision(self) -> None:
         """Tests create and generate_new_blog_post_id methods for raising
         exception.
@@ -113,26 +119,14 @@ class BlogPostModelTest(test_utils.GenericTestBase):
         with self.assertRaisesRegex(
             Exception, 'A blog post with the given blog post ID exists already.'
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                blog_post_model_cls,
-                'get_by_id',
-                types.MethodType(lambda x, y: True, blog_post_model_cls),
-            ):
-                blog_post_model_cls.create('blog_post_id', self.USER_ID)
+            blog_post_model_cls.create('blog_post_id', self.USER_ID)
 
         # Test generate_new_blog_post_id method.
         with self.assertRaisesRegex(
             Exception,
             'New blog post id generator is producing too many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                blog_post_model_cls,
-                'get_by_id',
-                types.MethodType(lambda x, y: True, blog_post_model_cls),
-            ):
-                blog_post_model_cls.generate_new_blog_post_id()
+            blog_post_model_cls.generate_new_blog_post_id()
 
     def test_get_by_url_fragment(self) -> None:
         self.assertEqual(
@@ -552,6 +546,11 @@ class BlogPostRightsModelTest(test_utils.GenericTestBase):
         }
         self.assertEqual(expected_blog_post_ids, blog_post_ids)
 
+    @mock.patch.object(
+        blog_models.BlogPostRightsModel,
+        'get_by_id',
+        types.MethodType(lambda x, y: True, blog_models.BlogPostRightsModel),
+    )
     def test_raise_exception_by_mocking_collision(self) -> None:
         """Tests create methods for raising exception."""
 
@@ -562,13 +561,7 @@ class BlogPostRightsModelTest(test_utils.GenericTestBase):
             Exception,
             'Blog Post ID conflict on creating new blog post rights model.',
         ):
-            #  Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                blog_post_rights_model_cls,
-                'get_by_id',
-                types.MethodType(lambda x, y: True, blog_post_rights_model_cls),
-            ):
-                blog_post_rights_model_cls.create('blog_one', self.USER_ID)
+            blog_post_rights_model_cls.create('blog_one', self.USER_ID)
 
     def test_creating_new_blog_post_rights_model(self) -> None:
         blog_post_model_id = (
@@ -637,6 +630,16 @@ class BlogAuthorDetailsModelTest(test_utils.GenericTestBase):
         author_model_one.update_timestamps()
         author_model_one.put()
 
+    @mock.patch.object(
+        blog_models.BlogAuthorDetailsModel,
+        'get_by_author',
+        types.MethodType(lambda x, y: True, blog_models.BlogAuthorDetailsModel),
+    )
+    @mock.patch.object(
+        blog_models.BlogAuthorDetailsModel,
+        'get_by_id',
+        types.MethodType(lambda x, y: True, blog_models.BlogAuthorDetailsModel),
+    )
     def test_raise_exception_by_mocking_collision(self) -> None:
         """Tests create and generate_new_instance_id methods for raising
         exception.
@@ -648,33 +651,16 @@ class BlogAuthorDetailsModelTest(test_utils.GenericTestBase):
             Exception,
             'A blog author details model for given user already exists.',
         ):
-            # Swap dependent method get_by_author to simulate collision every
-            # time.
-            with self.swap(
-                blog_author_details_model_cls,
-                'get_by_author',
-                types.MethodType(
-                    lambda x, y: True, blog_author_details_model_cls
-                ),
-            ):
-                blog_author_details_model_cls.create(
-                    self.USER_1_ID, 'displayed_author_name', ''
-                )
+            blog_author_details_model_cls.create(
+                self.USER_1_ID, 'displayed_author_name', ''
+            )
 
         # Test generate_new_blog_post_id method.
         with self.assertRaisesRegex(
             Exception,
             'New instance id generator is producing too many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                blog_author_details_model_cls,
-                'get_by_id',
-                types.MethodType(
-                    lambda x, y: True, blog_author_details_model_cls
-                ),
-            ):
-                blog_author_details_model_cls.generate_new_instance_id()
+            blog_author_details_model_cls.generate_new_instance_id()
 
     def test_get_deletion_policy_is_delete(self) -> None:
         self.assertEqual(

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import random
 import types
+from unittest import mock
 
 from core import utils
 from core.constants import constants
@@ -198,6 +199,11 @@ class QuestionModelUnitTests(test_utils.GenericTestBase):
             updated_question_model2.linked_skill_ids, ['skill_id3']
         )
 
+    @mock.patch.object(
+        question_models.QuestionModel,
+        'get_by_id',
+        types.MethodType(lambda x, y: True, question_models.QuestionModel),
+    )
     def test_raise_exception_by_mocking_collision(self) -> None:
         state = state_domain.State.create_default_state(
             'ABC', 'content_0', 'default_outcome_1'
@@ -211,17 +217,9 @@ class QuestionModelUnitTests(test_utils.GenericTestBase):
             'The id generator for QuestionModel is producing too '
             'many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                question_models.QuestionModel,
-                'get_by_id',
-                types.MethodType(
-                    lambda x, y: True, question_models.QuestionModel
-                ),
-            ):
-                question_models.QuestionModel.create(
-                    question_state_data, language_code, version, [], [], 2
-                )
+            question_models.QuestionModel.create(
+                question_state_data, language_code, version, [], [], 2
+            )
 
 
 class QuestionSkillLinkModelUnitTests(test_utils.GenericTestBase):
@@ -729,12 +727,14 @@ class QuestionSkillLinkModelUnitTests(test_utils.GenericTestBase):
             alist.sort(key=k)
             return alist[:num]
 
-        sample_swap = self.swap(random, 'sample', mock_random_sample)
+        sample_swap = mock.patch.object(random, 'sample', mock_random_sample)
 
         def mock_random_int(upper_bound: int) -> int:
             return 1 if upper_bound > 1 else 0
 
-        random_int_swap = self.swap(utils, 'get_random_int', mock_random_int)
+        random_int_swap = mock.patch.object(
+            utils, 'get_random_int', mock_random_int
+        )
         with sample_swap, random_int_swap:
             question_skill_links_1 = question_models.QuestionSkillLinkModel.get_question_skill_links_based_on_difficulty_equidistributed_by_skill(  # pylint: disable=line-too-long
                 3, ['skill_id1'], 0.6
@@ -962,12 +962,14 @@ class QuestionSkillLinkModelUnitTests(test_utils.GenericTestBase):
             alist.sort(key=k)
             return alist[:num]
 
-        sample_swap = self.swap(random, 'sample', mock_random_sample)
+        sample_swap = mock.patch.object(random, 'sample', mock_random_sample)
 
         def mock_random_int(upper_bound: int) -> int:
             return 1 if upper_bound > 1 else 0
 
-        random_int_swap = self.swap(utils, 'get_random_int', mock_random_int)
+        random_int_swap = mock.patch.object(
+            utils, 'get_random_int', mock_random_int
+        )
         with sample_swap, random_int_swap:
             question_skill_links_1 = question_models.QuestionSkillLinkModel.get_question_skill_links_equidistributed_by_skill(
                 3, ['skill_id1']

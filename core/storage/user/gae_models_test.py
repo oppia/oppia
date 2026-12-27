@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime
 import types
+from unittest import mock
 
 from core import feconf, utils
 from core.domain import exp_domain, exp_services
@@ -368,34 +369,32 @@ class UserSettingsModelTest(test_utils.GenericTestBase):
             ).put()
             ids.add(new_id)
 
+    @mock.patch.object(
+        user_models.DeletedUserModel,
+        'get_by_id',
+        types.MethodType(lambda _, __: True, user_models.DeletedUserModel),
+    )
     def test_get_new_id_with_deleted_user_model(self) -> None:
-        # Swap dependent method get_by_id to simulate collision every time.
-        get_by_id_swap = self.swap(
-            user_models.DeletedUserModel,
-            'get_by_id',
-            types.MethodType(lambda _, __: True, user_models.DeletedUserModel),
-        )
 
         assert_raises_regexp_context_manager = self.assertRaisesRegex(
             Exception, 'New id generator is producing too many collisions.'
         )
 
-        with assert_raises_regexp_context_manager, get_by_id_swap:
+        with assert_raises_regexp_context_manager:
             user_models.UserSettingsModel.get_new_id('exploration')
 
+    @mock.patch.object(
+        user_models.UserSettingsModel,
+        'get_by_id',
+        types.MethodType(lambda _, __: True, user_models.UserSettingsModel),
+    )
     def test_get_new_id_for_too_many_collisions_raises_error(self) -> None:
-        # Swap dependent method get_by_id to simulate collision every time.
-        get_by_id_swap = self.swap(
-            user_models.UserSettingsModel,
-            'get_by_id',
-            types.MethodType(lambda _, __: True, user_models.UserSettingsModel),
-        )
 
         assert_raises_regexp_context_manager = self.assertRaisesRegex(
             Exception, 'New id generator is producing too many collisions.'
         )
 
-        with assert_raises_regexp_context_manager, get_by_id_swap:
+        with assert_raises_regexp_context_manager:
             user_models.UserSettingsModel.get_new_id('exploration')
 
 
@@ -3417,21 +3416,20 @@ class PseudonymizedUserModelTests(test_utils.GenericTestBase):
             base_models.MODEL_ASSOCIATION_TO_USER.NOT_CORRESPONDING_TO_USER,
         )
 
+    @mock.patch.object(
+        user_models.PseudonymizedUserModel,
+        'get_by_id',
+        types.MethodType(
+            lambda _, __: True, user_models.PseudonymizedUserModel
+        ),
+    )
     def test_create_raises_error_when_many_id_collisions_occur(self) -> None:
-        # Swap dependent method get_by_id to simulate collision every time.
-        get_by_id_swap = self.swap(
-            user_models.PseudonymizedUserModel,
-            'get_by_id',
-            types.MethodType(
-                lambda _, __: True, user_models.PseudonymizedUserModel
-            ),
-        )
 
         assert_raises_regexp_context_manager = self.assertRaisesRegex(
             Exception, 'New id generator is producing too many collisions.'
         )
 
-        with assert_raises_regexp_context_manager, get_by_id_swap:
+        with assert_raises_regexp_context_manager:
             user_models.PseudonymizedUserModel.get_new_id('exploration')
 
     def test_get_export_policy(self) -> None:
@@ -3452,20 +3450,20 @@ class PseudonymizedUserModelTests(test_utils.GenericTestBase):
             user_models.PseudonymizedUserModel(id=new_id).put()
             ids.add(new_id)
 
+    @mock.patch.object(
+        user_models.PseudonymizedUserModel,
+        'get_by_id',
+        types.MethodType(
+            lambda _, __: True, user_models.PseudonymizedUserModel
+        ),
+    )
     def test_get_new_id_simulate_collisions(self) -> None:
-        get_by_id_swap = self.swap(
-            user_models.PseudonymizedUserModel,
-            'get_by_id',
-            types.MethodType(
-                lambda _, __: True, user_models.PseudonymizedUserModel
-            ),
-        )
 
         assert_raises_regexp_context_manager = self.assertRaisesRegex(
             Exception, 'New id generator is producing too many collisions.'
         )
 
-        with assert_raises_regexp_context_manager, get_by_id_swap:
+        with assert_raises_regexp_context_manager:
             user_models.PseudonymizedUserModel.get_new_id('exploration')
 
 

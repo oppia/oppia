@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import types
+from unittest import mock
 
 from core.platform import models
 from core.tests import test_utils
@@ -190,6 +191,11 @@ class ClassroomModelUnitTest(test_utils.GenericTestBase):
             classroom_models.ClassroomModel.get_by_id('incorrect_id'), None
         )
 
+    @mock.patch.object(
+        classroom_models.ClassroomModel,
+        'get_by_id',
+        types.MethodType(lambda x, y: True, classroom_models.ClassroomModel),
+    )
     def test_raise_exception_by_mocking_collision(self) -> None:
         """Tests create and generate_new_classroom_id methods for raising
         exception.
@@ -200,41 +206,29 @@ class ClassroomModelUnitTest(test_utils.GenericTestBase):
         with self.assertRaisesRegex(
             Exception, 'A classroom with the given classroom ID already exists.'
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                classroom_model_cls,
-                'get_by_id',
-                types.MethodType(lambda x, y: True, classroom_model_cls),
-            ):
-                classroom_model_cls.create(
-                    'classroom_id',
-                    'math',
-                    'math',
-                    'user@email.com',
-                    'Curated math foundations course.',
-                    'Learn math through fun stories!',
-                    'Start from the basic math.',
-                    {},
-                    True,
-                    False,
-                    'thumbnail.svg',
-                    'transparent',
-                    1000,
-                    'banner.png',
-                    'transparent',
-                    1000,
-                    0,
-                )
+            classroom_model_cls.create(
+                'classroom_id',
+                'math',
+                'math',
+                'user@email.com',
+                'Curated math foundations course.',
+                'Learn math through fun stories!',
+                'Start from the basic math.',
+                {},
+                True,
+                False,
+                'thumbnail.svg',
+                'transparent',
+                1000,
+                'banner.png',
+                'transparent',
+                1000,
+                0,
+            )
 
         # Test generate_new_classroom_id method.
         with self.assertRaisesRegex(
             Exception,
             'New classroom id generator is producing too many collisions.',
         ):
-            # Swap dependent method get_by_id to simulate collision every time.
-            with self.swap(
-                classroom_model_cls,
-                'get_by_id',
-                types.MethodType(lambda x, y: True, classroom_model_cls),
-            ):
-                classroom_model_cls.generate_new_classroom_id()
+            classroom_model_cls.generate_new_classroom_id()
