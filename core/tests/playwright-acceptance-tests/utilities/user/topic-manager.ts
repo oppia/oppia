@@ -195,6 +195,8 @@ const mobileSkillEditBox =
   '.e2e-test-mobile-skills-option p.skill-edit-box-icon';
 const desktopSkillItemSelector = '.e2e-test-skill-item';
 const mobileSkillItemSelector = '.e2e-test-mobile-skill-item';
+const desktopSkillsTableSelector = '.e2e-test-skills-table';
+const mobileSkillsTableSelector = '.e2e-test-mobile-skills-table';
 const unassignSkillButtonDesktop = '.e2e-test-unassign-skill-button';
 const unassignSkillButtonMobile = '.e2e-test-mobile-unassign-skill-button';
 const confirmUnassignSkillButton = '.e2e-test-confirm-unassign-skill-button';
@@ -2052,12 +2054,21 @@ export class TopicManager extends BaseUser {
   }
 
   /**
+   * Escapes special regular expression characters in a string.
+   * @param {string} value - The string to escape.
+   * @returns {string} The escaped string safe for use in a RegExp.
+   */
+  private escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  /**
    * Returns a locator for the skill card matching the exact skill description.
    * @param {string} skillName - The skill description to match.
    */
   private getSkillItemLocator(skillName: string): Locator {
     const isMobile = this.isViewportAtMobileWidth();
-    const escapedName = skillName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedName = this.escapeRegExp(skillName);
     const exactTextPattern = new RegExp(`^\\s*${escapedName}\\s*$`);
     return this.page
       .locator(isMobile ? mobileSkillItemSelector : desktopSkillItemSelector)
@@ -2112,7 +2123,7 @@ export class TopicManager extends BaseUser {
     await expect(assignButton).toBeVisible();
     await assignButton.click();
 
-    const escapedTopic = topicName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedTopic = this.escapeRegExp(topicName);
     const topicOption = this.page
       .locator(topicNameInSelectModalSelector)
       .filter({hasText: new RegExp(`^\\s*${escapedTopic}\\s*$`)})
@@ -2136,9 +2147,9 @@ export class TopicManager extends BaseUser {
     topicName: string
   ): Promise<void> {
     const isMobile = this.isViewportAtMobileWidth();
-    await this.openSkillOptionsMenu(skillName);
+    const skillItem = await this.openSkillOptionsMenu(skillName);
 
-    const unassignButton = this.page
+    const unassignButton = skillItem
       .locator(
         isMobile ? unassignSkillButtonMobile : unassignSkillButtonDesktop
       )
@@ -2146,7 +2157,7 @@ export class TopicManager extends BaseUser {
     await expect(unassignButton).toBeVisible();
     await unassignButton.click();
 
-    const escapedTopic = topicName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedTopic = this.escapeRegExp(topicName);
     const topicLabel = this.page
       .locator(unassignTopicLabel)
       .filter({
@@ -2178,7 +2189,7 @@ export class TopicManager extends BaseUser {
   ): Promise<void> {
     const skillItem = this.getSkillItemLocator(skillName);
     await expect(skillItem).toBeVisible();
-    const escapedTopic = topicName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedTopic = this.escapeRegExp(topicName);
     await expect(skillItem.locator(skillsAssignmentSelector)).toHaveText(
       new RegExp(`^\\s*${escapedTopic}\\s*$`)
     );
@@ -2190,9 +2201,9 @@ export class TopicManager extends BaseUser {
    */
   async clickOnMergeSkill(skillName: string): Promise<void> {
     const isMobile = this.isViewportAtMobileWidth();
-    await this.openSkillOptionsMenu(skillName);
+    const skillItem = await this.openSkillOptionsMenu(skillName);
 
-    const mergeButton = this.page
+    const mergeButton = skillItem
       .locator(isMobile ? mergeSkillsButtonMobile : mergeSkillsButtonDesktop)
       .first();
     await expect(mergeButton).toBeVisible();
@@ -2210,12 +2221,18 @@ export class TopicManager extends BaseUser {
     expectedSkills: string[],
     visible: boolean = true
   ): Promise<void> {
-    const skillNameSelector = this.isViewportAtMobileWidth()
+    const isMobile = this.isViewportAtMobileWidth();
+    const skillsTableSelector = isMobile
+      ? mobileSkillsTableSelector
+      : desktopSkillsTableSelector;
+    await expect(this.page.locator(skillsTableSelector)).toBeVisible();
+
+    const skillNameSelector = isMobile
       ? mobileSkillSelector
       : desktopSkillSelector;
 
     for (const skill of expectedSkills) {
-      const escapedSkill = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const escapedSkill = this.escapeRegExp(skill);
       const skillLocator = this.page
         .locator(skillNameSelector)
         .filter({hasText: new RegExp(`^\\s*${escapedSkill}\\s*$`)});

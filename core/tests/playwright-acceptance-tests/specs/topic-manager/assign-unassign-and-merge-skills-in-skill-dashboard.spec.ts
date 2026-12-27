@@ -35,7 +35,6 @@ test.describe('Topic Manager', function () {
   let curriculumAdmin: CurriculumAdmin & ExplorationEditor;
 
   test.beforeAll(async function ({browser}) {
-    test.setTimeout(300000);
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_adm@example.com',

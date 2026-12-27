@@ -95,6 +95,9 @@ const mobileSkillNavToggle =
 
 // Skill creation and review material selectors.
 const createNewSkillButton = '.e2e-test-create-skill-button';
+const createSkillMobileSecondaryButton =
+  '.e2e-test-mobile-create-skill-button-secondary';
+const createSkillCircleButton = '.e2e-test-create-skill-button-circle';
 const editConceptCard = '.e2e-test-edit-concept-card';
 const richTextAreaField = 'div.e2e-test-rte';
 // CKEditor adds the widget name to the class of the widget's wrapper.
@@ -591,8 +594,8 @@ export class CurriculumAdmin extends TopicManager {
     reviewMaterial: string
   ): Promise<void> {
     const skillButtonSelector = this.isViewportAtMobileWidth()
-      ? '.e2e-test-mobile-create-skill-button-secondary'
-      : '.e2e-test-create-skill-button-circle';
+      ? createSkillMobileSecondaryButton
+      : createSkillCircleButton;
     await this.navigateToTopicAndSkillsDashboardPage();
     await this.navigateToSkillsTab();
     await this.expectElementToBeVisible(skillButtonSelector);
