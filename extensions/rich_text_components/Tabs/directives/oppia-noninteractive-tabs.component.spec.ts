@@ -122,4 +122,18 @@ describe('NoninteractiveTabs', () => {
       },
     ]);
   });
+
+  it(
+    'should render a keyboard-focusable live tab panel for screen readers',
+    () => {
+      fixture.detectChanges();
+
+      const tabPanel: HTMLElement | null = fixture.nativeElement.querySelector(
+        '.oppia-noninteractive-tab-panel'
+      );
+      expect(tabPanel).not.toBeNull();
+      expect(tabPanel?.getAttribute('tabindex')).toBe('0');
+      expect(tabPanel?.getAttribute('aria-live')).toBe('polite');
+    }
+  );
 });
