@@ -14,7 +14,10 @@
           *ngIf="avatarImageIsShown">
     <div class="oppia-rte-viewer oppia-learner-view-card-top-content"
           [ngClass]="getContentAudioHighlightClass()">
-      <div>
+      <div tabindex="0"
+           role="region"
+           [attr.aria-label]="'Card ' + (getDisplayedCardIndex() + 1)"
+           [oppiaFocusOn]="getContentFocusLabel(getDisplayedCardIndex())">
         <oppia-rte-output-display [rteString]="displayedCard.getContentHtml()">
         </oppia-rte-output-display>
       </div>

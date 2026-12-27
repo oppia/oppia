@@ -22,6 +22,7 @@ export const ExplorationPlayerConstants = {
   TWO_CARD_THRESHOLD_PX: 960,
 
   CONTINUE_BUTTON_FOCUS_LABEL: 'continueButton',
+  FEEDBACK_FOCUS_LABEL: 'feedbackFocusLabel',
 
   MIN_CARD_LOADING_DELAY_MSEC: 950,
   TIME_FADEOUT_MSEC: 100,
