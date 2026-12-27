@@ -2147,21 +2147,7 @@ export class ExplorationEditor extends BaseUser {
       })
       .then(() => 'url' as const);
 
-    const result = await new Promise<'modal' | 'url'>((resolve, reject) => {
-      let rejectedCount = 0;
-      const onReject = () => {
-        rejectedCount++;
-        if (rejectedCount === 2) {
-          reject(
-            new Error(
-              'Neither creation modal nor exploration editor page appeared.'
-            )
-          );
-        }
-      };
-      modalPromise.then(resolve, onReject);
-      urlPromise.then(resolve, onReject);
-    });
+    const result = await Promise.any([modalPromise, urlPromise]);
 
     if (result === 'modal') {
       await this.page.locator(createExplorationFromModalSelector).click();
