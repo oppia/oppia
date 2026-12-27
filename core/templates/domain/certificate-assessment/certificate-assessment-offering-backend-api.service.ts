@@ -120,14 +120,9 @@ interface SubmitCertificateAssessmentBackendResponse {
   is_submitted: boolean;
 }
 
-interface BackendError {
-  error?: string;
-  error_type?: string;
-}
-
 interface ErrorResponse {
   error?: {
-    error?: string | BackendError;
+    error?: string | {error?: string; error_type?: string};
   };
   message?: string;
 }
@@ -140,7 +135,9 @@ const isErrorResponse = <T>(value: T): value is T & ErrorResponse => {
   );
 };
 
-export const getErrorMessage = <T>(errorResponse: T): string | BackendError => {
+export const getErrorMessage = <T>(
+  errorResponse: T
+): string | {error?: string; error_type?: string} => {
   if (!isErrorResponse(errorResponse)) {
     return String(errorResponse);
   }
