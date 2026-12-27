@@ -223,6 +223,7 @@ def save_topic_commit_log_entry(
         stored_version: Optional[int] = commit_log_entry.version
     else:
         stored_version = None
+
     commit_log_entry_model = topic_models.TopicCommitLogEntryModel(
         id=commit_log_entry.get_storage_id(),
         topic_id=commit_log_entry.topic_id,

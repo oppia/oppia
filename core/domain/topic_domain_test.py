@@ -2296,6 +2296,16 @@ class TopicCommitLogEntryTests(test_utils.GenericTestBase):
             'rights-topic_id_123-2',
         )
 
+    def test_generate_storage_id(self) -> None:
+        self.assertEqual(
+            topic_domain.TopicCommitLogEntry.generate_storage_id(
+                topic_domain.TopicCommitLogEntry.COMMIT_KIND_RIGHTS,
+                'topic_id_123',
+                5,
+            ),
+            'rights-topic_id_123-5',
+        )
+
     def test_invalid_commit_kind_fails_validation(self) -> None:
         self.commit_log_entry.commit_kind = 'story'
         self._assert_validation_error(

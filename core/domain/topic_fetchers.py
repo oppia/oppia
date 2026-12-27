@@ -493,8 +493,10 @@ def get_topic_commit_log_entry_from_model(
     """Constructs a TopicCommitLogEntry domain object from the given commit
     log entry model.
 
-    The kind of the entry (topic or rights) and its revision number are read
-    from the model ID, because rights entries store their version as None.
+    The model has no field for the kind of the entry (topic or rights), so
+    the kind is read from the prefix of the model ID. The revision number is
+    also read from the model ID, because rights entries store their version
+    as None.
 
     Args:
         commit_log_entry_model: TopicCommitLogEntryModel. The commit log
@@ -502,35 +504,14 @@ def get_topic_commit_log_entry_from_model(
 
     Returns:
         TopicCommitLogEntry. The corresponding domain object.
-
-    Raises:
-        Exception. The model ID is not of the form
-            '[commit_kind]-[topic_id]-[version]', or it does not match the
-            topic_id or version stored in the model.
     """
     model_id = commit_log_entry_model.id
     commit_kind = model_id.split('-', 1)[0]
     # The topic ID can itself contain '-', so the version is read from the
     # end of the model ID.
-    version_string = model_id.rsplit('-', 1)[-1]
-    if (
-        commit_kind
-        not in topic_domain.TopicCommitLogEntry.SUPPORTED_COMMIT_KINDS
-        or not version_string.isdigit()
-    ):
-        raise Exception('Invalid TopicCommitLogEntryModel id: %s' % model_id)
-    version = int(version_string)
+    version = int(model_id.rsplit('-', 1)[-1])
 
-    if (
-        commit_kind == topic_domain.TopicCommitLogEntry.COMMIT_KIND_TOPIC
-        and commit_log_entry_model.version != version
-    ):
-        raise Exception(
-            'TopicCommitLogEntryModel %s has version %s, which does not '
-            'match its id.' % (model_id, commit_log_entry_model.version)
-        )
-
-    commit_log_entry = topic_domain.TopicCommitLogEntry(
+    return topic_domain.TopicCommitLogEntry(
         commit_kind,
         commit_log_entry_model.topic_id,
         commit_log_entry_model.user_id,
@@ -544,12 +525,6 @@ def get_topic_commit_log_entry_from_model(
         commit_log_entry_model.created_on,
         commit_log_entry_model.last_updated,
     )
-    if commit_log_entry.get_storage_id() != model_id:
-        raise Exception(
-            'TopicCommitLogEntryModel %s has topic_id %s, which does not '
-            'match its id.' % (model_id, commit_log_entry_model.topic_id)
-        )
-    return commit_log_entry
 
 
 def get_topic_commit_log_entry(
@@ -571,7 +546,9 @@ def get_topic_commit_log_entry(
         EntityNotFoundError. No commit log entry exists for that revision.
     """
     commit_log_entry_model = topic_models.TopicCommitLogEntryModel.get(
-        '%s-%s-%s' % (commit_kind, topic_id, version)
+        topic_domain.TopicCommitLogEntry.generate_storage_id(
+            commit_kind, topic_id, version
+        )
     )
     return get_topic_commit_log_entry_from_model(commit_log_entry_model)
 

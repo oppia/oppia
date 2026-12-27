@@ -2913,13 +2913,31 @@ class TopicCommitLogEntry:
             commit_log_entry_dict['last_updated'],
         )
 
+    @classmethod
+    def generate_storage_id(
+        cls, commit_kind: str, topic_id: str, version: int
+    ) -> str:
+        """Returns the ID of the storage model for a commit log entry.
+
+        Args:
+            commit_kind: str. The kind of the entry: 'topic' or 'rights'.
+            topic_id: str. The id of the topic.
+            version: int. The revision number of the topic or of its rights.
+
+        Returns:
+            str. The ID, of the form '[commit_kind]-[topic_id]-[version]'.
+        """
+        return '%s-%s-%s' % (commit_kind, topic_id, version)
+
     def get_storage_id(self) -> str:
         """Returns the ID of the storage model for this entry.
 
         Returns:
             str. The ID, of the form '[commit_kind]-[topic_id]-[version]'.
         """
-        return '%s-%s-%s' % (self.commit_kind, self.topic_id, self.version)
+        return self.generate_storage_id(
+            self.commit_kind, self.topic_id, self.version
+        )
 
     def validate(self) -> None:
         """Validates the properties of the TopicCommitLogEntry.

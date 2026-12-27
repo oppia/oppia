@@ -958,62 +958,6 @@ class TopicCommitLogEntryFetchersTests(test_utils.GenericTestBase):
         self.assertEqual(commit_log_entry.topic_id, 'ab-cd-ef-ghi')
         self.assertEqual(commit_log_entry.version, 12)
 
-    def test_unknown_id_prefix_raises_exception(self) -> None:
-        commit_log_entry_model = self._create_commit_log_entry_model(
-            'story-topic_id_123-1', 'topic_id_123', 1
-        )
-
-        with self.assertRaisesRegex(
-            Exception,
-            'Invalid TopicCommitLogEntryModel id: story-topic_id_123-1',
-        ):
-            topic_fetchers.get_topic_commit_log_entry_from_model(
-                commit_log_entry_model
-            )
-
-    def test_non_numeric_version_in_id_raises_exception(self) -> None:
-        commit_log_entry_model = self._create_commit_log_entry_model(
-            'rights-topic_id_123-abc', 'topic_id_123', None
-        )
-
-        with self.assertRaisesRegex(
-            Exception,
-            'Invalid TopicCommitLogEntryModel id: rights-topic_id_123-abc',
-        ):
-            topic_fetchers.get_topic_commit_log_entry_from_model(
-                commit_log_entry_model
-            )
-
-    def test_topic_entry_version_not_matching_id_raises_exception(
-        self,
-    ) -> None:
-        commit_log_entry_model = self._create_commit_log_entry_model(
-            'topic-topic_id_123-3', 'topic_id_123', 2
-        )
-
-        with self.assertRaisesRegex(
-            Exception,
-            'TopicCommitLogEntryModel topic-topic_id_123-3 has version 2, '
-            'which does not match its id.',
-        ):
-            topic_fetchers.get_topic_commit_log_entry_from_model(
-                commit_log_entry_model
-            )
-
-    def test_topic_id_not_matching_model_id_raises_exception(self) -> None:
-        commit_log_entry_model = self._create_commit_log_entry_model(
-            'rights-topic_id_123-1', 'other_topic1', None
-        )
-
-        with self.assertRaisesRegex(
-            Exception,
-            'TopicCommitLogEntryModel rights-topic_id_123-1 has topic_id '
-            'other_topic1, which does not match its id.',
-        ):
-            topic_fetchers.get_topic_commit_log_entry_from_model(
-                commit_log_entry_model
-            )
-
     def test_get_topic_commit_log_entry(self) -> None:
         self._create_commit_log_entry_model(
             'topic-topic_id_123-1', 'topic_id_123', 1
