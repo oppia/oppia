@@ -74,10 +74,12 @@
              (keydown.space)="$event.preventDefault(); onTopicClick(topic)">
           <i *ngIf="expandedTopics.has(topic.topicName)"
              class="fas fa-chevron-down oppia-chevron"
-             aria-hidden="true"></i>
+             aria-hidden="true">
+          </i>
           <i *ngIf="!expandedTopics.has(topic.topicName)"
              class="fas fa-chevron-right oppia-chevron oppia-collapsed-chevron"
-             aria-hidden="true"></i>
+             aria-hidden="true">
+          </i>
           <span class="oppia-topic-nav-name">{{ topic.topicName }}</span>
           <span class="oppia-match-count" *ngIf="isSearchMode">({{ topic.matchCount }})</span>
           <span class="oppia-active-dot" *ngIf="shouldShowTopicDot(topic.topicName)" aria-label="Active view"></span>
