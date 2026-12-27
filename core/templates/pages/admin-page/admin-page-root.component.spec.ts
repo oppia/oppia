@@ -49,4 +49,12 @@ describe('AdminPageRootComponent', () => {
       AppConstants.PAGES_REGISTERED_WITH_FRONTEND.ADMIN.META
     );
   });
+
+  it('should render the warnings and alerts component', () => {
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('oppia-warnings-and-alerts')
+    ).not.toBeNull();
+  });
 });

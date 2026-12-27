@@ -1740,12 +1740,19 @@ def remove_user_role(user_id: str, role: str) -> None:
 
     Raises:
         Exception. The given role does not exist.
+        ValueError. The user does not have the specified role.
     """
     user_settings = get_user_settings(user_id, strict=True)
     if feconf.ROLE_ID_MOBILE_LEARNER in user_settings.roles:
         raise Exception('The role of a Mobile Learner cannot be changed.')
     if role in feconf.ALLOWED_DEFAULT_USER_ROLES_ON_REGISTRATION:
         raise Exception('Removing a default role is not allowed.')
+
+    if role not in user_settings.roles:
+        raise ValueError(
+            'The user does not have the specified role. Please refresh the '
+            'page and try again.'
+        )
 
     user_settings.roles.remove(role)
 

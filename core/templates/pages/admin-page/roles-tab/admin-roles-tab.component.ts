@@ -105,16 +105,22 @@ export class AdminRolesTabComponent implements OnInit {
     var roleIndex = this.userRoles.indexOf(roleToRemove);
     this.adminBackendApiService
       .removeUserRoleAsync(roleToRemove, this.username)
-      .then(() => {
-        if (roleToRemove === 'TOPIC_MANAGER') {
-          this.managedTopicIds = [];
+      .then(
+        () => {
+          if (roleToRemove === 'TOPIC_MANAGER') {
+            this.managedTopicIds = [];
+          }
+          if (roleToRemove === 'TRANSLATION_COORDINATOR') {
+            this.coordinatedLanguageIds = [];
+          }
+          this.userRoles.splice(roleIndex, 1);
+          this.roleCurrentlyBeingUpdatedInBackend = null;
+        },
+        errorResponse => {
+          this.roleCurrentlyBeingUpdatedInBackend = null;
+          this.addWarning(errorResponse);
         }
-        if (roleToRemove === 'TRANSLATION_COORDINATOR') {
-          this.coordinatedLanguageIds = [];
-        }
-        this.userRoles.splice(roleIndex, 1);
-        this.roleCurrentlyBeingUpdatedInBackend = null;
-      });
+      );
   }
 
   openTopicManagerRoleEditor(): void {

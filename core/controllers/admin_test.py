@@ -3545,6 +3545,38 @@ class AdminRoleHandlerTest(test_utils.GenericTestBase):
         )
         self.logout()
 
+    def test_removing_role_that_is_already_absent_returns_bad_request(
+        self,
+    ) -> None:
+        user_email = 'user1@example.com'
+        username = 'user1'
+        self.signup(user_email, username)
+
+        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
+        csrf_token = self.get_new_csrf_token()
+        self.put_json(
+            feconf.ADMIN_ROLE_HANDLER_URL,
+            {'role': feconf.ROLE_ID_MODERATOR, 'username': username},
+            csrf_token=csrf_token,
+        )
+
+        self.delete_json(
+            feconf.ADMIN_ROLE_HANDLER_URL,
+            params={'role': feconf.ROLE_ID_MODERATOR, 'username': username},
+            expected_status_int=200,
+        )
+        response_dict = self.delete_json(
+            feconf.ADMIN_ROLE_HANDLER_URL,
+            params={'role': feconf.ROLE_ID_MODERATOR, 'username': username},
+            expected_status_int=400,
+        )
+
+        self.assertEqual(
+            response_dict['error'],
+            'The user does not have the specified role. Please refresh the '
+            'page and try again.',
+        )
+
     def test_general_role_handler_does_not_support_assigning_topic_manager(
         self,
     ) -> None:

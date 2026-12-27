@@ -320,6 +320,24 @@ describe('Admin roles tab component ', function () {
         expect(component.coordinatedLanguageIds).toEqual([]);
       })
     );
+
+    it('should show a warning and preserve roles when removal fails', fakeAsync(() => {
+      const errorMessage =
+        'The user does not have the specified role. Please refresh the page and try again.';
+      component.userRoles = ['MODERATOR', 'TOPIC_MANAGER'];
+      spyOn(alertsService, 'addWarning');
+      (
+        adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+      ).and.returnValue(Promise.reject(errorMessage));
+
+      component.removeRole('MODERATOR');
+      expect(component.roleCurrentlyBeingUpdatedInBackend).toBe('MODERATOR');
+      tick();
+
+      expect(alertsService.addWarning).toHaveBeenCalledWith(errorMessage);
+      expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+      expect(component.userRoles).toEqual(['MODERATOR', 'TOPIC_MANAGER']);
+    }));
   });
 
   describe('on calling addNewRole', function () {
